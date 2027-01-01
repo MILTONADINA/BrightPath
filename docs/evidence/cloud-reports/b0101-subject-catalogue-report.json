@@ -1,0 +1,173 @@
+{
+  "brief": "lead-b0101-subject-catalogue (J115)",
+  "base": "origin/feature/ready-group3-20270101 @ 5bc53dcc90",
+  "branch": "feature/cloud-b0101-subject-catalogue",
+  "head": "ca66570d0c994692b4dccebb81a0b86c9b83ea35",
+  "head_note": "head of the code and spec; the commit that adds this report follows it",
+  "verdict": "PARTIAL",
+  "items": [
+    {
+      "item": "1 subject created, changed, retired by stored grant",
+      "FINAL": "no",
+      "done": "Already on base at /academic/subject-versions (backend/src/locale-policy/locale-policy-subject.controller.ts, academic.subject.write); nothing second built. This branch stops a retired subject being auto-enrolled (backend/src/billing/billing-subject-catalog.helper.ts:47).",
+      "missing": [
+        "no journey test from create through designate to archive; archive reaching the subjects row relies on backend/src/locale-policy/locale-policy-derived-rows.helper.ts:148 and is not re-proved here"
+      ]
+    },
+    {
+      "item": "2 core or optional per grade level and programme, two people, versions, effective date",
+      "FINAL": "yes",
+      "done": "spec STRUCT-SUBJ-007 and 008; supabase/migrations/20261231000000_subject_designation_cohort.sql; backend/src/billing/subject-catalogue.service.ts, subject-catalogue-publish.helper.ts"
+    },
+    {
+      "item": "3 class set-up, learner subject choice and assessment pages read the published designation",
+      "FINAL": "no",
+      "done": "auto-enrol by learner cohort; option groups refuse a core subject at draft and publish; class subject list and assessment assignment lists carry is_core where published",
+      "missing": [
+        "no act gives a class's core subjects to every learner of it; auto-enrol stays per learner (backend/src/billing/billing-subject-enrollment.controller.ts)",
+        "that route and the class subject list are still admitted by role label (@Roles at backend/src/billing/billing-subject-enrollment.controller.ts:42, backend/src/classes/classes.controller.ts:53)",
+        "option select and confirm do not re-check core (backend/src/billing/options.service.ts refuses only at publish)",
+        "portal class-section screens show no core/optional label"
+      ]
+    },
+    {
+      "item": "4 page in the grant holder's menu with paged pickers",
+      "FINAL": "no",
+      "done": "existing page extended: grade level, programme from paged lists; date field; apps/portal/src/pages/admin/academic-catalogues/CohortPicker.tsx",
+      "missing": [
+        "subject list is not paged: first 100 with an overflow flag (backend/src/billing/subject-catalogue-list.helper.ts)"
+      ]
+    },
+    {
+      "item": "AC1 journey from an empty school",
+      "FINAL": "no",
+      "missing": [
+        "subjects, grade levels and programmes are seeded in backend/src/billing/subject-catalogue.spec-helper.ts"
+      ]
+    },
+    {
+      "item": "AC2 refusals per write",
+      "FINAL": "yes",
+      "done": "label, other school, other tenant, support, self in subject-catalogue.http.spec.ts; lock wait, second factor, author, same intent other person in subject-catalogue.cohort.http.spec.ts; nomination withdrawn in subject-catalogue.wiring.spec.ts. Subject create/change/retire writes are base code and are not covered by this statement."
+    },
+    {
+      "item": "AC3 stored answer only after the same live read",
+      "FINAL": "yes",
+      "done": "@ReplayedThrough on draft and publish; test through IdempotencyInterceptor in subject-catalogue.cohort.http.spec.ts"
+    },
+    {
+      "item": "AC4 portal, grant-only holder and person without",
+      "FINAL": "no",
+      "done": "apps/portal/src/pages/admin/academic-catalogues/SubjectDesignationPage.test.tsx covers the act",
+      "missing": [
+        "no new test of menu entry shown/absent; the existing FR-010 tests were relied on"
+      ]
+    }
+  ],
+  "PROVISIONAL": [
+    "a draft names exactly one of grade level or programme, and an effective date",
+    "a date before the newest publication's date in the series is refused",
+    "old school-wide records stay readable; old school-wide drafts cannot be published",
+    "anyone who drafted in the series since its newest publication is an author",
+    "precedence: programme, grade level, school-wide, subject_catalog",
+    "a learner with an unknown cohort is refused once the school has published cohort records",
+    "retired subjects are not auto-enrolled",
+    "the is_core key is absent where nothing is published"
+  ],
+  "tests": {
+    "backend src/billing src/classes src/academic/assessment": [
+      "Test Suites: 60 passed, 60 total",
+      "Tests: 545 passed, 545 total"
+    ],
+    "backend src/release-catalogue src/academic src/billing src/classes src/common src/release-authority (this branch)": [
+      "Test Suites: 28 failed, 1135 passed, 1163 total",
+      "Tests: 56 failed, 17514 passed, 17570 total"
+    ],
+    "same folders on a base checkout": [
+      "Test Suites: 29 failed, 1131 passed, 1160 total",
+      "Tests: 58 failed, 17495 passed, 17553 total"
+    ],
+    "comparison": "by failing test name, nothing fails here that passes on base; two base failures (FR-008 openapi response schema, G3.6 binding census handler match) pass here after openapi was rewritten",
+    "repo-contract src/billing/nb-academic": "passed (25); wire-contract-roundtrip repo-contract fails 3 of 6, see reds",
+    "portal academic-catalogues, academic, navigation, lib/api, FR-010.test.tsx": [
+      "head: Tests 1 failed | 210 passed (211)",
+      "base: Tests 1 failed | 209 passed (210)"
+    ],
+    "types and lint": "backend tsc 0 errors, portal typecheck pass, eslint clean on changed files",
+    "mutation proofs": "removing the in-transaction grant read or second-factor read turns the lock-wait tests red",
+    "gitleaks": "origin/dev..HEAD: no leaks found. The first two pushes (spec, backend) went out BEFORE the first scan; later full-range scans cover them and are clean."
+  },
+  "reds": {
+    "backend jest, all also red on base": [
+      "ADR-007 TCB measurement import closure \u203a a measured module value-imports no unmeasured module outside the allowlist",
+      "ADR-007 envelope end to end over one real catalogued business read \u203a pins the tenant business read separately from this school-scoped read",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /assessments \u203a keeps the rest of the list when the first unseen row changes state",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /assessments \u203a refuses a foreign-tenant and a sibling cursor exactly as an unknown id",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /enrollments/batches/options \u203a refuses foreign and sibling ids as an unknown one and continues from an own id",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /finance/students/list-for-statements \u203a keeps the rest of the list when the first unseen row changes state",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /finance/students/list-for-statements \u203a refuses a foreign-tenant and a sibling cursor exactly as an unknown id",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /messages/conversations answers an error, not an empty page, when the caller left the first unseen conversation",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /messages/conversations \u203a keeps the rest of the list when the first unseen row changes state",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /messages/conversations \u203a refuses a foreign-tenant and a sibling cursor exactly as an unknown id",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /notifications \u203a keeps the rest of the list when the first unseen row changes state",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /notifications \u203a refuses a foreign-tenant and a sibling cursor exactly as an unknown id",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /notifications?unreadOnly=true keeps the rest when the first unseen row is read",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /onboarding/state \u203a refuses another user's id as an unknown one and continues from an own id",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /onboarding/status \u203a refuses another user's id as an unknown one and continues from an own id",
+      "FR-001 every route binds a request DTO and a response schema \u203a BP-BLUEPRINT-0387-001 FR-001 SC-004 introduces no new route without a request DTO or explicit response schema",
+      "FR-001 every route binds a request DTO and a response schema \u203a BP-BLUEPRINT-0387-001 FR-001 drops baseline entries once the route is compliant (ratchet only shrinks)",
+      "FR-002 no source file replaces or weakens the global pipe (R-3) \u203a BP-BLUEPRINT-0387-001 FR-002 finds no local ValidationPipe, @UsePipes or whitelist switch in production source",
+      "FR-003 every collection, string and integer is bounded \u203a BP-BLUEPRINT-0387-001 FR-003 introduces no new unbounded collection, string or integer",
+      "FR-003 parameterised queries and the Prisma.raw closed allowlist \u203a lists every Prisma.raw call site on the reviewed allowlist",
+      "FR-004 DTOs do not declare caller-supplied authority fields \u203a BP-BLUEPRINT-0387-001 FR-004 introduces no new DTO that accepts an authority field as input",
+      "FR-006 route-wide projection ratchet \u203a BP-BLUEPRINT-0387-001 FR-006 the unprojected route count never exceeds its shrink-only ceiling",
+      "FR-014 / FR-015 DTO bounds inventory \u203a every string, array, nested object and page size is bounded beyond the ratchet baseline",
+      "FR-014 list page size is capped at 100 (repo-wide, every list query DTO) \u203a no page-size field lacks a literal @Max <= 100 beyond the ratchet baseline",
+      "FR-020 no direct process.env reads of inventoried secrets \u203a every direct read is a recorded, still-present pre-existing call site",
+      "FR-020 no direct process.env reads of inventoried secrets \u203a no file outside config/ reads ENCRYPTION_KEY from process.env",
+      "G3.6 release catalogue route census \u203a rejects a hostile nested shape in every validated field of every such DTO, naming that field",
+      "G6.3 two tenants and two sibling schools (INV-TENANCY-001/002/013) \u203a attendance bulk write: POST /attendance/entries/bulk (AttendanceBulkService.bulkUpsertEntries) \u203a G6.3 attendance bulk write: a sibling-school A2 register is refused by school scope (no capture grant at A2) and nothing is written",
+      "G6.3 two tenants and two sibling schools (INV-TENANCY-001/002/013) \u203a attendance bulk write: POST /attendance/entries/bulk (AttendanceBulkService.bulkUpsertEntries) \u203a G6.3 attendance bulk write: the A1 class teacher writes an A1 entry stamped tenant A, school A1 (control)",
+      "INV-AUTHZ-167 production-mode admission census \u203a executes every catalogue entry/channel and matches the classified committed matrix",
+      "PREFLIGHT G1.6 separation-of-duty census \u203a classifies every catalogue entry exactly once",
+      "PREFLIGHT G3.3 catalogue scope census: each catalogued tenant operation has a pinned authority decider \u203a G3.3 each catalogued tenant operation is decided by a current-grant guard, partition pinned",
+      "PREFLIGHT G3.3 catalogue scope census: each catalogued tenant operation has a pinned authority decider \u203a G3.3 every BUSINESS_HTTP TENANT_SCHOOL_RESOURCE entry resolves to exactly one compiled handler",
+      "PREFLIGHT G3.3 enumeration (INV-TENANCY-099) \u203a G3.3 every catalogue entry has a row, named here when it has none",
+      "PREFLIGHT G3.3 finance-guard scope matrix through the real guards (release-restricted runtime) \u203a G3.3 FinanceCollectionCapabilityGuard, held capability: positive at A1 only; sibling never in scope; foreign tenant, impersonation and revocation refused",
+      "PREFLIGHT G3.3 finance-guard scope matrix: the enumerated set \u203a G3.3 the finance-guard operations are enumerated from the catalogue and guard metadata, exactly 48",
+      "PREFLIGHT G3.3 per-operation authority scenarios through the real deciding guard \u203a G3.3 analytics.participation_definition.publish [PARTICIPATION_DEFINITION]: authority scenarios through the real deciding class",
+      "PREFLIGHT G3.3 per-operation authority scenarios through the real deciding guard \u203a G3.3 students.picker.list [STUDENTS_LIST_READ]: authority scenarios through the real deciding class",
+      "PREFLIGHT G5.5 every compiled binding is refused server-side unless it is a typed catalogue entry \u203a G5.5 each non-catalogued compiled binding answers 404 RELEASE.OPERATION.DISABLED (enforcing, production)",
+      "PREFLIGHT G5.5 every compiled binding is refused server-side unless it is a typed catalogue entry \u203a G5.5 the census covers the whole compiled route graph and the global guard order",
+      "PREFLIGHT G5.5 every compiled binding is refused server-side unless it is a typed catalogue entry \u203a G5.5 typed catalogue bindings defer except retained deny-only receipts; probes pass",
+      "PREFLIGHT G5.5 every compiled binding is refused server-side unless it is a typed catalogue entry \u203a G5.5 while the emergency disable is in force every non-exempt binding answers 503, catalogued or not",
+      "SEC-F18 scrub patterns run in linear time \u203a SEC-F18 sibling ICT reference secret check on a 50,000-character scheme-like run is linear",
+      "US-39.3 only individually declared operations can be executed \u203a P2 retained feature-39 control entries are deny-only even if mistakenly admitted",
+      "US-79.1 bounded input, safe queries and quarantined uploads (hostile corpus) \u203a SQL-like filter text stays a bound parameter \u203a no source file uses $queryRawUnsafe/$executeRawUnsafe and every Prisma.raw site is reviewed",
+      "a:48 production import closure \u203a non-test sources never import a source excluded by tsconfig.build.json",
+      "feature 79 row proofs \u203a BP-BLUEPRINT-0422-001 FR-003: no unsafe raw API outside tests and every Prisma.raw call site is on the closed allowlist",
+      "feature 79 row proofs \u203a BP-BLUEPRINT-0422-001 FR-005: conformance is established per endpoint by the inventory ratchet, not assumed",
+      "installs two admitted manifests and one exact ENABLED baseline; exact replay is a no-op",
+      "lists every column of the schema that can hold a school term id",
+      "raw SQL call sites pass a closed allow-list to the guard \u203a subject delete counts nothing and deletes nothing when the guard refuses",
+      "raw SQL call sites pass a closed allow-list to the guard \u203a subject delete guards each dependent table against the closed list",
+      "records a different bootstrap pin once without changing the previously enabled baseline",
+      "refuses revocation and rolls back the installation receipt with the baseline",
+      "validates exact baseline operations, signature and pinned digest again at database time",
+      "wave a2 admitting case through the real route \u203a analytics.participation_definition.publish admits a holder of access_grants rows only, and no one without them"
+    ],
+    "portal, also red on base": [
+      "FR-010 prototype modules stay absent > ships exactly the reviewed list A bindings"
+    ],
+    "wire contract (scripts/check-wire-contract-roundtrip.mjs)": "fails on base too. NEW from this branch: unmapped subject_catalogue_versions.effective_from (the checker cannot map a name that both the drafts and versions models own). It needs a reviewed rename or baseline decision; the baseline was not edited. Inventory rewritten with --write.",
+    "census pins (scripts/census-pins.mjs --check)": "stale on base and here (compiledBindings, typedCatalogueBindings, cataloguedTenantRoutes, decider counts); no REFUSED line; not written",
+    "openapi export": "fails on base: backend/src/auth/role-grants/guardian-routes.census.ts imports a jest helper; exported with a scratch copy of the exporter, so the freshness gate itself was not run"
+  },
+  "generated": "openapi.json (+459) and shared operations.ts (+50), mostly base staleness; operation catalogue rewritten; portal capability ids and wire inventory rewritten. No operation added. Dart clients not regenerated. The admission census JSON was not rewritten (its spec is red on base).",
+  "other_changes": [
+    "apps/portal useCatalogueIntent now keeps one key per content; ProgressionPolicyPage uses it too",
+    "existing spec helpers and specs got new inputs and mock delegates; no assertion weakened",
+    "earlier branch cloud-b1229-b2 checked by diff: base already holds its work, nothing carried"
+  ],
+  "hand_written": "43 files, +1800 -165 against base, generated files excluded (counted before the last one-line spec commit)"
+}

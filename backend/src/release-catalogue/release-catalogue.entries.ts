@@ -10256,6 +10256,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:release.cohort.read',
   },
   ...tenantLifecycleEntries(),
+  ...institutionCountrySetupEntries(),
   ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,
   ...thesisCatalogueEntries(),
 ];
@@ -11691,6 +11692,218 @@ function tenantOwnerLifecycleEntries(): CatalogueEntry[] {
       'list the staff of the source school to choose who is transferred',
       'one school of the session tenant within the caller school scope, at most 100 rows',
       'the minimized staff directory fields',
+    ),
+  ];
+}
+
+function institutionCountrySetupEntries(): CatalogueEntry[] {
+  // PENDING REGISTRATION (ledger BM-242): no register row covers these screens.
+  // Described, never run: deny_only, and no release list names them.
+  // The three list reads of these screens have no row yet: their responses
+  // state no paging mode (INV-VERIFY-202).
+  type Holder = {
+    requirement: string;
+    acceptance: string;
+    scope_kind: CatalogueEntry['scope_kind'];
+    authentication_class: CatalogueEntry['authentication_class'];
+    data_class: CatalogueEntry['data_class'];
+    authority: string;
+    duty: string;
+  };
+  const institution = {
+    requirement: 'BP-INSTITUTION-SETUP-001',
+    acceptance: 'BP-INSTITUTION-SETUP-AC-001',
+    data_class: 'TENANT_RECORD',
+  } as const;
+  const country = {
+    requirement: 'BP-COUNTRY-PROFILE-SCREEN-001',
+    acceptance: 'BP-COUNTRY-PROFILE-SCREEN-AC-001',
+  } as const;
+  const school: Holder = {
+    ...institution,
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    authority: 'stored-school-capability',
+    duty: 'the named school capability at that school; a role label grants nothing',
+  };
+  const owner: Holder = {
+    ...institution,
+    scope_kind: 'TENANT',
+    authentication_class: 'USER',
+    authority: 'recorded-tenant-owner',
+    duty: 'the live recorded tenant owner with step-up only',
+  };
+  const selection: Holder = {
+    ...country,
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    data_class: 'TENANT_RECORD',
+    authority: 'stored-school-capability',
+    duty: 'the named school capability at that school; a role label grants nothing',
+  };
+  const schoolRead: Holder = {
+    ...selection,
+    authority: 'school-staff-membership',
+    duty: 'a signed-in staff member of that school reads its own selection',
+  };
+  const catalogue: Holder = {
+    ...country,
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'USER',
+    data_class: 'INTERNAL',
+    authority: 'authenticated-read',
+    duty: 'published versions for anyone signed in; proposals for operators only',
+  };
+  const nameCheck: Holder = {
+    ...catalogue,
+    authority: 'authenticated-read',
+    duty: 'anyone signed in; it reads no stored record',
+  };
+  const publisher: Holder = {
+    ...country,
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    data_class: 'CONTROL_PLANE',
+    authority: 'operator-roster',
+    duty: 'roster and live operator grant; a second operator publishes',
+  };
+  const row = (
+    id: string,
+    binding: string,
+    holder: Holder,
+    purpose: string,
+    resources: string,
+    projection: string,
+  ): CatalogueEntry => {
+    const read =
+      binding.startsWith('GET ') || binding.includes('/locale/validate-');
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: 'backend',
+      binding,
+      client_versions: [],
+      requirement_id: holder.requirement,
+      acceptance_ids: [holder.acceptance],
+      scope_kind: holder.scope_kind,
+      authentication_class: holder.authentication_class,
+      dependencies: [],
+      data_class: holder.data_class,
+      effect_class: read ? 'NONE' : 'ZERO_OR_ONE',
+      idempotency: read ? 'NONE' : 'INTENT_ID',
+      gates: [
+        'supabase-session',
+        holder.authority,
+        read ? 'read-only' : 'intent-idempotency',
+        'manifest-admission',
+      ],
+      audit_policy: read
+        ? 'denial-audited-no-payload'
+        : 'mutation-and-denial-audited',
+      signals: ['operation_gate_denied_total'],
+      recovery_path: read
+        ? 'stateless read; no effect to replay'
+        : 'repeat the same intent and body; the recorded result is returned',
+      purpose,
+      resource_scope: resources,
+      duty_separation: holder.duty,
+      projection,
+      effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+      deny_only: true,
+      semantic_digest: `sem.v1:${id}`,
+    };
+  };
+  const leaf = 'one school leaf of the session tenant';
+  const own = 'the resolved school of the session tenant';
+  const platform = 'the platform catalogue; no school or learner record';
+  return [
+    row(
+      'institution.setup.create',
+      'POST /api/v1/organization/institutions',
+      owner,
+      'create a school leaf with its first classification',
+      'one new school of the session tenant',
+      'the created school pair and taxonomy version',
+    ),
+    row(
+      'institution.taxonomy_version.append',
+      'POST /api/v1/organization/institutions/:id/taxonomy-versions',
+      school,
+      'append a classification version of a school',
+      leaf,
+      'the taxonomy version',
+    ),
+    row(
+      'institution.operation_access.read',
+      'GET /api/v1/organization/institutions/:id/operations/:operation/access',
+      school,
+      'show whether one operation is open for a school',
+      leaf,
+      'the verdict and its blockers',
+    ),
+    row(
+      'institution.policy_version.publish',
+      'PUT /api/v1/organization/institutions/:id/policy',
+      school,
+      'publish an effective-dated institution policy',
+      leaf,
+      'the policy version',
+    ),
+    row(
+      'settings.country_profile.version_read',
+      'GET /api/v1/settings/country-profiles/:code/versions/:version',
+      catalogue,
+      'read the rules of one country-profile version',
+      platform,
+      'one version',
+    ),
+    row(
+      'settings.country_profile.selection_read',
+      'GET /api/v1/settings/country-profile',
+      schoolRead,
+      'read the profile version a school uses',
+      own,
+      'the selection and version summary',
+    ),
+    row(
+      'settings.country_profile.select',
+      'PUT /api/v1/settings/country-profile',
+      selection,
+      'select the profile version a school uses',
+      own,
+      'the new selection',
+    ),
+    row(
+      'settings.locale.contact_check',
+      'POST /api/v1/settings/locale/validate-contact',
+      schoolRead,
+      'check a phone or address against the selected rules',
+      own,
+      'the verdict; the value is not stored',
+    ),
+    row(
+      'settings.locale.name_check',
+      'POST /api/v1/settings/locale/validate-name',
+      nameCheck,
+      'check a name without rewriting it',
+      'the submitted value only',
+      'the verdict; the value is not stored',
+    ),
+    row(
+      'settings.labels.manage',
+      'PUT /api/v1/settings/locale/labels',
+      selection,
+      'publish a purpose-bound label set of a school',
+      own,
+      'the new label set version',
+    ),
+    row(
+      'platform.country_profile.publish',
+      'PUT /api/v1/platform/country-profiles/:code',
+      publisher,
+      'propose, publish or retire a country-profile version',
+      platform,
+      'the catalogue version and its event',
     ),
   ];
 }

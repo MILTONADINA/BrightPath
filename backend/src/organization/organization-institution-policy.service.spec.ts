@@ -9,7 +9,6 @@ jest.mock('./organization-activation-applicability.helper', () => ({
 }));
 jest.mock('./organization-institutions-scope.helper', () => ({
   ...jest.requireActual('./organization-institutions-scope.helper'),
-  authorizeSetup: jest.fn().mockResolvedValue(undefined),
   loadLeaf: jest.fn().mockResolvedValue(undefined),
   auditSetup: jest.fn().mockResolvedValue(undefined),
 }));
@@ -19,6 +18,7 @@ const admission = require('./organization-activation-applicability.helper');
 const T = 'tenant-1';
 const ORG = 'org-1';
 const actor = { tenantId: T, userId: 'u1' } as never;
+const authority = { assert: jest.fn().mockResolvedValue(undefined) };
 const policyDto = (over: Record<string, unknown> = {}) =>
   ({
     intent_id: 'intent-1',
@@ -42,7 +42,7 @@ function setup() {
   };
   const svc = new OrganizationInstitutionPolicyService(
     prisma as never,
-    {} as never,
+    authority,
     {} as never,
   );
   return { prisma, tx, svc };
@@ -72,7 +72,7 @@ beforeEach(() => jest.clearAllMocks());
 describe('OrganizationInstitutionPolicyService.publish', () => {
   it('admits and authorizes the operation inside the leaf before anything else', async () => {
     const { prisma, svc } = setup();
-    scope.authorizeSetup.mockRejectedValueOnce(new Error('denied'));
+    authority.assert.mockRejectedValueOnce(new Error('denied'));
     await expect(svc.publish(actor, ORG, policyDto(), 'k')).rejects.toThrow(
       'denied',
     );

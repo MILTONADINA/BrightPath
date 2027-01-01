@@ -83,7 +83,8 @@ export async function selectCountryProfile(
 ): Promise<TenantCountryProfileSelection> {
   const body: Record<string, unknown> = {
     country_code: input.country_code,
-    version: input.version,
+    // The wire contract is an integer; the screens keep it as text.
+    version: /^\d+$/.test(input.version) ? Number(input.version) : input.version,
     intent_id: intent.intentId,
   };
   if (input.base_version) body.base_version = input.base_version;

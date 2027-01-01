@@ -1,4 +1,3 @@
-import { INSTITUTION_SETUP_ROUTE_ROLES as F62_ROUTE_ROLES } from '../common/capabilities/institution-model-setup.capabilities';
 import { OrganizationInstitutionsController as F62InstitutionsController } from '../organization/organization-institutions.controller';
 import * as F62 from '../organization/organization-institutions-spec-fixture';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
@@ -155,7 +154,8 @@ it('BP-BLUEPRINT-0495-001 BP-BLUEPRINT-0495-AC-001: Changing institution type en
     Reflect.getMetadata(ROLES_KEY, c.prototype[m] as object),
   );
   expect(rolesAfter).toEqual(rolesBefore);
-  expect(Reflect.getMetadata(ROLES_KEY, F62InstitutionsController)).toEqual([
-    ...F62_ROUTE_ROLES,
-  ]);
+  // Feature 62 admits by stored authority only: no role list on the class.
+  expect(
+    Reflect.getMetadata(ROLES_KEY, F62InstitutionsController),
+  ).toBeUndefined();
 });

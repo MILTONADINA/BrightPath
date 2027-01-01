@@ -20,10 +20,13 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles } from '../auth/roles.decorator';
+import {
+  StoredSchoolCapability,
+  StoredSchoolCapabilityGuard,
+} from '../auth/role-grants/stored-school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { INSTITUTION_SETUP_ROUTE_ROLES } from '../common/capabilities/institution-model-setup.capabilities';
+import { INSTITUTION_SETUP_CAPABILITIES as CAP } from '../common/capabilities/institution-model-setup.capabilities';
+import { InstitutionCreateGuard } from './organization-institution-create.guard';
 import { OrganizationInstitutionsService } from './organization-institutions.service';
 import { OrganizationInstitutionsTaxonomyService } from './organization-institutions-taxonomy.service';
 import {
@@ -50,8 +53,7 @@ const IDEMPOTENCY_HEADER = {
 /** Feature 62 FR-003 / FR-004: institution creation and taxonomy versions. */
 @ApiTags('Organization institutions')
 @Controller('organization/institutions')
-@UseGuards(SupabaseGuard, RolesGuard)
-@Roles(...INSTITUTION_SETUP_ROUTE_ROLES)
+@UseGuards(SupabaseGuard)
 export class OrganizationInstitutionsController {
   constructor(
     private readonly institutions: OrganizationInstitutionsService,
@@ -59,6 +61,7 @@ export class OrganizationInstitutionsController {
   ) {}
 
   @Post()
+  @UseGuards(InstitutionCreateGuard)
   @HttpCode(201)
   @ApiHeader(IDEMPOTENCY_HEADER)
   @ApiOperation({
@@ -80,6 +83,8 @@ export class OrganizationInstitutionsController {
   }
 
   @Post(':id/taxonomy-versions')
+  @UseGuards(StoredSchoolCapabilityGuard)
+  @StoredSchoolCapability(CAP.TAXONOMY_APPEND)
   @HttpCode(201)
   @ApiHeader(IDEMPOTENCY_HEADER)
   @ApiParam({ name: 'id', format: 'uuid', description: 'Leaf organization id' })
@@ -104,6 +109,8 @@ export class OrganizationInstitutionsController {
   }
 
   @Get(':id/taxonomy-versions')
+  @UseGuards(StoredSchoolCapabilityGuard)
+  @StoredSchoolCapability(CAP.TAXONOMY_READ)
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOperation({ summary: 'Taxonomy version history (keyset, limit <= 100)' })
   @ApiOkResponse({ type: InstitutionModelTaxonomyPageDto })
@@ -116,6 +123,8 @@ export class OrganizationInstitutionsController {
   }
 
   @Get(':id/operations/:operation/access')
+  @UseGuards(StoredSchoolCapabilityGuard)
+  @StoredSchoolCapability(CAP.OPERATION_ACCESS_READ)
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiParam({ name: 'operation', description: 'Exact catalogue operation id' })
   @ApiOperation({

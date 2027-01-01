@@ -26,6 +26,7 @@ export const COPY = {
   paused: 'This service is paused for your school. Your records are safe. Please try again later or contact support.',
   conflict: 'Someone changed this; review.',
   rateLimited: 'Too many attempts. Wait a minute, then try again. Nothing was changed.',
+  stepUp: 'Confirm your second factor under Security, then try again.',
   genericFailure: 'Something went wrong. Nothing was changed. Try again.',
   saved: 'Saved.',
   selectProfile: 'Profile version',

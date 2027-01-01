@@ -28,6 +28,15 @@ import {
 } from './country-profiles-locale.helper';
 import { CountryProfileUpdateLabelSetDto } from './dto/country-profiles.dto';
 
+/** A roster that names nobody. */
+const nobody = {
+  decide: () =>
+    Promise.resolve({
+      granted: false as const,
+      reason: 'ROSTER_UNAVAILABLE' as const,
+    }),
+};
+
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const ORG = '22222222-2222-4222-8222-222222222222';
 const ACTOR = '44444444-4444-4444-8444-444444444444';
@@ -37,7 +46,6 @@ const principal: CountryProfilePrincipal = {
   tenantId: TENANT,
   actorId: ACTOR,
   organizationId: ORG,
-  roleRows: [{ role: 'admin', organization_id: ORG }],
 };
 
 const body = (over: Record<string, unknown> = {}) => ({
@@ -56,6 +64,8 @@ function makePrisma() {
         .mockResolvedValue([{ role: 'admin', organization_id: ORG }]),
     },
     organizations: { findFirst: jest.fn().mockResolvedValue({ id: ORG }) },
+    access_grants: { findMany: jest.fn().mockResolvedValue([]) },
+    profiles: { findFirst: jest.fn().mockResolvedValue(null) },
     tenant_label_sets: {
       findFirst: jest.fn().mockResolvedValue(null),
       create: jest.fn(),
@@ -348,7 +358,7 @@ describe('FR-005 purpose-bound sensitive label sets', () => {
         { role: 'principal', organization_id: ORG },
       ]);
       const controller = new CountryProfilesController(
-        new CountryProfilesService(asPrisma(prisma)),
+        new CountryProfilesService(asPrisma(prisma), nobody),
       );
       const req = {
         user: { sub: ACTOR, tenant_id: TENANT },

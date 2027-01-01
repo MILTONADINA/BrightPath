@@ -796,3 +796,15 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 - Owner: commission real cohort research for any claim beyond the first school; until then the status for other countries is proposal only.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+## Who holds the country-profile duties (P5-44, PROVISIONAL 2026-12-31, CTO default 21)
+
+The empty role table `COUNTRY_PROFILE_CAPABILITY_GRANTS` is retired; a role label admits nobody.
+
+- `settings.country_profile.select` (second factor required) and `settings.labels.manage` are named school capabilities, given by the school's administrator, and count only at that school.
+- `platform.country_profile.publish` is held only by a person the signed operator roster names for that duty who also has a live `platform_operator` grant, with a proven second factor. A version is first saved as `PROPOSAL`; it becomes `EVIDENCED` only when another operator, who never edited that proposal, restates exactly the stored content. A changed proposal answers a conflict. Retiring is one operator's act.
+- Outside a release-restricted runtime these operations run; in one, each route stays not enabled until the catalogue admits it (FR-007).
+
+Reading the selection and checking a contact against it need no named duty: any
+staff member of that school is admitted. A support session is refused on every
+school route of this section.

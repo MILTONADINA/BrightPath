@@ -1113,3 +1113,12 @@ Acceptance:
 - **SR-AC13**: With more people at the school than one page, a name search and the next page each reach a person the first page does not hold; no search, cursor or id answers a person of another school.
 - **SR-AC14**: A draft is listed with its drafter and the version in force, and the screen shows every field of both.
 - **SR-AC15**: Another school's derived subject is neither offered by the choices read nor accepted by a draft.
+
+## Who holds the institution set-up duties (P5-44, PROVISIONAL 2026-12-31, CTO default 21)
+
+The empty role map `INSTITUTION_SETUP_GRANTS` is retired; a role label admits nobody.
+
+- Appending and reading taxonomy versions, publishing and reading policy versions and the operation-access probe are named school capabilities (`institution_model.taxonomy_version.append`/`.read`, `institution_model.policy_version.publish`/`.read`, `institution_model.operation_access.read`), given by the school's administrator. Append and publish need a proven second factor. A grant counts only at its own school; a support session is refused.
+- Creating an institution creates a school leaf, so it is the recorded tenant owner's `school.create` act with that act's step-up (US-62.2).
+- Outside a release-restricted runtime these set-up operations run for a PRIMARY or SECONDARY classification. A classification that adds a tier dependency stays refused (FR-003). In a release-restricted runtime every route stays not enabled until the catalogue admits it (FR-021).
+- Policy publication is one holder's act: two-person publication needs stored drafts and is not built (owner question). No reader of a published version exists yet.

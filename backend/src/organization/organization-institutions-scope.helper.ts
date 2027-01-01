@@ -1,22 +1,11 @@
 import { createHash } from 'node:crypto';
-import { ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import type { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import {
-  assertActorScopedToOrganization,
-  assertTenantWideOrganizationScope,
-  resolveActorCapabilityOrganizationScope,
-} from '../common/organization-scope.helper';
+import { requireRequestSnapshot } from '../auth/request-authorization-snapshot.helper';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
-import {
-  type InstitutionSetupCapability,
-  type InstitutionSetupGrants,
-  TENANT_LEVEL_SETUP_CAPABILITIES,
-  rolesGrantedFor,
-} from '../common/capabilities/institution-model-setup.capabilities';
 import { INSTITUTION_LEAF_TYPE } from './organization-institutions-taxonomy.constants';
 
 /**
@@ -30,6 +19,8 @@ export type Db = PrismaService | Prisma.TransactionClient;
 export interface SetupActor {
   tenantId: string;
   userId: string;
+  /** This session proved a second factor; absent counts as not proven. */
+  secondFactorProven?: boolean;
 }
 
 export interface LeafContext extends SetupActor {
@@ -43,47 +34,20 @@ export function setupActorOf(req: {
   return {
     tenantId: requireTenantId(req.user?.tenant_id),
     userId: requireActorId(req.user?.sub),
+    secondFactorProven: secondFactorProven(req),
   };
 }
 
-/**
- * Capability check. Grants are deny-by-default (OWNER-GRANT-001 undecided): a
- * capability with no granted role refuses every principal. A tenant-level
- * capability needs a tenant-wide role row naming it; a leaf capability needs a
- * row for that exact leaf, so a group-root row without a leaf grant is refused.
- */
-export async function authorizeSetup(
-  prisma: PrismaService,
-  grants: InstitutionSetupGrants,
-  actor: SetupActor,
-  capability: InstitutionSetupCapability,
-  organizationId: string | null,
-): Promise<void> {
-  const roles = rolesGrantedFor(grants, capability);
-  if (roles.length === 0) {
-    throw new ForbiddenException('No role is granted this capability');
-  }
-  if (TENANT_LEVEL_SETUP_CAPABILITIES.includes(capability)) {
-    const scope = await resolveActorCapabilityOrganizationScope(
-      prisma,
-      actor.tenantId,
-      actor.userId,
-      roles,
+function secondFactorProven(req: { user?: { sub?: string | null } }): boolean {
+  try {
+    const snapshot = requireRequestSnapshot(req);
+    return (
+      snapshot.subjectId === req.user?.sub &&
+      snapshot.mfa.sessionProven === true
     );
-    assertTenantWideOrganizationScope(
-      scope,
-      'Creating an institution needs a tenant-level grant',
-    );
-    return;
+  } catch {
+    return false;
   }
-  await assertActorScopedToOrganization(
-    prisma,
-    actor.tenantId,
-    actor.userId,
-    organizationId,
-    roles,
-    'that institution',
-  );
 }
 
 /** The leaf must be a same-tenant school organization; anything else is 404. */

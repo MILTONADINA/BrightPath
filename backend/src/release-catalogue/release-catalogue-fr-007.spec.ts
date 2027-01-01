@@ -50,6 +50,25 @@ const PINNED: Record<string, string> = {
   'university.research_thesis.dvc_stats': 'GET /api/v1/university/dvc/stats',
   'university.research_thesis.dvc_pending_list':
     'GET /api/v1/university/dvc/pending/thesis',
+  // P5-44 institution set-up and country profile rows, ledger BM-242.
+  'institution.setup.create': 'POST /api/v1/organization/institutions',
+  'institution.taxonomy_version.append':
+    'POST /api/v1/organization/institutions/:id/taxonomy-versions',
+  'institution.operation_access.read':
+    'GET /api/v1/organization/institutions/:id/operations/:operation/access',
+  'institution.policy_version.publish':
+    'PUT /api/v1/organization/institutions/:id/policy',
+  'settings.country_profile.version_read':
+    'GET /api/v1/settings/country-profiles/:code/versions/:version',
+  'settings.country_profile.selection_read':
+    'GET /api/v1/settings/country-profile',
+  'settings.country_profile.select': 'PUT /api/v1/settings/country-profile',
+  'settings.locale.contact_check':
+    'POST /api/v1/settings/locale/validate-contact',
+  'settings.locale.name_check': 'POST /api/v1/settings/locale/validate-name',
+  'settings.labels.manage': 'PUT /api/v1/settings/locale/labels',
+  'platform.country_profile.publish':
+    'PUT /api/v1/platform/country-profiles/:code',
   // Feature 36 tenant lifecycle rows (J035/J036/J041-J043).
   'platform.tenant.cancel':
     'POST /api/v1/platform/tenants/:tenantId/cancellations',

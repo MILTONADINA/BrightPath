@@ -25,6 +25,23 @@ import {
 } from './country-profiles.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 
+/** Release admission is the second lock of a restricted runtime only. */
+function restrictedRuntime(): () => void {
+  const saved = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  return () => {
+    process.env.NODE_ENV = saved;
+  };
+}
+/** A roster that names nobody. */
+const nobody = {
+  decide: () =>
+    Promise.resolve({
+      granted: false as const,
+      reason: 'ROSTER_UNAVAILABLE' as const,
+    }),
+};
+
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const ORG = '22222222-2222-4222-8222-222222222222';
 const OTHER_ORG = '33333333-3333-4333-8333-333333333333';
@@ -99,6 +116,7 @@ function makePrisma() {
   const prisma = {
     // INV-AUTHZ-350: a tenant-less caller with no operator grant.
     ...liveOperatorReads(),
+    profiles: { findFirst: jest.fn().mockResolvedValue(null) },
     user_roles: {
       findMany: jest
         .fn()
@@ -132,13 +150,12 @@ const principal: CountryProfilePrincipal = {
   tenantId: TENANT,
   actorId: ACTOR,
   organizationId: ORG,
-  roleRows: [{ role: 'admin', organization_id: ORG }],
 };
 
 function build() {
   const prisma = makePrisma();
   const controller = new CountryProfilesController(
-    new CountryProfilesService(prisma as unknown as PrismaService),
+    new CountryProfilesService(prisma as unknown as PrismaService, nobody),
   );
   return { prisma, controller };
 }
@@ -379,11 +396,14 @@ describe('CountryProfilesController (FR-004, FR-005, FR-006, US-11.2)', () => {
     const dto = { country_code: 'NG', version: 1, intent_id: INTENT };
 
     it('PUT /settings/country-profile is denied by default (OWNER-GRANT-001 undecided)', async () => {
+      const restore = restrictedRuntime();
       const { prisma, controller } = build();
-      // FR-007: the release check runs first and denies while no signed profile source exists.
+      // FR-007: in a restricted runtime the release check runs first and
+      // denies while no signed profile source exists.
       await expect(controller.select(req, dto, ORG)).rejects.toMatchObject({
         code: 'RELEASE.AUTHORITY.UNAVAILABLE',
       });
+      restore();
       expect(prisma.$transaction).not.toHaveBeenCalled();
     });
 
@@ -491,12 +511,18 @@ describe('CountryProfilesController (FR-004, FR-005, FR-006, US-11.2)', () => {
       prisma.user_roles.findMany.mockResolvedValue([
         { role: 'platform_admin', organization_id: null },
       ]);
+      const restore = restrictedRuntime();
       await expect(
         controller.upsert(req, 'NG', {
           version: 2,
           status: 'EVIDENCED',
         } as never),
       ).rejects.toMatchObject({ code: 'RELEASE.AUTHORITY.UNAVAILABLE' });
+      restore();
+      // Outside one, the label is still not a roster entry.
+      await expect(
+        controller.upsert(req, 'NG', { version: 2 } as never),
+      ).rejects.toMatchObject({ code: 'COUNTRY_PROFILE.CAPABILITY.REQUIRED' });
     });
   });
 });

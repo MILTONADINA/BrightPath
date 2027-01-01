@@ -136,6 +136,8 @@ const DENY_ONLY_BINDINGS = [
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/control/manifests',
   'GET /api/v1/platform/cancellation-terms/:tenantId/versions',
+  // P5-44, ledger BM-242: described, on no release list.
+  'GET /api/v1/organization/institutions/:id/operations/:operation/access',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/platform/cancellation-terms/organizations',
@@ -167,6 +169,10 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/profile/operator-choices/profiles',
   'GET /api/v1/profile/operator-choices/schools',
   'GET /api/v1/release-control/receipts',
+  // P5-44, ledger BM-242: described, on no release list.
+  'GET /api/v1/settings/country-profile',
+  // P5-44, ledger BM-242: described, on no release list.
+  'GET /api/v1/settings/country-profiles/:code/versions/:version',
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft).
   'POST /api/v1/access/duty-rules/platform/drafts',
@@ -199,6 +205,10 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/ops/signal-inventory-drafts',
   'POST /api/v1/platform/cancellation-terms/:tenantId/versions',
   'POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications',
+  // P5-44, ledger BM-242: described, on no release list.
+  'POST /api/v1/organization/institutions',
+  // P5-44, ledger BM-242: described, on no release list.
+  'POST /api/v1/organization/institutions/:id/taxonomy-versions',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/platform/commercial-offers',
@@ -245,6 +255,18 @@ const DENY_ONLY_BINDINGS = [
   // Control-plane row without an execution definition: refused in release
   // runtimes (security.release_evidence.record).
   'POST /api/v1/security/release-evidence',
+  // P5-44, ledger BM-242: described, on no release list.
+  'POST /api/v1/settings/locale/validate-contact',
+  // P5-44, ledger BM-242: described, on no release list.
+  'POST /api/v1/settings/locale/validate-name',
+  // P5-44, ledger BM-242: described, on no release list.
+  'PUT /api/v1/organization/institutions/:id/policy',
+  // P5-44, ledger BM-242: described, on no release list.
+  'PUT /api/v1/platform/country-profiles/:code',
+  // P5-44, ledger BM-242: described, on no release list.
+  'PUT /api/v1/settings/country-profile',
+  // P5-44, ledger BM-242: described, on no release list.
+  'PUT /api/v1/settings/locale/labels',
 ];
 const PROBE_BINDINGS = 2;
 /** Bindings the emergency disable exempts (probes, release control, reconciliation). */

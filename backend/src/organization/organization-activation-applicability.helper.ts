@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Logger } from '@nestjs/common';
+import { INSTITUTION_SETUP_CAPABILITIES } from '../common/capabilities/institution-model-setup.capabilities';
+import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -58,7 +60,19 @@ export interface InstitutionActivationSource {
   readonly admittedOperations: readonly string[];
   /** Register cells for a requirement row; an unknown row has no cells. */
   cellsFor(rowId: string): Readonly<Partial<Record<GlobalAcCell, string>>>;
+  /**
+   * The set-up operations (no tier dependency) run outside a release-restricted
+   * runtime. In one, the two rules above decide, as before.
+   */
+  readonly setupOpenOutsideRelease?: boolean;
 }
+
+// The subject resolver has no caller and no holder, so it stays closed.
+const SETUP_OPERATIONS: ReadonlySet<string> = new Set(
+  Object.values(INSTITUTION_SETUP_CAPABILITIES).filter(
+    (id) => id !== INSTITUTION_SETUP_CAPABILITIES.POLICY_RESOLVE,
+  ),
+);
 
 /** No approved, signed release profile exists, so nothing is admitted. */
 export const DEFAULT_INSTITUTION_ACTIVATION_SOURCE: InstitutionActivationSource =
@@ -66,6 +80,12 @@ export const DEFAULT_INSTITUTION_ACTIVATION_SOURCE: InstitutionActivationSource 
     admittedOperations: [],
     cellsFor: (rowId) => REGISTER_APPLICABILITY_SNAPSHOT[rowId] ?? {},
   };
+
+/** The wired source: nothing admitted by a profile, set-up open in development. */
+export const SETUP_ACTIVATION_SOURCE: InstitutionActivationSource = {
+  ...DEFAULT_INSTITUTION_ACTIVATION_SOURCE,
+  setupOpenOutsideRelease: true,
+};
 
 export const INSTITUTION_ACTIVATION_SOURCE = Symbol(
   'INSTITUTION_ACTIVATION_SOURCE',
@@ -133,6 +153,13 @@ export function assertInstitutionOperationAdmitted(
   source: InstitutionActivationSource,
   reference: string,
 ): void {
+  if (
+    source.setupOpenOutsideRelease &&
+    SETUP_OPERATIONS.has(request.operation) &&
+    !(request.institutionType && tierDependencyOf(request.institutionType)) &&
+    !isReleaseRestrictedRuntime(process.env)
+  )
+    return;
   const verdict = evaluateInstitutionOperation(request, source);
   if (verdict.allowed) return;
   logger.warn(

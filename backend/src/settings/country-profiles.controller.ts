@@ -17,11 +17,11 @@ import type { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
-import { requestActorId, requestTenantId } from '../common/request-identity';
-import {
-  CountryProfilesService,
-  type CountryProfileCaller,
-} from './country-profiles.service';
+import { requestActorId } from '../common/request-identity';
+import { COUNTRY_PROFILE_CAPABILITIES as CAP } from '../common/capabilities/country-profiles.capabilities';
+import { CountryProfilePublishGuard } from './country-profiles-publish.guard';
+import { countryProfileCaller } from './country-profiles-caller.helper';
+import { CountryProfilesService } from './country-profiles.service';
 import {
   CountryProfilePageQueryDto,
   CountryProfileSelectDto,
@@ -33,14 +33,16 @@ import {
 import * as docs from './country-profiles.controller.docs';
 import {
   countryCode,
+  SchoolWrite,
   VALIDATE_LIMIT,
   WRITE_LIMIT,
 } from './country-profiles-route.helper';
 
 /**
- * Feature 11 routes. Authority is the capability (country-profiles.capabilities.ts,
- * deny-by-default), not a role label, so RolesGuard is bypassed with @SkipRoles
- * while SupabaseGuard still requires authentication. The global
+ * Feature 11 routes. Authority is the stored capability, not a role label, so
+ * RolesGuard is bypassed with @SkipRoles while SupabaseGuard still requires
+ * authentication. Step-up is decided in the route guards, before the
+ * idempotency record. The global
  * ReleaseAdmissionGuard keeps every route disabled in production until LB-09.
  */
 @docs.CountryProfilesControllerDocs()
@@ -49,14 +51,6 @@ import {
 @SkipRoles()
 export class CountryProfilesController {
   constructor(private readonly service: CountryProfilesService) {}
-
-  private caller(req: Request, organizationId?: string): CountryProfileCaller {
-    return {
-      tenantId: requestTenantId(req),
-      actorId: requestActorId(req),
-      requestedOrganizationId: organizationId,
-    };
-  }
 
   @Get('settings/country-profiles')
   @docs.ApiListOk()
@@ -84,18 +78,18 @@ export class CountryProfilesController {
     @Req() req: Request,
     @Headers('x-organization-id') org?: string,
   ) {
-    return this.service.getSelection(this.caller(req, org));
+    return this.service.getSelection(countryProfileCaller(req, org));
   }
 
   @Put('settings/country-profile')
-  @Throttle(WRITE_LIMIT)
+  @SchoolWrite(CAP.SELECT)
   @docs.ApiSelectOk()
   select(
     @Req() req: Request,
     @Body() dto: CountryProfileSelectDto,
     @Headers('x-organization-id') org?: string,
   ) {
-    return this.service.select(this.caller(req, org), dto);
+    return this.service.select(countryProfileCaller(req, org), dto);
   }
 
   @Post('settings/locale/validate-contact')
@@ -107,7 +101,7 @@ export class CountryProfilesController {
     @Body() dto: CountryProfileValidateContactDto,
     @Headers('x-organization-id') org?: string,
   ) {
-    return this.service.validateContact(this.caller(req, org), dto);
+    return this.service.validateContact(countryProfileCaller(req, org), dto);
   }
 
   @Post('settings/locale/validate-name')
@@ -123,17 +117,18 @@ export class CountryProfilesController {
   }
 
   @Put('settings/locale/labels')
-  @Throttle(WRITE_LIMIT)
+  @SchoolWrite(CAP.LABELS_MANAGE)
   @docs.ApiUpdateLabelsOk()
   updateLabels(
     @Req() req: Request,
     @Body() dto: CountryProfileUpdateLabelSetDto,
     @Headers('x-organization-id') org?: string,
   ) {
-    return this.service.updateLabels(this.caller(req, org), dto);
+    return this.service.updateLabels(countryProfileCaller(req, org), dto);
   }
 
   @Put('platform/country-profiles/:code')
+  @UseGuards(CountryProfilePublishGuard)
   @Throttle(WRITE_LIMIT)
   @docs.ApiUpsertOk()
   upsert(

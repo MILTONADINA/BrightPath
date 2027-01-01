@@ -17,6 +17,15 @@ import {
 } from './country-profiles.helper';
 import { validateLabelFieldRequirement } from './country-profiles-locale.helper';
 
+/** A roster that names nobody. */
+const nobody = {
+  decide: () =>
+    Promise.resolve({
+      granted: false as const,
+      reason: 'ROSTER_UNAVAILABLE' as const,
+    }),
+};
+
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const ORG = '22222222-2222-4222-8222-222222222222';
 const ACTOR = '44444444-4444-4444-8444-444444444444';
@@ -93,6 +102,8 @@ function makePrisma(code: 'KE' | 'NG') {
         .mockResolvedValue([{ role: 'admin', organization_id: ORG }]),
     },
     organizations: { findFirst: jest.fn().mockResolvedValue({ id: ORG }) },
+    access_grants: { findMany: jest.fn().mockResolvedValue([]) },
+    profiles: { findFirst: jest.fn().mockResolvedValue(null) },
     country_profile_versions: {
       findUnique: jest.fn().mockResolvedValue(profileRow(code)),
       findMany: jest.fn().mockResolvedValue([]),
@@ -128,7 +139,7 @@ function makePrisma(code: 'KE' | 'NG') {
 function build(code: 'KE' | 'NG') {
   const prisma = makePrisma(code);
   const controller = new CountryProfilesController(
-    new CountryProfilesService(prisma as unknown as PrismaService),
+    new CountryProfilesService(prisma as unknown as PrismaService, nobody),
   );
   return { prisma, controller };
 }
@@ -138,7 +149,6 @@ const principal: CountryProfilePrincipal = {
   tenantId: TENANT,
   actorId: ACTOR,
   organizationId: ORG,
-  roleRows: [{ role: 'admin', organization_id: ORG }],
 };
 
 describe('US-11.2 select contact, name and label rules by exact country profile', () => {

@@ -94,10 +94,10 @@ CREATE TABLE public.platform_billing_quote_charges (
   FOREIGN KEY (tenant_id, school_id, quote_id)
     REFERENCES public.platform_billing_quotes(tenant_id,school_id,id) ON DELETE RESTRICT
 );
--- One charge, one quote, across every tenant: the identity of a provider charge
--- is provider, merchant account and reference, never a tenant.
+-- One charge, one quote. The key is tenant-scoped (FR-006); that one charge pays
+-- for one tenant only is enforced by bp_billing_charge_one_school below.
 CREATE UNIQUE INDEX platform_billing_quote_charges_provider_ref
-  ON public.platform_billing_quote_charges(provider, merchant_account_id, provider_ref);
+  ON public.platform_billing_quote_charges(tenant_id, provider, merchant_account_id, provider_ref);
 CREATE INDEX platform_billing_quote_charges_scope
   ON public.platform_billing_quote_charges(tenant_id, school_id, quote_id);
 

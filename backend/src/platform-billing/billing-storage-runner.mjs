@@ -121,6 +121,7 @@ try {
   const a = await school(1);
   const b = await school(2);
   out.first = await charge(a, 'm1', 'ref-1');
+  out.sameTenant = await charge(a, 'm1', 'ref-1');
   out.otherTenant = await charge(b, 'm1', 'ref-1');
   out.otherMerchant = await charge(b, 'm2', 'ref-1');
 

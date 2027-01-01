@@ -48,10 +48,18 @@ describe('billing storage, term calendars and price reading on the replayed chai
   it('refuses overlapping terms within a country and version', () => {
     expect(seen.overlap).toContain('exclusion constraint');
   });
-  it('never credits one provider payment to two schools', () => {
+  it('records a provider payment once', () => {
     expect(seen.first).toBe('resolved');
-    expect(seen.otherTenant).not.toBe('resolved');
-    expect(seen.otherTenant).not.toContain('00000000-0000-4000');
+  });
+  it('refuses the same charge for the same tenant again', () => {
+    expect(seen.sameTenant).toContain(
+      'platform_billing_quote_charges_provider_ref',
+    );
+  });
+  it('refuses the same charge for a second tenant, naming none', () => {
+    expect(seen.otherTenant).toBe('BILLING_PROVIDER_REF_REUSED');
+  });
+  it('accepts the same reference at another merchant account', () => {
     expect(seen.otherMerchant).toBe('resolved');
   });
   it('P8-66: a new approved version applies from the next period start', () => {

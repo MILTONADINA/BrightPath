@@ -79,7 +79,7 @@ export class BillingQuoteStore {
         `INSERT INTO public.platform_billing_quote_charges
        (tenant_id, school_id, quote_id, provider, merchant_account_id, provider_ref, evidence_ref, amount_minor, currency)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
-       ON CONFLICT (provider, merchant_account_id, provider_ref) DO NOTHING`,
+       ON CONFLICT (tenant_id, provider, merchant_account_id, provider_ref) DO NOTHING`,
         [
           this.scope.tenantId,
           this.scope.schoolId,

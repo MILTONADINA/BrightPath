@@ -31088,7 +31088,7 @@ model platform_billing_quote_charges {
   currency String
   actor_kind String @default("job")
   recorded_at DateTime @default(now()) @db.Timestamptz(6)
-  @@unique([provider, merchant_account_id, provider_ref], map: "platform_billing_quote_charges_provider_ref")
+  @@unique([tenant_id, provider, merchant_account_id, provider_ref], map: "platform_billing_quote_charges_provider_ref")
   @@index([tenant_id, school_id, quote_id], map: "platform_billing_quote_charges_scope")
   @@schema("public")
 }

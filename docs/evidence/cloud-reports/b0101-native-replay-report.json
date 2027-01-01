@@ -47,7 +47,7 @@
     "backend_and_portal": "on this tree (dev merged): backend tsc --noEmit (tsconfig.build.json and tsconfig.json) exit 0; portal typecheck 0 errors, PASS. Portal, backend and release-catalogue test suites not run: this item changes no TypeScript.",
     "after_last_test_edit": "test/features/attendance +289 and flutter analyze 'No issues found!' on the tree before it; the edit adds assertions to AC1 (no second send after restart, old queue empty); rerun after it: +289 passed, analyze no issues",
     "gates": "[36], [43], [44] (both checkers), god-files (all and Flutter), INV-TIME-003 day-resolution, census pins: pass. Spec traceability: red, see reds_by_name.",
-    "gitleaks": "gitleaks git --log-opts=origin/dev..HEAD: exit 0 (run before push)",
+    "gitleaks": "this gitleaks build has no git subcommand; gitleaks detect --log-opts=origin/dev..HEAD: no leaks, exit 0 (run before push)",
     "forbidden_heads": "none of the four objects is present in this clone; the clone is shallow, so ancestry cannot be proved beyond that"
   },
   "reds_by_name": [

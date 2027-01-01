@@ -248127,8 +248127,10 @@
               "SCHEDULED",
               "ACTIVE",
               "ENDED",
-              "WITHDRAWN"
-            ]
+              "WITHDRAWN",
+              "NOT_ACTIVE"
+            ],
+            "description": "NOT_ACTIVE: not ended or withdrawn, but the person is not now an active member of the school, so it counts for nothing until they are"
           },
           "withdrawn_at": {
             "type": "string",

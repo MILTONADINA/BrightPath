@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:2b488fce26367c8e88d98e830599ec335806bfde58fdd464097a21d03409bd8b",
-  "count": 3563,
+  "digest": "sha256:ff113d8a968f14ca4e05313122f11a9ffe8d70055181409d402f7ad76b41b82c",
+  "count": 3568,
   "unclassified_count": 67,
   "operations": [
     {
@@ -13864,6 +13864,34 @@
       "source": "backend/src/lms/lms-discussion-topics.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/lms/governance/:family/sources",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/governance/:family/sources",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "LmsGovernanceGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/governance/lms-governance.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/governance/:family/versions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/governance/:family/versions",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "LmsGovernanceGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/governance/lms-governance.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/lms/lessons",
       "surface": "backend-http",
       "method": "GET",
@@ -17435,6 +17463,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/learner-membership/progression-decisions.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/progression/policy-references",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/progression/policy-references",
+      "owning_module": "learner-membership",
+      "auth_class": "supabase-session",
+      "guards": [
+        "LearnerMembershipOperationGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/learner-membership/progression-policy-references.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/progression/policy-versions",
@@ -38274,6 +38316,20 @@
       "source": "backend/src/lms/lms-forum-topic.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/lms/governance/:family/versions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/lms/governance/:family/versions",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "LmsGovernanceGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/governance/lms-governance.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/lms/lessons",
       "surface": "backend-http",
       "method": "POST",
@@ -41657,6 +41713,22 @@
       "source": "backend/src/learner-membership/progression-decisions.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/progression/policy-references",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/progression/policy-references",
+      "owning_module": "learner-membership",
+      "auth_class": "supabase-session",
+      "guards": [
+        "LearnerMembershipOperationGuard",
+        "ProgressionPolicyWriteGuard",
+        "SchoolDutyFactorGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/learner-membership/progression-policy-references.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/progression/policy-versions",
       "surface": "backend-http",
       "method": "POST",
@@ -41665,6 +41737,8 @@
       "auth_class": "supabase-session",
       "guards": [
         "LearnerMembershipOperationGuard",
+        "ProgressionPolicyWriteGuard",
+        "SchoolDutyFactorGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -41679,6 +41753,8 @@
       "auth_class": "supabase-session",
       "guards": [
         "LearnerMembershipOperationGuard",
+        "ProgressionPolicyWriteGuard",
+        "SchoolDutyFactorGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,

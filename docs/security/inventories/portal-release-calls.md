@@ -160,12 +160,12 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | RoleBasedLayout / (shared protected layout) | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | RoleBasedLayout / (shared protected layout) | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | RoleBasedLayout / (shared protected layout) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| RoleBasedLayout / (shared protected layout) | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:27 |
-| RoleBasedLayout / (shared protected layout) | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| RoleBasedLayout / (shared protected layout) | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| RoleBasedLayout / (shared protected layout) | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| RoleBasedLayout / (shared protected layout) | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:52 |
-| RoleBasedLayout / (shared protected layout) | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:57 |
+| RoleBasedLayout / (shared protected layout) | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:30 |
+| RoleBasedLayout / (shared protected layout) | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| RoleBasedLayout / (shared protected layout) | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| RoleBasedLayout / (shared protected layout) | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| RoleBasedLayout / (shared protected layout) | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:53 |
+| RoleBasedLayout / (shared protected layout) | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:58 |
 | RoleBasedLayout / (shared protected layout) | HodController_capabilities | GET /api/v1/hod/capabilities | — | no | UNCATALOGUED | apps/portal/src/lib/api/hod/department.ts:108 |
 | RoleBasedLayout / (shared protected layout) | ItSupportController_createTicket | POST /api/v1/it-support/tickets | — | no | UNCATALOGUED | apps/portal/src/lib/api/itSupport.ts:85 |
 | RoleBasedLayout / (shared protected layout) | NotificationController_getNotifications | GET /api/v1/notifications | notification.inbox.list | no | NOT-ENABLED | apps/portal/src/lib/api/notifications.ts:114 |
@@ -509,12 +509,12 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:27 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:52 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:57 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:30 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:53 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:58 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | EnrollmentsMutationsController_withdraw | POST /api/v1/enrollments/:id/withdraw | progression.enrolment.withdraw | yes | OK | apps/portal/src/lib/api/enrolment-exit.ts:75 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | EnrollmentsClassQueriesController_findByClass | GET /api/v1/enrollments/class/:classSectionId | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrolment-exit.ts:86 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | EnrollmentsController_findByStudent | GET /api/v1/enrollments/student/:studentId | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrolment-exit.ts:86 |
@@ -1123,7 +1123,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Enrollment / /admin/enrollment | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | Enrollment / /admin/enrollment | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | Enrollment / /admin/enrollment | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| Enrollment / /admin/enrollment | CommunicationMessagesReadController_getMessages | GET /api/v1/communication/messages | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/mailbox-pages.ts:75 |
+| Enrollment / /admin/enrollment | CommunicationMessagesReadController_getMessages | GET /api/v1/communication/messages | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/mailbox-pages.ts:73 |
 | Enrollment / /admin/enrollment | FinanceStudentFinanceController_getStudentInvoices | GET /api/v1/finance/students/:studentId/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/student-invoice-pages.ts:9 |
 | Enrollment / /admin/enrollment | FinanceStudentFinanceController_getStudentFinancialSummary | GET /api/v1/finance/students/:studentId/summary | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/student-summary.ts:38 |
 | Enrollment / /admin/enrollment | GradesReadController_findByStudent | GET /api/v1/grades/student/:studentId | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/student-grade-pages.ts:10 |
@@ -1545,12 +1545,12 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | MarkAttendance / /attendance/mark/:classId | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | MarkAttendance / /attendance/mark/:classId | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | MarkAttendance / /attendance/mark/:classId | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| MarkAttendance / /attendance/mark/:classId | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:27 |
-| MarkAttendance / /attendance/mark/:classId | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| MarkAttendance / /attendance/mark/:classId | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| MarkAttendance / /attendance/mark/:classId | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| MarkAttendance / /attendance/mark/:classId | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:52 |
-| MarkAttendance / /attendance/mark/:classId | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:57 |
+| MarkAttendance / /attendance/mark/:classId | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:30 |
+| MarkAttendance / /attendance/mark/:classId | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| MarkAttendance / /attendance/mark/:classId | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| MarkAttendance / /attendance/mark/:classId | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| MarkAttendance / /attendance/mark/:classId | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:53 |
+| MarkAttendance / /attendance/mark/:classId | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:58 |
 | MarkAttendance / /attendance/mark/:classId | EnrollmentsController_checkExisting | GET /api/v1/enrollments/check | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:13 |
 | MarkAttendance / /attendance/mark/:classId | ClassesController_findOne | GET /api/v1/classes/:id | classes.class.read | no | NOT-ENABLED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
 | MarkAttendance / /attendance/mark/:classId | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
@@ -2602,12 +2602,12 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AssessmentDetail / /grades/assessment/:id | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | AssessmentDetail / /grades/assessment/:id | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | AssessmentDetail / /grades/assessment/:id | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| AssessmentDetail / /grades/assessment/:id | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:27 |
-| AssessmentDetail / /grades/assessment/:id | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| AssessmentDetail / /grades/assessment/:id | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| AssessmentDetail / /grades/assessment/:id | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| AssessmentDetail / /grades/assessment/:id | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:52 |
-| AssessmentDetail / /grades/assessment/:id | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:57 |
+| AssessmentDetail / /grades/assessment/:id | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:30 |
+| AssessmentDetail / /grades/assessment/:id | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| AssessmentDetail / /grades/assessment/:id | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| AssessmentDetail / /grades/assessment/:id | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| AssessmentDetail / /grades/assessment/:id | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:53 |
+| AssessmentDetail / /grades/assessment/:id | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:58 |
 | AssessmentDetail / /grades/assessment/:id | GradesVerificationController_getAssessmentDetail | GET /api/v1/grades/assessments/:id/detail | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:147 |
 | AssessmentDetail / /grades/assessment/:id | HodController_capabilities | GET /api/v1/hod/capabilities | — | no | UNCATALOGUED | apps/portal/src/lib/api/hod/department.ts:108 |
 | AssessmentDetail / /grades/assessment/:id | NotificationController_getNotifications | GET /api/v1/notifications | notification.inbox.list | no | NOT-ENABLED | apps/portal/src/lib/api/notifications.ts:114 |
@@ -2990,12 +2990,12 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | InvoiceDetail / /invoice/:id | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | InvoiceDetail / /invoice/:id | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | InvoiceDetail / /invoice/:id | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| InvoiceDetail / /invoice/:id | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:27 |
-| InvoiceDetail / /invoice/:id | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| InvoiceDetail / /invoice/:id | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| InvoiceDetail / /invoice/:id | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| InvoiceDetail / /invoice/:id | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:52 |
-| InvoiceDetail / /invoice/:id | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:57 |
+| InvoiceDetail / /invoice/:id | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:30 |
+| InvoiceDetail / /invoice/:id | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| InvoiceDetail / /invoice/:id | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| InvoiceDetail / /invoice/:id | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| InvoiceDetail / /invoice/:id | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:53 |
+| InvoiceDetail / /invoice/:id | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:58 |
 | InvoiceDetail / /invoice/:id | FinanceReconciliationController_listCreditNotes | GET /api/v1/finance/credit-notes | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/credit-notes.ts:111 |
 | InvoiceDetail / /invoice/:id | FinanceReconciliationController_applyCreditNote | POST /api/v1/finance/credit-notes/:creditNoteId/apply | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/credit-notes.ts:170 |
 | InvoiceDetail / /invoice/:id | FinanceFeeRemindersController_listRules | GET /api/v1/finance/fee-reminders/rules | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/fee-reminders.ts:105 |
@@ -3393,12 +3393,12 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:27 |
-| TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:52 |
-| TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:57 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:30 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:53 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:58 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | HodController_capabilities | GET /api/v1/hod/capabilities | — | no | UNCATALOGUED | apps/portal/src/lib/api/hod/department.ts:108 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | NotificationController_getNotifications | GET /api/v1/notifications | notification.inbox.list | no | NOT-ENABLED | apps/portal/src/lib/api/notifications.ts:114 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | NotificationController_getUnreadCount | GET /api/v1/notifications/unread-count | notification.inbox.unread-count | no | NOT-ENABLED | apps/portal/src/lib/api/notifications.ts:129 |
@@ -3863,12 +3863,12 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Reports / /reports | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | Reports / /reports | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | Reports / /reports | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| Reports / /reports | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:27 |
-| Reports / /reports | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| Reports / /reports | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| Reports / /reports | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| Reports / /reports | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:52 |
-| Reports / /reports | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:57 |
+| Reports / /reports | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:30 |
+| Reports / /reports | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| Reports / /reports | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| Reports / /reports | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| Reports / /reports | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:53 |
+| Reports / /reports | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:58 |
 | Reports / /reports | AcademicTermsController_findAllTerms | GET /api/v1/academic/terms | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:259 |
 | Reports / /reports | FinanceReportsController_reportByTerm | GET /api/v1/finance/reports/by-term | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/term-report-pages.ts:230 |
 | Reports / /reports | HodController_capabilities | GET /api/v1/hod/capabilities | — | no | UNCATALOGUED | apps/portal/src/lib/api/hod/department.ts:108 |
@@ -4158,7 +4158,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Students / /students | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | Students / /students | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | Students / /students | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| Students / /students | CommunicationMessagesReadController_getMessages | GET /api/v1/communication/messages | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/mailbox-pages.ts:75 |
+| Students / /students | CommunicationMessagesReadController_getMessages | GET /api/v1/communication/messages | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/mailbox-pages.ts:73 |
 | Students / /students | EnrollmentsController_checkExisting | GET /api/v1/enrollments/check | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:13 |
 | Students / /students | ClassesController_findOne | GET /api/v1/classes/:id | classes.class.read | no | NOT-ENABLED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
 | Students / /students | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:19 |

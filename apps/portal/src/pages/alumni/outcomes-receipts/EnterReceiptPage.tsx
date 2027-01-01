@@ -8,7 +8,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
-import { useRecordAction } from '@/pages/record-screens/useRecordAction';
+import { useContentIntent } from './useContentIntent';
 import {
   enterReceipt,
   fetchMeasures,
@@ -38,11 +38,13 @@ function Workspace({ school }: { school: string }) {
     getNextPageParam: (last) => last.next_cursor ?? undefined,
     retry: false,
   });
-  const enter = useRecordAction<Parameters<typeof enterReceipt>[0]>(
+  const enter = useContentIntent<Parameters<typeof enterReceipt>[0]>(
+    'enter',
     enterReceipt,
     receiptsKey(school)
   );
-  const submit = useRecordAction<{ school: string; receipt: EvidenceReceipt }>(
+  const submit = useContentIntent<{ school: string; receipt: EvidenceReceipt }>(
+    'submit',
     (v, intent) => submitReceipt(v.school, v.receipt, intent),
     receiptsKey(school)
   );

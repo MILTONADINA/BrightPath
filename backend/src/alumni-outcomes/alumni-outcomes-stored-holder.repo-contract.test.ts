@@ -682,7 +682,12 @@ describe('FR-019 receipts: one holder enters, another verifies, over HTTP', () =
     await post(base, { ...entry(), organization_id: r.b }).expect(403);
     acting.actorSub = randomUUID();
     await post(base, entry()).expect(403);
-    as(w, w.staff, true);
+    // A holder of the same capability in another tenant.
+    const outsider = await person(w.tenantId, [w.a]);
+    expect(
+      (await issue(w, 'alumni.outcomes.metric.activate', outsider)).status,
+    ).toBe(201);
+    as(w, outsider, true);
     await post(base, entry()).expect(403);
     expect(await count()).toBe(0);
   });
@@ -719,20 +724,40 @@ describe('FR-019 receipts: one holder enters, another verifies, over HTTP', () =
         args[5] === prisma ? real(...args) : Promise.resolve(false),
       );
     as(r, enterer, true);
-    await post(base, entry()).expect(403);
+    const body = entry();
+    const key = randomUUID();
+    await post(base, body, key).expect(403);
     spy.mockRestore();
     expect(await count()).toBe(1);
   });
 
   it('verifies only by another named approver at the reviewed digest', async () => {
     const path = `${base}/${receipt.id}/verify`;
+    // Naming the enterer and the measure's author as approvers does not let them.
+    await signIn(r.tenantId, r.admin);
+    for (const person_id of [enterer, author]) {
+      await post(`/access/schools/${r.a}/approvers`, {
+        intent_id: randomUUID(),
+        family: 'METRIC_VALUES',
+        person_id,
+        effective_to: new Date(Date.now() + 30 * DAY).toISOString(),
+        reason: 'Named by the head of school',
+      }).expect(201);
+    }
     as(r, enterer, true);
     await post(path, act(receipt.data_digest)).expect(403);
     as(r, author, true);
     await post(path, act(receipt.data_digest)).expect(403);
     as(r, verifier, true);
-    await post(path, act('0'.repeat(64))).expect(409);
-    const done = await post(path, act(receipt.data_digest)).expect(201);
+    // The refusal wrote nothing and left its key free for the right digest.
+    const key = randomUUID();
+    const body = act('0'.repeat(64));
+    await post(path, body, key).expect(409);
+    const done = await post(
+      path,
+      { ...body, reviewed_digest: receipt.data_digest },
+      key,
+    ).expect(201);
     expect(done.body.status).toBe('VERIFIED');
   });
 

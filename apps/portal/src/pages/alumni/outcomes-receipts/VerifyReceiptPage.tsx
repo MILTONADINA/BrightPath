@@ -4,7 +4,7 @@ import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useAuth } from '@/contexts/AuthContext';
-import { useRecordAction } from '@/pages/record-screens/useRecordAction';
+import { useContentIntent } from './useContentIntent';
 import {
   publishReceipt,
   verifyReceipt,
@@ -17,11 +17,13 @@ import { ActionFailure } from './ActionFailure';
 type Act = { school: string; receipt: EvidenceReceipt };
 
 function Workspace({ school }: { school: string }) {
-  const verify = useRecordAction<Act>(
+  const verify = useContentIntent<Act>(
+    'verify',
     (v, intent) => verifyReceipt(v.school, v.receipt, intent),
     receiptsKey(school)
   );
-  const publish = useRecordAction<Act>(
+  const publish = useContentIntent<Act>(
+    'publish',
     (v, intent) => publishReceipt(v.school, v.receipt, intent),
     receiptsKey(school)
   );

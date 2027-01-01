@@ -12,6 +12,7 @@ import {
   Stack,
   TextField,
 } from '@mui/material';
+import { useContentIntent } from '@/pages/communication/moderation/useContentIntent';
 import { RefusalNotice } from './refusal';
 
 export interface Field {
@@ -33,7 +34,7 @@ interface Props {
   submitLabel: string;
   fields: readonly Field[];
   onClose: () => void;
-  /** `intentId` stays the same for retries of one open dialog. */
+  /** `intentId` is one per content: a retry or an undone edit sends the same. */
   onSubmit: (values: FieldValues, intentId: string) => Promise<unknown>;
   invalidate: readonly unknown[];
 }
@@ -49,14 +50,14 @@ export function FieldsDialog({
 }: Props) {
   const sending = useRef(false);
   const client = useQueryClient();
-  const [intentId] = useState(() => crypto.randomUUID());
+  const { intentFor } = useContentIntent();
   const [values, setValues] = useState<FieldValues>({});
   const save = useMutation({
     retry: false,
     onError: () => {
       sending.current = false;
     },
-    mutationFn: () => onSubmit(values, intentId),
+    mutationFn: () => onSubmit(values, intentFor(values)),
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: invalidate });
       onClose();

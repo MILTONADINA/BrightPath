@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { UniversityAuthorizationContext } from '../university-authorization-context.helper';
@@ -17,19 +16,10 @@ import {
   publicationInForce,
   recordedPublication,
 } from './published-policy.helper';
-
-/** P2028: the wait for the school lock outlived the transaction. */
-function lockWaitRefused(error: unknown): never {
-  if (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === 'P2028'
-  )
-    policyRefusal(
-      'RESEARCH.POLICY.VERSION_CONFLICT',
-      'Another decision was being recorded. Reload and try again.',
-    );
-  throw error;
-}
+import {
+  lockWaitRefused,
+  type LivePolicyAuthority,
+} from './policy-live-authority.helper';
 
 /** A1-A4: reviewed append-only publication, no role inference or historical rewrite. */
 @Injectable()
@@ -39,6 +29,7 @@ export class ExaminationPoliciesService {
   async transition(
     context: UniversityAuthorizationContext,
     command: PolicyCommand,
+    live: LivePolicyAuthority,
   ) {
     const digest = createHash('sha256')
       .update(JSON.stringify(canonicalCommand(command)))
@@ -55,6 +46,7 @@ export class ExaminationPoliciesService {
            AND p.id = ${command.programmeId}::uuid FOR UPDATE OF p`;
       if (!programmes.length)
         policyRefusal('RESEARCH.POLICY.NOT_FOUND', 'Programme not available');
+      await live(tx);
       if (command.transition !== 'draft')
         await requireResearchApprover(
           this.prisma,

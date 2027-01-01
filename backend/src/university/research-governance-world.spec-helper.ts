@@ -135,6 +135,16 @@ export async function researchGovernanceWorld() {
       // No published duty pairs in this school. A clock row is not a rule.
       if (/access_duty_(platform|school)_rule_publications/.test(query))
         return Promise.resolve([]);
+      // The provider's proof of the second factor the snapshot below states.
+      if (query.includes('mfa_factors'))
+        return Promise.resolve([
+          {
+            factor_id: 'factor',
+            elevated_at: new Date(),
+            principal_epoch: 0,
+            has_verified_factor: true,
+          },
+        ]);
       if (query.includes('academic_programs'))
         return Promise.resolve([{ id: IDS.programme }]);
       return Promise.resolve([

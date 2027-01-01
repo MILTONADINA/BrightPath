@@ -17,7 +17,6 @@ import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import EditNoteIcon from "@mui/icons-material/EditNote";
 import EventAvailableIcon from "@mui/icons-material/EventAvailable";
 import FactCheckIcon from "@mui/icons-material/FactCheck";
-import GavelIcon from "@mui/icons-material/Gavel";
 import ForwardToInboxIcon from "@mui/icons-material/ForwardToInbox";
 import GradingIcon from "@mui/icons-material/Grading";
 import GroupsIcon from "@mui/icons-material/Groups";

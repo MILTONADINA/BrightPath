@@ -14,6 +14,14 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ProjectResponseOnto } from '../common/validation/response-projection';
 import { researchAuthorityContext } from './research-impersonation.helper';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  assertActingPolicySchool,
+  livePolicyAuthority,
+  policyReplayView,
+  refusedWithoutEffect,
+} from './examination-policies/policy-live-authority.helper';
 import { ExaminationPoliciesService } from './examination-policies/examination-policies.service';
 import {
   ResearchPolicyParamsDto,
@@ -35,9 +43,13 @@ import {
 @Controller('university/governance/research-policies')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class UniversityResearchPoliciesController {
-  constructor(private readonly service: ExaminationPoliciesService) {}
+  constructor(
+    private readonly service: ExaminationPoliciesService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   @AdmitsSchoolGrant('university.research_policy.draft')
+  @ReplayedThrough(policyReplayView('university.research_policy.draft'))
   @Post(':family/drafts')
   @HttpCode(200)
   @ApiOperation({
@@ -54,6 +66,7 @@ export class UniversityResearchPoliciesController {
   }
 
   @AdmitsSchoolGrant('university.research_policy.publish')
+  @ReplayedThrough(policyReplayView('university.research_policy.publish'))
   @UseGuards(ResearchSupervisorStepUpGuard)
   @Post(':family/publications')
   @HttpCode(200)
@@ -71,6 +84,7 @@ export class UniversityResearchPoliciesController {
   }
 
   @AdmitsSchoolGrant('university.research_policy.publish')
+  @ReplayedThrough(policyReplayView('university.research_policy.publish'))
   @UseGuards(ResearchSupervisorStepUpGuard)
   @Post(':family/withdrawals')
   @HttpCode(200)
@@ -93,11 +107,22 @@ export class UniversityResearchPoliciesController {
     dto: ResearchPolicyWriteDto,
     transition: 'draft' | 'publish' | 'withdraw',
   ) {
-    return researchPolicyView(
-      await this.service.transition(
-        researchAuthorityContext(req),
-        researchPolicyCommand(params, dto, transition),
-      ),
-    );
+    const context = researchAuthorityContext(req);
+    const capability =
+      transition === 'draft'
+        ? 'university.research_policy.draft'
+        : 'university.research_policy.publish';
+    try {
+      await assertActingPolicySchool(this.prisma, req, dto.organization_id);
+      return researchPolicyView(
+        await this.service.transition(
+          context,
+          researchPolicyCommand(params, dto, transition),
+          livePolicyAuthority(req, dto.organization_id, capability),
+        ),
+      );
+    } catch (error) {
+      refusedWithoutEffect(error);
+    }
   }
 }

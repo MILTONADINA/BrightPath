@@ -233,7 +233,23 @@ export class ScheduledResearchPublication {
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   valid_to!: Date | null;
 }
+export class ResearchPolicyHistoryView {
+  @ApiProperty({ type: String, format: 'uuid' }) @IsUUID() id!: string;
+  @ApiProperty({ type: Number }) @IsInt() version!: number;
+  @ApiProperty({ enum: ['publish', 'withdraw'] })
+  @IsIn(['publish', 'withdraw'])
+  action!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) valid_from!: Date;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  valid_to!: Date | null;
+  @ApiProperty({ type: String }) @IsString() reason!: string;
+}
 export class ResearchPolicyDraftListView {
+  @ApiProperty({ type: [ResearchPolicyHistoryView], maxItems: 100 })
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => ResearchPolicyHistoryView)
+  history!: ResearchPolicyHistoryView[];
   @ApiProperty({ type: ScheduledResearchPublication, nullable: true })
   @ValidateNested()
   @Type(() => ScheduledResearchPublication)

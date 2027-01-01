@@ -185,7 +185,7 @@ it('appends against existing numeric versions and retains an explicit non-capsto
     events.create.mockResolvedValue(
       row(family, { id: ids.published, transition: 'publish' }),
     );
-    await service.transition(context, input);
+    await service.transition(context, input, async () => {});
     expect(tx[family].create).toHaveBeenCalledWith({
       data: expect.objectContaining({ version: 8 }),
     });
@@ -213,7 +213,9 @@ it('appends against existing numeric versions and retains an explicit non-capsto
       rationale: draft.rationale,
     }),
   );
-  expect(await service.transition(context, input)).toMatchObject({
+  expect(
+    await service.transition(context, input, async () => {}),
+  ).toMatchObject({
     classification: 'non_capstone',
   });
   expect(tx.capstone_rules.create).not.toHaveBeenCalled();

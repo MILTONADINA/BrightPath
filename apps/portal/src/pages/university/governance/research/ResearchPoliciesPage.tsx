@@ -16,7 +16,9 @@ export default function ResearchPoliciesPage() {
     retry: false,
     queryFn: () => loadProgrammes(organizationId ?? ''),
   });
-  const [programmeId, setProgrammeId] = useState('');
+  // A choice belongs to the school it was made in.
+  const [choice, setChoice] = useState({ school: '', programme: '' });
+  const programmeId = choice.school === organizationId ? choice.programme : '';
   const [family, setFamily] = useState('decision_vocabularies');
   if (!organizationId) return <Alert severity="info">Select a school to continue.</Alert>;
   return (
@@ -30,7 +32,7 @@ export default function ResearchPoliciesPage() {
           fullWidth
           label="Programme"
           value={programmeId}
-          onChange={(e) => setProgrammeId(e.target.value)}
+          onChange={(e) => setChoice({ school: organizationId, programme: e.target.value })}
         >
           {(programmes.data ?? []).map((p) => (
             <MenuItem key={p.id} value={p.id}>

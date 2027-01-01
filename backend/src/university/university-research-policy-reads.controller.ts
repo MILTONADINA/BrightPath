@@ -18,6 +18,8 @@ import {
   ResearchProgrammeListView,
   UniversityLifecycleView,
 } from './dto/university-research-lifecycle.dto';
+import { PrismaService } from '../prisma/prisma.service';
+import { assertActingPolicySchool } from './examination-policies/policy-live-authority.helper';
 import { researchPolicyView } from './university-research-lifecycle-views.helper';
 
 const READ = 'university.research_policy.read';
@@ -31,19 +33,26 @@ export class UniversityResearchPolicyReadsController {
   constructor(
     private readonly service: ExaminationPoliciesService,
     private readonly reads: ExaminationPolicyReadsService,
+    private readonly prisma: PrismaService,
   ) {}
+
+  private async acting(req: RoleScopedRequest, organizationId: string) {
+    const context = researchAuthorityContext(req);
+    await assertActingPolicySchool(this.prisma, req, organizationId);
+    return context;
+  }
 
   @AdmitsSchoolGrant(READ)
   @Get('programmes')
   @ApiOperation({ summary: 'List the programmes of one school' })
   @ProjectResponseOnto(ResearchProgrammeListView)
   @ApiTertiaryReadOk(ResearchProgrammeListView, 'Programmes of the school')
-  programmes(
+  async programmes(
     @Query() dto: ResearchProgrammeListQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
     return this.reads.programmes(
-      researchAuthorityContext(req),
+      await this.acting(req, dto.organization_id),
       dto.organization_id,
       dto.cursor,
       dto.limit,
@@ -55,12 +64,12 @@ export class UniversityResearchPolicyReadsController {
   @ApiOperation({ summary: 'List the drafts of one programme and family' })
   @ProjectResponseOnto(ResearchPolicyDraftListView)
   @ApiTertiaryReadOk(ResearchPolicyDraftListView, 'Drafts, newest first')
-  drafts(
+  async drafts(
     @Param() params: ResearchPolicyParamsDto,
     @Query() dto: ResearchPolicyDraftListQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.reads.drafts(researchAuthorityContext(req), {
+    return this.reads.drafts(await this.acting(req, dto.organization_id), {
       organizationId: dto.organization_id,
       programmeId: dto.programme_id,
       family: params.family,
@@ -83,7 +92,7 @@ export class UniversityResearchPolicyReadsController {
   ) {
     return researchPolicyView(
       await this.service.current(
-        researchAuthorityContext(req),
+        await this.acting(req, dto.organization_id),
         dto.organization_id,
         dto.programme_id,
         params.family,
@@ -105,7 +114,7 @@ export class UniversityResearchPolicyReadsController {
   ) {
     return researchPolicyView(
       await this.service.bound(
-        researchAuthorityContext(req),
+        await this.acting(req, dto.organization_id),
         dto.organization_id,
         dto.programme_id,
         params.family,

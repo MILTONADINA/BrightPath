@@ -23,7 +23,17 @@ export interface PolicyDraft {
 
 export type Scheduled = Pick<PolicyDraft, 'id' | 'version' | 'valid_from' | 'valid_to'>;
 
+export interface PolicyHistoryEntry {
+  id: string;
+  version: number;
+  action: 'publish' | 'withdraw';
+  valid_from: string;
+  valid_to: string | null;
+  reason: string;
+}
+
 export interface DraftPage {
+  history?: PolicyHistoryEntry[];
   scheduled: Scheduled | null;
   items: PolicyDraft[];
   head_id: string | null;

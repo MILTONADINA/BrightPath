@@ -7,6 +7,7 @@ import { LifecyclePanel, type LifecycleRecord } from '@/components/governed/Life
 import type { FieldValues } from '@/components/governed/FieldsDialog';
 import { toIso } from '@/components/governed/inputs';
 import { DraftsList, LoadFailure } from './DraftsList';
+import { PolicyHistory } from './PolicyHistory';
 import { decision, EVIDENCE_FIELDS, loadDrafts, policyPath, type PolicyScope } from './policy-api';
 import { FAMILIES } from './families';
 
@@ -104,6 +105,7 @@ export function PolicyFamilyPanel({ family, scope }: { family: string; scope: Po
         drafts={drafts.data.items}
         queryKey={base}
       />
+      <PolicyHistory entries={drafts.data.history ?? []} />
       {before !== null && (
         <Button sx={{ minHeight: 48 }} onClick={() => setBefore(null)}>
           Newest drafts

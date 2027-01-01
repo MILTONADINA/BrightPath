@@ -76,8 +76,21 @@ export class ExaminationPolicyReadsService {
       take: limit + 1,
     });
     const page = rows.slice(0, limit);
+    const decided = await this.prisma.research_policy_events.findMany({
+      where: { ...scope, transition: { not: 'draft' } },
+      orderBy: { revision: 'desc' },
+      take: 100,
+    });
     return {
       pagination: 'LIVE_KEYSET' as const,
+      history: decided.map((row) => ({
+        id: row.id,
+        version: row.revision,
+        action: row.transition,
+        valid_from: row.valid_from,
+        valid_to: row.valid_to,
+        reason: row.reason,
+      })),
       head_id: head?.id ?? null,
       scheduled:
         head?.transition === 'publish' && head.valid_from > now

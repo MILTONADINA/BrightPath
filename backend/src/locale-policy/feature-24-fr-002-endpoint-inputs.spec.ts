@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { BRIGHTPATH_VALIDATION_PIPE_OPTIONS } from '../common/validation/brightpath-validation.pipe';
 import {
   featureDtoFindings,
@@ -15,6 +16,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { prismaStub } from '../grades/prisma-stub.spec-helper';
 import { LocalePolicyModule } from './locale-policy.module';
+import { publishedChoices } from './locale-policy-school-variants.controller';
 import { variantsForInstitution } from '../settings/locale-policy.helper';
 import { listStructures } from './locale-policy-level-structure.helper';
 import { subjectsInForce } from './locale-policy-in-force.helper';
@@ -134,7 +136,29 @@ const subjectsInForceDriver: ListDriver = async (total, limit, cursor) => {
   return pageView(page.data, page, table.takes);
 };
 
+const schoolVariants: ListDriver = async (total, limit, cursor) => {
+  const table = keysetTable(
+    Array.from({ length: total }, (_, i) => ({
+      id: seededId(i),
+      effective_from: at,
+    })),
+    'id',
+  );
+  const db = await prismaStub({
+    $queryRaw: (parts: TemplateStringsArray, ...args: Prisma.Sql[]) => {
+      const query = Prisma.sql(parts, ...args);
+      const take = Number(query.values.at(-1));
+      const gt = cursor ? query.values.at(-2) : undefined;
+      expect(gt).toBe(cursor);
+      return table.findMany({ take, where: cursor ? { id: { gt } } : {} });
+    },
+  });
+  const page = await publishedChoices(db, 'PRIMARY', limit, asString(cursor));
+  return pageView(page.data, page, table.takes);
+};
+
 const DRIVEN: Record<string, ListDriver> = {
+  'LocalePolicySchoolVariantsController.list': schoolVariants,
   'LocalePolicyLevelStructureController.list': structures,
   'LocalePolicySubjectController.list': subjects,
   'LocalePolicySubjectInForceController.inForce': subjectsInForceDriver,
@@ -174,9 +198,9 @@ describe('feature 24 BP-GLOBAL-AC-002 FR-002 locale-policy endpoint inputs', () 
       transform: true,
     });
     const controllers = moduleControllers(LocalePolicyModule);
-    expect(controllers.length).toBe(5);
+    expect(controllers.length).toBe(6);
     const { findings, routes, dtos } = await featureDtoFindings(controllers);
-    expect(routes.length).toBe(16);
+    expect(routes.length).toBe(17);
     expect(dtos.size).toBeGreaterThanOrEqual(14);
     expect(findings).toEqual([]);
 

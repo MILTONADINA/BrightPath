@@ -515,6 +515,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'tvet.competency.award.decision.list',
   'academic.options.list',
   'academic.options.mine',
+  // Feature 24 SV-8: the recorded owner alone reads and sets; no second actor.
+  'school.institution_type.list',
+  'school.institution_type.pick',
   // Feature 36 FR-018b reads.
   'saas.cancellation_terms.organizations',
   'saas.cancellation_terms.list',
@@ -760,6 +763,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'academic.level_structure.read',
   'academic.subject.read',
   'academic.locale_policy.read',
+  // Feature 24 SV-4: the school list of published schema choices; a read.
+  'locale.schema_variant.in_force_list',
   // BP-LEARNER-ONBOARD-001 names one school administrator, no second actor.
   'learner.onboard.create',
   'academic.cohort.publish',

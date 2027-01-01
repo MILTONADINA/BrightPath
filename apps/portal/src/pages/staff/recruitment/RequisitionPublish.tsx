@@ -107,7 +107,7 @@ export default function RequisitionPublish() {
   const publish = () => {
     if (!selected || !checklist.data) return;
     const revision = checklist.data.revision;
-    void action.run(`publish:${selected.id}:${revision}`, (intent) => publishRequisition(selected.id, revision, intent));
+    void action.run(`publish:${selected.organization_id}:${selected.id}:${revision}`, (intent) => publishRequisition(selected.id, revision, intent));
   };
 
   return (

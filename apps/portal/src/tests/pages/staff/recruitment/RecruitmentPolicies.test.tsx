@@ -4,11 +4,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 // Spec: features/feature-32-recruitment.md, Second person and picked references.
 
-const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+const { get, post, school } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), school: { id: 'school-a' } }));
 
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get, post, patch: vi.fn() } }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ getCurrentOrganizationId: () => 'school-a' }),
+  useAuth: () => ({ getCurrentOrganizationId: () => school.id }),
 }));
 
 import RecruitmentPolicies from '@/pages/staff/recruitment/RecruitmentPolicies';
@@ -29,6 +29,7 @@ const wrap = (node: React.ReactNode) =>
 beforeEach(() => {
   get.mockReset();
   post.mockReset();
+  school.id = 'school-a';
 });
 
 describe('recruitment policy screen', () => {
@@ -61,6 +62,26 @@ describe('recruitment policy screen', () => {
     fireEvent.click(save);
     await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
     expect(post.mock.calls[1][1].intent_id).toBe(post.mock.calls[0][1].intent_id);
+  });
+
+  it('keeps the publication intent of a record through a school switch and a lost answer', async () => {
+    post.mockRejectedValueOnce(new Error('Network Error')).mockResolvedValueOnce({ data: version('p2', 2) });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const tree = () => <QueryClientProvider client={client}><RecruitmentPolicies /></QueryClientProvider>;
+    const view = render(tree());
+    const publish = () => screen.findByRole('button', { name: 'Publish version 2' });
+    fireEvent.click(await publish());
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    school.id = 'school-b';
+    view.rerender(tree());
+    await waitFor(() => expect(get.mock.calls[get.mock.calls.length - 1]?.[1]).toMatchObject({ params: { organization_id: 'school-b' } }));
+    school.id = 'school-a';
+    view.rerender(tree());
+    const again = await publish();
+    await waitFor(() => expect(again).toBeEnabled());
+    fireEvent.click(again);
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    expect(post.mock.calls[1][2].headers['Idempotency-Key']).toBe(post.mock.calls[0][2].headers['Idempotency-Key']);
   });
 });
 

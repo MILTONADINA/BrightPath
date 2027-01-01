@@ -25,6 +25,8 @@ export function useRecruitmentIntent() {
   return { intentFor, settle };
 }
 
+export type RecruitmentIntents = ReturnType<typeof useRecruitmentIntent>;
+
 /**
  * True when the server answered with a definite refusal, so a new intent is safe.
  * No response, a timeout, a rate limit or a 5xx is ambiguous: the intent is kept.
@@ -38,8 +40,12 @@ export function isDefiniteRefusal(error: unknown): boolean {
  * Runs one recruitment mutation under its stable intent, tracks busy and the
  * last error, and refreshes recruitment reads after a definite outcome.
  */
-export function useRecruitmentAction(onSettled?: () => Promise<unknown> | void) {
-  const { intentFor, settle } = useRecruitmentIntent();
+export function useRecruitmentAction(
+  onSettled?: () => Promise<unknown> | void,
+  shared?: RecruitmentIntents,
+) {
+  const own = useRecruitmentIntent();
+  const { intentFor, settle } = shared ?? own;
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
 

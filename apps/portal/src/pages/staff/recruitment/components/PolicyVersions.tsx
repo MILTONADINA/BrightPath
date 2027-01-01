@@ -19,14 +19,23 @@ import { APPLICATION_FIELDS } from './application-fields';
 import { CursorPager } from './CursorPager';
 import { RecruitmentErrorAlert, RecruitmentPageHeader, RecruitmentStatusGate } from './RecruitmentStatus';
 import { useCursorStack } from './useCursorStack';
-import { useRecruitmentAction } from './useRecruitmentIntent';
+import { useRecruitmentAction, type RecruitmentIntents } from './useRecruitmentIntent';
 
-export function PolicyVersions({ organizationId }: { organizationId: string | null }) {
+interface Props {
+  organizationId: string | null;
+  /** Held above the school switch, so an unanswered publication keeps its intent. */
+  intents: RecruitmentIntents;
+}
+
+export function PolicyVersions({ organizationId, intents }: Props) {
   const queryClient = useQueryClient();
   const pages = useCursorStack();
   const [reference, setReference] = useState('');
   const [fields, setFields] = useState<string[]>([]);
-  const action = useRecruitmentAction(() => queryClient.invalidateQueries({ queryKey: ['recruitment', 'policies'] }));
+  const action = useRecruitmentAction(
+    () => queryClient.invalidateQueries({ queryKey: ['recruitment', 'policies'] }),
+    intents,
+  );
   const list = useQuery({
     queryKey: ['recruitment', 'policies', organizationId, pages.after ?? null],
     queryFn: () => listPolicies({ organization_id: organizationId as string, after: pages.after, limit: 25 }),
@@ -116,7 +125,7 @@ export function PolicyVersions({ organizationId }: { organizationId: string | nu
                     <Button
                       size="small"
                       disabled={action.busy !== null}
-                      onClick={() => { void action.run(`publish:${row.id}`, (intent) => publishPolicy(row.id, intent)); }}
+                      onClick={() => { void action.run(`publish:${organizationId}:${row.id}`, (intent) => publishPolicy(row.id, intent)); }}
                     >
                       Publish version {row.version_no}
                     </Button>

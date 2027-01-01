@@ -13,18 +13,16 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { getReviewerPacket, recordDecision, type DecisionResult } from '@/lib/api/recruitment';
+import { getReviewerPacket, listDecisions, recordDecision, type DecisionResult } from '@/lib/api/recruitment';
 import { AppealsList } from './components/AppealsList';
 import { ApplicationPicker } from './components/ApplicationPicker';
 import { DecisionDialog, type DecisionDraft } from './components/DecisionDialog';
+import { RecordPicker } from './components/RecordPicker';
 import { RecruitmentErrorAlert, RecruitmentPageHeader, RecruitmentStatusGate } from './components/RecruitmentStatus';
 import { PacketBody } from './components/ReviewerPacketView';
 import { useRequisitionById } from './components/recruitment-queries';
 import { useRecruitmentAction } from './components/useRecruitmentIntent';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function ApplicantDecision() {
   const queryClient = useQueryClient();
@@ -32,7 +30,6 @@ export default function ApplicantDecision() {
   const [applicationId, setApplicationId] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [decision, setDecision] = useState<DecisionResult | null>(null);
-  const [lookup, setLookup] = useState('');
   const [appealsFor, setAppealsFor] = useState<string | null>(null);
   const { requisition } = useRequisitionById(requisitionId);
   const action = useRecruitmentAction(() => queryClient.invalidateQueries({ queryKey: ['recruitment'] }));
@@ -112,16 +109,20 @@ export default function ApplicantDecision() {
 
       <Paper sx={{ p: 2 }} aria-label="Find appeals">
         <Typography component="h2" variant="h6" sx={{ mb: 1 }}>Appeals for a decision</Typography>
-        <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
-          <TextField
-            label="Decision reference"
-            value={lookup}
-            onChange={(event) => setLookup(event.target.value.trim())}
-            error={lookup !== '' && !UUID.test(lookup)}
-            helperText={lookup !== '' && !UUID.test(lookup) ? 'Enter the decision reference exactly as recorded.' : undefined}
+        {applicationId ? (
+          <RecordPicker
+            key={applicationId}
+            label="Decision"
+            queryKey={['recruitment', 'decisions', applicationId]}
+            load={(after) => listDecisions(applicationId, { after, limit: 100 })}
+            optionLabel={(row) => `${row.outcome} · criteria revision ${row.criteria_revision} · ${new Date(row.recorded_at).toLocaleString()}`}
+            value={appealsFor}
+            onChange={setAppealsFor}
+            emptyText="No decision has been recorded for this application."
           />
-          <Button onClick={() => setAppealsFor(lookup)} disabled={!UUID.test(lookup)}>Show appeals</Button>
-        </Box>
+        ) : (
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>Choose an application to see its decisions.</Typography>
+        )}
       </Paper>
       {appealsFor && <AppealsList decisionId={appealsFor} />}
 

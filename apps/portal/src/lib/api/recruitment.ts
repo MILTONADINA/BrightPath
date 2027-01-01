@@ -255,6 +255,15 @@ export const recordDecision = (
 export const listAppeals = (decisionId: string, params: { after?: string; limit?: number } = {}) =>
   read<RecruitmentPage<AppealItem>>(`${R}/decisions/${decisionId}/appeals`, params);
 
+/** A delivered delivery of one offer: the stored record an acceptance cites. */
+export type AcceptanceEvidenceItem = Record<'id' | 'channel' | 'state' | 'receipt_id' | 'recorded_at', string>;
+export type DecisionRecord = DecisionResult & { recorded_at: string };
+
+export const listDecisions = (applicationId: string, params: { after?: string; limit?: number } = {}) =>
+  read<RecruitmentPage<DecisionRecord>>(`${R}/applications/${applicationId}/decisions`, params);
+export const listAcceptanceEvidence = (offerId: string, params: { after?: string; limit?: number } = {}) =>
+  read<RecruitmentPage<AcceptanceEvidenceItem>>(`${R}/offers/${offerId}/acceptance-evidence`, params);
+
 // US-32.5 offers
 export const listOffers = (params: { application_id?: string; state?: string; after?: string; limit?: number } = {}) =>
   read<RecruitmentPage<OfferItem>>(`${R}/offers`, params);

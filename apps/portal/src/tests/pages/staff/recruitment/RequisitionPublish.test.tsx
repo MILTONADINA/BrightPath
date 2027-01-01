@@ -66,6 +66,27 @@ describe('US-32.1 RequisitionPublish', () => {
     expect(screen.getByRole('button', { name: 'Publish this version' })).toBeDisabled();
   });
 
+  it('US-32.1 keeps one publication intent for the record through a lost answer and another record', async () => {
+    const other = { ...DRAFT, id: 'req-2', purpose: 'Science teacher' };
+    mockReads({ requisition_id: 'req-1', revision: 2, status: 'draft', missing: [], complete: true }, [DRAFT, other]);
+    post.mockRejectedValue(new Error('Network Error'));
+    renderPage();
+    const publishRow = async (name: string, calls: number) => {
+      fireEvent.click(await screen.findByRole('button', { name }));
+      const publish = await screen.findByRole('button', { name: 'Publish this version' });
+      await waitFor(() => expect(publish).toBeEnabled());
+      fireEvent.click(publish);
+      await waitFor(() => expect(post).toHaveBeenCalledTimes(calls));
+      await waitFor(() => expect(publish).toBeEnabled());
+    };
+    await publishRow('Mathematics teacher', 1);
+    await publishRow('Science teacher', 2);
+    await publishRow('Mathematics teacher', 3);
+    const keys = post.mock.calls.map((call) => call[2].headers['Idempotency-Key']);
+    expect(keys[2]).toBe(keys[0]);
+    expect(keys[1]).not.toBe(keys[0]);
+  });
+
   it('US-32.1 publishes the exact checked revision with one Idempotency-Key equal to the body intent_id', async () => {
     mockReads({ requisition_id: 'req-1', revision: 2, status: 'draft', missing: [], complete: true });
     post.mockResolvedValue({ data: { ...DRAFT, status: 'published' } });

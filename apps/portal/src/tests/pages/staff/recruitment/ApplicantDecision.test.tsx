@@ -32,6 +32,9 @@ function mockReads(packet = PACKET) {
     if (url === '/recruitment/requisitions') return Promise.resolve({ data: { data: [REQUISITION], has_more: false, next_after: null } });
     if (url === '/recruitment/requisitions/req-1/applications') return Promise.resolve({ data: { data: [ITEM], has_more: false, next_after: null } });
     if (url === '/recruitment/applications/app-1/packet') return Promise.resolve({ data: packet });
+    if (url === '/recruitment/applications/app-1/decisions') {
+      return Promise.resolve({ data: { data: [{ id: DECISION_ID, application_id: 'app-1', outcome: 'decline', reasons: ['x'], criteria_revision: 4, recorded_at: '2026-11-01T00:00:00Z' }], has_more: false, next_after: null } });
+    }
     if (url === `/recruitment/decisions/${DECISION_ID}/appeals`) {
       return Promise.resolve({ data: { data: [{ id: 'ap-1', decision_id: DECISION_ID, kind: 'appeal', statement: 'Please reconsider', original_retained: true, original_outcome: 'decline', recorded_at: '2026-11-02T00:00:00Z' }], has_more: false, next_after: null } });
     }
@@ -131,10 +134,13 @@ describe('US-32.4 ApplicantDecision', () => {
     expect(screen.getByRole('button', { name: 'Record decision' })).toBeDisabled();
   });
 
-  it('US-32.4 lists appeals for a decision reference and states the original is retained', async () => {
+  it('US-32.4 lists appeals for a decision picked from the application, with nothing typed', async () => {
     renderPage();
-    fireEvent.change(await screen.findByLabelText('Decision reference'), { target: { value: DECISION_ID } });
-    fireEvent.click(screen.getByRole('button', { name: 'Show appeals' }));
+    await pick();
+    const region = document.querySelector('[aria-label="Find appeals"]') as HTMLElement;
+    await userEvent.click(await within(region).findByLabelText('Decision'));
+    expect(within(region).queryByRole('textbox')).toBeNull();
+    fireEvent.click(await screen.findByRole('option', { name: /decline · criteria revision 4/ }));
     expect(await screen.findByText('Please reconsider')).toBeInTheDocument();
     expect(screen.getByText(/original decision retained/)).toBeInTheDocument();
   });

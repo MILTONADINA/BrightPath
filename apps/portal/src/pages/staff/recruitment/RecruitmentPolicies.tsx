@@ -5,9 +5,13 @@
  */
 import { useAuth } from '@/contexts/AuthContext';
 import { PolicyVersions } from './components/PolicyVersions';
+import { useRecruitmentIntent } from './components/useRecruitmentIntent';
 
 export default function RecruitmentPolicies() {
   const { getCurrentOrganizationId } = useAuth();
   const organizationId = getCurrentOrganizationId();
-  return <PolicyVersions key={organizationId ?? 'none'} organizationId={organizationId ?? null} />;
+  const intents = useRecruitmentIntent();
+  return (
+    <PolicyVersions key={organizationId ?? 'none'} organizationId={organizationId ?? null} intents={intents} />
+  );
 }

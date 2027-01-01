@@ -23,10 +23,13 @@ const OFFER = {
   terms_ref: 'terms-7', terms_digest: 'f'.repeat(64), state: 'issued', decided_at: null, issued_at: '2026-11-03T00:00:00Z',
 };
 
-function mockReads(offers: unknown[] = [OFFER]) {
+const EVIDENCE = { id: 'del-1', channel: 'email', state: 'delivered', receipt_id: 'rcpt-9', recorded_at: '2026-11-04T00:00:00Z' };
+
+function mockReads(offers: unknown[] = [OFFER], evidence: unknown[] = [EVIDENCE]) {
   get.mockImplementation((url: string) => {
     if (url === '/recruitment/requisitions') return Promise.resolve({ data: { data: [REQUISITION], has_more: false, next_after: null } });
     if (url === '/recruitment/requisitions/req-1/applications') return Promise.resolve({ data: { data: [ITEM], has_more: false, next_after: null } });
+    if (url === '/recruitment/offers/off-1/acceptance-evidence') return Promise.resolve({ data: { data: evidence, has_more: false, next_after: null } });
     if (url === '/recruitment/offers') return Promise.resolve({ data: { data: offers, has_more: false, next_after: null } });
     return Promise.reject(new Error(`unexpected GET ${url}`));
   });
@@ -86,17 +89,32 @@ describe('US-32.5 OfferManage', () => {
     expect(config.headers['Idempotency-Key']).toBe(body.intent_id);
   });
 
-  it('US-32.5 records acceptance bound to the exact terms digest with evidence', async () => {
+  it('US-32.5 records acceptance bound to the exact terms digest with a picked delivery of that offer', async () => {
     post.mockResolvedValue({ data: { ...OFFER, state: 'accepted' } });
     renderPage();
     await pick();
     fireEvent.click(await screen.findByRole('button', { name: 'Record acceptance' }));
     const dialog = await screen.findByRole('dialog');
-    fireEvent.change(within(dialog).getByLabelText('Acceptance evidence reference'), { target: { value: 'letter-55' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
+    const confirm = within(dialog).getByRole('button', { name: 'Confirm' });
+    expect(confirm).toBeDisabled();
+    expect(within(dialog).queryByRole('textbox')).toBeNull();
+    await userEvent.click(await within(dialog).findByLabelText('Acceptance evidence'));
+    fireEvent.click(await screen.findByRole('option', { name: /receipt rcpt-9/ }));
+    fireEvent.click(confirm);
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
     expect(post.mock.calls[0][0]).toBe('/recruitment/offers/off-1/accept');
-    expect(post.mock.calls[0][1]).toMatchObject({ terms_digest: OFFER.terms_digest, acceptance_evidence_ref: 'letter-55' });
+    expect(post.mock.calls[0][1]).toMatchObject({ terms_digest: OFFER.terms_digest, acceptance_evidence_ref: 'del-1' });
+  });
+
+  it('US-32.5 cannot record acceptance while the offer has no delivered record', async () => {
+    mockReads([OFFER], []);
+    renderPage();
+    await pick();
+    fireEvent.click(await screen.findByRole('button', { name: 'Record acceptance' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText(/No delivered record exists/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Confirm' })).toBeDisabled();
+    expect(post).not.toHaveBeenCalled();
   });
 
   it('US-32.5 shows the race loser refusal and keeps the first outcome', async () => {

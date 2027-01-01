@@ -22,13 +22,13 @@ import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import {
-  acceptOffer, issueOffer, listOffers, rejectOffer, withdrawOffer, type OfferItem,
+  acceptOffer, issueOffer, listAcceptanceEvidence, listOffers, rejectOffer, withdrawOffer, type OfferItem,
 } from '@/lib/api/recruitment';
 import { ApplicationPicker } from './components/ApplicationPicker';
 import { OfferComposer, type OfferTermsDraft } from './components/OfferComposer';
+import { RecordPicker } from './components/RecordPicker';
 import { RecruitmentErrorAlert, RecruitmentPageHeader, RecruitmentStatusGate } from './components/RecruitmentStatus';
 import { useRecruitmentAction } from './components/useRecruitmentIntent';
 
@@ -39,7 +39,7 @@ export default function OfferManage() {
   const [requisitionId, setRequisitionId] = useState<string | null>(null);
   const [applicationId, setApplicationId] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending>(null);
-  const [evidenceRef, setEvidenceRef] = useState('');
+  const [evidenceRef, setEvidenceRef] = useState<string | null>(null);
   const action = useRecruitmentAction(() => queryClient.invalidateQueries({ queryKey: ['recruitment'] }));
 
   const offers = useQuery({
@@ -58,17 +58,23 @@ export default function OfferManage() {
   const confirm = async () => {
     if (!pending) return;
     const { kind, offer } = pending;
-    const key = `${kind}:${offer.id}:${offer.terms_digest}`;
+    // The picked evidence is part of the act's content, so it is part of the intent.
+    const key = `${kind}:${offer.id}:${offer.terms_digest}:${kind === 'accept' ? evidenceRef : ''}`;
     const result = await action.run(key, (intent) => {
       if (kind === 'accept') {
-        return acceptOffer(offer.id, { terms_digest: offer.terms_digest, acceptance_evidence_ref: evidenceRef.trim() }, intent);
+        return acceptOffer(offer.id, { terms_digest: offer.terms_digest, acceptance_evidence_ref: evidenceRef as string }, intent);
       }
       return kind === 'reject' ? rejectOffer(offer.id, intent) : withdrawOffer(offer.id, intent);
     });
     if (result) {
       setPending(null);
-      setEvidenceRef('');
+      setEvidenceRef(null);
     }
+  };
+
+  const close = () => {
+    setPending(null);
+    setEvidenceRef(null);
   };
 
   return (
@@ -141,7 +147,7 @@ export default function OfferManage() {
         </>
       )}
 
-      <Dialog open={pending !== null} onClose={action.busy ? undefined : () => setPending(null)} aria-labelledby="offer-action-title">
+      <Dialog open={pending !== null} onClose={action.busy ? undefined : close} aria-labelledby="offer-action-title">
         <DialogTitle id="offer-action-title">
           {pending?.kind === 'accept' ? 'Record acceptance' : pending?.kind === 'reject' ? 'Record rejection' : 'Withdraw offer'}
         </DialogTitle>
@@ -150,21 +156,24 @@ export default function OfferManage() {
             This applies to offer version {pending?.offer.version_no} only. If another outcome was recorded first, this one is refused.
           </Typography>
           {pending?.kind === 'accept' && (
-            <TextField
-              label="Acceptance evidence reference"
+            <RecordPicker
+              key={pending.offer.id}
+              label="Acceptance evidence"
+              queryKey={['recruitment', 'acceptance-evidence', pending.offer.id]}
+              load={(after) => listAcceptanceEvidence(pending.offer.id, { after, limit: 100 })}
+              optionLabel={(row) => `${row.channel} delivery · receipt ${row.receipt_id} · ${new Date(row.recorded_at).toLocaleString()}`}
               value={evidenceRef}
-              onChange={(event) => setEvidenceRef(event.target.value)}
-              fullWidth
-              helperText="For example the reference of the signed acceptance letter."
+              onChange={setEvidenceRef}
+              emptyText="No delivered record exists for this offer, so acceptance cannot be recorded yet."
             />
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setPending(null)} disabled={action.busy !== null}>Cancel</Button>
+          <Button onClick={close} disabled={action.busy !== null}>Cancel</Button>
           <Button
             variant="contained"
             onClick={() => { void confirm(); }}
-            disabled={action.busy !== null || (pending?.kind === 'accept' && !evidenceRef.trim())}
+            disabled={action.busy !== null || (pending?.kind === 'accept' && evidenceRef === null)}
           >
             Confirm
           </Button>

@@ -18,66 +18,33 @@ import {
   world,
 } from '../approver-grants/approver-grants.spec-helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { attachSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
+import { policySnapshotFor } from '../learner-membership/testing/progression-policy-world';
 import { PrismaService } from '../prisma/prisma.service';
 import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
 import { ReleaseAuthorityProfileReader } from '../release-authority/release-authority-profile-read.service';
 import { RECORD_SCREEN_APPROVER_LISTS } from './record-screen-publication.helper';
 import { UxJourneysModule } from './ux-journeys.module';
+import { listed } from './grant-rows.spec-helper';
 
 jest.setTimeout(300_000);
 
 type Row = Record<string, unknown>;
 
-/** The grant reads ask with operators the approver double does not model. */
-const matches = (row: Row, where: Row = {}): boolean =>
-  Object.entries(where).every(([key, condition]) => {
-    if (condition === undefined) return true;
-    if (key === 'AND')
-      return (condition as Row[]).every((part) => matches(row, part));
-    if (key === 'OR')
-      return (condition as Row[]).some((part) => matches(row, part));
-    const value = row[key] ?? null;
-    if (condition === null || typeof condition !== 'object')
-      return value === condition;
-    return Object.entries(condition as Row).every(([name, bound]) => {
-      const list = (value ?? []) as unknown[];
-      if (name === 'in') return (bound as unknown[]).includes(value);
-      if (name === 'gt')
-        return value !== null && (value as Date) > (bound as Date);
-      if (name === 'lte')
-        return value !== null && (value as Date) <= (bound as Date);
-      if (name === 'has') return list.includes(bound);
-      if (name === 'hasSome')
-        return (bound as unknown[]).some((item) => list.includes(item));
-      if (name === 'isEmpty') return (list.length === 0) === bound;
-      if (name === 'equals')
-        return JSON.stringify(value) === JSON.stringify(bound);
-      return matches(value as Row, { [name]: bound });
-    });
-  });
-
-const listed = (rows: Row[]) => {
-  const read = ({ where, take }: { where?: Row; take?: number } = {}) =>
-    rows
-      .filter((row) => matches(row, where))
-      .sort((a, b) => (String(a.id) < String(b.id) ? -1 : 1))
-      .slice(0, take);
-  return {
-    findMany: (args?: { where?: Row; take?: number }) =>
-      Promise.resolve(read(args)),
-    findFirst: (args?: { where?: Row }) =>
-      Promise.resolve(read(args)[0] ?? null),
-  };
-};
-
 interface Caller {
+  students?: Row[];
   grants?: Row[];
   revoked?: boolean;
   actingAt?: string;
   user?: Row;
 }
 
-function database({ grants = [], revoked, actingAt = SCHOOL }: Caller) {
+function database({
+  students,
+  grants = [],
+  revoked,
+  actingAt = SCHOOL,
+}: Caller) {
   const seeded = world();
   const held = grants.map((grant) =>
     seeded.seed({ role: null, principal_id: PERSON, ...grant }),
@@ -96,13 +63,7 @@ function database({ grants = [], revoked, actingAt = SCHOOL }: Caller) {
     organization_id: actingAt,
     operations: [],
   });
-  seeded.db.user_roles.rows.splice(0, seeded.db.user_roles.rows.length, {
-    id: 'role',
-    user_id: PERSON,
-    tenant_id: TENANT,
-    organization_id: actingAt,
-    role: 'teacher',
-  });
+  seeded.db.user_roles.rows.splice(0);
   const none = {
     findMany: () => Promise.resolve([]),
     findFirst: () => Promise.resolve(null),
@@ -118,6 +79,7 @@ function database({ grants = [], revoked, actingAt = SCHOOL }: Caller) {
       ...none,
       findUnique: () => Promise.resolve({ status: 'active', is_active: true }),
     },
+    students: listed(students ?? []),
     tenant_security_settings: none,
     public_users: none,
     user_sessions: none,
@@ -139,6 +101,14 @@ async function menu(caller: Caller): Promise<string[]> {
     .overrideGuard(SupabaseGuard)
     .useValue({
       canActivate: (context: ExecutionContext) => {
+        attachSnapshot(
+          context.switchToHttp().getRequest<object>(),
+          policySnapshotFor({
+            id: PERSON,
+            tenantId: TENANT,
+            schoolId: caller.actingAt ?? SCHOOL,
+          }),
+        );
         context.switchToHttp().getRequest<{ user: object }>().user = {
           sub: PERSON,
           userId: PERSON,
@@ -164,6 +134,34 @@ async function menu(caller: Caller): Promise<string[]> {
   }
 }
 
+it('J081 publishes mine only to an active linked learner in their own session', async () => {
+  const link = {
+    id: PERSON,
+    profile_id: PERSON,
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+    current_status: 'active',
+    deleted_at: null,
+  };
+  const mine = 'academic.options.mine';
+  expect(await menu({ students: [link] })).toContain(mine);
+  for (const changed of [
+    { profile_id: 'other' },
+    { tenant_id: 'foreign' },
+    { organization_id: 'sibling' },
+    { deleted_at: new Date() },
+  ])
+    expect(await menu({ students: [{ ...link, ...changed }] })).not.toContain(
+      mine,
+    );
+  expect(
+    await menu({
+      students: [link],
+      user: { impersonationSessionId: 'support' },
+    }),
+  ).not.toContain(mine);
+});
+
 const day = 86_400_000;
 const nomination = (family: string, over: Row = {}): Row => ({
   operations: [approverOperation(family)],
@@ -184,6 +182,7 @@ const TABLE = Object.entries({
   'security.retention_policy': 'security.retention_policy.draft.read',
   'security.round_assignments': 'security.round.assignment.read',
   'institution.programme': 'university.programme.draft_list',
+  'academic.subject_catalogue': 'academic.subject_catalogue.draft_list',
 });
 
 beforeAll(() => {

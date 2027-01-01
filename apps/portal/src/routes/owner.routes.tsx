@@ -13,6 +13,7 @@ const OwnerDashboard = lazyWithRetry(() => import("@/pages/owner/OwnerDashboard"
 const OwnerSchools = lazyWithRetry(() => import("@/pages/owner/SchoolsDirectory"), "OwnerSchools");
 const OwnerSchoolDetail = lazyWithRetry(() => import("@/pages/owner/OwnerSchoolDetail"), "OwnerSchoolDetail");
 const SchoolTopologySettings = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/SchoolTopologySettingsPage"), "SchoolTopologySettings");
+const SchoolInstitutionType = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/organization/SchoolInstitutionTypePage"), "SchoolInstitutionType");
 const TenantAddress = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/organization/TenantClaimsPage").then(m => ({ default: m.AddressPage })), "TenantAddress");
 const TenantDomain = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/organization/TenantClaimsPage").then(m => ({ default: m.DomainPage })), "TenantDomain");
 const ServiceHistory = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/organization/OwnerServicePage").then(m => ({ default: m.ServiceHistoryPage })), "ServiceHistory");
@@ -38,6 +39,7 @@ export const ownerRoutes: RouteObject[] = [
   rbacRoute("/owner/dashboard", OwnerDashboard),
   rbacRoute("/owner/schools", OwnerSchools),
   rbacRoute("/owner/schools/topology", SchoolTopologySettings),
+  rbacRoute("/owner/schools/institution-type", SchoolInstitutionType),
   rbacRoute("/owner/schools/:schoolId", OwnerSchoolDetail),
   rbacRoute("/owner/assign-principals", AssignPrincipals),
   rbacRoute("/owner/transfer-requests", TransferRequests),

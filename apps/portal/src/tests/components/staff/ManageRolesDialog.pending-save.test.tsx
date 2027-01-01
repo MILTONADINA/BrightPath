@@ -122,24 +122,35 @@ describe('ManageRolesDialog keeps a pending save with its own person (BM-048)', 
     onlineManager.setOnline(true);
   });
 
-  it('sends a save paused offline to the person it was pressed for, never the next one', async () => {
+  it('sends one PUT for two immediate Save clicks', async () => {
+    const finish = holdNextSave();
+    renderTable();
+    await tickAdminForPersonA();
+    const save = screen.getByRole('button', { name: 'Save Changes' });
+    await act(async () => { save.click(); save.click(); });
+    expect(backendApi.put).toHaveBeenCalledTimes(1);
+    await act(async () => finish());
+  });
+
+  it('sends a save pressed offline at once, to the person it was pressed for, never the next one', async () => {
     renderTable();
     await tickAdminForPersonA();
 
+    // Writes are online-only (app default networkMode 'always'): nothing is held
+    // to be sent after the next person is opened.
     act(() => onlineManager.setOnline(false));
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
-    await screen.findByRole('button', { name: 'Saving...' });
-    expect(backendApi.put).not.toHaveBeenCalled();
-
-    await closeWithEscape();
-    await openFor('Person B');
-    act(() => onlineManager.setOnline(true));
-
     await waitFor(() => expect(backendApi.put).toHaveBeenCalledTimes(1));
     expect(backendApi.put).toHaveBeenCalledWith('/user-roles/user-a', {
       roles: ['teacher', 'admin'],
       organization_id: 'org-a',
     }, { ownOutcomeNotice: true });
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await openFor('Person B');
+    act(() => onlineManager.setOnline(true));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(backendApi.put).toHaveBeenCalledTimes(1);
   });
 
   it('keeps a person locked while their own save is pending, after another was opened', async () => {

@@ -125,6 +125,7 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/tenants/:id/restriction', 'BP-TENANT-RESTRICT-001'],
       ['/platform-admin/tenants/:id/lifecycle', 'BP-SAAS-ACTIVATE-001'],
       ['/platform-admin/signals', 'BP-OPS-SIGNAL-001'],
+      ['/settings/locale-policy/schema-variants', 'academic.level.read'],
       ['/platform-admin/cancellation-terms', 'BP-SAAS-ACTIVATE-001'],
       // Reviewed (list A academic setup, school_administrator): each screen calls only
       // its operation's routes — /academic/calendars, /academic/level-structures (+ the
@@ -134,6 +135,11 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/settings/locale-policy/level-structures', 'BP-ACADEMIC-LEVEL-001'],
       ['/settings/locale-policy/subjects', 'BP-ACADEMIC-SUBJECT-001'],
       ['/academic/cohort-versions', 'BP-ACADEMIC-COHORT-001'],
+      // J081: OptionsController draft and registration grants, off release.
+      // Review: merge-receipts/verifier-j081-a5fcca4fb2.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/academic/options', 'BP-ACADEMIC-SUBJECT-001'],
+      ['/academic/selections', 'BP-ENROLMENT-CREATE-001'],
       ['/academic/staff-assignments', 'BP-ACADEMIC-ASSIGNMENT-001'],
       // Feature 96 FR-013.d: the class placement screen.
       ['/academic/class-placement', 'BP-ENROLMENT-CREATE-001'],
@@ -186,6 +192,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // decide again on the server.
       ['/settings/billing/standing', 'tenant.lifecycle.read'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // Reviewed (feature 38 FR-015.b): TransportHandoverAuthorities calls only
+      // /transport/handover-authorities routes, each @AdmitsSchoolGrant of this named grant.
+      ['/transport/handover-authorities', 'transport.handover_authority.manage'],
       // Reviewed (feature 33 AC-MENU-IR): SecurityIncidentReview lists through
       // GET /security-ops/incidents, @RequireSecurityCapability('security.incident.review').
       ['/security/incidents', 'security.incident.review'],
@@ -200,6 +209,8 @@ describe('FR-010 prototype modules stay absent', () => {
       // /platform/tenants/:tenantId/cancellations, which asserts tenant.cancel with
       // the TENANT_LIFECYCLE step-up (tenant-cancellation.controller.ts).
       ['/owner/settings/cancellation', 'tenant.cancel'],
+      // Feature 24 SV-8: the school type pick asks the owner's school-record authority.
+      ['/owner/schools/institution-type', 'school.rename'],
       // operator claims and signals: J023–J027 exact operator routes, not school grants.
       ['/platform-admin/tenant-claims', 'profile.claims.tenant_read'],
       ['/platform-admin/check-claims', 'profile.claims.check'],
@@ -208,6 +219,7 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/admit-locale', 'profile.locale.admit'],
       ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
       ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
+      ['/platform-admin/cohort-members', 'release.cohort_membership.draft_list'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

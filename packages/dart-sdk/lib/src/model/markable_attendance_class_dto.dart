@@ -12,12 +12,17 @@ part 'markable_attendance_class_dto.g.dart';
 ///
 /// Properties:
 /// * [id]
+/// * [name] - The class name, for the chooser
 @BuiltValue()
 abstract class MarkableAttendanceClassDto
     implements
         Built<MarkableAttendanceClassDto, MarkableAttendanceClassDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
+
+  /// The class name, for the chooser
+  @BuiltValueField(wireName: r'name')
+  String get name;
 
   MarkableAttendanceClassDto._();
 
@@ -54,6 +59,11 @@ class _$MarkableAttendanceClassDtoSerializer
       object.id,
       specifiedType: const FullType(String),
     );
+    yield r'name';
+    yield serializers.serialize(
+      object.name,
+      specifiedType: const FullType(String),
+    );
   }
 
   @override
@@ -85,6 +95,13 @@ class _$MarkableAttendanceClassDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.id = valueDes;
+          break;
+        case r'name':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.name = valueDes;
           break;
         default:
           unhandled.add(key);

@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { LMS_ASSIGNMENT_PENDING_OMIT } from '../assignments/assignment-pending-schema.helper';
 import { assertAssignmentMutator } from '../assignments/assignment-tenant-guard';
 import { assertCallerCanMutateAssessment } from '../assessments/assessment-ownership';
+import { beforeWrite } from '../common/errors/before-write.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { resolveTenantInstant } from '../common/tenant-timezone.util';
@@ -50,6 +51,41 @@ export async function updateLmsAssignmentDraft(
   dto: UpdateLmsAssignmentDto,
   roleRows: readonly ActorRoleRow[],
 ): Promise<LmsAssignmentView> {
+  const data = await beforeWrite(() =>
+    draftChange(prisma, tenantId, userId, existing, dto, roleRows),
+  );
+  const changed = await prisma.lms_assignments.updateMany({
+    where: {
+      id: existing.id,
+      tenant_id: tenantId,
+      created_by: existing.created_by,
+      lifecycle_state: 'draft',
+      assignment_version: existing.assignment_version,
+    },
+    data,
+  });
+  // Nothing was written: the compare-and-set matched no row.
+  if (changed.count !== 1)
+    throw Object.assign(versionConflict(existing.assignment_version), {
+      provenNoEffect: true,
+    });
+  const updated = await prisma.lms_assignments.findFirst({
+    where: { id: existing.id, tenant_id: tenantId },
+    omit: LMS_ASSIGNMENT_PENDING_OMIT,
+  });
+  if (!updated) throw versionConflict(existing.assignment_version);
+  return mapAssignment(updated);
+}
+
+/** Every check and read of a draft edit; it writes nothing. */
+async function draftChange(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+  existing: LmsAssignmentModelRow,
+  dto: UpdateLmsAssignmentDto,
+  roleRows: readonly ActorRoleRow[],
+): Promise<Prisma.lms_assignmentsUncheckedUpdateManyInput> {
   const merged = mergeLmsAssignmentRefs(existing, dto);
   const anchor = parseLmsAssignmentAnchor(merged);
   const scope = await resolveLmsAssignmentAnchorScope(
@@ -113,23 +149,7 @@ export async function updateLmsAssignmentDraft(
     data.due_date = dto.due_date
       ? await resolveTenantInstant(prisma, tenantId, dto.due_date)
       : null;
-  const changed = await prisma.lms_assignments.updateMany({
-    where: {
-      id: existing.id,
-      tenant_id: tenantId,
-      created_by: existing.created_by,
-      lifecycle_state: 'draft',
-      assignment_version: existing.assignment_version,
-    },
-    data,
-  });
-  if (changed.count !== 1) throw versionConflict(existing.assignment_version);
-  const updated = await prisma.lms_assignments.findFirst({
-    where: { id: existing.id, tenant_id: tenantId },
-    omit: LMS_ASSIGNMENT_PENDING_OMIT,
-  });
-  if (!updated) throw versionConflict(existing.assignment_version);
-  return mapAssignment(updated);
+  return data;
 }
 
 function versionConflict(currentVersion: number): DomainException {

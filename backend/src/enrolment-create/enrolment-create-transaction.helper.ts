@@ -48,7 +48,11 @@ export async function createEnrolmentInTransaction(
   const replay = known
     ? known.replay
     : await tx.enrolment_memberships.findFirst({
-        where: { tenant_id: tenantId, intent_id: dto.intent_id },
+        where: {
+          tenant_id: tenantId,
+          organization_id: dto.organization_id,
+          intent_id: dto.intent_id,
+        },
       });
   if (replay) return replayedMembership(replay, dto);
   const policy = await loadPublishedPolicy(tx, tenantId, dto.organization_id);

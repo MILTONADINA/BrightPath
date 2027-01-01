@@ -68,9 +68,15 @@ const NO_ENTRY: Record<string, string> = {
  * Plan features (feature 36 J091) is the same: its operation is not registered.
  */
 const NOT_IN_RELEASE_BUILD: readonly string[] = [
+  // J115: pending school publication operations, not release screens.
+  '/admin/core-subjects',
   '/owner/billing',
   '/owner/schools/topology',
   '/owner/settings/cancellation',
+  // Feature 24 SV-8, SV-10: the school type pick is on no release list.
+  '/owner/schools/institution-type',
+  // Feature 24 SV-5: the school variant list is on no release list.
+  '/settings/locale-policy/schema-variants',
   '/owner/settings/custom-domain',
   '/owner/settings/domain',
   '/owner/settings/lifecycle',
@@ -87,6 +93,10 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   // Feature 96 FR-013.d: class placement is not on the enabled screen list yet, which
   // only the release profile work may change.
   '/academic/class-placement',
+  // Option groups (J081): their operations are on no release list.
+  '/academic/options',
+  '/academic/selections',
+  '/platform-admin/cohort-members',
   '/platform-admin/cancellation-terms',
 ];
 
@@ -124,7 +134,7 @@ function signIn(href: string) {
 }
 
 function serves(grants: string[]) {
-  const ids = emittable(grants);
+  const ids = new Set([...emittable(grants), ...grants.filter((id) => NAMED_ONLY_CAPABILITY_IDS.has(id))]);
   expect([...ids].sort()).toEqual([...grants].sort());
   state.get.mockImplementation(async (url: string) => {
     if (url !== '/me/capabilities') throw new Error(`unexpected ${url}`);

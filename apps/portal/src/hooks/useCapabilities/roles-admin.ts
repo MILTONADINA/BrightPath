@@ -161,6 +161,8 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       // subjects (BP-ACADEMIC-LEVEL-001/-SUBJECT-001) sit under '/settings' above.
       '/academic/calendar-versions',
       '/academic/cohort-versions',
+      '/academic/options',
+      '/academic/selections',
       '/academic/staff-assignments',
       '/academic/class-placement',
     ],

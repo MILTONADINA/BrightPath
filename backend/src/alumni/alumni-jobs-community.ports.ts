@@ -1,3 +1,4 @@
+import { releaseOnStepUp } from '../common/errors/step-up-refusal.exception';
 import {
   ConflictException,
   Logger,
@@ -133,12 +134,10 @@ export async function requireCapability(
   organizationId: string,
   capability: AlumniJobsCommunityCapability,
 ): Promise<void> {
-  const granted = await deps.ports.hasCapability(
-    actor.tenantId,
-    actor.userId,
-    organizationId,
-    capability,
-  );
+  const granted = await deps.ports
+    .hasCapability(actor.tenantId, actor.userId, organizationId, capability)
+    // The gate runs before any write.
+    .catch(releaseOnStepUp);
   if (!granted) {
     throw new DomainException(
       ErrorCode.ALUMNI_CAPABILITY_DENIED,

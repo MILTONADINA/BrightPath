@@ -1,4 +1,12 @@
-import { Controller, Get, Param, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
@@ -75,7 +83,7 @@ export class OwnRecordsController {
   @ProjectedResponse(OwnRecordInvoicePageDto)
   childInvoices(
     @Req() req: OwnRecordRequest,
-    @Param('studentId') _studentId: string,
+    @Param('studentId', ParseUUIDPipe) _studentId: string,
     @Query() query: OwnRecordPageQueryDto,
   ) {
     return this.records.invoices(req.heldLearners!, query);
@@ -88,7 +96,7 @@ export class OwnRecordsController {
   @ProjectedResponse(OwnRecordPaymentPageDto)
   childPayments(
     @Req() req: OwnRecordRequest,
-    @Param('studentId') _studentId: string,
+    @Param('studentId', ParseUUIDPipe) _studentId: string,
     @Query() query: OwnRecordPageQueryDto,
   ) {
     return this.records.payments(req.heldLearners!, query);

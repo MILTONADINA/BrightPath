@@ -29,7 +29,9 @@ export class OwnRecordInvoiceDto {
 }
 
 export class OwnRecordInvoicePageDto {
-  @ApiProperty({ type: [OwnRecordInvoiceDto] }) items!: OwnRecordInvoiceDto[];
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+  @ApiProperty({ type: [OwnRecordInvoiceDto], maxItems: 100 })
+  items!: OwnRecordInvoiceDto[];
   @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
 }
 
@@ -44,7 +46,9 @@ export class OwnRecordPaymentDto {
 }
 
 export class OwnRecordPaymentPageDto {
-  @ApiProperty({ type: [OwnRecordPaymentDto] }) items!: OwnRecordPaymentDto[];
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+  @ApiProperty({ type: [OwnRecordPaymentDto], maxItems: 100 })
+  items!: OwnRecordPaymentDto[];
   @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
 }
 
@@ -55,6 +59,8 @@ export class OwnRecordChildDto {
 }
 
 export class OwnRecordChildPageDto {
-  @ApiProperty({ type: [OwnRecordChildDto] }) items!: OwnRecordChildDto[];
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+  @ApiProperty({ type: [OwnRecordChildDto], maxItems: 100 })
+  items!: OwnRecordChildDto[];
   @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
 }

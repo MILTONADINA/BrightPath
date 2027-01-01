@@ -296154,7 +296154,14 @@
       "OwnRecordInvoicePageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/OwnRecordInvoiceDto"
@@ -296166,6 +296173,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "next_cursor"
         ]
@@ -296212,7 +296220,14 @@
       "OwnRecordPaymentPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/OwnRecordPaymentDto"
@@ -296224,6 +296239,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "next_cursor"
         ]
@@ -296251,7 +296267,14 @@
       "OwnRecordChildPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/OwnRecordChildDto"
@@ -296263,6 +296286,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "next_cursor"
         ]

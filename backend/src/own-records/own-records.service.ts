@@ -63,6 +63,7 @@ export class OwnRecordsService {
     });
     const page = pageOf(rows, size);
     return {
+      pagination: 'LIVE_KEYSET',
       next_cursor: page.next_cursor,
       items: page.items.map((row) => ({
         ...row,
@@ -96,6 +97,7 @@ export class OwnRecordsService {
     });
     const page = pageOf(rows, size);
     return {
+      pagination: 'LIVE_KEYSET',
       next_cursor: page.next_cursor,
       items: page.items.map((row) => ({
         ...row,
@@ -113,6 +115,7 @@ export class OwnRecordsService {
       : held.learners;
     const page = pageOf(rest, sizeOf(query));
     return {
+      pagination: 'LIVE_KEYSET',
       next_cursor: page.next_cursor,
       items: page.items.map((learner) => ({
         id: learner.id,

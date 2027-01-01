@@ -16,6 +16,7 @@ import {
 } from './progression-policy-contract';
 import {
   policyEffect,
+  sameOpenDraft,
   refusingWithoutEffect,
 } from './progression-policy-effect.helper';
 import { issuePolicyApprover } from './progression-policy-grants.helper';
@@ -25,11 +26,14 @@ import {
   readPolicyVersion,
 } from './progression-policy-read.helper';
 import { policyVersionRecord } from './progression-policy-record.helper';
+import {
+  requireDecisionReferences,
+  requireDraftReferences,
+} from './progression-policy-references.helper';
 
-/**
- * J165: progression policy lifecycle. A `progression.policy` named person approves,
- * never their own draft; grant holders also draft and read. No release admission.
- */
+type Tx = Prisma.TransactionClient;
+
+/** J165: a named person approves another's draft. No release admission. */
 @Injectable()
 export class ProgressionPolicyVersionsService {
   constructor(
@@ -91,33 +95,24 @@ export class ProgressionPolicyVersionsService {
   }
 
   list(actor: ProgressionPolicyActor, limit = 50, afterVersion = 0) {
+    const { prisma, approvers } = this;
     return refusingWithoutEffect(() =>
-      listPolicyVersions(
-        this.prisma,
-        actor,
-        this.approvers,
-        limit,
-        afterVersion,
-      ),
+      listPolicyVersions(prisma, actor, approvers, limit, afterVersion),
     );
   }
 
-  private recordedIntent(
-    tx: Prisma.TransactionClient,
-    actor: ProgressionPolicyActor,
-    intentId: string,
-  ) {
+  private recordedIntent(tx: Tx, actor: ProgressionPolicyActor, id: string) {
     return tx.progression_policy_intents.findFirst({
       where: {
         tenant_id: actor.tenantId,
         organization_id: actor.organizationId,
-        intent_id: intentId,
+        intent_id: id,
       },
     });
   }
 
   private async writeDraft(
-    tx: Prisma.TransactionClient,
+    tx: Tx,
     actor: ProgressionPolicyActor,
     input: ProgressionPolicyDraft,
   ) {
@@ -128,8 +123,10 @@ export class ProgressionPolicyVersionsService {
     const latest = await tx.progression_policy_versions.findFirst({
       where,
       orderBy: { version: 'desc' },
-      select: { version: true },
     });
+    if (latest && (await sameOpenDraft(tx, actor, input, latest)))
+      return latest;
+    await requireDraftReferences(tx, actor, input);
     const row = await tx.progression_policy_versions.create({
       data: {
         ...where,
@@ -161,7 +158,7 @@ export class ProgressionPolicyVersionsService {
   }
 
   private async writeApproval(
-    tx: Prisma.TransactionClient,
+    tx: Tx,
     actor: ProgressionPolicyActor,
     input: ProgressionPolicyApproval,
   ) {
@@ -181,6 +178,7 @@ export class ProgressionPolicyVersionsService {
       draft.drafted_by ? [draft.drafted_by] : [],
       tx,
     );
+    await requireDecisionReferences(tx, actor, input);
     const row = await approveProgressionPolicy(tx, actor, input);
     await writeLearnerMembershipAudit(
       tx,

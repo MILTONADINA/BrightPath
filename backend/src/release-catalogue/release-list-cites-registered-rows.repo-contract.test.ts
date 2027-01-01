@@ -343,6 +343,18 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/progression/policy-versions/:id',
     ledger: 'BM-111',
   },
+  {
+    operation: 'progression.policy.reference.add',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'POST /api/v1/progression/policy-references',
+    ledger: 'BM-111',
+  },
+  {
+    operation: 'progression.policy.references.list',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'GET /api/v1/progression/policy-references',
+    ledger: 'BM-111',
+  },
   // PENDING REGISTRATION: the cohort-to-section link (feature 96 FR-013.a), one
   // requirement. Reason:
   // supervisor ruling 2026-12-23, owner confirms before main

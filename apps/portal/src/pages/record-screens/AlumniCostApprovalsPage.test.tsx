@@ -99,6 +99,10 @@ describe('alumni cost approvals screen', () => {
     expect(offered(new Set(['BP-GRADE-PUBLISH-001']))).not.toContain(ROUTE);
     expect(routeAdmittedByGrant(ROUTE, projection(ID), undefined, now)).toBe(true);
     expect(routeAdmittedByGrant(ROUTE, projection(), undefined, now)).toBe(false);
+    // The named approver, who holds no preparer grant.
+    const approver = 'alumni.cost_owner_approval.list';
+    expect(offered(new Set([approver]))).toContain(ROUTE);
+    expect(routeAdmittedByGrant(ROUTE, projection(approver), undefined, now)).toBe(true);
   });
 
   it('approves the request it showed, with the latest version from every page', async () => {

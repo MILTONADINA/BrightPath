@@ -229,6 +229,8 @@ const TABLE = Object.entries({
   'lms.discussion_holds': 'lms.governed.record.list',
   'lms.discussion_retention': 'lms.governed.record.list',
   'lms.offline_quiz_proofs': 'lms.governed.record.list',
+  // J174: the cost approval screen of the named approver.
+  'alumni.cost_owner': 'alumni.cost_owner_approval.list',
 });
 
 beforeAll(() => {

@@ -46,6 +46,8 @@ export const RECORD_SCREEN_APPROVER_LISTS: Readonly<
   'lms.discussion_holds': 'lms.governed.record.list',
   'lms.discussion_retention': 'lms.governed.record.list',
   'lms.offline_quiz_proofs': 'lms.governed.record.list',
+  // J174: its list route admits the named approver (cost-approval.service.ts).
+  'alumni.cost_owner': 'alumni.cost_owner_approval.list',
 });
 
 const restricted = () => isReleaseRestrictedRuntime(process.env);

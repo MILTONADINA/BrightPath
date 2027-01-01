@@ -29,6 +29,8 @@ export const SURFACE_BINDINGS: Readonly<Record<string, string>> = Object.freeze(
  * FeePolicyDraftReadAuthority, any emergency duty of feature 09 FR-024.a).
  */
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]>> = Object.freeze({
+  // J174: the named approver holds no preparer grant.
+  '/records/alumni-cost-approvals': 'alumni.cost_owner_approval.list',
   '/tertiary/registration-rules': [
     'tertiary.registration_policy.publish',
     'tertiary.late_transition_policy.draft',

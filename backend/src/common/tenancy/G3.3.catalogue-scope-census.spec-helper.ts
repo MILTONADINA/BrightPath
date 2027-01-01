@@ -81,6 +81,7 @@ import { LmsGovernanceGuard } from '../../lms/governance/lms-governance.guard';
 import { LearnerRecordController } from '../../students/learner-records/learner-record.controller';
 import { UniversityCourseCatalogueGuard } from '../../university/university-course-catalogue.guard';
 import { OwnerContractController } from '../../platform/owner-contract.controller';
+import { RedirectOperatorDutyGuard } from '../security-content/redirect-allowlist-duty.guard';
 
 const COUNTRY_PROFILE_SCHOOL_READS: readonly string[] = [
   'getSelection',
@@ -203,6 +204,10 @@ type Decider =
   | 'UniversityCourseCatalogueGuard'
   // In-handler: AuthoritySourceResolver with tenant.lifecycle.read (feature 36
   // J108), the current tenant owner of the session's tenant after step-up.
+  // J199 return-address writes: signed roster duty and live operator grant,
+  // read again by the service in the writing transaction. Platform routes, so
+  // no tenant count moves. no accepted review on file; ledger BM-402.
+  | 'RedirectOperatorDutyGuard'
   | 'OwnerContractAuthorityResolver';
 
 const REPORT_CARD_DELIVERY_CONTROLLERS: readonly CompiledRoute['controller'][] =
@@ -416,6 +421,8 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'ReportCardDeliveryRolesGuard';
   if (guards.includes(UniversityCourseCatalogueGuard))
     return 'UniversityCourseCatalogueGuard';
+  if (guards.includes(RedirectOperatorDutyGuard))
+    return 'RedirectOperatorDutyGuard';
   if (r.handler === OwnerContractController.prototype.read)
     return 'OwnerContractAuthorityResolver';
   // Feature 49 evidence routes: the stored school capability guard, driven by

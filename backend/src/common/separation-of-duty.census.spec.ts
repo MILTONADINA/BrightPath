@@ -336,6 +336,7 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   },
   ...ALUMNI_EVIDENCE_TWO_ACTOR_ENTRIES,
   // FR-032 operator binding: the drafter may not publish.
+  // no accepted review on file; ledger BM-402.
   ...['draft.create', 'publish'].map((action) => ({
     id: `platform.redirect_allowlist.${action}`,
     proofs: [
@@ -1013,6 +1014,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'platform.tenant.provision',
   // FR-032: the three allowlist reads write nothing; no second actor.
   // One operator ends alone: an ending only narrows (FR-032).
+  // no accepted review on file; ledger BM-402.
   'platform.redirect_allowlist.end',
   'platform.redirect_allowlist.draft.read',
   'platform.redirect_allowlist.version.read',

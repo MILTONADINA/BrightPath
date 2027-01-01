@@ -106,6 +106,64 @@
 - **FR-014** (`BP-SAAS-REACTIVATE-001`): A successful reactivation MUST run under newly approved terms as a new term/version and MUST append, never rewrite, the subscription, financial and audit history; it is idempotent by `intent_id`.
 - **FR-015** (`BP-BLUEPRINT-0488-001`): The portal MUST read release control flags only through the published `GET /api/v1/feature-flags` operation, carrying no caller-selected tenant or school; a refusal (401, 403, 404, 429, 500 or 503) MUST stay a refusal, shown as unavailable and never as an empty inventory, with no fallback route and no flag treated as enabled. *Verified by:* `apps/portal/src/tests/bindings-1/`.
 
+### Billing periods: provisional money rules
+
+These five rules refine `BP-SAAS-RENEW-001` for school billing periods. They are provisional defaults: they admit, enable and activate nothing, and the owner may change any of them. Money is integer minor units or exact decimal, never float.
+
+- **PBR-1** (FR-008, FR-011). `PROVISIONAL: awaiting the owner (supervisor ruling 2026-12-23)`. A term-billed school whose trial ends inside a term of its country's published calendar MUST be billed for the rest of that term, pro rata by days. The period starts at the trial end and ends at the term end. **Days:** a day is 24 hours counted back from the term end, and a part day counts as a whole day; `term days` covers the whole term and `billed days` covers the trial end to the term end. **Amount and rounding:** the whole-term amount (the higher of rate times learners and the minimum, so the minimum is pro-rated too) is multiplied by billed days, divided by term days and rounded to the nearest minor unit, a half going up. The period records the term start, both day counts and the whole-term amount, and the database refuses a pro-rated amount that does not follow from them. A trial that ends on a term start is billed the whole term. A trial that ends in no published term, and a school with no trial whose first period starts inside a term, stay refused `BILLING_TERM_CALENDAR_UNPUBLISHED`: this rule does not cover them.
+- **PBR-2** (FR-008). `PROVISIONAL: awaiting the owner (supervisor ruling 2026-12-23)`. Preparing an early payment locks the learner count and price only when it is paid. Preparing MUST return a quote and MUST NOT create a period, invoice number, term or collection intent. A quote confers no access, and when no verified payment arrives the period is priced at the learner count and price in force when it is opened. A verified charge for a quote MUST be recorded before anything else is done with it; the period is then frozen with the quoted count and price. A charge that no longer matches the open period is kept as an excess charge and refused, never dropped. If canonical renewal refuses the term, nothing is frozen and the charge stays recorded against the quote.
+- **PBR-3** (FR-007). `PROVISIONAL: awaiting the owner (supervisor ruling 2026-12-23)`. Each school of a tenant is billed on its own period, under the tenant's one subscription: its own periods, invoices, term chain, collection intents and standing. One school's payment never pays another school's period and never changes another school's billing standing, and one provider charge MUST NOT pay for two schools (`BILLING_PROVIDER_REF_REUSED`). Term numbers stay unique for each subscription. A school's next term MUST be contiguous with its own chain: the latest term that renews no other school's billing period, so a term that renews no billing period (such as an operator's) belongs to every chain. Two schools' requests for one term number MUST NOT converge on one term. The subscription's status and cancellation stay tenant-wide, and its paid-until date is the furthest end that any settled term reaches (PBR-4).
+- **PBR-4** (FR-008, FR-014). `PROVISIONAL: awaiting the owner`. An existing paid-until date never moves later through a cancellation, and an older term settled late never moves it back: the settlement and the transition are recorded and the current period dates stay. A cancellation writes its effective time as the end of the current period (FR-011); a later time than an existing end is refused.
+- **PBR-5** (FR-010). `PROVISIONAL: awaiting the owner`. A school regains access while a period with recorded payment covers today. Older unpaid periods stay recorded and unpaid.
+
+### Billing: learner count and failed payment (roadmap P8 67, P8 68)
+
+The orders quoted here were given by the supervising session on 2026-12-22 and are treated as the owner's. Each row is `PROVISIONAL: awaiting the owner`: where the quoted words do not settle a rule, the row states the default taken, which admits nobody and can be changed later. None of these rows enables billing.
+
+- **BOR-1** (P8 67). `PROVISIONAL: awaiting the owner`. The billed count is the distinct learners of that tenant and school with an active enrolment membership at the first moment of the period: effective on or before that day, not ended at or before that moment, and the learner record not deleted by then. It is read in the transaction that opens the period and stored with it. A failed read is an error, never a count of zero.
+- **BOR-2** (P8 67; "Added students are charged from the next period."). `PROVISIONAL: awaiting the owner`. A period's count is taken for its start and frozen with it: a learner added later MUST NOT change that period's amount and is counted by the next period. **Default:** a learner who leaves during a period is not refunded.
+- **BOR-3** (P8 68). `PROVISIONAL: awaiting the owner`. Standing is derived: full while the 30-day trial from activation runs, then full while a period with recorded payment covers today, otherwise read-only. Read-only keeps reads, exports, billing notices and provider callbacks. No days of grace are given; this replaces the earlier 14 days and the owner must confirm before main. A reminder is recorded in-app when a period falls due and no email is sent.
+- **BOR-4** (P8 68; "Never delete data for non-payment."). `PROVISIONAL: awaiting the owner`. No billing path MAY delete or archive school data because a payment is missing or failed.
+- **BOR-5** (P8 68; "Payments are idempotent, reconciled and audited."). `PROVISIONAL: awaiting the owner`. One provider charge pays at most once, only server-verified evidence pays, the canonical collection is reconciled, and each payment is recorded in append-only billing history.
+- **BOR-6** (trial). `PROVISIONAL: awaiting the owner`. A trial that ends unpaid leaves the school read-only with export until a verified payment.
+
+### Billing storage, term calendars and price reading
+
+`PROVISIONAL: awaiting the owner (CTO rulings 2026-12-30)`. These refine the billing period rules above. They admit, enable and activate nothing.
+
+**`billing_term_calendars` persistence contract.** The table is platform control-plane configuration. It has no `tenant_id` because a calendar belongs to a country, not to a tenant or school. Browser roles get nothing. `service_role` holds `SELECT` only: a calendar is published by a reviewed migration and by nothing else. A published row is immutable.
+
+- Each `version` carries the country's whole calendar. A reader takes the current version first (the version whose rows were published last, ties broken by version text, none published after the reading instant) and only then matches the date. A date the current version does not cover is `BILLING_TERM_CALENDAR_UNPUBLISHED`, even if an older version covered it.
+- `published_at` is the column default, so it comes from the database at the time the migration runs. A publishing migration MUST NOT supply it. (A database test may, to stage a future publication.)
+- Within one country and version no two terms overlap (database exclusion constraint).
+- The country is read from the school's own stored country profile selection in force. A school with none is refused `BILLING_SCHOOL_COUNTRY_UNRECORDED`; the country is never guessed from the tenant, the currency or a default.
+
+**Billing evidence storage.** A period, a quote and a period event hold every fact that code reads in typed columns. No JSON column holds a billing fact.
+
+**Provider charge ownership.** A charge is identified by provider, merchant account and provider reference. That identity is unique in `platform_billing_quote_charges` and among paid events, across all tenants, so one provider payment can never be credited to two schools. The database also refuses the same identity recorded for another school in any billing money table. The refusal is `BILLING_PROVIDER_REF_REUSED` and names no other tenant or school.
+
+**Price reading (P8 66).** A period is priced from the approved price list and approved region map in force at the period's start (`effective_at` at or before it). A version with a later `effective_at` therefore applies from the next billing period, and a stored period never changes. With no approved version or an unpriced country the period is refused `BILLING_PRICE_UNAVAILABLE`; there is no default price.
+
+### Billing periods: operator read
+
+`PROVISIONAL: awaiting the owner (cloud builder default 2026-12-23)`. These clauses refine `BP-SAAS-RENEW-001` with the one read of stored billing periods. They admit, enable and activate nothing, and the route stays outside every release profile.
+
+- **BPR-1** (FR-007; `INV-AUTHZ-044`). A platform operator who holds a live platform-operator grant in the grant store MAY read one school's stored billing periods at `GET /platform/tenants/{tenantId}/schools/{schoolId}/billing-periods`. The grant alone admits: a role label MUST NOT admit and MUST NOT be required. Without a live grant the request is refused before any billing row is read. No school-side reader is admitted, because no capability names one. The route writes nothing, bills nothing and computes no price.
+- **BPR-2** (FR-006). Every read MUST predicate both the tenant and the school. A school that is not a school of that tenant is not found. The stored periods of a deactivated or archived school stay readable.
+- **BPR-3** (FR-011, exact money; `INV-TRUTH-001`). An amount, rate or minimum is the stored integer number of minor units, sent as a decimal string with its currency; nothing is recomputed, rounded or defaulted. A stored period that lacks its amount, currency, rate, minimum, learner count or invoice number MUST fail the read. A school with no periods answers an empty list; a failed read is an error, never an empty list.
+- **BPR-4** (FR-008). A period is reported paid only when its own recorded `paid` event exists.
+- **BPR-5**. Periods are listed by start, ascending, keyset-paginated: 25 by default, at most 100. A larger limit or a malformed cursor is refused.
+
+Acceptance criteria (test `backend/src/platform-billing/platform-billing-periods.route.spec.ts`):
+
+| Criterion | Behaviour | Clause |
+|---|---|---|
+| BPR-AC1 | an operator whose grant the bootstrap ceremony wrote reads the periods the billing service stored, amounts exact, paid only where recorded | BPR-1, BPR-3, BPR-4 |
+| BPR-AC2 | no token, a role label without a grant, and a revoked operator grant are refused with no billing row read | BPR-1 |
+| BPR-AC3 | another tenant's school is not found and a sibling school's periods are not listed; a deactivated school's history stays readable | BPR-2 |
+| BPR-AC4 | no periods is an empty list; an unreadable stored period or a failed read is an error | BPR-3 |
+| BPR-AC5 | default 25, at most 100, keyset cursor; a larger limit or malformed cursor is refused | BPR-5 |
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

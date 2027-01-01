@@ -192,6 +192,7 @@ import { PrincipalModule } from './principal/principal.module';
 import { SecurityOpsModule } from './security-ops/security-ops.module';
 import { ContentModule } from './content/content.module';
 import { BillingModule } from './billing/billing.module';
+import { PlatformBillingModule } from './platform-billing/platform-billing.module';
 import { UniversityExamsModule } from './university/university-exams.module';
 import { TertiaryAttendanceModule } from './tertiary-attendance/tertiary-attendance.module';
 import { ExamTimetableSlotsModule } from './exams/exam-timetable-slots.module';
@@ -421,6 +422,7 @@ import { PlatformPricingModule } from './platform-pricing/platform-pricing.modul
     SecurityOpsModule,
     ContentModule,
     BillingModule,
+    PlatformBillingModule,
     UniversityExamsModule,
     TertiaryAttendanceModule,
     ExamTimetableSlotsModule,

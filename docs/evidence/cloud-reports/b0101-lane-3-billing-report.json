@@ -1,0 +1,99 @@
+{
+  "verdict": "PARTIAL",
+  "head": "the commit that adds this report; code head is its parent",
+  "base": "origin/dev 487a994598, the newest when the branch was cut. Dev moved on to b04cc7ec91 afterwards; not merged here.",
+  "items": {
+    "1 cancellation authority": {
+      "final": "yes (PROVISIONAL authority rule, see below)",
+      "code": [
+        "supabase/migrations/20261230031200_cancellation_authority_every_subscription.sql",
+        "backend/src/subscriptions/lifecycle/saas-cancellation-authority.helper.ts",
+        "backend/src/subscriptions/lifecycle/saas-cancellation.service.ts",
+        "backend/src/subscriptions/lifecycle/saas-cancellation.controller.ts"
+      ],
+      "note": "Checked in the service before any stored answer, again by the database trigger, and on replay. current_period_end is written as before; a later end is already refused with 422, so the earlier lane's conditional write was not carried."
+    },
+    "2 write side and screen": {
+      "final": "no",
+      "delivered": [
+        "learner count (billing-learner-count.adapter.ts: countActiveLearnersAt, MembershipLearnerCount), ruling 2",
+        "derived standing rule, ruling 4 (billing-standing.helper.ts)",
+        "billing tables, migrations, services and the operator read copied from the earlier lane; read catalogued as deny-only"
+      ],
+      "missing": [
+        "payment evidence, ruling 3: dev has no platform journal to read (backend/src/platform-billing/billing-period.ports.ts:69 UnconfiguredBillingDependencies)",
+        "standing is computed but nothing stores it or applies read-only to writes (billing-period.ports.ts BillingStandingPort)",
+        "no binding supplies the school facts (billing-school-country.adapter.ts:11)",
+        "write side therefore not mounted (backend/src/platform-billing/platform-billing.module.ts)",
+        "no billing screen; the read shows no evidence or standing fields"
+      ]
+    },
+    "3 no invoice for a draft or cancelled plan instance": {
+      "final": "yes",
+      "code": [
+        "supabase/functions/generate-subscription-invoice/index.ts"
+      ]
+    },
+    "4 user cap only when returned": {
+      "final": "yes",
+      "code": [
+        "apps/portal/src/pages/platform/SubscriptionPlansManager.tsx"
+      ]
+    },
+    "ruling 1 plan catalogue lists": {
+      "final": "no",
+      "missing": [
+        "the plan catalogue module and screens were not carried; nothing was published"
+      ]
+    }
+  },
+  "provisional": [
+    "Cancellation authority is the existing role-row rule (an admin, school_admin, owner or school_owner row reaching every served school; only an owner row if a served school is archived or none is live). This is NOT a stored grant or signed roster duty as the rules bar asks: nothing writes a saas.subscription.cancel grant yet.",
+    "Standing follows ruling 4, so the 14-day grace and the lapse handling recorded as BOR-3 / PBR-5 are removed. The owner should confirm. endsTrialLapse (billing-payment.helper.ts) is now written and not read.",
+    "platform.billing_period.list is deny_only and on no release list."
+  ],
+  "changed_assertions": [
+    "billing-period.service.spec.ts, billing-period-repair.spec.ts, billing-provisional-rules.spec.ts, billing-trial-payment.spec.ts, billing-persistence-runner.mjs: grace expectations replaced by read_only",
+    "SubscriptionPlansManager.test.tsx: status assertions removed, legacy user cap shows '-' not infinity"
+  ],
+  "tests": {
+    "red_first_item_1": "with dev's rule: 9 failed, 10 passed (plan-screens.repo-contract)",
+    "green_item_1": "19 passed, 19 total",
+    "edge_red_green": "12 passed, 3 failed -> 49 passed",
+    "platform_billing": "Tests: 92 passed, 92 total; repo contracts 33 passed, 33 total",
+    "release_catalogue_authority_common": "Tests: 46 failed, 14337 passed, 14383 total (dev base: 42 failed); head-only names listed below, G5.5 order was fixed after this run",
+    "admission_census": "Tests: 3 passed, 3 total",
+    "portal_full": "Tests 41 failed | 31044 passed (31085). The same 14 failing files on dev base give 41 failed with the same names: no head-only red",
+    "portal_typecheck": "portal typecheck: 0 errors",
+    "shared": "25 passed",
+    "backend_tsc": "no diagnostics",
+    "eslint": "changed .ts files clean after one fix; the billing *.mjs runners are outside the TypeScript project",
+    "features_check_specs": "OK",
+    "gitleaks": "8.24.3 origin/dev..HEAD: no leaks found"
+  },
+  "reds_by_name": {
+    "pin only, move at landing": [
+      "G5.5 the census covers the whole compiled route graph and the global guard order (3472 -> 3473, 441 -> 442)",
+      "G5.5 typed catalogue bindings defer except retained deny-only receipts; probes pass (380 -> 381, from the same pin)",
+      "G5.5 while the emergency disable is in force every non-exempt binding answers 503 (3467 -> 3468)",
+      "census-pins --check: STALE compiledBindings, typedCatalogueBindings; no REFUSED line"
+    ],
+    "new from the carried billing tables": [
+      "feature 14 BP-BLUEPRINT-0036-001 FR-006 (jest): platform_billing_quote_charges.unique(provider,merchant_account_id,provider_ref) lacks tenant_id; kept so one provider charge proves one period",
+      "gate 72: FR-006 for that unique, and FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED billing_term_calendars",
+      "migration RLS lint: billing_term_calendars unclassified-no-tenant-id"
+    ],
+    "already on dev": [
+      "the other gate 72, gate 73 and migration RLS findings on platform_* pricing and policy draft tables",
+      "openapi-freshness cannot run: src/common/testing/app-module-routes.spec-helper.ts enters the production build; openapi.json was exported with npm run swagger:export"
+    ]
+  },
+  "not_run": [
+    "Docker canonical backend battery, integration and e2e suites",
+    "semgrep ratchet (not installed)",
+    "browser",
+    "Dart clients (not regenerated, per the rules)"
+  ],
+  "migration_numbers": "20261230031200 and 20261230031301-031304 are provisional and move at landing.",
+  "hand_written_lines": "about 1280 (approximate); about 7270 more copied from the earlier lane; generated files not counted"
+}

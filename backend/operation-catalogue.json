@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:c2a77bb82c1af610a908e5a2bd1d8dc10c286b3893020033c26c58d4cfdc2df2",
-  "count": 3570,
+  "digest": "sha256:f182de1c653a82a85d4c91544306cbc4ba993c222eace296636e69901396ac59",
+  "count": 3573,
   "unclassified_count": 67,
   "operations": [
     {
@@ -13794,6 +13794,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/lms/lms-discussion-topics.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/governance/:family/sources",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/governance/:family/sources",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "LmsGovernanceGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/governance/lms-governance.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/governance/:family/versions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/governance/:family/versions",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "LmsGovernanceGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/governance/lms-governance.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/lms/lessons",
@@ -38245,6 +38273,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/lms/lms-forum-topic.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/lms/governance/:family/versions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/lms/governance/:family/versions",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "LmsGovernanceGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/governance/lms-governance.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/lms/lessons",

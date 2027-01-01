@@ -1,12 +1,12 @@
 {
   "totals": {
-    "fields": 493,
+    "fields": 497,
     "decimal": 201,
-    "date": 292,
-    "mappedFields": 45,
-    "mappings": 50,
-    "unmapped": 448,
-    "handlersWithResponseDto": 1062
+    "date": 296,
+    "mappedFields": 50,
+    "mappings": 55,
+    "unmapped": 447,
+    "handlersWithResponseDto": 1078
   },
   "mapped": [
     {
@@ -39,6 +39,16 @@
       "dtoFile": "backend/src/locale-policy/dto/locale-policy-subject.dto.ts",
       "projected": true,
       "handler": "backend/src/locale-policy/locale-policy-subject.controller.ts:132"
+    },
+    {
+      "model": "accreditor_vocabulary_versions",
+      "field": "source_document_date",
+      "kind": "Date",
+      "dto": "InstitutionRulesVocabularyVersionResponseDto",
+      "property": "source_document_date",
+      "dtoFile": "backend/src/institution-rules/dto/institution-rules-responses.dto.ts",
+      "projected": true,
+      "handler": "backend/src/institution-rules/institution-rules-accreditors.controller.ts:99"
     },
     {
       "model": "alumni_wire_attempts",
@@ -101,6 +111,16 @@
       "dtoFile": "backend/src/record-boundaries/attendance-exports/dto/attendance-export.dto.ts",
       "projected": false,
       "handler": "backend/src/record-boundaries/attendance-exports/attendance-exports.controller.ts:64"
+    },
+    {
+      "model": "certification_rule_versions",
+      "field": "source_document_date",
+      "kind": "Date",
+      "dto": "InstitutionRulesCertificationVersionResponseDto",
+      "property": "source_document_date",
+      "dtoFile": "backend/src/institution-rules/dto/institution-rules-responses.dto.ts",
+      "projected": true,
+      "handler": "backend/src/institution-rules/institution-rules-programmes.controller.ts:85"
     },
     {
       "model": "clinic_visits",
@@ -393,6 +413,26 @@
       "handler": "backend/src/learner-membership/progression-policies.controller.ts:49"
     },
     {
+      "model": "regulator_authority_versions",
+      "field": "effective_from",
+      "kind": "Date",
+      "dto": "InstitutionRulesRegulatorVersionResponseDto",
+      "property": "effective_from",
+      "dtoFile": "backend/src/institution-rules/dto/institution-rules-responses.dto.ts",
+      "projected": true,
+      "handler": "backend/src/institution-rules/institution-rules-accreditors.controller.ts:129"
+    },
+    {
+      "model": "regulator_authority_versions",
+      "field": "source_document_date",
+      "kind": "Date",
+      "dto": "InstitutionRulesRegulatorVersionResponseDto",
+      "property": "source_document_date",
+      "dtoFile": "backend/src/institution-rules/dto/institution-rules-responses.dto.ts",
+      "projected": true,
+      "handler": "backend/src/institution-rules/institution-rules-accreditors.controller.ts:129"
+    },
+    {
       "model": "result_mappings",
       "field": "points",
       "kind": "Decimal",
@@ -524,6 +564,16 @@
       "dtoFile": "backend/src/tertiary/dto/tertiary-progression-response.dto.ts",
       "projected": false,
       "handler": "backend/src/tertiary/tertiary-progression.controller.ts:51"
+    },
+    {
+      "model": "tvet_rule_drafts",
+      "field": "source_document_date",
+      "kind": "Date",
+      "dto": "InstitutionRulesDraftResponseDto",
+      "property": "source_document_date",
+      "dtoFile": "backend/src/institution-rules/dto/institution-rules-drafts.dto.ts",
+      "projected": true,
+      "handler": "backend/src/institution-rules/institution-rules-drafts.controller.ts:51"
     }
   ],
   "unmapped": [
@@ -2822,13 +2872,6 @@
       "field": "amount",
       "kind": "Decimal",
       "serializer": "backend/src/finance-collection/finance-dispute-ledger.helper.ts:75"
-    },
-    {
-      "model": "regulator_authority_versions",
-      "table": "regulator_authority_versions",
-      "field": "effective_from",
-      "kind": "Date",
-      "serializer": "backend/src/institution-rules/institution-rules-regulator.service.ts:52"
     },
     {
       "model": "research_calendar_intervals",

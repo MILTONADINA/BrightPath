@@ -298804,7 +298804,7 @@
           "intent_id": {
             "type": "string",
             "format": "uuid",
-            "description": "One id for one act."
+            "description": "Client intent id (idempotency)."
           },
           "draft_digest": {
             "type": "string",
@@ -298873,7 +298873,7 @@
           "intent_id": {
             "type": "string",
             "format": "uuid",
-            "description": "One id for one act."
+            "description": "Client intent id (idempotency)."
           },
           "draft_digest": {
             "type": "string",

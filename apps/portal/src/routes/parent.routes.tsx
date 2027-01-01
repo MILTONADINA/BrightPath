@@ -27,6 +27,7 @@ const ParentFees = lazyWithRetry(() => import("@/pages/parent/ChildFees"), "Pare
 const ParentMessages = lazyWithRetry(() => import("@/pages/parent/ParentMessages"), "ParentMessages");
 const ParentProfile = lazyWithRetry(() => import("@/pages/parent/ParentProfile"), "ParentProfile");
 const ParentalConsent = lazyWithRetry(() => import("@/pages/parent/ParentalConsentPage"), "ParentalConsent");
+const DietLimitsPage = lazyWithRetry(() => import("@/pages/parent/DietLimitsPage"), "DietLimitsPage");
 const ParentStudentLinksPage = lazyWithRetry(() => import("@/pages/parent/ParentStudentLinksPage"), "ParentStudentLinksPage");
 
 export const parentRoutes: RouteObject[] = routesInBuild([
@@ -39,4 +40,5 @@ export const parentRoutes: RouteObject[] = routesInBuild([
   rbacRoute("/parent/profile", ParentProfile),
   rbacRoute("/parent/consent", ParentalConsent),
   rbacRoute("/parent/links", ParentStudentLinksPage),
+  rbacRoute("/parent/diet-limits", DietLimitsPage),
 ]);

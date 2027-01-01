@@ -190,6 +190,7 @@
     "assignment.lateness.review",
     "assignment.publish",
     "boarding.departure.record",
+    "boarding.diet_limit.list",
     "boarding.handover.record",
     "boarding.leave.approve",
     "boarding.occupancy.record",
@@ -1024,6 +1025,7 @@
     "school_named_approver": [
       "academic.subject_catalogue.draft_list",
       "analytics.participation_definition.version_list",
+      "boarding.diet_limit.list",
       "boarding.placement_assignments.history",
       "boarding.welfare_assignments.history",
       "institution.milestone_definition.version.list",
@@ -1539,6 +1541,7 @@
     "school_named_approver": [
       "academic.subject_catalogue.draft_list",
       "analytics.participation_definition.version_list",
+      "boarding.diet_limit.list",
       "boarding.placement_assignments.history",
       "boarding.welfare_assignments.history",
       "institution.milestone_definition.version.list",

@@ -77,6 +77,11 @@ const GRANT_ONLY_ROUTES: readonly string[] = [
   '/transport/handover-authorities',
   '/platform-admin/tenants/provisioning/schema-variants',
   '/settings/locale-policy/schema-variants',
+  // b0101: the named person's duty screens and the guardian's diet limits.
+  '/records/boarding-welfare',
+  '/records/boarding-placement',
+  '/records/staff-assignments',
+  '/parent/diet-limits',
 ];
 
 export function isGrantOnlyRoute(path: string): boolean {

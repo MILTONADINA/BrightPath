@@ -96,6 +96,11 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/academic/selections',
   '/platform-admin/cohort-members',
   '/platform-admin/cancellation-terms',
+  // b0101: the duty and diet screens are on no release list.
+  '/records/boarding-welfare',
+  '/records/boarding-placement',
+  '/records/staff-assignments',
+  '/parent/diet-limits',
 ];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */

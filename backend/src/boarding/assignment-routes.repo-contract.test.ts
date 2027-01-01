@@ -1,3 +1,7 @@
+import {
+  RECORD_SCREEN_APPROVER_LISTS,
+  recordScreensPublishedTo,
+} from '../ux-journeys/record-screen-publication.helper';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { join, resolve } from 'node:path';
@@ -394,6 +398,12 @@ function assignmentCases(entry: (typeof items)[number]): void {
 
   it(`${entry.ac}-AC4: admits the stored nomination: decides and reads at its school`, async () => {
     caller = named;
+    // The menu offers the screen to the named person, and to nobody else.
+    const menu = (person: string) =>
+      recordScreensPublishedTo(prisma, tenant, school, person);
+    const screen = RECORD_SCREEN_APPROVER_LISTS[entry.family];
+    await expect(menu(named)).resolves.toContain(screen);
+    await expect(menu(unnamed)).resolves.not.toContain(screen);
     const issued = await decide(school);
     expect({ status: issued.status, body: issued.body }).toMatchObject({
       status: 201,

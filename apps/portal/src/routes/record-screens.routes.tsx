@@ -15,9 +15,25 @@ const ParticipationDefinitionsPage = lazyWithRetry(
   'ParticipationDefinitionsPage',
 );
 
+const BoardingWelfareAssignmentsPage = lazyWithRetry(
+  () => import('@/pages/record-screens/BoardingWelfareAssignmentsPage'),
+  'BoardingWelfareAssignmentsPage',
+);
+const BoardingPlacementAssignmentsPage = lazyWithRetry(
+  () => import('@/pages/record-screens/BoardingPlacementAssignmentsPage'),
+  'BoardingPlacementAssignmentsPage',
+);
+const StaffDutyAssignmentsPage = lazyWithRetry(
+  () => import('@/pages/record-screens/StaffDutyAssignmentsPage'),
+  'StaffDutyAssignmentsPage',
+);
+
 export const recordScreenRoutes: RouteObject[] = [
   rbacRoute('/records/lms-governance', LmsGovernancePage),
   rbacRoute('/records/learners', LearnerRecordsPage),
   rbacRoute('/records/staff', StaffRecordsPage),
   rbacRoute('/records/participation-indicators', ParticipationDefinitionsPage),
+  rbacRoute('/records/boarding-welfare', BoardingWelfareAssignmentsPage),
+  rbacRoute('/records/boarding-placement', BoardingPlacementAssignmentsPage),
+  rbacRoute('/records/staff-assignments', StaffDutyAssignmentsPage),
 ];

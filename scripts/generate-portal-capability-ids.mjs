@@ -206,10 +206,14 @@ function schoolCapabilityIdsFrom(schoolText) {
   });
 }
 
-/** The list ids of the approver table: its values. */
+/**
+ * The list ids published without a role by the record-screen helper: the values
+ * of the approver table, and the guardian's diet-limit list (feature 06 FR-014).
+ */
 function approverListIdsFrom(approversText) {
-  return entries(declared(RECORD_APPROVERS, approversText, 'RECORD_SCREEN_APPROVER_LISTS'), 'RECORD_SCREEN_APPROVER_LISTS')
+  const named = entries(declared(RECORD_APPROVERS, approversText, 'RECORD_SCREEN_APPROVER_LISTS'), 'RECORD_SCREEN_APPROVER_LISTS')
     .map(([family, value]) => literal(value, family));
+  return [...named, literal(declared(RECORD_APPROVERS, approversText, 'DIET'), 'DIET')];
 }
 
 /** The holder groups of the ids no role, route, admission or owner list declares. */

@@ -223,6 +223,14 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
       ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
       ['/platform-admin/cohort-members', 'release.cohort_membership.draft_list'],
+      // b0101 (J090, J122, J123, J164): each page calls only its own routes; no
+      // path is under a prototype module prefix and no release list changes.
+      // Review: merge-receipts/verifier-b0101-boarding-hr.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/records/boarding-welfare', 'boarding.welfare_assignments.history'],
+      ['/records/boarding-placement', 'boarding.placement_assignments.history'],
+      ['/records/staff-assignments', 'staff.hr_assignments.history'],
+      ['/parent/diet-limits', 'boarding.diet_limit.list'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

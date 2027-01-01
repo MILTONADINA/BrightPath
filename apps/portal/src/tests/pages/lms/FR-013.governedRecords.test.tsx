@@ -91,6 +91,24 @@ describe('governed records screen', () => {
     expect(writes[0].url).toBe('/lms/governed/discussion-holds/drafts');
   });
 
+  it('gives other content its own intent', async () => {
+    const user = userEvent.setup();
+    failures = 2;
+    show();
+    await screen.findByText(/No records yet/);
+    await user.click(screen.getByRole('combobox', { name: 'Post' }));
+    await user.click(await screen.findByRole('option', { name: /Science forum/ }));
+    const reason = screen.getByRole('textbox', { name: 'Reason' });
+    const save = screen.getByRole('button', { name: 'Save draft' });
+    await user.type(reason, 'Review');
+    await user.click(save);
+    await waitFor(() => expect(writes).toHaveLength(1));
+    await user.type(reason, ' again');
+    await user.click(save);
+    await waitFor(() => expect(writes).toHaveLength(2));
+    expect(writes[1].data?.intentId).not.toBe(writes[0].data?.intentId);
+  });
+
   it('publishes the version that is shown', async () => {
     const user = userEvent.setup();
     rows = [draftRow];

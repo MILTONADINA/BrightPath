@@ -16,6 +16,7 @@ import {
 } from './progression-policy-contract';
 import {
   policyEffect,
+  recordedPolicyIntent,
   sameOpenDraft,
   refusingWithoutEffect,
 } from './progression-policy-effect.helper';
@@ -47,7 +48,7 @@ export class ProgressionPolicyVersionsService {
         intentId: input.intent_id,
         input: { ...input },
         authorize: (tx) => requirePolicyAuthor(tx, actor, this.approvers),
-        recorded: (tx) => this.recordedIntent(tx, actor, input.intent_id),
+        recorded: (tx) => recordedPolicyIntent(tx, actor, input.intent_id),
         work: (tx) => this.writeDraft(tx, actor, input),
       });
     });
@@ -68,7 +69,7 @@ export class ProgressionPolicyVersionsService {
             actor.actorId,
             tx,
           ),
-        recorded: (tx) => this.recordedIntent(tx, actor, input.intent_id),
+        recorded: (tx) => recordedPolicyIntent(tx, actor, input.intent_id),
         work: (tx) => this.writeApproval(tx, actor, input),
       });
     });
@@ -102,20 +103,6 @@ export class ProgressionPolicyVersionsService {
         afterVersion,
       ),
     );
-  }
-
-  private recordedIntent(
-    tx: Prisma.TransactionClient,
-    actor: ProgressionPolicyActor,
-    intentId: string,
-  ) {
-    return tx.progression_policy_intents.findFirst({
-      where: {
-        tenant_id: actor.tenantId,
-        organization_id: actor.organizationId,
-        intent_id: intentId,
-      },
-    });
   }
 
   private async writeDraft(

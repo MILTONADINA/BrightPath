@@ -150,7 +150,6 @@ export default function ReportCardReleasePage() {
                   void act(
                     "/report-cards/releases/drafts",
                     {
-                      organization_id: run.organization_id,
                       term_id: run.term_id,
                       class_section_id: run.class_section_id,
                       version: page.version,
@@ -169,7 +168,7 @@ export default function ReportCardReleasePage() {
                 onClick={() =>
                   void act(
                     `/report-cards/releases/drafts/${draft.id}/release`,
-                    { organization_id: run.organization_id, version: draft.version },
+                    { version: draft.version },
                     "Released.",
                   )
                 }
@@ -179,7 +178,7 @@ export default function ReportCardReleasePage() {
             )}
           </Box>
           {draft?.state === "RELEASED" && (
-            <ReleaseOutcomes key={draft.id} releaseId={draft.id} organizationId={run.organization_id} />
+            <ReleaseOutcomes key={draft.id} releaseId={draft.id} />
           )}
         </>
       )}

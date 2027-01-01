@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { RoleGrantsModule } from '../../auth/role-grants/role-grants.module';
 import { CohortProfilesModule } from '../../cohort-profiles/cohort-profiles.module';
 import { AuditModule } from '../audit.module';
+import { OperatorEvidenceGuard } from './operator-evidence.guard';
 import { OperatorEvidenceController } from './operator-evidence.controller';
 import { OperatorEvidenceService } from './operator-evidence.service';
 
@@ -12,6 +13,6 @@ import { OperatorEvidenceService } from './operator-evidence.service';
 @Module({
   imports: [AuditModule, CohortProfilesModule, RoleGrantsModule],
   controllers: [OperatorEvidenceController],
-  providers: [OperatorEvidenceService],
+  providers: [OperatorEvidenceGuard, OperatorEvidenceService],
 })
 export class OperatorEvidenceModule {}

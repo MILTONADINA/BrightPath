@@ -20,7 +20,6 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../../auth/supabase.guard';
-import { CohortProfilesAccessService } from '../../cohort-profiles/cohort-profiles-access.service';
 import { AbuseBudgetService } from '../../common/abuse-budget/abuse-budget.service';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -39,10 +38,8 @@ import {
   OperatorEvidenceRecordsQueryDto,
   RecordOperatorEvidenceDto,
 } from './operator-evidence.dto';
-import {
-  OPERATOR_EVIDENCE_CAPABILITY,
-  OperatorEvidenceService,
-} from './operator-evidence.service';
+import { OperatorEvidenceGuard } from './operator-evidence.guard';
+import { OperatorEvidenceService } from './operator-evidence.service';
 
 type IdentityRequest = { user?: { sub?: string | null } };
 
@@ -59,10 +56,9 @@ type IdentityRequest = { user?: { sub?: string | null } };
 })
 @ApiTooManyRequestsResponse({ description: 'ABUSE.BUDGET.EXCEEDED' })
 @Controller('audit/operation-evidence')
-@UseGuards(SupabaseGuard)
+@UseGuards(SupabaseGuard, OperatorEvidenceGuard)
 export class OperatorEvidenceController {
   constructor(
-    private readonly access: CohortProfilesAccessService,
     private readonly evidenceRecords: OperatorEvidenceService,
     private readonly observability: ApiProviderObservabilityService,
     private readonly budgets: AbuseBudgetService,
@@ -79,7 +75,6 @@ export class OperatorEvidenceController {
     @Query() query: ApiProviderObservabilityEvidenceQueryDto,
     @Req() req: IdentityRequest,
   ) {
-    await this.admit(req);
     await this.meter(req);
     return this.observability.listOperationEvidence(query);
   }
@@ -87,11 +82,7 @@ export class OperatorEvidenceController {
   @Get('catalogue')
   @ApiOperation({ summary: 'The catalogue operation ids, one page' })
   @ProjectedResponse(OperatorEvidenceCataloguePageDto)
-  async catalogue(
-    @Query() query: OperatorEvidenceCatalogueQueryDto,
-    @Req() req: IdentityRequest,
-  ) {
-    await this.admit(req);
+  catalogue(@Query() query: OperatorEvidenceCatalogueQueryDto) {
     return this.evidenceRecords.catalogue(query);
   }
 
@@ -100,11 +91,7 @@ export class OperatorEvidenceController {
     summary: 'One operation: current records and what is missing',
   })
   @ProjectedResponse(OperatorEvidenceRecordsDto)
-  async records(
-    @Query() query: OperatorEvidenceRecordsQueryDto,
-    @Req() req: IdentityRequest,
-  ) {
-    await this.admit(req);
+  records(@Query() query: OperatorEvidenceRecordsQueryDto) {
     return this.evidenceRecords.records(query.operation_id);
   }
 
@@ -119,20 +106,7 @@ export class OperatorEvidenceController {
     @Body() dto: RecordOperatorEvidenceDto,
     @Req() req: IdentityRequest,
   ) {
-    const actorId = requestGrantPrincipalId(req);
-    await this.access.requireOperatorWrite(
-      actorId,
-      OPERATOR_EVIDENCE_CAPABILITY,
-      req,
-    );
-    return this.evidenceRecords.record(actorId, dto, req);
-  }
-
-  private async admit(req: IdentityRequest): Promise<void> {
-    await this.access.requirePlatform(
-      requestGrantPrincipalId(req),
-      OPERATOR_EVIDENCE_CAPABILITY,
-    );
+    return this.evidenceRecords.record(requestGrantPrincipalId(req), dto, req);
   }
 
   private async meter(req: IdentityRequest): Promise<void> {

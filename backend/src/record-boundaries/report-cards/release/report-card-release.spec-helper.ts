@@ -130,6 +130,7 @@ export function world() {
     admission_number: name,
     deleted_at: null,
   });
+  const students = [student(LEARNER, 'Amina'), student(ORPHAN, 'Baraka')];
   const revoked = new Set<string>();
   const elevated = new Set([DRAFTER, RELEASER, LABEL_ONLY, ELSEWHERE]);
   const db: Row = {
@@ -159,7 +160,7 @@ export function world() {
     },
     terms: table([{ id: TERM, tenant_id: TENANT, name: 'Term 1' }]),
     class_sections: table([{ id: SECTION, tenant_id: TENANT, name: '4A' }]),
-    students: table([student(LEARNER, 'Amina'), student(ORPHAN, 'Baraka')]),
+    students: table(students),
     learner_relationships: table(links),
     student_guardians: table([]),
     guardians: table([
@@ -208,5 +209,16 @@ export function world() {
       ),
   };
   db.$transaction = (work: (tx: Row) => unknown) => work(db);
-  return { db, grants, releases, outcomes, links, consents, revoked, elevated };
+  return {
+    db,
+    grants,
+    releases,
+    outcomes,
+    links,
+    consents,
+    students,
+    issues,
+    revoked,
+    elevated,
+  };
 }

@@ -79,7 +79,7 @@ export class ReportCardReleaseController {
       held,
       {
         tenantId: held.tenantId,
-        organizationId: query.organization_id,
+        organizationId: held.organizationId,
         termId: query.term_id,
         classSectionId: query.class_section_id,
       },
@@ -96,13 +96,7 @@ export class ReportCardReleaseController {
     @Query() query: ReportCardReleaseOutcomesQueryDto,
     @Req() req: ReleaseRequest,
   ) {
-    return this.reads.outcomes(
-      access(req),
-      id,
-      query.organization_id,
-      query.after,
-      query.limit,
-    );
+    return this.reads.outcomes(access(req), id, query.after, query.limit);
   }
 
   @Post('drafts')

@@ -45,7 +45,6 @@ export async function fetchRuns(after: string | null) {
 export async function fetchRecipients(run: Run, after: string | null) {
   const { data } = await backendApi.get<Recipients>(`${BASE}/recipients`, {
     params: {
-      organization_id: run.organization_id,
       term_id: run.term_id,
       class_section_id: run.class_section_id,
       ...(after ? { after } : {}),
@@ -54,10 +53,10 @@ export async function fetchRecipients(run: Run, after: string | null) {
   return data;
 }
 
-export async function fetchOutcomes(releaseId: string, organizationId: string, after: string | null) {
+export async function fetchOutcomes(releaseId: string, after: string | null) {
   const { data } = await backendApi.get<{ data: Outcome[]; next_cursor: string | null }>(
     `${BASE}/${releaseId}/outcomes`,
-    { params: { organization_id: organizationId, ...(after ? { after } : {}) } },
+    { params: after ? { after } : {} },
   );
   return data;
 }

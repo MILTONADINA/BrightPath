@@ -64931,14 +64931,6 @@
             }
           },
           {
-            "name": "organization_id",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "term_id",
             "required": true,
             "in": "query",
@@ -65039,14 +65031,6 @@
             "schema": {
               "maximum": 100,
               "type": "number"
-            }
-          },
-          {
-            "name": "organization_id",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
             }
           },
           {
@@ -274443,9 +274427,6 @@
           "intent_id": {
             "type": "string"
           },
-          "organization_id": {
-            "type": "string"
-          },
           "version": {
             "type": "string",
             "description": "The version of the run that was read"
@@ -274459,7 +274440,6 @@
         },
         "required": [
           "intent_id",
-          "organization_id",
           "version",
           "term_id",
           "class_section_id"
@@ -274495,9 +274475,6 @@
           "intent_id": {
             "type": "string"
           },
-          "organization_id": {
-            "type": "string"
-          },
           "version": {
             "type": "string",
             "description": "The version of the run that was read"
@@ -274505,7 +274482,6 @@
         },
         "required": [
           "intent_id",
-          "organization_id",
           "version"
         ]
       },

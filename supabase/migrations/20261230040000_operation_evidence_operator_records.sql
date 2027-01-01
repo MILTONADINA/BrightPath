@@ -41,8 +41,22 @@ CREATE TRIGGER operation_evidence_operator_records_no_truncate
   BEFORE TRUNCATE ON public.operation_evidence_operator_records
   FOR EACH STATEMENT EXECUTE FUNCTION public.refuse_operation_evidence_change();
 
-DROP TRIGGER IF EXISTS operation_evidence_links_immutable
+-- A link an operator recorded is never changed or removed. Other links keep the
+-- rules their own migrations gave them.
+CREATE OR REPLACE FUNCTION public.refuse_operator_evidence_link_change()
+RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.operation_evidence_operator_records r
+              WHERE r.id = OLD.id) THEN
+    RAISE EXCEPTION 'operation evidence is append-only';
+  END IF;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS operation_evidence_links_operator_immutable
   ON public.operation_evidence_links;
-CREATE TRIGGER operation_evidence_links_immutable
+CREATE TRIGGER operation_evidence_links_operator_immutable
   BEFORE UPDATE OR DELETE ON public.operation_evidence_links
-  FOR EACH ROW EXECUTE FUNCTION public.refuse_operation_evidence_change();
+  FOR EACH ROW EXECUTE FUNCTION public.refuse_operator_evidence_link_change();

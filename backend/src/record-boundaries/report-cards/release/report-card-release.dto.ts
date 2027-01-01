@@ -25,10 +25,6 @@ export class ReportCardReleaseRunsQueryDto extends PageQueryDto {
 export class ReportCardReleaseRecipientsQueryDto extends PageQueryDto {
   @ApiProperty()
   @IsUUID()
-  organization_id!: string;
-
-  @ApiProperty()
-  @IsUUID()
   term_id!: string;
 
   @ApiProperty()
@@ -42,10 +38,6 @@ export class ReportCardReleaseRecipientsQueryDto extends PageQueryDto {
 }
 
 export class ReportCardReleaseOutcomesQueryDto extends PageQueryDto {
-  @ApiProperty()
-  @IsUUID()
-  organization_id!: string;
-
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
@@ -56,10 +48,6 @@ export class ReportCardReleaseDto {
   @ApiProperty()
   @IsUUID()
   intent_id!: string;
-
-  @ApiProperty()
-  @IsUUID()
-  organization_id!: string;
 
   @ApiProperty({ description: 'The version of the run that was read' })
   @Matches(/^[0-9a-f]{64}$/)

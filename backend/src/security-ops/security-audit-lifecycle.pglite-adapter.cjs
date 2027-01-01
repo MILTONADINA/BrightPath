@@ -1,7 +1,7 @@
 // Test-only Prisma-shaped SQL transport. Queries execute on the replayed
 // database; no target records or database outcomes are synthesised here.
 const assert = require('node:assert/strict');
-const tables = ['profiles', 'security_round_assignments', 'security_round_assignment_revocations', 'security_round_observations', 'operation_evidence_links', 'operation_evidence_publications', 'audit_logs', 'audit_facts'];
+const tables = ['profiles', 'security_round_assignments', 'security_round_assignment_revocations', 'security_round_observations', 'operation_evidence_links', 'operation_evidence_publications', 'operation_evidence_operator_records', 'audit_logs', 'audit_facts'];
 const ident = (name) => { assert.match(name, /^[a-z_]+$/); return name; };
 const scalar = (value) => value && typeof value === 'object' && !(value instanceof Date) && !Array.isArray(value) ? JSON.stringify(value) : value;
 function shim(connection, state) {
@@ -14,7 +14,8 @@ function shim(connection, state) {
     const param = (v) => { values.push(scalar(v)); return `$${values.length}`; };
     return Object.entries(where).map(([name, value]) => {
       if (name === 'AND' || name === 'OR') return `(${value.map((w) => predicate(table, w, values, alias)).join(` ${name} `)})`;
-      const relation = name === 'publication' ? ['operation_evidence_publications', 'id', 'id'] : name === 'successor' ? ['operation_evidence_publications', 'supersedes_id', 'id'] : name === 'revocation' ? ['security_round_assignment_revocations', 'assignment_id', 'id'] : null;
+      const successorTable = table === 'operation_evidence_operator_records' ? table : 'operation_evidence_publications';
+      const relation = name === 'operator_record' ? ['operation_evidence_operator_records', 'id', 'id'] : name === 'publication' ? ['operation_evidence_publications', 'id', 'id'] : name === 'successor' ? [successorTable, 'supersedes_id', 'id'] : name === 'revocation' ? ['security_round_assignment_revocations', 'assignment_id', 'id'] : null;
       if (relation) {
         const [target, foreign, own] = relation;
         const next = `${alias}x`;
@@ -46,6 +47,7 @@ function shim(connection, state) {
       // Match Prisma's bigint contract; PGlite decodes a small int8 as Number.
       if (table === 'audit_facts') for (const row of result.rows) row.sequence = BigInt(row.sequence);
       if (select?.publication) for (const row of result.rows) row.publication = (await run('SELECT * FROM public.operation_evidence_publications WHERE id = $1', [row.id])).rows[0] ?? null;
+      if (select?.operator_record) for (const row of result.rows) row.operator_record = (await run('SELECT * FROM public.operation_evidence_operator_records WHERE id = $1', [row.id])).rows[0] ?? null;
       return first ? result.rows[0] ?? null : result.rows;
     };
     tx[table] = {

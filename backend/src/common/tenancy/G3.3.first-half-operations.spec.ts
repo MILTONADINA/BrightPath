@@ -124,6 +124,7 @@ import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
 import { proveAssignmentApprover } from './G3.3.assignment-rows.spec-helper';
 import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
 import { proveReportCardRelease } from './G3.3.report-card-release-rows.spec-helper';
+import { proveOperatorEvidence } from './G3.3.operator-evidence-rows.spec-helper';
 import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import { proveLinkedOption } from './G3.3.option-rows.spec-helper';
@@ -268,6 +269,7 @@ const PROVERS = {
   SECURITY_CAPABILITY: proveSecurityCapability,
   REPORT_CARD_DELIVERY: proveReportCardDelivery,
   REPORT_CARD_RELEASE: proveReportCardRelease,
+  OPERATOR_EVIDENCE: proveOperatorEvidence,
   BOUNDARY_PUBLICATION_REFUSAL: proveBoundaryPublicationRefusal,
   RETAINED_REPORT_REFUSAL: proveRetainedReportRefusal,
   ADMISSIONS_POLICY: proveAdmissionsPolicy,
@@ -786,6 +788,12 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   // Review file: merge-receipts/verifier-b0101-evidence-reportcards.json
   // supervisor ruling 2026-12-23, owner confirms before main
+  OPERATOR_EVIDENCE: [
+    'audit.operation_evidence.list',
+    'audit.operation_evidence.catalogue_list',
+    'audit.operation_evidence.operation_read',
+    'audit.operation_evidence.record',
+  ],
   REPORT_CARD_RELEASE: [
     'reportcard.release.run_list',
     'reportcard.release.recipient_list',

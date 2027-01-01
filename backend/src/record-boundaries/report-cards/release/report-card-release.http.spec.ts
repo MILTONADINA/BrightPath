@@ -4,8 +4,13 @@
  * database are the stand-ins.
  */
 import { Logger, ValidationPipe } from '@nestjs/common';
-import type { ExecutionContext, INestApplication } from '@nestjs/common';
+import type {
+  ExecutionContext,
+  HttpException,
+  INestApplication,
+} from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { of } from 'rxjs';
 import request from 'supertest';
 import { SupabaseGuard } from '../../../auth/supabase.guard';
 import { PrismaService } from '../../../prisma/prisma.service';
@@ -18,8 +23,8 @@ import {
   DRAFTER,
   ELSEWHERE,
   LABEL_ONLY,
+  OTHER_SCHOOL,
   RELEASER,
-  SCHOOL,
   SECTION,
   TENANT,
   TERM,
@@ -30,6 +35,9 @@ import {
 
 let app: INestApplication;
 let w: ReturnType<typeof world>;
+/** The errors the routes threw, and whether a stored answer is being replayed. */
+let thrown: unknown[];
+let stored: boolean;
 
 beforeAll(() => {
   jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
@@ -68,13 +76,27 @@ beforeEach(async () => {
       transform: true,
     }),
   );
+  thrown = [];
+  stored = false;
+  app.useGlobalInterceptors({
+    intercept: (_context, next) => (stored ? of({}) : next.handle()),
+  });
+  app.useGlobalFilters({
+    catch: (error: HttpException, host) => {
+      thrown.push(error);
+      host
+        .switchToHttp()
+        .getResponse()
+        .status(error.getStatus())
+        .send(error.getResponse());
+    },
+  });
   await app.init();
 });
 afterEach(() => app.close());
 
 const base = '/report-cards/releases';
 const run = {
-  organization_id: SCHOOL,
   term_id: TERM,
   class_section_id: SECTION,
 };
@@ -96,11 +118,7 @@ const release = (
   http()
     .post(`${base}/drafts/${made.id}/release`)
     .set('x-person', person)
-    .send({
-      organization_id: SCHOOL,
-      version: made.version,
-      intent_id: intent,
-    });
+    .send({ version: made.version, intent_id: intent });
 
 describe('US-31.8 report card release', () => {
   it('AC-31.8-1 lists the run and who receives it, with the reason for the rest', async () => {
@@ -135,7 +153,6 @@ describe('US-31.8 report card release', () => {
     expect(w.outcomes).toHaveLength(2);
     const read1 = await http()
       .get(`${base}/${made.body.id}/outcomes`)
-      .query({ organization_id: SCHOOL })
       .set('x-person', RELEASER);
     expect(read1.body.data).toHaveLength(2);
   });
@@ -145,6 +162,14 @@ describe('US-31.8 report card release', () => {
     ['a withdrawn consent', () => (w.consents[0].granted = false)],
     ['an unanswered consent', () => w.consents.splice(0)],
     ['an ended link', () => (w.links[0].state = 'revoked')],
+    [
+      'the link moving to another school',
+      () => (w.links[0].organization_id = OTHER_SCHOOL),
+    ],
+    [
+      'the learner moving to another school',
+      () => (w.students[0].organization_id = OTHER_SCHOOL),
+    ],
   ])(
     'AC-31.8-4 addresses nothing after %s between draft and release',
     async (_c, change) => {
@@ -205,5 +230,34 @@ describe('US-31.8 report card release', () => {
       if (g.principal_id === RELEASER) w.revoked.add(g.id);
     expect((await release(made.body)).status).toBe(403);
     expect(w.outcomes).toEqual([]);
+  });
+
+  it.each([
+    [
+      'a grant that ended during the wait',
+      () => w.grants.forEach((g) => w.revoked.add(g.id)),
+    ],
+    [
+      'a second factor that ran out during the wait',
+      () => w.elevated.delete(RELEASER),
+    ],
+  ])('AC-31.8-5 refuses %s and stays retryable', async (_case, change) => {
+    const made = await draft();
+    w.db.$executeRaw = () => {
+      change();
+      return Promise.resolve(0);
+    };
+    expect((await release(made.body)).status).toBe(403);
+    expect(thrown[0]).toMatchObject({ provenNoEffect: true });
+    expect(w.outcomes).toEqual([]);
+    expect(w.releases[0].state).toBe('DRAFT');
+  });
+
+  it('AC-31.8-5 a stored answer is not replayed past a revoked grant', async () => {
+    const made = await draft();
+    stored = true;
+    expect((await release(made.body)).status).toBe(201);
+    w.grants.forEach((g) => w.revoked.add(g.id));
+    expect((await release(made.body)).status).toBe(403);
   });
 });

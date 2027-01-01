@@ -7,7 +7,7 @@ import Typography from "@mui/material/Typography";
 import { Pager } from "./Pager";
 import { fetchOutcomes, reasonText, type Outcome } from "./release-api";
 
-export function ReleaseOutcomes({ releaseId, organizationId }: { releaseId: string; organizationId: string }) {
+export function ReleaseOutcomes({ releaseId }: { releaseId: string }) {
   const [cursors, setCursors] = useState<Array<string | null>>([null]);
   const [page, setPage] = useState<{ data: Outcome[]; next_cursor: string | null } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -17,14 +17,14 @@ export function ReleaseOutcomes({ releaseId, organizationId }: { releaseId: stri
     let live = true;
     setPage(null);
     setFailed(false);
-    fetchOutcomes(releaseId, organizationId, after).then(
+    fetchOutcomes(releaseId, after).then(
       (next) => live && setPage(next),
       () => live && setFailed(true),
     );
     return () => {
       live = false;
     };
-  }, [releaseId, organizationId, after]);
+  }, [releaseId, after]);
 
   return (
     <Box>

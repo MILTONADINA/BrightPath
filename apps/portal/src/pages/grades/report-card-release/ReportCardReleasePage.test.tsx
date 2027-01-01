@@ -55,7 +55,7 @@ describe('US-31.8 ReportCardReleasePage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Draft release' }));
     await screen.findByText(/Draft saved/);
     const [first, second] = post.mock.calls.map((call) => call[1]);
-    expect(first).toMatchObject({ organization_id: 'o', term_id: 't', class_section_id: 'c', version: 'v' });
+    expect(first).toMatchObject({ term_id: 't', class_section_id: 'c', version: 'v' });
     expect(second.intent_id).toBe(first.intent_id);
   });
 

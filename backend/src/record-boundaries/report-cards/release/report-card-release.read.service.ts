@@ -106,11 +106,11 @@ export class ReportCardReleaseReadService {
   async outcomes(
     access: ReleaseAccess,
     id: string,
-    organizationId: string,
     after: string | undefined,
     limit = 25,
   ) {
     const tenant_id = access.tenantId;
+    const organizationId = access.organizationId;
     const release = await this.prisma.report_card_releases.findFirst({
       where: {
         id,

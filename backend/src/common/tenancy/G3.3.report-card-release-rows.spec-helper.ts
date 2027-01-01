@@ -9,8 +9,9 @@ import {
   ELSEWHERE,
   LABEL_ONLY,
   OTHER_SCHOOL,
-  SCHOOL,
+  SECTION,
   TENANT,
+  TERM,
   u,
   world,
 } from '../../record-boundaries/report-cards/release/report-card-release.spec-helper';
@@ -24,7 +25,8 @@ import {
 interface Attempt {
   actor?: string;
   tenant?: string;
-  school?: string;
+  /** The run named is at a school the caller does not hold. */
+  runElsewhere?: boolean;
   support?: boolean;
   noFactor?: boolean;
   revoked?: boolean;
@@ -37,6 +39,8 @@ export const proveReportCardRelease: Prover = async (route) => {
     const actor = attempt.actor ?? DRAFTER;
     if (attempt.noFactor) w.elevated.delete(actor);
     if (attempt.revoked) for (const grant of w.grants) w.revoked.add(grant.id);
+    if (attempt.runElsewhere)
+      w.issues.forEach((i) => (i.organization_id = OTHER_SCHOOL));
     const guard = await fromModule(ReportCardReleaseGuard, w.db);
     const request = {
       user: {
@@ -45,7 +49,7 @@ export const proveReportCardRelease: Prover = async (route) => {
         tenant_id: attempt.tenant ?? TENANT,
         ...(attempt.support ? { actorSub: u(99) } : {}),
       },
-      body: { organization_id: attempt.school ?? SCHOOL },
+      body: { term_id: TERM, class_section_id: SECTION },
     };
     const context = {
       switchToHttp: () => ({ getRequest: () => request }),
@@ -56,7 +60,7 @@ export const proveReportCardRelease: Prover = async (route) => {
     actual: {
       holder: await decide(),
       labelOnly: await decide({ actor: LABEL_ONLY }),
-      otherSchool: await decide({ school: OTHER_SCHOOL }),
+      otherSchool: await decide({ runElsewhere: true }),
       grantElsewhere: await decide({ actor: ELSEWHERE }),
       otherTenant: await decide({ tenant: u(9) }),
       support: await decide({ support: true }),

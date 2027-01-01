@@ -44,7 +44,7 @@ export class ReportCardReleaseService {
   async draft(access: ReleaseAccess, dto: ReportCardReleaseDraftDto) {
     const scope: RunScope = {
       tenantId: access.tenantId,
-      organizationId: dto.organization_id,
+      organizationId: access.organizationId,
       termId: dto.term_id,
       classSectionId: dto.class_section_id,
     };
@@ -92,7 +92,7 @@ export class ReportCardReleaseService {
         where: {
           id,
           tenant_id: access.tenantId,
-          organization_id: dto.organization_id,
+          organization_id: access.organizationId,
         },
       });
       if (!row)
@@ -106,14 +106,14 @@ export class ReportCardReleaseService {
     });
     const scope: RunScope = {
       tenantId: access.tenantId,
-      organizationId: dto.organization_id,
+      organizationId: access.organizationId,
       termId: found.term_id,
       classSectionId: found.class_section_id,
     };
     const digest = idempotencyFingerprint('report-card-release-v1', {
       actorId: access.actorId,
       id,
-      organizationId: dto.organization_id,
+      organizationId: access.organizationId,
       version: dto.version,
     });
     return lockedRun(this.prisma, scope, async (tx) => {

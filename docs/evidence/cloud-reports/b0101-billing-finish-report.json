@@ -1,9 +1,101 @@
 {
   "verdict": "PARTIAL",
-  "head": "in progress",
+  "head": "dcaec70699aa639193f277fa285c26b587a9e92f",
+  "base": "origin/feature/ready-lane-3-billing-20270101 with origin/dev c0a36773e2 merged once (2652945693)",
   "items": {
     "1 charge reference": {
-      "final": "yes"
+      "final": "yes",
+      "done": [
+        "unique key is (tenant_id, provider, merchant_account_id, provider_ref)",
+        "feature-14-contract-rows.spec.ts 'FR-006 NOT_PROVEN' passes unchanged",
+        "PGlite: second tenant refused, same tenant refused, other merchant account accepted (one test each)",
+        "the existing trigger bp_billing_charge_one_school with its advisory lock keeps one provider charge to one tenant; removing it on quote_charges made the second-tenant test fail"
+      ],
+      "billing_term_calendars": "No tenant_id. It holds published country term boundaries, platform control-plane data with no tenant or person: service_role reads it, browser roles have nothing, it is seeded empty. It is NOT declared reviewed: gate 72 FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED and the migration RLS lint 'unclassified-no-tenant-id' stay open for a reviewer.",
+      "limits": [
+        "PGlite is one connection: two concurrent writers are not tested",
+        "platform_billing_paid_provider_ref is a partial index that schema.prisma cannot express"
+      ]
+    },
+    "2 cancellation points": {
+      "final": "no",
+      "done": [
+        "subscription, role and profile rows locked in the writing transaction, then authority and this session's second factor read",
+        "stored answer passes the same live read (@ReplayedThrough)",
+        "a refusal before the first write carries provenNoEffect, a stale version included",
+        "portal keeps one intent per content and subscription (a cancellation belongs to the tenant's subscription, not to one school), asks for the second factor and retries once with the same intent",
+        "AC3: an authority that ended after the request began and before the transaction is refused and writes nothing (plan-screens.repo-contract.test.ts)"
+      ],
+      "missing": [
+        "admission is still a role: backend/src/subscriptions/lifecycle/saas-cancellation.controller.ts:37 @Roles(ADMIN, OWNER) and the database predicate subscription_cancel_authority (user_roles); no stored grant or named holder exists for saas.subscription.cancel",
+        "saas-cancellation.service.ts runs SERIALIZABLE, so reads after the lock use the snapshot of the first statement: a second factor revoked while the request waits on the lock is not seen (expiry is seen, it uses clock_timestamp())",
+        "a role or profile row changed during that wait surfaces as Prisma P2034, which backend/src/common/filters/prisma-error.mapper.ts leaves as 500, not 403; nothing is written",
+        "missing second factor and support session are tested at service and controller level, not through the real guard chain with IdempotencyInterceptor"
+      ]
+    },
+    "3 billing period screen": {
+      "final": "no",
+      "done": [
+        "screen /platform-admin/billing-periods (MUI), in the menu for the rostered operator with a live grant; tenant and school come only from two paged lists",
+        "new reads GET platform/billing-period-choices/tenants and /tenants/:tenantId/schools; all three reads ask roster duty platform.billing_period.read plus the live grant",
+        "route tests: no grant, grant without roster, support session, other tenant, revoked grant refused; G3.3 driven rows for the three operations",
+        "operations are deny-only and disabled; page is in NOT_IN_RELEASE_BUILD; no release list changed; no paid or standing state shown"
+      ],
+      "missing": [
+        "retained deny-only list entry for tenant_choices and school_choices: backend/src/release-catalogue/release-catalogue-us-39.3.spec.ts:71 (red by name)",
+        "the same two bindings in DENY_ONLY_BINDINGS: backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:120 (red by name)",
+        "BP-BILLING-TENANT-CHOICES-001 and BP-BILLING-SCHOOL-CHOICES-001 have no register row (register is off limits)",
+        "the reads are disabled, so AC4 is proven with doubles only; not seen in a browser"
+      ]
     }
-  }
+  },
+  "provisional": [
+    "billing reads need roster duty platform.billing_period.read plus the live grant (ledger BM-402; no accepted review on file)",
+    "billing reads ask no step-up, as the lane's list read did not; there is no missing-step-up test for them",
+    "cancelling now needs a fresh second factor (new, narrower)",
+    "the role-row cancellation authority is kept until a grant exists"
+  ],
+  "hand_edited_pinned_lists": [
+    "separation-of-duty.census.spec.ts SINGLE_ACTOR_ENTRIES (three reads)",
+    "G3.3.first-half-operations.spec.ts PLATFORM_BILLING with new G3.3.billing-rows.spec-helper.ts",
+    "release-catalogue-fr-007.spec.ts PINNED (two bindings)",
+    "staging-operator-projection.INV-AUTHZ-045.spec.ts BOOTSTRAP_OPERATOR, its before-any-write filter and walk",
+    "staging-release-catalogue.adapter.spec.ts published ids",
+    "BP-UX-WORKFLOW-SURFACE-001.operatorPageAdmission.test.tsx route operations",
+    "FR-010.everyBoundScreenEntry.test.tsx NOT_IN_RELEASE_BUILD"
+  ],
+  "hand_written_lines": {
+    "added": 1250,
+    "removed": 110,
+    "range": "2652945693..dcaec70699 without generated files"
+  },
+  "tests": {
+    "repo_contract platform-billing and plan-screens": "Test Suites: 7 passed, 7 total; Tests: 58 passed, 58 total",
+    "portal us-93-6, BillingPeriodsPage, operatorPageAdmission, everyBoundScreenEntry": "Test Files 4 passed (4); Tests 153 passed (153)",
+    "feature-14-contract-rows -t 'FR-006 NOT_PROVEN'": "Tests: 2 skipped, 1 passed, 3 total",
+    "backend release-catalogue, ux-journeys, role-grants, common, release-authority, platform, platform-billing, subscriptions": "Test Suites: 29 failed, 1086 passed, 1115 total; Tests: 62 failed, 18162 passed, 18224 total; 4 red names not on dev (below)",
+    "portal whole suite on head (before the last portal change)": "Test Files 14 failed | 3517 passed (3531); Tests 41 failed | 31101 passed (31142); every red name also fails on dev in the same 14 files",
+    "types and lint": "backend tsc 0 errors, portal tsc 0 errors, eslint clean on changed files",
+    "gitleaks origin/dev..HEAD": "no leaks found"
+  },
+  "reds_not_on_dev": [
+    "US-39.3 'P2 retained feature-39 control entries are deny-only even if mistakenly admitted' (missing list entries above)",
+    "G5.5 'the census covers the whole compiled route graph and the global guard order' (pins compiledBindings 3478->3481, typedCatalogueBindings 455->458, move at landing)",
+    "G5.5 'typed catalogue bindings defer except retained deny-only receipts; probes pass' (missing list entries above)",
+    "G5.5 'while the emergency disable is in force every non-exempt binding answers 503' (same pins)"
+  ],
+  "reds_also_on_dev": "the other backend reds and all portal reds; node scripts/check-openapi-freshness.mjs fails on head and dev alike (app-module-routes.spec-helper.ts:64 and :69, jest not found); openapi.json was exported with swagger:export",
+  "flaky": "SEC-104 page load failed once in a loaded full run, passed alone (9 passed) and in the last full run",
+  "notes": [
+    "inherited from the lane, not touched: it edits dev's migration 20261110124436_93_saas_lifecycle_contracts.sql (comment only) and one line of scripts/migration-review-declarations.json",
+    "FR-010.prototypeModulesAbsent is red on dev; on head its difference also lists the new billing binding; the reviewed list was not edited"
+  ],
+  "not_run": [
+    "canonical Docker backend battery",
+    "backend integration and e2e",
+    "portal Playwright",
+    "semgrep ratchet",
+    "browser check",
+    "Dart clients (not regenerated; no dart here)"
+  ]
 }

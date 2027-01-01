@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { ConsentClassCheckDto } from './dto/consent-class-check.dto';
+import { liveGuardianLinks } from './consent-guardian-links.helper';
 
 const PAGE = 100;
 
@@ -126,7 +127,7 @@ export class ConsentClassCheckService {
     };
   }
 
-  /** Granted by someone and refused by no one; both reads are unbounded-safe. */
+  /** Granted through a live guardian link and refused by no one. */
   private async consented(
     tenantId: string,
     studentIds: string[],
@@ -137,15 +138,26 @@ export class ConsentClassCheckService {
       student_id: { in: studentIds },
       consent_type: { in: purposes },
     };
+    const links = await liveGuardianLinks(this.prisma, tenantId, studentIds);
     // One row per learner and purpose, so no number of parents cuts an answer.
-    const pairs = (granted: boolean) =>
+    const pairs = (granted: boolean, recordedBy: object = {}) =>
       this.prisma.parental_consents.findMany({
-        where: { ...where, granted },
+        where: { ...where, ...recordedBy, granted },
         select: { student_id: true, consent_type: true },
         distinct: ['student_id', 'consent_type'],
         take: studentIds.length * purposes.length,
       });
-    const [granted, refused] = await Promise.all([pairs(true), pairs(false)]);
+    const [granted, refused] = await Promise.all([
+      links.length === 0
+        ? []
+        : pairs(true, {
+            OR: links.map(({ studentId, userId }) => ({
+              student_id: studentId,
+              parent_id: userId,
+            })),
+          }),
+      pairs(false),
+    ]);
     const no = new Set(
       refused.map((row) => `${row.student_id}\n${row.consent_type}`),
     );

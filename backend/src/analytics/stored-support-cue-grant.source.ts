@@ -6,10 +6,13 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AnalyticsCapabilityGrantSource } from './analytics-capability.guard';
 
 /**
- * The one analytics capability a stored grant opens today (feature 63 open
- * question 6, PROVISIONAL). Every other analytics capability stays refused.
+ * The analytics capabilities a stored grant opens today (feature 63 open
+ * question 6, PROVISIONAL): the support cue review queue, and the class
+ * indicator read that stores the values FR-023 shows. Every other analytics
+ * capability stays refused.
  */
 const STORED: ReadonlySet<LmsAnalyticsRecognitionCapability> = new Set([
+  'analytics.participation.indicators.read',
   'analytics.support_cue.review',
 ]);
 

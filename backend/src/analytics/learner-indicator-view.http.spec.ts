@@ -17,6 +17,10 @@ import {
   type GrantWorld,
   type Row,
 } from '../auth/role-grants/named-grant-route.spec-helper';
+import {
+  grantThroughDoor,
+  rawReads,
+} from '../auth/role-grants/grant-door.spec-helper';
 import { AnalyticsModule } from './analytics.module';
 
 const TEACHER = 'analytics.participation.indicators.read';
@@ -77,6 +81,11 @@ const definition = (id: string, approved_by: string | null): Row => ({
   version_no: 2,
   inputs: ['materials_opened', 'forum_posts'],
   approved_by,
+  formula_ref: 'raw_count_sum',
+  window_days: 30,
+  permitted_use: 'learner support',
+  effective_from: new Date('2026-01-01T00:00:00Z'),
+  effective_to: null,
 });
 
 const value = (id: string, definition_id: string, student_id: string): Row => ({
@@ -98,6 +107,15 @@ const value = (id: string, definition_id: string, student_id: string): Row => ({
 
 const world = () => {
   const taught = learner(TAUGHT);
+  // The relation the class read filters on.
+  taught.student_enrollments = [
+    {
+      tenant_id: TENANT,
+      class_section_id: MINE,
+      status: 'active',
+      deleted_at: null,
+    },
+  ];
   const other = learner(OTHER);
   const away = learner(AWAY, SIBLING);
   return grantWorld({
@@ -110,12 +128,14 @@ const world = () => {
         id: MINE,
         tenant_id: TENANT,
         class_teacher_id: STAFF,
+        classes: { organization_id: SCHOOL },
         is_active: true,
       },
       {
         id: THEIRS,
         tenant_id: TENANT,
         class_teacher_id: null,
+        classes: { organization_id: SCHOOL },
         is_active: true,
       },
     ],
@@ -144,15 +164,7 @@ const world = () => {
 describe('FR-023 one learner indicator view (J062)', () => {
   let app: INestApplication;
   const over = async (w: GrantWorld, factor = true, user: Row = {}) => {
-    w.db.$queryRaw = () =>
-      Promise.resolve([
-        {
-          factor_id: factor ? 'f' : null,
-          elevated_at: factor ? new Date() : null,
-          principal_epoch: factor ? 0 : null,
-          has_verified_factor: true,
-        },
-      ]);
+    w.db.$queryRaw = rawReads({ factor });
     app = await moduleOver(w, [AnalyticsModule, Validation], {
       sessionId: 's-1',
       ...user,
@@ -197,6 +209,50 @@ describe('FR-023 one learner indicator view (J062)', () => {
       },
     ]);
   });
+
+  it('from an empty school: granted at the door, computed by the class read, then viewed', async () => {
+    const w = world();
+    w.rows('participation_indicator_values').splice(0);
+    await grantThroughDoor(w, TEACHER);
+    const http = await over(w);
+    const before = await http.get(`${TEACH}/${TAUGHT}/indicators`);
+    expect(before.body.data).toEqual([]);
+
+    const computed = await http.get(
+      `/analytics/participation/indicators?classId=${MINE}&definitionId=${APPROVED}` +
+        '&from=2026-09-01T00:00:00.000Z&to=2026-09-30T00:00:00.000Z',
+    );
+    expect(computed.status).toBe(200);
+    expect(computed.body.rows).toHaveLength(1);
+
+    const res = await http.get(`${TEACH}/${TAUGHT}/indicators`);
+    expect(res.body.data).toMatchObject([
+      {
+        value_id: computed.body.rows[0].valueId,
+        code: 'engagement',
+        version: 2,
+        value: '0',
+        missing: ['forum_posts'],
+      },
+    ]);
+  });
+
+  it.each(refusals(TEACHER))(
+    'refuses the class indicator read with %s and stores nothing',
+    async (_n, arrange) => {
+      const w = world();
+      arrange(w);
+      w.rows('participation_indicator_values').splice(0);
+      const res = await (
+        await over(w)
+      ).get(
+        `/analytics/participation/indicators?classId=${MINE}&definitionId=${APPROVED}` +
+          '&from=2026-09-01T00:00:00.000Z&to=2026-09-30T00:00:00.000Z',
+      );
+      expect([403, 404]).toContain(res.status);
+      expect(w.rows('participation_indicator_values')).toEqual([]);
+    },
+  );
 
   it('lists only the learners the teacher teaches', async () => {
     const res = await (await over(holding(TEACHER))).get(TEACH);

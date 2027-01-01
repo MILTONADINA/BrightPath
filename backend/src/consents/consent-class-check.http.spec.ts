@@ -17,6 +17,10 @@ import {
   type GrantWorld,
   type Row,
 } from '../auth/role-grants/named-grant-route.spec-helper';
+import {
+  grantThroughDoor,
+  rawReads,
+} from '../auth/role-grants/grant-door.spec-helper';
 import { ConsentsModule } from './consents.module';
 
 const CAPABILITY = 'consent.class_status.read';
@@ -26,6 +30,22 @@ const FOREIGN_SECTION = '90000000-0000-4000-8000-000000000002';
 const YES = '50000000-0000-4000-8000-000000000001';
 const REFUSED = '50000000-0000-4000-8000-000000000002';
 const NEVER = '50000000-0000-4000-8000-000000000003';
+const PARENT_A = '60000000-0000-4000-8000-00000000000a';
+const PARENT_B = '60000000-0000-4000-8000-00000000000b';
+const GUARDIAN_A = '61000000-0000-4000-8000-00000000000a';
+
+/** The guardian link of one learner, as parents-consents proves it. */
+const link = (
+  student_id: string,
+  user_id: string,
+  guardian_id: string,
+): Row => ({
+  id: `${student_id}:${guardian_id}`,
+  tenant_id: TENANT,
+  student_id,
+  guardian_id,
+  guardians: { tenant_id: TENANT, user_id },
+});
 
 /** The application-wide pipe of app-setup.ts. */
 @Module({
@@ -76,6 +96,7 @@ const consent = (
 ): Row => ({
   id: `${student_id}:${String(granted)}:${String(extra.parent_id ?? '')}`,
   tenant_id: TENANT,
+  parent_id: PARENT_A,
   student_id,
   consent_type: 'media',
   granted,
@@ -93,9 +114,14 @@ const world = () =>
     student_enrollments: [enrolment(YES), enrolment(REFUSED), enrolment(NEVER)],
     parental_consents: [
       consent(YES, true),
-      consent(REFUSED, true, { parent_id: 'a' }),
-      consent(REFUSED, false, { parent_id: 'b' }),
+      consent(REFUSED, true),
+      consent(REFUSED, false, { parent_id: PARENT_B }),
       consent(NEVER, true, { tenant_id: OTHER_TENANT }),
+    ],
+    student_guardians: [
+      link(YES, PARENT_A, GUARDIAN_A),
+      link(REFUSED, PARENT_A, GUARDIAN_A),
+      link(NEVER, PARENT_A, GUARDIAN_A),
     ],
   });
 
@@ -106,17 +132,14 @@ const body = (class_section_id: string = SECTION) => ({
 
 describe('FR-020 consent check of one class (J074)', () => {
   let app: INestApplication;
-  const over = async (w: GrantWorld, factor = true, user: Row = {}) => {
-    // The session's second-factor row, as the snapshot reads it.
-    w.db.$queryRaw = () =>
-      Promise.resolve([
-        {
-          factor_id: factor ? 'f' : null,
-          elevated_at: factor ? new Date() : null,
-          principal_epoch: factor ? 0 : null,
-          has_verified_factor: true,
-        },
-      ]);
+  const over = async (
+    w: GrantWorld,
+    factor = true,
+    user: Row = {},
+    barred?: (values: unknown[]) => boolean,
+  ) => {
+    // The session's second-factor row and the guardian bar, as the database answers.
+    w.db.$queryRaw = rawReads({ factor, barred });
     app = await moduleOver(w, [ConsentsModule, Validation], {
       sessionId: 's-1',
       ...user,
@@ -163,6 +186,41 @@ describe('FR-020 consent check of one class (J074)', () => {
     expect(JSON.stringify(res.body)).not.toContain('private reason');
     expect(w.rows('audit_logs')).toEqual([]);
     expect(w.rows('user_roles')).toEqual([]);
+  });
+
+  it('from an empty grant: the administrator grants, the holder reads', async () => {
+    const w = world();
+    await grantThroughDoor(w, CAPABILITY);
+    const res = await (await over(w)).post(BASE).send(body());
+    expect(res.status).toBe(200);
+    expect(res.body.data[0].answers[0]).toEqual({
+      purpose: 'media',
+      consented: true,
+    });
+  });
+
+  it('does not count a consent whose guardian link has ended', async () => {
+    const w = holder();
+    w.rows('student_guardians').splice(0);
+    const res = await (await over(w)).post(BASE).send(body());
+    expect(res.body.data[0].answers[0].consented).toBe(false);
+  });
+
+  it('does not count a consent whose guardian link is held or disputed', async () => {
+    const barred = (values: unknown[]) => values.includes(YES);
+    const res = await (
+      await over(holder(), true, {}, barred)
+    )
+      .post(BASE)
+      .send(body());
+    expect(res.body.data[0].answers[0].consented).toBe(false);
+  });
+
+  it('does not count a grant that no guardian recorded', async () => {
+    const w = holder();
+    w.rows('parental_consents').forEach((row) => (row.parent_id = null));
+    const res = await (await over(w)).post(BASE).send(body());
+    expect(res.body.data[0].answers[0].consented).toBe(false);
   });
 
   it('fills the class and purpose pickers from the granted school only', async () => {

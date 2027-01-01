@@ -7,7 +7,6 @@ type Plan = {
   description?: string;
   price_monthly?: string;
   price_annually?: string;
-  is_active?: boolean;
   max_users?: number;
 };
 
@@ -31,10 +30,9 @@ const basic: Plan = {
   description: 'Small schools',
   price_monthly: '29.50',
   price_annually: '1290.00',
-  is_active: true,
   max_users: 50,
 };
-const legacy: Plan = { id: 'plan-legacy', name: 'Legacy', is_active: false };
+const legacy: Plan = { id: 'plan-legacy', name: 'Legacy' };
 
 // A stat card is the Paper whose text starts with its title (the table badges reuse the words).
 const statCard = (title: string) => {
@@ -78,7 +76,7 @@ describe('SubscriptionPlansManager', () => {
     expect(screen.queryByRole('table')).toBeNull();
   });
 
-  it('lists each plan with description, USD prices, user cap and status', () => {
+  it('lists each plan with description, USD prices, user cap and no status', () => {
     hook.plans = [basic, legacy];
     render(<SubscriptionPlansManager />);
     const basicRow = screen.getByText('Basic').closest('tr');
@@ -88,19 +86,30 @@ describe('SubscriptionPlansManager', () => {
     expect(within(basicRow).getByText('$ 29.5')).toBeInTheDocument();
     expect(within(basicRow).getByText('$ 1,290')).toBeInTheDocument();
     expect(within(basicRow).getByText('50')).toBeInTheDocument();
-    expect(within(basicRow).getByText('Active')).toBeInTheDocument();
     expect(within(legacyRow).getByText('-')).toBeInTheDocument();
     expect(within(legacyRow).getAllByText('$ 0')).toHaveLength(2);
-    expect(within(legacyRow).getByText('∞')).toBeInTheDocument();
-    expect(within(legacyRow).getByText('Inactive')).toBeInTheDocument();
+    expect(within(legacyRow).queryByText('∞')).toBeNull();
   });
 
-  it('counts total, active and inactive plans', () => {
-    hook.plans = [basic, legacy, { ...basic, id: 'plan-pro', name: 'Pro' }];
+  // GET /finance/subscription-plans lists only active plans and returns no is_active.
+  it('never calls a listed plan inactive', () => {
+    hook.plans = [basic, legacy];
     render(<SubscriptionPlansManager />);
-    expect(within(statCard('Total Plans')).getByText('3')).toBeInTheDocument();
-    expect(within(statCard('Active')).getByText('2')).toBeInTheDocument();
-    expect(within(statCard('Inactive')).getByText('1')).toBeInTheDocument();
-    expect(screen.getByText('3 subscription plans')).toBeInTheDocument();
+    expect(within(statCard('Total Plans')).getByText('2')).toBeInTheDocument();
+    expect(screen.queryByText('Inactive')).toBeNull();
+    expect(screen.queryByText('Status')).toBeNull();
+    expect(screen.getByText('2 subscription plans')).toBeInTheDocument();
+  });
+});
+
+describe('SubscriptionPlansManager user cap', () => {
+  it('claims no cap, and no unlimited cap, where the server returns none', () => {
+    hook.plans = [{ id: 'p1', name: 'Open' }, { id: 'p2', name: 'Small', max_users: 50 }];
+    render(<SubscriptionPlansManager />);
+    const cell = (name: string) =>
+      within(screen.getByRole('row', { name: new RegExp(name) })).getAllByRole('cell')[4];
+    expect(cell('Small')).toHaveTextContent('50');
+    expect(cell('Open')).toHaveTextContent(/^-$/);
+    expect(screen.queryByText('∞')).toBeNull();
   });
 });

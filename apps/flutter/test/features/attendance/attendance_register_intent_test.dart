@@ -106,6 +106,9 @@ class _Phone {
   final api = _Api();
   final sealer = FakeSealer();
   FakeTransport transport = FakeTransport();
+
+  /// The old queue: still read and sent, never written for attendance.
+  final legacy = isolatedSyncQueue(storage: FakeSecureStorage());
   bool online = false;
   ProviderContainer? container;
 
@@ -149,9 +152,7 @@ class _Phone {
           () async => 'generation-1',
         ),
         isOnlineProvider.overrideWith((_) => online),
-        syncQueueProvider.overrideWithValue(
-          isolatedSyncQueue(storage: FakeSecureStorage()),
-        ),
+        syncQueueProvider.overrideWithValue(legacy),
         syncStateProvider.overrideWithValue(
           const SyncState(pendingCount: 0, failedCount: 0),
         ),
@@ -245,6 +246,12 @@ void main() {
     expect(sent['base_version'], isNull);
     expect(phone.statusText, startsWith('Saved.'));
     expect(phone.api.posts, isEmpty);
+
+    // Closed and opened again: nothing is sent a second time.
+    await phone.open();
+    await phone.reconnect();
+    expect(phone.transport.sentBatches, hasLength(1));
+    expect(phone.legacy.all, isEmpty);
     await phone.finish();
   });
 

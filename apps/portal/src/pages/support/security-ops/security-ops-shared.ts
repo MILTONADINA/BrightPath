@@ -185,7 +185,7 @@ export function useSecurityOpsIntents() {
         },
         {
           forget: (content: unknown): void => {
-            ids.current.delete(JSON.stringify(content));
+            ids.current.set(JSON.stringify(content), newSecurityOpsIntentId());
           },
         }
       ),

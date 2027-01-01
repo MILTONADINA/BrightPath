@@ -1,0 +1,195 @@
+{
+ "brief": "b0101-j111-round2",
+ "verdict": "DONE",
+ "head": "1225159d00b67d2d9b6d969104bfd92a7925bece",
+ "head_note": "head is the last code commit; the commit holding this report follows it",
+ "base": "origin/feature/base-j111-round2-0101 ea7a3d56a0, origin/dev 487a994598 merged once (cf5459ceb5). Dev moved to dddcf09693 later and was not merged again.",
+ "items": [
+  {
+   "item": "1 settlement currency checked inside the settlement transaction",
+   "final": "yes",
+   "missing": null,
+   "where": [
+    "backend/src/tenancy-lifecycle/settlement-currency.helper.ts:11",
+    "backend/src/tenancy-lifecycle/subscription-activation.service.ts:169",
+    "supabase/migrations/20261230031200_subscription_terms_held_payment.sql"
+   ],
+   "tests": [
+    "backend/src/platform/plan-screens.repo-contract.test.ts:1288"
+   ]
+  },
+  {
+   "item": "2 templates and offers keep an immutable priced feature version",
+   "final": "yes",
+   "missing": null,
+   "where": [
+    "supabase/migrations/20261230031201_plan_money_meaning.sql"
+   ],
+   "tests": [
+    "backend/src/platform/plan-screens.repo-contract.test.ts:1058",
+    "backend/src/platform/plan-screens.repo-contract.test.ts:1242"
+   ]
+  },
+  {
+   "item": "3 integer minor units (TND 3, UGX 0) in DTO, builder, arithmetic, storage, display",
+   "final": "yes",
+   "missing": null,
+   "where": [
+    "supabase/migrations/20261230031201_plan_money_meaning.sql",
+    "apps/portal/src/components/owner/plan-money.ts"
+   ],
+   "tests": [
+    "backend/src/platform/plan-screens.repo-contract.test.ts:1162",
+    "backend/src/platform/plan-screens.repo-contract.test.ts:1454",
+    "backend/src/platform/plan-screens.repo-contract.test.ts:1727"
+   ]
+  },
+  {
+   "item": "4 a proven rolled-back rule refusal frees the key",
+   "final": "yes",
+   "missing": null,
+   "where": [
+    "backend/src/common/errors/rolled-back-refusal.helper.ts",
+    "backend/src/tenancy-lifecycle/feature-catalogue.service.ts:156",
+    "backend/src/platform/plan-entitlement.service.ts:177"
+   ],
+   "tests": [
+    "backend/src/platform/plan-screens.repo-contract.test.ts:1522",
+    "backend/src/platform/plan-screens.repo-contract.test.ts:1674",
+    "backend/src/platform/plan-screens.repo-contract.test.ts:1574"
+   ]
+  },
+  {
+   "item": "5 plan list in the operator projection, offer list matches activation, seat-only currency, vocabulary entry",
+   "final": "yes",
+   "missing": null,
+   "where": [
+    "backend/src/ux-journeys/platform-operator-operations.helper.ts:78",
+    "backend/src/ux-journeys/staging-operator-publication.helper.ts:60"
+   ],
+   "tests": [
+    "backend/src/platform/plan-screens.repo-contract.test.ts:1142"
+   ]
+  }
+ ],
+ "acceptance": {
+  "AC1": "each HIGH driven through HTTP or the real callback with persisted rows, see items",
+  "AC2": "yes: backend/src/platform/plan-screens.repo-contract.test.ts:1340",
+  "AC3": "yes: both type checks 0 errors, eslint clean on changed files, every red below also on dev except the pin counts"
+ },
+ "fault_tests": {
+  "grant_and_second_factor_read_again_after_lock": [
+   "backend/src/platform/plan-screens.repo-contract.test.ts:1502",
+   "backend/src/platform/plan-screens.repo-contract.test.ts:1561",
+   "backend/src/platform/plan-screens.repo-contract.test.ts:1644"
+  ],
+  "stored_answer_passes_live_read": [
+   "backend/src/platform/plan-screens.repo-contract.test.ts:760"
+  ],
+  "refusal_before_first_write_frees_key": [
+   "backend/src/platform/plan-screens.repo-contract.test.ts:1464"
+  ],
+  "same_intent_other_content_refused": [
+   "backend/src/platform/plan-screens.repo-contract.test.ts:1598"
+  ]
+ },
+ "tests": [
+  {
+   "command": "jest -c jest.repo-contract.config.js src/platform/plan-screens.repo-contract.test.ts",
+   "last": "Tests: 44 passed, 44 total"
+  },
+  {
+   "command": "jest -c jest.repo-contract.config.js src/platform src/tenancy-lifecycle src/billing src/entitlements src/release-catalogue",
+   "last": "Tests: 1 failed, 265 passed, 266 total (the dev red AC2 subject publication)"
+  },
+  {
+   "command": "jest src/entitlements src/platform",
+   "last": "Tests: 1133 passed, 1133 total"
+  },
+  {
+   "command": "jest src/tenancy-lifecycle src/billing",
+   "last": "Tests: 1 failed, 696 passed, 697 total (the dev red PREFLIGHT G2.6)"
+  },
+  {
+   "command": "portal: vitest run (full, before the receipt-census commit e9b603e38c)",
+   "last": "Test Files 14 failed | 3513 passed (3527); Tests 41 failed | 31066 passed (31107). The same files on dev fail the same 41 names; the two census tests listed one and one more entry than dev, fixed in e9b603e38c"
+  },
+  {
+   "command": "portal: vitest run receipts, feature-catalogue, pages/platform (after the fix)",
+   "last": "Tests 2 failed | 516 passed (518), lists as long as dev's (10 and 12)"
+  },
+  {
+   "command": "portal: vitest run src/tests/pages/platform (last portal edit)",
+   "last": "Tests 502 passed (502)"
+  },
+  {
+   "command": "backend tsc --noEmit; portal pnpm typecheck",
+   "last": "0 errors; portal typecheck: 0 errors PASS (run before the one-line PlanFeatures.tsx check in 1225159d00)"
+  },
+  {
+   "command": "node scripts/check-openapi-freshness.mjs",
+   "last": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+  },
+  {
+   "command": "node scripts/add-migration-review-declarations.mjs --check",
+   "last": "PASS: 293 files, 0 differ"
+  }
+ ],
+ "not_run": [
+  "canonical backend verification (no Docker in this container)",
+  "verification-gatekeeper",
+  "semgrep ratchet (semgrep not installed)",
+  "Dart client regeneration (a later step by the rules)"
+ ],
+ "reds_by_name_also_on_dev": [
+  "G2.5 generated operation census",
+  "INV-AUTHZ-350 platform route closes",
+  "INV-AUTHZ-355 every writer of a profile row",
+  "J168 r2 AC4 a school rule does not bind two tenant-wide duties",
+  "OWNER-GRANT-001 (4 tests)",
+  "PREFLIGHT G2.6 uncatalogued mutating list A handlers",
+  "SEC-064 refuses provider aal2/TOTP claims",
+  "role-grant.resolver.BP-REVOCATION-001",
+  "AC2 subject publication (billing/options)",
+  "AS-R3-AC2 durable roster mark (2 tests)",
+  "ux-journeys FR-009e (9 tests)",
+  "G3.3 / separation-of-duty (5: G1.6 classifies every entry, G3.3 every entry has a row, students.picker.list, analytics.participation_definition.publish x2)",
+  "check-migration-rls platform_price_* unclassified",
+  "check-wire-contract-roundtrip (same 5 FAIL lines)",
+  "check-release-catalogue (same 25 failures; entry count 451 against dev's 448)",
+  "portal, by file: FR-010.prototypeModulesAbsent, AssessmentsManagement (2 files), bindings-1 operations-census / screen-states / screens-a11y, portal-capability-id-census, teacherEntries.declarations, g52-receipt-census (2), env-projection, no-api-service-worker-cache, portal-csv-guard, portal-version-actions, attendance-wrappers.openapi"
+ ],
+ "pin_only_reds_for_landing": [
+  "G5.5 release-operation-disabled census: typed bindings 378 to 381, compiled bindings 3467 to 3470 in the emergency-disable test, and one pin comparison",
+  "census-pins --check: 0 REFUSED; STALE compiledBindings 3472 to 3475, typedCatalogueBindings 441 to 444",
+  "migrations 20261230031046, 031047, 031200, 031201 are provisional numbers"
+ ],
+ "decider_census": "FeatureWriteGuard and PlanEntitlementWriteGuard are not registered as deciders: their catalogue entries have scope_kind PUBLICATION and the decider census counts TENANT_SCHOOL_RESOURCE entries only. Their operations have rows in the G3.3 first-half and separation-of-duty censuses.",
+ "inherited_from_base_branch": [
+  "scripts/check-migration-rls.mjs allowlist pin 140 to 141 and scripts/migration-rls-control-plane-allowlist.json (plan_feature_versions)",
+  "scripts/.openapi-response-schema-baseline.json one row removed",
+  "backend/src/common/validation/controller-contract-baseline.json one row removed",
+  "comment-only change to migration 20261110124452_36_tenancy_lifecycle.sql",
+  "This session edited none of those. scripts/generate-portal-capability-ids.mjs was restored to dev's version because the base branch's edit crashed the writer."
+ ],
+ "hand_written_outside_generated": [
+  "two entries in apps/portal/src/tests/receipts/receipt-census.json for the feature catalogue save, with their suite"
+ ],
+ "test_fakes": [
+  "AC2 journey seeds the tenant directly and fakes recent sign-in, trial service, cache and collection evidence",
+  "the offer routes still need the platform_admin label as well as the grant (dev's admission, unchanged)"
+ ],
+ "provisional": [
+  "A payment held for mixed currencies (CURRENCY_MIXED) has no resolve route; reconciliation is manual.",
+  "Offers keep a decimal-string price input, checked against the currency's unit; the column is numeric(15,3).",
+  "The legacy base_price catalogue column is kept and nulled.",
+  "Plan template routes are still admitted by dev's platform_admin role label.",
+  "Template amounts are stored as base_monthly_minor in pricing JSON; an existing legacy base_monthly is still read, a newly written one is refused by the database.",
+  "Only the newest plan entitlement draft can be published (trigger and superseded flag).",
+  "Three-decimal amounts are displayed without trailing zeros (27,009.18).",
+  "The USD backfill of legacy catalogue prices is unchanged (earlier verdict LOW).",
+  "The plan list menu entry needs a stored saas.catalog.manage grant.",
+  "The owner contract response gained pagination: LIVE_KEYSET (INV-VERIFY-202)."
+ ],
+ "hand_written_lines": "65 files, +1901 -355 since the merge cf5459ceb5, generated files excluded, this report excluded"
+}

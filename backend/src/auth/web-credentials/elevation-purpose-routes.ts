@@ -21,6 +21,49 @@ import type { ElevationPurpose } from './session-elevation.policy';
 export const ELEVATION_PURPOSE_ROUTES: Readonly<
   Record<string, Readonly<Record<string, ElevationPurpose>>>
 > = Object.freeze({
+  SchoolCreateController: Object.freeze({
+    create: 'TENANT_LIFECYCLE',
+  }),
+  SchoolGroupController: Object.freeze({
+    createGroup: 'TENANT_LIFECYCLE',
+  }),
+  SchoolRenameController: Object.freeze({ rename: 'TENANT_LIFECYCLE' }),
+  SchoolMoveController: Object.freeze({
+    topology: 'TENANT_LIFECYCLE',
+    move: 'TENANT_LIFECYCLE',
+  }),
+  SchoolArchiveController: Object.freeze({ archive: 'TENANT_LIFECYCLE' }),
+  StaffTransferController: Object.freeze({
+    candidates: 'TENANT_LIFECYCLE',
+    transfer: 'TENANT_LIFECYCLE',
+  }),
+  SchoolInstitutionTypeController: Object.freeze({
+    list: 'TENANT_LIFECYCLE',
+    pick: 'TENANT_LIFECYCLE',
+  }),
+  WebhookRetentionController: Object.freeze({
+    list: 'PLATFORM_TENANT_LIFECYCLE',
+    draft: 'PLATFORM_TENANT_LIFECYCLE',
+    publish: 'PLATFORM_TENANT_LIFECYCLE',
+    withdraw: 'PLATFORM_TENANT_LIFECYCLE',
+  }),
+  JobRetentionController: Object.freeze({
+    list: 'PLATFORM_TENANT_LIFECYCLE',
+    draft: 'PLATFORM_TENANT_LIFECYCLE',
+    publish: 'PLATFORM_TENANT_LIFECYCLE',
+    withdraw: 'PLATFORM_TENANT_LIFECYCLE',
+  }),
+  PlatformDutyRulesController: Object.freeze({
+    draft: 'PLATFORM_ROLE_GRANT',
+    approve: 'PLATFORM_ROLE_GRANT',
+    publish: 'PLATFORM_ROLE_GRANT',
+  }),
+  // Feature 82 FR-015: a school's own duty rules, by people of that school.
+  SchoolDutyRulesController: Object.freeze({
+    draft: 'SCHOOL_DUTY',
+    approve: 'SCHOOL_DUTY',
+    publish: 'SCHOOL_DUTY',
+  }),
   RoleGrantsController: Object.freeze({
     issue: 'ROLE_GRANT',
     revoke: 'ROLE_GRANT',
@@ -28,6 +71,15 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
     // they need the platform-scope purpose (INV-AUTHZ-044), never ROLE_GRANT.
     issuePlatform: 'PLATFORM_ROLE_GRANT',
     revokePlatform: 'PLATFORM_ROLE_GRANT',
+  }),
+  // Feature 17 CAP-EXIT: scheduling an exit ends access at its instant.
+  EmploymentRelationshipsBoundaryController: Object.freeze({
+    scheduleExit: 'ROLE_GRANT',
+    // Cancelling gives that access back, so it needs the same step-up.
+    cancelExit: 'ROLE_GRANT',
+  }),
+  EmploymentLinkageProposalController: Object.freeze({
+    confirm: 'ROLE_GRANT',
   }),
   // Feature 30 FR-039: naming or withdrawing a school's approver gives or
   // removes approval authority, as a grant does.
@@ -90,6 +142,10 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
   // tenant-less principal -> platform-scope purpose. The lifecycle authority
   // re-checks the same elevation of the acting session per request
   // (SessionElevationTenancyLifecycleStepUp).
+  FeatureCatalogueController: Object.freeze({
+    draft: 'PLATFORM_TENANT_LIFECYCLE',
+    publish: 'PLATFORM_TENANT_LIFECYCLE',
+  }),
   TenantRestrictionController: Object.freeze({
     restrict: 'PLATFORM_TENANT_LIFECYCLE',
     lift: 'PLATFORM_TENANT_LIFECYCLE',

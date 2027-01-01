@@ -28,6 +28,7 @@ import {
   versionedConflictError,
 } from './sync-operation-conflict-result';
 import {
+  IntentDispatch,
   OperationCommitDeps,
   Run,
   SyncOperationResult,
@@ -86,6 +87,10 @@ export class SyncOperationService {
     journeys: Partial<
       Record<SyncOperationId, OfflineJourneyDescriptor>
     > = SYNC_OPERATION_JOURNEYS,
+    // The routes pass the replay dispatch (INV-AUTHZ-597).
+    dispatch: IntentDispatch = (effect) =>
+      this.prisma.$transaction(effect, SERIALIZABLE_TX),
+    captureSchool?: string,
   ): Promise<SyncOperationResult> {
     const validated = validateOperation(dto, profile, journeys);
     // FR-013: a captured authority tuple that no longer holds is a typed
@@ -102,9 +107,9 @@ export class SyncOperationService {
       tenantId,
       userId,
       validated.descriptor,
+      captureSchool,
+      validated.payload.class_id,
     );
-    // The table's record-independent direct-route authority, before any
-    // target or intent read (no existence oracle).
     await assertSyncOperationAdmissible(
       validated.descriptor,
       this.securityGrants,
@@ -128,6 +133,7 @@ export class SyncOperationService {
     }
     const run: Run = {
       ...validated,
+      captureSchool,
       dto,
       userId,
       tenantId,
@@ -137,10 +143,7 @@ export class SyncOperationService {
     };
     for (let attempt = 1; ; attempt += 1) {
       try {
-        return await this.prisma.$transaction(
-          (tx) => commitOperation(this.deps, tx, run),
-          SERIALIZABLE_TX,
-        );
+        return await dispatch((tx) => commitOperation(this.deps, tx, run));
       } catch (err) {
         if (isRetryable(err) && attempt < MAX_TX_ATTEMPTS) continue;
         throw await this.retainConflict(err, run);

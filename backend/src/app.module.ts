@@ -20,6 +20,7 @@ import { SchoolCapabilityReadsModule } from './school-capability-grants/school-c
 import { UsersModule } from './users/users.module';
 import { AcademicModule } from './academic/academic.module';
 import { FinanceModule } from './finance/finance.module';
+import { PurchasesModule } from './purchases/purchases.module';
 import { OperationDecisionModule } from './finance/operation-decisions/operation-decision.module';
 import { FinanceAdjustmentsModule } from './finance-adjustments/finance-adjustments.module';
 import { FinanceCollectionModule } from './finance-collection/finance-collection.module';
@@ -115,6 +116,9 @@ import { SecurityContentModule } from './common/security-content/security-conten
 import { AuthorityFieldGuard } from './common/security-content/authority-field.guard';
 import { SupabaseModule } from './supabase/supabase.module';
 import { InstitutionModule } from './institution/institution.module';
+import { PaymentStatusModule } from './finance/payment-status/payment-status.module';
+import { EmploymentCurrentTransitionModule } from './staff/employment-current-transition.module';
+import { PlatformPerformanceModule } from './platform-performance/platform-performance.module';
 import { OrganizationModule } from './organization/organization.module';
 import { PlatformModule } from './platform/platform.module';
 import { AssessmentsModule } from './assessments/assessments.module';
@@ -148,6 +152,7 @@ import { AuthorityGenerationGuard } from './tenancy-lifecycle/authority-generati
 import { LifecycleBoundaryGuard } from './tenancy-lifecycle/lifecycle-boundary.guard';
 import { PlatformTenantLifecycleModule } from './platform/tenant-lifecycle/platform-tenant-lifecycle.module';
 import { LmsModule } from './lms/lms.module';
+import { LmsGovernedRecordsModule } from './lms/governed-records/lms-governed-records.module';
 import { LmsOfflineExperienceModule } from './lms/lms-offline-experience.module';
 import { OfflineModule } from './offline/offline.module';
 import { AdminModule } from './admin/admin.module';
@@ -216,6 +221,7 @@ import { ApiReplayModule } from './common/api-replay/api-replay.module';
 import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
 import { ConductSafetyAssignmentReadModule } from './disciplinary/conduct/conduct-safety-assignment-read.module';
 import { WaveA1WiringModule } from './wiring/wave-a1.wiring.module';
+import { GovernedRecordsModule } from './queues/governed-records.module';
 import { BoardingAssignmentsModule } from './boarding/boarding-assignments.module';
 import { HrStaffAssignmentsModule } from './staff/hr-staff-assignments.module';
 import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
@@ -267,6 +273,7 @@ import { PlatformPricingModule } from './platform-pricing/platform-pricing.modul
     UsersModule,
     AcademicModule,
     FinanceModule,
+    PurchasesModule,
     OperationDecisionModule,
     FinanceAdjustmentsModule,
     FinanceCollectionModule,
@@ -343,6 +350,9 @@ import { PlatformPricingModule } from './platform-pricing/platform-pricing.modul
     CohortProfilesModule,
     AssetsModule,
     InstitutionModule,
+    PaymentStatusModule,
+    EmploymentCurrentTransitionModule,
+    PlatformPerformanceModule,
     OrganizationModule,
     OrganizationInstitutionsModule,
     OrganizationAuthorityModule,
@@ -393,6 +403,7 @@ import { PlatformPricingModule } from './platform-pricing/platform-pricing.modul
     PlatformTenantLifecycleModule,
     LmsModule,
     LmsOfflineExperienceModule,
+    LmsGovernedRecordsModule,
     OfflineModule,
     AdminModule,
     AuthCalendarBillingModule,
@@ -447,6 +458,7 @@ import { PlatformPricingModule } from './platform-pricing/platform-pricing.modul
     ApiReplayModule,
     PrivacyRightsModule,
     WaveA1WiringModule,
+    GovernedRecordsModule,
     BoardingAssignmentsModule,
     HrStaffAssignmentsModule,
     ConductSafetyAssignmentReadModule,

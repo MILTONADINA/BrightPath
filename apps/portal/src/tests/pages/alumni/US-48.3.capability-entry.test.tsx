@@ -1,0 +1,65 @@
+// features/feature-48 SL-7: the portal resolves this feature's capabilities
+// only from GET /me/capabilities.
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ORG_ID } from './alumni-oec-test-helpers';
+
+const get = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get, post: vi.fn() } }));
+vi.mock('@/lib/backend-api', () => ({ backendApi: { get, post: vi.fn() } }));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    profile: { id: 'person-1', tenant_id: 't1' },
+    getCurrentOrganizationId: () => ORG_ID,
+    getCurrentTenantId: () => 't1',
+  }),
+}));
+vi.mock('@/pages/alumni/contributions/ContributionFamilyTabs', () => ({ ContributionFamilyTabs: () => null }));
+
+import AlumniDonations from '@/pages/alumni/AlumniDonations';
+import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
+
+function answers(ids: string[]) {
+  get.mockImplementation(async (url: string) => {
+    if (url !== '/me/capabilities') throw new Error(`unexpected ${url}`);
+    return {
+      data: {
+        release_state: 'ADMITTED', reason_code: 'admitted', surface: 'portal',
+        items: ids.map((operation_id) => ({ operation_id, release_state: 'ADMITTED', reason_code: 'admitted' })),
+        meta: { limit: 100, has_more: false, next_cursor: null, complete: true },
+      },
+    };
+  });
+}
+
+const page = () =>
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={['/alumni/donations']}>
+        <AlumniDonations />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+
+describe('SL-7 the allocate action follows the server capability answer', () => {
+  beforeEach(() => {
+    get.mockReset();
+    __resetProjectionStoreForTests();
+  });
+
+  it('shows the action to a holder of finance.fund.allocate', async () => {
+    answers(['finance.fund.allocate']);
+    page();
+    expect(await screen.findByRole('button', { name: /allocate to restricted fund/i })).toBeInTheDocument();
+  });
+
+  it('shows none to a person the server answers without it', async () => {
+    answers(['finance.fund.correct']);
+    page();
+    await vi.waitFor(() => expect(get).toHaveBeenCalled());
+    await new Promise((done) => setTimeout(done, 20));
+    expect(screen.queryByRole('button', { name: /allocate to restricted fund/i })).not.toBeInTheDocument();
+  });
+});

@@ -25,40 +25,6 @@ import type { PrincipalCapabilitiesService } from './principal-capabilities.serv
  */
 export type GrantIssueDeps = Pick<PrincipalCapabilitiesService, 'delegableSet'>;
 
-/**
- * The live read sees tenant-wide grants and, for a school grant, that school.
- * It cannot see the schools a tenant-wide grant covers, nor a grant that has
- * not started. So every duty held or scheduled is judged here, school by school
- * against the pairs in force there (FEATURE-30 FR-038).
- */
-export async function assertNoHeldDutyConflict(
-  s: GrantStore,
-  grant: {
-    tenantId: string;
-    principalId: string;
-    organizationId: string | null;
-    operations: readonly string[];
-    at: Date;
-  },
-): Promise<void> {
-  const held = await s.findHeldDuties(grant);
-  const dutiesAt = (school: string | null) =>
-    held
-      .filter((duty) => duty.organization_id === school)
-      .flatMap((duty) => duty.operations);
-  const tenantWide = dutiesAt(null);
-  const schools = grant.organizationId
-    ? [grant.organizationId]
-    : [null, ...new Set(held.flatMap((duty) => duty.organization_id ?? []))];
-  for (const school of schools) {
-    assertNoDutyConflict(
-      await s.dutyConflicts(grant.tenantId, school),
-      school === null ? tenantWide : [...tenantWide, ...dutiesAt(school)],
-      grant.operations,
-    );
-  }
-}
-
 export async function issueGrantIn(
   deps: GrantIssueDeps,
   s: GrantStore,
@@ -133,13 +99,6 @@ export async function issueGrantIn(
     live.flatMap((g) => g.operations),
     shape.operations,
   );
-  await assertNoHeldDutyConflict(s, {
-    tenantId: actor.tenantId,
-    principalId: dto.principal_id,
-    organizationId: shape.organization_id,
-    operations: shape.operations,
-    at: now,
-  });
   await assertGrantKeepsDutiesApart(s, {
     tenantId: actor.tenantId,
     principalId: dto.principal_id,

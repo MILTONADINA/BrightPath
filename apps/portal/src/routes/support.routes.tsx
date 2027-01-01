@@ -63,6 +63,9 @@ const RegistrarDashboard = lazyWithRetry(() => import("@/pages/university/regist
 const DepartmentChairDashboard = lazyWithRetry(() => import("@/pages/university/department-chair/Dashboard"), "DepartmentChairDashboard");
 const DVCDashboard = lazyWithRetry(() => import("@/pages/university/dvc/Dashboard"), "DVCDashboard");
 const ResearchSupervisionPage = lazyWithRetry(() => import("@/pages/university/research-supervision/ResearchSupervisionPage"), "ResearchSupervisionPage");
+const CourseCataloguePage = lazyWithRetry(() => import("@/pages/university/course-catalogue/CourseCataloguePage"), "CourseCataloguePage");
+const AcademicStructurePage = lazyWithRetry(() => import("@/pages/university/AcademicStructurePage"), "AcademicStructurePage");
+const ResearchCatalogue = lazyWithRetry(() => import("@/pages/university/research-catalogue/ResearchCatalogue"), "ResearchCatalogue");
 const ResearchExaminationPage = lazyWithRetry(() => import("@/pages/university/research-examination/ExaminationPage"), "ResearchExaminationPage");
 const StructureVersionsPage = lazyWithRetry(() => import("@/pages/university/structure-versions/StructureVersionsPage"), "StructureVersionsPage");
 const ProfessionalRegistrationPage = lazyWithRetry(() => import("@/pages/university/professional-registration/ProfessionalRegistrationPage"), "ProfessionalRegistrationPage");
@@ -75,16 +78,24 @@ const TVETHODDashboard = lazyWithRetry(() => import("@/pages/tvetadmin/hod/Dashb
 const WorkshopSupervisorDashboard = lazyWithRetry(() => import("@/pages/tvetadmin/workshop/Dashboard"), "WorkshopSupervisorDashboard");
 
 // Support Staff Dashboards
+const SecurityEntryProcedures = lazyWithRetry(() => import("@/pages/support/security-ops/SecurityEntryProcedures"), "SecurityEntryProcedures");
+const SecurityRoundAppointments = lazyWithRetry(() => import("@/pages/support/security-ops/SecurityRoundAppointments"), "SecurityRoundAppointments");
+const SecurityRecordRound = lazyWithRetry(() => import("@/pages/support/security-ops/SecurityRecordRound"), "SecurityRecordRound");
+const SecurityRetentionPolicies = lazyWithRetry(() => import("@/pages/support/security-ops/SecurityRetentionPolicies"), "SecurityRetentionPolicies");
 const SecurityDashboard = lazyWithRetry(() => import("@/pages/support/security/Dashboard"), "SecurityDashboard");
 // Feature 33 security operations (US-33.1, US-33.3..US-33.5; FR-008, FR-009)
 const SecurityVisitorRegister = lazyWithRetry(() => import("@/pages/support/security-ops/SecurityVisitorRegister"), "SecurityVisitorRegister");
 const SecurityRoundsOverview = lazyWithRetry(() => import("@/pages/support/security-ops/SecurityRoundsOverview"), "SecurityRoundsOverview");
 const SecurityIncidentReview = lazyWithRetry(() => import("@/pages/support/security-ops/SecurityIncidentReview"), "SecurityIncidentReview");
 const SecurityWorkOrders = lazyWithRetry(() => import("@/pages/support/security-ops/SecurityWorkOrders"), "SecurityWorkOrders");
+const SecurityWorkOrderTypes = lazyWithRetry(() => import("@/pages/support/security-ops/SecurityWorkOrderTypes"), "SecurityWorkOrderTypes");
+const SecuritySiteSafety = lazyWithRetry(() => import("@/pages/support/security-ops/SecuritySiteSafety"), "SecuritySiteSafety");
 const MatronDashboard = lazyWithRetry(() => import("@/pages/support/matron/Dashboard"), "MatronDashboard");
 const WardenDashboard = lazyWithRetry(() => import("@/pages/support/warden/Dashboard"), "WardenDashboard");
 const LibrarianDashboard = lazyWithRetry(() => import("@/pages/support/librarian/Dashboard"), "LibrarianDashboard");
 const BursarDashboard = lazyWithRetry(() => import("@/pages/support/bursar/Dashboard"), "BursarDashboard");
+const EnterReceiptPage = lazyWithRetry(() => import("@/pages/alumni/outcomes-receipts/EnterReceiptPage"), "EnterReceiptPage");
+const VerifyReceiptPage = lazyWithRetry(() => import("@/pages/alumni/outcomes-receipts/VerifyReceiptPage"), "VerifyReceiptPage");
 const AlumniDashboard = lazyWithRetry(() => import("@/pages/support/alumni/Dashboard"), "AlumniDashboard");
 // Feature 45: alumni mentorship review queue and relationship detail (server-authoritative capabilities)
 const MentorshipReviewQueue = lazyWithRetry(() => import("@/pages/alumni/mentorship/MentorshipReviewQueue"), "MentorshipReviewQueue");
@@ -98,7 +109,6 @@ const SuccessStoryEditor = lazyWithRetry(() => import("@/pages/alumni/success-st
 const SportsCoachDashboard = lazyWithRetry(() => import("@/pages/support/sports/Dashboard"), "SportsCoachDashboard");
 const LabTechnicianDashboard = lazyWithRetry(() => import("@/pages/support/lab/Dashboard"), "LabTechnicianDashboard");
 const TransportOfficerDashboard = lazyWithRetry(() => import("@/pages/support/transport/Dashboard"), "TransportOfficerDashboard");
-const ProcurementDashboard = lazyWithRetry(() => import("@/pages/support/procurement/Dashboard"), "ProcurementDashboard");
 const MaintenanceDashboard = lazyWithRetry(() => import("@/pages/support/maintenance/Dashboard"), "MaintenanceDashboard");
 const CateringDashboard = lazyWithRetry(() => import("@/pages/support/catering/Dashboard"), "CateringDashboard");
 // Feature 20 (ICT support), FR-005: the route is mounted, but the server denies
@@ -117,7 +127,12 @@ const AlumniInternationalTransfers = lazyWithRetry(() => import("@/pages/alumni/
 
 export { nurseRoutes, counselorRoutes };
 
+const ProgrammeEnrolmentsPage = lazyWithRetry(() => import("@/pages/tertiary/ProgrammeEnrolmentsPage"), "ProgrammeEnrolmentsPage");
+const AcademicPeriodsPage = lazyWithRetry(() => import("@/pages/tertiary/academic-periods/AcademicPeriodsPage"), "AcademicPeriodsPage");
+
 export const supportRoutes: RouteObject[] = [
+  rbacRoute("/tertiary/academic-periods", AcademicPeriodsPage),
+  rbacRoute("/tertiary/enrolments", ProgrammeEnrolmentsPage),
   // TVET Routes
   rbacRoute("/tvet/dashboard", TVETDashboard),
   rbacRoute("/tvet/units", CompetencyUnits),
@@ -164,7 +179,10 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/university/registrar/dashboard", RegistrarDashboard),
   rbacRoute("/university/department-chair/dashboard", DepartmentChairDashboard),
   rbacRoute("/university/dvc/dashboard", DVCDashboard),
+  rbacRoute("/university/course-catalogue", CourseCataloguePage),
+  rbacRoute("/university/academic-structure", AcademicStructurePage),
   rbacRoute("/university/research/supervision", ResearchSupervisionPage),
+  rbacRoute("/university/research-catalogue", ResearchCatalogue),
   rbacRoute("/university/research/examination", ResearchExaminationPage),
   rbacRoute("/university/structure-versions", StructureVersionsPage),
   rbacRoute("/university/professional-registration", ProfessionalRegistrationPage),
@@ -182,6 +200,12 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/security/rounds", SecurityRoundsOverview),
   rbacRoute("/security/incidents", SecurityIncidentReview),
   rbacRoute("/security/work-orders", SecurityWorkOrders),
+  rbacRoute("/security/work-order-types", SecurityWorkOrderTypes),
+  rbacRoute("/security/site-safety", SecuritySiteSafety),
+  rbacRoute("/security/entry-procedures", SecurityEntryProcedures),
+  rbacRoute("/security/round-appointments", SecurityRoundAppointments),
+  rbacRoute("/security/record-round", SecurityRecordRound),
+  rbacRoute("/security/retention-policies", SecurityRetentionPolicies),
   rbacRoute("/matron/dashboard", MatronDashboard),
   rbacRoute("/warden/dashboard", WardenDashboard),
   rbacRoute("/librarian/dashboard", LibrarianDashboard),
@@ -197,12 +221,13 @@ export const supportRoutes: RouteObject[] = [
     rbacRoute("/alumni/outcomes/employment", EmploymentOutcomesReport),
     rbacRoute("/alumni/outcomes/geography", AlumniGeographyView),
     rbacRoute("/alumni/journeys", AlumniJourneyEvidence),
+    rbacRoute("/alumni/outcomes/receipts/enter", EnterReceiptPage),
+    rbacRoute("/alumni/outcomes/receipts/verify", VerifyReceiptPage),
     rbacRoute("/alumni/international", AlumniInternationalTransfers),
   ]),
   rbacRoute("/sports/dashboard", SportsCoachDashboard),
   rbacRoute("/lab/dashboard", LabTechnicianDashboard),
   rbacRoute("/transport/dashboard", TransportOfficerDashboard),
-  rbacRoute("/procurement/dashboard", ProcurementDashboard),
   rbacRoute("/maintenance/dashboard", MaintenanceDashboard),
   rbacRoute("/catering/dashboard", CateringDashboard),
   rbacRoute("/it/dashboard", ITSupportDashboard),

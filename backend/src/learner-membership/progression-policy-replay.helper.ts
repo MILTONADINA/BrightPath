@@ -25,7 +25,10 @@ const replayWithin =
   (
     find: (prisma: PrismaService, where: Scoped) => Promise<unknown>,
   ): ReplayView =>
-  async (prisma, _tenantId, cached, request: Request) => {
+  async (prisma, _tenantId, cached, context) => {
+    const request = context?.switchToHttp().getRequest<Request>();
+    // No request to judge the school by: the stored answer is not given.
+    if (!request) throw membershipResourceNotFound();
     const id = recordId(cached);
     const where = schoolOf(policyActor(request));
     if (!id || !(await find(prisma, { ...where, id })))

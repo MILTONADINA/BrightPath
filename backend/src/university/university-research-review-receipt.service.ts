@@ -13,7 +13,7 @@ import { isUniqueViolation } from './university-research-review.helper';
 import { RESEARCH_CAPABILITY } from './research-capability.helper';
 import { UniversityResearchCapabilityService } from './university-research-capability.service';
 import {
-  currentExaminerRule,
+  appointmentRule,
   latestReceipt,
   loadAppointment,
   receiptDenied,
@@ -30,6 +30,7 @@ interface Appointment {
   id: string;
   examiner_id: string;
   external: boolean;
+  rule_version: number;
 }
 
 /**
@@ -125,11 +126,10 @@ export class UniversityResearchReviewReceiptService {
     receipt: ReviewReceiptRow | null,
   ) {
     const now = new Date();
-    const { rule } = await currentExaminerRule(
+    const rule = await appointmentRule(
       this.prisma,
-      project.tenantId,
       project,
-      now,
+      appointment.rule_version,
     );
     return reviewStateView(appointment, receipt, rule, now);
   }

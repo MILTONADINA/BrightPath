@@ -7,7 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { newLocalePolicyIntentId } from '@/lib/api/locale-policy';
-import { INSTITUTION_TYPES, INSTITUTION_TYPE_LABELS } from '@/pages/organization/institutions/institutionsApi';
+import { INSTITUTION_TYPE_LABELS } from '@/pages/organization/institutions/institutionsApi';
 import { writeOutcomeUnknown } from '@/pages/settings/locale-policy/degradedRules';
 import {
   drafts, publications, sendVariant, variantError,
@@ -128,7 +128,7 @@ function VariantEditor({ editor, close, saved }: {
             </TextField>
             <FormGroup role="group" aria-labelledby="variant-types">
               <FormLabel id="variant-types">Institution types (choose at least one)</FormLabel>
-              {INSTITUTION_TYPES.map(type => <FormControlLabel key={type} label={INSTITUTION_TYPE_LABELS[type]}
+              {Object.entries(INSTITUTION_TYPE_LABELS).map(([type, label]) => <FormControlLabel key={type} label={label}
                 control={<Checkbox disabled={locked} checked={form.types.has(type)} onChange={(_, checked) => {
                   const types = new Set(form.types);
                   if (checked) types.add(type); else types.delete(type);

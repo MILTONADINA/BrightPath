@@ -49,10 +49,12 @@ export async function auditTransport(
   action: string,
   resource: { type: string; id?: string | null },
   changes: Record<string, unknown> = {},
+  schoolId?: string,
 ): Promise<void> {
   await db.audit_logs.create({
     data: {
       tenant_id: ctx.tenantId,
+      ...(schoolId && { school_id: schoolId }),
       user_id: ctx.userId,
       action,
       resource_type: resource.type,

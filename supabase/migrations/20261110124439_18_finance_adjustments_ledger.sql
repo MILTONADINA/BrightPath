@@ -23,7 +23,8 @@
 --   ledger_corrections, ledger_settlements, then the function
 --   finance_adjustments_reject_mutation().
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261229204305_finance_payer_as_text, 20261222091000_receipt_reference_case_insensitive,
+--   (20261230031350_procurement_suppliers, 20261230031339_procurement_requests,
+--   20261229204305_finance_payer_as_text, 20261222091000_receipt_reference_case_insensitive,
 --   20261206234500_aid_obligation_headroom, 20261129180000_aid_award_sponsorship_revocations,
 --   20261129140000_aid_award_sponsorships, 20261129130000_finance_plan_referrals,
 --   20261127020000_gate73_history_no_truncate_guards, 20261126235000_scoped_access_path_indexes).

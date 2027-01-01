@@ -3,6 +3,10 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { StepUpRefusal } from '../common/errors/step-up-refusal.exception';
 import { appendTaxonomyVersion } from '../organization/organization-institutions-taxonomy-append.helper';
+import {
+  INSTITUTION_TYPES,
+  type InstitutionType,
+} from '../organization/organization-institutions-taxonomy.constants';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
   SchoolInstitutionTypePageDto,
@@ -12,6 +16,15 @@ import type {
 } from './dto/school-institution-type.dto';
 
 const DEFAULT_PAGE = 25;
+const TYPE_NAMES: Record<InstitutionType, string> = {
+  PRE_PRIMARY: 'Pre-primary',
+  PRIMARY: 'Primary',
+  SECONDARY: 'Secondary',
+  COLLEGE: 'College',
+  POLYTECHNIC: 'Polytechnic',
+  TVET: 'TVET institute',
+  UNIVERSITY: 'University',
+};
 
 /** The active leaf schools of one tenant: the only schools the owner may see. */
 const activeSchools = (tenantId: string) => ({
@@ -60,6 +73,10 @@ export class SchoolInstitutionTypeService {
     );
     const complete = found.length <= limit;
     return {
+      institution_types: INSTITUTION_TYPES.map((code) => ({
+        code,
+        name: TYPE_NAMES[code],
+      })),
       data: page.map((school) => ({
         organization_id: school.id,
         name: school.name,

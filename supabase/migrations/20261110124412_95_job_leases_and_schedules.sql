@@ -17,7 +17,8 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261126235000_scoped_access_path_indexes, 20261118160000_op_rls_close_classification,
+--   (20261230031336_nb_platform_ops_retention_policies_append_only,
+--   20261126235000_scoped_access_path_indexes, 20261118160000_op_rls_close_classification,
 --   20261110124525_15_durable_process).
 --   Before the reversal: job_queue rows in status dispatching, blocked or cancelled make the
 --   restore of job_queue_status_check (pending, processing, completed, failed) fail, so drain or

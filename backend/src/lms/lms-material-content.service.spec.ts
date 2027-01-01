@@ -70,6 +70,7 @@ function build(world: World) {
     category: 'notes',
     material_type: 'link',
     external_url: LINK,
+    publication_version_no: 1,
     publication_state: world.materialState,
   });
   const prisma: any = {
@@ -90,12 +91,24 @@ function build(world: World) {
         world.profileGuardianReads ? [{ organization_id: SCHOOL }] : [],
       ),
     },
+    $queryRaw: jest.fn().mockResolvedValue([
+      {
+        id: 'grant-1',
+        projection: 'content',
+        state: 'approved',
+        publication_version: 1,
+        in_window: true,
+        verified: true,
+        held: false,
+      },
+    ]),
     lms_material_guardian_grants: {
       findMany: jest.fn(async () =>
         world.grantRevoked
           ? []
           : [
               {
+                id: 'grant-1',
                 organization_id: world.grantSchool,
                 material_id: 'm1',
                 student_id: 'stu1',
@@ -124,6 +137,7 @@ function build(world: World) {
       ]),
     },
   };
+  prisma.$transaction = (fn: (tx: object) => Promise<unknown>) => fn(prisma);
   return new LmsMaterialContentService(prisma);
 }
 

@@ -8,12 +8,15 @@ import { lazyWithRetry } from "@/utils/lazyWithRetry";
 import { rbacRoute } from "./route-helpers";
 
 // Finance lazy imports
+const SuppliersPage = lazyWithRetry(() => import("@/pages/finance/purchases/SuppliersPage"), "SuppliersPage");
+const PurchasesPage = lazyWithRetry(() => import("@/pages/finance/purchases/PurchasesPage"), "PurchasesPage");
 const FinanceDashboard = lazyWithRetry(() => import("@/pages/finance/FinanceDashboard"), "FinanceDashboard");
 const FeeProfiles = lazyWithRetry(() => import("@/pages/finance/FeeProfiles"), "FeeProfiles");
 const InvoicesPage = lazyWithRetry(() => import("@/pages/finance/FinanceInvoices"), "InvoicesPage");
 const PaymentsReceipts = lazyWithRetry(() => import("@/pages/finance/PaymentsReceipts"), "PaymentsReceipts");
 const Reconciliation = lazyWithRetry(() => import("@/pages/finance/Reconciliation"), "Reconciliation");
 const FinanceReports = lazyWithRetry(() => import("@/pages/finance/FinanceReports"), "FinanceReports");
+const PaymentStatusPage = lazyWithRetry(() => import("@/pages/finance/PaymentStatusPage"), "PaymentStatusPage");
 const Analytics = lazyWithRetry(() => import("@/pages/Analytics"), "Analytics");
 const PaymentAnalytics = lazyWithRetry(() => import("@/pages/finance/PaymentAnalytics"), "PaymentAnalytics");
 const FeeStructureManagement = lazyWithRetry(() => import("@/pages/finance/FeeStructureManagement"), "FeeStructureManagement");
@@ -66,6 +69,7 @@ export const financeRoutes: RouteObject[] = [
   rbacRoute("/finance/payments", PaymentsReceipts),
   rbacRoute("/finance/reconciliation", Reconciliation),
   rbacRoute("/finance/reports", FinanceReports),
+  rbacRoute("/finance/payment-status", PaymentStatusPage),
   rbacRoute("/finance/analytics", Analytics),
   rbacRoute("/finance/reminders", FeeReminders),
   rbacRoute("/finance/payment-analytics", PaymentAnalytics),
@@ -96,6 +100,8 @@ export const financeRoutes: RouteObject[] = [
   rbacRoute("/finance/adjustments/corrections", CorrectionsPage),
   rbacRoute("/finance/adjustments/corrections/approvals", CorrectionApprovalsPage),
   rbacRoute("/finance/adjustments/reports", LedgerReportsPage),
+  rbacRoute("/finance/suppliers", SuppliersPage),
+  rbacRoute("/finance/purchases", PurchasesPage),
   rbacRoute("/finance/adjustments/exports", ExportsPage),
   rbacRoute("/finance/adjustments/aid", AidDisabledPage),
   rbacRoute("/finance/adjustments/plans", PaymentPlansDisabledPage),

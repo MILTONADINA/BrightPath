@@ -136,12 +136,17 @@ async function boot(store: Store): Promise<INestApplication> {
       canActivate: (context: ExecutionContext) => {
         const req = context.switchToHttp().getRequest<{
           headers: Record<string, string>;
+          query: { publication?: string };
           user?: object;
         }>();
-        if (context.getClass() === AcademicPublicationPolicyController)
+        if (
+          context.getClass() === AcademicPublicationPolicyController ||
+          req.query.publication
+        )
           academicSession(req, req.headers['x-who'], TENANT);
         req.user = {
           sub: req.headers['x-who'],
+          sessionId: 'session-1',
           tenant_id: TENANT,
           ...(req.headers['x-impersonated']
             ? { actorSub: ADMIN, impersonationSessionId: 'imp-1' }
@@ -193,7 +198,7 @@ describe('BP-ASSESSMENT-POLICY-001 BP-ASSESSMENT-DEFINE-001 BP-GRADE-DRAFT-001 B
         [method](url)
         .set({
           'x-who': who,
-          'idempotency-key': `chain-${randomUUID()}`,
+          'idempotency-key': randomUUID(),
           ...extra,
         });
       return body ? call.send(body) : call;
@@ -354,6 +359,7 @@ describe('BP-ASSESSMENT-POLICY-001 BP-ASSESSMENT-DEFINE-001 BP-GRADE-DRAFT-001 B
     });
 
     await route('administrator list', ADMIN, 'get', '/assessments?limit=100');
+    await send(ADMIN, 'get', '/assessments?publication=publish').expect(200);
     await route(
       'assessment header',
       ADMIN,

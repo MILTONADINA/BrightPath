@@ -14,6 +14,7 @@ part 'comm_moderation_appeal_outcome_dto.g.dart';
 /// Properties:
 /// * [intentId] - Idempotency key for this step
 /// * [reasons] - Plain-language reasons recorded with the step
+/// * [reviewedVersion] - The sequence number of the last step the reviewer read; a case that changed since is refused
 /// * [outcome]
 /// * [namedVersionIds] - Message versions this outcome names. On an upheld appeal, a restoration restores only the most recent of them (BP-BLUEPRINT-0296-R02-AC-001).
 @BuiltValue()
@@ -28,6 +29,10 @@ abstract class CommModerationAppealOutcomeDto
   /// Plain-language reasons recorded with the step
   @BuiltValueField(wireName: r'reasons')
   String get reasons;
+
+  /// The sequence number of the last step the reviewer read; a case that changed since is refused
+  @BuiltValueField(wireName: r'reviewed_version')
+  num get reviewedVersion;
 
   @BuiltValueField(wireName: r'outcome')
   CommModerationAppealOutcomeDtoOutcomeEnum get outcome;
@@ -76,6 +81,11 @@ class _$CommModerationAppealOutcomeDtoSerializer
     yield serializers.serialize(
       object.reasons,
       specifiedType: const FullType(String),
+    );
+    yield r'reviewed_version';
+    yield serializers.serialize(
+      object.reviewedVersion,
+      specifiedType: const FullType(num),
     );
     yield r'outcome';
     yield serializers.serialize(
@@ -127,6 +137,13 @@ class _$CommModerationAppealOutcomeDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.reasons = valueDes;
+          break;
+        case r'reviewed_version':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
+          result.reviewedVersion = valueDes;
           break;
         case r'outcome':
           final valueDes = serializers.deserialize(

@@ -13,7 +13,7 @@ import {
   projectEmployment,
 } from './graph-employment-relationships-policy-helper';
 import {
-  EMPLOYMENT_ADMITTED_OPERATIONS,
+  EMPLOYMENT_WITHHELD_OPERATIONS,
   EMPLOYMENT_CAPABILITIES,
   EMPLOYMENT_CAPABILITY_GRANTS,
   employmentCapabilityGranted,
@@ -182,8 +182,10 @@ describe('EmploymentRelationships policy helper', () => {
     ).toBe(true);
   });
 
-  it('admits no operation and grants no capability by default (FR-005)', () => {
-    expect(EMPLOYMENT_ADMITTED_OPERATIONS.size).toBe(0);
+  it('withholds the linkage record and grants no capability to a role label', () => {
+    expect([...EMPLOYMENT_WITHHELD_OPERATIONS]).toEqual([
+      'employment.linkage.record',
+    ]);
     for (const cap of Object.values(EMPLOYMENT_CAPABILITIES)) {
       expect(employmentCapabilityGranted(cap, ['admin'])).toBe(false);
     }

@@ -12,6 +12,11 @@ part 'tenancy_lifecycle_create_school_dto.g.dart';
 /// TenancyLifecycleCreateSchoolDto
 ///
 /// Properties:
+/// * [address] - School address
+/// * [phone] - School phone number
+/// * [email] - School email address
+/// * [city] - City, county, or region
+/// * [country] - Supported ISO 3166-1 alpha-2 country preset identifier
 /// * [groupRootId] - Group root organization id (same tenant)
 /// * [displayName]
 /// * [schoolType]
@@ -22,6 +27,26 @@ abstract class TenancyLifecycleCreateSchoolDto
     implements
         Built<TenancyLifecycleCreateSchoolDto,
             TenancyLifecycleCreateSchoolDtoBuilder> {
+  /// School address
+  @BuiltValueField(wireName: r'address')
+  String? get address;
+
+  /// School phone number
+  @BuiltValueField(wireName: r'phone')
+  String? get phone;
+
+  /// School email address
+  @BuiltValueField(wireName: r'email')
+  String? get email;
+
+  /// City, county, or region
+  @BuiltValueField(wireName: r'city')
+  String? get city;
+
+  /// Supported ISO 3166-1 alpha-2 country preset identifier
+  @BuiltValueField(wireName: r'country')
+  String? get country;
+
   /// Group root organization id (same tenant)
   @BuiltValueField(wireName: r'group_root_id')
   String get groupRootId;
@@ -72,6 +97,41 @@ class _$TenancyLifecycleCreateSchoolDtoSerializer
     TenancyLifecycleCreateSchoolDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    if (object.address != null) {
+      yield r'address';
+      yield serializers.serialize(
+        object.address,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.phone != null) {
+      yield r'phone';
+      yield serializers.serialize(
+        object.phone,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.email != null) {
+      yield r'email';
+      yield serializers.serialize(
+        object.email,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.city != null) {
+      yield r'city';
+      yield serializers.serialize(
+        object.city,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.country != null) {
+      yield r'country';
+      yield serializers.serialize(
+        object.country,
+        specifiedType: const FullType(String),
+      );
+    }
     yield r'group_root_id';
     yield serializers.serialize(
       object.groupRootId,
@@ -126,6 +186,41 @@ class _$TenancyLifecycleCreateSchoolDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'address':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.address = valueDes;
+          break;
+        case r'phone':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.phone = valueDes;
+          break;
+        case r'email':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.email = valueDes;
+          break;
+        case r'city':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.city = valueDes;
+          break;
+        case r'country':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.country = valueDes;
+          break;
         case r'group_root_id':
           final valueDes = serializers.deserialize(
             value,

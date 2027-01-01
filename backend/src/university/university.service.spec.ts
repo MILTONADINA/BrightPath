@@ -27,6 +27,12 @@ import { buildTranscriptDeliveryRecord } from '../grades/transcript-delivery-rec
 import { makeTable } from '../grades/transcript-issuer-key-fake.spec-helper';
 import type { Row } from '../grades/transcript-issuer-key-fake.spec-helper';
 
+// The live duty behind the structure lock: held at org-1 (its refusals are
+// proven over the real grants in the FR-025 chain test).
+jest.mock('../auth/role-grants/school-capability-schools.helper', () => ({
+  schoolsHolding: jest.fn(() => Promise.resolve(['org-1'])),
+}));
+
 describe('UniversityService', () => {
   let service: UniversityService;
 
@@ -50,6 +56,7 @@ describe('UniversityService', () => {
     announcements: { findMany: jest.fn() },
     course_sections: { findMany: jest.fn(), count: jest.fn() },
     academic_years: { findFirst: jest.fn() },
+    tertiary_semester_links: { findMany: jest.fn() },
     semesters: { findFirst: jest.fn() },
     course_enrollments: { count: jest.fn() },
     timetable_entries: { count: jest.fn() },
@@ -66,6 +73,8 @@ describe('UniversityService', () => {
       deleteMany: jest.fn(),
     },
     academic_programs: { count: jest.fn() },
+    university_course_versions: { count: jest.fn() },
+    academic_programme_drafts: { count: jest.fn().mockResolvedValue(0) },
     university_courses: { count: jest.fn(), findMany: jest.fn() },
     profiles: { findUnique: jest.fn() },
     // R14-02: chair_id is validated against the global users table scoped by
@@ -76,11 +85,13 @@ describe('UniversityService', () => {
     // academic_departments.faculty_id is ON DELETE CASCADE, so an unlocked
     // guard cascade-erases a department created in between.
     $queryRaw: jest.fn(),
+    $executeRaw: jest.fn(),
     $transaction: jest.fn(),
   };
 
   const TENANT = 'tenant-1';
   const CONTEXT = universityTestContext(TENANT);
+  const MANAGER = universityTestContext(TENANT, 'user-1', 'none', 'org-1');
   const ID = 'uuid-1';
 
   beforeEach(async () => {
@@ -110,7 +121,9 @@ describe('UniversityService', () => {
     mockPrismaService.organizations.findMany.mockResolvedValue([
       { id: 'org-1' },
     ]);
-    mockPrismaService.$queryRaw.mockResolvedValue([{ id: ID }]);
+    mockPrismaService.$queryRaw.mockResolvedValue([
+      { id: ID, faculty_id: 'f1', organization_id: 'org-1' },
+    ]);
     mockPrismaService.$transaction.mockImplementation(
       async (fn: (tx: unknown) => Promise<unknown>) => fn(mockPrismaService),
     );
@@ -227,7 +240,7 @@ describe('UniversityService', () => {
       };
       mockPrismaService.faculties.create.mockResolvedValue(created);
 
-      const result = await service.createFaculty(CONTEXT, dto);
+      const result = await service.createFaculty(MANAGER, dto);
 
       expect(result.name).toBe('Engineering');
       expect(result.dean).toBeNull();
@@ -245,7 +258,7 @@ describe('UniversityService', () => {
     it('should throw NotFoundException when no organization found', async () => {
       mockPrismaService.organizations.findMany.mockResolvedValue([]);
 
-      await expect(service.createFaculty(CONTEXT, dto)).rejects.toThrow(
+      await expect(service.createFaculty(MANAGER, dto)).rejects.toThrow(
         NotFoundException,
       );
     });
@@ -256,7 +269,7 @@ describe('UniversityService', () => {
       ]);
       mockPrismaService.faculties.findFirst.mockResolvedValue({ id: 'dup' });
 
-      await expect(service.createFaculty(CONTEXT, dto)).rejects.toThrow(
+      await expect(service.createFaculty(MANAGER, dto)).rejects.toThrow(
         ConflictException,
       );
     });
@@ -283,7 +296,7 @@ describe('UniversityService', () => {
         updated_at: new Date(),
       });
 
-      const result = await service.createFaculty(CONTEXT, minDto as any);
+      const result = await service.createFaculty(MANAGER, minDto as any);
 
       expect(result.dean_id).toBeNull();
       expect(result.description).toBeNull();
@@ -299,7 +312,7 @@ describe('UniversityService', () => {
       // dean_id resolves to no in-tenant staff row -> foreign / unknown id
       mockPrismaService.staff.findFirst.mockResolvedValue(null);
 
-      await expect(service.createFaculty(CONTEXT, dto)).rejects.toThrow(
+      await expect(service.createFaculty(MANAGER, dto)).rejects.toThrow(
         NotFoundException,
       );
       expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
@@ -337,7 +350,7 @@ describe('UniversityService', () => {
         updated_at: new Date(),
       });
 
-      await service.createFaculty(CONTEXT, minDto as any);
+      await service.createFaculty(MANAGER, minDto as any);
 
       expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
     });
@@ -354,7 +367,7 @@ describe('UniversityService', () => {
       faculty_code: 'ENG',
     };
 
-    it('should fallback to empty string when staff user names are null (L283, L284)', async () => {
+    it('names no dean in the answer, even a nameless one', async () => {
       mockPrismaService.faculties.findFirst.mockResolvedValue(existingFaculty);
       mockPrismaService.faculties.update.mockResolvedValue({
         ...existingFaculty,
@@ -362,11 +375,11 @@ describe('UniversityService', () => {
         staff: { users: { first_name: null, last_name: null } },
       });
 
-      const result = await service.updateFaculty(CONTEXT, ID, {
+      const result = await service.updateFaculty(MANAGER, ID, {
         faculty_name: 'Engineering Updated',
       });
 
-      expect(result.dean).toEqual({ first_name: '', last_name: '' });
+      expect(result).not.toHaveProperty('dean');
       expect(mockPrismaService.faculties.update).toHaveBeenCalledWith({
         where: { id: ID, tenant_id: TENANT, organization_id: 'org-1' },
         data: {
@@ -393,19 +406,19 @@ describe('UniversityService', () => {
       };
       mockPrismaService.faculties.update.mockResolvedValue(updated);
 
-      const result = await service.updateFaculty(CONTEXT, ID, {
+      const result = await service.updateFaculty(MANAGER, ID, {
         faculty_name: 'Engineering Updated',
       });
 
       expect(result.name).toBe('Engineering Updated');
-      expect(result.dean).toBeNull();
+      expect(result).not.toHaveProperty('dean');
     });
 
     it('should throw NotFoundException for non-existent faculty', async () => {
       mockPrismaService.faculties.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.updateFaculty(CONTEXT, ID, { faculty_name: 'New' }),
+        service.updateFaculty(MANAGER, ID, { faculty_name: 'New' }),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -415,7 +428,7 @@ describe('UniversityService', () => {
         .mockResolvedValueOnce({ id: 'other' }); // dup check
 
       await expect(
-        service.updateFaculty(CONTEXT, ID, { faculty_code: 'SCI' }),
+        service.updateFaculty(MANAGER, ID, { faculty_code: 'SCI' }),
       ).rejects.toThrow(ConflictException);
     });
 
@@ -437,12 +450,12 @@ describe('UniversityService', () => {
       };
       mockPrismaService.faculties.update.mockResolvedValue(updated);
 
-      const result = await service.updateFaculty(CONTEXT, ID, {
+      const result = await service.updateFaculty(MANAGER, ID, {
         faculty_code: 'SCI',
       });
 
       expect(result.code).toBe('SCI');
-      expect(result.dean).toEqual({ first_name: 'Jane', last_name: 'Smith' });
+      expect(result).not.toHaveProperty('dean');
     });
 
     it('should skip duplicate check when code is unchanged', async () => {
@@ -461,7 +474,7 @@ describe('UniversityService', () => {
       };
       mockPrismaService.faculties.update.mockResolvedValue(updated);
 
-      await service.updateFaculty(CONTEXT, ID, { faculty_code: 'ENG' });
+      await service.updateFaculty(MANAGER, ID, { faculty_code: 'ENG' });
 
       // findFirst called only once (for existence), not twice (no dup check)
       expect(mockPrismaService.faculties.findFirst).toHaveBeenCalledTimes(1);
@@ -475,7 +488,7 @@ describe('UniversityService', () => {
       mockPrismaService.staff.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.updateFaculty(CONTEXT, ID, { dean_id: 'foreign-dean' }),
+        service.updateFaculty(MANAGER, ID, { dean_id: 'foreign-dean' }),
       ).rejects.toThrow(NotFoundException);
       expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
         where: {
@@ -505,7 +518,7 @@ describe('UniversityService', () => {
         staff: null,
       });
 
-      await service.updateFaculty(CONTEXT, ID, { dean_id: null });
+      await service.updateFaculty(MANAGER, ID, { dean_id: null });
 
       expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
       expect(mockPrismaService.faculties.update).toHaveBeenCalledWith(
@@ -646,7 +659,7 @@ describe('UniversityService', () => {
       };
       mockPrismaService.academic_departments.create.mockResolvedValue(created);
 
-      const result = await service.createDepartment(CONTEXT, deptData);
+      const result = await service.createDepartment(MANAGER, deptData);
 
       expect(result.name).toBe('Computer Science');
       expect(result.code).toBe('CS');
@@ -657,7 +670,7 @@ describe('UniversityService', () => {
     it('should throw NotFoundException when faculty does not exist', async () => {
       mockPrismaService.faculties.findFirst.mockResolvedValue(null);
 
-      await expect(service.createDepartment(CONTEXT, deptData)).rejects.toThrow(
+      await expect(service.createDepartment(MANAGER, deptData)).rejects.toThrow(
         NotFoundException,
       );
     });
@@ -668,7 +681,7 @@ describe('UniversityService', () => {
         id: 'dup',
       });
 
-      await expect(service.createDepartment(CONTEXT, deptData)).rejects.toThrow(
+      await expect(service.createDepartment(MANAGER, deptData)).rejects.toThrow(
         ConflictException,
       );
     });
@@ -684,7 +697,7 @@ describe('UniversityService', () => {
       mockPrismaService.academic_departments.findFirst.mockResolvedValue(null);
       mockPrismaService.staff.findFirst.mockResolvedValue(null);
 
-      await expect(service.createDepartment(CONTEXT, deptData)).rejects.toThrow(
+      await expect(service.createDepartment(MANAGER, deptData)).rejects.toThrow(
         NotFoundException,
       );
       expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
@@ -718,7 +731,7 @@ describe('UniversityService', () => {
         faculties: { faculty_name: 'Engineering' },
       });
 
-      await service.createDepartment(CONTEXT, {
+      await service.createDepartment(MANAGER, {
         name: 'No Chair',
         code: 'nc',
         faculty_id: 'f1',
@@ -758,19 +771,19 @@ describe('UniversityService', () => {
       };
       mockPrismaService.academic_departments.update.mockResolvedValue(updated);
 
-      const result = await service.updateDepartment(CONTEXT, ID, {
+      const result = await service.updateDepartment(MANAGER, ID, {
         name: 'CS Updated',
       });
 
       expect(result.name).toBe('CS Updated');
-      expect(result.chair).toBeNull();
+      expect(result).not.toHaveProperty('chair');
     });
 
     it('should throw NotFoundException for non-existent department', async () => {
       mockPrismaService.academic_departments.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.updateDepartment(CONTEXT, ID, { name: 'X' }),
+        service.updateDepartment(MANAGER, ID, { name: 'X' }),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -781,7 +794,7 @@ describe('UniversityService', () => {
       mockPrismaService.faculties.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.updateDepartment(CONTEXT, ID, { faculty_id: 'bad-f' }),
+        service.updateDepartment(MANAGER, ID, { faculty_id: 'bad-f' }),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -794,7 +807,7 @@ describe('UniversityService', () => {
       mockPrismaService.staff.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.updateDepartment(CONTEXT, ID, { chair_id: 'foreign-chair' }),
+        service.updateDepartment(MANAGER, ID, { chair_id: 'foreign-chair' }),
       ).rejects.toThrow(NotFoundException);
       expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
         where: {
@@ -828,7 +841,7 @@ describe('UniversityService', () => {
         users_academic_departments_chair_idTousers: null,
       });
 
-      await service.updateDepartment(CONTEXT, ID, { chair_id: null });
+      await service.updateDepartment(MANAGER, ID, { chair_id: null });
 
       // null clears the chair; no foreign-tenant lookup is needed.
       expect(mockPrismaService.public_users.findFirst).not.toHaveBeenCalled();
@@ -841,7 +854,7 @@ describe('UniversityService', () => {
         .mockResolvedValueOnce({ id: 'dup' }); // dup check
 
       await expect(
-        service.updateDepartment(CONTEXT, ID, { code: 'PHY' }),
+        service.updateDepartment(MANAGER, ID, { code: 'PHY' }),
       ).rejects.toThrow(ConflictException);
     });
 
@@ -863,7 +876,7 @@ describe('UniversityService', () => {
       };
       mockPrismaService.academic_departments.update.mockResolvedValue(updated);
 
-      await service.updateDepartment(CONTEXT, ID, { code: 'CS' });
+      await service.updateDepartment(MANAGER, ID, { code: 'CS' });
 
       // findFirst called once for exist check, not twice for dup
       expect(
@@ -871,7 +884,7 @@ describe('UniversityService', () => {
       ).toHaveBeenCalledTimes(1);
     });
 
-    it('should update with chair info returned', async () => {
+    it('names no chair in the answer after a move', async () => {
       mockPrismaService.academic_departments.findFirst.mockResolvedValue(
         existing,
       );
@@ -893,11 +906,11 @@ describe('UniversityService', () => {
       };
       mockPrismaService.academic_departments.update.mockResolvedValue(updated);
 
-      const result = await service.updateDepartment(CONTEXT, ID, {
+      const result = await service.updateDepartment(MANAGER, ID, {
         chair_id: 'c1',
       });
 
-      expect(result.chair).toEqual({ first_name: 'Jane', last_name: 'Doe' });
+      expect(result).not.toHaveProperty('chair');
     });
   });
 
@@ -905,6 +918,12 @@ describe('UniversityService', () => {
   // deleteDepartment
   // =========================================================================
   describe('deleteDepartment', () => {
+    beforeEach(() => {
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue({
+        chair_id: null,
+        deputy_chair_id: null,
+      });
+    });
     it('should delete a department with no programs or courses', async () => {
       mockPrismaService.academic_programs.count.mockResolvedValue(0);
       mockPrismaService.university_courses.count.mockResolvedValue(0);
@@ -912,7 +931,7 @@ describe('UniversityService', () => {
         count: 1,
       });
 
-      const result = await service.deleteDepartment(CONTEXT, ID);
+      const result = await service.deleteDepartment(MANAGER, ID);
 
       expect(result.success).toBe(true);
       // The counts + delete ran inside the locking transaction, not bare.
@@ -923,7 +942,7 @@ describe('UniversityService', () => {
       // The FOR UPDATE lock returns no row for a missing / other-tenant dept.
       mockPrismaService.$queryRaw.mockResolvedValue([]);
 
-      await expect(service.deleteDepartment(CONTEXT, ID)).rejects.toThrow(
+      await expect(service.deleteDepartment(MANAGER, ID)).rejects.toThrow(
         NotFoundException,
       );
       expect(
@@ -935,7 +954,7 @@ describe('UniversityService', () => {
       mockPrismaService.academic_programs.count.mockResolvedValue(3);
       mockPrismaService.university_courses.count.mockResolvedValue(0);
 
-      await expect(service.deleteDepartment(CONTEXT, ID)).rejects.toThrow(
+      await expect(service.deleteDepartment(MANAGER, ID)).rejects.toThrow(
         ConflictException,
       );
     });
@@ -944,7 +963,7 @@ describe('UniversityService', () => {
       mockPrismaService.academic_programs.count.mockResolvedValue(0);
       mockPrismaService.university_courses.count.mockResolvedValue(5);
 
-      await expect(service.deleteDepartment(CONTEXT, ID)).rejects.toThrow(
+      await expect(service.deleteDepartment(MANAGER, ID)).rejects.toThrow(
         ConflictException,
       );
     });
@@ -953,7 +972,7 @@ describe('UniversityService', () => {
       mockPrismaService.academic_programs.count.mockResolvedValue(2);
       mockPrismaService.university_courses.count.mockResolvedValue(3);
 
-      await expect(service.deleteDepartment(CONTEXT, ID)).rejects.toThrow(
+      await expect(service.deleteDepartment(MANAGER, ID)).rejects.toThrow(
         ConflictException,
       );
     });
@@ -1132,6 +1151,39 @@ describe('UniversityService', () => {
             academic_year_id: 'ay-current',
             semester: { in: ['Semester 2', '2'] },
             status: { in: ['open', 'active'] },
+          }),
+        }),
+      );
+    });
+
+    it('does not expose a sibling calendar to a school-scoped leader', async () => {
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'year',
+      });
+      mockPrismaService.faculties.findMany.mockResolvedValue([
+        { id: 'faculty' },
+      ]);
+      mockPrismaService.academic_departments.findMany.mockResolvedValue([
+        { id: 'department' },
+      ]);
+      mockPrismaService.tertiary_semester_links.findMany.mockResolvedValue([]);
+      mockPrismaService.semesters.findFirst.mockResolvedValue({
+        id: 'a',
+        semester_name: 'private',
+        semester_number: 1,
+      });
+      mockPrismaService.course_sections.findMany.mockResolvedValue([]);
+      const result = await service.getDeanCourseSections(TENANT, 'leader', [
+        { role: 'admin', organization_id: 'B' },
+      ]);
+      expect(result.period).toBeNull();
+      expect(
+        mockPrismaService.tertiary_semester_links.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: TENANT,
+            organization_id: 'B',
           }),
         }),
       );
@@ -1471,7 +1523,9 @@ describe('UniversityService', () => {
       expect(
         mockPrismaService.university_courses.findMany,
       ).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { tenant_id: TENANT } }),
+        expect.objectContaining({
+          where: { tenant_id: TENANT, retired_at: null },
+        }),
       );
       expect(result[0]).toEqual({
         id: 'uc1',
@@ -1691,7 +1745,7 @@ describe('UniversityService', () => {
       };
       mockPrismaService.faculties.update.mockResolvedValue(updated);
 
-      const result = await service.updateFaculty(CONTEXT, ID, {
+      const result = await service.updateFaculty(MANAGER, ID, {
         faculty_name: 'New Name',
         faculty_code: 'NEW',
         dean_id: 'new-dean',
@@ -1726,12 +1780,12 @@ describe('UniversityService', () => {
       };
       mockPrismaService.faculties.update.mockResolvedValue(updated);
 
-      await service.updateFaculty(CONTEXT, ID, { description: '' });
+      await service.updateFaculty(MANAGER, ID, { description: '' });
 
       expect(mockPrismaService.faculties.update).toHaveBeenCalled();
     });
 
-    it('should return null dean when staff.users is null after update', async () => {
+    it('names no dean in the answer when the staff row has no person', async () => {
       const existing = {
         id: ID,
         tenant_id: TENANT,
@@ -1753,11 +1807,11 @@ describe('UniversityService', () => {
       };
       mockPrismaService.faculties.update.mockResolvedValue(updated);
 
-      const result = await service.updateFaculty(CONTEXT, ID, {
+      const result = await service.updateFaculty(MANAGER, ID, {
         faculty_name: 'Eng',
       });
 
-      expect(result.dean).toBeNull();
+      expect(result).not.toHaveProperty('dean');
     });
   });
 
@@ -1854,7 +1908,7 @@ describe('UniversityService', () => {
       };
       mockPrismaService.academic_departments.create.mockResolvedValue(created);
 
-      const result = await service.createDepartment(CONTEXT, {
+      const result = await service.createDepartment(MANAGER, {
         name: 'Physics',
         code: 'phy',
         faculty_id: 'f1',
@@ -1895,7 +1949,7 @@ describe('UniversityService', () => {
       };
       mockPrismaService.academic_departments.update.mockResolvedValue(updated);
 
-      const result = await service.updateDepartment(CONTEXT, ID, {
+      const result = await service.updateDepartment(MANAGER, ID, {
         code: 'PHY',
       });
 
@@ -1931,7 +1985,7 @@ describe('UniversityService', () => {
       };
       mockPrismaService.academic_departments.update.mockResolvedValue(updated);
 
-      const result = await service.updateDepartment(CONTEXT, ID, {
+      const result = await service.updateDepartment(MANAGER, ID, {
         faculty_id: 'f2',
       });
 
@@ -1943,7 +1997,7 @@ describe('UniversityService', () => {
   // Branch: updateDepartment — chair names null
   // =========================================================================
   describe('updateDepartment — chair names null fallback', () => {
-    it('should default chair names to empty strings when null', async () => {
+    it('names no chair in the answer, even a nameless one', async () => {
       const existing = {
         id: ID,
         tenant_id: TENANT,
@@ -1971,11 +2025,11 @@ describe('UniversityService', () => {
       };
       mockPrismaService.academic_departments.update.mockResolvedValue(updated);
 
-      const result = await service.updateDepartment(CONTEXT, ID, {
+      const result = await service.updateDepartment(MANAGER, ID, {
         name: 'CS',
       });
 
-      expect(result.chair).toEqual({ first_name: '', last_name: '' });
+      expect(result).not.toHaveProperty('chair');
     });
   });
 
@@ -2019,7 +2073,7 @@ describe('UniversityService', () => {
     });
 
     it('writes description null for a blank description and writes is_active false', async () => {
-      await service.updateDepartment(CONTEXT, ID, {
+      await service.updateDepartment(MANAGER, ID, {
         description: '   ',
         is_active: false,
       });
@@ -2030,7 +2084,7 @@ describe('UniversityService', () => {
     });
 
     it('should set description to null when empty string (L875 arm=1) and spread is_active (L878)', async () => {
-      const result = await service.updateDepartment(CONTEXT, ID, {
+      const result = await service.updateDepartment(MANAGER, ID, {
         description: '',
         is_active: false,
       });
@@ -2044,7 +2098,7 @@ describe('UniversityService', () => {
     });
 
     it('writes the trimmed description when it is non-blank', async () => {
-      await service.updateDepartment(CONTEXT, ID, {
+      await service.updateDepartment(MANAGER, ID, {
         description: '  Updated desc  ',
       });
 
@@ -2054,7 +2108,7 @@ describe('UniversityService', () => {
     });
 
     it('leaves description and is_active out of the write when they are absent', async () => {
-      await service.updateDepartment(CONTEXT, ID, { name: 'CS' });
+      await service.updateDepartment(MANAGER, ID, { name: 'CS' });
 
       const data = writtenData();
       expect(data).not.toHaveProperty('description');

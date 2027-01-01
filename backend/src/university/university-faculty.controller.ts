@@ -9,7 +9,6 @@ import {
   Body,
   Param,
   HttpCode,
-  HttpStatus,
   ParseUUIDPipe,
 } from '@nestjs/common';
 import {
@@ -22,7 +21,14 @@ import { UniversityService } from './university.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { CreateFacultyDto, UpdateFacultyDto } from './dto/faculty.dto';
+import { NewFacultyDto, RenameFacultyDto } from './dto/managed-structure.dto';
+import {
+  CourseDuties,
+  UniversityCourseCatalogueGuard,
+} from './university-course-catalogue.guard';
+import { structureContext } from './university-course-actor';
+import { facultyReplay } from './university-structure-replay.helper';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 
@@ -40,11 +46,12 @@ const BROAD_ROLES = [
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
 @Controller('university')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard)
 export class UniversityFacultyController {
   constructor(private readonly universityService: UniversityService) {}
 
   @Get('faculties')
+  @UseGuards(RolesGuard)
   @Roles(...BROAD_ROLES)
   @ApiOperation({ summary: 'List all faculties' })
   @ApiResponse({ status: 200, description: 'Faculties returned successfully' })
@@ -56,6 +63,7 @@ export class UniversityFacultyController {
   }
 
   @Get('faculties/:id')
+  @UseGuards(RolesGuard)
   @Roles(...BROAD_ROLES)
   @ApiOperation({ summary: 'Get a faculty by ID' })
   @ApiResponse({ status: 200, description: 'Faculty returned successfully' })
@@ -72,43 +80,48 @@ export class UniversityFacultyController {
   }
 
   @Post('faculties')
-  @Roles(UserRole.ADMIN)
+  @ReplayedThrough(facultyReplay)
+  @UseGuards(UniversityCourseCatalogueGuard)
+  @CourseDuties('academic.structure.manage')
   @ApiOperation({ summary: 'Create a new faculty' })
   @ApiResponse({ status: 201, description: 'Faculty created successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
+  @ApiResponse({
+    status: 403,
+    description: 'School duty and second factor required',
+  })
   async createFaculty(
     @Req() req: RoleScopedRequest,
-    @Body() data: CreateFacultyDto,
+    @Body() data: NewFacultyDto,
   ) {
-    return this.universityService.createFaculty(
-      universityAuthorizationContext(req),
-      data,
-    );
+    return this.universityService.createFaculty(structureContext(req), data);
   }
 
   @Patch('faculties/:id')
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Update a faculty' })
+  @ReplayedThrough(facultyReplay)
+  @UseGuards(UniversityCourseCatalogueGuard)
+  @CourseDuties('academic.structure.manage')
+  @ApiOperation({ summary: 'Rename a faculty' })
   @ApiResponse({ status: 200, description: 'Faculty updated successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
+  @ApiResponse({
+    status: 403,
+    description: 'School duty and second factor required',
+  })
   @ApiResponse({ status: 404, description: 'Faculty not found' })
   async updateFaculty(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() data: UpdateFacultyDto,
+    @Body() data: RenameFacultyDto,
   ) {
-    return this.universityService.updateFaculty(
-      universityAuthorizationContext(req),
-      id,
-      data,
-    );
+    const scope = structureContext(req);
+    return this.universityService.updateFaculty(scope, id, data);
   }
 
   @Delete('faculties/:id')
+  @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN)
-  @HttpCode(HttpStatus.OK)
+  @HttpCode(200)
   @ApiOperation({ summary: 'Delete a faculty' })
   @ApiResponse({ status: 200, description: 'Faculty deleted successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -124,7 +137,6 @@ export class UniversityFacultyController {
     );
   }
 
-  // Compatibility delegates; routed decorators live on the directory controller.
   async getFacultiesSimple(req: RoleScopedRequest) {
     return this.universityService.getFacultiesSimple(
       universityAuthorizationContext(req),

@@ -21,6 +21,20 @@ vi.mock('@/hooks/useGradeLevels', () => ({
   }),
 }));
 
+// The grant side (AS-GL4) has its own test; here a holder of one school.
+vi.mock('@/hooks/useGradeLevelSetup', () => ({
+  useGradeLevelSetup: () => ({
+    canAdd: true,
+    schools: [{ id: 'school-1', name: 'School 1' }],
+    school: 'school-1',
+    setSchool: vi.fn(),
+    schoolsError: null,
+    listSchool: 'school-1',
+    intentFor: () => 'intent-1',
+    settle: vi.fn(),
+  }),
+}));
+
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 import GradeLevelManagement from '@/pages/admin/GradeLevelManagement';
@@ -92,6 +106,9 @@ describe('GradeLevelManagement', () => {
 
     const expected: CreateGradeLevelInput = { name: 'Grade 2', code: 'G2', level: 2, education_level: 'primary' };
     expect(gl.createGradeLevel).toHaveBeenCalledTimes(1);
-    expect(gl.createGradeLevel).toHaveBeenCalledWith(expected, expect.objectContaining({ onSuccess: expect.any(Function) }));
+    expect(gl.createGradeLevel).toHaveBeenCalledWith(
+      { ...expected, organization_id: 'school-1', intent_id: 'intent-1' },
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
   });
 });

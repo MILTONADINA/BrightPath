@@ -15,6 +15,7 @@ part 'institution_model_taxonomy_page_dto.g.dart';
 /// Properties:
 /// * [items]
 /// * [nextBeforeVersionNo]
+/// * [pagination]
 @BuiltValue()
 abstract class InstitutionModelTaxonomyPageDto
     implements
@@ -25,6 +26,10 @@ abstract class InstitutionModelTaxonomyPageDto
 
   @BuiltValueField(wireName: r'next_before_version_no')
   num? get nextBeforeVersionNo;
+
+  @BuiltValueField(wireName: r'pagination')
+  InstitutionModelTaxonomyPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
 
   InstitutionModelTaxonomyPageDto._();
 
@@ -69,6 +74,12 @@ class _$InstitutionModelTaxonomyPageDtoSerializer
             object.nextBeforeVersionNo,
             specifiedType: const FullType.nullable(num),
           );
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(InstitutionModelTaxonomyPageDtoPaginationEnum),
+    );
   }
 
   @override
@@ -110,6 +121,14 @@ class _$InstitutionModelTaxonomyPageDtoSerializer
           if (valueDes == null) continue;
           result.nextBeforeVersionNo = valueDes;
           break;
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(InstitutionModelTaxonomyPageDtoPaginationEnum),
+          ) as InstitutionModelTaxonomyPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -137,4 +156,22 @@ class _$InstitutionModelTaxonomyPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class InstitutionModelTaxonomyPageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const InstitutionModelTaxonomyPageDtoPaginationEnum LIVE_KEYSET =
+      _$institutionModelTaxonomyPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<InstitutionModelTaxonomyPageDtoPaginationEnum>
+      get serializer =>
+          _$institutionModelTaxonomyPageDtoPaginationEnumSerializer;
+
+  const InstitutionModelTaxonomyPageDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<InstitutionModelTaxonomyPageDtoPaginationEnum> get values =>
+      _$institutionModelTaxonomyPageDtoPaginationEnumValues;
+  static InstitutionModelTaxonomyPageDtoPaginationEnum valueOf(String name) =>
+      _$institutionModelTaxonomyPageDtoPaginationEnumValueOf(name);
 }

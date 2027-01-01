@@ -381,6 +381,7 @@ describe('feature 95 durable jobs, leases and versioned schedules (row proofs)',
             { reconcilePending: ok } as never,
             { repairPending: ok } as never,
             { drain: jest.fn().mockResolvedValue({}) } as never,
+            { purge: ok } as never,
           );
           await controller.drain();
           expect(drain).toHaveBeenCalledWith(7, {

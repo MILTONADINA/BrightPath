@@ -38,6 +38,7 @@ describe('school schema variant list (SV-4, SV-AC5)', () => {
   let holder: string;
   let administrator: string;
   let former: string;
+  let expired: string;
   let teacher: string;
   const variants: Record<string, string> = {};
 
@@ -152,6 +153,14 @@ describe('school schema variant list (SV-4, SV-AC5)', () => {
     holder = await person(home, ['academic.level.read']);
     administrator = await person(home, []);
     former = await person(home, []);
+    expired = await person(home, []);
+    await replica(() =>
+      db.sql(
+        `UPDATE public.access_grants SET effective_to = now() - interval '1 hour'
+       WHERE principal_id = $1 AND status = 'ACTIVE'`,
+        [expired],
+      ),
+    );
     teacher = await person(home, ['academic.subject.read']);
     await publish('current');
     await publish('other-type', { types: ['UNIVERSITY'] });
@@ -244,6 +253,10 @@ describe('school schema variant list (SV-4, SV-AC5)', () => {
     for (const other of [sibling, foreign]) {
       await read(administrator, other.organizationId).expect(404);
     }
+  });
+
+  it('refuses an ACTIVE administrator grant after effective_to', async () => {
+    await read(expired, home.organizationId).expect(403);
   });
 
   it('refuses a teacher and an administrator whose grant has ended', async () => {

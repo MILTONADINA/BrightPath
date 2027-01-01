@@ -129,6 +129,6 @@ export class FacilityWorkOrdersService {
     const data = await Promise.all(
       page.data.map((r) => workOrderView(this.prisma, actor, r)),
     );
-    return { ...page, data };
+    return { ...page, data, pagination: 'LIVE_KEYSET' as const };
   }
 }

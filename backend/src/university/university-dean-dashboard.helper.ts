@@ -1,12 +1,13 @@
+import { findSemester, institutionCalendar } from './school-semester.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorRoleRow } from '../common/organization-scope.helper';
 import {
-  courseDepartmentScopeWhere,
   departmentScopeWhere,
   resolveUniversityLeaderScope,
   sectionDepartmentScopeWhere,
   type UniversityLeaderScope,
 } from './university-leader-scope.helper';
+import { countPublishedCourses } from './university-course-count.helper';
 
 /**
  * Names the scope the dean figures were actually measured over.
@@ -69,7 +70,6 @@ export async function deanStats(
     userId,
     roles,
   );
-  const courseScope = courseDepartmentScopeWhere(scope);
   const sectionScope = sectionDepartmentScopeWhere(scope);
   const [departments, lecturers, students, courses, programs, scopeLabel] =
     await Promise.all([
@@ -99,9 +99,11 @@ export async function deanStats(
               }),
         },
       }),
-      prisma.university_courses.count({
-        where: { tenant_id: tenantId, ...courseScope },
-      }),
+      countPublishedCourses(
+        prisma,
+        tenantId,
+        scope.tenantWide ? {} : { departmentIds: scope.departmentIds },
+      ),
       // "Programs" was a hard-coded literal 0 in the portal, sitting in the same
       // grid as four measured figures. academic_programs is a live table (baseline
       // migration :383, RLS policies in applied-ddl), so the 0 was never a schema
@@ -158,14 +160,20 @@ export async function deanSections(
   });
   if (!currentYear) return { items: [], total: 0, period: null };
 
-  const currentSemester = await prisma.semesters.findFirst({
-    where: {
-      tenant_id: tenantId,
-      academic_year_id: currentYear.id,
-      is_current: true,
-    },
-    select: { semester_name: true, semester_number: true },
-  });
+  const schools = new Set(
+    roles.flatMap((role) =>
+      typeof role === 'string' ? [] : (role.organization_id ?? []),
+    ),
+  );
+  const [school] = schools;
+  if (!scope.tenantWide && schools.size !== 1)
+    return { items: [], total: 0, period: null };
+  const currentSemester = await findSemester(
+    prisma,
+    tenantId,
+    scope.tenantWide ? institutionCalendar : school,
+    { academic_year_id: currentYear.id, is_current: true },
+  );
   if (!currentSemester) return { items: [], total: 0, period: null };
 
   const semesterValues = [

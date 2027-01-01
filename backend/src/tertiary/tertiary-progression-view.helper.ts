@@ -1,3 +1,20 @@
+export const progressionSelect = {
+  decided_by: true,
+  rule_version_id: true,
+  evidence: true,
+  id: true,
+  learner_ref: true,
+  kind: true,
+  outcome_code: true,
+  version_no: true,
+  notice_ref: true,
+  appeal_until: true,
+  support_start: true,
+  support_end: true,
+  supersedes_id: true,
+  reason: true,
+} as const;
+
 /** Response shape of a progression decision (no evidence payload, no rule body). */
 export function progressionView(
   row: {

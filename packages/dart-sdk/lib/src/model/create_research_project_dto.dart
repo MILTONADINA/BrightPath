@@ -12,6 +12,7 @@ part 'create_research_project_dto.g.dart';
 /// CreateResearchProjectDto
 ///
 /// Properties:
+/// * [academicProgramId] - Academic programme in the enrolment school
 /// * [title] - Project title
 /// * [abstract_] - Project abstract
 /// * [researchType] - Research type (e.g. thesis, dissertation)
@@ -25,6 +26,10 @@ part 'create_research_project_dto.g.dart';
 abstract class CreateResearchProjectDto
     implements
         Built<CreateResearchProjectDto, CreateResearchProjectDtoBuilder> {
+  /// Academic programme in the enrolment school
+  @BuiltValueField(wireName: r'academic_program_id')
+  String get academicProgramId;
+
   /// Project title
   @BuiltValueField(wireName: r'title')
   String get title;
@@ -91,6 +96,11 @@ class _$CreateResearchProjectDtoSerializer
     CreateResearchProjectDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'academic_program_id';
+    yield serializers.serialize(
+      object.academicProgramId,
+      specifiedType: const FullType(String),
+    );
     yield r'title';
     yield serializers.serialize(
       object.title,
@@ -171,6 +181,13 @@ class _$CreateResearchProjectDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'academic_program_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.academicProgramId = valueDes;
+          break;
         case r'title':
           final valueDes = serializers.deserialize(
             value,

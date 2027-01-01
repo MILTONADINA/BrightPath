@@ -95,6 +95,13 @@ const COMMUNICATION: Family = {
   duty_separation: 'a school-named approver publishes, never the drafter',
 };
 
+/** The member picker of a draft (J009), under its own pending id (BM-242). */
+const CANDIDATES: Family = {
+  ...COMMUNICATION,
+  requirement_id: 'BP-COMMS-AUDIENCE-CANDIDATE-LIST-001',
+  acceptance_ids: ['BP-COMMS-AUDIENCE-CANDIDATE-LIST-AC-001'],
+};
+
 /** A family's two-actor text belongs only to the operations that decide. */
 const DECIDES = /\.(approve|publish|sign)$/;
 const ONE_ACTOR = 'one authorised actor; this operation decides no draft';
@@ -318,6 +325,13 @@ export const WAVE_D_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     `GET /api/v1/${AUDIENCES}/drafts/:id/members`,
     'read the members of an audience draft',
     'named-approver-or-author',
+  ),
+  row(
+    CANDIDATES,
+    'communication.audience.candidates.list',
+    `GET /api/v1/${AUDIENCES}/member-candidates`,
+    'list who a draft of one purpose may name',
+    'communication-dispatch-capability',
   ),
   row(
     COMMUNICATION,

@@ -981,6 +981,85 @@ describe('BP-EMPLOYMENT-OFFER-001 and BP-EMPLOYMENT-CONVERSION-001 proof rows (f
   });
 });
 
+describe('feature 32: processing stops once the applicant withdraws (BP-EMPLOYMENT-OFFER-AC-001, BP-EMPLOYMENT-CONVERSION-AC-001)', () => {
+  /** The stored application row is shared with the store, so this is the applicant's withdrawal. */
+  function withApplication() {
+    const application = applicationRow();
+    const world = setup(undefined, {}, { applications: [application] });
+    return { ...world, application };
+  }
+
+  it('refuses acceptance of an offer whose application was withdrawn and leaves it issued', async () => {
+    const { offers, store, actor, application } = withApplication();
+    const offer = await issuedOffer(offers, actor);
+    application.status = 'withdrawn';
+
+    const code = await codeOf(
+      offers.accept(actor, offer.id, acceptBody(offer.digest)),
+    );
+
+    expect(code).toBe(ErrorCode.RECRUITMENT_APPLICATION_WITHDRAWN);
+    expect(store.offers()[0].state).toBe('issued');
+    expect(store.intents()).toHaveLength(1);
+  });
+
+  it('refuses conversion of an accepted offer whose application was withdrawn, writing no employment', async () => {
+    const { offers, conversions, store, actor, application } =
+      withApplication();
+    const offer = await issuedOffer(offers, actor);
+    await offers.accept(actor, offer.id, acceptBody(offer.digest));
+    application.status = 'withdrawn';
+
+    const code = await codeOf(
+      conversions.complete(actor, offer.id, { intent_id: COMPLETE_INTENT }),
+    );
+
+    expect(code).toBe(ErrorCode.RECRUITMENT_APPLICATION_WITHDRAWN);
+    expect(store.employments()).toHaveLength(0);
+    expect(store.conversions()).toHaveLength(0);
+  });
+
+  it('still lets staff withdraw the offer of a withdrawn application and abandon an accepted one', async () => {
+    const issued = withApplication();
+    const live = await issuedOffer(issued.offers, issued.actor);
+    issued.application.status = 'withdrawn';
+    const withdrawn = await issued.offers.withdraw(issued.actor, live.id, {
+      intent_id: WITHDRAW_INTENT,
+    });
+    expect(withdrawn.state).toBe('withdrawn');
+
+    const accepted = withApplication();
+    const offer = await issuedOffer(accepted.offers, accepted.actor);
+    await accepted.offers.accept(
+      accepted.actor,
+      offer.id,
+      acceptBody(offer.digest),
+    );
+    accepted.application.status = 'withdrawn';
+    const abandoned = await accepted.conversions.abandon(
+      accepted.actor,
+      offer.id,
+      { intent_id: ABANDON_INTENT },
+    );
+    expect(abandoned.state).toBe('abandoned');
+    expect(accepted.store.employments()).toHaveLength(0);
+  });
+
+  it('accepts and converts as before an offer row that names no application', async () => {
+    const { offers, conversions, store, actor, application } =
+      withApplication();
+    const offer = await issuedOffer(offers, actor);
+    Object.assign(store.offers()[0], { application_id: null });
+    application.status = 'withdrawn';
+
+    await offers.accept(actor, offer.id, acceptBody(offer.digest));
+    await conversions.complete(actor, offer.id, { intent_id: COMPLETE_INTENT });
+
+    expect(store.offers()[0].state).toBe('accepted');
+    expect(store.employments()).toHaveLength(1);
+  });
+});
+
 /** The offer terms as the service digests them (the body without intent_id). */
 function issueTerms() {
   return {

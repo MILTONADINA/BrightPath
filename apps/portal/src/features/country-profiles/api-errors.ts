@@ -42,6 +42,7 @@ export function classifyApiFailure(error: unknown): ApiFailureKind {
   }
   const code = envelopeCode(e.response.data);
   if (code && PAUSED_CODES.has(code)) return 'paused';
+  if (code === 'SECURITY.STEP_UP.REQUIRED') return 'step_up';
   switch (e.response.status) {
     case 401: return 'unauthenticated';
     case 403: return 'denied';
@@ -56,6 +57,7 @@ export function classifyApiFailure(error: unknown): ApiFailureKind {
 export function failureMessage(kind: ApiFailureKind): string {
   switch (kind) {
     case 'offline': return COPY.offline;
+    case 'step_up': return COPY.stepUp;
     case 'denied':
     case 'unauthenticated': return COPY.denied;
     case 'conflict': return COPY.conflict;

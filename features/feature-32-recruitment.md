@@ -155,6 +155,8 @@ Recruitment data is employment-sensitive personal data of non-members (applicant
 | **Conflicts** | Reviewer conflicts are declared on the requisition and re-checked at decision time. |
 | **No side-effect access** | Hiring, offer acceptance and conversion never create role grants or sessions; grants stay with feature 30. |
 | **Operator** | The platform operator holds no recruitment capability. |
+| **Stored-grant admission** (PROVISIONAL) | A staff recruitment route admits only a holder of a stored school grant of its capability, at the schools of that grant inside the actor's scope: a grant at one school never reaches another, a revoked or ended grant stops on the next request, a capability that needs a second factor is held only when the session proved one, and a support session holds nothing. A role label alone admits nothing. Public applicant intake stays disabled. |
+| **Menu entries and catalogue rows** (PROVISIONAL) | Each of the six staff screens has a menu entry bound to the stored capability its act needs; a release build offers none. The staff routes, the paged list reads excepted, have disabled release-catalogue rows under the pending id `BP-RECRUITMENT-STAFF-OPERATE-001` (ledger BM-242). Offer acceptance and conversion are refused once the applicant has withdrawn; an offer row that names no application has no withdrawal to read and is handled as before (PROVISIONAL). |
 | **Delegation ceiling** | A grantor cannot delegate a recruitment capability beyond their own scope or school. |
 
 ---
@@ -703,3 +705,41 @@ Detection: refusal metrics, protected-evidence audience alerts, conversion-aband
 - School hiring lead: provide the approved job, employment and outreach policy and reviewer/conflict rules.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+## Release rows and boundary shapes (PROVISIONAL, lane 2 finish)
+
+Every staff recruitment route has one disabled release catalogue row under the pending id `BP-RECRUITMENT-STAFF-OPERATE-001` (ledger BM-242). The six list reads state `pagination: LIVE_KEYSET`. At the boundary, `fields` accepts keys that read as field names with values nested at most three deep, and `scores` accepts one finite number per key; which field or criterion is allowed stays the service's decision.
+
+## Second person and picked references (PROVISIONAL, b0101)
+
+```gherkin
+Scenario: The drafter never publishes their own policy or requisition
+  Given a policy draft or requisition draft that I wrote or edited
+  When I publish it with the capability and second factor of the school
+  Then it is refused with RECRUITMENT_SECOND_PERSON_REQUIRED and nothing is written
+
+Scenario: Only the newest policy draft can be published
+  Given a school holds a newer policy version
+  When another person publishes the older draft
+  Then it is refused and the older draft stays a draft
+
+Scenario: A one-person supersession is refused
+  Given a published requisition
+  When anyone calls the supersede route
+  Then it is refused, because the body would publish its own author's content
+
+Scenario: Nobody decides their own case
+  Given I entered the application, scored it, or am the applicant by email
+  When I record its decision
+  Then it is refused and no decision is stored
+
+Scenario: The live grant is read again inside the writing transaction
+  Given my grant or second factor ends while a publication or decision is waiting
+  Then it is refused with no row and the intent stays free
+  And a stored answer is returned only while the same read passes
+
+Scenario: Reviewers and declared conflicts are picked
+  Given I hold recruitment.requisition.publish at a school
+  When I list staff candidates of that school
+  Then I get names and ids of its live staff, at most 100 a page
+```

@@ -72,7 +72,7 @@ export type ReplayView = (
   tenantId: string | undefined,
   cached: unknown,
   /** The repeating request, after every guard of its route admitted it. */
-  request: Request,
+  context?: ExecutionContext,
 ) => Promise<unknown>;
 
 export const ReplayedThrough = (view: ReplayView) =>
@@ -318,14 +318,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
       context.getHandler(),
     );
     const readable = view
-      ? from(
-          view(
-            this.prisma,
-            tenantId,
-            stored,
-            context.switchToHttp().getRequest<Request>(),
-          ),
-        )
+      ? from(view(this.prisma, tenantId, stored, context))
       : of(stored);
     // The handler's first result may declare replay provenance. This cache hit
     // bypasses its domain replay branch (INV-MONEY-070).

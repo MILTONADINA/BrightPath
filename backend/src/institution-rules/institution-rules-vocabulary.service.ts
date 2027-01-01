@@ -119,6 +119,7 @@ export class InstitutionRulesVocabularyService {
     return {
       items: page.items.map((row) => toVocabularyResponse(row)),
       next_cursor: page.next_cursor,
+      pagination: 'LIVE_KEYSET',
     };
   }
 
@@ -142,6 +143,7 @@ export class InstitutionRulesVocabularyService {
     return {
       items: page.items.map((row) => toVocabularyResponse(row)),
       next_cursor: page.next_cursor,
+      pagination: 'LIVE_KEYSET',
     };
   }
 }

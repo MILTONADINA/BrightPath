@@ -2,7 +2,7 @@
 // original allocation and its restricted purpose stay attributable; nothing is
 // edited in place.
 
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
@@ -30,9 +30,10 @@ export interface CorrectAllocationPanelProps {
   organizationId: string;
   allocation: FundAllocationTarget;
   onCorrected?: (correction: RestrictedFundAllocation) => void;
+  onPendingChange?: (pending: boolean) => void;
 }
 
-export function CorrectAllocationPanel({ organizationId, allocation, onCorrected }: CorrectAllocationPanelProps) {
+export function CorrectAllocationPanel({ organizationId, allocation, onCorrected, onPendingChange }: CorrectAllocationPanelProps) {
   const fieldId = useId();
   const [delta, setDelta] = useState('');
   const [reason, setReason] = useState('');
@@ -57,6 +58,7 @@ export function CorrectAllocationPanel({ organizationId, allocation, onCorrected
     : '';
   const reasonError = touched && trimmedReason === '' ? 'A reason is required for every correction.' : '';
   const locked = state.phase === 'sending' || (state.phase === 'failed' && state.outcome.kind === 'indeterminate');
+  useEffect(() => onPendingChange?.(locked), [locked, onPendingChange]);
   const absent = state.phase === 'failed' && isAbsentOutcome(state.outcome);
 
   const onSubmit = () => {

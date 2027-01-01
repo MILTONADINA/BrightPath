@@ -181,6 +181,9 @@ export class FakeLearnerMembershipPrisma {
     });
   }
 
+  /** Only the guardian-hold conflict read is raw; no holds exist here. */
+  $queryRaw = (): Promise<unknown[]> => Promise.resolve([]);
+
   async $transaction<T>(work: (tx: unknown) => Promise<T>): Promise<T> {
     const snapshot = this.cloneTables();
     try {

@@ -11,7 +11,8 @@
  * the backend catalogue first; this list then follows it.
  *
  * /hr/staff-directory (GET /staff) and /hr/staff-assignments
- * (GET /staff/:id/assignments) call no catalogued prototype operation and stay.
+ * (GET /staff/:id/assignments) call no catalogued prototype operation and stay,
+ * as does /hr/employment-records (GET /hr/employment-choices, feature 17).
  */
 export interface ContainedHrRoute {
   path: string;
@@ -42,4 +43,8 @@ export function isHrRouteAdmitted(route: ContainedHrRoute): boolean {
 }
 
 /** HR routes that keep their real screen because they need no catalogued prototype operation. */
-export const UNCONTAINED_HR_ROUTES: readonly string[] = ['/hr/staff-directory', '/hr/staff-assignments'];
+export const UNCONTAINED_HR_ROUTES: readonly string[] = [
+  '/hr/staff-directory',
+  '/hr/staff-assignments',
+  '/hr/employment-records',
+];

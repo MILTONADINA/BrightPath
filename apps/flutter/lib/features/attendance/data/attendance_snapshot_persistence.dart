@@ -25,6 +25,7 @@ Future<void> _writeSnapshot(
           'create_fence': attendanceAbsentCreateFence,
         }
       : <String, dynamic>{
+          if (snapshot.recordId != null) 'id': snapshot.recordId,
           'updated_at': snapshot.baseUpdatedAt,
           'attendance_entries': [
             for (final entry in snapshot.studentStatuses.entries)

@@ -74,7 +74,7 @@ await check('a row written before the migration is left as it was', async () => 
 });
 
 await check('schema.prisma matches both migrated tables', async () => {
-  const names = ['research_family_activations', 'research_family_activation_revocations'];
+  const names = ['research_family_drafts', 'research_family_activations', 'research_family_activation_revocations'];
   const expected = expectedColumns(readFileSync(join(root, 'backend/prisma/schema.prisma'), 'utf8'));
   const models = expected.models.filter((m) => names.includes(m.table));
   assert.deepEqual(models.map((m) => m.table).sort(), [...names].sort());
@@ -117,7 +117,17 @@ await check('a revocation cannot name another school activation', async () => {
   await refuses(revocation(other, A, intent(5)), /research_family_activation_revocations_activation_fkey/);
 });
 
+await check('draft names cannot be reused in one school and family', async () => {
+  const draft = (school, n) => `INSERT INTO public.research_family_drafts
+    (tenant_id, organization_id, family, profile_version, drafted_by, reason, intent_id)
+    VALUES ('${T}', '${school}', 'BP-RESEARCH-001', 'v2', '${U}', 'proposed', '${intent(n)}')`;
+  await db.query(draft(A, 10));
+  await refuses(draft(A, 11), /research_family_drafts_version_key/);
+  await db.query(draft(B, 12));
+});
+
 for (const [table, column] of [
+  ['research_family_drafts', 'reason'],
   ['research_family_activations', 'profile_version'],
   ['research_family_activation_revocations', 'reason'],
 ]) {
@@ -131,7 +141,7 @@ for (const [table, column] of [
 }
 
 await check('neither table is reachable by anon or authenticated', async () => {
-  for (const table of ['research_family_activations', 'research_family_activation_revocations']) {
+  for (const table of ['research_family_drafts', 'research_family_activations', 'research_family_activation_revocations']) {
     const { rows } = await db.query(
       `SELECT relrowsecurity FROM pg_class WHERE oid = 'public.${table}'::regclass`);
     assert.equal(rows[0].relrowsecurity, true, `${table} has no RLS`);
@@ -153,6 +163,7 @@ await check('rows leave with their tenant', async () => {
     await db.exec(`ALTER TABLE public.${parent} DISABLE TRIGGER USER`);
   }
   await db.query(`DELETE FROM public.tenants WHERE id = '${T}'`);
+  assert.equal(await count('research_family_drafts'), 0);
   assert.equal(await count('research_family_activations'), 0);
   assert.equal(await count('research_family_activation_revocations'), 0);
 });

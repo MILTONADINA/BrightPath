@@ -103,6 +103,7 @@ function makeArchiveDb(
         const sArchives = [...archives];
         const sAudits = [...audits];
         const tx = {
+          $queryRaw: jest.fn().mockResolvedValue([{ id: 'owner' }]),
           $executeRaw: jest.fn(() => Promise.resolve(1)),
           organizations: {
             findFirst: jest.fn(({ where }) => {

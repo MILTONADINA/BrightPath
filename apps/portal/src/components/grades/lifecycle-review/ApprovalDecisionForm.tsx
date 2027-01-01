@@ -4,7 +4,8 @@
  * role, sees the controls disabled with the reason; if the server refuses,
  * its code is shown. Approval never publishes.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { ACADEMIC_REASON_MAX as REASON_MAX } from '@/lib/api/academic-publication/grade-publication';
 import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -20,8 +21,6 @@ import { ReviewConflictDeclaration, type ConflictAnswer } from './ReviewConflict
 import { ReviewErrorView } from './ReviewErrorView';
 import { priorDecision, separationOfDuties } from './review-eligibility';
 
-const REASON_MAX = 2000;
-
 interface ApprovalDecisionFormProps {
   item: GradeReviewQueueItem;
   onRecorded: () => void;
@@ -29,6 +28,7 @@ interface ApprovalDecisionFormProps {
 
 export function ApprovalDecisionForm({ item, onRecorded }: ApprovalDecisionFormProps) {
   const versionId = item.version.id;
+  const sending = useRef(false);
   const [conflict, setConflict] = useState<ConflictAnswer>(null);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState<ApprovalDecision | null>(null);
@@ -41,7 +41,8 @@ export function ApprovalDecisionForm({ item, onRecorded }: ApprovalDecisionFormP
   const enabled = !busy && !duties.blocked && conflict === 'NONE' && reasonOk;
 
   const decide = async (decision: ApprovalDecision) => {
-    if (!enabled) return;
+    if (!enabled || sending.current) return;
+    sending.current = true;
     setBusy(decision);
     setError(null);
     try {
@@ -55,6 +56,7 @@ export function ApprovalDecisionForm({ item, onRecorded }: ApprovalDecisionFormP
     } catch (e: unknown) {
       setError(toGradeReviewError(e));
     } finally {
+      sending.current = false;
       setBusy(null);
     }
   };
@@ -82,7 +84,8 @@ export function ApprovalDecisionForm({ item, onRecorded }: ApprovalDecisionFormP
         multiline
         minRows={2}
         value={reason}
-        onChange={(e) => setReason(e.target.value)}
+        slotProps={{ htmlInput: { maxLength: REASON_MAX } }}
+        onChange={(e) => setReason(e.target.value.slice(0, REASON_MAX))}
         disabled={duties.blocked || busy !== null}
         error={reason.length > REASON_MAX}
         helperText={`Recorded with your name as approver. ${reason.length}/${REASON_MAX}`}

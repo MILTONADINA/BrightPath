@@ -4,20 +4,22 @@
  *
  * The backend serializes amounts as decimal strings with up to 6 fraction
  * digits (numeric(20,6)). This formatter never converts the amount to a
- * float: Intl is asked only for the locale's separators, the currency symbol
- * placement and the currency's minor-unit digits; the digits themselves come
- * from the string. Extra fraction digits are trimmed only while they are
- * zeros, so a non-zero sub-minor-unit value is shown in full, never rounded.
+ * float: Intl is asked only for the locale's separators and the currency symbol
+ * placement. Minor-unit digits come from the finance ledger's currency table,
+ * never from Intl; a currency it does not list is shown with the server's own
+ * digits. Extra fraction digits are trimmed only while they are zeros, so a
+ * non-zero sub-minor-unit value is shown in full, never rounded.
  * There is deliberately no sum function: amounts in different currencies are
  * listed separately.
  */
+
+import { LEDGER_MINOR_EXPONENT } from '@/lib/api/financial/finance-adjustments/money';
 
 const DECIMAL = /^(-)?(\d+)(?:\.(\d+))?$/;
 
 interface LocaleShape {
   group: string;
   decimal: string;
-  minorDigits: number;
   prefix: string;
   suffix: string;
 }
@@ -28,7 +30,7 @@ function localeShape(currency: string, locale: string | undefined): LocaleShape 
   const key = `${locale ?? ''}|${currency}`;
   const cached = shapeCache.get(key);
   if (cached) return cached;
-  let shape: LocaleShape = { group: ',', decimal: '.', minorDigits: 2, prefix: `${currency} `, suffix: '' };
+  let shape: LocaleShape = { group: ',', decimal: '.', prefix: `${currency} `, suffix: '' };
   try {
     const nf = new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'code' });
     // A fixed probe value; only the literal parts are read, never a computed amount.
@@ -38,7 +40,6 @@ function localeShape(currency: string, locale: string | undefined): LocaleShape 
     shape = {
       group: parts.find((p) => p.type === 'group')?.value ?? ',',
       decimal: parts.find((p) => p.type === 'decimal')?.value ?? '.',
-      minorDigits: nf.resolvedOptions().maximumFractionDigits ?? 2,
       prefix: parts.slice(0, firstNumber).map((p) => p.value).join(''),
       suffix: parts.slice(lastNumber + 1).map((p) => p.value).join(''),
     };
@@ -68,8 +69,11 @@ export function formatExactAmount(
   const [, sign, rawWhole, rawFraction = ''] = DECIMAL.exec(amount) as RegExpExecArray;
   const shape = localeShape(currency, locale);
   const whole = rawWhole.replace(/^0+(?=\d)/, '');
-  let fraction = rawFraction.padEnd(shape.minorDigits, '0');
-  while (fraction.length > shape.minorDigits && fraction.endsWith('0')) {
+  const minorDigits = Object.prototype.hasOwnProperty.call(LEDGER_MINOR_EXPONENT, currency)
+    ? LEDGER_MINOR_EXPONENT[currency]
+    : rawFraction.length;
+  let fraction = rawFraction.padEnd(minorDigits, '0');
+  while (fraction.length > minorDigits && fraction.endsWith('0')) {
     fraction = fraction.slice(0, -1);
   }
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, shape.group);

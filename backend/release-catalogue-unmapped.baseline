@@ -414,7 +414,6 @@ GET /api/v1/communication/notifications
 GET /api/v1/communication/outbox
 GET /api/v1/communication/permissions
 GET /api/v1/communication/preferences
-GET /api/v1/communication/recipient-links/dispatchable
 GET /api/v1/communication/settings
 GET /api/v1/communication/templates
 GET /api/v1/communication/tenant/institution-level
@@ -1229,7 +1228,6 @@ GET /api/v1/sync/datasets/:datasetId/preload
 GET /api/v1/sync/intents/:intentId/status
 GET /api/v1/sync/native-offline/error-registry
 GET /api/v1/sync/native-offline/intents/:intentId
-GET /api/v1/sync/retained-reports/:reportId
 GET /api/v1/teacher/:teacherId/assignment-stats
 GET /api/v1/teacher/activity-feed
 GET /api/v1/teacher/analytics/assignment-stats
@@ -1506,7 +1504,6 @@ PATCH /api/v1/clinical/referrals/:referral_id
 PATCH /api/v1/communication/announcements/:id
 PATCH /api/v1/communication/messages/:id
 PATCH /api/v1/communication/messages/:id/read
-PATCH /api/v1/communication/recipient-links/:id
 PATCH /api/v1/communication/user-blocks/:id
 PATCH /api/v1/communication/workflows/:workflowId
 PATCH /api/v1/conversations/messages/:messageId
@@ -1942,7 +1939,6 @@ POST /api/v1/communication/outbox
 POST /api/v1/communication/permissions
 POST /api/v1/communication/preferences
 POST /api/v1/communication/preview-checks
-POST /api/v1/communication/recipient-links
 POST /api/v1/communication/settings
 POST /api/v1/communication/templates
 POST /api/v1/communication/templates/defaults

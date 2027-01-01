@@ -7,6 +7,7 @@
 export type EmploymentErrorKind =
   | 'disabled'
   | 'denied'
+  | 'stepUp'
   | 'notFound'
   | 'overlap'
   | 'versionConflict'
@@ -36,6 +37,10 @@ export const DISABLED_CODES: ReadonlySet<string> = new Set([
 
 const CODE_KINDS: Record<string, EmploymentErrorKind> = {
   'AUTH.ROLE.INSUFFICIENT': 'denied',
+  'AUTH.MFA.REQUIRED': 'stepUp',
+  'AUTH.REAUTH.REQUIRED': 'stepUp',
+  'AUTH.ELEVATION.REQUIRED': 'stepUp',
+  'SECURITY.STEP_UP.REQUIRED': 'stepUp',
   'EMPLOYMENT.NOT_FOUND': 'notFound',
   'EMPLOYMENT.VERSION.OVERLAP': 'overlap',
   'EMPLOYMENT.VERSION.CONFLICT': 'versionConflict',
@@ -50,6 +55,7 @@ const CODE_KINDS: Record<string, EmploymentErrorKind> = {
 export const EMPLOYMENT_ERROR_MESSAGES: Record<EmploymentErrorKind, string> = {
   disabled: 'This is not available in this release.',
   denied: 'You do not have access to this information.',
+  stepUp: 'Confirm your identity, then try again. Your draft is kept.',
   notFound:
     'That school or record was not found in your scope. Check that the school is the one this person works at.',
   overlap:

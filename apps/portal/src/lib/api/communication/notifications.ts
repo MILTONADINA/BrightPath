@@ -7,14 +7,7 @@
 import { backendApi } from '../backendApi';
 
 export type NotificationType =
-  | 'info'
-  | 'success'
-  | 'warning'
-  | 'error'
-  | 'announcement'
-  | 'payment'
-  | 'grade'
-  | 'attendance';
+  'info' | 'success' | 'warning' | 'error' | 'announcement' | 'payment' | 'grade' | 'attendance';
 
 /**
  * One row of GET /communication/notifications, decoded. The endpoint publishes
@@ -56,7 +49,7 @@ export async function fetchNotifications(userId: string, limit = 50): Promise<No
   void userId;
   void limit;
   const { data: page } = await backendApi.get<NotificationListResponse>(
-    '/communication/notifications',
+    '/communication/notifications'
   );
   return page.data.map((row) => ({
     id: row.id,
@@ -78,9 +71,8 @@ export async function markAllNotificationsRead(userId: string): Promise<void> {
 
 export async function getUnreadNotificationCount(userId: string): Promise<number> {
   // Backend exposes this at /notifications/unread-count (user derived from JWT).
-  const { data } = await backendApi.get<{ count: number }>(
-    '/notifications/unread-count',
-    { params: { userId } }
-  );
+  const { data } = await backendApi.get<{ count: number }>('/notifications/unread-count', {
+    params: { userId },
+  });
   return Number(data?.count) || 0;
 }

@@ -1,3 +1,4 @@
+import { patchSchoolProfile } from '../school-lifecycle';
 /**
  * Settings API — Core settings (AI, Admission Numbers, Audit Logs, Academic Years, Tenants, System)
  */
@@ -252,7 +253,7 @@ export async function updateSchool(
   schoolId: string,
   data: Record<string, unknown>
 ): Promise<void> {
-  await backendApi.patch(`/organization/schools/${schoolId}`, data);
+  await patchSchoolProfile(schoolId, data);
 }
 
 export async function updateUserProfile(

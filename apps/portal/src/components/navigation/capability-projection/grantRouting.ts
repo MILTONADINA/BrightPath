@@ -11,12 +11,25 @@
  * projections admit nothing. The backend still authorizes every call.
  */
 import type { CapabilityProjection } from './capabilityProjection.types';
-import { opensByLink, NAV_OPERATION_BINDINGS, opensRoute } from './navOperationBindings';
+import { opensByLink, SURFACE_BINDINGS, opensRoute } from './navOperationBindings';
 import { isProjectionStale } from './capabilityProjectionStore';
 import { portalRouteInBuild } from '@/routes/release-profile-routes';
 import { grantMayLand, grantMayOpen } from './teacherEntries';
 
 type Bindings = Readonly<Record<string, string>>;
+
+/**
+ * J081 AC1: a page a person's own record opens, not a grant or a label. The
+ * server answers the id only for a live learner link, never in a
+ * release-restricted runtime. Kept out of NAV_OPERATION_BINDINGS: the address
+ * is ABSENT from the release profile and no binding may name one (G5.5).
+ */
+export const OWN_RECORD_BINDINGS: Bindings = Object.freeze({
+  '/student/subject-options': 'academic.options.mine',
+});
+
+/** Grant pages first, so a holder of a grant still lands on it. */
+const ROUTE_OPENERS: Bindings = Object.freeze({ ...SURFACE_BINDINGS, ...OWN_RECORD_BINDINGS });
 
 function admittedSet(projection: CapabilityProjection, nowMs: number): ReadonlySet<string> | null {
   if (projection.status !== 'ready' || isProjectionStale(projection, nowMs)) return null;
@@ -26,7 +39,7 @@ function admittedSet(projection: CapabilityProjection, nowMs: number): ReadonlyS
 /** Does a ready projection admit at least one operation? */
 export function projectionHasGrantedOperations(
   projection: CapabilityProjection,
-  nowMs: number = Date.now(),
+  nowMs: number = Date.now()
 ): boolean {
   const admitted = admittedSet(projection, nowMs);
   return admitted !== null && admitted.size > 0;
@@ -38,14 +51,20 @@ export function projectionHasGrantedOperations(
  */
 export function grantHomeRoute(
   projection: CapabilityProjection,
-  bindings: Bindings = NAV_OPERATION_BINDINGS,
+  bindings: Bindings = ROUTE_OPENERS,
   nowMs: number = Date.now(),
 ): string | null {
   const admitted = admittedSet(projection, nowMs);
   if (!admitted) return null;
   for (const [route, operationId] of Object.entries(bindings)) {
     // A page about one record (a `:param` binding) is never a landing page.
-    if (portalRouteInBuild(route) && opensRoute(route, operationId, admitted) && grantMayLand(route, admitted) && !isPattern(route)) return route;
+    if (
+      portalRouteInBuild(route) &&
+      opensRoute(route, operationId, admitted) &&
+      grantMayLand(route, admitted) &&
+      !isPattern(route)
+    )
+      return route;
   }
   return null;
 }
@@ -73,10 +92,13 @@ function routeOwns(root: string, path: string): boolean {
 /** Pages no role label opens: only a live grant's own operation does (INV-AUTHZ-343). */
 const GRANT_ONLY_ROUTES: readonly string[] = [
   '/platform-admin/administrator-invitations',
+  '/platform-admin/feature-catalogue',
   // Feature 38 FR-015: no role label admits the named grant.
   '/transport/handover-authorities',
   '/platform-admin/tenants/provisioning/schema-variants',
   '/settings/locale-policy/schema-variants',
+  // J081 AC1: the linked learner record opens it, never a label.
+  '/student/subject-options',
 ];
 
 export function isGrantOnlyRoute(path: string): boolean {
@@ -88,7 +110,10 @@ export function isGrantOnlyRoute(path: string): boolean {
  * under that prefix names an operation only a platform operator can hold
  * (INV-AUTHZ-343), so this is the operator's authority where it has no tenant.
  */
-export function operatorPageAdmittedByGrant(path: string, projection: CapabilityProjection): boolean {
+export function operatorPageAdmittedByGrant(
+  path: string,
+  projection: CapabilityProjection
+): boolean {
   return path.startsWith('/platform-admin/') && routeAdmittedByGrant(path, projection);
 }
 
@@ -96,7 +121,7 @@ export function operatorPageAdmittedByGrant(path: string, projection: Capability
 export function routeAdmittedByGrant(
   path: string,
   projection: CapabilityProjection,
-  bindings: Bindings = NAV_OPERATION_BINDINGS,
+  bindings: Bindings = ROUTE_OPENERS,
   nowMs: number = Date.now(),
 ): boolean {
   const admitted = admittedSet(projection, nowMs);
@@ -105,6 +130,9 @@ export function routeAdmittedByGrant(
   if (opensByLink(admitted, (route) => routeOwns(route, path))) return true;
   return Object.entries(bindings).some(
     // P1-56: a withheld teaching route is not opened by its address either.
-    ([route, operationId]) => opensRoute(route, operationId, admitted) && routeOwns(route, path) && grantMayOpen(route, admitted),
+    ([route, operationId]) =>
+      opensRoute(route, operationId, admitted) &&
+      routeOwns(route, path) &&
+      grantMayOpen(route, admitted)
   );
 }

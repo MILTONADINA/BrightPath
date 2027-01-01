@@ -13,7 +13,6 @@ import {
   Typography,
 } from '@mui/material';
 import {
-  INSTITUTION_TYPES,
   INSTITUTION_TYPE_LABELS,
   type CreatedInstitution,
   type InstitutionType,
@@ -104,8 +103,8 @@ export function InstitutionSetupWizard({ parentOrganizationId, onCreated }: Prop
             required
             helperText={TYPE_NOTE}
           >
-            {INSTITUTION_TYPES.map((t) => (
-              <MenuItem key={t} value={t}>{INSTITUTION_TYPE_LABELS[t]}</MenuItem>
+            {Object.entries(INSTITUTION_TYPE_LABELS).map(([t, label]) => (
+              <MenuItem key={t} value={t}>{label}</MenuItem>
             ))}
           </TextField>
           <InstitutionLevelSelect id="institution-level" value={level} onChange={setLevel} />

@@ -527,7 +527,7 @@ describe('Owner API', () => {
 
   describe('createSchool', () => {
     it('maps school_type to the CreateSchoolDto `type` field and drops blanks', async () => {
-      mockPost.mockResolvedValue({ data: { id: 's1' } });
+      mockPost.mockResolvedValue({ data: { school_id: 's1' } });
       const data = {
         name: 'New School',
         address: '123 Main',
@@ -537,13 +537,13 @@ describe('Owner API', () => {
       };
       const res = await createSchool('o1', data);
       expect(mockPost).toHaveBeenCalledWith(
-        '/owner/organizations/o1/schools',
+        '/organization/schools',
         {
-          name: 'New School',
+          display_name: 'New School', group_root_id: 'o1', intent_id: expect.any(String),
           address: '123 Main',
           phone: '555-0000',
           email: 'school@test.com',
-          type: 'secondary',
+          school_type: 'secondary',
         },
         { headers: { 'Idempotency-Key': expect.any(String) } },
       );
@@ -560,8 +560,8 @@ describe('Owner API', () => {
         school_type: '',
       });
       expect(mockPost).toHaveBeenCalledWith(
-        '/owner/organizations/o1/schools',
-        { name: 'Bare' },
+        '/organization/schools',
+        { display_name: 'Bare', group_root_id: 'o1', school_type: 'k12', intent_id: expect.any(String) },
         { headers: { 'Idempotency-Key': expect.any(String) } },
       );
     });
@@ -583,12 +583,12 @@ describe('Owner API', () => {
         'group-school-key',
       );
       expect(mockPost).toHaveBeenCalledWith(
-        '/owner/organizations/o1/schools',
+        '/organization/schools',
         {
-          name: 'Lagos Academy',
+          display_name: 'Lagos Academy', group_root_id: 'o1', intent_id: 'group-school-key',
           address: 'Ikeja',
-          type: 'secondary',
-          level: 'secondary',
+          school_type: 'secondary',
+          institution_level: 'secondary',
           city: 'Lagos',
           country: 'NG',
         },
@@ -616,13 +616,14 @@ describe('Owner API', () => {
             email: '',
             school_type: 'secondary',
           },
-          'operation-123456',
+          'resumed-school-key',
         ),
       ).resolves.toEqual({ id: 'recovered-school' });
       expect(mockPost).toHaveBeenNthCalledWith(
         2,
-        '/owner/organizations/o1/schools/provisioning/operation-123456/reconcile',
-        { name: 'Recovered School', type: 'secondary' },
+        '/organization/schools',
+        { display_name: 'Recovered School', school_type: 'secondary', group_root_id: 'o1', intent_id: 'resumed-school-key' },
+        { headers: { 'Idempotency-Key': 'resumed-school-key' } },
       );
     });
   });
@@ -630,10 +631,10 @@ describe('Owner API', () => {
   describe('updateSchool', () => {
     it('should update school', async () => {
       mockPatch.mockResolvedValue({ data: { id: 's1', name: 'Updated' } });
+      mockGet.mockResolvedValueOnce({ data: { id: 's1', organization_id: 'leaf', name: 'Old' } });
+      mockPost.mockResolvedValueOnce({ data: {} });
       const res = await updateSchool('s1', { name: 'Updated' });
-      expect(mockPatch).toHaveBeenCalledWith('/owner/schools/s1', {
-        name: 'Updated',
-      });
+      expect(mockPost).toHaveBeenCalledWith('/organization/schools/leaf/name-versions', { display_name: 'Updated', base_version: 0, intent_id: expect.any(String) }, expect.any(Object));
       expect(res.name).toBe('Updated');
     });
 
@@ -649,8 +650,11 @@ describe('Owner API', () => {
   describe('deleteSchool', () => {
     it('should delete school', async () => {
       mockDelete.mockResolvedValue({ data: undefined });
-      await deleteSchool('s1');
-      expect(mockDelete).toHaveBeenCalledWith('/owner/schools/s1');
+      mockGet.mockResolvedValueOnce({ data: { id: 's1', organization_id: 'leaf', name: 'Exact' } });
+      mockPost.mockResolvedValueOnce({ data: {} });
+      await deleteSchool('s1', 'Exact', 'Closing');
+      expect(mockPost).toHaveBeenCalledWith('/organization/schools/leaf/archive', { reason: 'Closing', intent_id: expect.any(String) }, expect.any(Object));
+      expect(mockDelete).not.toHaveBeenCalled();
     });
   });
 

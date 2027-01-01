@@ -15,6 +15,7 @@ part 'institution_rules_certification_page_dto.g.dart';
 /// Properties:
 /// * [items]
 /// * [nextCursor]
+/// * [pagination]
 @BuiltValue()
 abstract class InstitutionRulesCertificationPageDto
     implements
@@ -25,6 +26,10 @@ abstract class InstitutionRulesCertificationPageDto
 
   @BuiltValueField(wireName: r'next_cursor')
   String? get nextCursor;
+
+  @BuiltValueField(wireName: r'pagination')
+  InstitutionRulesCertificationPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
 
   InstitutionRulesCertificationPageDto._();
 
@@ -69,6 +74,12 @@ class _$InstitutionRulesCertificationPageDtoSerializer
             object.nextCursor,
             specifiedType: const FullType.nullable(String),
           );
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(InstitutionRulesCertificationPageDtoPaginationEnum),
+    );
   }
 
   @override
@@ -110,6 +121,14 @@ class _$InstitutionRulesCertificationPageDtoSerializer
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+                InstitutionRulesCertificationPageDtoPaginationEnum),
+          ) as InstitutionRulesCertificationPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -137,4 +156,23 @@ class _$InstitutionRulesCertificationPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class InstitutionRulesCertificationPageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const InstitutionRulesCertificationPageDtoPaginationEnum LIVE_KEYSET =
+      _$institutionRulesCertificationPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<InstitutionRulesCertificationPageDtoPaginationEnum>
+      get serializer =>
+          _$institutionRulesCertificationPageDtoPaginationEnumSerializer;
+
+  const InstitutionRulesCertificationPageDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<InstitutionRulesCertificationPageDtoPaginationEnum>
+      get values => _$institutionRulesCertificationPageDtoPaginationEnumValues;
+  static InstitutionRulesCertificationPageDtoPaginationEnum valueOf(
+          String name) =>
+      _$institutionRulesCertificationPageDtoPaginationEnumValueOf(name);
 }

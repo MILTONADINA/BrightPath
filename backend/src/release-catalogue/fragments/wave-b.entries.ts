@@ -301,26 +301,6 @@ function waveBEntries(): CatalogueEntry[] {
         ],
       ],
     },
-    {
-      requirement: 'BP-OFFLINE-DOCUMENT-CUSTODY-001',
-      acceptance: ['BP-OFFLINE-DOCUMENT-CUSTODY-AC-001'],
-      scope: 'TENANT_SCHOOL',
-      authentication: 'USER',
-      data: 'NO_TENANT_DATA',
-      gates: ['supabase-session', 'release-applicability', 'counsel-policy'],
-      resource: 'no record; the request takes no value',
-      duty: 'none admitted until counsel decides the retention basis',
-      recovery: 'no effect; the refusal repeats',
-      refusalOnly: true,
-      rows: [
-        [
-          'sync.retained_report.create',
-          'POST /api/v1/sync/retained-reports',
-          'refuse creation of a retained report',
-          'a refusal only',
-        ],
-      ],
-    },
   ];
   return groups.flatMap((group) =>
     group.rows.map(([id, binding, purpose, projection, duty]) => {

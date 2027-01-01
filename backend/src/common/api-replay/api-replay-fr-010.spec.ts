@@ -12,10 +12,8 @@ import {
 } from '../graph-api-replay-policy-helper';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
-import {
-  API_REPLAY_CAPABILITY_GRANTS,
-  holdsApiReplayCapability,
-} from './api-replay.capabilities';
+import { SCHOOL_CAPABILITIES } from '../../auth/role-grants/school-capability.catalogue';
+import { API_REPLAY_CAPABILITIES } from './api-replay.capabilities';
 import { ApiReplayReconciliationService } from './api-replay-reconciliation.service';
 import {
   decodeApiReplayCursor,
@@ -60,19 +58,19 @@ describe('FR-010 timeout after a possible effect answers with a reconciliation i
     expect(mapPossibleEffectTimeout(err, policy, 'i')).toBe(err);
   });
 
-  it('BP-BLUEPRINT-0393-001 FR-010 reconciliation capabilities are deny-by-default until OWNER-GRANT-001', () => {
+  it('BP-BLUEPRINT-0393-001 FR-010 reconciliation capabilities are named school capabilities no role carries', () => {
     expect(
-      Object.values(API_REPLAY_CAPABILITY_GRANTS).every((g) => g.length === 0),
-    ).toBe(true);
-    expect(
-      holdsApiReplayCapability(
-        ['admin', 'super_admin'],
-        'api_replay.status.read',
-      ),
-    ).toBe(false);
+      Object.values(API_REPLAY_CAPABILITIES).map((id) => [
+        id,
+        Object.keys(SCHOOL_CAPABILITIES).includes(id),
+      ]),
+    ).toEqual([
+      ['api.replay.status.read', true],
+      ['api.replay.effect.reconcile', true],
+    ]);
   });
 
-  it('BP-BLUEPRINT-0393-001 FR-010 the status read refuses every caller and touches no data while ungranted', async () => {
+  it('BP-BLUEPRINT-0393-001 FR-010 the status read refuses a caller with no tenant and touches no data', async () => {
     const prisma = {
       api_replay_external_effects: { findFirst: jest.fn() },
       idempotency_keys: { findFirst: jest.fn() },
@@ -82,9 +80,8 @@ describe('FR-010 timeout after a possible effect answers with a reconciliation i
       {} as never,
     );
     const caller = {
-      tenantId: 't',
+      tenantId: '',
       actorId: 'a',
-      roles: ['admin'],
       scope: { tenantWide: true, organizationIds: [] },
     };
     const err = await service

@@ -29,6 +29,8 @@ function build(registerStatus: string) {
     updated_at: new Date(PAST),
   };
   const tx = {
+    // The future-date bound reads the school's own calendar in the transaction.
+    tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     attendance_records: {
       findFirst: jest.fn(() =>
         Promise.resolve({

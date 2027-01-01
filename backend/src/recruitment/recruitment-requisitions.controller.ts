@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   HttpCode,
   HttpStatus,
   Param,
@@ -20,6 +21,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -50,6 +52,7 @@ import { RecruitmentRequisitionViewDto } from './recruitment-requisition-respons
 @Controller('recruitment/requisitions')
 @UseGuards(SupabaseGuard, RolesGuard, RecruitmentCapabilityGuard)
 @RequireRecruitmentCapability('recruitment.requisition.publish')
+@AdmitsSchoolGrant('recruitment.requisition.publish')
 export class RecruitmentRequisitionsController {
   constructor(private readonly service: RecruitmentRequisitionsService) {}
 
@@ -105,7 +108,7 @@ export class RecruitmentRequisitionsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({
     summary:
-      'Publish a successor version and retire the published one; the prior version is retained (FR-010)',
+      'Refused while publishing needs a second person: a supersession would publish its own author’s content (FR-010, PROVISIONAL)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiCreatedResponse({ type: RecruitmentRequisitionViewDto })
@@ -114,6 +117,12 @@ export class RecruitmentRequisitionsController {
     @Body() body: SupersedeRecruitmentRequisitionDto,
     @Req() req: RoleScopedRequest,
   ): Promise<RecruitmentRequisitionViewDto> {
-    return this.service.supersede(recruitmentActorOf(req), id, body);
+    // PROVISIONAL (b0101): one body would be authored and published by one
+    // person. Draft a new requisition; another person publishes it.
+    void [id, body, req];
+    throw Object.assign(
+      new ForbiddenException('RECRUITMENT_SECOND_PERSON_REQUIRED'),
+      { provenNoEffect: true },
+    );
   }
 }

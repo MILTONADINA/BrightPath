@@ -26,11 +26,12 @@ export async function holdsDutyRuleAuthority(
   step: DutyRuleStep,
   tx?: Prisma.TransactionClient,
 ): Promise<boolean> {
-  if (scope.kind === 'PLATFORM') return authority.isPlatformOperator(person);
+  if (scope.kind === 'PLATFORM')
+    return authority.isPlatformOperator(person, tx);
   const school = scope.organizationId;
   if (
     step !== 'decide' &&
-    (await authority.mayDraftSchoolRules(school, person))
+    (await authority.mayDraftSchoolRules(school, person, tx))
   ) {
     return true;
   }
@@ -50,7 +51,7 @@ export async function assertMayActOnDutyRules(
   tx?: Prisma.TransactionClient,
 ): Promise<void> {
   const write = step !== 'read';
-  if (actor.impersonated && write) denied('IMPERSONATED');
+  if (actor.impersonated) denied('IMPERSONATED');
   if (!(await repo.scopeExists())) denied('NOT_NAMED');
   const person = actor.principalId;
   if (!(await holdsDutyRuleAuthority(authority, person, scope, step, tx))) {
@@ -58,8 +59,8 @@ export async function assertMayActOnDutyRules(
   }
   if (
     write &&
-    scope.kind === 'PLATFORM' &&
-    !(await authority.hasFreshStepUp(actor))
+    (scope.kind === 'PLATFORM' || tx) &&
+    !(await authority.hasFreshStepUp(actor, tx))
   ) {
     denied('STEP_UP_REQUIRED');
   }

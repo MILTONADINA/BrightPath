@@ -38,6 +38,9 @@ describe('date-only columns receive a calendar date (INV-TIME-008)', () => {
           programs: { organization_id: 'org-1' },
         }),
       },
+      academic_programs: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'academic-1' }),
+      },
       research_projects: {
         create: jest.fn().mockResolvedValue({ id: 'rp-1' }),
       },
@@ -51,6 +54,7 @@ describe('date-only columns receive a calendar date (INV-TIME-008)', () => {
     await module.get(ResearchProjectsService).create('u1', {
       title: 'Thesis',
       research_type: 'thesis',
+      academic_program_id: 'academic-1',
       student_program_enrollment_id: 'enr-1',
       supervisor_id: 'sup-1',
       proposal_date: '2026-03-01T00:30:00+02:00',

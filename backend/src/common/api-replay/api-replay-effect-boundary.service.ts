@@ -24,6 +24,7 @@ import {
   type ApiReplayEffectScope,
   type ApiReplayInitiateResult,
   claimApiReplayEffectIndeterminate,
+  emailWithheld,
   loadApiReplayEffect,
   recordApiReplayEffectEvent,
 } from './api-replay-effect-boundary.helper';
@@ -85,6 +86,7 @@ export class ApiReplayEffectBoundaryService {
     scope: ApiReplayEffectScope,
     effectId: string,
     payload?: unknown,
+    reminderLearner?: string,
   ): Promise<ApiReplayInitiateResult> {
     const row = await loadApiReplayEffect(this.prisma, scope, effectId);
     if (row.state !== 'RESERVED') {
@@ -116,6 +118,8 @@ export class ApiReplayEffectBoundaryService {
     }
     if (!(await claimApiReplayEffectIndeterminate(this.prisma, scope, row.id)))
       throw apiReplayIndeterminate(row, row.intent_id, row.id);
+    if (await emailWithheld(this.prisma, row, payload, reminderLearner))
+      return { state: 'INDETERMINATE', withheld: true };
     try {
       const { reference } = await this.provider.initiate(
         row.id,

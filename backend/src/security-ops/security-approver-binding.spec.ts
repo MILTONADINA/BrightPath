@@ -5,6 +5,7 @@
  * overridden; only Prisma is an in-memory double.
  */
 import { ContextIdFactory } from '@nestjs/core';
+import { ELEVATION_ROW, isElevationRead } from './security-step-up.spec-helper';
 import { Test } from '@nestjs/testing';
 import type { Type } from '@nestjs/common';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
@@ -81,6 +82,14 @@ function joined(
             beforeTransaction();
             return domain.$transaction((tx) => work(wrap(tx)));
           };
+        if (property === '$queryRaw')
+          return (query: unknown, ...rest: unknown[]) =>
+            isElevationRead(query)
+              ? Promise.resolve([ELEVATION_ROW()])
+              : (Reflect.get(grants, property) as (...a: unknown[]) => unknown)(
+                  query,
+                  ...rest,
+                );
         return GRANT_DELEGATES.has(property)
           ? Reflect.get(grants, property)
           : Reflect.get(inner, property);
@@ -121,6 +130,7 @@ const actor = (userId: string, schoolId = SCHOOL, tenantId = TENANT) => ({
   userId,
   schoolId,
   tenantId,
+  sessionId: 'session-1',
 });
 
 describe('AC3 entry procedure publication is bound to the named approver grant', () => {
@@ -630,6 +640,11 @@ describe('AC3 round assignment is bound to the named approver grant', () => {
     for (const profile of grants.db.profiles.rows)
       profile.organization_id = SCHOOL;
     const domain = new SecurityOpsFakeDb();
+    domain.seed('security_rounds', {
+      id: ROUND,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+    });
     const service = await resolve(
       SecurityOpsModule,
       SecurityRoundAssignmentLifecycleService,

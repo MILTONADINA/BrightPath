@@ -116,4 +116,5 @@ export type ApiFailureKind =
   | 'invalid'
   | 'paused'
   | 'rate_limited'
+  | 'step_up'
   | 'unknown';

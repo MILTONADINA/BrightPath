@@ -15,6 +15,8 @@ part 'employment_relationships_duplicate_signal_dto.g.dart';
 /// * [leftStaffId] - Opaque staff directory id (lower of the pair)
 /// * [rightStaffId] - Opaque staff directory id (higher of the pair)
 /// * [matchingClasses]
+/// * [leftName]
+/// * [rightName]
 @BuiltValue()
 abstract class EmploymentRelationshipsDuplicateSignalDto
     implements
@@ -32,6 +34,12 @@ abstract class EmploymentRelationshipsDuplicateSignalDto
   BuiltList<EmploymentRelationshipsDuplicateSignalDtoMatchingClassesEnum>
       get matchingClasses;
   // enum matchingClassesEnum {  email,  name,  phone,  national_id,  };
+
+  @BuiltValueField(wireName: r'left_name')
+  String get leftName;
+
+  @BuiltValueField(wireName: r'right_name')
+  String get rightName;
 
   EmploymentRelationshipsDuplicateSignalDto._();
 
@@ -80,6 +88,16 @@ class _$EmploymentRelationshipsDuplicateSignalDtoSerializer
       specifiedType: const FullType(BuiltList, [
         FullType(EmploymentRelationshipsDuplicateSignalDtoMatchingClassesEnum)
       ]),
+    );
+    yield r'left_name';
+    yield serializers.serialize(
+      object.leftName,
+      specifiedType: const FullType(String),
+    );
+    yield r'right_name';
+    yield serializers.serialize(
+      object.rightName,
+      specifiedType: const FullType(String),
     );
   }
 
@@ -130,6 +148,20 @@ class _$EmploymentRelationshipsDuplicateSignalDtoSerializer
           ) as BuiltList<
               EmploymentRelationshipsDuplicateSignalDtoMatchingClassesEnum>;
           result.matchingClasses.replace(valueDes);
+          break;
+        case r'left_name':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.leftName = valueDes;
+          break;
+        case r'right_name':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.rightName = valueDes;
           break;
         default:
           unhandled.add(key);

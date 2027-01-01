@@ -13,6 +13,7 @@ part 'finance_obligation_item_page_dto.g.dart';
 /// FinanceObligationItemPageDto
 ///
 /// Properties:
+/// * [pagination]
 /// * [data]
 /// * [nextCursor] - Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page
 /// * [complete]
@@ -21,6 +22,10 @@ abstract class FinanceObligationItemPageDto
     implements
         Built<FinanceObligationItemPageDto,
             FinanceObligationItemPageDtoBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  FinanceObligationItemPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<FinanceObligationItemResponseDto> get data;
 
@@ -61,6 +66,11 @@ class _$FinanceObligationItemPageDtoSerializer
     FinanceObligationItemPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(FinanceObligationItemPageDtoPaginationEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -104,6 +114,14 @@ class _$FinanceObligationItemPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(FinanceObligationItemPageDtoPaginationEnum),
+          ) as FinanceObligationItemPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -154,4 +172,20 @@ class _$FinanceObligationItemPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class FinanceObligationItemPageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const FinanceObligationItemPageDtoPaginationEnum LIVE_KEYSET =
+      _$financeObligationItemPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<FinanceObligationItemPageDtoPaginationEnum>
+      get serializer => _$financeObligationItemPageDtoPaginationEnumSerializer;
+
+  const FinanceObligationItemPageDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<FinanceObligationItemPageDtoPaginationEnum> get values =>
+      _$financeObligationItemPageDtoPaginationEnumValues;
+  static FinanceObligationItemPageDtoPaginationEnum valueOf(String name) =>
+      _$financeObligationItemPageDtoPaginationEnumValueOf(name);
 }

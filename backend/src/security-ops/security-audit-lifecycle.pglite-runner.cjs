@@ -27,6 +27,7 @@ async function main() {
       await db.query("INSERT INTO public.users (id, tenant_id, email, first_name, last_name) VALUES ($1, $2, $3, 'Round', 'Proof')", [personId, actor.tenantId, `${personId}@example.test`]);
       await db.query("INSERT INTO public.profiles (id, tenant_id, organization_id, full_name, email) VALUES ($1, $2, $3, 'Round Proof', $4)", [personId, actor.tenantId, actor.schoolId, `${personId}@example.test`]);
     }
+    await db.query("INSERT INTO public.security_rounds (id, tenant_id, organization_id, checkpoint) VALUES ($1, $2, $3, 'Gate')", [assignment.roundId, actor.tenantId, actor.schoolId]);
     const state = { queries: [], failAudit: false };
     const prisma = { ...shim(db, state), $transaction: (fn) => db.transaction((connection) => fn(shim(connection, state))) };
     let appointed = true;

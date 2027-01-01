@@ -1,3 +1,4 @@
+import { patchSchoolProfile } from '../school-lifecycle';
 /**
  * Admin API - School Settings Page, Research Projects & Programs Management
  */
@@ -76,7 +77,7 @@ export async function fetchSchoolProfile(schoolId: string): Promise<SchoolProfil
  * Update school profile
  */
 export async function updateSchoolProfile(schoolId: string, profile: Partial<SchoolProfileData>) {
-    await backendApi.patch(`/organization/schools/${schoolId}`, profile);
+    await patchSchoolProfile(schoolId, profile);
 }
 
 /**
@@ -183,6 +184,7 @@ export interface ProgramEnrollment {
 }
 
 export interface ResearchProjectInput {
+    academic_program_id?: string;
     title: string;
     'abstract'?: string;
     research_type: string;

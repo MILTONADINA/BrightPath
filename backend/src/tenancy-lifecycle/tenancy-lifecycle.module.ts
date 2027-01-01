@@ -18,6 +18,8 @@ import { TenantRestrictionController } from './tenant-restriction.controller';
 import { TenantRestrictionService } from './tenant-restriction.service';
 import { CommercialOfferController } from './commercial-offer.controller';
 import { CommercialOfferService } from './commercial-offer.service';
+import { FeatureCatalogueController } from './feature-catalogue.controller';
+import { FeatureCatalogueService } from './feature-catalogue.service';
 import { CancellationTermsController } from './cancellation-terms.controller';
 import { CancellationTermsService } from './cancellation-terms.service';
 import { TenantOffersController } from './tenant-offers.controller';
@@ -31,6 +33,7 @@ import { SchoolRenameService } from './school-rename.service';
 import { SchoolInstitutionTypeController } from './school-institution-type.controller';
 import { SchoolInstitutionTypeService } from './school-institution-type.service';
 import { SchoolCreateController } from './school-create.controller';
+import { SchoolGroupController } from './school-group.controller';
 import { SchoolCreateService } from './school-create.service';
 import { SchoolArchiveController } from './school-archive.controller';
 import { SchoolArchiveService } from './school-archive.service';
@@ -77,12 +80,14 @@ import { StaffTransferService } from './staff-transfer.service';
   controllers: [
     TenantRestrictionController,
     CommercialOfferController,
+    FeatureCatalogueController,
     CancellationTermsController,
     TenantOffersController,
     TenantSubscriptionTermsController,
     SchoolRenameController,
     SchoolInstitutionTypeController,
     SchoolCreateController,
+    SchoolGroupController,
     SchoolArchiveController,
     EntitlementSuspensionController,
     TenantCancellationController,
@@ -105,6 +110,7 @@ import { StaffTransferService } from './staff-transfer.service';
     TenancyLifecycleAuthority,
     TenantRestrictionService,
     CommercialOfferService,
+    FeatureCatalogueService,
     CancellationTermsService,
     SubscriptionActivationService,
     // Clears SubscriptionGuard's per-tenant snapshot after an activation.
@@ -135,6 +141,7 @@ import { StaffTransferService } from './staff-transfer.service';
     StaffTransferService,
   ],
   exports: [
+    TenancyLifecycleAuthority,
     QuotaReservationService,
     AuthorityGenerationService,
     AuthorityGenerationGuard,

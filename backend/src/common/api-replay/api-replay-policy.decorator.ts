@@ -176,11 +176,17 @@ export const API_REPLAY_BODY_POLICY_KEY = 'bp:api-replay-body-policy';
 export interface ApiReplayBodyPolicyInput {
   readonly field: string;
   readonly operations: Readonly<Record<string, ApiReplayPolicyInput>>;
+  /**
+   * The handler dispatches each intent itself (api-replay-per-intent.helper);
+   * `batchField` names the body array of a batch of them.
+   */
+  readonly perIntent?: { readonly batchField: string };
 }
 
 export interface ApiReplayBodyPolicyDeclaration {
   readonly field: string;
   readonly operations: Readonly<Record<string, ApiReplayPolicyDeclaration>>;
+  readonly perIntent?: { readonly batchField: string };
 }
 
 export function resolveApiReplayBodyPolicy(
@@ -193,7 +199,11 @@ export function resolveApiReplayBodyPolicy(
   for (const [value, op] of Object.entries(input.operations)) {
     operations[value] = resolveApiReplayPolicy(op);
   }
-  return { field: input.field, operations };
+  return {
+    field: input.field,
+    operations,
+    ...(input.perIntent ? { perIntent: input.perIntent } : {}),
+  };
 }
 
 /** The declaration for one request body's field value, or null (undeclared). */

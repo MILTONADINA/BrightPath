@@ -524,6 +524,8 @@ describe('F-1 behaviour: notification and export publication boundaries', () => 
           guardian_email: 'parent@example.com',
         }),
       },
+      // No person on this learner has a hold (feature 21 P3-34).
+      $queryRaw: jest.fn().mockResolvedValue([]),
       student_guardians: { findFirst: jest.fn().mockResolvedValue(null) },
       terms: { findFirst: jest.fn().mockResolvedValue({ id: 'term-1' }) },
       $transaction: jest.fn(),

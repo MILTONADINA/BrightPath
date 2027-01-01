@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/responsive/responsive_builder.dart';
+import '../../offline/presentation/widgets/offline_entry_tile.dart';
 import '../providers/dashboard_stats_decoder.dart';
 import 'home_stat_cards.dart';
 
@@ -41,6 +42,12 @@ class HomeScreen extends ConsumerWidget {
               FilledButton(
                 onPressed: () => ref.invalidate(dashboardStatsProvider),
                 child: const Text('Retry'),
+              ),
+              // A failed read is what happens with no connection: saved work
+              // on this device stays reachable.
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: OfflineEntryTile(),
               ),
             ],
           ),
@@ -120,6 +127,8 @@ class _DashboardBody extends StatelessWidget {
               return HomeStatCard(stat: stat);
             },
           ),
+          const SizedBox(height: 12),
+          const OfflineEntryTile(),
         ],
       ),
     );

@@ -10,10 +10,7 @@ import {
   isRowActivatable,
   rowActivationBlockers,
 } from './alumni-outcomes-register';
-import {
-  ALUMNI_OUTCOMES_GRANTS,
-  rolesHoldAlumniOutcomesCapability,
-} from '../common/capabilities/alumni-outcomes.capabilities';
+import { isSchoolCapability } from '../auth/role-grants/school-capability.catalogue';
 
 describe('FR-016 register cells gate activation', () => {
   it('all eight rows: 001..012 PENDING, 013 APPLIES', () => {
@@ -52,22 +49,16 @@ describe('FR-016 register cells gate activation', () => {
     expect(isRowActivatable('R', { R: discharged as never })).toBe(true);
   });
 
-  it('capability grants are deny-by-default (OWNER-GRANT-001 undecided)', () => {
-    expect(ALUMNI_OUTCOMES_GRANTS).toEqual({});
-    expect(
-      rolesHoldAlumniOutcomesCapability(
-        ['admin', 'principal'],
-        'alumni.outcomes.metric.read',
-      ),
-    ).toBe(false);
-    expect(
-      rolesHoldAlumniOutcomesCapability(
-        ['admin'],
-        'alumni.outcomes.metric.read',
-        {
-          admin: ['alumni.outcomes.metric.read'],
-        },
-      ),
-    ).toBe(true);
+  it('retired and wire capability ids are held by nobody (feature 30 FR-089, FR-008)', () => {
+    for (const id of [
+      'alumni.outcomes.employment.read',
+      'alumni.outcomes.geography.read',
+      'alumni.outcomes.regulator.submit',
+      'alumni.outcomes.regulator.correct',
+      'alumni.international.wire.initiate',
+      'alumni.international.wire.reconcile',
+    ]) {
+      expect(isSchoolCapability(id)).toBe(false);
+    }
   });
 });

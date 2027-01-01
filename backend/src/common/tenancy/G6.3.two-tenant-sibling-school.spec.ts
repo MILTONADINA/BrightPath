@@ -988,12 +988,14 @@ describe('G6.3 two tenants and two sibling schools (INV-TENANCY-001/002/013)', (
         {
           id: 'staff-a',
           tenant_id: TENANT_A,
+          organization_id: A1,
           user_id: TEACHER,
           deleted_at: null,
         },
         {
           id: 'staff-b',
           tenant_id: TENANT_B,
+          organization_id: B1,
           user_id: TEACHER,
           deleted_at: null,
         },

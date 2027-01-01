@@ -1,15 +1,20 @@
 /** Feature 24 SV-8: the owner's school type list and pick (NestJS only). */
 import { API_OPERATIONS } from '@brightpath/shared/api';
 import { backendApi } from '@/lib/backend-api';
-import type { InstitutionType } from '@/pages/organization/institutions/institutionsApi';
+
+export interface SchoolTypeChoice {
+  code: string;
+  name: string;
+}
 
 export interface SchoolTypeRow {
   organization_id: string;
   name: string;
-  institution_type: InstitutionType | null;
+  institution_type: string | null;
 }
 
 export interface SchoolTypePage {
+  institution_types: SchoolTypeChoice[];
   data: SchoolTypeRow[];
   meta: { nextCursor: string | null; complete: boolean };
 }
@@ -24,12 +29,16 @@ export async function listSchoolTypes(after?: string): Promise<SchoolTypePage> {
   });
   const page = unwrap<SchoolTypePage>(data);
   if (!Array.isArray(page.data) || !page.meta) throw new Error('Incomplete page');
+  const choices = page.institution_types;
+  if (!Array.isArray(choices) || !choices.length || choices.some(({ code, name }) =>
+    typeof code !== 'string' || !code.trim() || typeof name !== 'string' || !name.trim()
+  )) throw new Error('Incomplete taxonomy');
   return page;
 }
 
 export async function pickSchoolType(input: {
   organizationId: string;
-  institutionType: InstitutionType;
+  institutionType: string;
   reason: string;
   intentId: string;
 }): Promise<void> {

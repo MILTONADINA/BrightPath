@@ -17,6 +17,7 @@ import { createFeeDraft, updateFeeDraft } from './collection-api';
 import type { FeePolicyDueRule, FeePolicyVersion } from './collection-types';
 import {
   initialFeeDraftForm,
+  splitList,
   toCreateInput,
   toUpdateInput,
   validateFeeDraftForm,
@@ -25,6 +26,7 @@ import {
 import { CollectionCommitNotices, CollectionFailureNotice } from './CollectionStates';
 import { TARGET_SX } from './CollectionStates.helpers';
 import { useCollectionAction } from './use-collection-action';
+import { FeeChoiceSelect } from './FeeChoiceSelect';
 import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import { useVersionedCollectionEditor } from './use-versioned-collection-editor';
 
@@ -49,7 +51,9 @@ export function FeeDraftEditor({
     initialFeeDraftForm,
     onSaved,
     onSavedWithNewerInput,
-    (current, saved) => current.academic_year_id.trim() === saved.academic_year_id
+    (current, saved) =>
+      current.academic_year_id.trim() === saved.academic_year_id &&
+      current.organization_id === (saved.organization_id ?? current.organization_id)
   );
   const { form, resource } = editor;
   const [errors, setErrors] = useState<Partial<Record<keyof FeeDraftForm, string>>>({});
@@ -67,6 +71,23 @@ export function FeeDraftEditor({
     // Changed input is a different request: drop any kept intent.
     if (action.phase === 'failed') action.abandon();
     editor.change(field, value);
+  };
+
+  const school = form.organization_id;
+  const inSchool = { organization_id: school };
+  const inYear = { ...inSchool, academic_year_id: form.academic_year_id };
+  const one = (value: string) => (value ? [value] : []);
+  /** What was picked under one school or year is never kept under another. */
+  const chooseSchool = ([next = '']: string[]) => {
+    change('organization_id', next);
+    if (!creating) return;
+    change('academic_year_id', '');
+    change('cohort_grade_level_id', '');
+    change('fee_structure_ids', '');
+  };
+  const chooseYear = ([next = '']: string[]) => {
+    change('academic_year_id', next);
+    change('fee_structure_ids', '');
   };
 
   /** Runs the save; the parent hears about it only from the server's 2xx. Retry uses the same path. */
@@ -116,19 +137,33 @@ export function FeeDraftEditor({
           required
           inputProps={{ maxLength: 255 }}
         />
-        <TextField
+        <FeeChoiceSelect
+          id="fee-draft-school"
+          label="School"
+          list="schools"
+          scope={{}}
+          values={one(school)}
+          onChange={chooseSchool}
+          required={creating}
+          disabled={!creating && Boolean(draft?.organization_id)}
+          error={Boolean(errors.organization_id)}
+          helperText={errors.organization_id}
+        />
+        <FeeChoiceSelect
           id="fee-draft-academic-year"
-          label="Academic year (UUID)"
-          value={form.academic_year_id}
-          onChange={(e) => change('academic_year_id', e.target.value)}
+          label="Academic year"
+          list="academic-years"
+          scope={inSchool}
+          ready={Boolean(school)}
+          values={one(form.academic_year_id)}
+          onChange={chooseYear}
+          required={creating}
+          disabled={!creating}
           error={Boolean(errors.academic_year_id)}
           helperText={
             errors.academic_year_id ??
-            (creating ? ' ' : 'Fixed when the draft was created; not editable.')
+            (creating ? undefined : 'Fixed when the draft was created; not editable.')
           }
-          required={creating}
-          disabled={!creating}
-          inputProps={{ maxLength: 36 }}
         />
         <TextField
           select
@@ -145,16 +180,17 @@ export function FeeDraftEditor({
             One grade level
           </MenuItem>
         </TextField>
-        <TextField
+        <FeeChoiceSelect
           id="fee-draft-cohort-grade-level"
-          label="Grade level (UUID)"
-          value={form.cohort_grade_level_id}
-          onChange={(e) => change('cohort_grade_level_id', e.target.value)}
-          error={Boolean(errors.cohort_grade_level_id)}
-          helperText={errors.cohort_grade_level_id ?? ' '}
+          label="Grade level"
+          list="grade-levels"
+          scope={inSchool}
+          ready={Boolean(school) && form.cohort === 'grade_level'}
+          values={one(form.cohort_grade_level_id)}
+          onChange={([next = '']) => change('cohort_grade_level_id', next)}
           required={form.cohort === 'grade_level'}
-          disabled={form.cohort !== 'grade_level'}
-          inputProps={{ maxLength: 36 }}
+          error={Boolean(errors.cohort_grade_level_id)}
+          helperText={errors.cohort_grade_level_id}
         />
         <TextField
           id="fee-draft-currency"
@@ -202,15 +238,18 @@ export function FeeDraftEditor({
           required
           inputProps={{ maxLength: 600 }}
         />
-        <TextField
+        <FeeChoiceSelect
           id="fee-draft-fee-structures"
-          label="Fee structure IDs"
-          value={form.fee_structure_ids}
-          onChange={(e) => change('fee_structure_ids', e.target.value)}
-          error={Boolean(errors.fee_structure_ids)}
-          helperText={errors.fee_structure_ids ?? 'One or more UUIDs, separated by commas.'}
+          label="Fee structures"
+          list="fee-structures"
+          scope={inYear}
+          ready={Boolean(school && form.academic_year_id)}
+          multiple
+          values={splitList(form.fee_structure_ids)}
+          onChange={(next) => change('fee_structure_ids', next.join(', '))}
           required
-          inputProps={{ maxLength: 3700 }}
+          error={Boolean(errors.fee_structure_ids)}
+          helperText={errors.fee_structure_ids ?? 'Pick one or more.'}
         />
       </Box>
       <Box sx={{ display: 'flex', gap: 1, mt: 2 }}>

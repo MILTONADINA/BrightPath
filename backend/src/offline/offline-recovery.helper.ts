@@ -343,10 +343,12 @@ function ApiOfflineRecoveryUnavailable(): MethodDecorator {
 /** Marks a handler as an offline-recovery operation and gates it (FR-003). */
 export function OfflineRecoveryOperationGate(
   operation: OfflineRecoveryOperation,
+  // A route with its own admission rule passes a subclass (feature 57 intents).
+  guard: typeof OfflineRecoveryAdmissionGuard = OfflineRecoveryAdmissionGuard,
 ): MethodDecorator {
   return applyDecorators(
     SetMetadata(OFFLINE_RECOVERY_OPERATION_KEY, operation),
-    UseGuards(OfflineRecoveryAdmissionGuard),
+    UseGuards(guard),
     ApiOfflineRecoveryUnavailable(),
   );
 }

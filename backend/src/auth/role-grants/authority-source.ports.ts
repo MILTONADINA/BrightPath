@@ -71,6 +71,8 @@ export interface TenantOwnerStepUp {
 export interface ActingSession {
   request?: Request;
   now: Date;
+  /** The writing transaction, on the read after its lock only. */
+  tx?: unknown;
 }
 
 export interface TenantOwnerStepUpSource {

@@ -13,6 +13,7 @@ part 'recruitment_application_inbox_page_dto.g.dart';
 /// RecruitmentApplicationInboxPageDto
 ///
 /// Properties:
+/// * [pagination]
 /// * [requisitionId]
 /// * [requisitionRevision]
 /// * [data]
@@ -23,6 +24,10 @@ abstract class RecruitmentApplicationInboxPageDto
     implements
         Built<RecruitmentApplicationInboxPageDto,
             RecruitmentApplicationInboxPageDtoBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  RecruitmentApplicationInboxPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'requisition_id')
   String get requisitionId;
 
@@ -68,6 +73,12 @@ class _$RecruitmentApplicationInboxPageDtoSerializer
     RecruitmentApplicationInboxPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(RecruitmentApplicationInboxPageDtoPaginationEnum),
+    );
     yield r'requisition_id';
     yield serializers.serialize(
       object.requisitionId,
@@ -121,6 +132,14 @@ class _$RecruitmentApplicationInboxPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+                RecruitmentApplicationInboxPageDtoPaginationEnum),
+          ) as RecruitmentApplicationInboxPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'requisition_id':
           final valueDes = serializers.deserialize(
             value,
@@ -185,4 +204,23 @@ class _$RecruitmentApplicationInboxPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class RecruitmentApplicationInboxPageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const RecruitmentApplicationInboxPageDtoPaginationEnum LIVE_KEYSET =
+      _$recruitmentApplicationInboxPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<RecruitmentApplicationInboxPageDtoPaginationEnum>
+      get serializer =>
+          _$recruitmentApplicationInboxPageDtoPaginationEnumSerializer;
+
+  const RecruitmentApplicationInboxPageDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<RecruitmentApplicationInboxPageDtoPaginationEnum>
+      get values => _$recruitmentApplicationInboxPageDtoPaginationEnumValues;
+  static RecruitmentApplicationInboxPageDtoPaginationEnum valueOf(
+          String name) =>
+      _$recruitmentApplicationInboxPageDtoPaginationEnumValueOf(name);
 }

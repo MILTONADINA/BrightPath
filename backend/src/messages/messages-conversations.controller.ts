@@ -20,6 +20,7 @@ import {
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
+import { GuardianThreadGuard } from './guardian-thread.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
@@ -50,6 +51,7 @@ export class MessagesConversationsController {
   constructor(private readonly messagesService: MessagesService) {}
 
   @Get('conversations')
+  @UseGuards(GuardianThreadGuard)
   @ApiOperation({
     summary: "List user's conversations",
     description:
@@ -74,6 +76,7 @@ export class MessagesConversationsController {
   }
 
   @Get('conversations/unread-count')
+  @UseGuards(GuardianThreadGuard)
   @ApiOperation({ summary: "Count the caller's unread conversation messages" })
   unreadCount(@Request() req: AuthenticatedRequest) {
     return this.messagesService.unreadConversationCount(
@@ -83,6 +86,7 @@ export class MessagesConversationsController {
   }
 
   @Get('conversations/:id')
+  @UseGuards(GuardianThreadGuard)
   @ApiOperation({
     summary: 'Get conversation details',
     description:

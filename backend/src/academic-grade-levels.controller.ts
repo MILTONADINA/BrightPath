@@ -1,7 +1,6 @@
 import {
   Controller,
   Get,
-  Post,
   Body,
   Patch,
   Param,
@@ -20,7 +19,6 @@ import {
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
-import { Prisma } from '@prisma/client';
 import { GradeLevelsService } from './academic/grade-levels.service';
 import { requireActorId } from './common/require-actor-id';
 import { requireTenantId } from './common/require-tenant-id';
@@ -28,10 +26,14 @@ import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
 import { Roles, UserRole } from './auth/roles.decorator';
 import {
-  AcademicCreateGradeLevelDto,
   AcademicUpdateGradeLevelDto,
+  GradeLevelListQueryDto,
+  ApiGradeLevelPageOk,
 } from './academic/dto/academic.dto';
-import { PaginationQueryDto } from './common/dto/pagination.dto';
+import {
+  AdmitsLevelHolder,
+  heldSchools,
+} from './common/school-holder-list-door';
 
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
@@ -41,21 +43,6 @@ import { PaginationQueryDto } from './common/dto/pagination.dto';
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AcademicGradeLevelsController {
   constructor(private readonly gradeLevelsService: GradeLevelsService) {}
-
-  @Post('grade-levels')
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Create a new grade level' })
-  @ApiResponse({ status: 201, description: 'Grade level created' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  createGradeLevel(
-    @Request() req: Express.Request,
-    @Body() data: AcademicCreateGradeLevelDto,
-  ) {
-    return this.gradeLevelsService.create(
-      requireActorId(req.user?.sub),
-      data as unknown as Prisma.grade_levelsUncheckedCreateInput,
-    );
-  }
 
   @Get('grade-levels')
   @Roles(
@@ -69,15 +56,17 @@ export class AcademicGradeLevelsController {
     UserRole.EXAM_OFFICER,
     UserRole.OWNER,
   )
+  @AdmitsLevelHolder()
   @ApiOperation({ summary: 'List all grade levels for the current tenant' })
-  @ApiResponse({ status: 200, description: 'List of grade levels' })
+  @ApiGradeLevelPageOk()
   findAllGradeLevels(
     @Request() req: Express.Request,
-    @Query() query: PaginationQueryDto,
+    @Query() query: GradeLevelListQueryDto,
   ) {
     return this.gradeLevelsService.findAll(
       requireActorId(req.user?.sub),
       query,
+      heldSchools(req),
     );
   }
 

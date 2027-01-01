@@ -11,6 +11,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { IS_PUBLIC_KEY } from '../auth/public.decorator';
+import { SCHOOL_DATA_EXPORT_KEY } from '../common/decorators/school-data-export.decorator';
 import { RELEASE_AUTHORITY_PROBE_KEY } from '../common/decorators/release-authority-probe.decorator';
 import {
   auditBoundaryDecision,
@@ -89,6 +90,9 @@ const BOUNDARY_MESSAGES = {
  * - A retained class is admitted only when RETAINED_PATH_POLICY and the
  *   separate RETAINED_PATH_GRANTS both authorize it; both default to deny.
  *   Every retained use and every denial is audited without payload.
+ * - FR-018c AC2 (J136): under the cancellation boundary only, a handler marked
+ *   @SchoolDataExport passes without a retention policy or grant; its own
+ *   authorization guards still decide. The use is audited.
  *
  * This guard never replaces an authorization guard (least privilege).
  */
@@ -155,6 +159,27 @@ export class LifecycleBoundaryGuard implements CanActivate {
       tenantId,
     );
     if (verdict.verdict === 'allow') return true;
+
+    if (
+      verdict.boundary === 'cancellation' &&
+      this.reflector.getAllAndOverride<unknown>(
+        SCHOOL_DATA_EXPORT_KEY,
+        targets,
+      ) === true
+    ) {
+      await auditBoundaryDecision(
+        this.prisma,
+        tenantId,
+        principal.userId,
+        operationId,
+        {
+          verdict: 'allow_retained',
+          boundary: verdict.boundary,
+          boundaryId: verdict.boundaryId,
+        },
+      );
+      return true;
+    }
 
     if (verdict.verdict === 'allow_retained' && meta?.retained) {
       const admitted = await retainedUseAuthorized(

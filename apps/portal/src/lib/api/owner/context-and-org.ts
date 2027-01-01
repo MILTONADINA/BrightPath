@@ -1,3 +1,4 @@
+import { renameFromProfile } from '../school-lifecycle';
 /**
  * Owner API — Context & Organization
  */
@@ -62,9 +63,11 @@ export async function updateOwnerOrganization(
   organizationId: string,
   input: UpdateOrganizationInput
 ): Promise<Organization> {
+  const { name, ...rest } = input;
+  if (name) await renameFromProfile(organizationId, name);
   const { data } = await backendApi.patch<Organization>(
     `/owner/organizations/${organizationId}`,
-    input
+    rest
   );
   return data;
 }

@@ -6,6 +6,8 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
       // Feature 21 (FR-007): exact paths only; the backend authorizes each call.
       '/identity/invitations',
       '/learners/:learnerId/relationships',
+      // Feature 09 (FR-015): the roles the recipient-link route admits.
+      '/communication/recipient-links',
       '/dashboard',
       '/grading/verification',
       '/principal/dashboard',
@@ -147,7 +149,6 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
   },
   student: {
     routes: [
-      '/student/subject-options',
       '/dashboard',
       '/student/home',
       '/student/grades',

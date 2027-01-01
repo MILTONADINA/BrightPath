@@ -1,3 +1,4 @@
+import { academicProgramme } from './academic-programme.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import 'reflect-metadata';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -38,6 +39,7 @@ describe('FR-008 progress check-ins (UniversityResearchProgressService)', () => 
     id: PROJECT,
     supervisor_id: SUPERVISOR,
     proposal_version: 1,
+    academic_programs: academicProgramme(PROGRAMME, TENANT, ORG),
     student_program_enrollments: {
       student_id: 'student-1',
       program_id: PROGRAMME,

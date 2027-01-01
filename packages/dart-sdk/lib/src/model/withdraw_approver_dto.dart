@@ -23,7 +23,7 @@ abstract class WithdrawApproverDto
 
   @BuiltValueField(wireName: r'family')
   WithdrawApproverDtoFamilyEnum get family;
-  // enum familyEnum {  admissions.evidence_criteria,  admissions.offer_terms,  admissions.expiry,  admissions.capacity,  progression.policy,  conduct.purpose_grants,  conduct.safety_appointments,  conduct.retention_appointments,  university.research_panels,  university.research_capabilities,  university.research_progress,  university.research_submission,  university.research_ethics,  university.research_examination,  university.research_awards,  university.exam_moderation,  university.exam_results,  university.exam_progression,  university.exam_classification,  university.qualification_verification,  university.provider_admission,  university.prior_achievement,  university.waivers,  university.conflict_clearance,  boarding.placement_assignments,  boarding.welfare_assignments,  security.round_assignments,  security.entry_procedures,  security.work_order_types,  security.facility_safety,  access.duty_conflicts,  lms.external_resources,  lms.guardian_access,  lms.accommodations,  lms.discussion_policy,  lms.completion_evidence,  lms.transfer_limits,  lms.measurement_evidence,  lms.media_representations,  tvet.competency_rules,  tvet.evidence_invalidation,  alumni.quiet_hours,  academic.publication_policy,  academic.assessment_policy,  institution.programme,  analytics.participation_definition,  exchange.external_identifiers,  staff_department,  staff_subject_assignment,  developmental_milestone,  student-achievement,  student-certificate,  sports-team-membership,  privacy.legal_hold,  academic.subject_catalogue,  security.retention_policy,  operation_evidence_collection,  report_card_delivery,  competency_assessor_qualifications,  placement_records,  alumni.directory_disclosure,  alumni.cost_owner,  METRIC_VALUES,  GEOGRAPHY,  JOURNEY,  WIRE_PREREQUISITE,  communication.audience,  communication.quiet_hours,  lms.discussion_holds,  lms.discussion_retention,  lms.offline_quiz_proofs,  attendance_session,  attendance_unit,  attendance_qr,  attendance_remark,  attendance_capture,  attendance_card_revocation,  tertiary_attendance_capability_grant,  tertiary_attendance_rule,  quiz.policy,  quiz.accommodation,  FINANCE_SUPPLIER,  FINANCE_PURCHASE_ORDER,  national_exam_result,  evidence_hold,  employment.assignments,  university.research_ethics_approval,  university.research_supervisor_assignment,  university.research_examiner_appointment,  university.research_result_issue,  university.research_data_grant_issue,  cohort_section_link,  };
+  // enum familyEnum {  admissions.evidence_criteria,  admissions.offer_terms,  admissions.expiry,  admissions.capacity,  progression.policy,  conduct.purpose_grants,  conduct.safety_appointments,  conduct.retention_appointments,  university.research_panels,  university.research_catalogue,  university.research_capabilities,  university.research_progress,  university.research_submission,  university.research_ethics,  university.research_examination,  university.research_awards,  university.exam_moderation,  university.exam_results,  university.exam_progression,  university.exam_classification,  university.qualification_verification,  university.provider_admission,  university.prior_achievement,  university.waivers,  university.conflict_clearance,  boarding.placement_assignments,  boarding.welfare_assignments,  security.round_assignments,  security.entry_procedures,  security.work_order_types,  security.facility_safety,  access.duty_conflicts,  lms.external_resources,  lms.guardian_access,  lms.accommodations,  lms.discussion_policy,  lms.completion_evidence,  lms.transfer_limits,  lms.measurement_evidence,  lms.media_representations,  tvet.competency_rules,  tvet.evidence_invalidation,  alumni.quiet_hours,  academic.publication_policy,  academic.assessment_policy,  institution.programme,  analytics.participation_definition,  exchange.external_identifiers,  staff_department,  staff_subject_assignment,  developmental_milestone,  student-achievement,  student-certificate,  sports-team-membership,  privacy.legal_hold,  academic.subject_catalogue,  security.retention_policy,  operation_evidence_collection,  report_card_delivery,  competency_assessor_qualifications,  placement_records,  alumni.directory_disclosure,  alumni.cost_owner,  METRIC_VALUES,  GEOGRAPHY,  JOURNEY,  WIRE_PREREQUISITE,  communication.audience,  communication.quiet_hours,  lms.discussion_holds,  lms.discussion_retention,  lms.offline_quiz_proofs,  attendance_session,  attendance_unit,  attendance_qr,  attendance_remark,  attendance_capture,  attendance_card_revocation,  tertiary_attendance_capability_grant,  tertiary_attendance_rule,  quiz.policy,  quiz.accommodation,  FINANCE_SUPPLIER,  FINANCE_PURCHASE_ORDER,  national_exam_result,  evidence_hold,  employment.assignments,  university.research_ethics_approval,  university.research_supervisor_assignment,  university.research_examiner_appointment,  university.research_result_issue,  university.research_data_grant_issue,  cohort_section_link,  decision_vocabularies,  examiner_rules,  supervision_rules,  capstone_rules,  guardian_review,  };
 
   @BuiltValueField(wireName: r'reason')
   String get reason;
@@ -176,6 +176,9 @@ class WithdrawApproverDtoFamilyEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'university.research_panels')
   static const WithdrawApproverDtoFamilyEnum universityPeriodResearchPanels =
       _$withdrawApproverDtoFamilyEnum_universityPeriodResearchPanels;
+  @BuiltValueEnumConst(wireName: r'university.research_catalogue')
+  static const WithdrawApproverDtoFamilyEnum universityPeriodResearchCatalogue =
+      _$withdrawApproverDtoFamilyEnum_universityPeriodResearchCatalogue;
   @BuiltValueEnumConst(wireName: r'university.research_capabilities')
   static const WithdrawApproverDtoFamilyEnum
       universityPeriodResearchCapabilities =
@@ -437,6 +440,21 @@ class WithdrawApproverDtoFamilyEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'cohort_section_link')
   static const WithdrawApproverDtoFamilyEnum cohortSectionLink =
       _$withdrawApproverDtoFamilyEnum_cohortSectionLink;
+  @BuiltValueEnumConst(wireName: r'decision_vocabularies')
+  static const WithdrawApproverDtoFamilyEnum decisionVocabularies =
+      _$withdrawApproverDtoFamilyEnum_decisionVocabularies;
+  @BuiltValueEnumConst(wireName: r'examiner_rules')
+  static const WithdrawApproverDtoFamilyEnum examinerRules =
+      _$withdrawApproverDtoFamilyEnum_examinerRules;
+  @BuiltValueEnumConst(wireName: r'supervision_rules')
+  static const WithdrawApproverDtoFamilyEnum supervisionRules =
+      _$withdrawApproverDtoFamilyEnum_supervisionRules;
+  @BuiltValueEnumConst(wireName: r'capstone_rules')
+  static const WithdrawApproverDtoFamilyEnum capstoneRules =
+      _$withdrawApproverDtoFamilyEnum_capstoneRules;
+  @BuiltValueEnumConst(wireName: r'guardian_review')
+  static const WithdrawApproverDtoFamilyEnum guardianReview =
+      _$withdrawApproverDtoFamilyEnum_guardianReview;
 
   static Serializer<WithdrawApproverDtoFamilyEnum> get serializer =>
       _$withdrawApproverDtoFamilyEnumSerializer;

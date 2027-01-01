@@ -996,11 +996,21 @@ describe('BP-EMPLOYMENT-CONVERSION primitive (RecruitmentConversionService)', ()
     issued_at: new Date('2026-11-10T15:00:00Z'),
   });
 
+  /** Read before a conversion: a withdrawn application is never converted. */
+  const openApplication = (id: string): Row => {
+    const { tenant_id, organization_id } = acceptedOffer(OFFER_1, id);
+    return { id, tenant_id, organization_id, status: 'offered' };
+  };
+
   function conversionStore() {
     let state: Record<string, Row[]> = {
       recruitment_offers: [
         acceptedOffer(OFFER_1, APPLICATION_1),
         acceptedOffer(OFFER_2, APPLICATION_2),
+      ],
+      recruitment_applications: [
+        openApplication(APPLICATION_1),
+        openApplication(APPLICATION_2),
       ],
       recruitment_offer_operation_intents: [],
       recruitment_employment_relationships: [],

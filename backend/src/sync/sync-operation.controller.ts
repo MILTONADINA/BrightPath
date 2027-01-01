@@ -20,7 +20,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SYNC_WRITE_ROLES } from '../auth/app-roles';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import type { StaffGrantRequest as AuthenticatedRequest } from '../auth/role-grants/staff-grant-route';
 import { ApiSyncReplayIdentity } from '../auth/sync-replay.decorator';
 import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
 import { SyncOperationBatchDto } from './dto/sync-operation-batch.dto';
@@ -35,8 +35,11 @@ import {
   ApiSyncIntentStatusOk,
   ApiSyncPushBody,
 } from './sync-push-body.decorator';
-import { ApiSyncIntentReplay } from './sync-intent-replay-policy.helper';
-import { OfflineRecoveryOperationGate } from '../offline/offline-recovery.helper';
+import {
+  ApiSyncIntentReplay,
+  syncIntentDispatch,
+} from './sync-intent-replay-policy.helper';
+import { SyncIntentAdmissionGate } from './sync-intent-admission.guard';
 import {
   assertSyncWritePrincipal,
   impersonatedSyncWriteRefusal,
@@ -51,27 +54,12 @@ import {
 } from './sync-operation-batch.service';
 import { SyncConflictContentInterceptor } from './sync-conflict-content.interceptor';
 
-/**
- * POST /sync/intents: the only offline write path (feature 57 FR-008). Accepts
- * one generated, allowlisted operation record; table names and action
- * envelopes are refused by SyncController and never reach a write here.
- * POST /sync/intents/batch returns a typed result per item (FR-012) and
- * GET /sync/intents/:intentId/status is the authenticated INDETERMINATE
- * recovery read.
- *
- * Every route answers the feature 28 profile gate first (`sync.replay`,
- * RELEASE.OPERATION.DISABLED while unadmitted). The effectful routes carry the
- * feature 56 replay declaration keyed by `operation_id`
- * (sync-intent-replay-policy.helper.ts), served by the global replay dispatch.
- * (POST /sync/operations belongs to the feature 39 typed-operation intake.)
- */
 @ApiTags('Sync')
 @ApiBearerAuth('supabase-jwt')
 @ApiSyncReplayIdentity()
 @Controller('sync')
 @UseGuards(SupabaseGuard, RolesGuard)
 @UseInterceptors(SyncConflictContentInterceptor)
-// Offline writes (attendance/grades/students/classes) are staff-only.
 @Roles(...SYNC_WRITE_ROLES)
 export class SyncOperationController {
   constructor(
@@ -81,7 +69,7 @@ export class SyncOperationController {
   ) {}
 
   @Post('intents')
-  @OfflineRecoveryOperationGate('sync.replay')
+  @SyncIntentAdmissionGate()
   @ApiSyncIntentReplay()
   @Throttle({ long: { limit: 120, ttl: 60000 } }) // 120 sync writes/min/client
   @ApiOperation({ summary: 'Submit one generated offline operation record' })
@@ -101,11 +89,20 @@ export class SyncOperationController {
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant context required');
     assertSyncWritePrincipal(req); // the principal acts only as itself
-    return this.operations.submit(dto, req.user.sub, tenantId, req.userRoles);
+    return this.operations.submit(
+      dto,
+      req.user.sub,
+      tenantId,
+      req.userRoles,
+      undefined,
+      undefined,
+      syncIntentDispatch(req),
+      ...(req.staffGrantSchool ? [req.staffGrantSchool] : []),
+    );
   }
 
   @Post('intents/batch')
-  @OfflineRecoveryOperationGate('sync.replay')
+  @SyncIntentAdmissionGate('batch')
   @ApiSyncIntentReplay()
   @Throttle({ long: { limit: 30, ttl: 60000 } }) // 30 batches/min/client
   @ApiOperation({
@@ -124,11 +121,13 @@ export class SyncOperationController {
       tenantId,
       req.userRoles,
       () => impersonatedSyncWriteRefusal(req),
+      (index) => syncIntentDispatch(req, index),
+      ...(req.staffGrantSchool ? [req.staffGrantSchool] : []),
     );
   }
 
   @Get('intents/:intentId/status')
-  @OfflineRecoveryOperationGate('sync.replay')
+  @SyncIntentAdmissionGate('status')
   @ApiOperation({
     summary:
       'Authenticated status of one intent (FR-012, INDETERMINATE recovery)',
@@ -140,6 +139,12 @@ export class SyncOperationController {
   ): Promise<SyncIntentStatusResult> {
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant context required');
-    return this.statuses.status(params.intentId, tenantId, req.user.sub);
+    assertSyncWritePrincipal(req); // no support session reads another's intent
+    return this.statuses.status(
+      params.intentId,
+      tenantId,
+      req.user.sub,
+      ...(req.staffGrantSchool ? [req.staffGrantSchool] : []),
+    );
   }
 }

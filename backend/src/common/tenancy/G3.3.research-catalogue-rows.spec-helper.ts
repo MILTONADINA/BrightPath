@@ -44,6 +44,7 @@ export const proveResearchCatalogue: Prover = async (route) => {
     route,
     ResearchCatalogueController,
     'list',
+    'draft',
     'activate',
     'revoke',
   );
@@ -61,6 +62,19 @@ export const proveResearchCatalogue: Prover = async (route) => {
       reason: 'seeded',
       revoked_at: null,
     });
+    // Another person's newest draft in both tenants: what is missing below is
+    // the named approver or the school, never the draft.
+    for (const tenant_id of [TENANT, OTHER_TENANT])
+      db.drafts.push({
+        id: intent(tenant_id === TENANT ? 11 : 12),
+        tenant_id,
+        organization_id: SCHOOL,
+        family: 'thesis',
+        profile_version: '2027.1',
+        reason: 'seeded',
+        drafted_by: OTHER_PERSON,
+        intent_id: intent(tenant_id === TENANT ? 13 : 14),
+      });
     Object.assign(db, {
       audit_logs: { create: () => Promise.resolve({}) },
       audit_facts: {
@@ -79,6 +93,15 @@ export const proveResearchCatalogue: Prover = async (route) => {
                 ? 'NAMED_APPROVER'
                 : 'APPROVER_NOT_NAMED',
             ),
+          requireNamedApproverForWork: (
+            _school: string,
+            _family: string,
+            person: string,
+            authors: readonly string[],
+          ) =>
+            authors.length && !authors.includes(person)
+              ? Promise.resolve()
+              : Promise.reject(new Error('independent author required')),
         },
       },
     ]);
@@ -86,6 +109,7 @@ export const proveResearchCatalogue: Prover = async (route) => {
       user: {
         sub: attempt.person ?? APPROVER,
         tenant_id: attempt.tenant ?? TENANT,
+        sessionId: 'session',
         ...(attempt.impersonated ? { actorSub: OTHER_PERSON } : {}),
       },
       headers: {},
@@ -93,6 +117,16 @@ export const proveResearchCatalogue: Prover = async (route) => {
     const school = attempt.school ?? SCHOOL;
     const args: Record<string, unknown[]> = {
       list: [school, {}, req],
+      draft: [
+        school,
+        {
+          family: 'thesis',
+          profile_version: '2027.2',
+          reason: 'Board resolution',
+          intent_id: intent(4),
+        },
+        req,
+      ],
       activate: [
         school,
         {
@@ -127,9 +161,11 @@ export const proveResearchCatalogue: Prover = async (route) => {
         `ADMIT home:${
           name === 'list'
             ? listed
-            : name === 'activate'
-              ? home(db.activations) - 1
-              : home(db.revocations)
+            : name === 'draft'
+              ? home(db.drafts) - 1
+              : name === 'activate'
+                ? home(db.activations) - 1
+                : home(db.revocations)
         }`,
     );
   };

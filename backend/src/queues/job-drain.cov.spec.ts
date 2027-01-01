@@ -38,6 +38,7 @@ import {
 import { recheckGateOrBlock } from './job-gate.helper';
 import { reportPermanentFailure } from './job-failure-reporter';
 import { JobDrainService } from './job-drain.service';
+import { enqueueChannelJobs } from '../notifications/notification-delivery-outbox.helper';
 
 // INV-SEC-113: only a payload that parses for its kind and names the row's
 // tenant reaches a processor, so each queue's fixture is a valid payload.
@@ -84,7 +85,11 @@ const job = (over: Record<string, unknown> = {}) => {
 const processor = () => ({ process: jest.fn(async () => 'ok') });
 
 function build() {
-  const prisma = { job_queue: { count: jest.fn(async () => 4) } };
+  const prisma = {
+    $queryRaw: jest.fn().mockResolvedValue([{ guardian_hold: false }]),
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    job_queue: { count: jest.fn(async () => 4) },
+  };
   const p = {
     email: processor(),
     sms: processor(),
@@ -108,6 +113,11 @@ function build() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  (fencedJobUpdate as jest.Mock).mockImplementation(
+    async (db, _job, _data, extra) => {
+      if (extra) await extra(db);
+    },
+  );
   (loadDrainPolicy as jest.Mock).mockResolvedValue(null);
   (recheckGateOrBlock as jest.Mock).mockResolvedValue({ open: true });
   (claimLeasedJobs as jest.Mock)
@@ -117,6 +127,95 @@ beforeEach(() => {
 });
 
 describe('JobDrainService.drain policy and outcomes', () => {
+  it.each(['email', 'sms'] as const)(
+    'H6 a hold after enqueue follows the %s principal even at an old address',
+    async (queue) => {
+      const { svc, prisma } = build();
+      const save = jest.fn();
+      await enqueueChannelJobs(
+        { sendEmail: save, sendSMS: save } as never,
+        {} as never,
+        {
+          id: 'notice',
+          tenantId: TENANT,
+          userId: ID,
+          title: 'Fee',
+          message: 'Private reminder',
+          type: 'info',
+          channels: [queue],
+          read: false,
+          createdAt: new Date(),
+        },
+        { email: 'old@example.test', phone: '+254****0001' },
+      );
+      const payload = save.mock.calls[0][0];
+      expect(payload).toMatchObject({ recipientId: ID });
+      jest
+        .mocked(claimLeasedJobs)
+        .mockReset()
+        .mockResolvedValueOnce([
+          job({
+            queue,
+            name: queue === 'email' ? 'send-template-email' : 'send-sms',
+            payload,
+          }) as never,
+        ])
+        .mockResolvedValue([]);
+      jest.mocked(isExternalDelivery).mockReturnValueOnce(true);
+      prisma.$queryRaw.mockImplementation(({ values }: { values: unknown[] }) =>
+        Promise.resolve([{ guardian_hold: values[3] === ID }]),
+      );
+      expect(await svc.drain()).toMatchObject({ failed: 1, processed: 0 });
+      expect(dispatchExternalDeliveryOnce).not.toHaveBeenCalled();
+      expect(fencedJobUpdate).toHaveBeenCalledWith(
+        prisma,
+        expect.anything(),
+        expect.objectContaining({
+          status: 'failed',
+          payload: {},
+          last_error: 'GUARDIAN_ACCESS_PAUSED',
+        }),
+        expect.any(Function),
+        true,
+      );
+      expect(prisma.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: TENANT,
+          action: 'notification.withheld',
+          changes: { reason: 'GUARDIAN_ACCESS_PAUSED' },
+        }),
+      });
+    },
+  );
+  it.each(['email', 'sms'])(
+    'H6 permanently refuses a barred %s recipient before dispatch',
+    async (queue) => {
+      const { svc, prisma } = build();
+      (claimLeasedJobs as jest.Mock)
+        .mockReset()
+        .mockResolvedValueOnce([job({ queue })])
+        .mockResolvedValue([]);
+      (isExternalDelivery as jest.Mock).mockReturnValue(true);
+      prisma.$queryRaw.mockResolvedValue([{ guardian_hold: true }]);
+      try {
+        expect(await svc.drain()).toMatchObject({ failed: 1, processed: 0 });
+        expect(dispatchExternalDeliveryOnce).not.toHaveBeenCalled();
+        expect(fencedJobUpdate).toHaveBeenCalledWith(
+          prisma,
+          expect.anything(),
+          expect.objectContaining({
+            status: 'failed',
+            last_error: 'GUARDIAN_ACCESS_PAUSED',
+            payload: {},
+          }),
+          expect.any(Function),
+          true,
+        );
+      } finally {
+        (isExternalDelivery as jest.Mock).mockReturnValue(false);
+      }
+    },
+  );
   it.each([null, { enabled: true, version: 1, max_work: 100_000 }])(
     'INV-AUTHZ-156 caps a perpetually nonempty drain at 1000 items with oversized caller work and stored policy %j',
     async (policy) => {

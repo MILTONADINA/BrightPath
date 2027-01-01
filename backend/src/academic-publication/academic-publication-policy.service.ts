@@ -1,3 +1,4 @@
+import { checkAcademicWrite } from './academic-write-authority.helper';
 import { Injectable, Inject } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { DomainException, ErrorCode } from '../common/errors';
@@ -6,7 +7,6 @@ import { NamedApproverService } from '../approver-grants/named-approver.service'
 import {
   type AcademicPolicyActor,
   policyScope as scope,
-  requirePolicyGrant,
 } from './academic-publication-policy-actor.helper';
 import { auditPolicy } from './academic-publication-policy-audit.helper';
 import { AcademicPublicationPolicyDraftDto } from './dto/academic-publication-policy.dto';
@@ -71,7 +71,8 @@ export class AcademicPublicationPolicyService {
     values: AcademicPublicationPolicyDraftDto,
   ) {
     assertV1(values);
-    return this.transaction('Serializable', async (tx) => {
+    return this.transaction('ReadCommitted', async (tx) => {
+      await checkAcademicWrite(tx, actor);
       const latest = await tx.academic_publication_policies.findFirst({
         where: scope(actor),
         orderBy: { version: 'desc' },
@@ -122,7 +123,7 @@ export class AcademicPublicationPolicyService {
         'academic.publication_policy',
         actor.actorId,
       );
-      await requirePolicyGrant(tx, actor);
+      await checkAcademicWrite(tx, actor);
       // The id names immutable content. A correction always has a new id.
       const latest = await tx.academic_publication_policies.findFirst({
         where: scope(actor),

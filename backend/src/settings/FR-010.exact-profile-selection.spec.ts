@@ -17,15 +17,27 @@ import {
   COUNTRY_PROFILE_RELEASE_OPERATIONS,
   evaluateCountryProfileRelease,
 } from './country-profiles-release.helper';
-import {
-  COUNTRY_PROFILE_CAPABILITIES,
-  COUNTRY_PROFILE_CAPABILITY_GRANTS,
-  holdsCountryProfileCapability,
-  type CountryProfileCapabilityGrant,
-} from '../common/capabilities/country-profiles.capabilities';
+import { COUNTRY_PROFILE_CAPABILITIES } from '../common/capabilities/country-profiles.capabilities';
 import type { PrismaService } from '../prisma/prisma.service';
 import * as profileHelper from './country-profiles.helper';
 import * as releaseHelper from './country-profiles-release.helper';
+
+/** A roster that names nobody. */
+const nobody = {
+  decide: () =>
+    Promise.resolve({
+      granted: false as const,
+      reason: 'ROSTER_UNAVAILABLE' as const,
+    }),
+};
+/** Release admission is the second lock of a restricted runtime only. */
+function restrictedRuntime(): () => void {
+  const saved = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  return () => {
+    process.env.NODE_ENV = saved;
+  };
+}
 
 /**
  * Feature 11 FR-010 (BP-COUNTRY-PROFILE-EVIDENCE-001): a tenant selects one
@@ -38,7 +50,6 @@ import * as releaseHelper from './country-profiles-release.helper';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const LEAF = '22222222-2222-4222-8222-222222222222';
-const OTHER_LEAF = '33333333-3333-4333-8333-333333333333';
 const ACTOR = '44444444-4444-4444-8444-444444444444';
 const INTENT = '55555555-5555-4555-8555-555555555555';
 
@@ -152,6 +163,7 @@ describe('Feature 11 FR-010 exact profile-version selection', () => {
 
     // 2. Authorized operation: the real service refuses before any read while
     // the release profile does not admit the operation (ADR-007 unaccepted).
+    const restore = restrictedRuntime();
     const denied = recordingPrisma();
     const caller: CountryProfileCaller = {
       tenantId: TENANT,
@@ -159,7 +171,7 @@ describe('Feature 11 FR-010 exact profile-version selection', () => {
       requestedOrganizationId: LEAF,
     };
     await expect(
-      new CountryProfilesService(denied.client).select(caller, {
+      new CountryProfilesService(denied.client, nobody).select(caller, {
         country_code: 'GH',
         version: 2,
         intent_id: INTENT,
@@ -167,52 +179,20 @@ describe('Feature 11 FR-010 exact profile-version selection', () => {
     ).rejects.toMatchObject({ code: 'RELEASE.AUTHORITY.UNAVAILABLE' });
     expect(denied.calls).toEqual([]);
 
-    // The capability, not a role label, authorizes, at the caller's leaf only.
+    // The stored capability, not a role label, authorizes: a person with no
+    // staff grant at the leaf is refused.
     const principal: CountryProfilePrincipal = {
       tenantId: TENANT,
       actorId: ACTOR,
       organizationId: LEAF,
-      roleRows: [
-        { role: 'admin', organization_id: LEAF },
-        { role: 'principal', organization_id: null },
-      ],
     };
-    expect(COUNTRY_PROFILE_CAPABILITY_GRANTS).toEqual([]);
-    expect(() =>
+    await expect(
       assertCountryProfileCapability(
+        recordingPrisma().client,
         principal,
         COUNTRY_PROFILE_CAPABILITIES.SELECT,
-        COUNTRY_PROFILE_RELEASE_OPERATIONS.SELECT,
       ),
-    ).toThrow(
-      expect.objectContaining({ code: 'COUNTRY_PROFILE.CAPABILITY.REQUIRED' }),
-    );
-    const grants: CountryProfileCapabilityGrant[] = [
-      {
-        capability: COUNTRY_PROFILE_CAPABILITIES.SELECT,
-        role: 'admin',
-        receipt: 'owner-receipt-fixture',
-      },
-    ];
-    const holds = (organizationId: string | null, capability: string) =>
-      holdsCountryProfileCapability({
-        capability,
-        roleRows: [{ role: 'admin', organization_id: LEAF }],
-        organizationId,
-        grants,
-      });
-    expect(holds(LEAF, COUNTRY_PROFILE_CAPABILITIES.SELECT)).toBe(true);
-    expect(holds(OTHER_LEAF, COUNTRY_PROFILE_CAPABILITIES.SELECT)).toBe(false);
-    expect(holds(null, COUNTRY_PROFILE_CAPABILITIES.SELECT)).toBe(false);
-    expect(holds(LEAF, COUNTRY_PROFILE_CAPABILITIES.LABELS_MANAGE)).toBe(false);
-    expect(
-      holdsCountryProfileCapability({
-        capability: COUNTRY_PROFILE_CAPABILITIES.SELECT,
-        roleRows: [{ role: 'admin', organization_id: LEAF }],
-        organizationId: LEAF,
-        grants: [{ ...grants[0], receipt: ' ' }],
-      }),
-    ).toBe(false);
+    ).rejects.toMatchObject({ code: 'COUNTRY_PROFILE.CAPABILITY.REQUIRED' });
 
     // The SERVICE operation itself requires the capability: with the release
     // gate stood open and the caller resolved to the role-only principal
@@ -227,7 +207,7 @@ describe('Feature 11 FR-010 exact profile-version selection', () => {
     try {
       const gated = recordingPrisma();
       await expect(
-        new CountryProfilesService(gated.client).select(caller, {
+        new CountryProfilesService(gated.client, nobody).select(caller, {
           country_code: 'GH',
           version: 2,
           intent_id: INTENT,
@@ -244,6 +224,7 @@ describe('Feature 11 FR-010 exact profile-version selection', () => {
         ),
       ).toEqual([]);
     } finally {
+      restore();
       released.mockRestore();
       resolved.mockRestore();
     }

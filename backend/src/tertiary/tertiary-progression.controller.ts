@@ -1,3 +1,4 @@
+import { replayDuty } from './tertiary-replay.helper';
 import {
   Body,
   Controller,
@@ -17,6 +18,10 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import {
+  StoredSchoolCapability,
+  StoredSchoolCapabilityGuard,
+} from '../auth/role-grants/stored-school-capability.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -41,7 +46,7 @@ import {
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('tertiary')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard)
 export class TertiaryProgressionController {
   constructor(
     private readonly progression: TertiaryProgressionService,
@@ -50,7 +55,9 @@ export class TertiaryProgressionController {
 
   @Post('progression-decisions')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...rolesForTertiaryCapability('tertiary.progression.decide'))
+  @UseGuards(StoredSchoolCapabilityGuard)
+  @StoredSchoolCapability('tertiary.progression.decide')
+  @replayDuty('tertiary.progression.decide')
   @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({
     summary:
@@ -77,7 +84,9 @@ export class TertiaryProgressionController {
 
   @Post('progression-decisions/discontinuations')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...rolesForTertiaryCapability('tertiary.progression.discontinue'))
+  @UseGuards(StoredSchoolCapabilityGuard)
+  @StoredSchoolCapability('tertiary.progression.discontinue')
+  @replayDuty('tertiary.progression.discontinue')
   @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({
     summary: 'Record a discontinuation decision (its own authority)',
@@ -96,6 +105,7 @@ export class TertiaryProgressionController {
   }
 
   @Post('clearances')
+  @UseGuards(RolesGuard)
   @HttpCode(HttpStatus.CREATED)
   @Roles(...rolesForTertiaryCapability('tertiary.clearance.record'))
   @Throttle(TERTIARY_STAFF_THROTTLE)
@@ -112,6 +122,7 @@ export class TertiaryProgressionController {
   }
 
   @Post('clearances/restrictions')
+  @UseGuards(RolesGuard)
   @HttpCode(HttpStatus.CREATED)
   @Roles(...rolesForTertiaryCapability('tertiary.clearance.restrict'))
   @Throttle(TERTIARY_STAFF_THROTTLE)

@@ -29,6 +29,7 @@ import type { EmailOptions, EmailResult } from './email.service';
 /** Who sends, for which school, under which durable intent. */
 export interface EmailEffectContext {
   readonly scope: ApiReplayEffectScope;
+  readonly reminderLearner?: string;
   /** UUID intent id: one intent is at most one email effect, ever. */
   readonly intentId: string;
 }
@@ -139,7 +140,22 @@ export async function deliverEmailThroughEffectBoundary(
   let effectId: string | undefined;
   try {
     effectId = await reserveOrFindEmailEffect(boundary, store, effect);
-    const result = await boundary.initiate(effect.scope, effectId, options);
+    const result = effect.reminderLearner
+      ? await boundary.initiate(
+          effect.scope,
+          effectId,
+          options,
+          effect.reminderLearner,
+        )
+      : await boundary.initiate(effect.scope, effectId, options);
+    if (result.withheld) {
+      return {
+        success: false,
+        error: EMAIL_EFFECT_ERRORS.denied,
+        effectId,
+        effectState: result.state,
+      };
+    }
     if (!result.reference) {
       return {
         success: false,

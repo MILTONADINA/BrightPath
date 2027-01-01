@@ -12,6 +12,7 @@ import {
   chairStaffPage,
 } from './university-chair-page.helper';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import { liveStructureSchools } from './university-structure-write.helper';
 import { tertiaryOrganizationWhere } from './university-tertiary-scope.helper';
 
 @Injectable()
@@ -121,25 +122,9 @@ export class UniversityDepartmentsService {
    * locked — see university-department-delete.helper.ts.
    */
   async deleteDepartment(context: UniversityAuthorizationContext, id: string) {
-    const { tenantId } = context;
-    const authorized = await this.prisma.academic_departments.findFirst({
-      where: {
-        id,
-        tenant_id: tenantId,
-        faculties: {
-          tenant_id: tenantId,
-          ...(await tertiaryOrganizationWhere(
-            this.prisma,
-            context,
-            'department.write',
-          )),
-        },
-      },
-      select: { id: true },
-    });
-    if (!authorized)
-      throw new NotFoundException(`Department with ID ${id} not found`);
-    return deleteDepartmentLocked(this.prisma, tenantId, id);
+    return deleteDepartmentLocked(this.prisma, context.tenantId, id, (tx) =>
+      liveStructureSchools(tx, context),
+    );
   }
 
   async getDeptChairStats(tenantId: string, userId: string, roles: string[]) {

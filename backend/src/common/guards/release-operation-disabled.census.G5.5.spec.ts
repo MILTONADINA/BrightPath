@@ -118,9 +118,39 @@ const PINS = readCensusPins<ReleaseDisabledCensus>(
  * merge-receipts/verifier-integration-2-d1ca5a48ad.json.
  */
 const DENY_ONLY_BINDINGS = [
+  // Feature 30 AS-GL1 (brief b1231): the Grade Levels screen's routes, pending
+  // (ledger BM-242); no verifier has run.
+  'DELETE /api/v1/academic/grade-levels/:id',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'DELETE /api/v1/hr/employments/:id/exit',
+  'GET /api/v1/academic/grade-level-schools',
+  'GET /api/v1/academic/grade-levels',
+  'GET /api/v1/academic/grade-levels/:id',
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft_list).
   'GET /api/v1/access/duty-rules/platform/drafts',
+  // Feature 49 evidence routes (ledger BM-242): pending requirement ids on no
+  // release list; supervisor ruling 2026-12-23, owner confirms before main.
+  'GET /api/v1/alumni/outcomes/evidence/geography',
+  'GET /api/v1/alumni/outcomes/evidence/geography/:subjectKey',
+  'GET /api/v1/alumni/outcomes/evidence/journeys',
+  'GET /api/v1/alumni/outcomes/evidence/journeys/:subjectKey',
+  'GET /api/v1/alumni/outcomes/evidence/metric-values',
+  'GET /api/v1/alumni/outcomes/evidence/metric-values/:subjectKey',
+  'GET /api/v1/alumni/outcomes/receipts',
+  'GET /api/v1/alumni/outcomes/receipts/measures',
+  // Pending registration, deny-only (ledger BM-242, CTO default 19).
+  // Review file: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'GET /api/v1/analytics/performance/metrics',
+  // Features 55 and 56 (api.replay.effect.indeterminate_list): no release may
+  // run it yet; owner confirms before main.
+  // no accepted review on file; supervisor ruling 2026-12-23.
+  'GET /api/v1/api-replay/effects/indeterminate',
+  // Features 55 and 56 (api.replay.status.read): no release may run it
+  // yet; owner confirms before main.
+  // no accepted review on file; supervisor ruling 2026-12-23.
+  'GET /api/v1/api-replay/intents/:intentId',
   // Feature 09 moderation row (ledger BM-242, default 19).
   'GET /api/v1/communication/moderation/cases',
   // Feature 09 moderation row (ledger BM-242, default 19).
@@ -141,11 +171,128 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/control/manifests',
+  // Pending registration, deny-only (ledger BM-242, CTO default 19).
+  // Review file: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'GET /api/v1/employment-exit/staff',
+  // b0101 screens finance (ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/fee-choices/academic-years',
+  // b0101 screens finance (ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/fee-choices/fee-structures',
+  // b0101 screens finance (ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/fee-choices/grade-levels',
+  // b0101 screens finance (ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/fee-choices/schools',
+  // b0101 screens finance (ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/fee-choices/terms',
+  // Finance screen read (B1231, ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/fee-items',
+  // Finance screen read (B1231, ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/fee-policy-drafts',
+  // Finance screen read (B1231, ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/fee-policy-drafts/:id',
+  // b0101 screens finance (ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/invoices/export',
+  // Finance screen read (B1231, ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/obligation-batches/:id',
+  // Finance screen read (B1231, ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/obligation-batches/:id/items',
+  // b0101 screens finance (ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/payments',
+  // b0101 screens finance (ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/payments/export-page',
+  // Finance screen read (B1231, ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/settlements/:id/allocations',
+  // Finance screen read (B1231, ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/students/:studentId/invoices/unpaid',
+  // b0101 screens finance (ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/students/:studentId/statement',
+  // Finance screen read (B1231, ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/students/list-for-statements',
+  // Governed retention and holds (J163, J198, J202), deny-only: no release may
+  // run it; supervisor ruling 2026-12-23, owner confirms before main; no
+  // verdict on file accepts it (order O120).
+  'GET /api/v1/governed/evidence-holds',
+  // Governed retention and holds (J163, J198, J202), deny-only: no release may
+  // run it; supervisor ruling 2026-12-23, owner confirms before main; no
+  // verdict on file accepts it (order O120).
+  'GET /api/v1/governed/job-retention',
+  // Governed retention and holds (J163, J198, J202), deny-only: no release may
+  // run it; supervisor ruling 2026-12-23, owner confirms before main; no
+  // verdict on file accepts it (order O120).
+  'GET /api/v1/governed/webhook-retention',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'GET /api/v1/hr/employment-choices',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'GET /api/v1/hr/employments',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'GET /api/v1/hr/employments/:id',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'GET /api/v1/hr/linkages',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'GET /api/v1/hr/linkages/possible-duplicates',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'GET /api/v1/hr/schools/:organizationId/linkage-proposals',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'GET /api/v1/hr/staff/:id/partitions/:partition',
+  // Features 55 and 56 (provider.callback.receipt.list): no release may run it
+  // yet; owner confirms before main.
+  // no accepted review on file; supervisor ruling 2026-12-23.
+  'GET /api/v1/integrations/callbacks/receipts',
+  // Features 55 and 56 (provider.callback.receipt.read): no release may run it
+  // yet; owner confirms before main.
+  // no accepted review on file; supervisor ruling 2026-12-23.
+  'GET /api/v1/integrations/callbacks/receipts/:id',
+  // Features 55 and 56 (ops.signals.read): no release may run it
+  // yet; owner confirms before main.
+  // no accepted review on file; supervisor ruling 2026-12-23.
+  'GET /api/v1/ops/signals',
+  // P5-44, ledger BM-242: described, on no release list.
+  'GET /api/v1/organization/institutions/:id/operations/:operation/access',
+  // P5-44, ledger BM-242: described, on no release list.
+  'GET /api/v1/organization/institutions/:id/policy/draft',
+  // P5-44, ledger BM-242: described, on no release list.
+  'GET /api/v1/organization/institutions/:id/policy/history',
+  // P5-44, ledger BM-242: described, on no release list.
+  'GET /api/v1/organization/institutions/:id/taxonomy-draft',
+  // P5-44, ledger BM-242: described, on no release list.
+  'GET /api/v1/organization/institutions/:id/taxonomy-versions',
+  // Pending registration, deny-only (ledger BM-242, CTO default 19).
+  // Review file: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'GET /api/v1/payments/initiations',
+  // Pending registration, deny-only (ledger BM-242, CTO default 19).
+  // Review file: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'GET /api/v1/payments/status/:reference',
   'GET /api/v1/platform/cancellation-terms/:tenantId/versions',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/platform/cancellation-terms/organizations',
   'GET /api/v1/platform/commercial-offers',
+  // J111 feature catalogue (ledger BM-346): disabled until admitted.
+  'GET /api/v1/platform/feature-catalogue',
+  // Pending registration, deny-only (ledger BM-242, CTO default 19).
+  // Review file: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'GET /api/v1/platform/performance',
   // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
   // owner confirms before main).
   'GET /api/v1/platform/pricing/versions',
@@ -173,6 +320,46 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/profile/operator-choices/profiles',
   'GET /api/v1/profile/operator-choices/schools',
   'GET /api/v1/release-control/receipts',
+  // Guard rounds with a school and the issue pickers (feature 33, b0101): on
+  // no release list yet; supervisor ruling 2026-12-23, owner confirms before
+  // main; no accepted review on file.
+  'GET /api/v1/security-ops/guard-rounds/schools',
+  'GET /api/v1/security-ops/round-appointments/officers',
+  'GET /api/v1/security-ops/round-appointments/rounds',
+  // Work-order type drafts (feature 33 FR-017): on no release list yet.
+  'GET /api/v1/security-ops/work-order-types/drafts',
+  // P5-44, ledger BM-242: described, on no release list.
+  'GET /api/v1/settings/country-profile',
+  // P5-44, ledger BM-242: described, on no release list.
+  'GET /api/v1/settings/country-profiles',
+  // P5-44, ledger BM-242: described, on no release list.
+  'GET /api/v1/settings/country-profiles/:code/versions/:version',
+  // Pending registration, deny-only (ledger BM-242, CTO default 19).
+  // Review file: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'GET /api/v1/staff/:id/employment-transitions/current',
+  // J203, BM-242: no release identity. Review: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'GET /api/v1/sync/retained-reports',
+  'GET /api/v1/sync/retained-reports/:reportId',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'GET /api/v1/tvet/accreditor-vocabulary-drafts',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'GET /api/v1/tvet/accreditor-vocabulary-versions',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'GET /api/v1/tvet/certification-rule-drafts',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'GET /api/v1/tvet/certification-rule-programmes',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'GET /api/v1/tvet/programmes/:id/certification-rule-versions',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'GET /api/v1/tvet/regulator-authority-drafts',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'GET /api/v1/tvet/regulator-authority-versions',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'GET /api/v1/university/programmes/:id/curriculum-rule-versions',
+  'PATCH /api/v1/academic/grade-levels/:id',
+  'POST /api/v1/academic/grade-levels',
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft).
   'POST /api/v1/access/duty-rules/platform/drafts',
@@ -182,6 +369,20 @@ const DENY_ONLY_BINDINGS = [
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.publish).
   'POST /api/v1/access/duty-rules/platform/drafts/:id/publications',
+  // Feature 49 evidence routes (ledger BM-242): pending requirement ids on no
+  // release list; supervisor ruling 2026-12-23, owner confirms before main.
+  'POST /api/v1/alumni/outcomes/evidence/geography',
+  'POST /api/v1/alumni/outcomes/evidence/geography/:id/publish',
+  'POST /api/v1/alumni/outcomes/evidence/journeys',
+  'POST /api/v1/alumni/outcomes/evidence/journeys/:id/publish',
+  'POST /api/v1/alumni/outcomes/evidence/metric-values',
+  'POST /api/v1/alumni/outcomes/evidence/metric-values/:id/publish',
+  'POST /api/v1/alumni/outcomes/receipts',
+  'POST /api/v1/alumni/outcomes/receipts/:id/verify',
+  // Features 55 and 56 (api.replay.effect.reconcile): no release may run it
+  // yet; owner confirms before main.
+  // no accepted review on file; supervisor ruling 2026-12-23.
+  'POST /api/v1/api-replay/effects/:effectId/reconcile',
   // Feature 09 moderation row (ledger BM-242, default 19).
   'POST /api/v1/communication/moderation/cases/:reportId/appeal',
   // Feature 09 moderation row (ledger BM-242, default 19).
@@ -209,20 +410,87 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/control/manifests/:id/transitions',
+  // Governed retention and holds (J163, J198, J202), deny-only: no release may
+  // run it; supervisor ruling 2026-12-23, owner confirms before main; no
+  // verdict on file accepts it (order O120).
+  'POST /api/v1/governed/evidence-holds/draft',
+  // Governed retention and holds (J163, J198, J202), deny-only: no release may
+  // run it; supervisor ruling 2026-12-23, owner confirms before main; no
+  // verdict on file accepts it (order O120).
+  'POST /api/v1/governed/evidence-holds/publish',
+  // Governed retention and holds (J163, J198, J202), deny-only: no release may
+  // run it; supervisor ruling 2026-12-23, owner confirms before main; no
+  // verdict on file accepts it (order O120).
+  'POST /api/v1/governed/evidence-holds/withdraw',
+  // Governed retention and holds (J163, J198, J202), deny-only: no release may
+  // run it; supervisor ruling 2026-12-23, owner confirms before main; no
+  // verdict on file accepts it (order O120).
+  'POST /api/v1/governed/job-retention/draft',
+  // Governed retention and holds (J163, J198, J202), deny-only: no release may
+  // run it; supervisor ruling 2026-12-23, owner confirms before main; no
+  // verdict on file accepts it (order O120).
+  'POST /api/v1/governed/job-retention/publish',
+  // Governed retention and holds (J163, J198, J202), deny-only: no release may
+  // run it; supervisor ruling 2026-12-23, owner confirms before main; no
+  // verdict on file accepts it (order O120).
+  'POST /api/v1/governed/job-retention/withdraw',
+  // Governed retention and holds (J163, J198, J202), deny-only: no release may
+  // run it; supervisor ruling 2026-12-23, owner confirms before main; no
+  // verdict on file accepts it (order O120).
+  'POST /api/v1/governed/webhook-retention/draft',
+  // Governed retention and holds (J163, J198, J202), deny-only: no release may
+  // run it; supervisor ruling 2026-12-23, owner confirms before main; no
+  // verdict on file accepts it (order O120).
+  'POST /api/v1/governed/webhook-retention/publish',
+  // Governed retention and holds (J163, J198, J202), deny-only: no release may
+  // run it; supervisor ruling 2026-12-23, owner confirms before main; no
+  // verdict on file accepts it (order O120).
+  'POST /api/v1/governed/webhook-retention/withdraw',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'POST /api/v1/hr/employments',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'POST /api/v1/hr/employments/:id/exit',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'POST /api/v1/hr/employments/:id/partitions/:partition',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'POST /api/v1/hr/employments/:id/versions',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'POST /api/v1/hr/linkage-proposals/:id/confirm',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'POST /api/v1/hr/linkages',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'POST /api/v1/hr/schools/:organizationId/linkage-proposals',
+  // Features 55 and 56 (provider.callback.reconcile): no release may run it
+  // yet; owner confirms before main.
+  // no accepted review on file; supervisor ruling 2026-12-23.
+  'POST /api/v1/integrations/callbacks/receipts/:id/reconcile',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/ops/signal-inventories',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/ops/signal-inventory-drafts',
+  // P5-44, ledger BM-242: described, on no release list.
+  'POST /api/v1/organization/institutions',
+  // P5-44, ledger BM-242: described, on no release list.
+  'POST /api/v1/organization/institutions/:id/policy/drafts',
+  // P5-44, ledger BM-242: described, on no release list.
+  'POST /api/v1/organization/institutions/:id/policy/publications',
+  // P5-44, ledger BM-242: described, on no release list.
+  'POST /api/v1/organization/institutions/:id/taxonomy-drafts',
+  // P5-44, ledger BM-242: described, on no release list.
+  'POST /api/v1/organization/institutions/:id/taxonomy-publications',
   'POST /api/v1/platform/cancellation-terms/:tenantId/versions',
   'POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications',
+  // P5-44, ledger BM-242: described, on no release list.
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/platform/commercial-offers',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/platform/commercial-offers/:offerId/approve',
+  'POST /api/v1/platform/feature-catalogue',
+  'POST /api/v1/platform/feature-catalogue/:id/publications',
   // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
   // owner confirms before main).
   'POST /api/v1/platform/pricing/school-offers/:offerId/approve',
@@ -260,9 +528,45 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/release-control/admissions',
   'POST /api/v1/release-control/emergency-disable',
   'POST /api/v1/release-control/rollbacks',
+  // Guard round with a school (feature 33, b0101): on no release list.
+  'POST /api/v1/security-ops/guard-rounds/schools/:schoolId',
+  // Work-order type drafts (feature 33 FR-017): on no release list yet.
+  'POST /api/v1/security-ops/work-order-types/drafts',
+  // Work-order type drafts (feature 33 FR-017): on no release list yet.
+  'POST /api/v1/security-ops/work-order-types/drafts/:draftId/publish',
   // Control-plane row without an execution definition: refused in release
   // runtimes (security.release_evidence.record).
+  'POST /api/v1/security/events',
   'POST /api/v1/security/release-evidence',
+  // P5-44, ledger BM-242: described, on no release list.
+  'POST /api/v1/settings/locale/validate-contact',
+  // P5-44, ledger BM-242: described, on no release list.
+  'POST /api/v1/settings/locale/validate-name',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'POST /api/v1/tvet/accreditor-vocabulary-drafts/:draftId/endings',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'POST /api/v1/tvet/accreditor-vocabulary-drafts/:draftId/publications',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'POST /api/v1/tvet/accreditors/:id/vocabulary-drafts',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'POST /api/v1/tvet/certification-rule-drafts/:draftId/endings',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'POST /api/v1/tvet/certification-rule-drafts/:draftId/publications',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'POST /api/v1/tvet/programmes/:id/certification-rule-drafts',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'POST /api/v1/tvet/regulator-authority-drafts/:draftId/endings',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'POST /api/v1/tvet/regulator-authority-drafts/:draftId/publications',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'POST /api/v1/tvet/regulators/:id/authority-drafts',
+  // P5-44, ledger BM-242: described, on no release list.
+  // P5-44, ledger BM-242: described, on no release list.
+  'PUT /api/v1/platform/country-profiles/:code',
+  // P5-44, ledger BM-242: described, on no release list.
+  'PUT /api/v1/settings/country-profile',
+  // P5-44, ledger BM-242: described, on no release list.
+  'PUT /api/v1/settings/locale/labels',
 ];
 const PROBE_BINDINGS = 2;
 /** Bindings the emergency disable exempts (probes, release control, reconciliation). */

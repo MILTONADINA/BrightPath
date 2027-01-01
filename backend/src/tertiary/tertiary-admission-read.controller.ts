@@ -1,4 +1,8 @@
 import {
+  StoredSchoolCapability,
+  StoredSchoolCapabilityGuard,
+} from '../auth/role-grants/stored-school-capability.guard';
+import {
   Controller,
   Get,
   Param,
@@ -31,9 +35,9 @@ import {
   TertiaryWaitlistPositionPageView,
 } from './dto/tertiary-admission-read.dto';
 import {
-  CASE_QUEUE_READ_ROLES,
+  QUEUE_DUTIES,
+  OFFER_DUTIES,
   IDENTIFIER_READ_ROLES,
-  OFFER_READ_ROLES,
   WAITLIST_READ_ROLES,
 } from './tertiary-admission-read.helper';
 import { TertiaryAdmissionReadService } from './tertiary-admission-read.service';
@@ -43,23 +47,19 @@ import { TERTIARY_STAFF_THROTTLE } from './tertiary-throttle';
 const NOT_FOUND =
   'TERTIARY.RESOURCE.NOT_FOUND (missing, other school or other tenant)';
 
-/**
- * Staff read operations behind the admissions screens (feature 84 Screen
- * Requirements). The reviewer packet is the existing
- * `GET tertiary/applications/:id/packet` and is not duplicated here.
- */
 @ApiTags('Tertiary')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
+@Throttle(TERTIARY_STAFF_THROTTLE)
 @Controller('tertiary/admissions')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard)
 export class TertiaryAdmissionReadController {
   constructor(private readonly reads: TertiaryAdmissionReadService) {}
 
   @Get('cases')
-  @Roles(...CASE_QUEUE_READ_ROLES)
-  @Throttle(TERTIARY_STAFF_THROTTLE)
+  @UseGuards(StoredSchoolCapabilityGuard)
+  @StoredSchoolCapability(...QUEUE_DUTIES)
   @ApiOperation({
     summary:
       'Admissions queue: cases by programme, status and caller conflict (keyset)',
@@ -74,8 +74,8 @@ export class TertiaryAdmissionReadController {
   }
 
   @Get('cases/:id/offer')
-  @Roles(...OFFER_READ_ROLES)
-  @Throttle(TERTIARY_STAFF_THROTTLE)
+  @UseGuards(StoredSchoolCapabilityGuard)
+  @StoredSchoolCapability(...OFFER_DUTIES)
   @ApiOperation({
     summary:
       'Latest offer of a case with expiry, every offer version and response history',
@@ -91,8 +91,8 @@ export class TertiaryAdmissionReadController {
   }
 
   @Get('cases/:id/waitlist')
+  @UseGuards(RolesGuard)
   @Roles(...WAITLIST_READ_ROLES)
-  @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({ summary: 'Waitlist positions of a case (staff only)' })
   @ApiOkResponse({ type: TertiaryCaseWaitlistView })
   @ApiNotFoundResponse({ description: NOT_FOUND })
@@ -109,8 +109,8 @@ export class TertiaryAdmissionReadController {
   }
 
   @Get('offerings/:id/waitlist')
+  @UseGuards(RolesGuard)
   @Roles(...WAITLIST_READ_ROLES)
-  @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({
     summary: 'Waitlist of a programme offering in priority order (staff only)',
   })
@@ -125,8 +125,8 @@ export class TertiaryAdmissionReadController {
   }
 
   @Get('enrolments/:id/admission-identifier')
+  @UseGuards(RolesGuard)
   @Roles(...IDENTIFIER_READ_ROLES)
-  @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({
     summary:
       'Read-only admission number of an enrolment (null until allocated)',

@@ -4,6 +4,7 @@
  */
 import { backendApi } from '@/lib/api/backend-api-client';
 import { isSaveOutcomeUnknown } from '@/lib/domain-persistence/save-outcome';
+import { assertRowCeiling } from '@/lib/api/bounded-rows';
 
 export interface Nomination {
   id: string;
@@ -35,6 +36,7 @@ export async function fetchSchoolApprovers(school: string) {
       params: { limit: 100, ...(cursor ? { cursor } : {}) },
     });
     families = data.families;
+    assertRowCeiling('Approvers', items.length, data.items.length);
     items.push(...data.items);
     cursor = data.next_cursor;
   } while (cursor);

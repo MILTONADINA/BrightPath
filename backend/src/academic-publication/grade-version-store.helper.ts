@@ -1,3 +1,4 @@
+import { checkAcademicWrite } from './academic-write-authority.helper';
 import { Prisma } from '@prisma/client';
 import { DomainException, ErrorCode } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
@@ -155,21 +156,27 @@ export async function recordGradeConflict(
     kind: string;
   },
 ): Promise<void> {
-  await prisma.grade_conflicts.create({
-    data: {
-      ...versionScope(actor),
-      assessment_id: input.assessmentId,
-      learner_id: input.learnerId,
-      operation_id: actor.operation,
-      actor_id: actor.actorId,
-      intent_id: input.intentId,
-      kind: input.kind,
-      authored_payload: input.authored,
-      base_version: input.baseVersion,
-      current_version_id: input.current?.id ?? null,
-      current_version: input.current?.version ?? null,
+  await prisma.$transaction(
+    async (tx) => {
+      await checkAcademicWrite(tx, actor);
+      await tx.grade_conflicts.create({
+        data: {
+          ...versionScope(actor),
+          assessment_id: input.assessmentId,
+          learner_id: input.learnerId,
+          operation_id: actor.operation,
+          actor_id: actor.actorId,
+          intent_id: input.intentId,
+          kind: input.kind,
+          authored_payload: input.authored,
+          base_version: input.baseVersion,
+          current_version_id: input.current?.id ?? null,
+          current_version: input.current?.version ?? null,
+        },
+      });
     },
-  });
+    { isolationLevel: 'ReadCommitted' },
+  );
 }
 
 /** Every actor who authored a draft or submission in this grade's chain. */

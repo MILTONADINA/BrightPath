@@ -16,6 +16,7 @@ import {
   ApiResponse,
   ApiParam,
 } from '@nestjs/swagger';
+import { GuardianThreadGuard } from './guardian-thread.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
@@ -37,6 +38,7 @@ export class ConversationsParentTeacherController {
   constructor(private readonly service: ConversationsParentTeacherService) {}
 
   @Get('parent-teacher/unread-count')
+  @UseGuards(GuardianThreadGuard)
   @ApiOperation({ summary: 'Unread parent-teacher message count' })
   @ApiResponse({
     status: 200,
@@ -50,6 +52,7 @@ export class ConversationsParentTeacherController {
   }
 
   @Get('available-teachers')
+  @UseGuards(GuardianThreadGuard)
   @ApiOperation({
     summary: 'Relationship-authorized parent/educator recipients',
   })
@@ -59,6 +62,7 @@ export class ConversationsParentTeacherController {
   }
 
   @Get('parent-teacher')
+  @UseGuards(GuardianThreadGuard)
   @ApiOperation({ summary: 'List parent-teacher conversations for the caller' })
   @ApiResponse({ status: 200, description: 'Conversation list' })
   async listParentTeacher(

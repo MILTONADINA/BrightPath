@@ -43,6 +43,7 @@ async function chooseLearner() {
 const type = (label: RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 function fillIssue() {
   type(/recipient reference/i, 'guardian-ref-2');
+  type(/starts/i, '2999-01-01T09:00');
   type(/ends/i, '2999-01-01T10:00');
   type(/verification reference/i, 'office-file-7');
   type(/^reason/i, 'Named by the school');
@@ -68,13 +69,13 @@ describe('FR-015.b handover authorities page', () => {
     expect(api.post).toHaveBeenCalledWith(BASE, expect.objectContaining({
       student_id: LEARNER.id, recipient_ref: 'guardian-ref-2', verification_ref: 'office-file-7',
       reason: 'Named by the school', intent_id: expect.any(String), valid_from: expect.any(String),
-    }));
+    }), { headers: { 'Idempotency-Key': api.post.mock.calls[0][1].intent_id } });
     fireEvent.click(screen.getByRole('button', { name: /^revoke/i }));
     type(/reason for revoking/i, 'No longer collects');
     authorities = [{ ...AUTHORITY, revoked_at: '2021-01-01T00:00:00.000Z' }];
     fireEvent.click(screen.getByRole('button', { name: /confirm revocation/i }));
     expect(await screen.findByText('Revoked')).toBeInTheDocument();
-    expect(api.post).toHaveBeenCalledWith(`${BASE}/${AUTHORITY.id}/revocation`, { reason: 'No longer collects' });
+    expect(api.post).toHaveBeenCalledWith(`${BASE}/${AUTHORITY.id}/revocation`, { reason: 'No longer collects' }, { headers: { 'Idempotency-Key': expect.any(String) } });
   });
 
   it('sends the same request again when the outcome of an issue is unknown', async () => {
@@ -87,6 +88,41 @@ describe('FR-015.b handover authorities page', () => {
     fireEvent.click(await screen.findByRole('button', { name: /send the same request again/i }));
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
     expect(api.post.mock.calls[1][1]).toEqual(api.post.mock.calls[0][1]);
+    const first = api.post.mock.calls[0];
+    expect(first[2]?.headers['Idempotency-Key']).toBe(first[1].intent_id);
+    expect(api.post.mock.calls[1]).toEqual(first);
+    await screen.findByRole('button', { name: /issue authority/i });
+    fillIssue();
+    const form = screen.getByRole('form', { name: /issue a handover/i });
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(3));
+    expect(api.post.mock.calls[2][2].headers['Idempotency-Key']).not.toBe(first[1].intent_id);
+  });
+
+  it('sends one revocation per press pair and retires the retry key on success', async () => {
+    authorities = [AUTHORITY];
+    api.post.mockRejectedValueOnce(failure(503)).mockResolvedValue({ data: AUTHORITY });
+    show();
+    await chooseLearner();
+    const open = async () => {
+      fireEvent.click(await screen.findByRole('button', { name: /^revoke/i }));
+      type(/reason for revoking/i, 'Ended');
+      return screen.getByRole('button', { name: /confirm revocation/i });
+    };
+    const button = await open();
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await screen.findByRole('alert');
+    expect(api.post).toHaveBeenCalledTimes(1);
+    const first = api.post.mock.calls[0];
+    expect(first[2]?.headers['Idempotency-Key']).toBeTruthy();
+    fireEvent.click(button);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(api.post.mock.calls[1]).toEqual(first);
+    fireEvent.click(await open());
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(3));
+    expect(api.post.mock.calls[2][2]).not.toEqual(first[2]);
   });
 
   it('shows the refused state without a form', async () => {

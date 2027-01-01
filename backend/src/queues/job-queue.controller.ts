@@ -12,6 +12,7 @@ import {
   BulkImportProcessorService,
   type BulkImportDrainResult,
 } from '../import/bulk-import-processor.service';
+import { RequestTelemetryRetention } from '../platform-performance/request-telemetry.retention';
 
 interface JobQueueDrainResult extends DrainResult {
   bulkImports: BulkImportDrainResult;
@@ -33,6 +34,7 @@ export class JobQueueController {
     private readonly provisioningAttempts: ProvisioningAttemptReconciliationService,
     private readonly provisioningCleanup: ProvisioningCleanupService,
     private readonly bulkImports: BulkImportProcessorService,
+    private readonly telemetry: RequestTelemetryRetention,
   ) {}
 
   @Get('drain')
@@ -63,6 +65,8 @@ export class JobQueueController {
       })(),
       this.drainService.drain(batch, { budgetMs, maxWork }),
       this.bulkImports.drain(Math.min(batch, 20), Math.min(budgetMs, 45_000)),
+      // Feature 55 AC-J056-7: its own bound; it never rejects.
+      this.telemetry.purge(),
     ]);
     return { ...result, bulkImports };
   }

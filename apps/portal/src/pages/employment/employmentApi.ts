@@ -215,10 +215,15 @@ export async function completeCustodyItem(itemId: string, idempotencyKey: string
 }
 
 /**
- * Current employment transition for the read-only staff status field.
- * A5: the disclosure contract is not built. Reject locally so the field shows
- * "Not available", never "No exit or change recorded" or a speculative read.
+ * Current employment transition for the read-only staff status field. `null`
+ * means the server answered `current: null` (backend
+ * staff/employment-current-transition.service.ts, `current`); a failed read
+ * throws and is never shown as "none".
  */
-export async function getCurrentTransition(_staffId: string): Promise<CurrentTransition | null> {
-  throw new Error('Current employment transition is not available.');
+export async function getCurrentTransition(staffId: string): Promise<CurrentTransition | null> {
+  const { data } = await backendApi.get<{ current: CurrentTransition | null }>(
+    `/staff/${encodeURIComponent(staffId)}/employment-transitions/current`,
+  );
+  if (!isRecord(data) || !('current' in data)) throw new Error('Current employment transition is not available.');
+  return data.current;
 }

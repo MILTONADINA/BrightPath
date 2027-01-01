@@ -6,11 +6,18 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import type { ExecutionContext } from '@nestjs/common';
+import requestHttp from 'supertest';
+import { attachSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { IdempotencyInterceptor } from '../common/interceptors/idempotency.interceptor';
+import { idempotencyKeyStore } from '../common/testing/idempotency-key-store.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { buildTertiaryPrisma } from './university-tertiary-prisma.spec-helper';
+import { resolveRegistrationWindow } from './university-registration-period-window.helper';
 import {
   AcademicPeriodQueryDto,
   CreateAcademicPeriodVersionDto,
@@ -60,11 +67,81 @@ function sorted(rows: Row[], orderBy?: Record<string, 'asc' | 'desc'>): Row[] {
   });
 }
 
-function buildPrisma(state: State) {
+function publisherRequest(school: string | null = null) {
+  const req = universityTestRequest(TENANT, 'user-1', 'registrar', school);
+  Object.assign(req.user!, { sessionId: 'session-1' });
+  req.organizationScope = {
+    tenantWide: false,
+    organizationIds: [school ?? SCHOOL],
+  };
+  const snapshot = {
+    kind: 'request',
+    subjectId: 'user-1',
+    tenantId: TENANT,
+    leafSchoolId: SCHOOL,
+    userActive: true,
+    tenantActive: true,
+    subscriptionActive: true,
+    assurance: 'aal2' as const,
+    revoked: false,
+    capabilities: new Set<string>(),
+    takenAt: new Date().toISOString(),
+    mfa: { sessionProven: true },
+  };
+  attachSnapshot(req, snapshot);
+  return req;
+}
+
+function buildPrisma(state: State, seeded = true) {
+  const semesters: Row[] = [];
+  const links: Row[] = [];
+  const extra = buildTertiaryPrisma({
+    tertiary_offering_publications: [],
+    tertiary_semester_links: links,
+    semesters,
+    academic_years: [
+      {
+        tenant_id: TENANT,
+        id: 'year',
+        start_date: new Date('2026-01-01'),
+        end_date: new Date('2027-12-31'),
+      },
+    ],
+    tertiary_period_drafts: seeded
+      ? [semesterBody()].map((body) => ({
+          id: 'first',
+          published: false,
+          created_at: new Date('2026-01-01'),
+          ...body,
+          tenant_id: TENANT,
+          author_id: 'author',
+          payload: JSON.stringify(body),
+        }))
+      : [],
+  });
   const tx = {
+    $queryRaw: (query: { sql: string }) =>
+      query.sql.includes('auth.mfa_factors')
+        ? [{ factor_id: 'factor', elevated_at: new Date(), principal_epoch: 1 }]
+        : [{ now: new Date() }],
+    $executeRaw: async () => 1,
+    profiles: { findFirst: () => ({ status: 'active', archived_at: null }) },
+    access_grants: {
+      findMany: () => [
+        { id: 'grant', organization_id: SCHOOL, mfa_condition: 'NONE' },
+      ],
+    },
+    access_grant_revocations: { findMany: () => [] },
+    semesters: extra.semesters,
+    tertiary_offering_publications: extra.tertiary_offering_publications,
+    tertiary_semester_links: extra.tertiary_semester_links,
+    academic_years: extra.academic_years,
+    tertiary_period_drafts: extra.tertiary_period_drafts,
     organizations: {
       findFirst: ({ where }: { where: Row }) =>
-        state.organizations.find((o) => matches(o, where)) ?? null,
+        state.organizations.find((o) =>
+          matches(o, where.AND ? { id: SCHOOL } : where),
+        ) ?? null,
     },
     tertiary_academic_period_versions: {
       findFirst: ({ where, orderBy }: { where: Row; orderBy?: Row }) =>
@@ -88,6 +165,18 @@ function buildPrisma(state: State) {
       create: ({ data }: { data: Row }) => {
         const row = { id: `pv-${state.versions.length + 1}`, ...data };
         state.versions.push(row);
+        if (seeded && state.versions.length === 1) {
+          const body = blockBody();
+          extra.tertiary_period_drafts.create({
+            data: {
+              ...body,
+              tenant_id: TENANT,
+              author_id: 'author',
+              payload: JSON.stringify(body),
+              published: false,
+            },
+          });
+        }
         return row;
       },
     },
@@ -101,6 +190,9 @@ function buildPrisma(state: State) {
   };
   return {
     tx,
+    links,
+    semesters,
+    tertiary_period_drafts: tx.tertiary_period_drafts,
     tertiary_academic_period_versions: tx.tertiary_academic_period_versions,
     $transaction: async (fn: (client: typeof tx) => Promise<unknown>) => {
       const before = structuredClone(state);
@@ -154,6 +246,204 @@ const blockBody = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+it('J094-AC1 admits stored school grants only and separates draft and publication', async () => {
+  const state: State = {
+    organizations: [{ id: SCHOOL, tenant_id: TENANT }],
+    versions: [],
+    audit: [],
+  };
+  const db = buildPrisma(state, false);
+  let subjectId = 'author';
+  let tenantId = TENANT;
+  let impersonate = false;
+  let proven = true;
+  let operation = 'tertiary.academic_period.draft';
+  const grants = jest.fn(({ where }) => {
+    if (where.tenant_id !== TENANT || !operation) return [];
+    if (!where.role && !JSON.stringify(where).includes(operation)) return [];
+    return [{ id: 'grant', organization_id: SCHOOL, mfa_condition: 'NONE' }];
+  });
+  let revoked = false;
+  let expired = false;
+  const store = {
+    ...db,
+    idempotency_keys: idempotencyKeyStore(),
+    $transaction: (work: (tx: object) => Promise<unknown>) =>
+      db.$transaction(async (tx) =>
+        work({
+          ...tx,
+          $queryRaw: (query: { sql: string }) =>
+            expired && query.sql.includes('auth.mfa_factors')
+              ? []
+              : tx.$queryRaw(query),
+          $executeRaw: async () => 1,
+          organizations: { findFirst: () => ({ id: SCHOOL }) },
+          profiles: {
+            findFirst: () => ({ status: 'active', archived_at: null }),
+          },
+          access_grants: { findMany: revoked ? () => [] : grants },
+          access_grant_revocations: { findMany: () => [] },
+        }),
+      ),
+    organizations: { findFirst: () => ({ id: SCHOOL }) },
+    profiles: { findFirst: () => ({ status: 'active', archived_at: null }) },
+    access_grants: { findMany: grants },
+    access_grant_revocations: { findMany: () => [] },
+  };
+  const module = await Test.createTestingModule({
+    controllers: [TertiaryAcademicPeriodController],
+    providers: [
+      UniversityAcademicPeriodService,
+      UniversityAcademicPeriodReadService,
+      { provide: PrismaService, useValue: store },
+      { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
+    ],
+  })
+    .overrideGuard(SupabaseGuard)
+    .useValue({
+      canActivate(ctx: ExecutionContext) {
+        const req = ctx.switchToHttp().getRequest();
+        req.user = {
+          sub: subjectId,
+          sessionId: 'session-1',
+          tenant_id: tenantId,
+          actorSub: impersonate ? 'support' : undefined,
+        };
+        const snapshot = {
+          kind: 'request',
+          subjectId,
+          tenantId,
+          leafSchoolId: SCHOOL,
+          userActive: true,
+          tenantActive: true,
+          subscriptionActive: true,
+          assurance: 'aal2' as const,
+          revoked: false,
+          capabilities: new Set<string>(),
+          takenAt: new Date().toISOString(),
+          mfa: { sessionProven: proven },
+        };
+        attachSnapshot(req, snapshot);
+        return true;
+      },
+    })
+    .compile();
+  const app = module.createNestApplication();
+  await app.init();
+  const http = requestHttp(app.getHttpServer());
+  const base = '/tertiary/academic-periods';
+  const list = () =>
+    http.get(`${base}/${PERIOD}/versions`).query({ organization_id: SCHOOL });
+  const publish = () => http.post(`${base}/versions`).send(semesterBody());
+  try {
+    await list().expect(200);
+    await http
+      .get(`${base}/${PERIOD}/versions`)
+      .query({ organization_id: 'other' })
+      .expect(403);
+    impersonate = true;
+    grants.mockClear();
+    await list().expect(403);
+    expect(grants).not.toHaveBeenCalled();
+    impersonate = false;
+    tenantId = 'other';
+    await list().expect(403);
+    tenantId = TENANT;
+    operation = '';
+    await list().expect(403);
+    operation = 'tertiary.academic_period.draft';
+    await publish().expect(403);
+    const keyed = () =>
+      http
+        .post(`${base}/versions`)
+        .set('Idempotency-Key', 'idem-calendar-1')
+        .send(semesterBody());
+    operation = 'tertiary.academic_period.publish';
+    subjectId = 'publisher';
+    await keyed().expect(403);
+    subjectId = 'author';
+    operation = 'tertiary.academic_period.draft';
+    const older = semesterBody({ intent_id: 'earlier' });
+    await http.post(`${base}/drafts`).send(older).expect(201);
+    await http.post(`${base}/drafts`).send(semesterBody()).expect(201);
+    operation = 'tertiary.academic_period.publish';
+    await publish().expect(403);
+    subjectId = 'publisher';
+    proven = false;
+    await publish().expect(403);
+    proven = true;
+    await http.post(`${base}/versions`).send(older).expect(409);
+    expect(state.versions).toHaveLength(0);
+    revoked = true;
+    await publish().expect(403);
+    expect(state.versions).toHaveLength(0);
+    expect(db.semesters).toHaveLength(0);
+    revoked = false;
+    expired = true;
+    await keyed().expect(403);
+    expect(db.semesters).toHaveLength(0);
+    expired = false;
+    jest.spyOn(db.tx.academic_years, 'findMany').mockReturnValueOnce([]);
+    await keyed().expect(409);
+    expect(state.versions).toHaveLength(0);
+    await keyed().expect(200);
+    operation = '';
+    await keyed().expect(403);
+    operation = 'tertiary.academic_period.publish';
+    proven = false;
+    await keyed().expect(403);
+    proven = true;
+    await keyed().expect(200);
+    expired = true;
+    await keyed().expect(403);
+    expired = false;
+    await publish().expect(200);
+    expect(state.versions).toHaveLength(1);
+    expect(db.semesters).toMatchObject([{ semester_name: PERIOD }]);
+    expect(db.links).toMatchObject([
+      { period_key: PERIOD, period_version: 1, organization_id: SCHOOL },
+    ]);
+    const original = db.semesters[0].id;
+    // J094-AC2: feed the actual projection to the offering window, not a
+    // separately seeded semester with an assumed owner.
+    const windowAt = (organizationId: string) =>
+      module.get(PrismaService).$transaction((tx) =>
+        resolveRegistrationWindow(tx, {
+          tenantId: TENANT,
+          organizationId,
+          offeringIds: ['unpublished-offering'],
+          semester: {
+            id: String(original),
+            registration_start: db.semesters[0].registration_start as Date,
+            add_drop_deadline: db.semesters[0].add_drop_deadline as Date,
+          },
+          phase: 'registration',
+          now: new Date('2026-08-15T12:00:00Z'),
+        }),
+      );
+    await expect(windowAt(SCHOOL)).resolves.toMatchObject({ open: true });
+    await expect(windowAt('school-b')).resolves.toMatchObject({ open: false });
+    const clash = semesterBody({ period_key: 'other', intent_id: 'other' });
+    operation = 'tertiary.academic_period.draft';
+    subjectId = 'author';
+    for (const body of [clash, blockBody()]) {
+      await http.post(`${base}/drafts`).send(body).expect(201);
+    }
+    operation = 'tertiary.academic_period.publish';
+    subjectId = 'publisher';
+    await http.post(`${base}/versions`).send(clash).expect(409);
+    await http.post(`${base}/versions`).send(blockBody()).expect(200);
+    expect(db.semesters).toMatchObject([
+      { id: original, start_date: new Date('2027-01-20') },
+    ]);
+    expect(db.links).toMatchObject([
+      { semester_id: original, period_version: 2 },
+    ]);
+  } finally {
+    await app.close();
+  }
+});
+
 describe('FR-002 academic period versions (BP-BLUEPRINT-0504-001, US-88.2)', () => {
   let controller: TertiaryAcademicPeriodController;
   let state: State;
@@ -174,14 +464,11 @@ describe('FR-002 academic period versions (BP-BLUEPRINT-0504-001, US-88.2)', () 
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
-      .overrideGuard(RolesGuard)
-      .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(TertiaryAcademicPeriodController);
   });
 
-  const request = (school: string | null = null) =>
-    universityTestRequest(TENANT, 'user-1', 'registrar', school);
+  const request = publisherRequest;
 
   const publish = (overrides: Record<string, unknown> = {}, req = request()) =>
     controller.createVersion(
@@ -225,6 +512,39 @@ describe('FR-002 academic period versions (BP-BLUEPRINT-0504-001, US-88.2)', () 
     ]);
   });
 
+  it('J094-AC3 a missing year releases the intent before claiming the draft', async () => {
+    const db = buildPrisma(state);
+    const read = jest
+      .spyOn(db.tx.academic_years, 'findMany')
+      .mockReturnValueOnce([]);
+    const claim = jest.spyOn(db.tx.tertiary_period_drafts, 'updateMany');
+    const module = await Test.createTestingModule({
+      providers: [
+        UniversityAcademicPeriodService,
+        { provide: PrismaService, useValue: db },
+      ],
+    }).compile();
+    const service = module.get(UniversityAcademicPeriodService);
+    const run = () =>
+      service.createVersion(
+        {
+          tenantId: TENANT,
+          userId: 'publisher',
+          roleRows: [],
+          organizationScope: { tenantWide: false, organizationIds: [SCHOOL] },
+          secondFactorVerified: true,
+          sessionId: 'session-1',
+        },
+        plainToInstance(CreateAcademicPeriodVersionDto, semesterBody()),
+      );
+    await expect(run()).rejects.toMatchObject({ provenNoEffect: true });
+    expect(claim).not.toHaveBeenCalled();
+    read.mockRestore();
+    await expect(run()).resolves.toMatchObject({ status: 'applied' });
+    await expect(run()).resolves.toMatchObject({ status: 'replayed' });
+    expect(state.versions).toHaveLength(1);
+  });
+
   it('FR-002 replays the same intent without a second version', async () => {
     const first = await publish();
     const snapshot = JSON.stringify(state);
@@ -258,7 +578,7 @@ describe('FR-002 academic period versions (BP-BLUEPRINT-0504-001, US-88.2)', () 
       effectiveFrom: '2027-01-15',
     });
     const history = await controller.listVersions(PERIOD, query(), request());
-    expect(history.map((v) => v.model)).toEqual(['semester', 'block']);
+    expect(history.items.map((v) => v.model)).toEqual(['semester', 'block']);
   });
 
   it('FR-002 refuses a missing model with no default and writes nothing', async () => {
@@ -382,14 +702,14 @@ describe('US-88.2 academic periods are an effective-dated model (BP-BLUEPRINT-05
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
-      .overrideGuard(RolesGuard)
-      .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(TertiaryAcademicPeriodController);
   });
 
   it('US-88.2 switching from semesters to blocks keeps history, infers no dates and publishes no results', async () => {
-    const req = universityTestRequest(TENANT, 'user-1', 'registrar');
+    const req = publisherRequest();
+    Object.assign(req.user!, { sessionId: 'session-1' });
+    req.organizationScope = { tenantWide: false, organizationIds: [SCHOOL] };
     const first = await controller.createVersion(
       plainToInstance(CreateAcademicPeriodVersionDto, semesterBody()),
       req,

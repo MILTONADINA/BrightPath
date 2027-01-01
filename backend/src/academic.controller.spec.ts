@@ -142,7 +142,6 @@ describe('AcademicController', () => {
   it('should have POST methods', () => {
     expect(controller.createYear).toBeDefined();
     expect(controller.createTerm).toBeDefined();
-    expect(controller.createGradeLevel).toBeDefined();
     expect(controller.createProgram).toBeDefined();
     expect(controller.createCourse).toBeDefined();
   });
@@ -350,22 +349,15 @@ describe('AcademicController', () => {
   });
 
   // ── Grade Levels ────────────────────────────────────────────────────
-  describe('createGradeLevel', () => {
-    it('should delegate to gradeLevelsService.create with user sub', () => {
-      mockGradeLevelsService.create.mockResolvedValue({ id: 'gl-1' });
-      controller.createGradeLevel(mockReq, { name: 'Form 1' } as any);
-      expect(mockGradeLevelsService.create).toHaveBeenCalledWith(
-        'user-1',
-        expect.any(Object),
-      );
-    });
-  });
-
   describe('findAllGradeLevels', () => {
     it('should delegate to gradeLevelsService.findAll', () => {
       mockGradeLevelsService.findAll.mockResolvedValue([]);
       controller.findAllGradeLevels(mockReq, {});
-      expect(mockGradeLevelsService.findAll).toHaveBeenCalledWith('user-1', {});
+      expect(mockGradeLevelsService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        {},
+        undefined,
+      );
     });
   });
 
@@ -878,7 +870,11 @@ describe('AcademicController', () => {
     it('findAllGradeLevels with tenant present', () => {
       mockGradeLevelsService.findAll.mockResolvedValue([]);
       controller.findAllGradeLevels(mockReq, {});
-      expect(mockGradeLevelsService.findAll).toHaveBeenCalledWith('user-1', {});
+      expect(mockGradeLevelsService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        {},
+        undefined,
+      );
     });
 
     it('findAllPrograms with tenant present', () => {
@@ -903,15 +899,6 @@ describe('AcademicController', () => {
     });
 
     // ── create methods use sub ──
-    it('createGradeLevel delegates to service with sub', () => {
-      mockGradeLevelsService.create.mockResolvedValue({});
-      controller.createGradeLevel(mockReq, {} as any);
-      expect(mockGradeLevelsService.create).toHaveBeenCalledWith(
-        'user-1',
-        expect.anything(),
-      );
-    });
-
     it('createProgram delegates to service with sub', () => {
       mockProgramsService.create.mockResolvedValue({});
       controller.createProgram(mockReq, {} as any);
@@ -1195,16 +1182,6 @@ describe('AcademicController', () => {
     it('removeTerm empty user', async () => {
       try {
         await controller.removeTerm('t1', { user: {} } as any);
-      } catch {}
-    });
-    it('createGradeLevel null user', async () => {
-      try {
-        await controller.createGradeLevel({} as any, {} as any);
-      } catch {}
-    });
-    it('createGradeLevel empty user', async () => {
-      try {
-        await controller.createGradeLevel({ user: {} } as any, {} as any);
       } catch {}
     });
     it('findAllGradeLevels null user', async () => {

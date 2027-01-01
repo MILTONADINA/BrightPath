@@ -4,6 +4,7 @@ import { JobDrainService } from './job-drain.service';
 import { ProvisioningCleanupService } from './provisioning-cleanup.service';
 import { ProvisioningAttemptReconciliationService } from './provisioning-attempt-reconciliation.service';
 import { BulkImportProcessorService } from '../import/bulk-import-processor.service';
+import { RequestTelemetryRetention } from '../platform-performance/request-telemetry.retention';
 import { Reflector as Reflector95 } from '@nestjs/core';
 import { CRON_OPERATION_KEY as CRON_OPERATION_KEY95 } from '../common/guards/cron-operation-admission.guard';
 import { WorkflowFilesOfflineJobsController as ScheduleController95 } from './workflow-files-offline-jobs.controller';
@@ -16,6 +17,7 @@ describe('JobQueueController', () => {
   const repairPending = jest.fn();
   const reconcilePending = jest.fn();
   const drainBulkImports = jest.fn();
+  const purgeTelemetry = jest.fn();
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -49,6 +51,10 @@ describe('JobQueueController', () => {
           provide: BulkImportProcessorService,
           useValue: { drain: drainBulkImports },
         },
+        {
+          provide: RequestTelemetryRetention,
+          useValue: { purge: purgeTelemetry },
+        },
       ],
     }).compile();
 
@@ -58,6 +64,8 @@ describe('JobQueueController', () => {
   it('delegates and exposes the bounded bulk-import monitoring receipt', async () => {
     const result = await controller.drain();
     expect(drain).toHaveBeenCalledTimes(1);
+    // Feature 55 AC-J056-7: the drain is what removes old request telemetry.
+    expect(purgeTelemetry).toHaveBeenCalledTimes(1);
     expect(reconcilePending).toHaveBeenCalledWith(50);
     expect(repairPending).toHaveBeenCalledWith(50);
     expect(drainBulkImports).toHaveBeenCalledWith(20, 45_000);
@@ -97,6 +105,7 @@ describe('JobQueueController', () => {
       { reconcilePending: jest.fn() } as never,
       { repairPending: jest.fn() } as never,
       { drain: jest.fn().mockResolvedValue({}) } as never,
+      { purge: jest.fn() } as never,
     );
     await ctrl.drain();
     // Bounded by a time budget; the trigger never chooses queue, tenant or operation.

@@ -14,9 +14,9 @@ import Typography from '@mui/material/Typography';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { backendApi } from '@/lib/backend-api';
 import CancellationTermsDraftForm from './CancellationTermsDraftForm';
+import { useContentIntent } from '../useContentIntent';
+import { CANCELLATION_PATHS } from '@/lib/api/cancellation';
 import { formatInstant, mutationErrorMessage, useOnline } from './platform-lifecycle-shared';
-
-const BASE = '/platform/cancellation-terms';
 
 export interface TermsVersion {
   id: string;
@@ -36,6 +36,7 @@ interface School { id: string; name: string }
 export default function CancellationTermsPage() {
   const online = useOnline();
   const client = useQueryClient();
+  const intents = useContentIntent();
   const [schoolId, setSchoolId] = useState('');
   const [cursor, setCursor] = useState<string | null>(null);
   const [seen, setSeen] = useState<School[]>([]);
@@ -46,7 +47,7 @@ export default function CancellationTermsPage() {
     queryKey: ['cancellation-terms', 'schools', cursor],
     retry: false,
     queryFn: async () =>
-      (await backendApi.get<{ items: School[]; next_cursor: string | null }>(`${BASE}/organizations`, {
+      (await backendApi.get<{ items: School[]; next_cursor: string | null }>(CANCELLATION_PATHS.schools(), {
         params: cursor ? { cursor } : {},
       })).data,
   });
@@ -54,7 +55,7 @@ export default function CancellationTermsPage() {
     queryKey: ['cancellation-terms', 'versions', schoolId],
     enabled: schoolId !== '',
     retry: false,
-    queryFn: async () => (await backendApi.get<{ items: TermsVersion[] }>(`${BASE}/${schoolId}/versions`)).data.items,
+    queryFn: async () => (await backendApi.get<{ items: TermsVersion[] }>(CANCELLATION_PATHS.versions(schoolId))).data.items,
   });
   const options = [...seen, ...(schools.data?.items ?? [])];
   const reload = () => client.invalidateQueries({ queryKey: ['cancellation-terms', 'versions', schoolId] });
@@ -63,7 +64,7 @@ export default function CancellationTermsPage() {
     setBusy(true);
     setMessage(null);
     try {
-      await backendApi.post(`${BASE}/${schoolId}/versions/${row.id}/publications`, { reviewed_version: row.version });
+      await backendApi.post(CANCELLATION_PATHS.publish(schoolId, row.id), { reviewed_version: row.version });
       setMessage({ ok: true, text: `Version ${row.version} published.` });
     } catch (error) {
       setMessage({ ok: false, text: mutationErrorMessage(error) });
@@ -94,7 +95,7 @@ export default function CancellationTermsPage() {
       {schoolId !== '' && versions.data?.length === 0 && (
         <Alert severity="info">No terms yet. The owner cannot cancel until a version is published.</Alert>
       )}
-      {versions.data?.map((row) => (
+      {versions.data?.map((row, index) => (
         <Paper key={row.id} variant="outlined" sx={{ p: 2 }}>
           <Typography variant="h6" component="h2">
             Version {row.version}: {row.state === 'draft' ? 'draft' : 'published'}
@@ -109,7 +110,8 @@ export default function CancellationTermsPage() {
           <Typography variant="body2">
             From {formatInstant(row.valid_from)}{row.valid_to ? ` to ${formatInstant(row.valid_to)}` : ''}
           </Typography>
-          {row.state === 'draft' && (
+          {/* Only the newest version can be published (FR-018c AC4). */}
+          {index === 0 && row.state === 'draft' && (
             <Button variant="contained" sx={{ mt: 1 }} disabled={busy || !online} onClick={() => void publish(row)}>
               Publish version {row.version}
             </Button>
@@ -119,7 +121,8 @@ export default function CancellationTermsPage() {
       {schoolId !== '' && (
         <CancellationTermsDraftForm
           key={schoolId}
-          path={`${BASE}/${schoolId}/versions`}
+          path={CANCELLATION_PATHS.draft(schoolId)}
+          intents={intents}
           disabled={!online}
           onSaved={() => { setMessage({ ok: true, text: 'Draft saved. Another person must publish it.' }); void reload(); }}
           onFailed={(text) => setMessage({ ok: false, text })}

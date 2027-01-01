@@ -5,18 +5,18 @@ This source census includes generated mobile operations actually referenced by F
 It is a candidate v1 native operation set, not an enabled profile or custody evidence. Merge/activation waits for the owner-signed ADR-012 A2 (INV-SEC-077).
 Uncatalogued calls remain refused (503); this change adds no catalogue entry. Adapter sites are recorded in JSON.
 
-Operations: 92; catalogued: 19; uncatalogued: 73.
+Operations: 92; catalogued: 20; uncatalogued: 72.
 
 | Screen/feature (source) | Operation | Binding | Catalogued? | Verdict |
 | --- | --- | --- | --- | --- |
 | core/notifications (apps/flutter/lib/core/notifications/push_unregister.dart:27) | backend:DELETE /api/v1/notifications/device-token | DELETE /api/v1/notifications/device-token | no | REFUSED_UNCATALOGUED |
 | core/offline (apps/flutter/lib/core/offline/sync_record_dispatch.dart:17)<br>offline/legacy_replay_gate.dart (apps/flutter/lib/offline/legacy_replay_gate.dart:87) | backend:DELETE /api/v1/sync/record/:table/:id | DELETE /api/v1/sync/record/:table/:id | yes | REFUSED_UNMODELLED_CLASS |
-| dashboard (apps/flutter/lib/features/dashboard/screens/home_screen.dart:13) | backend:GET /api/v1/analytics/dashboard/stats | GET /api/v1/analytics/dashboard/stats | no | REFUSED_UNCATALOGUED |
+| dashboard (apps/flutter/lib/features/dashboard/screens/home_screen.dart:14) | backend:GET /api/v1/analytics/dashboard/stats | GET /api/v1/analytics/dashboard/stats | no | REFUSED_UNCATALOGUED |
 | core/update (apps/flutter/lib/core/update/update_checker.dart:45) | backend:GET /api/v1/app/version-check | GET /api/v1/app/version-check | yes | REFUSED_UNMODELLED_CLASS |
 | core/api (apps/flutter/lib/core/api/api_client.dart:107) | attendanceCommitReadControllerCommitted | GET /api/v1/attendance/configured-sessions/:id/commit | yes | PROFILE_REQUIRED |
-| attendance (apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart:165)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_session.dart:143) | backend:GET /api/v1/attendance/configured-sessions/:id/roster | GET /api/v1/attendance/configured-sessions/:id/roster | yes | PROFILE_REQUIRED |
+| attendance (apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart:165)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_session.dart:144) | backend:GET /api/v1/attendance/configured-sessions/:id/roster | GET /api/v1/attendance/configured-sessions/:id/roster | yes | PROFILE_REQUIRED |
 | core/offline (apps/flutter/lib/core/offline/attendance_class_scope.dart:59) | backend:GET /api/v1/attendance/markable-classes | GET /api/v1/attendance/markable-classes | yes | REFUSED_NOT_INSTALLED_NATIVE |
-| attendance (apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart:115)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_session.dart:94)<br>attendance (apps/flutter/lib/features/attendance/screens/attendance_session_gate.dart:32) | backend:GET /api/v1/attendance/policies/current | GET /api/v1/attendance/policies/current | yes | PROFILE_REQUIRED |
+| attendance (apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart:115)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_session.dart:95)<br>attendance (apps/flutter/lib/features/attendance/screens/attendance_session_gate.dart:39) | backend:GET /api/v1/attendance/policies/current | GET /api/v1/attendance/policies/current | yes | PROFILE_REQUIRED |
 | core/offline (apps/flutter/lib/core/offline/sync_create_preflight.dart:72)<br>attendance (apps/flutter/lib/features/attendance/screens/attendance_base_version.dart:16) | backend:GET /api/v1/attendance/records | GET /api/v1/attendance/records | no | REFUSED_UNCATALOGUED |
 | core/offline (apps/flutter/lib/core/offline/sync_create_preflight.dart:38) | backend:GET /api/v1/attendance/records/:id | GET /api/v1/attendance/records/:id | no | REFUSED_UNCATALOGUED |
 | core/auth (apps/flutter/lib/core/auth/auth_identity_fetcher.dart:45) | backend:GET /api/v1/auth/roles | GET /api/v1/auth/roles | yes | REFUSED_NOT_INSTALLED_NATIVE |
@@ -55,7 +55,7 @@ Operations: 92; catalogued: 19; uncatalogued: 73.
 | offline_preload (apps/flutter/lib/features/offline_preload/data/offline_preload_repository.dart:122) | backend:GET /api/v1/sync/datasets/:datasetId/preload | GET /api/v1/sync/datasets/:datasetId/preload | no | REFUSED_UNCATALOGUED |
 | core/offline (apps/flutter/lib/core/offline/intent/intent_transport.dart:142) | backend:GET /api/v1/sync/intents/:intentId/status | GET /api/v1/sync/intents/:intentId/status | no | REFUSED_UNCATALOGUED |
 | core/offline (apps/flutter/lib/core/offline/lost_response_identity.dart:82) | backend:GET /api/v1/sync/native-offline/intents/:intentId | GET /api/v1/sync/native-offline/intents/:intentId | no | REFUSED_UNCATALOGUED |
-| core/offline (apps/flutter/lib/core/offline/pull/retained_report_client.dart:72) | backend:GET /api/v1/sync/retained-reports/:reportId | GET /api/v1/sync/retained-reports/:reportId | no | REFUSED_UNCATALOGUED |
+| core/offline (apps/flutter/lib/core/offline/pull/retained_report_client.dart:72) | backend:GET /api/v1/sync/retained-reports/:reportId | GET /api/v1/sync/retained-reports/:reportId | yes | REFUSED_NOT_INSTALLED_NATIVE |
 | grades (apps/flutter/lib/features/grades/providers/grade_roster_loader.dart:52) | backend:GET /api/v1/teacher/assessments/:assessmentId/roster | GET /api/v1/teacher/assessments/:assessmentId/roster | no | REFUSED_UNCATALOGUED |
 | timetable (apps/flutter/lib/features/timetable/providers/timetable_current_loader.dart:56) | backend:GET /api/v1/timetables/current | GET /api/v1/timetables/current | yes | PROFILE_REQUIRED |
 | timetable (apps/flutter/lib/features/timetable/providers/timetable_page_loader.dart:35) | backend:GET /api/v1/timetables/entries | GET /api/v1/timetables/entries | no | REFUSED_UNCATALOGUED |
@@ -68,8 +68,8 @@ Operations: 92; catalogued: 19; uncatalogued: 73.
 | assets (apps/flutter/lib/features/assets/data/asset_journeys_api.dart:52) | backend:POST /api/v1/assets/handovers/:id/acknowledgement | POST /api/v1/assets/handovers/:id/acknowledgement | no | REFUSED_UNCATALOGUED |
 | assets (apps/flutter/lib/features/assets/data/asset_journeys_api.dart:25) | backend:POST /api/v1/assets/scan-intents | POST /api/v1/assets/scan-intents | no | REFUSED_UNCATALOGUED |
 | attendance (apps/flutter/lib/features/attendance/correction/attendance_correction_submitter.dart:41)<br>attendance (apps/flutter/lib/features/attendance/correction/attendance_correction_submitter.dart:55) | backend:POST /api/v1/attendance/commits/:id/corrections | POST /api/v1/attendance/commits/:id/corrections | yes | PROFILE_REQUIRED |
-| attendance (apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart:139)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_session.dart:114) | backend:POST /api/v1/attendance/configured-sessions | POST /api/v1/attendance/configured-sessions | yes | PROFILE_REQUIRED |
-| core/api (apps/flutter/lib/core/api/api_client.dart:97)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_aggregate_commit.dart:99)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_commit.dart:121) | attendanceConfiguredCommitControllerCommit | POST /api/v1/attendance/configured-sessions/:id/commits | yes | PROFILE_REQUIRED |
+| attendance (apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart:139)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_session.dart:115) | backend:POST /api/v1/attendance/configured-sessions | POST /api/v1/attendance/configured-sessions | yes | PROFILE_REQUIRED |
+| core/api (apps/flutter/lib/core/api/api_client.dart:97)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_aggregate_commit.dart:101)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_commit.dart:124) | attendanceConfiguredCommitControllerCommit | POST /api/v1/attendance/configured-sessions/:id/commits | yes | PROFILE_REQUIRED |
 | core/auth (apps/flutter/lib/core/auth/generated_native_session_port.dart:64) | nativeSessionControllerBind | POST /api/v1/auth/native/session/bind | no | REFUSED_UNCATALOGUED |
 | core/auth (apps/flutter/lib/core/auth/generated_native_session_port.dart:111) | nativeSessionControllerLogout | POST /api/v1/auth/native/session/logout | no | REFUSED_UNCATALOGUED |
 | core/auth (apps/flutter/lib/core/auth/generated_native_session_port.dart:131) | nativeSessionControllerRevoke | POST /api/v1/auth/native/session/revoke | no | REFUSED_UNCATALOGUED |
@@ -107,10 +107,37 @@ Operations: 92; catalogued: 19; uncatalogued: 73.
 The four modelled business calls have no purpose-bound step-up. MfaPolicyGuard still requires the same live provider-session elevation (15 minutes) for MFA-gated principals over either channel. A JWT aal claim or biometric is not proof.
 PurposeElevationGuard uses password + TOTP, purpose, session and BFF generation. There is no equivalent native purpose proof. The following mapped handlers remain refused over BEARER even if a profile names it; RecentReauthGuard handlers are also refused.
 
+- SchoolCreateController.create: TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- SchoolGroupController.createGroup: TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- SchoolRenameController.rename: TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- SchoolMoveController.topology: TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- SchoolMoveController.move: TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- SchoolArchiveController.archive: TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- StaffTransferController.candidates: TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- StaffTransferController.transfer: TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- SchoolInstitutionTypeController.list: TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- SchoolInstitutionTypeController.pick: TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- WebhookRetentionController.list: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- WebhookRetentionController.draft: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- WebhookRetentionController.publish: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- WebhookRetentionController.withdraw: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- JobRetentionController.list: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- JobRetentionController.draft: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- JobRetentionController.publish: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- JobRetentionController.withdraw: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- PlatformDutyRulesController.draft: PLATFORM_ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- PlatformDutyRulesController.approve: PLATFORM_ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- PlatformDutyRulesController.publish: PLATFORM_ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- SchoolDutyRulesController.draft: SCHOOL_DUTY — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- SchoolDutyRulesController.approve: SCHOOL_DUTY — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- SchoolDutyRulesController.publish: SCHOOL_DUTY — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - RoleGrantsController.issue: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - RoleGrantsController.revoke: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - RoleGrantsController.issuePlatform: PLATFORM_ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - RoleGrantsController.revokePlatform: PLATFORM_ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- EmploymentRelationshipsBoundaryController.scheduleExit: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- EmploymentRelationshipsBoundaryController.cancelExit: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- EmploymentLinkageProposalController.confirm: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - ApproverNominationsController.name: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - ApproverNominationsController.withdraw: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - SchoolCapabilityGrantsController.grant: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
@@ -132,6 +159,8 @@ PurposeElevationGuard uses password + TOTP, purpose, session and BFF generation.
 - CohortMembershipsController.draft: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - CohortMembershipsController.publish: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - TenantPlatformLifecycleController.provision: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- FeatureCatalogueController.draft: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- FeatureCatalogueController.publish: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - TenantRestrictionController.restrict: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - TenantRestrictionController.lift: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - TenantSubscriptionTermsController.activate: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF

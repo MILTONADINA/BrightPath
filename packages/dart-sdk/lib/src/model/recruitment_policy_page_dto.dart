@@ -14,12 +14,17 @@ part 'recruitment_policy_page_dto.g.dart';
 /// RecruitmentPolicyPageDto
 ///
 /// Properties:
+/// * [pagination]
 /// * [data]
 /// * [meta]
 @BuiltValue()
 abstract class RecruitmentPolicyPageDto
     implements
         Built<RecruitmentPolicyPageDto, RecruitmentPolicyPageDtoBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  RecruitmentPolicyPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<RecruitmentPolicyViewDto> get data;
 
@@ -56,6 +61,11 @@ class _$RecruitmentPolicyPageDtoSerializer
     RecruitmentPolicyPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(RecruitmentPolicyPageDtoPaginationEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -92,6 +102,14 @@ class _$RecruitmentPolicyPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(RecruitmentPolicyPageDtoPaginationEnum),
+          ) as RecruitmentPolicyPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -134,4 +152,20 @@ class _$RecruitmentPolicyPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class RecruitmentPolicyPageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const RecruitmentPolicyPageDtoPaginationEnum LIVE_KEYSET =
+      _$recruitmentPolicyPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<RecruitmentPolicyPageDtoPaginationEnum> get serializer =>
+      _$recruitmentPolicyPageDtoPaginationEnumSerializer;
+
+  const RecruitmentPolicyPageDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<RecruitmentPolicyPageDtoPaginationEnum> get values =>
+      _$recruitmentPolicyPageDtoPaginationEnumValues;
+  static RecruitmentPolicyPageDtoPaginationEnum valueOf(String name) =>
+      _$recruitmentPolicyPageDtoPaginationEnumValueOf(name);
 }

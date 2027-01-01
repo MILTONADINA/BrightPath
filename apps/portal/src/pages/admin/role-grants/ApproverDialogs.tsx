@@ -12,6 +12,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useGuardedLeave, useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
+import { ApproverCapabilityNote } from './ApproverCapabilityNote';
 import { approverError } from './approvers-api';
 import { fetchGrantablePeople } from './named-permissions/named-permissions-api';
 
@@ -23,6 +24,7 @@ export interface ApproverNaming {
 
 interface NameProps {
   school: string;
+  family: string;
   familyName: string;
   self: string;
   onClose: () => void;
@@ -30,7 +32,7 @@ interface NameProps {
 }
 
 /** The person is chosen from the server's list of this school's staff (FR-097); no field takes an identifier. */
-export function ApproverNameDialog({ school, familyName, self, onClose, onConfirm }: NameProps) {
+export function ApproverNameDialog({ school, family, familyName, self, onClose, onConfirm }: NameProps) {
   const [search, setSearch] = useState('');
   const [person, setPerson] = useState('');
   const [until, setUntil] = useState('');
@@ -89,6 +91,7 @@ export function ApproverNameDialog({ school, familyName, self, onClose, onConfir
                 </option>
               ))}
             </TextField>
+            <ApproverCapabilityNote school={school} family={family} person={person} />
             {staff.data?.next_cursor && (
               <Typography variant="body2">More staff match than are listed. Type part of the name.</Typography>
             )}

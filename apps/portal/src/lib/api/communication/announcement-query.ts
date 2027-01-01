@@ -16,12 +16,7 @@
  */
 
 export type AnnouncementAudienceFilter =
-  | 'all'
-  | 'students'
-  | 'parents'
-  | 'teachers'
-  | 'staff'
-  | 'class';
+  'all' | 'students' | 'parents' | 'teachers' | 'staff' | 'class';
 
 export interface AnnouncementQueryParams {
   type?: string;
@@ -46,7 +41,7 @@ const SUPPORTED = new Set<string>(ANNOUNCEMENT_QUERY_KEYS);
  * does not declare. Only keys with a defined value are sent.
  */
 export function toAnnouncementQuery(
-  params: AnnouncementQueryParams = {},
+  params: AnnouncementQueryParams = {}
 ): Record<string, string | number> {
   const query: Record<string, string | number> = {};
   const unsupported: string[] = [];
@@ -64,7 +59,7 @@ export function toAnnouncementQuery(
     throw new Error(
       `GET /communication/announcements does not support the filter(s) ${unsupported.join(', ')}. ` +
         `CommAnnouncementsQueryDto declares ${ANNOUNCEMENT_QUERY_KEYS.join(', ')}; ` +
-        'sending anything else is rejected by the backend validation pipe.',
+        'sending anything else is rejected by the backend validation pipe.'
     );
   }
 

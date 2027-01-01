@@ -33,7 +33,9 @@ const period = (id: string, from: string, over: Row = {}): Row => ({
   ...over,
 });
 
-function setup(seed: { periods?: Row[]; enrolments?: Row[] } = {}) {
+function setup(
+  seed: { periods?: Row[]; enrolments?: Row[]; school?: string } = {},
+) {
   const periods = seed.periods ?? [
     period(OLD, '2020-01-01'),
     period(CURRENT, '2021-01-01'),
@@ -68,6 +70,19 @@ function setup(seed: { periods?: Row[]; enrolments?: Row[] } = {}) {
       findMany: async () => [{ id: 's1', organization_id: SCHOOL_A }],
     },
     courses: { findFirst: async () => ({ id: 'c1' }) },
+    tertiary_semester_links: {
+      findFirst: async ({ where }: { where: Row }) =>
+        find(
+          [
+            {
+              semester_id: LEGACY,
+              tenant_id: T1,
+              organization_id: seed.school ?? SCHOOL_A,
+            },
+          ],
+          where,
+        )[0] ?? null,
+    },
     semesters: {
       findFirst: async ({ where }: { where: Row }) =>
         where.id === LEGACY && where.tenant_id === T1 ? { id: LEGACY } : null,
@@ -195,6 +210,19 @@ describe('STRUCT-TERM-001 the period version in force', () => {
       expect(enrolments[1].academic_period_version_id).toBe(CURRENT);
     },
   );
+
+  it('J094-AC2 treats another school semester as absent', async () => {
+    const { service, enrolments } = setup({ school: SCHOOL_B });
+    await enrol(service, LEGACY);
+    expect(enrolments[0].semester_id).toBeNull();
+    const other = setup({
+      school: SCHOOL_B,
+      enrolments: [row({ semester_id: LEGACY })],
+    });
+    expect(
+      (await other.service.listEnrollments('u1', 's1', LEGACY)).data,
+    ).toEqual([]);
+  });
 
   it('keeps binding a legacy semester exactly as before', async () => {
     const { service, enrolments } = setup();

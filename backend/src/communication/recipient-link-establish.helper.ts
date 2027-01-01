@@ -1,6 +1,9 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
+import { beforeWrite } from '../common/errors/before-write.helper';
+import { assertDispatchGrantNow } from './recipient-link-grant.helper';
+import { linkableGuardians } from './recipient-link-guardian.helper';
 import type { EstablishRecipientLinkDto } from './dto/comm-recipient-link.dto';
 import { auditRecipientLink, OPEN_STATES } from './recipient-link-rules.helper';
 
@@ -16,12 +19,13 @@ export async function establishRecipientLinkTx(
   args: {
     tenantId: string;
     actorId: string;
+    sessionId: string | null;
     dto: EstablishRecipientLinkDto;
     from: Date;
     digest: string;
   },
 ) {
-  const { tenantId, actorId, dto, from, digest } = args;
+  const { tenantId, actorId, sessionId, dto, from, digest } = args;
   return prisma.$transaction(async (tx) => {
     const locked = await tx.$queryRaw<Array<{ id: string }>>(
       Prisma.sql`SELECT id FROM public.students
@@ -33,14 +37,28 @@ export async function establishRecipientLinkTx(
         'Recipient relationship learner is unavailable',
       );
     }
+    await beforeWrite(() =>
+      assertDispatchGrantNow(
+        tx,
+        { tenantId, actorId, sessionId },
+        dto.learner_ref,
+      ),
+    );
     const replay = await tx.comm_recipient_relationships.findFirst({
       where: { tenant_id: tenantId, intent_id: dto.intent_id },
     });
     if (replay) {
-      if (replay.request_digest !== digest) {
+      if (replay.request_digest !== digest || replay.actor_id !== actorId) {
         throw new ConflictException('RECIPIENT_LINK_INTENT_REUSED');
       }
       return replay;
+    }
+    const linkable = await linkableGuardians(tx, tenantId, dto.learner_ref);
+    if (!linkable.has(dto.person_ref)) {
+      throw Object.assign(
+        new ForbiddenException('RECIPIENT_LINK_GUARDIAN_NOT_LINKED'),
+        { provenNoEffect: true },
+      );
     }
     const overlap = await tx.comm_recipient_relationships.findFirst({
       where: {

@@ -19,7 +19,7 @@ vi.mock('@/lib/api/backend-api-client', () => ({
   backendApi: { get: (...args: unknown[]) => mockGet(...args) },
 }));
 
-import { fetchBoundedRows, RowCeilingExceededError } from '@/lib/api/bounded-rows';
+import { assertRowCeiling, fetchBoundedRows, RowCeilingExceededError } from '@/lib/api/bounded-rows';
 import {
   fetchAllFilteredAuditLogs,
   AUDIT_LOG_MAX_ROWS,
@@ -142,5 +142,12 @@ describe('platform audit walks are bounded', () => {
       { id: 'a1' },
       { id: 'a2' },
     ]);
+  });
+});
+
+describe('assertRowCeiling (INV-TRUTH-006)', () => {
+  it('lets the last allowed row in and refuses the page that would pass the ceiling', () => {
+    expect(() => assertRowCeiling('Approvers', 3, 2, 5)).not.toThrow();
+    expect(() => assertRowCeiling('Approvers', 4, 2, 5)).toThrow(RowCeilingExceededError);
   });
 });

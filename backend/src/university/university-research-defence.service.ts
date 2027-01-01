@@ -21,6 +21,7 @@ import {
 } from './university-research-defence.helper';
 import type { RecordDefenceDto } from './dto/university-research-defence.dto';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
+import { inForceRowId } from './examination-policies/published-policy.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -98,6 +99,7 @@ export class UniversityResearchDefenceService {
     });
     const vocabulary = await tx.decision_vocabularies.findFirst({
       where: {
+        id: await inForceRowId(tx, project, 'decision_vocabularies', now),
         tenant_id: tenantId,
         organization_id: project.organizationId,
         programme_id: project.programId,

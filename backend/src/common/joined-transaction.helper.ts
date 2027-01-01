@@ -17,9 +17,21 @@ export interface JoinedTransactionOptions {
   isolationLevel?: Prisma.TransactionIsolationLevel;
 }
 
+/**
+ * Prisma marks an interactive-transaction client with this symbol. Such a client
+ * also has `$transaction` (a nested start), so that method alone does not tell
+ * the two apart. sync-native-intent-journey.postgres.repo-contract.test.ts pins
+ * the marker against the real client.
+ */
+const TRANSACTION_SCOPE = Symbol.for('prisma.client.transaction.scope_context');
+
 /** True for the top-level client; false for an outer transaction client. */
 export function isTopLevelDbClient(db: JoinableDbClient): db is PrismaService {
-  return '$transaction' in db && typeof db.$transaction === 'function';
+  return (
+    '$transaction' in db &&
+    typeof db.$transaction === 'function' &&
+    (db as { [TRANSACTION_SCOPE]?: unknown })[TRANSACTION_SCOPE] === undefined
+  );
 }
 
 /**

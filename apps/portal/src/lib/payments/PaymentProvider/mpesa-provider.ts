@@ -4,7 +4,8 @@
 
 import { prodConsole } from "@/lib/production-logger";
 import { backendApi } from "@/lib/api/backendApi";
-import { handlePaymentError, InitiationError, VerificationError, WebhookError } from "../errors";
+import { handlePaymentError, InitiationError, WebhookError } from "../errors";
+import { initiationIdentity, lookupPaymentStatus } from "./status-lookup";
 import type {
   PaymentProvider,
   PaymentInitiateRequest,
@@ -53,7 +54,7 @@ export class MPesaProvider implements PaymentProvider {
 
       return {
         success: true,
-        transactionId: data?.CheckoutRequestID || `MPESA_${Date.now()}`,
+        transactionId: initiationIdentity(data?.checkoutRequestId, this.name),
         provider: this.name,
       };
     } catch (error) {
@@ -61,14 +62,8 @@ export class MPesaProvider implements PaymentProvider {
     }
   }
 
-  async getStatus(_transactionId: string): Promise<PaymentStatusResponse> {
-    // The adapter reads CheckoutRequestID, but Nest returns checkoutRequestId.
-    // Its fabricated fallback must not be sent to the real scoped status route.
-    throw new VerificationError(
-      "Payment status is not available. The payment outcome is unknown; do not initiate another charge.",
-      this.name,
-      "PAYMENT_STATUS_NOT_AVAILABLE",
-    );
+  async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
+    return lookupPaymentStatus(transactionId, this.name);
   }
 
   async verifyWebhook(payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {

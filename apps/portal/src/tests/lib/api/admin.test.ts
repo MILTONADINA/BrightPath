@@ -130,8 +130,10 @@ describe('admin API', () => {
 
   it('updateSchoolSettings patches school', async () => {
     mockPatch.mockResolvedValue({});
+    mockGet.mockResolvedValueOnce({ data: { name: 'Original' } });
+    mockPost.mockResolvedValueOnce({ data: {} });
     await updateSchoolSettings('s1', { name: 'New Name' });
-    expect(mockPatch).toHaveBeenCalledWith('/organization/schools/s1', { name: 'New Name' });
+    expect(mockPost).toHaveBeenCalledWith('/organization/schools/s1/name-versions', { display_name: 'New Name', base_version: 0, intent_id: expect.any(String) }, expect.any(Object));
   });
 
   it('fetchTerms returns terms', async () => {
@@ -210,8 +212,10 @@ describe('admin API', () => {
 
   it('updateSchoolProfile patches profile', async () => {
     mockPatch.mockResolvedValue({});
+    mockGet.mockResolvedValueOnce({ data: { name: 'Original' } });
+    mockPost.mockResolvedValueOnce({ data: {} });
     await updateSchoolProfile('s1', { name: 'New School' });
-    expect(mockPatch).toHaveBeenCalledWith('/organization/schools/s1', { name: 'New School' });
+    expect(mockPost).toHaveBeenCalledWith('/organization/schools/s1/name-versions', { display_name: 'New School', base_version: 0, intent_id: expect.any(String) }, expect.any(Object));
   });
 
   it('fetchAcademicYearsForSettings returns data', async () => {

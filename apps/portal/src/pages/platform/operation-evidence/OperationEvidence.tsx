@@ -126,6 +126,11 @@ export default function OperationEvidence() {
         </Typography>
       </Box>
 
+      <Alert severity="info" role="note" data-testid="evidence-publishing-unavailable">
+        Publishing evidence is not available. It is not yet decided who owns the server pipeline that
+        identifies the running build and checks a retained result.
+      </Alert>
+
       <Box sx={{ display: "flex", gap: 2, alignItems: "center", flexWrap: "wrap" }}>
         <FormControl size="small" sx={{ minWidth: 140 }}>
           <InputLabel id="evidence-page-size">Per page</InputLabel>

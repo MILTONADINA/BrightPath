@@ -20,6 +20,7 @@ import {
 } from './university-research-examiner.helper';
 import type { AppointExaminerDto } from './dto/university-research-examiner.dto';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
+import { inForceRowId } from './examination-policies/published-policy.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -97,6 +98,7 @@ export class UniversityResearchExaminerService {
     await tx.$queryRaw`SELECT id FROM research_projects WHERE id = ${project.id}::uuid AND tenant_id = ${tenantId}::uuid FOR UPDATE`;
     const ruleRow: ExaminerRuleRow | null = await tx.examiner_rules.findFirst({
       where: {
+        id: await inForceRowId(tx, project, 'examiner_rules', now),
         tenant_id: tenantId,
         organization_id: project.organizationId,
         programme_id: project.programId,

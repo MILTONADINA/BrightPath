@@ -9,9 +9,7 @@ import { SchoolDutyRuleStandingGuard } from './duty-rules-standing.guard';
 import { DutyRulesService } from './duty-rules.service';
 
 /**
- * Duty-conflict rule lifecycle (feature 82 FR-015..FR-018). The school approver
- * is bound to the approver-grants adapter; every other authority of the port
- * still refuses everyone.
+ * Duty-conflict rule lifecycle (feature 82 FR-015..FR-018).
  */
 @Module({
   imports: [PrismaModule, ApproverGrantsModule],

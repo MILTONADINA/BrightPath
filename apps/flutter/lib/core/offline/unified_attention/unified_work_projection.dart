@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import '../../database/app_database.dart';
 import '../../database/daos/offline_operation_records_dao.dart';
 import '../intent/intent_partition.dart';
+import '../intent/intent_record.dart';
 import '../intent/intent_sealer.dart';
 import '../native_offline_boundary.dart' show paymentSettlementOperationId;
 import '../native_operation_catalogue.dart';
@@ -23,6 +24,7 @@ Future<UnifiedOfflineCounts> readUnifiedOfflineCounts(
 ) async {
   final rows = <OfflineWorkRow>[];
   final unreadable = <OfflineWorkStore>{};
+  final stopped = <String, IntentState>{};
   Future<void> read(
     OfflineWorkStore store,
     Future<List<OfflineWorkRow>> Function() load,
@@ -40,13 +42,17 @@ Future<UnifiedOfflineCounts> readUnifiedOfflineCounts(
   );
   await read(
     OfflineWorkStore.typedIntents,
-    () => readTypedIntents(db, partition, sealer),
+    () => readTypedIntents(db, partition, sealer, stopped: stopped),
   );
   await read(
     OfflineWorkStore.typedOutbox,
     () => readTypedOutbox(db, partition),
   );
-  return mergeOfflineWork(rows, unreadable: unreadable);
+  return mergeOfflineWork(
+    rows,
+    unreadable: unreadable,
+    stoppedIntents: stopped,
+  );
 }
 
 bool _inCatalogue(String operationId) =>
@@ -58,6 +64,7 @@ bool _inCatalogue(String operationId) =>
 UnifiedOfflineCounts mergeOfflineWork(
   Iterable<OfflineWorkRow> rows, {
   Set<OfflineWorkStore> unreadable = const {},
+  Map<String, IntentState> stoppedIntents = const {},
 }) {
   final merged = <String, OfflineWorkRow>{};
   for (final row in rows) {
@@ -90,6 +97,7 @@ UnifiedOfflineCounts mergeOfflineWork(
     },
     states: states,
     items: List.unmodifiable(merged.values),
+    stoppedIntents: Map.unmodifiable(stoppedIntents),
     unreadable: unreadable,
   );
 }

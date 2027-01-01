@@ -26,3 +26,16 @@ export function academicSession(
   };
   attachSnapshot(req, snapshot);
 }
+/** Transaction-time database clock and live provider session. */
+export function academicAuthorityRows(query: { text?: string }) {
+  if (
+    query.text?.includes('clock_timestamp') &&
+    query.text.includes('epoch_ms')
+  )
+    return [{ epoch_ms: Date.now(), isolation: 'read committed' }];
+  if (query.text?.includes('auth_mfa_elevations'))
+    return [
+      { factor_id: 'factor-1', elevated_at: new Date(), principal_epoch: 1 },
+    ];
+  return undefined;
+}

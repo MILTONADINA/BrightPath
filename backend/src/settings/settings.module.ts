@@ -13,11 +13,13 @@ import { SettingsIntegrationsExtService } from './settings-integrations-ext.serv
 import { SettingsSystemService } from './settings-system.service';
 import { SettingsDataPrivacyService } from './settings-data-privacy.service';
 import { CountryProfilesService } from './country-profiles.service';
+import { CountryProfilePublishGuard } from './country-profiles-publish.guard';
+import { RoleGrantsModule } from '../auth/role-grants/role-grants.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { CommonModule } from '../common/common.module';
 
 @Module({
-  imports: [PrismaModule, CommonModule],
+  imports: [RoleGrantsModule, PrismaModule, CommonModule],
   controllers: [
     SettingsController,
     SettingsAdminController,
@@ -35,6 +37,7 @@ import { CommonModule } from '../common/common.module';
     SettingsSystemService,
     SettingsDataPrivacyService,
     CountryProfilesService,
+    CountryProfilePublishGuard,
   ],
   exports: [SettingsService],
 })

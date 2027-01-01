@@ -24,9 +24,7 @@ import { Throttle } from '@nestjs/throttler';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   ALUMNI_OEC_GRANT_RESOLVER,
   type AlumniOecGrantResolver,
@@ -35,7 +33,12 @@ import {
   AlumniOecFlagGate,
   AlumniOecReleaseGuard,
 } from '../alumni/alumni-oec-release.guard';
-import { resolveStaffActor } from '../alumni/alumni-onboarding-events-contribution.helper';
+import {
+  RequiresFundGrant,
+  ValidateFundWrite,
+  resolveFundActor,
+  RestrictedFundStepUpGuard,
+} from './restricted-fund-access.helper';
 import {
   allocateToRestrictedFund,
   correctFundAllocation,
@@ -45,6 +48,7 @@ import {
   RestrictedFundAllocationCreateDto,
   RestrictedFundAllocationIdParamDto,
 } from './dto/restricted-fund-allocation.dto';
+import { freeOnRefusal } from './restricted-fund-write.helper';
 import { RestrictedFundAllocationView } from './dto/restricted-fund-allocation-response.dto';
 
 /**
@@ -66,7 +70,7 @@ import { RestrictedFundAllocationView } from './dto/restricted-fund-allocation-r
   description: 'Wrong fund, purpose, currency or settlement',
 })
 @Controller('finance/fund-allocations')
-@UseGuards(SupabaseGuard, RolesGuard, AlumniOecReleaseGuard)
+@UseGuards(SupabaseGuard, AlumniOecReleaseGuard, RestrictedFundStepUpGuard)
 @AlumniOecFlagGate('alumni.fundalloc.enabled')
 export class RestrictedFundAllocationsController {
   constructor(
@@ -77,8 +81,9 @@ export class RestrictedFundAllocationsController {
   ) {}
 
   @Post()
+  @ValidateFundWrite(RestrictedFundAllocationCreateDto)
+  @RequiresFundGrant('finance.fund.allocate')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.BURSAR, UserRole.FINANCE)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @ApiOperation({
     summary:
@@ -89,25 +94,28 @@ export class RestrictedFundAllocationsController {
     type: RestrictedFundAllocationView,
     description: 'Allocation appended',
   })
-  async allocate(
+  allocate(
     @Body() body: RestrictedFundAllocationCreateDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const actor = await resolveStaffActor(
-      req,
-      body.organization_id,
-      this.grants,
-    );
-    return allocateToRestrictedFund(
-      { prisma: this.prisma, audit: this.audit },
-      actor,
-      body,
-    );
+    return freeOnRefusal(async () => {
+      const actor = await resolveFundActor(
+        req,
+        body.organization_id,
+        this.grants,
+      );
+      return allocateToRestrictedFund(
+        { prisma: this.prisma, audit: this.audit },
+        actor,
+        body,
+      );
+    });
   }
 
   @Post(':id/corrections')
+  @ValidateFundWrite(RestrictedFundAllocationCorrectionDto)
+  @RequiresFundGrant('finance.fund.correct')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.BURSAR, UserRole.FINANCE)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @ApiOperation({
     summary:
@@ -118,21 +126,23 @@ export class RestrictedFundAllocationsController {
     type: RestrictedFundAllocationView,
     description: 'Correction appended',
   })
-  async correct(
+  correct(
     @Param() params: RestrictedFundAllocationIdParamDto,
     @Body() body: RestrictedFundAllocationCorrectionDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const actor = await resolveStaffActor(
-      req,
-      body.organization_id,
-      this.grants,
-    );
-    return correctFundAllocation(
-      { prisma: this.prisma, audit: this.audit },
-      actor,
-      params.id,
-      body,
-    );
+    return freeOnRefusal(async () => {
+      const actor = await resolveFundActor(
+        req,
+        body.organization_id,
+        this.grants,
+      );
+      return correctFundAllocation(
+        { prisma: this.prisma, audit: this.audit },
+        actor,
+        params.id,
+        body,
+      );
+    });
   }
 }

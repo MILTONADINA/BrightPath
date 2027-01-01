@@ -1,10 +1,11 @@
+import { postLifecycleMutation } from './organization/organization-screen-shared';
 /**
  * School settings: move a leaf school to another group root of the same
  * organization (feature 36 FR-015, BP-SCHOOL-MOVE-001). The server decides
  * authority (source and destination); this dialog only collects the request
  * and renders the server's answer. Online-only: nothing is queued.
  */
-import { useEffect, useState, type FormEvent } from 'react';
+import { useRef, useEffect, useState, type FormEvent } from 'react';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -15,7 +16,6 @@ import DialogTitle from '@mui/material/DialogTitle';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
-import { backendApi } from '@/lib/backend-api';
 import ExactLiteralConfirm from './ExactLiteralConfirm';
 import {
   OFFLINE_COPY,
@@ -39,6 +39,7 @@ export default function SchoolMoveDialog({ open, school, groups, onClose, onMove
   const [reason, setReason] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [intentId, setIntentId] = useState(newIntentId);
+  const pending = useRef(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -64,24 +65,26 @@ export default function SchoolMoveDialog({ open, school, groups, onClose, onMove
       setError(OFFLINE_COPY);
       return;
     }
+    if (pending.current) return;
+    pending.current = true;
     setSaving(true);
     setError(null);
     try {
-      await backendApi.post(
+      await postLifecycleMutation(
         `/organization/schools/${school.id}/move`,
+        intentId,
         {
           destination_parent_id: destination,
           expected_parent_id: school.parent_organization_id,
           reason: reason.trim(),
-          intent_id: intentId,
         },
-        { headers: { 'Idempotency-Key': intentId } },
       );
       onMoved();
     } catch (err) {
       // Input is preserved so the same intent can be retried.
       setError(saveFailureMessage(err));
     } finally {
+      pending.current = false;
       setSaving(false);
     }
   };

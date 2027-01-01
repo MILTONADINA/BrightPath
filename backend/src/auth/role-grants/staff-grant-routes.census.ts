@@ -6,6 +6,7 @@ import {
 } from '../../assessments/lms-quiz-model.helper';
 import { schoolNotFound } from '../authorization-snapshot.helper';
 import { assignmentCapabilityDenied } from '../../lms/lms-assignment-model-capability.guard';
+import { syncIntentRefused } from '../../sync/sync-intent-schools.helper';
 import type { StaffGrantDeclaration } from './staff-grant-route';
 import type { PathSchool } from './staff-route-schools';
 
@@ -132,6 +133,24 @@ export const STAFF_GRANT_ROUTES: Readonly<
   'GET /api/v1/staff/schools/:schoolId/hr-assignments': {
     checkedBy: 'membership',
     refuse: schoolNotFound,
+  },
+  // P4-35 phone attendance intents: a stored mark is admitted by the rule of its
+  // online operation. Review: merge-receipts/review-sync-intent-staff-routes.json;
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  'POST /api/v1/sync/intents': {
+    capability: 'BP-ATTENDANCE-CAPTURE-001',
+    checkedBy: 'service',
+    refuse: syncIntentRefused,
+  },
+  'POST /api/v1/sync/intents/batch': {
+    capability: 'BP-ATTENDANCE-CAPTURE-001',
+    checkedBy: 'service',
+    refuse: syncIntentRefused,
+  },
+  'GET /api/v1/sync/intents/:intentId/status': {
+    capability: 'BP-ATTENDANCE-CAPTURE-001',
+    checkedBy: 'service',
+    refuse: syncIntentRefused,
   },
 };
 

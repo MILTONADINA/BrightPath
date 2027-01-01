@@ -29,12 +29,16 @@ class AttendanceStudentRow extends StatelessWidget {
   final List<String> enabledStatuses;
   final ValueChanged<String> onStatusSelected;
 
+  /// A kept register that may not be changed shows its mark only.
+  final bool readOnly;
+
   const AttendanceStudentRow({
     super.key,
     required this.student,
     required this.status,
     required this.enabledStatuses,
     required this.onStatusSelected,
+    this.readOnly = false,
   });
 
   /// Gloves-friendly row height (Screen Requirements: Native); above the
@@ -93,7 +97,7 @@ class AttendanceStudentRow extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               SemanticStatusBadge(status: semantic, label: current),
-              if (marked)
+              if (marked && !readOnly)
                 IconButton(
                   tooltip: 'Clear mark for ${student.name}',
                   icon: const Icon(Icons.undo),
@@ -105,7 +109,7 @@ class AttendanceStudentRow extends StatelessWidget {
             spacing: 8,
             runSpacing: 4,
             children: [
-              for (final option in enabledStatuses)
+              for (final option in readOnly ? const <String>[] : enabledStatuses)
                 Semantics(
                   label:
                       '${attendanceStatusLabel(context, option)} for ${student.name}',

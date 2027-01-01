@@ -22,9 +22,8 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { StoredSchoolCapabilityGuard } from '../auth/role-grants/stored-school-capability.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
 import { ALUMNI_OUTCOMES_CAPABILITIES as CAP } from '../common/capabilities/alumni-outcomes.capabilities';
 import {
   AlumniOutcomesActivationGuard,
@@ -53,12 +52,15 @@ const ROW = 'BP-BLUEPRINT-0726-001' as const;
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @ApiNotFoundResponse({ description: 'RELEASE.OPERATION.DISABLED or not found' })
 @Controller('alumni/outcomes/metrics')
-@UseGuards(SupabaseGuard, RolesGuard, AlumniOutcomesActivationGuard)
+@UseGuards(
+  SupabaseGuard,
+  AlumniOutcomesActivationGuard,
+  StoredSchoolCapabilityGuard,
+)
 export class AlumniMetricsController {
   constructor(private readonly metrics: AlumniMetricsService) {}
 
   @Post()
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.METRIC_ACTIVATE })
   @ApiOperation({
     summary: 'Activate a metric definition (FR-001); every element required',
@@ -77,7 +79,6 @@ export class AlumniMetricsController {
   }
 
   @Get(':metricId')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.METRIC_READ })
   @ApiOperation({
     summary:
@@ -95,7 +96,6 @@ export class AlumniMetricsController {
   }
 
   @Post(':metricId/withdraw')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.METRIC_WITHDRAW })
   @ApiOperation({
     summary:
@@ -113,7 +113,6 @@ export class AlumniMetricsController {
   }
 
   @Post(':metricId/kill-switch')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.METRIC_KILL_SWITCH })
   @ApiOperation({ summary: 'Engage the metric kill switch (containment)' })
   @ApiParam({ name: 'metricId', format: 'uuid' })

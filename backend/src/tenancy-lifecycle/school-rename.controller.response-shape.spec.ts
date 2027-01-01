@@ -10,11 +10,15 @@ const LEAF = '55555555-5555-4555-8555-555555555555';
 function renameDb() {
   const versions: Record<string, unknown>[] = [];
   const tx = {
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'owner' }]),
     organizations: {
       findFirst: jest.fn().mockResolvedValue({ id: LEAF, name: 'Old Name' }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
-    schools: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    schools: {
+      count: jest.fn().mockResolvedValue(1),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
     school_name_versions: {
       findUnique: jest.fn(
         async ({

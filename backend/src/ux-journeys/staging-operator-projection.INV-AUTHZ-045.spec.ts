@@ -1,3 +1,4 @@
+import { operatorRefusal } from '../auth/role-grants/authority-source.operator.helper';
 /**
  * Feature 41 FR-009b / INV-AUTHZ-045 (PROVISIONAL, ledger BM-072): what a
  * staging stack publishes to the platform operator, over the real
@@ -6,6 +7,7 @@
  * then walked to the real guard or check that admits it.
  */
 import type { ExecutionContext, INestApplication } from '@nestjs/common';
+import { OperatorGrantPriceListAuthority } from '../platform-pricing/price-list-authority';
 import { Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
@@ -28,6 +30,7 @@ import { CohortProfilesAccessService } from '../cohort-profiles/cohort-profiles-
 import { TenantProvisioningOperatorGuard } from '../domain-persistence/tenant-provisioning-operator.guard';
 import { immutableSet } from '../identity/identity-requirement-gate';
 import { PlatformInvitationGate } from '../identity/platform-administrator-invitations.controller';
+import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
 import { ReleaseAuthorityProfileReader } from '../release-authority/release-authority-profile-read.service';
@@ -39,6 +42,8 @@ import { buildProjectionAdmission } from '../release-authority/staging-projectio
 import { PrincipalSessionRevokeController } from '../security/principal-session-revoke.controller';
 import { TenancyLifecycleAuthority } from '../tenancy-lifecycle/tenancy-lifecycle-authority.port';
 import { TenantRestrictionController } from '../tenancy-lifecycle/tenant-restriction.controller';
+import { FeatureCatalogueService } from '../tenancy-lifecycle/feature-catalogue.service';
+import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import { StagingUxReleaseCatalogue } from './staging-release-catalogue.adapter';
 import { UxJourneysModule } from './ux-journeys.module';
 
@@ -57,7 +62,9 @@ import {
 import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
 import { RosterCohortProfileLifecycleAuthority } from '../cohort-profiles/cohort-membership-roster.authority';
 import { requireReader } from '../cohort-profiles/cohort-profile-lifecycle.helper';
+import { isCatalogueOperator } from '../settings/country-profiles.helper';
 import { OPERATOR_SCREEN_CAPABILITIES } from './operator-screen-admission';
+import { PlatformPerformanceDutyGuard } from '../platform-performance/platform-performance-duty.guard';
 const TENANT = '10000000-0000-4000-8000-000000000001';
 const SCHOOL = '20000000-0000-4000-8000-000000000001';
 const OPERATOR = '30000000-0000-4000-8000-000000000001';
@@ -102,10 +109,21 @@ const BOOTSTRAP_OPERATOR = [
   'BP-OPS-SIGNAL-001',
   'BP-SAAS-ACTIVATE-001',
   'BP-TENANT-PROVISION-001',
+  // J168: the operator's own duty rules.
+  'access.duty_rules.platform.draft_list',
   INVITE,
   // operator claims and signals: J023–J027, rostered operator with a live grant.
+  // J198, J202: governed retention.
+  'ops.job_retention.manage',
   'ops.signal_inventory.approve',
   'ops.signal_inventory.draft',
+  'ops.webhook_retention.manage',
+  // P5-44: the country profile catalogue, roster duty plus live grant.
+  'platform.country_profile.publish',
+  // J111: rostered for either catalogue duty, with a live grant.
+  'platform.feature_catalogue.list',
+  // J056: the platform performance duty.
+  'platform.performance.read',
   'profile.budget.record',
   'profile.claims.check',
   'profile.claims.tenant_read',
@@ -135,6 +153,7 @@ const matches = (row: Row, where: Row = {}): boolean =>
       return value === condition;
     return Object.entries(condition).every(([operator, bound]) => {
       if (operator === 'in') return (bound as unknown[]).includes(value);
+      if (operator === 'has') return (value as unknown[]).includes(bound);
       if (operator === 'lte') return (value as Date) <= (bound as Date);
       if (operator === 'gt') return (value as Date) > (bound as Date);
       throw new Error(`unmodelled operator ${operator}`);
@@ -357,7 +376,10 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
           (id) =>
             id !== 'profile.claims.tenant_read' &&
             // Its duties admit only the recorded roster, like the read screen.
-            id !== 'release.cohort_membership.draft_list',
+            id !== 'release.cohort_membership.draft_list' &&
+            id !== 'platform.performance.read' &&
+            id !== 'ops.job_retention.manage' &&
+            id !== 'ops.webhook_retention.manage',
         ),
       );
       await expect(marks.read({} as never)).resolves.toBeNull();
@@ -373,6 +395,20 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
 
   it('INV-AUTHZ-045 FR-009b: a bootstrap operator is answered its own screens', async () => {
     await expect(answered(operator)).resolves.toEqual(BOOTSTRAP_OPERATOR);
+  });
+
+  it('J111: the plan list is answered to the holder of its stored duty, with no release row', async () => {
+    const id = 'platform.plan_entitlements.list';
+    const holder = {
+      grants: [operatorGrant({ operations: ['saas.catalog.manage'] })],
+    };
+    const without = staging(['BP-ENROLMENT-CREATE-001']);
+    await expect(answered(operator, holder, without)).resolves.toContain(id);
+    await app?.close();
+    const other = {
+      grants: [operatorGrant({ operations: ['saas.catalog.approve'] })],
+    };
+    await expect(answered(operator, other)).resolves.not.toContain(id);
   });
 
   it('INV-AUTHZ-045 FR-009b: the role ids need no manifest naming, the invitation route id needs its requirement admitted', async () => {
@@ -482,6 +518,20 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
       now: new Date(),
     })) !== null;
 
+  // J056: walked through the duty guard its routes run.
+  const performanceDuty = (who: Who, world?: World) =>
+    admits(() =>
+      new PlatformPerformanceDutyGuard(
+        new AuthoritySourceResolver(
+          prisma(world),
+          undefined,
+          undefined,
+          undefined,
+          { current: () => Promise.resolve(roster) },
+          marks,
+        ),
+      ).canActivate(context(who)),
+    );
   // FR-094: each operator screen is walked through its route's own check.
   const screen =
     (capability: CohortProfileCapability) => (who: Who, world?: World) =>
@@ -511,6 +561,66 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
         screen(capability as CohortProfileCapability),
       ]),
     ),
+    // J198, J202: GovernedStandingGuard's own question to the roster.
+    ...Object.fromEntries(
+      (
+        ['ops.webhook_retention.manage', 'ops.job_retention.manage'] as const
+      ).map((capability) => [
+        capability,
+        async (who: Who, world?: World) =>
+          (await operatorRefusal(
+            { roster: { current: () => Promise.resolve(roster) }, marks },
+            {
+              personId: who.sub,
+              capability,
+              now: new Date(),
+              tx: prisma(world),
+              records: false,
+            },
+          )) === null,
+      ]),
+    ),
+    // J111: the plan list's own check, the stored duty of a live grant.
+    'platform.plan_entitlements.list': (who, world) =>
+      admits(() =>
+        new OperatorGrantPriceListAuthority(prisma(world)).assert(
+          who.sub,
+          'saas.catalog.manage',
+        ),
+      ),
+    // J111: the list's own check, the live grant and either signed duty.
+    'platform.feature_catalogue.list': (who, world) =>
+      admits(async () => {
+        await new PlatformOperatorGrantGuard(prisma(world)).canActivate(
+          context(who),
+        );
+        await new FeatureCatalogueService(
+          Object.assign(prisma(world), {
+            $queryRaw: () => Promise.resolve([]),
+          }) as never,
+          new AuthoritySourceResolver(
+            prisma(world),
+            undefined,
+            undefined,
+            undefined,
+            { current: () => Promise.resolve(roster) },
+            marks,
+          ),
+        ).list(who.sub, {});
+      }),
+    // Feature 11: the catalogue route's own duty question.
+    'platform.country_profile.publish': (who, world) =>
+      isCatalogueOperator(
+        new AuthoritySourceResolver(
+          prisma(world),
+          undefined,
+          undefined,
+          undefined,
+          { current: () => Promise.resolve(roster) },
+          marks,
+        ),
+        who.sub,
+      ),
     // FR-011: this screen's own check, the roster drafter or approver.
     'release.cohort_membership.draft_list': (who, world) =>
       admits(() =>
@@ -531,6 +641,11 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
           who.sub,
         ),
       ),
+    'access.duty_rules.platform.draft_list': (who, world) =>
+      admits(() =>
+        new PlatformOperatorGrantGuard(prisma(world)).canActivate(context(who)),
+      ),
+    'platform.performance.read': performanceDuty,
     'BP-TENANT-PROVISION-001': (who, world) =>
       admits(() =>
         new TenantProvisioningOperatorGuard(prisma(world)).canActivate(

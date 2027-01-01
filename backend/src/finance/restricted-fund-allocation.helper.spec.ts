@@ -1,3 +1,7 @@
+// Unit boundary: transaction admission is exercised by the HTTP specs.
+jest.mock('./restricted-fund-write.helper', () => ({
+  checkFundWrite: jest.fn(),
+}));
 import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { AlumniOecCapability } from '../common/capabilities/alumni-onboarding-events-contribution.capabilities';
@@ -52,6 +56,10 @@ function makeDeps(state: {
           currency: 'KES',
         })),
       ),
+    },
+    collection_settlements: { findMany: jest.fn(async () => []) },
+    finance_payment_disputes: {
+      aggregate: jest.fn(async () => ({ _sum: { amount: null } })),
     },
     payment_reversals: { findMany: jest.fn(async () => []) },
     restricted_funds: {

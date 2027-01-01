@@ -165,6 +165,7 @@ function seed(): Record<string, Row[]> {
     staff: [
       {
         id: 'staff-teacher',
+        organization_id: ID.SCHOOL,
         tenant_id: ID.TENANT,
         user_id: ID.TEACHER,
         deleted_at: null,

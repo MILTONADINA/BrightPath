@@ -29,7 +29,8 @@ const _committable = {
 String configuredCommitIntent({
   required String sessionId,
   required String userId,
-}) => _uuid.v5(Namespace.url.value, 'attendance-commit:$sessionId:$userId');
+}) =>
+    _uuid.v5(Namespace.url.value, 'attendance-commit:$sessionId:$userId');
 
 /// Upper-case marks for the commit, or null when any mark is not committable.
 Map<String, String>? configuredCommitMarks(Map<String, String> marks) {
@@ -76,14 +77,15 @@ Map<String, dynamic> configuredCommitBody({
   required String intentId,
   required ConfiguredSessionRef session,
   required Map<String, String> marks,
-}) => {
-  'intent_id': intentId,
-  'base_roster_version': session.rosterVersion,
-  'policy_version_id': session.policyVersionId,
-  'marks': [
-    for (final e in marks.entries) {'learner_id': e.key, 'status': e.value},
-  ],
-};
+}) =>
+    {
+      'intent_id': intentId,
+      'base_roster_version': session.rosterVersion,
+      'policy_version_id': session.policyVersionId,
+      'marks': [
+        for (final e in marks.entries) {'learner_id': e.key, 'status': e.value},
+      ],
+    };
 
 /// POST the aggregate and classify the answer.
 Future<ConfiguredCommitOutcome> commitConfiguredAggregate(

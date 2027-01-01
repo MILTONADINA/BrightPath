@@ -15,6 +15,7 @@ part 'api_replay_indeterminate_page_dto.g.dart';
 /// Properties:
 /// * [items]
 /// * [nextCursor]
+/// * [pagination]
 @BuiltValue()
 abstract class ApiReplayIndeterminatePageDto
     implements
@@ -25,6 +26,10 @@ abstract class ApiReplayIndeterminatePageDto
 
   @BuiltValueField(wireName: r'next_cursor')
   String? get nextCursor;
+
+  @BuiltValueField(wireName: r'pagination')
+  ApiReplayIndeterminatePageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
 
   ApiReplayIndeterminatePageDto._();
 
@@ -69,6 +74,12 @@ class _$ApiReplayIndeterminatePageDtoSerializer
         specifiedType: const FullType.nullable(String),
       );
     }
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(ApiReplayIndeterminatePageDtoPaginationEnum),
+    );
   }
 
   @override
@@ -110,6 +121,14 @@ class _$ApiReplayIndeterminatePageDtoSerializer
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(ApiReplayIndeterminatePageDtoPaginationEnum),
+          ) as ApiReplayIndeterminatePageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -137,4 +156,21 @@ class _$ApiReplayIndeterminatePageDtoSerializer
     );
     return result.build();
   }
+}
+
+class ApiReplayIndeterminatePageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const ApiReplayIndeterminatePageDtoPaginationEnum LIVE_KEYSET =
+      _$apiReplayIndeterminatePageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<ApiReplayIndeterminatePageDtoPaginationEnum>
+      get serializer => _$apiReplayIndeterminatePageDtoPaginationEnumSerializer;
+
+  const ApiReplayIndeterminatePageDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<ApiReplayIndeterminatePageDtoPaginationEnum> get values =>
+      _$apiReplayIndeterminatePageDtoPaginationEnumValues;
+  static ApiReplayIndeterminatePageDtoPaginationEnum valueOf(String name) =>
+      _$apiReplayIndeterminatePageDtoPaginationEnumValueOf(name);
 }

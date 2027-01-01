@@ -1,3 +1,6 @@
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { ownerReplay } from './owner-lifecycle.helper';
+import { beforeWrite } from '../common/errors/before-write.helper';
 import { requestGrantPrincipalId } from '../common/request-identity';
 import {
   Body,
@@ -78,6 +81,7 @@ export class StaffTransferController {
     );
   }
 
+  @ReplayedThrough(ownerReplay)
   @Post()
   @ApiOperation({
     summary:
@@ -98,7 +102,9 @@ export class StaffTransferController {
     @Req() req: RoleScopedRequest & Request,
   ): Promise<TenancyLifecycleStaffTransferResponseDto> {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assertGranted(actor, 'staff.school.transfer', req);
+    await beforeWrite(() =>
+      this.authority.assertGranted(actor, 'staff.school.transfer', req),
+    );
     return this.transfers.transfer(
       requireTenantId(req.user?.tenant_id),
       actor,

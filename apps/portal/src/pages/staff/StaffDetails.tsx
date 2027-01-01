@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { fetchStaffById, updateStaff, type Staff } from "@/lib/api/staff";
 import { toast } from "sonner";
 import { EmploymentTabsContainer } from "@/components/staff/employment/EmploymentTabsContainer";
+import { useEmploymentGrants } from "@/components/staff/employment/useEmploymentGrants";
 import { CurrentTransitionField } from "@/pages/employment/components/CurrentTransitionField";
 import { withoutProtectedEmploymentFields } from "@/pages/employment/staffEmploymentFields";
 
@@ -42,6 +43,7 @@ export default function StaffDetails({ initialEdit = false }: { initialEdit?: bo
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(initialEdit);
+  const grants = useEmploymentGrants();
   const [draft, setDraft] = useState<Partial<Staff>>({});
 
   const staffQuery = useQuery({
@@ -172,6 +174,9 @@ export default function StaffDetails({ initialEdit = false }: { initialEdit?: bo
             userId={staff.user_id}
             organizationId={staff.organization_id}
             personName={fullName}
+            heldPartitions={grants.readable}
+            writablePartitions={grants.writable}
+            canLink={grants.canLink}
           />
         )}
       </Box>

@@ -1,3 +1,5 @@
+import { beforeWrite } from '../common/errors/before-write.helper';
+import { lockCurrentOwner } from './owner-lifecycle.helper';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -73,50 +75,56 @@ export class SchoolArchiveService {
         'school-archive',
         [tenantId, organizationId],
         async (tx) => {
-          const leaf = await loadTenantNode(
-            tx,
-            tenantId,
-            organizationId,
-            'School',
-          );
-          assertScopeCoversOrganization(actorScope, leaf.id, 'that school');
-          const replay = replayOrRefuse(
-            await tx.school_archives.findUnique({
-              where: {
-                tenant_id_intent_id: { tenant_id: tenantId, intent_id },
-              },
-            }),
-            digest,
-          );
-          if (replay) return projectArchive(replay);
+          const execute = await beforeWrite(async () => {
+            await lockCurrentOwner(tx, tenantId, actorUserId);
+            const leaf = await loadTenantNode(
+              tx,
+              tenantId,
+              organizationId,
+              'School',
+            );
+            assertScopeCoversOrganization(actorScope, leaf.id, 'that school');
+            const replay = replayOrRefuse(
+              await tx.school_archives.findUnique({
+                where: {
+                  tenant_id_intent_id: { tenant_id: tenantId, intent_id },
+                },
+              }),
+              digest,
+            );
+            if (replay) return () => projectArchive(replay);
 
-          assertArchivableLeaf(leaf);
-          const profile = await loadPairedProfile(tx, tenantId, leaf.id);
-          if (profile.archived_at) throw alreadyArchived(profile.archived_at);
+            assertArchivableLeaf(leaf);
+            const profile = await loadPairedProfile(tx, tenantId, leaf.id);
+            if (profile.archived_at) throw alreadyArchived(profile.archived_at);
 
-          const at = new Date();
-          await markPairArchived(tx, tenantId, leaf.id, profile.id, at);
-          const fact = await tx.school_archives.create({
-            data: {
-              tenant_id: tenantId,
-              organization_id: leaf.id,
-              school_id: profile.id,
-              reason: dto.reason,
-              archived_at: at,
-              intent_id,
-              request_digest: digest,
-              actor_id: actorUserId,
-            },
+            const at = new Date();
+            return async () => {
+              await markPairArchived(tx, tenantId, leaf.id, profile.id, at);
+              const fact = await tx.school_archives.create({
+                data: {
+                  tenant_id: tenantId,
+                  organization_id: leaf.id,
+                  school_id: profile.id,
+                  reason: dto.reason,
+                  archived_at: at,
+                  intent_id,
+                  request_digest: digest,
+                  actor_id: actorUserId,
+                },
+              });
+              await writeLifecycleAudit(tx, {
+                tenantId,
+                actorUserId,
+                action: 'SCHOOL_ARCHIVE',
+                resourceType: 'organization',
+                resourceId: leaf.id,
+                changes: { archive_id: fact.id },
+              });
+              return projectArchive(fact);
+            };
           });
-          await writeLifecycleAudit(tx, {
-            tenantId,
-            actorUserId,
-            action: 'SCHOOL_ARCHIVE',
-            resourceType: 'organization',
-            resourceId: leaf.id,
-            changes: { archive_id: fact.id },
-          });
-          return projectArchive(fact);
+          return execute();
         },
       );
     } catch (error) {

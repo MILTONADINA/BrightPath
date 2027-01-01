@@ -5,6 +5,7 @@ import {
   decodeCreatedAtCursor,
   toCursorPage,
 } from '../common/keyset-pagination.helper';
+import { LIVE_KEYSET } from '../common/dto/keyset-list-mode.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { FeePolicyListQueryDto } from './dto/fee-policy.dto';
 import { feePolicyReadScopeWhere } from './fee-policy-scope.helper';
@@ -44,6 +45,7 @@ export async function listFeePolicyPage(
   const page = toCursorPage(rows, limit, total);
   return {
     ...page,
+    pagination: LIVE_KEYSET,
     data: page.data.map((row) => withFeePolicyNames(row, scope, tenantId)),
   };
 }

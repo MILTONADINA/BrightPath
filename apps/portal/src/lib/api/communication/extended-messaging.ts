@@ -19,16 +19,17 @@ export async function fetchTenantCommunications(
   return page.data;
 }
 
-export async function createCommunicationDraft(payload: {
-  type: string;
-  subject?: string;
-  body: string;
-}, idempotencyKey: string): Promise<CommunicationWithDetails> {
-  const { data } = await backendApi.post<CommunicationWithDetails>(
-    '/communications',
-    payload,
-    { headers: { 'x-idempotency-key': idempotencyKey } },
-  );
+export async function createCommunicationDraft(
+  payload: {
+    type: string;
+    subject?: string;
+    body: string;
+  },
+  idempotencyKey: string
+): Promise<CommunicationWithDetails> {
+  const { data } = await backendApi.post<CommunicationWithDetails>('/communications', payload, {
+    headers: { 'x-idempotency-key': idempotencyKey },
+  });
   return data;
 }
 

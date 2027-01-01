@@ -9,6 +9,7 @@ import { TertiaryProgressionReadController } from './tertiary-progression-read.c
 import { TertiaryProgressionReadService } from './tertiary-progression-read.service';
 import { TertiaryAdmissionDecisionService } from './tertiary-admission-decision.service';
 import { TertiaryAdmissionService } from './tertiary-admission.service';
+import { ProgrammeEnrolmentReadController } from './programme-enrolment-read.controller';
 import { TertiaryEnrolmentController } from './tertiary-enrolment.controller';
 import { TertiaryEnrolmentService } from './tertiary-enrolment.service';
 import { TertiaryIdentifierService } from './tertiary-identifier.service';
@@ -67,6 +68,7 @@ import { TertiaryProgrammeService } from './tertiary-programme.service';
     TertiaryAdmissionController,
     TertiaryEquivalencyController,
     TertiaryEnrolmentController,
+    ProgrammeEnrolmentReadController,
     TertiaryWaitlistController,
     TertiaryProgressionController,
     TertiaryDeferralController,

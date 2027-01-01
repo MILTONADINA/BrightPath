@@ -7,6 +7,7 @@ import {
 } from '../identity/learner-relationship-path-narrowing.helper';
 import { exactInsensitive } from '../common/exact-identifier.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { heldContacts } from '../identity/guardian-hold-recipient.helper';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { liveAssignmentOnly } from '../teacher/teaching-assignee.helper';
 
@@ -77,6 +78,13 @@ export async function assertReportCardRecipient(
   if (identityRelationshipsEnabled()) {
     throw new ForbiddenException(
       'Report cards can only be sent to a guardian email on file',
+    );
+  }
+  // Feature 21 P3-34: a held person's address typed on the learner is not used.
+  const held = await heldContacts(prisma, tenantId, student.id);
+  if (held.email(recipientEmail)) {
+    throw new ForbiddenException(
+      'Report cards can only be sent to a guardian email on file. This address belongs to a person whose access is on hold. Open Guardian reviews.',
     );
   }
   // Preserve institutions that have not migrated the legacy guardian fields.

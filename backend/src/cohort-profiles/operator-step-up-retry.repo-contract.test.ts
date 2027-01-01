@@ -15,6 +15,10 @@ import {
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
 import { configureApp } from '../app-setup';
+import { BFF_COOKIE, BffHttpPolicy } from '../auth/bff-http-policy.helper';
+import { BffRequestIntakeGuard } from '../auth/bff-request-intake.guard';
+import { BffSessionCrypto } from '../auth/bff-session-crypto.helper';
+import { WEB_CEREMONIES_RUNTIME } from '../auth/web-ceremonies/web-ceremonies.runtime';
 import { DUTY_RULE_AUTHORITY } from '../auth/duty-conflicts/duty-rule-authority.port';
 import { OPERATOR_ROSTER_SOURCE } from '../auth/role-grants/authority-source.ports';
 import {
@@ -62,6 +66,20 @@ const MEMBER_SCHOOL = randomUUID();
 const secondFactor = () => Promise.resolve(fresh);
 const standing = () => Promise.resolve(true);
 
+// Platform role grants and duty rules use a tenantless browser elevation,
+// not the tenant-scoped Bearer reauthentication proof.
+const dutyPath = 'access/duty-rules/platform/drafts';
+const crypto = new BffSessionCrypto('v1', [
+  {
+    id: 'v1',
+    handleKey: Buffer.alloc(32, 1),
+    encryptionKey: Buffer.alloc(32, 2),
+  },
+]);
+const policy = new BffHttpPolicy(env.FRONTEND_URL, 3600, crypto);
+const { handle } = crypto.createHandle();
+const sessionId = randomUUID();
+
 async function operator(): Promise<string> {
   const { prisma } = db;
   const { id, email } = await providerSubject(prisma);
@@ -90,6 +108,20 @@ beforeAll(async () => {
   Object.assign(process.env, env);
   db = await startWholeChain();
   operatorId = await operator();
+  const binding = {
+    userId: operatorId,
+    tenantId: null,
+    sessionId,
+    generation: 1,
+  };
+  const intake = new BffRequestIntakeGuard(policy, {
+    authenticate: jest.fn().mockResolvedValue({
+      sub: operatorId,
+      userId: operatorId,
+      tenant_id: null,
+      sessionId,
+    }),
+  });
   await db.prisma.tenants.create({
     data: {
       id: MEMBER_SCHOOL,
@@ -135,9 +167,21 @@ beforeAll(async () => {
     .useValue({ isNamedDrafter: standing, isNamedApprover: standing })
     .overrideProvider(DUTY_RULE_AUTHORITY)
     .useValue({ isPlatformOperator: standing, hasFreshStepUp: secondFactor })
+    .overrideProvider(WEB_CEREMONIES_RUNTIME)
+    .useValue({
+      context: { policy, crypto, store: { load: async () => ({ binding }) } },
+      purposeElevation: {
+        isElevated: async (ctx: typeof binding, purpose: string) =>
+          fresh &&
+          purpose === 'PLATFORM_ROLE_GRANT' &&
+          ctx.sessionId === sessionId,
+      },
+    })
     .overrideGuard(SupabaseGuard)
     .useValue({
       canActivate(context: ExecutionContext) {
+        if (context.getClass().name === 'PlatformDutyRulesController')
+          return intake.canActivate(context);
         context.switchToHttp().getRequest<{ user: object }>().user = {
           sub: operatorId,
           id: operatorId,
@@ -227,12 +271,17 @@ const WRITES: [string, string, () => object, () => Promise<number>][] = [
   ],
   [
     'platform duty-rule draft',
-    'access/duty-rules/platform/drafts',
+    dutyPath,
     () => ({
       intent_id: randomUUID(),
       base_version: 0,
       reason: 'separate preparing from approving',
-      pairs: [{ operation_a: 'a.prepare', operation_b: 'a.approve' }],
+      pairs: [
+        {
+          operation_a: 'institution_model.taxonomy_version.append',
+          operation_b: 'tvet.certification_rule.version',
+        },
+      ],
     }),
     () => db.prisma.access_duty_platform_rule_drafts.count(),
   ],
@@ -245,17 +294,31 @@ describe('operator write retried after the second factor', () => {
       const before = await rows();
       const sent = body();
       const key = randomUUID();
-      const send = () =>
-        request(app.getHttpServer())
+      const send = () => {
+        const call = request(app.getHttpServer())
           .post(`/api/v1/${path}`)
-          .set('X-Idempotency-Key', key)
-          .send(sent);
+          .set('X-Idempotency-Key', key);
+        if (path === dutyPath)
+          call.set({
+            Cookie: `${BFF_COOKIE}=${handle}`,
+            Origin: env.FRONTEND_URL,
+            'Sec-Fetch-Site': 'same-origin',
+            'Sec-Fetch-Mode': 'cors',
+            'Sec-Fetch-Dest': 'empty',
+            'X-BP-CSRF': policy.csrfToken(handle),
+          });
+        return call.send(sent);
+      };
       fresh = false;
       const refused = await send();
       expect([refused.status, await rows()]).toEqual([403, before]);
       fresh = true;
       const retried = await send();
       expect([retried.status, retried.body.success]).toEqual([201, true]);
+      if (path === dutyPath) {
+        fresh = false;
+        await send().expect(403);
+      }
       expect(await rows()).toBe(before + 1);
     },
   );

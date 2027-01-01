@@ -6,6 +6,8 @@ import { AlumniCommunicationsController } from './alumni-communications.controll
 import { AlumniCommunityController } from './alumni-community.controller';
 import { AlumniContributionsController } from './alumni-contributions.controller';
 import { AlumniContributionModelController } from './alumni-contribution-model.controller';
+import { AlumniContributionLinkableController } from './alumni-contribution-linkable.controller';
+import { AlumniContributionFinanceLinkController } from './alumni-contribution-finance-link.controller';
 import { AlumniContributionOfferAliasController } from './alumni-contribution-offer-alias.controller';
 import { AlumniContributionIndexController } from './alumni-contribution-index.controller';
 import { AlumniContributionCustodyController } from './alumni-contribution-custody.controller';
@@ -134,6 +136,8 @@ import {
     AlumniSelfProfileController,
     AlumniContributionsController,
     AlumniContributionModelController,
+    AlumniContributionFinanceLinkController,
+    AlumniContributionLinkableController,
     AlumniContributionOfferAliasController,
     AlumniContributionIndexController,
     AlumniContributionCustodyController,

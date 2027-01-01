@@ -278,6 +278,8 @@ export class CountryProfilePageDto {
   @Type(() => CountryProfileSummaryDto)
   items!: CountryProfileSummaryDto[];
 
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
 }
 

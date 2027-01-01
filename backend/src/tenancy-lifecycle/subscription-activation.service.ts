@@ -10,6 +10,7 @@ import {
 } from './collection-evidence.port';
 import { requireOfferAsTerms } from './offer-verdict.helper';
 import { lockTenantRow } from './tenant-restriction.helper';
+import { holdPaidTerms } from './settlement-currency.helper';
 import {
   activatePendingSubscription,
   replayWithSubscription,
@@ -23,6 +24,8 @@ import {
   writeLifecycleAudit,
 } from './tenancy-lifecycle-intent.helper';
 
+type Settlement = 'activated' | 'refused' | 'held' | 'ignored';
+
 export type CollectionCallback = {
   tenant_id: string;
   merchant_ref: string;
@@ -32,14 +35,11 @@ export type CollectionCallback = {
 
 /**
  * BP-SAAS-ACTIVATE-001 (feature 36 FR-006, FR-007). Terms activate only from
- * an approved offer presented unaltered, and a charged offer additionally needs
- * conclusive collection evidence. Indeterminate evidence records the terms as
- * pending_evidence (one effect_id) so a late callback reconciles exactly that
- * row; a replay, a wrong merchant or a wrong tenant never creates a second one.
- *
- * OWNER_DECISIONS_2026-10-07.md:2541 (J-G1): accepted (active) terms create or
- * set the tenant_subscription row SubscriptionGuard reads, with the offer's
- * entitlement end, in the same transaction as the terms and the audit fact.
+ * an approved offer presented unaltered; a charged offer also needs conclusive
+ * collection evidence, else the terms wait as pending_evidence (one effect_id)
+ * for a callback. A replay, wrong merchant or wrong tenant makes no second row.
+ * OWNER_DECISIONS_2026-10-07.md:2541 (J-G1): active terms set the
+ * tenant_subscription row in the same transaction.
  */
 @Injectable()
 export class SubscriptionActivationService {
@@ -147,18 +147,15 @@ export class SubscriptionActivationService {
     });
   }
 
-  /**
-   * FR-007 late/duplicate callback: only the expected merchant, the matching
-   * tenant and the prior effect_id of a pending row can settle it, once.
-   */
+  /** FR-007: expected merchant, tenant and effect_id settle a pending row once. */
   async reconcileCallback(
     cb: CollectionCallback,
     now = new Date(),
-  ): Promise<'activated' | 'refused' | 'ignored'> {
+  ): Promise<Settlement> {
     const merchant = this.evidence.expectedMerchantRef();
     if (merchant === null || cb.merchant_ref !== merchant) return 'ignored';
     const next = cb.outcome === 'conclusive_paid' ? 'active' : 'refused';
-    return this.prisma.$transaction(async (tx) => {
+    return this.prisma.$transaction<Settlement>(async (tx) => {
       const row = await tx.tenant_subscription_terms.findFirst({
         where: {
           tenant_id: cb.tenant_id,
@@ -167,8 +164,10 @@ export class SubscriptionActivationService {
         },
         select: { id: true, offer_id: true },
       });
-      if (!row) return 'ignored' as const;
+      if (!row) return 'ignored';
       await lockTenantRow(tx, cb.tenant_id);
+      const held = await holdPaidTerms(tx, cb.tenant_id, row, next, now);
+      if (held) return held;
       const won = await tx.tenant_subscription_terms.updateMany({
         where: {
           id: row.id,
@@ -177,7 +176,7 @@ export class SubscriptionActivationService {
         },
         data: { state: next, activated_at: next === 'active' ? now : null },
       });
-      if (won.count !== 1) return 'ignored' as const;
+      if (won.count !== 1) return 'ignored';
       const sub =
         next === 'active'
           ? await activatePendingSubscription(tx, cb.tenant_id, row, now)
@@ -193,7 +192,7 @@ export class SubscriptionActivationService {
         resourceId: row.id,
         changes: { state: next, subscription: subscriptionFact(sub) },
       });
-      return next === 'active' ? ('activated' as const) : ('refused' as const);
+      return next === 'active' ? 'activated' : 'refused';
     });
   }
 }

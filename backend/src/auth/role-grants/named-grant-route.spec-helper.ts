@@ -43,7 +43,11 @@ const operators: Record<string, (value: unknown, bound: unknown) => boolean> = {
       : value !== null && matches(value as Row, bound as Row),
   // As in SQL: a null column is not "different from" anything.
   not: (value, bound) => value !== null && value !== bound,
-  equals: (value, bound) => value === bound,
+  // Prisma compares a list column element by element.
+  equals: (value, bound) =>
+    Array.isArray(value) && Array.isArray(bound)
+      ? value.length === bound.length && value.every((v, i) => v === bound[i])
+      : value === bound,
 };
 
 export function matches(row: Row, where: Row = {}): boolean {

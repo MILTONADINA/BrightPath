@@ -25,6 +25,7 @@ import {
   FinancePaginationQueryDto,
   FinanceStudentPaginationQueryDto,
 } from './dto/finance-student-pagination-query.dto';
+import { ApiPaginatedStatementStudentList } from './finance-list-docs.decorator';
 import { StudentStatementResponseDto } from './dto/student-statement-response.dto';
 import {
   requestActorId,
@@ -36,7 +37,6 @@ import {
   type SchoolCapabilityRequest,
 } from '../auth/role-grants/school-capability.guard';
 import { FinanceStudentStatementGuard } from './finance-student-statement.guard';
-
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
 @ApiTags('Finance')
@@ -65,7 +65,7 @@ export class FinanceStudentsController {
   @Get('students/list-for-statements')
   @UseGuards(FinanceStudentStatementGuard)
   @SchoolCapability('BP-STATEMENT-VIEW-001')
-  @ApiOperation({ summary: 'Students with contact details for statements' })
+  @ApiPaginatedStatementStudentList()
   listForStatements(
     @Req() req: SchoolCapabilityRequest,
     @Query() query: FinanceStudentPaginationQueryDto,

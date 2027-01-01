@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import { IsOptional, IsUUID } from 'class-validator';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
@@ -7,7 +7,10 @@ export class FinancePaginationQueryDto extends PaginationQueryDto {
   limit = 100;
 }
 
-export class FinanceStudentPaginationQueryDto extends FinancePaginationQueryDto {
+export class FinanceStudentPaginationQueryDto extends OmitType(
+  FinancePaginationQueryDto,
+  ['page', 'before', 'sort'] as const,
+) {
   @ApiPropertyOptional({ description: 'School selected by the finance portal' })
   @IsOptional()
   @IsUUID()

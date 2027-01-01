@@ -77,12 +77,21 @@ export class GovernedFakeDb {
   readonly tables: Record<string, Row[]> = {};
   readonly calls: GovernedCall[] = [];
   private sequence = 0;
+  elevated = true;
 
   /** The object handed to a service as its PrismaService. */
   readonly client: PrismaService;
 
   constructor() {
     const root = {
+      /** The session's elevation store: one live proof unless a spec ends it. */
+      $queryRaw: () =>
+        Promise.resolve(
+          this.elevated
+            ? [{ factor_id: 'f', elevated_at: new Date(), principal_epoch: 1 }]
+            : [],
+        ),
+      $executeRaw: () => Promise.resolve(0),
       $transaction: async <T>(work: (tx: unknown) => Promise<T>) => {
         const before = Object.entries(this.tables).map(
           ([name, rows]): [string, Row[]] => [name, [...rows]],

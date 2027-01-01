@@ -51,12 +51,16 @@ export async function fetchHandoverAuthorities(studentId: string, cursor: string
 }
 
 export async function issueHandoverAuthority(body: IssueHandoverBody) {
-  const { data } = await backendApi.post<HandoverAuthority>(BASE, body);
+  const { data } = await backendApi.post<HandoverAuthority>(BASE, body, {
+    headers: { 'Idempotency-Key': body.intent_id },
+  });
   return data;
 }
 
-export async function revokeHandoverAuthority(id: string, reason: string) {
-  const { data } = await backendApi.post<HandoverAuthority>(`${BASE}/${encodeURIComponent(id)}/revocation`, { reason });
+export async function revokeHandoverAuthority(id: string, reason: string, intentId: string) {
+  const { data } = await backendApi.post<HandoverAuthority>(`${BASE}/${encodeURIComponent(id)}/revocation`, { reason }, {
+    headers: { 'Idempotency-Key': intentId },
+  });
   return data;
 }
 
@@ -67,6 +71,7 @@ const answer = (error: unknown) =>
 export const isHandoverRefused = (error: unknown) => answer(error)?.status === 403;
 
 const REFUSALS: Record<string, string> = {
+  'SECURITY.STEP_UP.REQUIRED': 'Verify with your second factor, then try again. Nothing was changed.',
   'AUTH.ELEVATION.REQUIRED': 'Verify with your second factor, then try again. Nothing was changed.',
   'TRANSPORT.AUTHORITY.WINDOW_INVALID':
     'The authority must start now or later, end after it starts and last at most 366 days.',

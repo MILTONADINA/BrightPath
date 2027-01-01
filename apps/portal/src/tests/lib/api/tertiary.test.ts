@@ -245,7 +245,7 @@ describe('Tertiary API', () => {
   // ============================================================================
 
   describe('enrollStudentInProgram', () => {
-    it('enrolls a student in a program', async () => {
+    it('J094-AC5 refuses legacy enrolment without posting a supplied number', async () => {
       const input = {
         student_id: 'stu-1',
         program_id: 'p1',
@@ -259,9 +259,9 @@ describe('Tertiary API', () => {
       };
       const created = { id: 'enr-1', tenant_id: 't1', created_at: '', updated_at: '', cumulative_gpa: null, ...input };
       mockPost.mockResolvedValue({ data: created });
-      const result = await enrollStudentInProgram(input);
-      expect(mockPost).toHaveBeenCalledWith('/university/enrollments', input);
-      expect(result.registration_number).toBe('REG2024001');
+      await expect(enrollStudentInProgram(input)).rejects.toThrow('Programme enrolments');
+      expect(mockPost).not.toHaveBeenCalledWith('/university/enrollments', input);
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 

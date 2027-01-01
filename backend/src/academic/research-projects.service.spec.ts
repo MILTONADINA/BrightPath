@@ -7,6 +7,9 @@ describe('ResearchProjectsService', () => {
   let service: ResearchProjectsService;
 
   const mockPrisma = {
+    academic_programs: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'academic-1' }),
+    },
     profiles: { findUnique: jest.fn() },
     user_roles: { findMany: jest.fn() },
     student_program_enrollments: { findFirst: jest.fn() },
@@ -49,6 +52,7 @@ describe('ResearchProjectsService', () => {
   afterEach(() => jest.clearAllMocks());
 
   const dto = {
+    academic_program_id: 'academic-1',
     title: 'Thesis',
     research_type: 'thesis',
     student_program_enrollment_id: 'enr-1',
@@ -94,6 +98,11 @@ describe('ResearchProjectsService', () => {
     });
     const arg = mockPrisma.research_projects.create.mock.calls[0][0];
     expect(arg.data.tenant_id).toBe('t-1');
+    expect(arg.data.academic_program_id).toBe('academic-1');
+    mockPrisma.academic_programs.findFirst.mockResolvedValueOnce(null);
+    await expect(service.create('user-1', dto)).rejects.toThrow(
+      NotFoundException,
+    );
   });
 
   it('rejects a caller without a tenant', async () => {
@@ -231,6 +240,7 @@ describe('ResearchProjectsService', () => {
     );
     mockPrisma.research_projects.create.mockResolvedValue({ id: 'rp-2' });
     await service.create('user-1', {
+      academic_program_id: 'academic-1',
       title: 'T',
       research_type: 'thesis',
       student_program_enrollment_id: 'enr-1',

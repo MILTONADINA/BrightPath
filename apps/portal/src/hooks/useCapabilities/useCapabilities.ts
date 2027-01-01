@@ -32,7 +32,10 @@ export function useCapabilities() {
   // a role label (INV-AUTHZ-343), so its projection is read too. Other role
   // holders read the shared store without fetching.
   // Tenant-less is read as the root guard reads it: absent, empty or null.
-  const readsProjection = roles.length === 0 || (!!profile && !profile.tenant_id);
+  // J081 AC1: a learner's own screen is opened by the projection alone, so the
+  // student persona reads it before the route guard decides.
+  const readsProjection = roles.length === 0 || roles.some((role) => role.role === 'student')
+    || (!!profile && !profile.tenant_id);
   const projection = useCapabilityProjection(readsProjection);
 
   const capabilities = useMemo(() => {

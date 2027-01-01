@@ -18,6 +18,7 @@ import {
 } from '@nestjs/swagger';
 import type { Request as ExpressRequest } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { SkipIdempotency } from '../common/skip-idempotency.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { auditRefusedAuthority } from '../audit/integrity/denied-authority-fact.helper';
 import { SecurityActorService } from './security-actor.service';
@@ -47,6 +48,7 @@ import {
 @ApiBearerAuth('supabase-jwt')
 @Controller('security-ops/round-appointments')
 @UseGuards(SupabaseGuard)
+@SkipIdempotency() // each act replays from its own intent, after authority
 export class SecurityRoundAssignmentsController {
   constructor(
     private readonly prisma: PrismaService,

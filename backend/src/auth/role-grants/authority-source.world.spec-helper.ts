@@ -1,3 +1,5 @@
+import type { ExecutionContext } from '@nestjs/common';
+import { PlatformPerformanceDutyGuard } from '../../platform-performance/platform-performance-duty.guard';
 import {
   authoritySourceOf,
   type SourcedCapability,
@@ -213,6 +215,22 @@ export function authorityWorld() {
         throw Object.assign(new Error('refused'), {
           code: ErrorCode.RESEARCH_AUTHORITY_MISSING,
         });
+      }
+      // J056: the platform duty's route asks through its own guard.
+      if (capability === 'ops.platform_performance.read') {
+        const context = {
+          switchToHttp: () => ({
+            getRequest: () => ({ user: { sub: personId } }),
+          }),
+        } as ExecutionContext;
+        await new PlatformPerformanceDutyGuard(resolver)
+          .canActivate(context)
+          .catch(() => {
+            throw Object.assign(new Error('refused'), {
+              code: ErrorCode.PROFILE_CAPABILITY_NOT_GRANTED,
+            });
+          });
+        return;
       }
       if (!isCohort(capability))
         return tenancy.assertGranted(

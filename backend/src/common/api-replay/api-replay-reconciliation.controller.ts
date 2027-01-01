@@ -5,8 +5,8 @@
  * GET  /api-replay/effects/indeterminate     keyset page, at most 100
  * POST /api-replay/effects/:effectId/reconcile  status reconciliation, never initiation
  *
- * Tenant comes from the JWT and the school scope from the route-authorizing
- * role rows; capabilities are deny-by-default (OWNER-GRANT-001 undecided).
+ * Tenant comes from the JWT and the school scope from the schools where the
+ * caller holds the route's named capability.
  */
 import {
   Controller,
@@ -30,10 +30,16 @@ import {
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../../auth/roles.guard';
-import { Roles, UserRole } from '../../auth/roles.decorator';
+import { SkipRoles } from '../../auth/skip-roles.decorator';
+import {
+  StoredSchoolCapability,
+  StoredSchoolCapabilityGuard,
+} from '../../auth/role-grants/stored-school-capability.guard';
+import { API_REPLAY_CAPABILITIES } from './api-replay.capabilities';
 import { requireActorId } from '../require-actor-id';
 import { requireTenantId } from '../require-tenant-id';
 import { requestSchoolScope } from '../guards/school-scoped-resource.guards';
+import { ActingSchoolNarrowGuard } from '../guards/acting-school-narrow.guard';
 import {
   ApiReplayReconciliationService,
   type ApiReplayCaller,
@@ -50,7 +56,6 @@ function caller(req: RoleScopedRequest): ApiReplayCaller {
     // INV-TENANCY-012: a missing tenant is refused (403), never coerced to ''.
     tenantId: requireTenantId(req.tenantId ?? req.user?.tenant_id),
     actorId: requireActorId(req.user?.sub),
-    roles: req.authorizedRoles ?? [],
     scope: requestSchoolScope(req),
   };
 }
@@ -60,12 +65,18 @@ function caller(req: RoleScopedRequest): ApiReplayCaller {
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'IDEMPOTENCY.RECONCILIATION.DENIED' })
 @Controller('api-replay')
-@UseGuards(SupabaseGuard, RolesGuard)
-@Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
+@UseGuards(
+  SupabaseGuard,
+  RolesGuard,
+  StoredSchoolCapabilityGuard,
+  ActingSchoolNarrowGuard,
+)
+@SkipRoles()
 export class ApiReplayReconciliationController {
   constructor(private readonly service: ApiReplayReconciliationService) {}
 
   @Get('intents/:intentId')
+  @StoredSchoolCapability(API_REPLAY_CAPABILITIES.statusRead)
   @ApiOperation({
     summary: 'Read the state of one intent by its reconciliation identity',
   })
@@ -79,6 +90,7 @@ export class ApiReplayReconciliationController {
   }
 
   @Get('effects/indeterminate')
+  @StoredSchoolCapability(API_REPLAY_CAPABILITIES.statusRead)
   @ApiOperation({ summary: 'List external effects awaiting reconciliation' })
   @ApiOkResponse({ type: ApiReplayIndeterminatePageDto })
   listIndeterminate(
@@ -89,6 +101,7 @@ export class ApiReplayReconciliationController {
   }
 
   @Post('effects/:effectId/reconcile')
+  @StoredSchoolCapability(API_REPLAY_CAPABILITIES.reconcile)
   @HttpCode(200)
   @ApiOperation({
     summary:

@@ -18,6 +18,8 @@ import {
 import { assertAlumniInScope } from './alumni-organization-scope.helper';
 import type { ContributionModelPorts } from './alumni-contribution-model.helper';
 import type { LinkFinanceContributionDto } from './dto/alumni-contribution-model.dto';
+import type { Prisma } from '@prisma/client';
+import { financeLinkReaders } from './alumni-finance-readers.helper';
 
 /**
  * BPB-ALUMNI-CONTRIBUTION-MODEL - finance link (FR-005, US-44.3).
@@ -51,7 +53,7 @@ export interface FinanceLinkPorts extends Pick<
   ): Promise<FinanceReferenceFacts | null>;
 }
 
-/** No finance, relationship or calendar adapter exists in this build: every link refuses. */
+/** Fail closed for consumers without a school and a specific contribution. */
 export const UNCONFIGURED_FINANCE_LINK_PORTS: FinanceLinkPorts = {
   relationshipFacts: () => Promise.resolve(null),
   schoolCalendar: () => Promise.resolve(null),
@@ -62,7 +64,12 @@ export const UNCONFIGURED_FINANCE_LINK_PORTS: FinanceLinkPorts = {
 export interface FinanceLinkDeps {
   prisma: PrismaService;
   audit: AuditService;
-  ports: FinanceLinkPorts;
+  ports?: FinanceLinkPorts;
+  /**
+   * The route's second read of the live grant and second factor, inside the
+   * writing transaction and behind the settlement lock. Throws to refuse.
+   */
+  recheck?: (tx: Prisma.TransactionClient, school: string) => Promise<void>;
 }
 
 export interface FinanceLinkContext {
@@ -71,10 +78,71 @@ export interface FinanceLinkContext {
   scope: ActorOrganizationScope | undefined;
 }
 
+const ALREADY_LINKED = 'This payment is already linked to a contribution.';
+const INTENT_REUSED = 'This request was already used for a different link.';
+
+/**
+ * The stored answer of this person's intent, or undefined when nothing stands
+ * in the way of a new link. Any other use of the intent or of the settlement
+ * is refused.
+ */
+async function storedLink(
+  deps: FinanceLinkDeps,
+  ctx: FinanceLinkContext,
+  school: string | null,
+  body: LinkFinanceContributionDto,
+) {
+  const select = {
+    id: true,
+    state: true,
+    leaf_organization_id: true,
+    alumni_id: true,
+    relationship_version_id: true,
+    finance_settlement_id: true,
+    restricted_allocation_id: true,
+    mandate_id: true,
+    correction_id: true,
+  } as const;
+  const own = await deps.prisma.alumni_contribution_families.findFirst({
+    where: {
+      tenant_id: ctx.tenantId,
+      linked_by: ctx.actorUserId,
+      link_intent_id: body.intent_id,
+    },
+    select,
+  });
+  if (own) {
+    const same =
+      own.leaf_organization_id === school &&
+      own.alumni_id === body.alumni_id &&
+      own.relationship_version_id === body.relationship_version_id &&
+      own.finance_settlement_id === body.finance_settlement_id &&
+      own.restricted_allocation_id ===
+        (body.restricted_allocation_id ?? null) &&
+      own.mandate_id === (body.mandate_id ?? null) &&
+      own.correction_id === (body.correction_id ?? null);
+    if (same) return { id: own.id, family: 'finance', state: own.state };
+    await refuse(deps, ctx, 'finance_link_intent_reused', INTENT_REUSED);
+  }
+  const taken = await deps.prisma.alumni_contribution_families.findFirst({
+    where: {
+      tenant_id: ctx.tenantId,
+      leaf_organization_id: school,
+      finance_settlement_id: body.finance_settlement_id,
+    },
+    select: { id: true },
+  });
+  if (taken) {
+    await refuse(deps, ctx, 'finance_reference_already_linked', ALREADY_LINKED);
+  }
+  return undefined;
+}
+
 async function refuse(
   deps: FinanceLinkDeps,
   ctx: FinanceLinkContext,
   code: string,
+  sentence?: string,
 ): Promise<void> {
   const fact = refusalAudit('contribution.link-finance', code);
   await deps.audit.logAwait(
@@ -86,6 +154,7 @@ async function refuse(
     },
     { failClosed: true },
   );
+  if (sentence) throw new ConflictException({ code, message: sentence });
 }
 
 function isValidInstant(value: Date | null | undefined): value is Date {
@@ -110,7 +179,9 @@ export async function linkFinanceContribution(
     ctx.scope,
   );
 
-  const relationship = await deps.ports.relationshipFacts(
+  const ports =
+    deps.ports ?? financeLinkReaders(deps.prisma, leafOrganizationId, body);
+  const relationship = await ports.relationshipFacts(
     ctx.tenantId,
     body.relationship_version_id,
   );
@@ -119,7 +190,7 @@ export async function linkFinanceContribution(
     throw new ConflictException({ code: 'relationship_stale' });
   }
 
-  const settlement = await deps.ports.financeSettlement(
+  const settlement = await ports.financeSettlement(
     ctx.tenantId,
     body.finance_settlement_id,
   );
@@ -136,15 +207,12 @@ export async function linkFinanceContribution(
   // FR-006: every other supplied finance reference must resolve to the same
   // ledger and currency, or the claim stays unproved and nothing is written.
   const allocation = body.restricted_allocation_id
-    ? await deps.ports.financeReference(
-        ctx.tenantId,
-        body.restricted_allocation_id,
-      )
+    ? await ports.financeReference(ctx.tenantId, body.restricted_allocation_id)
     : undefined;
   const otherFacts = await Promise.all(
     [body.mandate_id, body.correction_id]
       .filter((id): id is string => id !== undefined)
-      .map((id) => deps.ports.financeReference(ctx.tenantId, id)),
+      .map((id) => ports.financeReference(ctx.tenantId, id)),
   );
   const refFacts =
     allocation === undefined ? otherFacts : [allocation, ...otherFacts];
@@ -174,25 +242,12 @@ export async function linkFinanceContribution(
   }
   const settledAt = settlement.settled_at;
 
-  // One settlement backs one contribution. The same alumnus repeating the
-  // link is a replay (same record); another alumnus is a conflict.
-  const linked = await deps.prisma.alumni_contribution_families.findFirst({
-    where: {
-      tenant_id: ctx.tenantId,
-      finance_settlement_id: body.finance_settlement_id,
-    },
-    select: { id: true, alumni_id: true, state: true },
-  });
-  if (linked) {
-    if (linked.alumni_id === body.alumni_id) {
-      return { id: linked.id, family: 'finance', state: linked.state };
-    }
-    await refuse(deps, ctx, 'finance_reference_already_linked');
-    throw new ConflictException({ code: 'finance_reference_already_linked' });
-  }
+  // One settlement backs one contribution, and one intent one link.
+  const replay = await storedLink(deps, ctx, leafOrganizationId, body);
+  if (replay) return replay;
 
   const calendar = leafOrganizationId
-    ? await deps.ports.schoolCalendar(ctx.tenantId, leafOrganizationId)
+    ? await ports.schoolCalendar(ctx.tenantId, leafOrganizationId)
     : null;
   if (!leafOrganizationId || !calendar) {
     await refuse(deps, ctx, 'school_calendar_unconfigured');
@@ -201,6 +256,11 @@ export async function linkFinanceContribution(
 
   try {
     const family = await deps.prisma.$transaction(async (tx) => {
+      if (deps.recheck) {
+        const key = `alumni-finance-link:${ctx.tenantId}:${body.finance_settlement_id}`;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
+        await deps.recheck(tx, leafOrganizationId);
+      }
       const created = await tx.alumni_contribution_families.create({
         data: {
           tenant_id: ctx.tenantId,
@@ -213,6 +273,8 @@ export async function linkFinanceContribution(
           restricted_allocation_id: body.restricted_allocation_id ?? null,
           mandate_id: body.mandate_id ?? null,
           correction_id: body.correction_id ?? null,
+          linked_by: ctx.actorUserId,
+          link_intent_id: body.intent_id,
         },
         select: { id: true },
       });
@@ -263,10 +325,17 @@ export async function linkFinanceContribution(
       state: 'RECEIVED_SETTLED' as const,
     };
   } catch (error) {
-    // The partial unique index is the backstop for a concurrent second link.
+    // The unique indexes are the backstop for a concurrent second link: the
+    // same request reads its stored answer, any other one is refused.
     if ((error as { code?: string }).code === 'P2002') {
-      await refuse(deps, ctx, 'finance_reference_already_linked');
-      throw new ConflictException({ code: 'finance_reference_already_linked' });
+      const raced = await storedLink(deps, ctx, leafOrganizationId, body);
+      if (raced) return raced;
+      await refuse(
+        deps,
+        ctx,
+        'finance_reference_already_linked',
+        ALREADY_LINKED,
+      );
     }
     throw error;
   }

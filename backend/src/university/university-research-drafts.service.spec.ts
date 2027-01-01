@@ -98,6 +98,7 @@ describe('FR-010 draft partition and FR-009 lineage (drafts and grants services)
       create: jest.fn(),
     },
     research_ethics_approvals: { findMany: jest.fn() },
+    research_governance_decisions: { findFirst: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     user_roles: { findFirst: jest.fn() },
     ...auditFactsFake(),

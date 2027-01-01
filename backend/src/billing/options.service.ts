@@ -1,10 +1,15 @@
 import {
   ConflictException,
   ForbiddenException,
-  HttpException,
+  Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
+import { WEB_CEREMONIES_RUNTIME } from '../auth/web-ceremonies/web-ceremonies.runtime';
+import type { PurposeElevationRuntime } from '../auth/web-credentials/purpose-elevation.helper';
+import { recheck } from './option-authority.helper';
+import { once, released } from './option-intent.helper';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
@@ -17,51 +22,24 @@ import type {
   SelectOption,
   PublishOption,
 } from './options.dto';
-import {
-  scope,
-  browse,
-  loadGroup,
-  type Scope,
-  type Tx,
-} from './options-read.helper';
-import { schoolCapabilityGrants } from '../auth/role-grants/school-capability-grants.helper';
-import { lockSchoolGrants } from '../auth/role-grants/role-grant-rules.helper';
+import { scope, browse, loadGroup } from './options-read.helper';
 import { base, writeDraft, validateCatalogue } from './option-draft.helper';
 import { checkSelection, confirm, withdraw } from './option-enrolment.helper';
 
-const serial = {
-  isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-};
+// Read committed with the school lock taken first: each later statement sees
+// what committed during the wait, which a serializable snapshot would not.
 const committed = {
   isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
 };
-
-async function recheck(tx: Tx, s: Scope) {
-  if (s.own) return;
-  await lockSchoolGrants(tx, s.tenant, s.school);
-  const grants = await schoolCapabilityGrants(tx, {
-    tenantId: s.tenant,
-    principalId: s.actor,
-    capabilities: [s.capability],
-  });
-  if (!grants.some((g) => g.organizationId === s.school))
-    throw new ForbiddenException();
-}
-/**
- * FR-016: every refusal here is thrown inside the one transaction (or before
- * it), so nothing was written and the Idempotency-Key is released.
- */
-function released(error: unknown): never {
-  if (error instanceof HttpException)
-    Object.assign(error, { provenNoEffect: true });
-  throw error;
-}
 
 @Injectable()
 export class OptionsService {
   constructor(
     private readonly db: PrismaService,
     private readonly approvers: NamedApproverService,
+    @Optional()
+    @Inject(WEB_CEREMONIES_RUNTIME)
+    private readonly runtime: PurposeElevationRuntime | null = null,
   ) {}
   list(req: Request, q: OptionsQuery, own = false) {
     return browse(this.db, req, q, own);
@@ -70,8 +48,8 @@ export class OptionsService {
     const s = scope(req, d.organizationId, true);
     return this.db
       .$transaction(async (tx) => {
-        await recheck(tx, s);
-        return writeDraft(tx, s, d);
+        await recheck(tx, s, req, this.runtime);
+        return once(tx, s, 'draft', d, () => writeDraft(tx, s, d));
       }, committed)
       .catch(released);
   }
@@ -79,35 +57,37 @@ export class OptionsService {
     const s = scope(req, d.organizationId, true);
     return this.db
       .$transaction(async (tx) => {
-        await recheck(tx, s);
-        const group = await loadGroup(tx, s, d.id, true);
-        if (!group.drafted_by || group.drafted_by === s.actor)
-          throw new ForbiddenException('SELF_PUBLICATION');
-        if (
-          !(await this.approvers.isNamedApprover(
-            s.school,
-            SUBJECT_CATALOGUE_APPROVER_FAMILY,
-            s.actor,
-            tx,
-          ))
-        )
-          throw new ForbiddenException('INVITE_AND_NAME_APPROVER');
-        if (
-          group.base_version !==
-          (await base(
-            tx,
-            s,
-            group.name,
-            group.year_id,
-            group.grade_id,
-            group.program_id,
-            d.id,
-          ))
-        )
-          throw new ConflictException('STALE_DRAFT');
-        await validateCatalogue(tx, s, group);
-        await tx.$executeRaw`insert into school_option_publications(tenant_id,organization_id,draft_id,drafted_by,published_by,reason) values (${s.tenant}::uuid,${s.school}::uuid,${d.id}::uuid,${group.drafted_by}::uuid,${s.actor}::uuid,${d.reason})`;
-        return { id: d.id };
+        await recheck(tx, s, req, this.runtime);
+        return once(tx, s, 'publish', d, async () => {
+          const group = await loadGroup(tx, s, d.id, true);
+          if (!group.drafted_by || group.drafted_by === s.actor)
+            throw new ForbiddenException('SELF_PUBLICATION');
+          if (
+            !(await this.approvers.isNamedApprover(
+              s.school,
+              SUBJECT_CATALOGUE_APPROVER_FAMILY,
+              s.actor,
+              tx,
+            ))
+          )
+            throw new ForbiddenException('INVITE_AND_NAME_APPROVER');
+          if (
+            group.base_version !==
+            (await base(
+              tx,
+              s,
+              group.name,
+              group.year_id,
+              group.grade_id,
+              group.program_id,
+              d.id,
+            ))
+          )
+            throw new ConflictException('STALE_DRAFT');
+          await validateCatalogue(tx, s, group);
+          await tx.$executeRaw`insert into school_option_publications(tenant_id,organization_id,draft_id,drafted_by,published_by,reason) values (${s.tenant}::uuid,${s.school}::uuid,${d.id}::uuid,${group.drafted_by}::uuid,${s.actor}::uuid,${d.reason})`;
+          return { id: d.id };
+        });
       }, committed)
       .catch(released);
   }
@@ -115,54 +95,59 @@ export class OptionsService {
     const s = scope(req, d.organizationId, false, own);
     return this.db
       .$transaction(async (tx) => {
-        await recheck(tx, s);
-        await checkSelection(tx, s, d);
-        const inserted =
-          await tx.$executeRaw`insert into school_option_selections(id,tenant_id,organization_id,draft_id,student_id,submitted_by) values (${d.id}::uuid,${s.tenant}::uuid,${s.school}::uuid,${d.groupId}::uuid,${d.studentId}::uuid,${s.actor}::uuid) on conflict do nothing`;
-        if (!inserted)
-          throw new ConflictException('SELECTION_ALREADY_RECORDED');
-        if (d.subjects.length)
-          await tx.$executeRaw`insert into school_option_choices(tenant_id,organization_id,selection_id,draft_id,subject_code) values ${Prisma.join(d.subjects.map((code) => Prisma.sql`(${s.tenant}::uuid,${s.school}::uuid,${d.id}::uuid,${d.groupId}::uuid,${code})`))}`;
-        if (!own) await confirm(tx, s, d);
-        return { id: d.id };
-      }, serial)
+        await recheck(tx, s, req, this.runtime);
+        return once(tx, s, own ? 'propose' : 'select', d, async () => {
+          await checkSelection(tx, s, d);
+          const inserted =
+            await tx.$executeRaw`insert into school_option_selections(id,tenant_id,organization_id,draft_id,student_id,submitted_by) values (${d.id}::uuid,${s.tenant}::uuid,${s.school}::uuid,${d.groupId}::uuid,${d.studentId}::uuid,${s.actor}::uuid) on conflict do nothing`;
+          if (!inserted)
+            throw new ConflictException('SELECTION_ALREADY_RECORDED');
+          if (d.subjects.length)
+            await tx.$executeRaw`insert into school_option_choices(tenant_id,organization_id,selection_id,draft_id,subject_code) values ${Prisma.join(d.subjects.map((code) => Prisma.sql`(${s.tenant}::uuid,${s.school}::uuid,${d.id}::uuid,${d.groupId}::uuid,${code})`))}`;
+          if (!own) await confirm(tx, s, d);
+          return { id: d.id };
+        });
+      }, committed)
       .catch(released);
   }
   transition(req: Request, d: OptionRef, end: boolean) {
     const s = scope(req, d.organizationId);
     return this.db
       .$transaction(async (tx) => {
-        await recheck(tx, s);
-        const [row] = await tx.$queryRaw<
-          {
-            student_id: string;
-            draft_id: string;
-            confirmed_at: Date | null;
-            submitted_by: string;
-            withdrawn_at: Date | null;
-          }[]
-        >`select student_id,draft_id,confirmed_at,submitted_by,withdrawn_at from school_option_selections where ${s.where} and id=${d.id}::uuid for update`;
-        if (!row) throw new NotFoundException();
-        if (row.withdrawn_at && !end) throw new ConflictException('WITHDRAWN');
-        if (end && !row.withdrawn_at)
-          await withdraw(tx, s, d.id, row.student_id, !!row.confirmed_at);
-        if (!end && !row.confirmed_at) {
-          if (row.submitted_by === s.actor)
-            throw new ForbiddenException('SELF_CONFIRMATION');
-          const choices = await tx.$queryRaw<
-            { subject_code: string }[]
-          >`select subject_code from school_option_choices where ${s.where} and selection_id=${d.id}::uuid`;
-          const selection = {
-            ...d,
-            groupId: row.draft_id,
-            studentId: row.student_id,
-            subjects: choices.map((r) => r.subject_code),
-          };
-          await checkSelection(tx, s, selection);
-          await confirm(tx, s, selection);
-        }
-        return { id: d.id };
-      }, serial)
+        await recheck(tx, s, req, this.runtime);
+        return once(tx, s, end ? 'withdraw' : 'confirm', d, async () => {
+          const [row] = await tx.$queryRaw<
+            {
+              student_id: string;
+              draft_id: string;
+              confirmed_at: Date | null;
+              submitted_by: string;
+              withdrawn_at: Date | null;
+            }[]
+          >`select student_id,draft_id,confirmed_at,submitted_by,withdrawn_at from school_option_selections where ${s.where} and id=${d.id}::uuid for update`;
+          if (!row) throw new NotFoundException();
+          if (row.withdrawn_at && !end)
+            throw new ConflictException('WITHDRAWN');
+          if (end && !row.withdrawn_at)
+            await withdraw(tx, s, d.id, row.student_id, !!row.confirmed_at);
+          if (!end && !row.confirmed_at) {
+            if (row.submitted_by === s.actor)
+              throw new ForbiddenException('SELF_CONFIRMATION');
+            const choices = await tx.$queryRaw<
+              { subject_code: string }[]
+            >`select subject_code from school_option_choices where ${s.where} and selection_id=${d.id}::uuid`;
+            const selection = {
+              ...d,
+              groupId: row.draft_id,
+              studentId: row.student_id,
+              subjects: choices.map((r) => r.subject_code),
+            };
+            await checkSelection(tx, s, selection);
+            await confirm(tx, s, selection);
+          }
+          return { id: d.id };
+        });
+      }, committed)
       .catch(released);
   }
 }

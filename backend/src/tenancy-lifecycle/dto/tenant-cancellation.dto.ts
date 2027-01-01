@@ -10,6 +10,18 @@ import {
   Min,
 } from 'class-validator';
 
+/** The cancellation already scheduled for the caller's own tenant. */
+export class OwnerScheduledCancellationDto {
+  @ApiProperty() policy_version!: number;
+  @ApiProperty({ format: 'date-time' }) effective_at!: string;
+  @ApiProperty({ format: 'date-time' }) notice_ends_at!: string;
+  @ApiProperty({ format: 'date-time' }) appeal_ends_at!: string;
+  @ApiProperty({ format: 'date-time' }) reactivation_eligible_until!: string;
+  @ApiProperty({ type: [String] }) retained_paths!: string[];
+  @ApiProperty({ enum: ['pending', 'stopped', 'indeterminate'] })
+  billing_stop_state!: string;
+}
+
 export class OwnerCancellationReviewDto {
   @ApiProperty({ format: 'uuid' })
   tenant_id!: string;
@@ -34,6 +46,9 @@ export class OwnerCancellationReviewDto {
 
   @ApiProperty({ type: [String] })
   retained_paths!: string[];
+
+  @ApiProperty({ type: OwnerScheduledCancellationDto, nullable: true })
+  scheduled!: OwnerScheduledCancellationDto | null;
 }
 
 const INTENT_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;

@@ -201,6 +201,18 @@ export class QuizWorld {
       this.tables[name] = [];
       prisma[name] = this.delegate(name);
     }
+    prisma.$queryRaw = (
+      _parts: TemplateStringsArray,
+      tenant: string,
+      school: string,
+      id: string,
+    ) =>
+      this.tables.lms_accommodation_partitions.filter(
+        (row) =>
+          row.tenant_id === tenant &&
+          row.organization_id === school &&
+          row.id === id,
+      );
     prisma.$transaction = (fn: (tx: Row) => Promise<unknown>) => {
       const run = this.chain.then(async () => {
         const snapshot = this.snapshot();

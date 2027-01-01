@@ -14,6 +14,7 @@ part 'comm_moderation_restrict_dto.g.dart';
 /// Properties:
 /// * [intentId] - Idempotency key for this step
 /// * [reasons] - Plain-language reasons recorded with the step
+/// * [reviewedVersion] - The sequence number of the last step the reviewer read; a case that changed since is refused
 /// * [scope]
 /// * [durationHours] - Duration of the restriction in hours; it expires after this
 /// * [conditions] - Conditions the restricted party must meet, in plain language
@@ -29,6 +30,10 @@ abstract class CommModerationRestrictDto
   /// Plain-language reasons recorded with the step
   @BuiltValueField(wireName: r'reasons')
   String get reasons;
+
+  /// The sequence number of the last step the reviewer read; a case that changed since is refused
+  @BuiltValueField(wireName: r'reviewed_version')
+  num get reviewedVersion;
 
   @BuiltValueField(wireName: r'scope')
   CommModerationRestrictDtoScopeEnum get scope;
@@ -85,6 +90,11 @@ class _$CommModerationRestrictDtoSerializer
     yield serializers.serialize(
       object.reasons,
       specifiedType: const FullType(String),
+    );
+    yield r'reviewed_version';
+    yield serializers.serialize(
+      object.reviewedVersion,
+      specifiedType: const FullType(num),
     );
     yield r'scope';
     yield serializers.serialize(
@@ -144,6 +154,13 @@ class _$CommModerationRestrictDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.reasons = valueDes;
+          break;
+        case r'reviewed_version':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
+          result.reviewedVersion = valueDes;
           break;
         case r'scope':
           final valueDes = serializers.deserialize(

@@ -1,0 +1,202 @@
+{
+  "verdict": "PARTIAL",
+  "item": "b0101 observability-replay: operation signals, callback receipts, replay, P5-47 and the observability family",
+  "branch": "feature/cloud-b0101-observability-replay",
+  "base": "origin/dev 487a994598",
+  "head": "e0b6075c3a4874fdbc0ef57e405e030c948abcbd (code head; this report is one commit on top)",
+  "items": [
+    {
+      "item": "build 1: paged receipt list and picker, no receipt id typed",
+      "final": "yes",
+      "missing": "The stored answer is not asked for again while the grant is live: the in-process database drops the next query after any duplicate-key error (checked on idempotency_keys with no product code), so IdempotencyInterceptor answers 503 there. The test proves the answer is stored and that the same key is refused 403 once the grant ends (backend/src/audit/observability-replay-doors.app.repo-contract.test.ts)."
+    },
+    {
+      "item": "build 2a: catalogue row for GET /api/v1/api-replay/effects/indeterminate",
+      "final": "yes",
+      "missing": "deny_only and disabled; the requirement id is pending registration."
+    },
+    {
+      "item": "build 2b: menu entries published only to a rostered holder (feature 30 FR-094)",
+      "final": "no",
+      "missing": "Nothing published. There is no platform screen for ops.signals.read or workflow evaluation in this lane (backend/src/ux-journeys/operator-screen-admission.ts has neither), and operation evidence is J140, not this brief. The receipts screen is a school duty and its menu entry is for the stored grant holder."
+    },
+    {
+      "item": "build 3: callback history test on the in-process database",
+      "final": "yes",
+      "missing": "The PostgreSQL spec that gate [73] names stays. Its fixtures now seed the grant the service reads; it was NOT run (no PostgreSQL chain here): backend/src/integrations/provider-callback-history-guard.postgres.integration.spec.ts. Its trigger-by-trigger cases are not copied to the in-process test."
+    },
+    {
+      "item": "ruling 1: workflow-contract capabilities as platform duties",
+      "final": "no",
+      "missing": "Not wired; both still admit nobody. backend/src/workflow-contract/workflow-admission.controller.ts:39-41 reads the empty grant map and :79,:110,:130 call requestTenantId; a platform operator has no tenant or school, so a door swap alone would admit nobody usable. workflow.transition_record.read has no route."
+    },
+    {
+      "item": "ruling 2: no containment door for reconciliation",
+      "final": "yes",
+      "missing": ""
+    },
+    {
+      "item": "replay status, list and reconcile (school duties)",
+      "final": "no",
+      "missing": "backend/src/common/api-replay/api-replay-effect-boundary.service.ts:143-169 writes the outcome without re-reading the live grant or second factor under a lock, and has no intent binding of its own. Effects are refused today with no signed release profile. No label-only or step-up refusal test for the replay routes."
+    }
+  ],
+  "tests": [
+    {
+      "run": "jest -c jest.repo-contract.config.js provider-callback-history.repo observability-replay-doors",
+      "last": "Tests: 9 passed, 9 total"
+    },
+    {
+      "run": "jest src/integrations",
+      "last": "Tests: 643 passed, 643 total"
+    },
+    {
+      "run": "jest src/common/guards/release-operation-disabled.census.G5.5 src/common/separation-of-duty src/release-catalogue",
+      "last": "Tests: 1 failed, 701 passed, 702 total (the failure is dev's unclassified ids)"
+    },
+    {
+      "run": "jest src/release-catalogue src/common src/audit src/integrations src/auth/role-grants admission-census (before the follow-up commits)",
+      "last": "15108 passed of 15150; base 15094 of 15135; the one new red (admission census) was fixed and re-run 3/3"
+    },
+    {
+      "run": "jest -c jest.repo-contract.config.js, same folders",
+      "last": "361 passed of 370; base 349 of 357"
+    },
+    {
+      "run": "jest G3.3 first-half and catalogue-scope census",
+      "last": "Tests: 3 failed, 412 passed, 415 total (base's 3)"
+    },
+    {
+      "run": "whole portal vitest",
+      "last": "31091 tests, 41 failed; the same 41 names fail on origin/dev 487a994598"
+    },
+    {
+      "run": "backend tsc, eslint on changed backend files, portal typecheck, portal eslint on changed files",
+      "last": "0 errors"
+    }
+  ],
+  "provisional": [
+    "Workflow-contract duties stay closed to everyone (narrower choice).",
+    "Receipt read and reconcile and the replay operations are school duties; a receipt with no school is reachable by nobody.",
+    "A person holding the grant at two schools names the acting school (x-school-id or x-organization-id); the header only narrows.",
+    "The catalogue rows are deny_only with pending ids the owner must register: BP-OPS-SIGNALS-SNAPSHOT-001, BP-CALLBACK-RECEIPT-LIST/READ/RECONCILE-001, BP-REPLAY-INTENT-READ-001, BP-REPLAY-EFFECT-LIST/RECONCILE-001.",
+    "No @ReplayedThrough added: the capability and acting-school guards run before the stored answer on every request.",
+    "The census entries name merge-receipts/verifier-b0101-observability-replay.json and the supervisor ruling 2026-12-23; no verifier has run."
+  ],
+  "pins_moved": "compiledBindings 3472 to 3473, typedCatalogueBindings 441 to 448, cataloguedTenantRoutes 243 to 249, deciderCounts.StoredSchoolCapabilityGuard 0 to 6; census-pins --check PASS",
+  "generated": "openapi.json exported with the freshness script's placeholder environment; catalogue, shared projection, capability ids, admission census and its vendored copy, portal release calls rewritten by their writers. Dart clients not regenerated.",
+  "not_run": [
+    "canonical backend verification",
+    "ci-local-gates.sh and semgrep ratchet",
+    "PostgreSQL gate [73] spec"
+  ],
+  "hand_written_lines": {
+    "added": 2361,
+    "removed": 683,
+    "excludes": "generated files, inventories, pins; includes specs"
+  },
+  "reds_by_name": {
+    "note": "All also fail on origin/dev, compared by name.",
+    "backend_unit": [
+      "API-PAGE-AC-002: the seven reachable list routes › GET /assessments › keeps the rest of the list when the first unseen row changes state",
+      "API-PAGE-AC-002: the seven reachable list routes › GET /assessments › refuses a foreign-tenant and a sibling cursor exactly as an unknown id",
+      "API-PAGE-AC-002: the seven reachable list routes › GET /enrollments/batches/options › refuses foreign and sibling ids as an unknown one and continues from an own id",
+      "API-PAGE-AC-002: the seven reachable list routes › GET /finance/students/list-for-statements › keeps the rest of the list when the first unseen row changes state",
+      "API-PAGE-AC-002: the seven reachable list routes › GET /finance/students/list-for-statements › refuses a foreign-tenant and a sibling cursor exactly as an unknown id",
+      "API-PAGE-AC-002: the seven reachable list routes › GET /messages/conversations answers an error, not an empty page, when the caller left the first unseen conversation",
+      "API-PAGE-AC-002: the seven reachable list routes › GET /messages/conversations › keeps the rest of the list when the first unseen row changes state",
+      "API-PAGE-AC-002: the seven reachable list routes › GET /messages/conversations › refuses a foreign-tenant and a sibling cursor exactly as an unknown id",
+      "API-PAGE-AC-002: the seven reachable list routes › GET /notifications › keeps the rest of the list when the first unseen row changes state",
+      "API-PAGE-AC-002: the seven reachable list routes › GET /notifications › refuses a foreign-tenant and a sibling cursor exactly as an unknown id",
+      "API-PAGE-AC-002: the seven reachable list routes › GET /notifications?unreadOnly=true keeps the rest when the first unseen row is read",
+      "API-PAGE-AC-002: the seven reachable list routes › GET /onboarding/state › refuses another user's id as an unknown one and continues from an own id",
+      "API-PAGE-AC-002: the seven reachable list routes › GET /onboarding/status › refuses another user's id as an unknown one and continues from an own id",
+      "FR-001 every route binds a request DTO and a response schema › BP-BLUEPRINT-0387-001 FR-001 SC-004 introduces no new route without a request DTO or explicit response schema",
+      "FR-002 no source file replaces or weakens the global pipe (R-3) › BP-BLUEPRINT-0387-001 FR-002 finds no local ValidationPipe, @UsePipes or whitelist switch in production source",
+      "FR-003 every collection, string and integer is bounded › BP-BLUEPRINT-0387-001 FR-003 introduces no new unbounded collection, string or integer",
+      "FR-003 parameterised queries and the Prisma.raw closed allowlist › lists every Prisma.raw call site on the reviewed allowlist",
+      "FR-004 DTOs do not declare caller-supplied authority fields › BP-BLUEPRINT-0387-001 FR-004 introduces no new DTO that accepts an authority field as input",
+      "FR-006 route-wide projection ratchet › BP-BLUEPRINT-0387-001 FR-006 the unprojected route count never exceeds its shrink-only ceiling",
+      "FR-014 / FR-015 DTO bounds inventory › every string, array, nested object and page size is bounded beyond the ratchet baseline",
+      "FR-014 list page size is capped at 100 (repo-wide, every list query DTO) › no page-size field lacks a literal @Max <= 100 beyond the ratchet baseline",
+      "FR-020 no direct process.env reads of inventoried secrets › every direct read is a recorded, still-present pre-existing call site",
+      "FR-020 no direct process.env reads of inventoried secrets › no file outside config/ reads ENCRYPTION_KEY from process.env",
+      "G3.6 release catalogue route census › rejects a hostile nested shape in every validated field of every such DTO, naming that field",
+      "INV-AUTHZ-355 every writer of a profile row › is in the closed list, the stated number of times",
+      "OWNER-GRANT-001 DenyAll grant-source rebinding › BP-GRANT-REBIND-RATCHET: label-gated list A controllers only shrink",
+      "OWNER-GRANT-001 DenyAll grant-source rebinding › DenyAllCommCapabilityGrants gives way to the stored named grants in exactly its bound modules",
+      "OWNER-GRANT-001 DenyAll grant-source rebinding › enumerates every DenyAll* source definition (a new or removed one fails here)",
+      "OWNER-GRANT-001 closed catalogue › the @Roles rank map is never the grant source (gate [37])",
+      "PREFLIGHT G1.6 separation-of-duty census › classifies every catalogue entry exactly once",
+      "PREFLIGHT G3.3 enumeration (INV-TENANCY-099) › G3.3 every catalogue entry has a row, named here when it has none",
+      "PREFLIGHT G3.3 per-operation authority scenarios through the real deciding guard › G3.3 analytics.participation_definition.publish [PARTICIPATION_DEFINITION]: authority scenarios through the real deciding class",
+      "PREFLIGHT G3.3 per-operation authority scenarios through the real deciding guard › G3.3 students.picker.list [STUDENTS_LIST_READ]: authority scenarios through the real deciding class",
+      "SEC-F18 scrub patterns run in linear time › SEC-F18 sibling ICT reference secret check on a 50,000-character scheme-like run is linear",
+      "US-79.1 bounded input, safe queries and quarantined uploads (hostile corpus) › SQL-like filter text stays a bound parameter › no source file uses $queryRawUnsafe/$executeRawUnsafe and every Prisma.raw site is reviewed",
+      "a:48 production import closure › non-test sources never import a source excluded by tsconfig.build.json",
+      "feature 79 row proofs › BP-BLUEPRINT-0422-001 FR-003: no unsafe raw API outside tests and every Prisma.raw call site is on the closed allowlist",
+      "feature 79 row proofs › BP-BLUEPRINT-0422-001 FR-005: conformance is established per endpoint by the inventory ratchet, not assumed",
+      "raw SQL call sites pass a closed allow-list to the guard › subject delete counts nothing and deletes nothing when the guard refuses",
+      "raw SQL call sites pass a closed allow-list to the guard › subject delete guards each dependent table against the closed list",
+      "wave a2 admitting case through the real route › analytics.participation_definition.publish admits a holder of access_grants rows only, and no one without them"
+    ],
+    "backend_repo_contract": [
+      "AS-R3-AC2 durable roster mark › records on a write path, then admits a read of exactly that roster",
+      "AS-R3-AC2 durable roster mark › refuses an older roster after a restart",
+      "FR-003 the quiz list rests on the teaching assignment, on grants alone › refuses once the staff grant has ended, assignment or not",
+      "INV-TIME-001 a calendar day comes from the tenant timezone › INV-TIME-001: no backend, portal or edge module derives a day from the current clock",
+      "INV-VERIFY-078 wire-contract round trip › every mapped field serializes to its declared OpenAPI type and format; mismatches equal the shrink-only baseline",
+      "INV-VERIFY-078 wire-contract round trip › repeats the whole round trip with TZ=Africa/Nairobi and gets the same mismatch set",
+      "INV-VERIFY-078 wire-contract round trip › repeats the whole round trip with TZ=America/Chicago and gets the same mismatch set",
+      "surface-repo-conformance over the real tree › FR-011 projection identities against the checked-in openapi.json digest"
+    ],
+    "one_off": "FR-074 AS-R7-AC5 tenant-owner-record lost its PGlite connection once; re-run alone 18/18.",
+    "gates": [
+      "check-openapi-freshness fails on TS2304 'jest' in backend/src/common/testing/app-module-routes.spec-helper.ts",
+      "check-portal-release-calls exits 1 with findings=4825, the same as origin/dev"
+    ],
+    "portal": [
+      "src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts: FR-010 prototype modules stay absent ships exactly the reviewed list A bindings, so no unbound portal entry is admitted",
+      "src/pages/assessments/AssessmentsManagement.quiz-journey.test.tsx: BPB-LMS-QUIZ-JOURNEY D4 joined journey BP-BLUEPRINT-0657-AC-001: Publish an inaccessible question or an unapproved timing policy",
+      "src/pages/assessments/AssessmentsManagement.test.tsx: BPB-LMS-QUIZ-MODEL D4 joined journey BP-BLUEPRINT-0643-AC-001: Omit scoring, publication, timing or attempt rules from a quiz",
+      "src/pages/assessments/AssessmentsManagement.test.tsx: BPB-LMS-QUIZ-MODEL D4 joined journey BP-BLUEPRINT-0647-AC-001: Reorder questions after publishing a quiz version",
+      "src/tests/bindings-1/operations-census.test.ts: PB-15 no call to a path the backend does not publish PB-15 allows the generated-operation request form in the flag reader only",
+      "src/tests/bindings-1/operations-census.test.ts: PB-15 no call to a path the backend does not publish PB-15 invokes every export far enough to see what it sends",
+      "src/tests/bindings-1/screen-states.test.tsx: PB-10 release control flag screen states PB-10 lists the served flag",
+      "src/tests/bindings-1/screen-states.test.tsx: PB-10 release control flag screen states PB-10 says empty only when the server answered with no flags",
+      "src/tests/bindings-1/screens-a11y.test.tsx: affected screens: real MUI, axe and keyboard J075 refused flags are not an empty inventory and retry is keyboard operable",
+      "src/tests/capability-ids/portal-capability-id-census.test.ts: capability ids the portal asks the projection for feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every ask is read, and every passed-in id is accounted for",
+      "src/tests/capability-ids/portal-capability-id-census.test.ts: capability ids the portal asks the projection for feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every id asked for is one the server can emit",
+      "src/tests/capability-ids/portal-capability-id-census.test.ts: capability ids the portal asks the projection for feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every id asked for is published on a non-restricted stack to a role that uses the screen",
+      "src/tests/portal-navigation/teacherEntries.declarations.test.ts: P1-56 teacher entry declarations /grades/class-entry declares no operation its screen does not call, and every one it does",
+      "src/tests/portal-navigation/teacherEntries.declarations.test.ts: P1-56 teacher entry declarations /grades/manager declares no operation its screen does not call, and every one it does",
+      "src/tests/portal-navigation/teacherEntries.declarations.test.ts: P1-56 teacher entry declarations /students declares no operation its screen does not call, and every one it does",
+      "src/tests/portal-navigation/teacherEntries.declarations.test.ts: P1-56 teacher entry declarations /teacher/attendance/configured declares no operation its screen does not call, and every one it does",
+      "src/tests/portal-navigation/teacherEntries.declarations.test.ts: P1-56 teacher entry declarations records for each declared operation the requirement the release catalogue gives it",
+      "src/tests/receipts/g52-receipt-census.test.ts: INV-VERIFY-217 named debt: intent-less portal writers names every writer that sends a mutating call without minting an intent, and nothing else",
+      "src/tests/receipts/g52-receipt-census.test.ts: INV-VERIFY-217 receipt census of effectful portal saves lists every effectful save unit and nothing else",
+      "src/tests/security/env-projection.test.ts: SEC-072 property-only environment projection preserves approved inputs advanced-analytics retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts: SEC-072 property-only environment projection preserves approved inputs analytics_kpis retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts: SEC-072 property-only environment projection preserves approved inputs bulk-sms retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts: SEC-072 property-only environment projection preserves approved inputs cohort-exports retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts: SEC-072 property-only environment projection preserves approved inputs consents_enforcement retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts: SEC-072 property-only environment projection preserves approved inputs entitlements_v1 retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts: SEC-072 property-only environment projection preserves approved inputs mobile-money-payments retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts: SEC-072 property-only environment projection preserves approved inputs multilingual_packs retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts: SEC-072 property-only environment projection preserves approved inputs networks_flow retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts: SEC-072 property-only environment projection preserves approved inputs offline_packs retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts: SEC-072 property-only environment projection preserves approved inputs otp_signup retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts: SEC-072 property-only environment projection preserves approved inputs parent-portal retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts: SEC-072 property-only environment projection preserves approved inputs payments_skeleton retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts: SEC-072 property-only environment projection preserves approved inputs payments_webhooks retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts: SEC-072 property-only environment projection preserves approved inputs per_schema_isolation retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts: SEC-072 property-only environment projection preserves approved inputs platform_console retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts: SEC-072 property-only environment projection preserves approved inputs realtime-messaging retains its original build override and precedence",
+      "src/tests/security/no-api-service-worker-cache.test.ts: INV-SEC-047 portal service workers never cache /api/ every application source file (any name or extension, tests excluded only under src/tests/) passes the positive global-object grammar",
+      "src/tests/security/portal-csv-guard.test.ts: SEC-013 static guard and hostile canaries reject raw CSV joins across portal source",
+      "src/tests/version-actions/portal-version-actions.test.tsx: J049 freezes indeterminate entries and retries the identical intent and payload",
+      "src/tests/version-actions/portal-version-actions.test.tsx: J049 sends the DTO shape; stale refusal keeps the draft, success shows new and original versions",
+      "src/tests/wave-e/attendance-wrappers.openapi.test.ts: attendance wrappers against the published contract covers every backend-calling export of the two wrapper modules"
+    ]
+  }
+}

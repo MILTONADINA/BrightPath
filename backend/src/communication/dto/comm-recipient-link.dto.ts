@@ -4,8 +4,11 @@ import {
   IsIn,
   IsInt,
   IsOptional,
+  IsString,
   IsUUID,
+  Matches,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 
@@ -22,6 +25,13 @@ export const RECIPIENT_LINK_ACTIONS = ['dispute', 'narrow', 'revoke'] as const;
 export type RecipientLinkAction = (typeof RECIPIENT_LINK_ACTIONS)[number];
 
 export class EstablishRecipientLinkDto {
+  @ApiProperty({
+    description: 'The acting school; it narrows what may be changed',
+    format: 'uuid',
+  })
+  @IsUUID()
+  organization_id!: string;
+
   @ApiProperty({
     description: 'Idempotency key for this relationship',
     format: 'uuid',
@@ -51,6 +61,13 @@ export class EstablishRecipientLinkDto {
 
 export class ChangeRecipientLinkDto {
   @ApiProperty({
+    description: 'The acting school; it narrows what may be changed',
+    format: 'uuid',
+  })
+  @IsUUID()
+  organization_id!: string;
+
+  @ApiProperty({
     description: 'Idempotency key for this change (FR-026)',
     format: 'uuid',
   })
@@ -70,6 +87,12 @@ export class ChangeRecipientLinkDto {
   @ApiProperty({ enum: RECIPIENT_LINK_ACTIONS })
   @IsIn(RECIPIENT_LINK_ACTIONS)
   action!: RecipientLinkAction;
+
+  @ApiProperty({ description: 'Why the link is changed', maxLength: 500 })
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(500)
+  reason!: string;
 
   @ApiPropertyOptional({
     description: 'Required for narrow; the new end of the interval',

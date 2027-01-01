@@ -89,6 +89,8 @@ const CONFLICT_CODES = new Set([
   'ALUMNI.INVITATION.REPLAYED',
 ]);
 const REJECTED_CODES = new Set([
+  'FINANCE.AMOUNT.NOT_REPRESENTABLE',
+  'SECURITY.STEP_UP.REQUIRED',
   'FINANCE.FUND.MISMATCH',
   'FINANCE.SETTLEMENT.NOT_AUTHENTIC',
   'ALUMNI.ELIGIBILITY.PURPOSE_MISSING',
@@ -122,13 +124,12 @@ function retryAfter(headers: Record<string, unknown> | undefined): number | null
 export function classifyAlumniOecError(error: unknown): AlumniOecOutcome {
   const wire = error as WireError | null;
   const response = wire?.response;
-  if (!response) {
-    // No answer at all. If the browser is offline the request never left;
-    // otherwise it may have committed, so the outcome is unknown.
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) return { kind: 'offline' };
+  // Connectivity after dispatch says nothing about whether the server committed.
+  if (!response) return { kind: 'indeterminate' };
+  const code = alumniErrorCode(error);
+  if (code && /^IDEMPOTENCY[._](?:(?:OUTCOME|EFFECT)[._]INDETERMINATE|REQUEST[._]IN_PROGRESS)$/.test(code)) {
     return { kind: 'indeterminate' };
   }
-  const code = alumniErrorCode(error);
   if (code && DISABLED_CODES.has(code)) return { kind: 'disabled' };
   if (code && UNAVAILABLE_CODES.has(code)) return { kind: 'unavailable' };
   if (code && FORBIDDEN_CODES.has(code)) return { kind: 'forbidden' };
@@ -142,7 +143,7 @@ export function classifyAlumniOecError(error: unknown): AlumniOecOutcome {
   if (response.status === 400) return { kind: 'invalid' };
   // A 5xx/408/504 without a definitive domain code may have committed.
   const status = response.status ?? 0;
-  if (status >= 500 || status === 408) return { kind: 'indeterminate' };
+  if (status === 0 || status >= 500 || status === 408) return { kind: 'indeterminate' };
   return { kind: 'error', code };
 }
 

@@ -1,3 +1,9 @@
+import {
+  lockTransferSchools,
+  revokeTransferGrants,
+} from './transfer-grants.helper';
+import { beforeWrite } from '../common/errors/before-write.helper';
+import { lockCurrentOwner } from './owner-lifecycle.helper';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -77,76 +83,98 @@ export class StaffTransferService {
         'staff-school-transfer',
         [tenantId, dto.staff_id],
         async (tx) => {
-          const replay = replayOrRefuse(
-            await tx.staff_school_transfers.findUnique({
-              where: {
-                tenant_id_intent_id: { tenant_id: tenantId, intent_id },
-              },
-            }),
-            digest,
-          );
-          if (replay) {
-            assertBothSchoolScopes(
-              actorScope,
-              replay.from_organization_id,
-              replay.to_organization_id,
+          const execute = await beforeWrite(async () => {
+            await lockTransferSchools(tx, tenantId, sourceId, destinationId);
+            await lockCurrentOwner(tx, tenantId, actorUserId);
+            const replay = replayOrRefuse(
+              await tx.staff_school_transfers.findUnique({
+                where: {
+                  tenant_id_intent_id: { tenant_id: tenantId, intent_id },
+                },
+              }),
+              digest,
             );
-            return replay;
-          }
-          await assertSiblingLeaves(
-            tx,
-            tenantId,
-            actorScope,
-            sourceId,
-            destinationId,
-          );
-          await assertProfilesOpen(tx, tenantId, sourceId, destinationId);
-          const staff = await loadTransferStaff(
-            tx,
-            tenantId,
-            dto.staff_id,
-            sourceId,
-          );
-          await assertNotSourcePrincipal(tx, tenantId, sourceId, staff);
-          await claimStaffAssignment(
-            tx,
-            tenantId,
-            staff.id,
-            sourceId,
-            destinationId,
-          );
-          const at = new Date();
-          const transition = await tx.staff_school_transfers.create({
-            data: {
-              tenant_id: tenantId,
-              staff_id: staff.id,
-              from_organization_id: sourceId,
-              to_organization_id: destinationId,
-              effective_at: at,
-              reason: dto.reason,
-              intent_id,
-              request_digest: digest,
-              actor_id: actorUserId,
-            },
+            if (replay) {
+              assertBothSchoolScopes(
+                actorScope,
+                replay.from_organization_id,
+                replay.to_organization_id,
+              );
+              return () => replay;
+            }
+            await assertSiblingLeaves(
+              tx,
+              tenantId,
+              actorScope,
+              sourceId,
+              destinationId,
+            );
+            await assertProfilesOpen(tx, tenantId, sourceId, destinationId);
+            const staff = await loadTransferStaff(
+              tx,
+              tenantId,
+              dto.staff_id,
+              sourceId,
+            );
+            await assertNotSourcePrincipal(tx, tenantId, sourceId, staff);
+            return async () => {
+              await claimStaffAssignment(
+                tx,
+                tenantId,
+                staff.id,
+                sourceId,
+                destinationId,
+              );
+              const at = new Date();
+              const transition = await tx.staff_school_transfers.create({
+                data: {
+                  tenant_id: tenantId,
+                  staff_id: staff.id,
+                  from_organization_id: sourceId,
+                  to_organization_id: destinationId,
+                  effective_at: at,
+                  reason: dto.reason,
+                  intent_id,
+                  request_digest: digest,
+                  actor_id: actorUserId,
+                },
+              });
+              await rotateAssignmentHistory(tx, {
+                tenantId,
+                staffId: staff.id,
+                sourceId,
+                destinationId,
+                transferId: transition.id,
+                at,
+              });
+              await revokeTransferGrants(
+                tx,
+                tenantId,
+                sourceId,
+                staff.user_id,
+                actorUserId,
+                digest,
+                at,
+              );
+              await refileSchoolScope(
+                tx,
+                tenantId,
+                staff,
+                sourceId,
+                destinationId,
+              );
+              await writeLifecycleAudit(tx, {
+                tenantId,
+                actorUserId,
+                action: 'STAFF_SCHOOL_TRANSFER',
+                resourceType: 'staff',
+                resourceId: staff.id,
+                changes: { transfer_id: transition.id },
+              });
+              return transition;
+            };
           });
-          await rotateAssignmentHistory(tx, {
-            tenantId,
-            staffId: staff.id,
-            sourceId,
-            destinationId,
-            transferId: transition.id,
-            at,
-          });
-          await refileSchoolScope(tx, tenantId, staff, sourceId, destinationId);
-          await writeLifecycleAudit(tx, {
-            tenantId,
-            actorUserId,
-            action: 'STAFF_SCHOOL_TRANSFER',
-            resourceType: 'staff',
-            resourceId: staff.id,
-            changes: { transfer_id: transition.id },
-          });
-          return transition;
+          return execute();
         },
       );
     } catch (error) {

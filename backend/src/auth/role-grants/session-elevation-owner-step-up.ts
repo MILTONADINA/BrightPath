@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import {
   resolveCeremonyContext,
@@ -43,10 +44,11 @@ export class SessionElevationTenantOwnerStepUp implements TenantOwnerStepUpSourc
       return null;
     }
     if (ctx.userId !== personId || ctx.tenantId !== tenantId) return null;
-    const elevated = await this.runtime.purposeElevation.isElevated(
-      ctx,
-      'TENANT_LIFECYCLE',
-    );
+    const { purposeElevation } = this.runtime;
+    const tx = acting.tx as Prisma.TransactionClient | undefined;
+    const elevated = tx
+      ? await purposeElevation.isElevated(ctx, 'TENANT_LIFECYCLE', tx)
+      : await purposeElevation.isElevated(ctx, 'TENANT_LIFECYCLE');
     if (!elevated) return null;
     return {
       personId,

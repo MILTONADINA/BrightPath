@@ -459,8 +459,8 @@ describe('university coverage contracts', () => {
       await expect(structure.departments(request, query)).resolves.toBe(
         'department-page',
       );
-      expect(pages.faculties).toHaveBeenCalledWith('tenant-a', query);
-      expect(pages.departments).toHaveBeenCalledWith('tenant-a', query);
+      expect(pages.faculties).toHaveBeenCalledWith('tenant-a', query, []);
+      expect(pages.departments).toHaveBeenCalledWith('tenant-a', query, []);
 
       const dashboard = {
         getDVCPending: jest.fn().mockResolvedValue('pending-page'),
@@ -553,7 +553,9 @@ describe('university coverage contracts', () => {
         pageInfo: { total: 1, hasMore: false },
       });
       expect(prisma.university_courses.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { tenant_id: 'tenant-a' } }),
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-a', retired_at: null },
+        }),
       );
       expect(prisma.staff.findMany).toHaveBeenCalledWith(
         expect.objectContaining({

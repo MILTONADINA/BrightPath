@@ -69,12 +69,45 @@ describe('US-39.3 only individually declared operations can be executed', () => 
     // The two drafts and the named-tenant claims read stay disabled until they
     // have execution definitions.
     expect(retained.map((e) => e.catalogue_operation_id).sort()).toEqual([
+      // Feature 30 AS-GL1 (brief b1231): the Grade Levels screen's routes,
+      // pending (ledger BM-242); no verifier has run.
+      'academic.grade_level.add',
+      'academic.grade_level.delete',
+      'academic.grade_level.list',
+      'academic.grade_level.read',
+      'academic.grade_level.schools',
+      'academic.grade_level.update',
       // Wave d platform rows: no execution definition; CTO ruling 2026-12-30,
       // owner confirms before main.
       'access.duty_rules.platform.approve',
       'access.duty_rules.platform.draft',
       'access.duty_rules.platform.draft_list',
       'access.duty_rules.platform.publish',
+      // Feature 49 evidence routes (ledger BM-242): pending requirement ids on
+      // no release list; supervisor ruling 2026-12-23, owner confirms before main.
+      'alumni.evidence_receipt.enter',
+      'alumni.evidence_receipt.list',
+      'alumni.evidence_receipt.measures',
+      'alumni.evidence_receipt.verify',
+      'alumni.geography_evidence.list',
+      'alumni.geography_evidence.publish',
+      'alumni.geography_evidence.read',
+      'alumni.geography_evidence.submit',
+      'alumni.journey_evidence.list',
+      'alumni.journey_evidence.publish',
+      'alumni.journey_evidence.read',
+      'alumni.journey_evidence.submit',
+      'alumni.metric_values_evidence.list',
+      'alumni.metric_values_evidence.publish',
+      'alumni.metric_values_evidence.read',
+      'alumni.metric_values_evidence.submit',
+      // Features 55 and 56 observability, receipts and replay: no release may
+      // run them yet; owner confirms before main.
+      // no accepted review on file;
+      // supervisor ruling 2026-12-23, owner confirms before main.
+      'api.replay.effect.indeterminate_list',
+      'api.replay.effect.reconcile',
+      'api.replay.status.read',
       // Feature 09 moderation rows (ledger BM-242): no release may run them yet
       // (default 19, owner confirms before main).
       'communication.moderation.case.appeal',
@@ -86,10 +119,123 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'communication.moderation.decision.remedy_targets',
       'communication.moderation.decision.restore',
       'communication.moderation.decision.restrict',
+      // J056/J076/J082, pending registration (ledger BM-242, CTO default 19).
+      // Review file: no accepted review on file
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'employment.exit.read',
+      'employment.exit_subject.list',
+      // Employment records: on no release list, default 19; ledger BM-242.
+      'employment.record.choices_read',
+      'employment.record.create',
+      'employment.record.duplicate_list',
+      'employment.record.exit_cancel',
+      'employment.record.exit_schedule',
+      'employment.record.link_confirm',
+      'employment.record.link_list',
+      'employment.record.link_proposal_list',
+      'employment.record.link_propose',
+      'employment.record.link_record',
+      'employment.record.list',
+      'employment.record.partition_read',
+      'employment.record.partition_write',
+      'employment.record.read',
+      'employment.record.version',
+      // Work-order type drafts (feature 33 FR-017): on no release list yet.
+      'facility.workorder_type.draft.create',
+      'facility.workorder_type.draft.publish',
+      'facility.workorder_type.draft.read',
+      // J163/J202: no release profile; review no accepted review on file
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'file.evidence_hold.draft',
+      'file.evidence_hold.manage',
+      'file.evidence_hold.publish',
+      'file.evidence_hold.withdraw',
+      // Ledger BM-242 (b0101 screens finance), deny-only; no verifier has run.
+      'finance.fee_choice_academic_year.list',
+      // Ledger BM-242 (b0101 screens finance), deny-only; no verifier has run.
+      'finance.fee_choice_fee_structure.list',
+      // Ledger BM-242 (b0101 screens finance), deny-only; no verifier has run.
+      'finance.fee_choice_grade_level.list',
+      // Ledger BM-242 (b0101 screens finance), deny-only; no verifier has run.
+      'finance.fee_choice_school.list',
+      // Ledger BM-242 (b0101 screens finance), deny-only; no verifier has run.
+      'finance.fee_choice_term.list',
+      // Finance screen reads (B1231): ledger BM-242, supervisor ruling
+      // 2026-12-23, owner confirms before main; no verifier has run.
+      'finance.fee_draft.list',
+      'finance.fee_draft.read',
+      'finance.fee_item.list',
+      // Ledger BM-242 (b0101 screens finance), deny-only; no verifier has run.
+      'finance.invoice_export.read',
+      'finance.obligation_batch.read',
+      'finance.obligation_batch_item.list',
+      'finance.outstanding_invoice.list',
+      // Ledger BM-242 (b0101 screens finance), deny-only; no verifier has run.
+      'finance.payment.list',
+      // Ledger BM-242 (b0101 screens finance), deny-only; no verifier has run.
+      'finance.payment_export.list',
+      // J056/J076/J082, pending registration (ledger BM-242, CTO default 19).
+      // J056/J076/J082, pending registration (ledger BM-242, CTO default 19).
+      // Review file: no accepted review on file
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'finance.payment_status.list',
+      // J056/J076/J082, pending registration (ledger BM-242, CTO default 19).
+      // Review file: no accepted review on file
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'finance.payment_status.read',
+      'finance.settlement_allocation.list',
+      // Ledger BM-242 (b0101 screens finance), deny-only; no verifier has run.
+      'finance.statement.read',
+      'finance.statement_student.list',
+      // P5-44, ledger BM-242: described, on no release list.
+      'institution.operation_access.read',
+      // P5-44, ledger BM-242: described, on no release list.
+      'institution.policy_draft.read',
+      // P5-44, ledger BM-242: described, on no release list.
+      'institution.policy_draft.save',
+      // P5-44, ledger BM-242: described, on no release list.
+      'institution.policy_version.list',
+      // P5-44, ledger BM-242: described, on no release list.
+      'institution.policy_version.publish',
+      // P5-44, ledger BM-242: described, on no release list.
+      'institution.setup.create',
+      // P5-44, ledger BM-242: described, on no release list.
+      'institution.taxonomy_draft.read',
+      // P5-44, ledger BM-242: described, on no release list.
+      'institution.taxonomy_draft.save',
+      // P5-44, ledger BM-242: described, on no release list.
+      'institution.taxonomy_version.list',
+      // P5-44, ledger BM-242: described, on no release list.
+      'institution.taxonomy_version.publish',
+      'ops.job_retention.draft',
+      'ops.job_retention.manage',
+      'ops.job_retention.publish',
+      'ops.job_retention.withdraw',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.draft',
+      'ops.signals.read',
+      // J198: no release profile; review no accepted review on file
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'ops.webhook_retention.draft',
+      'ops.webhook_retention.manage',
+      'ops.webhook_retention.publish',
+      'ops.webhook_retention.withdraw',
+      // P5-44, ledger BM-242: described, on no release list.
+      'platform.country_profile.publish',
+      // J111 feature catalogue (ledger BM-346): disabled until admitted.
+      'platform.feature_catalogue.draft',
+      'platform.feature_catalogue.list',
+      'platform.feature_catalogue.publish',
+      // J056/J076/J082, pending registration (ledger BM-242, CTO default 19).
+      // Review file: no accepted review on file
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'platform.performance.database_size_read',
+      // J056/J076/J082, pending registration (ledger BM-242, CTO default 19).
+      // Review file: no accepted review on file
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'platform.performance.read',
       // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
       // owner confirms before main).
       'platform.pricing.school_offer.approve',
@@ -120,6 +266,9 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'profile.operator_choices.cohorts',
       'profile.operator_choices.profiles',
       'profile.operator_choices.schools',
+      'provider.callback.receipt.list',
+      'provider.callback.receipt.read',
+      'provider.callback.reconcile',
       // Ledger BM-242, order O97; no verifier has run.
       'release.cohort.read',
       'release.cohort_membership.draft',
@@ -149,7 +298,31 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'saas.catalog.offer_draft',
       // Ledger BM-242, order O97; no verifier has run.
       'saas.catalog.offer_list',
+      'security.client_event.record',
       'security.release_evidence.record',
+      // Guard rounds and issue pickers (feature 33): on no release list.
+      'security.round.assignment.officer_choices',
+      'security.round.assignment.round_choices',
+      'security.round.school.read',
+      'security.round.school.record',
+      // P5-44, ledger BM-242: described, on no release list.
+      'settings.country_profile.list',
+      // P5-44, ledger BM-242: described, on no release list.
+      'settings.country_profile.select',
+      // P5-44, ledger BM-242: described, on no release list.
+      'settings.country_profile.selection_read',
+      // P5-44, ledger BM-242: described, on no release list.
+      'settings.country_profile.version_read',
+      // P5-44, ledger BM-242: described, on no release list.
+      'settings.labels.manage',
+      // P5-44, ledger BM-242: described, on no release list.
+      'settings.locale.contact_check',
+      // P5-44, ledger BM-242: described, on no release list.
+      'settings.locale.name_check',
+      // J203, BM-242: no release identity. Review: no accepted review on file
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'sync.retained_report.list',
+      'sync.retained_report.read',
       // J035/J041/J042: owner actions pending registration, not release-enabled.
       // merge-receipts/verifier-owner-claims-ee215018e4.json
       // supervisor ruling 2026-12-23, owner confirms before main
@@ -164,6 +337,25 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'tenant.slug.confirm',
       'tenant.slug.read',
       'tenant.slug.release',
+      // J160-AUTHORITY-DATA: pending registration (ledger BM-242), no verifier
+      // has run.
+      'tvet.accreditor_vocabulary_draft.create',
+      'tvet.accreditor_vocabulary_draft.end',
+      'tvet.accreditor_vocabulary_draft.list',
+      'tvet.accreditor_vocabulary_draft.publish',
+      'tvet.accreditor_vocabulary_version.list',
+      'tvet.certification_rule_draft.create',
+      'tvet.certification_rule_draft.end',
+      'tvet.certification_rule_draft.list',
+      'tvet.certification_rule_draft.publish',
+      'tvet.certification_rule_programme.list',
+      'tvet.certification_rule_version.list',
+      'tvet.regulator_authority_draft.create',
+      'tvet.regulator_authority_draft.end',
+      'tvet.regulator_authority_draft.list',
+      'tvet.regulator_authority_draft.publish',
+      'tvet.regulator_authority_version.list',
+      'university.curriculum_rule_version.list',
     ]);
     for (const entry of retained) {
       expect(

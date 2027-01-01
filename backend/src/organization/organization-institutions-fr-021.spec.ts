@@ -1,5 +1,7 @@
 import { INSTITUTION_SETUP_CAPABILITIES as CAP } from '../common/capabilities/institution-model-setup.capabilities';
 import {
+  assertInstitutionOperationAdmitted,
+  SETUP_ACTIVATION_SOURCE,
   DEFAULT_INSTITUTION_ACTIVATION_SOURCE,
   evaluateInstitutionOperation,
 } from './organization-activation-applicability.helper';
@@ -77,13 +79,11 @@ describe('FR-021: pending applicability and unprofiled tiers are denied server-s
     ).toBe(true);
   });
 
-  it('deny-by-default grants refuse every principal (OWNER-GRANT-001 undecided)', async () => {
-    const { DEFAULT_INSTITUTION_SETUP_GRANTS } =
-      await import('../common/capabilities/institution-model-setup.capabilities');
+  it('a principal with no grant is refused', async () => {
     const s = buildServices(
       OWNER_TENANT_WIDE,
       activationSource(ALL_SETUP_OPERATIONS),
-      DEFAULT_INSTITUTION_SETUP_GRANTS,
+      {},
     );
     await expect(
       s.institutions.create(
@@ -92,5 +92,39 @@ describe('FR-021: pending applicability and unprofiled tiers are denied server-s
         'k',
       ),
     ).rejects.toMatchObject({ status: 403 });
+  });
+});
+
+describe('set-up operations outside a release profile (P5-44)', () => {
+  const saved = process.env.NODE_ENV;
+  afterEach(() => {
+    process.env.NODE_ENV = saved;
+  });
+  const ask = (operation: string) => () =>
+    assertInstitutionOperationAdmitted(
+      { operation, rowId: 'r', institutionType: 'PRIMARY' },
+      SETUP_ACTIVATION_SOURCE,
+      'leaf',
+    );
+
+  it('run in an unrestricted runtime and are not enabled in a restricted one', () => {
+    expect(ask(CAP.POLICY_PUBLISH)).not.toThrow();
+    process.env.NODE_ENV = 'production';
+    expect(ask(CAP.POLICY_PUBLISH)).toThrow();
+  });
+
+  it('never open the subject resolver or a tier dependency', () => {
+    expect(ask(CAP.POLICY_RESOLVE)).toThrow();
+    expect(() =>
+      assertInstitutionOperationAdmitted(
+        {
+          operation: CAP.TAXONOMY_APPEND,
+          rowId: 'r',
+          institutionType: 'UNIVERSITY',
+        },
+        SETUP_ACTIVATION_SOURCE,
+        'leaf',
+      ),
+    ).toThrow();
   });
 });

@@ -18,12 +18,14 @@ class AttendanceRosterLoad {
   final String calendarDay;
   final String? baseUpdatedAt;
   final Map<String, String> studentStatuses;
+  final String? recordId;
 
   const AttendanceRosterLoad({
     required this.students,
     required this.calendarDay,
     required this.baseUpdatedAt,
     this.studentStatuses = const {},
+    this.recordId,
   });
 }
 
@@ -44,12 +46,9 @@ Future<AttendanceRosterLoad> loadAttendanceRoster({
       ? null
       : beginScopedCacheLoad('attendance:$tenantId:$classId:$date');
   try {
-    // Roster via GET /students?class_id= (like the grades roster). The old
-    // GET /enrollments/class/:id expects a class_sections.id but got a
-    // classes.id — roster always EMPTY.
-    //
-    // `limit` is the page size. Exhaust it without allowing a hostile or
-    // implausibly large response to exhaust a low-memory classroom device.
+    // GET /students?class_id=, as the grades roster does (GET
+    // /enrollments/class/:id expects a class_sections.id, not a classes.id).
+    // Every page is read, bounded for a low-memory classroom device.
     final rows = await _loadRosterPages(api, classId, maxRows);
     final snapshot = await fetchAttendanceSnapshot(
       api,
@@ -77,9 +76,9 @@ Future<AttendanceRosterLoad> loadAttendanceRoster({
     return AttendanceRosterLoad(
       students: parseAttendanceStudents(rows),
       calendarDay: date,
-      // F-023: capture today's record's server updated_at (if any) so an
-      // offline edit carries a base version for 409 stale-write detection.
+      // F-023: the server version an edit is based on (stale-write 409).
       baseUpdatedAt: snapshot?.baseUpdatedAt ?? attendanceAbsentCreateFence,
+      recordId: snapshot?.recordId,
       studentStatuses: _visibleStudentStatuses(
         snapshot?.studentStatuses ?? const {},
         tenantId: tenantId,
@@ -109,6 +108,7 @@ Future<AttendanceRosterLoad> loadAttendanceRoster({
           students: parseAttendanceStudents(rows),
           calendarDay: date,
           baseUpdatedAt: snapshot.baseUpdatedAt,
+          recordId: snapshot.recordId,
           studentStatuses: _visibleStudentStatuses(
             snapshot.studentStatuses,
             tenantId: tenantId,

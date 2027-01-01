@@ -77,7 +77,14 @@ function makeDeps(
         .mockResolvedValue({ id: ALUMNUS, students: { organization_id: ORG } }),
     },
     alumni_contribution_families: {
-      findFirst: jest.fn().mockResolvedValue(linked),
+      // The actor's own intent is looked up first, then the settlement.
+      findFirst: jest.fn(({ where }: { where: { link_intent_id?: string } }) =>
+        Promise.resolve(
+          (where.link_intent_id === undefined) === !linked?.ownIntent
+            ? linked
+            : null,
+        ),
+      ),
     },
     $transaction: jest.fn(async (cb: (t: typeof tx) => unknown) => cb(tx)),
   };
@@ -195,10 +202,18 @@ describe('alumni finance link (FR-005, US-44.3)', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
-  it('FR-005 the same alumnus repeating a link returns the existing record without a second write', async () => {
+  it('FR-005 the same intent with the same content returns the existing record without a second write', async () => {
+    const sent = body() as unknown as Record<string, unknown>;
     const { deps, prisma } = makeDeps(readyPorts, {
+      ownIntent: true,
       id: 'family-0',
-      alumni_id: ALUMNUS,
+      leaf_organization_id: ORG,
+      alumni_id: sent.alumni_id,
+      relationship_version_id: sent.relationship_version_id,
+      finance_settlement_id: sent.finance_settlement_id,
+      restricted_allocation_id: sent.restricted_allocation_id ?? null,
+      mandate_id: null,
+      correction_id: null,
       state: 'ALLOCATED',
     });
     await expect(linkFinanceContribution(deps, ctx, body())).resolves.toEqual({

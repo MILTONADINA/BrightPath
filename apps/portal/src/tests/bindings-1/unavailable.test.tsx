@@ -52,16 +52,12 @@ function expectOnlyRead(path: string) {
 }
 
 describe('portal bindings part 1: unavailable is not empty, zero or success', () => {
-  it('J056 exposes unavailable telemetry without requesting a speculative producer', async () => {
+  it('J056 treats an unrecognised telemetry answer as a failure, never as zero', async () => {
     const { result } = renderHook(usePlatformPerformance, { wrapper });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toMatchObject({
-      telemetryAvailable: false, avgLatency: null, totalRequests: null,
-      avgErrorRate: null, uptime: null,
-    });
-    expect(result.current.data?.unavailableReason).toMatch(/not available/i);
-    await result.current.refetch();
-    expectNoTransport();
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.data).toBeUndefined();
+    expect(api.get).toHaveBeenCalledWith('/platform/performance');
+    expect(api.post).not.toHaveBeenCalled();
   });
 
   it('J058 a refused attempt history stays unknown, including after a retry', async () => {

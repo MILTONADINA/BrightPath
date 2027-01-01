@@ -13,6 +13,10 @@ const { get, post, fetchStaffById } = vi.hoisted(() => ({ get: vi.fn(), post: vi
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get, post } }));
 vi.mock('@/lib/api/staff', () => ({ fetchStaffById, updateStaff: vi.fn() }));
 vi.mock('@/components/DashboardLayout', () => ({ DashboardLayout: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+// The mount asks the caller's capability projection for the held partitions.
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useCapabilityProjection: () => ({ status: 'ready', admitted: new Set<string>() }),
+}));
 
 import StaffDetailsEdit from '../../staff/StaffDetailsEdit';
 

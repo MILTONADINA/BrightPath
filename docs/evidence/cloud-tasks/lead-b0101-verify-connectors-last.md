@@ -1,6 +1,6 @@
-# Verdict: connectors, the last finding (J196, J197, J201)
+# Verdict: Connectors, the last finding (J196, J197, J201)
 
-You are an independent, read-only checker. You wrote none of this code. Branch origin/feature/ready-connectors-last-20261231; check out its commit b4c2da57ba31597cc8ea4e4a71a53e71b66b7aba detached, in your own container. You change nothing that stays: no commit, no push, no switch of branch. A file changed for a proof is restored exactly, and `git status --porcelain` prints nothing at the end. The state 16cc4b372b has already been judged; read merge-receipts of it if the questions name one, and judge ONLY the difference 16cc4b372b..b4c2da57ba, plus whether an older finding is really closed.
+You are an independent, read-only checker. You wrote none of this code. Branch origin/feature/ready-connectors-last-20261231; check out its commit a2e6cebad4f5d49b2bcbb212bf3000448ea4814a detached, in your own container. You change nothing that stays: no commit, no push, no switch of branch. A file changed for a proof is restored exactly, and `git status --porcelain` prints nothing at the end. The state 16cc4b372b has already been judged; read merge-receipts of it if the questions name one, and judge ONLY the difference 16cc4b372b..a2e6cebad4, plus whether an older finding is really closed.
 
 Earlier work: the branch itself and the verdict files named below.
 PREDECESSOR-ANSWERED: none; this job asks the builder nothing.
@@ -18,12 +18,13 @@ AC5. The questions below, each with its answer and evidence (file:line, or a com
 AC6. Reds: run the specs of the touched folders you rely on; a red counts only if origin/dev does not have it, by name.
 
 ## Questions
-1. The earlier verdict is docs/evidence/cloud-tasks/earlier-verdicts/verifier-connectors-a823051d86-FIX.txt (on origin/chore/b86-cloud-briefs-20261222, read with git show) with ONE HIGH (a decision stored before the text rule could not be revoked) and M1 (such a record breaks the three product lists; a stored answer shows the reference). Judge ONLY this one commit: closed, with your own upgrade probe over the same database, for J196, J197 and J201?
+The earlier verdict is docs/evidence/cloud-tasks/earlier-verdicts/verifier-connectors-a823051d86-FIX.txt (on origin/chore/b86-cloud-briefs-20261222, read with git show)
+1. It had ONE HIGH (a decision stored before the text rule could not be revoked) and M1 (such a record breaks the three product lists; a stored answer shows the reference). Judge ONLY the changes since then: closed, with your own upgrade probe over the same database, for J196, J197 and J201?
 2. connector-text.helper.ts: can an account or card number of 8 or more digits pass as a date or a year number (holdsAccountNumber)? Known and accepted: ten digits written exactly as year, dash, six digits.
 3. Is anything unsafe still echoed by a list, a replay, a log or an audit fact?
 4. J197: the rule of the feature file stands (the drafter publishes after an independent review by another person); it is not a finding.
-5. J196, J197, J201 FINAL yes or no when this is on dev, from the menu, no typed identifier.
-Everything else of the lane has been judged; the roster replay and the stuck request that dev has too are in the ledger. A short answer is enough; the lane waits for it.
+5. On 12-31 the lane was joined with dev a9a6d453e8 and three files were settled by hand: apps/portal grantRouting.ts (both sides kept), backend operator-roster-mark.store.ts (the lane's side) and operator-screen-admission.ts (dev's types plus platform.subscription_policy.read). Does any of them lose a rule that dev has? Nothing else of the join is judged.
+6. J196, J197, J201 FINAL yes or no when this is on dev, from the menu, no typed identifier.
 
 ## Limits
 No hosted service, never an .env file, a key or a settings file. You may install what the tests need in your own container, a PostgreSQL server too, for the questions about two real sessions. Backend type check with NODE_OPTIONS=--max-old-space-size=8960. Files *.repo-contract.test.ts take -c jest.repo-contract.config.js. Never the whole suite. Never stop to ask.

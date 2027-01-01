@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { failureText, type Page } from "./operator-duties-api";
+import { useCallback, useEffect, useState } from 'react';
+import { failureText, type Page } from './operator-duties-api';
 
 /** A keyset list, loaded one page at a time. `fetch` must be stable. */
 export function useKeysetList<T>(fetch: (cursor: string | null) => Promise<Page<T>>) {
@@ -22,7 +22,7 @@ export function useKeysetList<T>(fetch: (cursor: string | null) => Promise<Page<
         setBusy(false);
       }
     },
-    [fetch],
+    [fetch]
   );
 
   useEffect(() => {

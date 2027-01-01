@@ -1,15 +1,15 @@
-import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import MenuItem from "@mui/material/MenuItem";
-import TextField from "@mui/material/TextField";
-import Alert from "@mui/material/Alert";
-import { fetchSchools } from "./operator-duties-api";
-import { useKeysetList } from "./useKeysetList";
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import MenuItem from '@mui/material/MenuItem';
+import TextField from '@mui/material/TextField';
+import Alert from '@mui/material/Alert';
+import { fetchSchools } from './operator-duties-api';
+import { useKeysetList } from './useKeysetList';
 
 export function SchoolPicker({ value, onPick }: { value: string; onPick: (id: string) => void }) {
   const list = useKeysetList(fetchSchools);
   return (
-    <Box sx={{ display: "flex", gap: 2, alignItems: "center", flexWrap: "wrap" }}>
+    <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
       {list.failure && <Alert severity="error">{list.failure}</Alert>}
       <TextField
         select

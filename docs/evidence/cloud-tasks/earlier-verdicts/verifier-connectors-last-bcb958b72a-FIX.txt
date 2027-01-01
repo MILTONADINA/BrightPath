@@ -1,0 +1,336 @@
+VERDICT: FIX
+
+1 HIGH blocks the merge at bcb958b72a. The previous repeated-separator examples are fixed, but a Unicode separator still defeats account-number refusal and masking across all three journeys.
+
+HIGH
+
+H1 — A symbol becomes a letter during normalization.
+
+backend/src/common/connector-text.helper.ts:23–44,60–65
+apps/portal/src/pages/finance/accountNumberText.ts:17–38
+
+The sample 2026-12-31⼀99 contains ten decimal digits and no letters. Its separator, U+2F00, is a symbol that NFKC converts into U+4E00, classified as a letter. The matcher then incorrectly treats the date portion as standing alone.
+
+HTTP results, ordered J196 / J197 / J201:
+
+  16cc4b372b   400 / 400 / 400
+  a2e6cebad4   201 / 201 / 201
+  bcb958b72a   201 / 201 / 201
+
+All three current journeys persisted and published the sample. Six product lists returned it unmasked. All three rendered forms submitted it.
+
+Smallest repair: retain NFKC for digit counting, but require genuine, non-ignorable letters in the original input for document prefixes and boundaries. Do not let compatibility symbols or numerals manufacture those letters. Apply the same rule to new writes, historical masking and the portal. Add regression cases for U+2F00, U+3192, U+216B and invisible fillers.
+
+An account number written exactly as a legitimate calendar date or letter-prefixed document number cannot be distinguished from that reference. This is the accepted exception, not a HIGH.
+
+MEDIUM
+
+No additional delta finding. The previously listed historical-projection issue is outside this correction.
+
+LOW
+
+No additional delta finding.
+
+AC1 — PASS for ordinary admission.
+
+Admitting cases: real route, access_grants only: yes. Synthetic authentication, 10 stored grants, zero user_roles rows. All 18 HTTP routes admitted the authorized holder; 90/90 negative controls returned 403. School principals received 24/24 refusals on platform routes. Both J201 writes refused missing and expired purpose elevation.
+
+Guard order: release pre-gate throttling, release admission, machine credential boundary, release operation, workflow transition, ambiguous credentials, BFF intake, both credential-channel guards, application throttling, login budget, authority fields, subscription, password change, MFA, authority generation and lifecycle boundary.
+
+  J196: SupabaseGuard → StoredSchoolCapabilityGuard. Session principal, second factor, tenant and stored school capabilities.
+  J197: SupabaseGuard → PlatformOperatorGrantGuard. Session principal and live platform grant.
+  J201: Same platform guards, then purpose elevation and capability-specific operator roster checks.
+
+AC2 — PASS for tested scope and separation.
+
+All six sibling-school and foreign-tenant write attempts returned 404. All six corresponding lists remained scoped. Self-publication, self-review and self-confirmation failed in both sessions. J201 refused reuse of an intent for another school or platform default.
+
+AC3 — PASS for tested retries and single effects.
+
+All ten writes recovered after the tested pre-write MFA refusal and returned equal replay results. Database counts confirmed one business effect per act. Completed-key replay returned 403 on all ten writes after proof expiry and again after grant revocation.
+
+AC4 — FINAL under the requested menu and product-route definition.
+
+  J196 FINAL yes — school picker, drafts and decisions.
+  J197 FINAL yes — sources and published webhook event types.
+  J201 FINAL yes — school picker, drafts and policy versions.
+
+All eight lists were populated through product routes. Existing records are selected rather than identified by manually entered IDs. FINAL does not establish release admission or override FIX.
+
+AC5 — H1 remains open. The server and J196 matcher agreed on 21/21 samples, including the incorrect acceptances. The J197 and J201 forms defer this validation to the server. The previous repeated-separator examples are now refused and masked. The latest correction changes only the two matchers and their tests.
+
+AC6 — No red in completed focused runs. The six renumbered migrations retained identical content. Existing migration differences against the merge base were comment-only.
+
+Limitations: in-process PGlite replay completed with 833 migrations and zero failures. Database access was serialized, so independent PostgreSQL-session concurrency was not established. The database-server-backed contracts and full backend-related selection were not run under the read-only restrictions. No release admission or live provider effects were assessed.
+
+The checkout remains clean.
+
+```json
+{
+  "status": "partial",
+  "summary": "VERDICT: FIX\n1 HIGH: the Unicode separator U+2F00 defeats the standalone-date boundary. The comparison revision refused the ten-digit sample; all three current HTTP journeys persisted and published it, and six lists exposed it. Earlier repeated-separator examples are fixed. J196 FINAL yes; J197 FINAL yes; J201 FINAL yes under the requested non-release definition. Database-server-backed contracts and independent PostgreSQL-session concurrency remain unverified.",
+  "claims": [
+    {
+      "kind": "finding",
+      "claim": "H1: input contains ten decimal digits and no original letters; NFKC manufactures a letter from U+2F00.",
+      "evidence_command": "(cd backend && nice -n 10 node -e \"$MATCH\")",
+      "evidence_log_line": "input=\"2026-12-31⼀99\" Nd=10 raw letters=0 U+2F00 So=true normalized=\"2026-12-31一99\" normalized letters=1"
+    },
+    {
+      "kind": "finding",
+      "claim": "The baseline connector modules refused the sample on all three HTTP routes and stored nothing.",
+      "evidence_command": "(cd backend && NODE_ENV=test REVIEW=16cc4b372b bash \"$LANE\" \"$JOB\" nice -n 10 node -r ts-node/register/transpile-only -e \"$BASEMODULES$START$H1$PGEND\")",
+      "evidence_log_line": "16cc4b372b \"2026-12-31⼀99\" Nd=10 rawLetters=0 HTTP=400/400/400 stored=0/0/0 portalRefused=false masked=n/a"
+    },
+    {
+      "kind": "finding",
+      "claim": "The reviewed intermediate delta introduced acceptance and persistence on all three journeys.",
+      "evidence_command": "(cd backend && NODE_ENV=test REVIEW=a2e6cebad4 bash \"$LANE\" \"$JOB\" nice -n 10 node -r ts-node/register/transpile-only -e \"$BASEMODULES$START$H1$PGEND\")",
+      "evidence_log_line": "a2e6cebad4 \"2026-12-31⼀99\" Nd=10 rawLetters=0 HTTP=201/201/201 stored=1/1/1 portalRefused=false masked=false"
+    },
+    {
+      "kind": "finding",
+      "claim": "HEAD still accepts, persists and fails to mask the sample on J196, J197 and J201.",
+      "evidence_command": "(cd backend && NODE_ENV=test bash \"$LANE\" \"$JOB\" nice -n 10 node -r ts-node/register/transpile-only -e \"$FINALPROBE\")",
+      "evidence_log_line": "HEAD \"2026-12-31⼀99\" Nd=10 rawLetters=0 HTTP=201/201/201 stored=1/1/1 portalRefused=false masked=false"
+    },
+    {
+      "kind": "finding",
+      "claim": "The defect survives the publication paths, including the raw account reference stored for J196.",
+      "evidence_command": "(cd backend && NODE_ENV=test bash \"$LANE\" \"$JOB\" nice -n 10 node -r ts-node/register/transpile-only -e \"$FINALPROBE\")",
+      "evidence_log_line": "effects for 2026-12-31⼀99 J196 draft/decision(revoked) both with raw account_ref+product_version; J197 source/review/publication/withdrawn; J201 school draft/policy/facts 1/1/1/1/1/1/1/1/2"
+    },
+    {
+      "kind": "finding",
+      "claim": "AC4 and H1: eight product lists populated; six returned the unmasked sample.",
+      "evidence_command": "(cd backend && NODE_ENV=test bash \"$LANE\" \"$JOB\" nice -n 10 node -r ts-node/register/transpile-only -e \"$FINALPROBE\")",
+      "evidence_log_line": "AC4 populated HTTP lists=8/8 exposed in 6 lists: J196/finance/operation-decisions/drafts J196/finance/operation-decisions J197/platform/webhook-event-types/sources J197/platform/webhook-event-types J201/platform/subscription-policies/drafts J201/platform/subscription-policies"
+    },
+    {
+      "kind": "finding",
+      "claim": "All three rendered portal forms submitted the unsafe sample unchanged.",
+      "evidence_command": "(cd apps/portal && NODE_ENV=test nice -n 10 node -e \"$FORMS\")",
+      "evidence_log_line": "HEAD rendered submit callbacks J196/J197/J201 \"2026-12-31⼀99\" sent/sent/sent"
+    },
+    {
+      "kind": "finding",
+      "claim": "Alternate decimal scripts exhibit the same weakened refusal.",
+      "evidence_command": "(cd backend && nice -n 10 node -e \"$MATCH\")",
+      "evidence_log_line": "\"2026-12-31⼀٩٩\" 16cc4b372b/a2e6cebad4/e395827479/HEAD backend=deny/allow/allow/allow portal(a2/e3/HEAD)=allow/allow/allow HEAD mask=false"
+    },
+    {
+      "kind": "finding",
+      "claim": "A numeric compatibility character can also manufacture a document prefix.",
+      "evidence_command": "(cd backend && nice -n 10 node -e \"$MATCH\")",
+      "evidence_log_line": "\"Ⅻ-2026-1234\" 16cc4b372b/a2e6cebad4/e395827479/HEAD backend=deny/allow/allow/allow portal(a2/e3/HEAD)=allow/allow/allow HEAD mask=false"
+    },
+    {
+      "kind": "pass",
+      "claim": "The previous doubled-hyphen example is now refused and masked.",
+      "evidence_command": "(cd backend && nice -n 10 node -e \"$MATCH\")",
+      "evidence_log_line": "\"2026-12-31--4455\" 16cc4b372b/a2e6cebad4/e395827479/HEAD backend=deny/allow/allow/deny portal(a2/e3/HEAD)=allow/allow/deny HEAD mask=true"
+    },
+    {
+      "kind": "pass",
+      "claim": "The previous doubled-space example is now refused and masked.",
+      "evidence_command": "(cd backend && nice -n 10 node -e \"$MATCH\")",
+      "evidence_log_line": "\"4111  2026-12-31\" 16cc4b372b/a2e6cebad4/e395827479/HEAD backend=deny/allow/allow/deny portal(a2/e3/HEAD)=allow/allow/deny HEAD mask=true"
+    },
+    {
+      "kind": "pass",
+      "claim": "The accepted standalone date exception remains available.",
+      "evidence_command": "(cd backend && nice -n 10 node -e \"$MATCH\")",
+      "evidence_log_line": "\"2026-12-31\" 16cc4b372b/a2e6cebad4/e395827479/HEAD backend=deny/allow/allow/allow portal(a2/e3/HEAD)=allow/allow/allow HEAD mask=false"
+    },
+    {
+      "kind": "pass",
+      "claim": "The accepted document-number exception remains available.",
+      "evidence_command": "(cd backend && nice -n 10 node -e \"$MATCH\")",
+      "evidence_log_line": "\"INV-2026-000123\" 16cc4b372b/a2e6cebad4/e395827479/HEAD backend=deny/allow/allow/allow portal(a2/e3/HEAD)=allow/allow/allow HEAD mask=false"
+    },
+    {
+      "kind": "fact",
+      "claim": "J196 has a local refusal; J197 and J201 submitted the control for backend validation.",
+      "evidence_command": "(cd apps/portal && NODE_ENV=test nice -n 10 node -e \"$FORMS\")",
+      "evidence_log_line": "HEAD rendered submit callbacks J196/J197/J201 \"2026-12-31--4455\" refused/sent/sent"
+    },
+    {
+      "kind": "fact",
+      "claim": "The admitting HTTP fixture used stored grants without user_roles.",
+      "evidence_command": "(cd backend && NODE_ENV=test bash \"$LANE\" \"$JOB\" nice -n 10 node -r ts-node/register/transpile-only -e \"$FINALPROBE\")",
+      "evidence_log_line": "fixture access_grants 10 user_roles 0 subscription active"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC1: the HTTP harness registered the seventeen global guards in application order.",
+      "evidence_command": "(cd backend && NODE_ENV=test bash \"$LANE\" \"$JOB\" nice -n 10 node -r ts-node/register/transpile-only -e \"$FINALPROBE\")",
+      "evidence_log_line": "HTTP globals 17 ReleasePreGateThrottlerGuard>ReleaseAdmissionGuard>MachineCredentialBoundaryGuard>ReleaseOperationGuard>WorkflowTransitionGuard>AmbiguousCredentialGuard>BffIntakeGate>CredentialChannelGuard>CredentialChannelGuard>AppThrottlerGuard>LoginBudgetGuard>AuthorityFieldGuard>SubscriptionGuard>MustChangePasswordGuard>MfaPolicyGuard>AuthorityGenerationGuard>LifecycleBoundaryGuard"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC1: declared controller guards for the four controllers.",
+      "evidence_command": "(cd backend && NODE_ENV=test bash \"$LANE\" \"$JOB\" nice -n 10 node -r ts-node/register/transpile-only -e \"$FINALPROBE\")",
+      "evidence_log_line": "HTTP controllers OperationDecisionController:SupabaseGuard>StoredSchoolCapabilityGuard OperationDecisionReadController:SupabaseGuard>StoredSchoolCapabilityGuard WebhookEventTypeCatalogueController:SupabaseGuard>PlatformOperatorGrantGuard SubscriptionPolicyController:SupabaseGuard>PlatformOperatorGrantGuard"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1: J196 admitted all six routes and refused all thirty negative controls.",
+      "evidence_command": "(cd backend && NODE_ENV=test bash \"$LANE\" \"$JOB\" nice -n 10 node -r ts-node/register/transpile-only -e \"$FINALPROBE\")",
+      "evidence_log_line": "J196 grant HTTP POST/finance/operation-decisions/drafts=201 POST/finance/operation-decisions/drafts/:id/publication=201 POST/finance/operation-decisions/:id/revocation=201 GET/finance/operation-decisions/school-options=200 GET/finance/operation-decisions/drafts=200 GET/finance/operation-decisions=200 noGrant/labelOnly/support/missing/expired 403 30/30"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1: J197 admitted all seven routes and refused all thirty-five negative controls.",
+      "evidence_command": "(cd backend && NODE_ENV=test bash \"$LANE\" \"$JOB\" nice -n 10 node -r ts-node/register/transpile-only -e \"$FINALPROBE\")",
+      "evidence_log_line": "J197 grant HTTP POST/platform/webhook-event-types/sources=201 POST/platform/webhook-event-types/sources/decisions=201 POST/platform/webhook-event-types/sources/publications=201 POST/platform/webhook-event-types/withdrawal-requests=201 POST/platform/webhook-event-types/withdrawals=201 GET/platform/webhook-event-types/sources=200 GET/platform/webhook-event-types=200 noGrant/labelOnly/support/missing/expired 403 35/35"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1: J201 admitted all five routes and refused all twenty-five negative controls.",
+      "evidence_command": "(cd backend && NODE_ENV=test bash \"$LANE\" \"$JOB\" nice -n 10 node -r ts-node/register/transpile-only -e \"$FINALPROBE\")",
+      "evidence_log_line": "J201 grant HTTP POST/platform/subscription-policies/drafts=201 POST/platform/subscription-policies/drafts/:id/publication=201 GET/platform/subscription-policies/school-options=200 GET/platform/subscription-policies/drafts=200 GET/platform/subscription-policies=200 noGrant/labelOnly/support/missing/expired 403 25/25"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1: all negative, school-on-platform and purpose-elevation controls refused.",
+      "evidence_command": "(cd backend && NODE_ENV=test bash \"$LANE\" \"$JOB\" nice -n 10 node -r ts-node/register/transpile-only -e \"$FINALPROBE\")",
+      "evidence_log_line": "AC1 real HTTP grant-only routes J196/J197/J201=6/7/5 negative controls 403=90/90 school-on-platform 403=24/24 purpose elevation 403=4/4 user_roles=0"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC2: sibling and foreign scope, independent approval and policy intent separation.",
+      "evidence_command": "(cd backend && NODE_ENV=test bash \"$LANE\" \"$JOB\" nice -n 10 node -r ts-node/register/transpile-only -e \"$FINALPROBE\")",
+      "evidence_log_line": "AC2 J196 sibling+foreign 404=6/6 lists scoped=6/6 self x2=J196:409/409,J197:409/409,J197:403/403,J201:403/403 J201 school-to-other/default=409/409 other policy rows=0"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC3: pre-write refusal recovery, paired same-key requests, equal retries and persisted effect counts.",
+      "evidence_command": "(cd backend && NODE_ENV=test bash \"$LANE\" \"$JOB\" nice -n 10 node -r ts-node/register/transpile-only -e \"$FINALPROBE\")",
+      "evidence_log_line": "AC3 after refusal same-key paired HTTP and retry equal=10/10 DB J196 draft/decision=1/1 audits=1/2 J197 source/review/publication/withdrawal=1/1/1/1 J201 draft/policy/facts=1/1/2"
+    },
+    {
+      "kind": "pass",
+      "claim": "Completed-key replays refused expired proofs and revoked grants.",
+      "evidence_command": "(cd backend && NODE_ENV=test bash \"$LANE\" \"$JOB\" nice -n 10 node -r ts-node/register/transpile-only -e \"$FINALPROBE\")",
+      "evidence_log_line": "AC3 completed-key replay 403 expired-proof=10/10 after grant removal=10/10 revoked rows=6"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC4: all three screens have menu, capability binding and route registration.",
+      "evidence_command": "git grep -n -E '(/platform-admin/webhook-event-types|/platform/subscription-policies|/finance/provider-decisions)' -- apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts apps/portal/src/routes/finance.routes.tsx apps/portal/src/routes/platform.routes.tsx | python3 -B -c 'import sys;rows=list(sys.stdin);print(\"; \".join(\"{} menu={} binding={} route={}\".format(x,*(any(x in s and name in s for s in rows) for name in [\"nav-bound-screens.ts\",\"navOperationBindings.ts\",\"rbacRoute(\"])) for x in [\"/finance/provider-decisions\",\"/platform-admin/webhook-event-types\",\"/platform/subscription-policies\"]))'",
+      "evidence_log_line": "/finance/provider-decisions menu=True binding=True route=True; /platform-admin/webhook-event-types menu=True binding=True route=True; /platform/subscription-policies menu=True binding=True route=True"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC5: matcher parity, migration-chain result, synthetic sessions and serialized pool limitation.",
+      "evidence_command": "(cd backend && NODE_ENV=test bash \"$LANE\" \"$JOB\" nice -n 10 node -r ts-node/register/transpile-only -e \"$FINALPROBE\")",
+      "evidence_log_line": "AC5 backend/portal matcher parity=21/21; writes and list exposure sample=\"2026-12-31⼀99\"; migrations=833 failures=0; serial pool=true; synthetic sessions=255"
+    },
+    {
+      "kind": "fact",
+      "claim": "The latest correction is limited to the two matchers and their tests.",
+      "evidence_command": "git diff --name-only e395827479..HEAD | python3 -B -c 'import sys; print(\"e395827479..HEAD:\",\" \".join(l.strip() for l in sys.stdin))'",
+      "evidence_log_line": "e395827479..HEAD: apps/portal/src/pages/finance/accountNumberText.test.ts apps/portal/src/pages/finance/accountNumberText.ts backend/src/common/connector-text.helper.spec.ts backend/src/common/connector-text.helper.ts"
+    },
+    {
+      "kind": "pass",
+      "claim": "Backend connector text tests.",
+      "evidence_command": "(cd backend && nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/common/connector-text.helper.spec.ts)",
+      "evidence_log_line": "Tests:       31 passed, 31 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "J196 HTTP tests.",
+      "evidence_command": "(cd backend && nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/finance/operation-decisions/operation-decision.http.spec.ts)",
+      "evidence_log_line": "Tests:       5 passed, 5 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "J196 replay tests.",
+      "evidence_command": "(cd backend && nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/finance/operation-decisions/operation-decision-replay.spec.ts)",
+      "evidence_log_line": "Tests:       2 passed, 2 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "J197 catalogue tests.",
+      "evidence_command": "(cd backend && nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/integrations/webhook-event-types/webhook-event-type-catalogue.spec.ts)",
+      "evidence_log_line": "Tests:       4 passed, 4 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Operator roster mark tests.",
+      "evidence_command": "(cd backend && nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/auth/role-grants/operator-roster-mark.store.spec.ts)",
+      "evidence_log_line": "Tests:       10 passed, 10 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Operator capability projection tests.",
+      "evidence_command": "(cd backend && nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/ux-journeys/staging-operator-projection.INV-AUTHZ-045.spec.ts)",
+      "evidence_log_line": "Tests:       26 passed, 26 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "J201 in-process migration contract.",
+      "evidence_command": "(cd backend && nice -n 10 node_modules/.bin/jest -c jest.repo-contract.config.js --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/subscriptions/policies/platform-default-drafts-split.repo-contract.test.ts)",
+      "evidence_log_line": "Tests:       2 passed, 2 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Portal account-number matcher tests.",
+      "evidence_command": "(cd apps/portal && NODE_OPTIONS='--import=data:text/javascript,globalThis.__dirname=process.cwd()' nice -n 10 node_modules/.bin/vitest run --configLoader runner --no-cache --maxWorkers=2 src/pages/finance/accountNumberText.test.ts)",
+      "evidence_log_line": "      Tests  1 passed (1)"
+    },
+    {
+      "kind": "pass",
+      "claim": "J196/J197 portal journey tests.",
+      "evidence_command": "(cd apps/portal && NODE_OPTIONS='--import=data:text/javascript,globalThis.__dirname=process.cwd()' nice -n 10 node_modules/.bin/vitest run --configLoader runner --no-cache --maxWorkers=2 src/pages/connectors.test.tsx)",
+      "evidence_log_line": "      Tests  3 passed (3)"
+    },
+    {
+      "kind": "pass",
+      "claim": "J201 policy screen tests.",
+      "evidence_command": "(cd apps/portal && NODE_OPTIONS='--import=data:text/javascript,globalThis.__dirname=process.cwd()' nice -n 10 node_modules/.bin/vitest run --configLoader runner --no-cache --maxWorkers=2 src/pages/platform/subscription-policies/SubscriptionPoliciesPage.test.tsx)",
+      "evidence_log_line": "      Tests  5 passed (5)"
+    },
+    {
+      "kind": "pass",
+      "claim": "Portal related selection.",
+      "evidence_command": "(cd apps/portal && NODE_OPTIONS='--import=data:text/javascript,globalThis.__dirname=process.cwd()' nice -n 10 node_modules/.bin/vitest related src/pages/finance/accountNumberText.ts --run --configLoader runner --no-cache --maxWorkers=2)",
+      "evidence_log_line": "      Tests  64 passed (64)"
+    },
+    {
+      "kind": "pass",
+      "claim": "Bound-screen navigation tests.",
+      "evidence_command": "(cd apps/portal && NODE_OPTIONS='--import=data:text/javascript,globalThis.__dirname=process.cwd()' nice -n 10 node_modules/.bin/vitest run --configLoader runner --no-cache --maxWorkers=2 src/tests/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx)",
+      "evidence_log_line": "      Tests  123 passed (123)"
+    },
+    {
+      "kind": "fact",
+      "claim": "The renumbered migrations retained identical content.",
+      "evidence_command": "git diff --name-status 16cc4b372b..a2e6cebad4 -- 'supabase/migrations/*.sql' | python3 -B -c 'import sys;ls=[s for s in sys.stdin if s.startswith(\"R\")];print(\"renumbered migrations:\",len(ls),\"identical content:\",sum(s.startswith(\"R100\") for s in ls))'",
+      "evidence_log_line": "renumbered migrations: 6 identical content: 6"
+    },
+    {
+      "kind": "fact",
+      "claim": "Changes to existing migration files against the dev merge base were comment-only.",
+      "evidence_command": "git diff --unified=0 --diff-filter=MD origin/dev...HEAD -- 'supabase/migrations/*.sql' | python3 -B -c 'import sys;lines=list(sys.stdin);changed=[s[1:].strip() for s in lines if s[0] in \"+-\" and not s.startswith((\"--- \",\"+++ \"))];print(\"merge-base SQL files changed=%d, changed lines=%d, non-comment lines=%d\"%(sum(s.startswith(\"diff --git\") for s in lines),len(changed),sum(not s.startswith(\"--\") for s in changed)))'",
+      "evidence_log_line": "merge-base SQL files changed=7, changed lines=16, non-comment lines=0"
+    },
+    {
+      "kind": "fact",
+      "claim": "The unrun server-backed contracts use the prohibited database-server fixture.",
+      "evidence_command": "git grep -nE 'startReleaseAuthorityDb\\(|release-authority-pglite.server.mjs' -- backend/src/auth/role-grants/authority-source.roster-mark.repo-contract.test.ts backend/src/release-authority/testing/release-authority-pglite.fixtures.ts backend/src/release-authority/scheduled-control-plane.practice.spec.ts backend/src/subscriptions/policies/subscription-policy.route.repo-contract.test.ts | python3 -B -c 'import sys;print(\"server-backed fixtures:\",\" \".join(dict.fromkeys(row.split(\":\")[0].rsplit(\"/\",1)[1] for row in sys.stdin)))'",
+      "evidence_log_line": "server-backed fixtures: authority-source.roster-mark.repo-contract.test.ts scheduled-control-plane.practice.spec.ts release-authority-pglite.fixtures.ts subscription-policy.route.repo-contract.test.ts"
+    },
+    {
+      "kind": "fact",
+      "claim": "The requested detached HEAD is unchanged and the checkout is clean.",
+      "evidence_command": "git status --porcelain; printf 'HEAD=%s branch=%s porcelain rows=%s\\n' \"$(git rev-parse HEAD)\" \"$(git branch --show-current)\" \"$(git status --porcelain | wc -l | tr -d ' ')\"",
+      "evidence_log_line": "HEAD=bcb958b72af8c33b4c72a19003b751320830d79d branch= porcelain rows=0"
+    }
+  ],
+  "changed_files": [],
+  "commits": [],
+  "open_questions": []
+}
+```

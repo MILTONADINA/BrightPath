@@ -86,6 +86,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Employment Records", href: "/hr/employment-records", icon: AssignmentIndIcon },
   { label: "Learner Records", href: "/records/learners", icon: AssignmentTurnedInIcon },
   { label: "Learning access", href: "/records/learning-access", icon: AssignmentTurnedInIcon },
+  { label: "Registration rules", href: "/tertiary/registration-rules", icon: AccountBalanceIcon },
   { label: "Online learning reviews", href: "/records/lms-governance", icon: AssignmentTurnedInIcon },
   { label: "File evidence holds", href: "/records/evidence-holds", icon: AssignmentTurnedInIcon },
   { label: "Research catalogue", href: "/university/research-catalogue", icon: FactCheckIcon },

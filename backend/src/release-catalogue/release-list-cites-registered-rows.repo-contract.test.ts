@@ -140,6 +140,20 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/finance/purchases/decisions',
     ledger: 'BM-242',
   },
+  // J158/J159 BM-242 pending: merge-receipts/verifier-codex-registration-policies-mac-1231.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'tertiary.registration_rules.history',
+    requirement: 'tertiary.registration_rules.history',
+    binding: 'GET /api/v1/tertiary/registration-rules/:family',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.registration_rules.record',
+    requirement: 'tertiary.registration_rules.record',
+    binding: 'POST /api/v1/tertiary/registration-rules/:family',
+    ledger: 'BM-242',
+  },
   // J143/J144/J190 BM-242: school review has no registered requirement; disabled.
   // Review: merge-receipts/verifier-codex-old-governance-a9a6d453e8.json
   // supervisor ruling 2026-12-23, owner confirms before main

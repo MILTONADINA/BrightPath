@@ -74,6 +74,9 @@ import { DepartmentMembershipController } from '../../departments/school-records
 import { SubjectAssignmentController } from '../../hod/subject-assignments/subject-assignment.controller';
 import { MilestoneDefinitionController } from '../../institution/services/milestone-definitions/milestone-definition.controller';
 import { LmsAccessGuard } from '../../lms/access-grants/access-guard';
+// J158/J159 school rule decisions: merge-receipts/verifier-codex-registration-policies-mac-1231.json
+// supervisor ruling 2026-12-23, owner confirms before main
+import { RegistrationRulesGuard } from '../../university/registration-rules/registration-rules.guard';
 import { LmsGovernanceGuard } from '../../lms/governance/lms-governance.guard';
 import { LearnerRecordController } from '../../students/learner-records/learner-record.controller';
 import { UniversityCourseCatalogueGuard } from '../../university/university-course-catalogue.guard';
@@ -123,6 +126,9 @@ type Decider =
   // Reads of the caller's own school selection: the service resolves the school
   // from current role and grant rows before any read (feature 11, P5-44).
   | 'CountryProfileSchoolResolution'
+  // J158/J159 school rules: merge-receipts/verifier-codex-registration-policies-mac-1231.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  | 'RegistrationRulesGuard'
   | 'FinanceCollectionCapabilityGuard'
   | 'FinanceAdjustmentsAdmissionGuard'
   // J175: the stored fund grants at the named school (schoolsHolding).
@@ -291,6 +297,7 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   if (guards.includes(TvetCompetencyReadGuard))
     return 'TvetCompetencyReadGuard';
   if (guards.includes(LmsAccessGuard)) return 'LmsAccessGuard';
+  if (guards.includes(RegistrationRulesGuard)) return 'RegistrationRulesGuard';
   if (guards.includes(LmsGovernanceGuard)) return 'LmsGovernanceGuard';
   if (guards.includes(FinanceCollectionCapabilityGuard))
     return 'FinanceCollectionCapabilityGuard';

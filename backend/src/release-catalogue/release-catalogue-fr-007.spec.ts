@@ -26,6 +26,12 @@ const PINNED: Record<string, string> = {
   'platform.feature_catalogue.draft': 'POST /api/v1/platform/feature-catalogue',
   'platform.feature_catalogue.publish':
     'POST /api/v1/platform/feature-catalogue/:id/publications',
+  // J158/J159 BM-242 pending: merge-receipts/verifier-codex-registration-policies-mac-1231.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'tertiary.registration_rules.history':
+    'GET /api/v1/tertiary/registration-rules/:family',
+  'tertiary.registration_rules.record':
+    'POST /api/v1/tertiary/registration-rules/:family',
   // J143/J144/J190 BM-242: pending registration, no release admission.
   // merge-receipts/verifier-codex-old-governance-a9a6d453e8.json
   // supervisor ruling 2026-12-23, owner confirms before main

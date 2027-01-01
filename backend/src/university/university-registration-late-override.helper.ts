@@ -142,18 +142,25 @@ export async function resolveTransitionWindow(
     where: {
       tenant_id: input.tenantId,
       organization_id: input.organizationId,
-      version: permission.policy_version,
       status: 'published',
-      transition_kinds: { has: input.kind },
+      published_at: { lte: input.now },
     },
+    // Select the current version before testing the kind: removing a kind
+    // must not resurrect an older permission.
+    orderBy: { version: 'desc' },
     select: {
+      transition_kinds: true,
       version: true,
       academic_notation: true,
       notice_decision_required: true,
       refund_decision_required: true,
     },
   });
-  if (!policy) {
+  if (
+    !policy ||
+    policy.version !== permission.policy_version ||
+    !policy.transition_kinds.includes(input.kind)
+  ) {
     throw new DomainException(
       ErrorCode.TERTIARY_LATE_POLICY_NOT_PUBLISHED,
       'The late-transition override policy named by the permission is not published for this transition',

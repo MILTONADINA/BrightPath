@@ -80,6 +80,8 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/finance/contribution-links',
   // FR-031.a, BM-061: pending registration, not in a release (no completion receipt yet).
   '/finance/purchases', '/finance/suppliers',
+  // J158/J159, BM-242: pending, no accepted review on file.
+  '/tertiary/registration-rules',
   // J115/J165: pending school publication operations, not release screens.
   '/admin/core-subjects',
   '/admin/progression-policy',

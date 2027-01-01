@@ -12,6 +12,8 @@ const RECORD_OPERATIONS = {
   LmsAccessController_list: API_OPERATIONS.LmsAccessController_list,
   LmsAccessController_draft: API_OPERATIONS.LmsAccessController_draft,
   LmsAccessController_publish: API_OPERATIONS.LmsAccessController_publish,
+  RegistrationRulesController_history: API_OPERATIONS.RegistrationRulesController_history,
+  RegistrationRulesController_record: API_OPERATIONS.RegistrationRulesController_record,
   LmsGovernanceController_history: API_OPERATIONS.LmsGovernanceController_history,
   LmsGovernanceController_sources: API_OPERATIONS.LmsGovernanceController_sources,
   LmsGovernanceController_publish: API_OPERATIONS.LmsGovernanceController_publish,

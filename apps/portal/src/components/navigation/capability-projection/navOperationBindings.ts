@@ -177,6 +177,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // activity result, participation or certificate grant (FR-018).
   '/records/learners': 'activity.result.record',
   '/records/learning-access': 'lms.access.list',
+  '/tertiary/registration-rules': 'tertiary.registration_policy.draft',
   '/records/lms-governance': 'lms.governance.lms_capability_profile.manage',
   '/records/evidence-holds': 'file.evidence_hold.manage',
   '/platform-admin/webhook-retention': 'ops.webhook_retention.manage',
@@ -302,6 +303,11 @@ export const SURFACE_BINDINGS: Readonly<Record<string, string>> = Object.freeze(
  * FeePolicyDraftReadAuthority, any emergency duty of feature 09 FR-024.a).
  */
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]>> = Object.freeze({
+  '/tertiary/registration-rules': [
+    'tertiary.registration_policy.publish',
+    'tertiary.late_transition_policy.draft',
+    'tertiary.late_transition_policy.publish',
+  ],
   '/records/lms-governance': [
     'lms.governance.lms_external_resource_registry.manage',
     'lms.governance.lms_transfer_limits.manage',

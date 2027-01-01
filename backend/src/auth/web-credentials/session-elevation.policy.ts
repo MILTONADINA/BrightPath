@@ -14,6 +14,9 @@ export const ELEVATION_PURPOSES = [
   'ROLE_GRANT',
   'FACTOR_CHANGE',
   'TENANT_LIFECYCLE',
+  // INV-AUTHZ-610: the second factor of this session for a school capability
+  // that needs one. No guard of another purpose accepts it.
+  'SCHOOL_DUTY',
   'PLATFORM_ROLE_GRANT',
   'PLATFORM_TENANT_LIFECYCLE',
   // ADR-007 Amendment 4 OD-RUNTIME-1: release control only (one purpose, one power).

@@ -1,8 +1,8 @@
+import { overrideInstitutionAuthorityForTest as f62OverrideAuthority } from './organization-authority.spec-fixture';
 import {
   INSTITUTION_AUTHORITY_OPERATIONS as F62OPS,
   assertCurrentAssignment as f62AssertCurrentAssignment,
   assertLeafAuthority as f62AssertLeafAuthority,
-  overrideInstitutionAuthorityForTest as f62OverrideAuthority,
 } from '../common/capabilities/institution-model-authority.capabilities';
 import { OrganizationStaffAssignmentsService as F62StaffAssignmentsService } from './organization-staff-assignments.service';
 import * as F62A from './organization-authority.spec-fixture';
@@ -627,8 +627,16 @@ describe('OrganizationTransferWriteService', () => {
 it('BP-BLUEPRINT-0501-ASSIGNMENT-001 BP-BLUEPRINT-0501-ASSIGNMENT-AC-001: Only the still-current staff assignment permits its operation', async () => {
   const LEAF_ADMIN = '8e000000-0000-4000-8000-000000000001';
   const STAFF = '8e000000-0000-4000-8000-000000000002';
-  const admin = { tenantId: F62A.TENANT, userId: LEAF_ADMIN };
-  const staff = { tenantId: F62A.TENANT, userId: STAFF };
+  const admin = {
+    tenantId: F62A.TENANT,
+    userId: LEAF_ADMIN,
+    secondFactorVerified: true,
+  };
+  const staff = {
+    tenantId: F62A.TENANT,
+    userId: STAFF,
+    secondFactorVerified: true,
+  };
   const restore = f62OverrideAuthority({
     [F62OPS.STAFF_ASSIGNMENT_CREATE]: ['principal'],
     [F62OPS.STAFF_ASSIGNMENT_REVOKE]: ['principal'],

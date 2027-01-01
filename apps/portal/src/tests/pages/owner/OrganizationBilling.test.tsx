@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -20,22 +21,13 @@ vi.mock("sonner", () => ({
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ profile: { id: "u1", tenant_id: "tenant-1" } }),
 }));
-vi.mock("@/hooks/usePlanGating", () => ({
-  useTenantPlan: () => ({
-    data: {
-      id: "sub-1", plan_tier: "growth", status: "active",
-      started_at: "2026-08-01", expires_at: "2026-09-01", billing_cycle: "monthly",
-    },
-    isLoading: false,
-    error: null,
-    refetch: vi.fn(),
-  }),
-  usePlanDefinitions: () => ({
-    data: [{ id: "plan-1", name: "Growth", monthly_price: 49, is_active: true }],
-    isLoading: false,
-    error: null,
-    refetch: vi.fn(),
-  }),
+const readContract = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/api/plan-features", () => ({
+  readContract,
+  planError: () => "Plan information is unavailable. Try again.",
+}));
+vi.mock("@/components/web-session/useStepUp", () => ({
+  useStepUp: () => ({ runWithStepUp: (_purpose: string, run: () => unknown) => run() }),
 }));
 vi.mock("@/components/shared/ErrorState", () => ({
   ErrorState: ({ title, retry }: { title: string; retry?: () => void }) => (
@@ -59,13 +51,17 @@ const paymentMethod = {
 const renderPage = () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <QueryClientProvider client={client}><OrganizationBilling /></QueryClientProvider>,
+    <QueryClientProvider client={client}><MemoryRouter><OrganizationBilling /></MemoryRouter></QueryClientProvider>,
   );
 };
 
 describe("OrganizationBilling", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    readContract.mockResolvedValue({
+      school: "Unity School", plan_code: "price-list-v1", status: "contracted",
+      started_at: "2026-08-01T00:00:00Z", expires_at: "2027-09-01T00:00:00Z", in_force: true,
+    });
     billingApi.fetchBillingInvoices.mockResolvedValue([invoice]);
     billingApi.fetchPaymentMethods.mockResolvedValue([paymentMethod]);
     billingApi.downloadInvoice.mockResolvedValue("data:application/pdf;base64,invoice");
@@ -77,7 +73,10 @@ describe("OrganizationBilling", () => {
   it("renders live plan, invoice, and payment-method data", async () => {
     renderPage();
     expect(await screen.findByText("SUB-1001")).toBeTruthy();
-    expect(screen.getByText("Growth")).toBeTruthy();
+    expect(await screen.findByText("Unity School · price-list-v1")).toBeTruthy();
+    expect(screen.queryByText("No plan is in force.")).toBeNull();
+    expect(screen.getByRole("link", { name: "Subscription standing and cancellation" }).getAttribute("href"))
+      .toBe("/settings/billing/standing");
     expect(screen.getByText(/M-Pesa/)).toBeTruthy();
     expect(billingApi.fetchBillingInvoices).toHaveBeenCalledOnce();
     expect(billingApi.fetchPaymentMethods).toHaveBeenCalledOnce();
@@ -127,5 +126,13 @@ describe("OrganizationBilling", () => {
     expect(await screen.findByText("No invoices yet")).toBeTruthy();
     expect(screen.getByText("No saved payment methods")).toBeTruthy();
     expect(screen.queryByText("Billing data unavailable")).toBeNull();
+  });
+
+  it("says no plan is in force when the owner has no contract (J108)", async () => {
+    readContract.mockResolvedValue(null);
+    renderPage();
+
+    expect(await screen.findByText("No plan is in force.")).toBeTruthy();
+    expect(screen.queryByText(/State:/)).toBeNull();
   });
 });

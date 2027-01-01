@@ -6,6 +6,7 @@ import type { RoleScopedRequest } from '../roles.guard';
 import { admitRecordedTenantOwner } from './recorded-owner-route.helper';
 import { admitSchoolGrant } from './school-grant-route';
 import { admitGuardian } from './guardian-route';
+import { admitCohortHolder } from '../../common/school-holder-list-door';
 import { admitStaffByGrant } from './staff-grant-route';
 
 /**
@@ -31,5 +32,7 @@ export async function admitOnRoleRefusal(
   // Never admits a support session either; it answers it the route's refusal.
   if (await admitStaffByGrant(deps, context, request, principal)) return true;
   if (isImpersonatedRequest(request)) return false;
+  // Declared cohort-capability reads only; never a support session.
+  if (await admitCohortHolder(deps, context, request, principal)) return true;
   return admitGuardian(deps, context, request, principal);
 }

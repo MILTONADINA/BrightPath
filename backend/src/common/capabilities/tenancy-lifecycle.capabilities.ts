@@ -13,6 +13,9 @@ export const TENANCY_LIFECYCLE_CAPABILITIES = [
   'saas.activate',
   'saas.catalog.manage',
   'saas.catalog.approve',
+  // FR-018b cancellation terms: draft, and publish by another person.
+  'saas.cancellation_terms.draft',
+  'saas.cancellation_terms.publish',
   'saas.trial.start',
   'school.rename',
   // FR-004 retained paths and FR-005 custody exceptions (deny-all ports by default).

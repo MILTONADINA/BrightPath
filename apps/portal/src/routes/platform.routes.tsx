@@ -63,6 +63,7 @@ const OperatorControlPlaneAuditSearch = lazyWithRetry(() => import("@/pages/plat
 const DiagnosticsSettings = lazyWithRetry(() => import("@/pages/platform/diagnostics/DiagnosticsSettings"), "DiagnosticsSettings");
 const SystemHealthDashboard = lazyWithRetry(() => import("@/pages/platform/SystemHealthDashboard"), "SystemHealthDashboard");
 const SubscriptionPlans = lazyWithRetry(() => import("@/pages/platform/SubscriptionPlans"), "SubscriptionPlans");
+const PlanFeatures = lazyWithRetry(() => import("@/pages/platform/PlanFeatures"), "PlanFeatures");
 const Settings = lazyWithRetry(() => import("@/pages/Settings"), "Settings");
 const PricingTiersPage = lazyWithRetry(() => import("@/pages/platform/PricingTiersPage"), "PricingTiersPage");
 const SubscriptionPlansManager = lazyWithRetry(() => import("@/pages/platform/SubscriptionPlansManager"), "SubscriptionPlansManager");
@@ -82,6 +83,7 @@ const ReleaseOperationsViewer = lazyWithRetry(() => import("@/pages/platform/saa
 // Feature 95 US-95.2: platform-operator (PLATFORM_ADMIN) control-plane schedules
 // page; the backend jobs.schedule.* capability check remains the authority.
 const JobSchedulesPage = lazyWithRetry(() => import("@/pages/platform/job-schedules/JobSchedulesPage"), "JobSchedulesPage");
+const CancellationTerms = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/platform/CancellationTermsPage"), "CancellationTermsPage");
 const OperationEvidence = lazyWithRetry(() => import("@/pages/platform/operation-evidence/OperationEvidence"), "OperationEvidence");
 
 export const platformRoutes: RouteObject[] = [
@@ -91,6 +93,7 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/record-budget", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "RecordBudget")),
   rbacRoute("/platform-admin/submit-locale", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "SubmitLocale")),
   rbacRoute("/platform-admin/admit-locale", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "AdmitLocale")),
+  rbacRoute("/platform-admin/cohort-members", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/MembershipChanges"), "MembershipChanges")),
   rbacRoute("/platform-admin/draft-inventory", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "DraftInventory")),
   rbacRoute("/platform-admin/approve-inventory", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "ApproveInventory")),
   rbacRoute("/platform-admin", PlatformAdminDashboard),
@@ -106,6 +109,7 @@ export const platformRoutes: RouteObject[] = [
   // never shadows this screen (an earlier same-shape route wins in React Router).
   rbacRoute("/platform-admin/tenants/:id/lifecycle", PlatformTenantLifecycle),
   rbacRoute("/platform-admin/commercial-offers", CommercialOffers),
+  rbacRoute("/platform-admin/cancellation-terms", CancellationTerms),
   rbacRoute("/platform-admin/subscriptions", Subscriptions),
   rbacRoute("/platform-admin/transfers", Transfers),
   rbacRoute("/platform-admin/presets", Presets),
@@ -149,6 +153,7 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/crm", TenantNotesCRM),
   rbacRoute("/platform-admin/invoices", InvoiceManagement),
   rbacRoute("/platform-admin/plans", SubscriptionPlans),
+  rbacRoute("/platform-admin/plan-features", PlanFeatures),
   rbacRoute("/platform-admin/profile-claims", ProfileClaimsPanel),
   rbacRoute("/platform-admin/signals", SignalDashboard),
   rbacRoute("/platform-admin/platform-grants", PlatformGrantsPage),

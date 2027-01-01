@@ -9,8 +9,6 @@ const catalogue: { operations: Array<{ method: string; path: string; source: str
 const normalize = (path: string) => path.replace(/\{[^}]+\}|:[^/]+/g, ':param');
 const bindings = [
   ['J056', 'GET', '/platform/performance'],
-  ['J058', 'GET', '/tvet/students/:param/units/:param/attempts'],
-  ['J060', 'GET', '/tvet/students/:param/awards/decisions'],
   ['J062', 'GET', '/analytics/risk/scores/:param'],
   ['J064', 'POST', '/communication/notifications/bulk'],
   ['J067', 'POST', '/platform/custom-reports'],
@@ -29,6 +27,17 @@ describe('predecessor verification: method-aware compiled catalogue and generate
     expect(catalogue.operations.filter((op) => op.method === method && normalize(op.path) === fullPath)).toEqual([]);
     expect(Object.values(API_OPERATIONS).filter((op) => op.method === method && normalize(op.path) === fullPath)).toEqual([]);
     console.info(`${id}: ${method} ${fullPath} absent from compiled catalogue and generated vocabulary`);
+  });
+
+  it.each([
+    ['J057', '/tvet/competency-rule-versions/:param'],
+    ['J058', '/tvet/students/:param/units/:param/attempts'],
+    ['J060', '/tvet/students/:param/awards/decisions'],
+  ])('%s GET %s is one operation of both projections', (_id, path) => {
+    const same = (op: { method: string; path: string }) =>
+      op.method === 'GET' && normalize(op.path) === `/api/v1${path}`;
+    expect(catalogue.operations.filter(same)).toHaveLength(1);
+    expect(Object.values(API_OPERATIONS).filter(same)).toHaveLength(1);
   });
 
   it('J075 canonical flags route exists in both projections with its controller source', () => {

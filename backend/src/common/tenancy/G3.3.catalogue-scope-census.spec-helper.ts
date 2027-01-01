@@ -1,3 +1,5 @@
+import { TvetCompetencyReadGuard } from '../../tvet/competency/tvet-competency-read.guard';
+import { OptionsController } from '../../billing/options.controller';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
 import { SCHOOL_GRANT_DOOR_KEY } from '../../auth/role-grants/school-grant-door.helper';
@@ -50,6 +52,7 @@ import { DepartmentMembershipController } from '../../departments/school-records
 import { SubjectAssignmentController } from '../../hod/subject-assignments/subject-assignment.controller';
 import { MilestoneDefinitionController } from '../../institution/services/milestone-definitions/milestone-definition.controller';
 import { LearnerRecordController } from '../../students/learner-records/learner-record.controller';
+import { OwnerContractController } from '../../platform/owner-contract.controller';
 
 /** The G3.3 census measurer, shared by the spec and scripts/census-pins.mjs. */
 export interface CatalogueScopeCensus {
@@ -62,6 +65,7 @@ type Decider =
   | 'SchoolCapabilityGuard'
   // RolesGuard with no role declared: only its school-grant door admits.
   | 'SchoolGrantDoor'
+  | 'TvetCompetencyReadGuard'
   | 'FinanceCollectionCapabilityGuard'
   | 'FinanceAdjustmentsAdmissionGuard'
   | 'LocalePolicyCapabilityGuard'
@@ -102,6 +106,9 @@ type Decider =
   | 'ParticipationDefinitionApprover' // lifecycle service assertApprover in all four methods
   | 'ProgressionPolicyHandlerAdmission'
   | 'SchoolRecordPortAuthority' // in-handler drafting source or school-named approver (wave a1 records)
+  // J081 own-record option routes (ledger BM-242): no grant; the service
+  // admits only the learner record linked to the caller's own profile.
+  | 'LinkedLearnerHandler'
   // The three guardian diet-limit routes (feature-06 FR-014):
   | 'GuardianLinkHandler' // findCurrentDietLimitGuardian in all three methods
   // Wiring wave b. Grant proofs live in the named feature specs.
@@ -113,7 +120,10 @@ type Decider =
   // one-school scope and, to publish or observe, the school-named approver.
   | 'ReportCardDeliveryRolesGuard'
   // requireNamedApprover / the publisher's naming grant, in all three methods:
-  | 'AdmissionsNamedApproverHandler';
+  | 'AdmissionsNamedApproverHandler'
+  // In-handler: AuthoritySourceResolver with tenant.lifecycle.read (feature 36
+  // J108), the current tenant owner of the session's tenant after step-up.
+  | 'OwnerContractAuthorityResolver';
 
 const REPORT_CARD_DELIVERY_CONTROLLERS: readonly CompiledRoute['controller'][] =
   [
@@ -160,6 +170,8 @@ const NAMED_APPROVER_HANDLERS: ReadonlyArray<
     'publish',
     'WirePrerequisiteNamedApprover',
   ],
+  [OptionsController, 'mine', 'LinkedLearnerHandler'],
+  [OptionsController, 'propose', 'LinkedLearnerHandler'],
 ];
 
 function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {
@@ -179,6 +191,8 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     !Reflect.getMetadata(ROLES_KEY, r.controller)
   )
     return 'SchoolGrantDoor';
+  if (guards.includes(TvetCompetencyReadGuard))
+    return 'TvetCompetencyReadGuard';
   if (guards.includes(FinanceCollectionCapabilityGuard))
     return 'FinanceCollectionCapabilityGuard';
   if (guards.includes(FinanceAdjustmentsAdmissionGuard))
@@ -263,6 +277,8 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     guards.includes(RolesGuard)
   )
     return 'ReportCardDeliveryRolesGuard';
+  if (r.handler === OwnerContractController.prototype.read)
+    return 'OwnerContractAuthorityResolver';
   return namedApproverDeciderOf(r) ?? 'NONE';
 }
 

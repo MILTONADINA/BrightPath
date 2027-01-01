@@ -104,9 +104,14 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // /platform/tenants/:tenantId/subscriptions (saas.activate -> BP-SAAS-ACTIVATE-001);
   // SignalDashboard GET /ops/signals/:journey (ops.signal.read -> BP-OPS-SIGNAL-001).
   '/platform-admin/tenants/provisioning': 'BP-TENANT-PROVISION-001',
+  // Platform route operations bind the exact catalogue id, not a requirement or role.
+  '/platform-admin/plan-features': 'platform.plan_entitlements.list',
   '/platform-admin/tenants/:id/restriction': 'BP-TENANT-RESTRICT-001',
   '/platform-admin/tenants/:id/lifecycle': 'BP-SAAS-ACTIVATE-001',
   '/platform-admin/signals': 'BP-OPS-SIGNAL-001',
+  // FR-018b: shown to the operator who holds tenant activation; the server
+  // decides the drafting and publishing duties.
+  '/platform-admin/cancellation-terms': 'BP-SAAS-ACTIVATE-001',
   // List A academic setup (school_administrator in first-school-role.catalogue.ts).
   // Each screen calls only its operation's routes: CalendarVersionsPage the
   // /academic/calendars routes (academic-calendar-version.controller.ts,
@@ -122,6 +127,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/settings/locale-policy/level-structures': 'BP-ACADEMIC-LEVEL-001',
   '/settings/locale-policy/subjects': 'BP-ACADEMIC-SUBJECT-001',
   '/academic/cohort-versions': 'BP-ACADEMIC-COHORT-001',
+  '/academic/options': 'BP-ACADEMIC-SUBJECT-001',
+  '/academic/selections': 'BP-ENROLMENT-CREATE-001',
   '/academic/staff-assignments': 'BP-ACADEMIC-ASSIGNMENT-001',
   // List A teacher entry: ConfiguredSessionMark -> useConfiguredMarking ->
   // openConfiguredSession calls POST /attendance/configured-sessions,
@@ -161,7 +168,13 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Feature 41 FR-009e: the tenant owner's screens, admitted by the operations
   // the projection answers for the recorded owner (FR-009d). Appended last.
   '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
+  '/owner/billing': TENANT_OWNER_OPERATIONS['tenant.lifecycle.read'],
+  // Feature 36 J108: the owner's way to the cancel control.
+  '/settings/billing/standing': TENANT_OWNER_OPERATIONS['tenant.lifecycle.read'],
   '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
+  // Feature 38 FR-015.b: the page calls only /transport/handover-authorities
+  // routes, each @AdmitsSchoolGrant of this named grant. Appended last.
+  '/transport/handover-authorities': 'transport.handover_authority.manage',
   // Feature 33 AC-MENU-IR: SecurityIncidentReview lists incidents through
   // GET /security-ops/incidents, @RequireSecurityCapability('security.incident.review').
   '/security/incidents': 'security.incident.review',
@@ -178,6 +191,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/admit-locale': 'profile.locale.admit',
   '/platform-admin/draft-inventory': 'ops.signal_inventory.draft',
   '/platform-admin/approve-inventory': 'ops.signal_inventory.approve',
+  '/platform-admin/cohort-members': 'release.cohort_membership.draft_list',
   // P1-3: ClassesManagement reads /classes/form/* and posts /classes, both under
   // the BP-ACADEMIC-COHORT-001 school grant. Appended last: no grant home moves.
   '/admin/classes': 'BP-ACADEMIC-COHORT-001',

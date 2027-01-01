@@ -10,6 +10,7 @@ import type { PublishedOperation } from '../common/graph-ux-journeys-policy-help
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import {
   NO_OPERATOR_SCREENS,
+  OPERATOR_SCREEN_ALSO,
   OPERATOR_SCREEN_CAPABILITIES,
   type OperatorScreenAdmission,
 } from './operator-screen-admission';
@@ -52,9 +53,11 @@ export async function platformScopeOperations(
   const answered = new Set<string>();
   for (const id of held) {
     const capability = OPERATOR_SCREEN_CAPABILITIES[id];
+    const also = OPERATOR_SCREEN_ALSO[id];
     if (
       !capability ||
-      (await screens.wouldAdmit(input.principalId, capability))
+      (await screens.wouldAdmit(input.principalId, capability)) ||
+      (also && (await screens.wouldAdmit(input.principalId, also)))
     )
       answered.add(id);
   }
@@ -89,6 +92,8 @@ async function heldWithLiveGrant<Id extends string>(
  */
 export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'identity.platform_administrator.invitation_issue',
+  // Feature 36 J091: the menu entry of /platform-admin/plan-features.
+  'platform.plan_entitlements.list',
   // operator claims and signals: J023–J027 menu vocabulary only; answered
   // per person by the roster and stored grant (operator-screen-admission.ts).
   'profile.claims.tenant_read',
@@ -98,6 +103,8 @@ export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'profile.locale.admit',
   'ops.signal_inventory.draft',
   'ops.signal_inventory.approve',
+  // feature 08 FR-011: the cohort membership screen.
+  'release.cohort_membership.draft_list',
 ]);
 
 /**

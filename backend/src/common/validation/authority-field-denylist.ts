@@ -1155,19 +1155,19 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'common/capabilities/institution-model-authority.capabilities.ts assertLeafAuthority (non-group same-tenant leaf + exact-leaf role grant + current assignment where gated); organization-staff-assignments.service.ts list, organization-communication-compositions.service.ts audience',
+        'common/capabilities/institution-model-authority.capabilities.ts assertLeafAuthority (non-group same-tenant leaf + named school grant at the exact leaf + current assignment where gated); organization-staff-assignments.service.ts list, organization-communication-compositions.service.ts audience',
     },
   'organization/dto/organization-authority.dto.ts::InstitutionModelLeafScopedDto.organization_id':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'common/capabilities/institution-model-authority.capabilities.ts assertLeafAuthority (non-group same-tenant leaf + exact-leaf role grant + current assignment where gated); every organization staff-assignment, composition and merchant-binding write',
+        'common/capabilities/institution-model-authority.capabilities.ts assertLeafAuthority (non-group same-tenant leaf + named school grant at the exact leaf + current assignment where gated); every organization staff-assignment, composition and merchant-binding write',
     },
   'organization/dto/organization-authority.dto.ts::InstitutionModelOptionalLeafPageQueryDto.organization_id':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'common/capabilities/institution-model-authority.capabilities.ts authorizedLeafIds (the leaf only narrows the leaves the caller holds an exact grant on; merchant-bindings list, network-reports report)',
+        'common/capabilities/institution-model-authority.capabilities.ts authorizedLeafIds (the leaf only narrows the leaves the caller holds a named grant on; merchant-bindings list, network-reports report)',
     },
   'platform/dto/review-transfer-request.dto.ts::ReviewTransferRequestDto.tenant_id':
     {

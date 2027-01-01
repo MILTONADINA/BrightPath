@@ -157,6 +157,8 @@ const READS = [
   `/profile/claims/tenants/${randomUUID()}`,
   '/control/cohorts?limit=25',
   '/control/manifests?limit=25',
+  '/profile/operator-choices/schools?limit=25',
+  '/profile/operator-choices/profiles',
 ];
 
 async function statuses(): Promise<number[]> {
@@ -166,18 +168,25 @@ async function statuses(): Promise<number[]> {
 }
 
 describe('FR-094 rostered operator and stored grant', () => {
+  // Before any write: the roster is installed and nothing is recorded yet.
+  it('AS-R12-AC1: reads answer on a freshly installed roster', async () => {
+    userId = people.live;
+    await call('/profile/operator-choices/schools?limit=25').expect(200);
+    await call('/profile/operator-choices/profiles').expect(200);
+  });
+
   // First: the admitted write records the roster order the reads compare with.
   it('AS-R10-AC1: a live grant and roster entry are admitted', async () => {
     userId = people.live;
     await call('/profile/claims/check', claimsCheck).expect(200);
-    expect(await statuses()).toEqual([200, 200, 200]);
+    expect(await statuses()).toEqual([200, 200, 200, 200, 200]);
   });
 
   it.each(HELD.filter((held) => held !== 'live'))(
     'AS-R10-AC1: a %s grant is refused on every read and on a write',
     async (held) => {
       userId = people[held];
-      expect(await statuses()).toEqual([403, 403, 403]);
+      expect(await statuses()).toEqual([403, 403, 403, 403, 403]);
       await call('/profile/claims/check', claimsCheck).expect(403);
     },
   );
@@ -185,7 +194,7 @@ describe('FR-094 rostered operator and stored grant', () => {
   it('AS-R10-AC1: an impersonated session of a live operator is refused', async () => {
     userId = people.live;
     support = true;
-    expect(await statuses()).toEqual([403, 403, 403]);
+    expect(await statuses()).toEqual([403, 403, 403, 403, 403]);
     support = false;
   });
 });

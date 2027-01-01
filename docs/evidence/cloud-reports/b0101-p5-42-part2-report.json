@@ -1,0 +1,86 @@
+{
+  "brief": "b0101-p5-42-part2",
+  "verdict": "PARTIAL",
+  "branch": "feature/cloud-b0101-p5-42-part2",
+  "head": "8f768b748190c5523bf8316b548c5d478a70955f",
+  "head_note": "the last code commit; this report is the commit after it",
+  "items": [
+    {
+      "item": 1,
+      "title": "shared school selector declared for the LMS fields",
+      "final": "yes",
+      "missing": null,
+      "note": "two entries in backend/src/common/validation/authority-field-denylist.ts. The FR-003/FR-004 checks stay red for entries dev already has."
+    },
+    {
+      "item": 2,
+      "title": "governance source and admission bound",
+      "final": "yes",
+      "missing": null,
+      "note": "bound to the lane's drafts tables and the live nomination plus stored grant; the capability profile family stays unbound (the signed release profile owns it). AC2 in lms-governance-app-wiring.spec.ts compiles AppModule with a stub database."
+    },
+    {
+      "item": 3,
+      "title": "send back with a reason",
+      "final": "no",
+      "missing": "apps/portal/src/pages/record-screens/LmsResourceDrafts.tsx:7 : the author form and the 'why it came back' list cover the external resource list only. Transfer limits can be drafted, returned and redrafted over the API and approved or returned on screen, but have no author screen: their evidence references would have to be typed."
+    },
+    {
+      "item": 4,
+      "title": "learner sees the published version only; a withdrawn one is gone",
+      "final": "yes",
+      "missing": null
+    },
+    {
+      "item": 5,
+      "title": "Waiting for my approval: approve and send back, from the menu",
+      "final": "yes",
+      "missing": null,
+      "note": "/records/lms-approvals stays in NOT_IN_RELEASE_BUILD and on no release list."
+    }
+  ],
+  "tests": {
+    "backend_touched": "src/release-catalogue src/release-authority src/common src/lms src/academic/course-materials src/ux-journeys src/approver-grants: 'Test Suites: 26 failed, 1086 passed, 1112 total' / 'Tests: 57 failed, 17011 passed, 17068 total' (before the last three journey cases)",
+    "journey_and_wiring": "'Tests: 18 passed, 18 total'",
+    "portal_full": "'Test Files 14 failed | 3513 passed (3527)' / 'Tests 41 failed | 31050 passed (31091)'; all 41 names also fail on origin/dev 487a994598. Only record-screens tests were added or changed after it: 'Tests 16 passed (16)'",
+    "shared": "'Test Files 4 passed (4)' / 'Tests 25 passed (25)'",
+    "typecheck": "backend tsc: no output; portal ratchet: PASS, 0 errors",
+    "lint": "0 errors on changed files; 2 warnings in unchanged DraftReview.tsx",
+    "migration": "20261231010000 applied on a scratch PostgreSQL with stubbed parent table, roles and trigger functions, not on the replayed chain",
+    "gates": "[36] [43] [44] PASS; gitleaks origin/dev..HEAD: no leaks"
+  },
+  "reds": {
+    "not_on_dev_pin_counts_only": [
+      "G3.3 catalogue scope census: every BUSINESS_HTTP TENANT_SCHOOL_RESOURCE entry resolves to exactly one compiled handler (cataloguedTenantRoutes 243 -> 283)",
+      "G3.3 catalogue scope census: decided by a current-grant guard, partition pinned (LmsClosedHandlerAdmission 24, LmsGovernanceDraftsAdmission 7, LmsGovernedHandlerAdmission 9)",
+      "G5.5: census covers the whole compiled route graph (3472/441 -> 3512/481)",
+      "G5.5: typed catalogue bindings defer except retained deny-only receipts",
+      "G5.5: emergency disable answers 503"
+    ],
+    "census_pins_check": "only STALE lines, no REFUSED line",
+    "landing_work": [
+      "check-migration-order: the five lane migrations 20261230014000..014400 sort before dev's newest (renumbered at landing)",
+      "check-restore-note-dependencies --check: 3 R1 problems, all because 20261231010000 depends on objects of 20261110124334, 20261110124338 and 20261110124430 (PASS on dev). Fixing means editing scripts/migration-review-declarations.json and the notes in dev migrations; not done."
+    ],
+    "dev_has_the_same": [
+      "check-openapi-freshness: TS2304 'jest' in src/common/testing/app-module-routes.spec-helper.ts (openapi.json was exported with the gate's environment from nest build)",
+      "check-migration-review and check-migration-rls FAIL on dev; no line names the new migration",
+      "scan-unbounded-materialization: 9 sites, same count on dev",
+      "the remaining backend and all portal red names"
+    ]
+  },
+  "provisional": [
+    "Admission is the live nomination of the family plus the person's stored membership; an unreadable read admits nothing. The capability profile is not draftable.",
+    "Anyone who drafted since the version in force cannot approve that round.",
+    "Once a school has a governed resource list, learners read only its newest version; before that the legacy rows apply as before.",
+    "The drafting menu id is published only to a live teacher grant holder at a school with a named approver.",
+    "Site, path and alternative address are typed by the author: they are values, not references. The author attests link, age and accessibility checks; nothing is fetched.",
+    "The two school selector exceptions added to authority-field-denylist.ts.",
+    "Second factor is read with loadSessionElevation in the guard and again in the writing transaction.",
+    "LMS driven rows were rewritten for stored teacher grants and bound governance routes (changed expected refusals: 403 DRAFTER_NOT_AUTHORISED for drafting outsiders, 404 for another tenant on governance reads). lms.governed.record.publish added to the STEP_UP list.",
+    "Pagination mode LIVE_KEYSET added to the drafts page and the lane's pending page.",
+    "The lane route count and fake tables in existing specs changed with the new routes and the governed registry read.",
+    "The step-up re-send for the new calls is left to the shared transport's own tests; no page-level test of it."
+  ],
+  "hand_written_lines": "about 2900 inserted lines after the dev merge commit 43a813cb75, excluding generated files. Includes the merge conflict unions (done in 43a813cb75) and the literal copy of the three rows in release-catalogue.entries.ts."
+}

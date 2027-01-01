@@ -1,0 +1,90 @@
+{
+ "brief": "lead-b0101-unavailable-grades",
+ "branch": "feature/cloud-b0101-unavailable-grades",
+ "base": "origin/dev dddcf09693",
+ "verdict": "PARTIAL",
+ "head": "39f5371057b8fa6562398bdbc0a347f3ddbc5b4e",
+ "items": {
+  "J065": {
+   "final": "no",
+   "already_on_base": "table transcript_requests; statuses written by issuance; capabilities transcript.prepare, transcript.issue, transcript.request.read. No route or screen moved a request or showed the requester theirs.",
+   "built": "school queue, closed steps, requester's own list, menu entries, audit, intent table, migration 20261231000100",
+   "missing": [
+    "AC1: requests and learners are seeded, no product route creates a transcript request (backend/src/grades/request-queue/queue.http.spec.ts:133-156); OQ-SCREENS-90-1",
+    "AC1: no test walks the menu click to the screen in one run; menu publication is tested apart (backend/src/ux-journeys/record-screen-publication.named-holder.spec.ts)",
+    "AC1 draft then publish by another person has no counterpart: a move is one act by a holder who is neither requester nor learner",
+    "apps/portal/src/lib/api/transcript-requests.ts and apps/portal/src/pages/transcripts/TranscriptRequestList.tsx are not in the receipt census (see new_offenders_inside_red_ratchets)"
+   ]
+  },
+  "J066": {
+   "final": "no",
+   "already_on_base": "a not-available screen at /hod/mean-scores; department, headship and published-grade tables",
+   "built": "headed departments and mean scores reads for the live head, groups under five withheld, screen and menu",
+   "missing": [
+    "AC1: headship and published grades are seeded, not made through product writers (backend/src/hod/means/department-means.http.spec.ts:218)",
+    "the code was written before its test; red was shown afterwards by mutation"
+   ]
+  },
+  "J067_J068": {
+   "final": "no",
+   "already_on_base": "only the platform-operator stub (backend/src/platform/platform-insights.controller.ts:63, apps/portal/src/pages/platform/CustomReportBuilder.tsx), left as it was; feature 52 FR-019 still governs it",
+   "built": "school reports over a closed catalogue of two datasets and eight fields, per-field grants read at save and run, keyset pages, audited runs, author-and-school ownership, screen and menu, migration 20261231000200, feature 52 FR-022",
+   "missing": [
+    "AC1: requests are seeded (backend/src/reports/custom/custom-reports.http.spec.ts:132-153)",
+    "no second person publishes a saved report: the brief says it belongs to its author",
+    "no delete or edit of a saved report",
+    "apps/portal/src/lib/api/custom-reports.ts is not in the receipt census (see new_offenders_inside_red_ratchets)"
+   ]
+  }
+ },
+ "tests": {
+  "backend_touched_folders": "Tests: 31 failed, 7472 passed, 7503 total (dev: 31 failed, 7357 passed, 7388 total); failing names equal and no new offender line or new identifier in any failure body",
+  "portal_full": "Test Files 14 failed | 3514 passed (3528); Tests 41 failed | 31066 passed (31107); the 14 files run on dev: 41 failed | 112 passed (153), same failing names",
+  "shared": "Test Files 4 passed (4); Tests 25 passed (25)",
+  "type_checks": "backend and portal tsc: 0 errors",
+  "lint": "eslint: no errors on changed files",
+  "specs": "features/check_specs.py exits 1 with output identical to dev",
+  "gitleaks": "no leaks found",
+  "not_run": [
+   "semgrep ratchet: semgrep not installed, not evaluated",
+   "Dart clients not regenerated",
+   "Flutter tests",
+   "SQL migrations against a real database",
+   "canonical backend verification and ci-local-gates.sh"
+  ],
+  "four_faults_red_before_by_mutation": {
+   "J065": "after-lock read, replay view, provenNoEffect, form intent",
+   "J067": "after-lock read, replay view, provenNoEffect, form intent",
+   "J066": "reads only; no write"
+  }
+ },
+ "new_offenders_inside_red_ratchets": {
+  "note": "these tests are already red on dev under the same names, so a name comparison hides the new entries. The lists are allowlists the rules forbid editing.",
+  "apps/portal/src/tests/receipts/g52-receipt-census.test.ts": [
+   "pages/transcripts/TranscriptRequestList.tsx is a save unit missing from receipt-census.json (needs a G5.2 receipt suite: 5xx, 408, lost answer, coded 4xx)",
+   "lib/api/transcript-requests.ts and lib/api/custom-reports.ts are missing from intentless-writers.json (their pages mint the intent)"
+  ],
+  "note_j067_page": "pages/custom-reports/SchoolCustomReports.tsx is not named by that test although it mints the intent; check at landing"
+ },
+ "reds_on_dev_by_name": "backend: FR-001/002/003/004/006 ratchets, FR-009e, G1.6, G3.3 enumeration, analytics.participation_definition.publish, students.picker.list, OWNER-GRANT DenyAll, ADR-007, INV-AUTHZ-355, INV-VERIFY-202, release-authority baseline installs. portal: src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts, src/pages/assessments/AssessmentsManagement.quiz-journey.test.tsx, src/pages/assessments/AssessmentsManagement.test.tsx, src/tests/bindings-1/operations-census.test.ts, src/tests/bindings-1/screen-states.test.tsx, src/tests/bindings-1/screens-a11y.test.tsx, src/tests/capability-ids/portal-capability-id-census.test.ts, src/tests/portal-navigation/teacherEntries.declarations.test.ts, src/tests/receipts/g52-receipt-census.test.ts, src/tests/security/env-projection.test.ts, src/tests/security/no-api-service-worker-cache.test.ts, src/tests/security/portal-csv-guard.test.ts, src/tests/version-actions/portal-version-actions.test.tsx, src/tests/wave-e/attendance-wrappers.openapi.test.ts",
+ "provisional": [
+  "ledger ids BM-260, BM-261, BM-262; requirement ids BP-DEPARTMENT-MEANS-001, BP-TRANSCRIPT-REQUEST-STEP-001, BP-CUSTOM-REPORT-001; all new operations disabled",
+  "second factor required on all new reads, including capabilities marked mfa NONE",
+  "J065 steps: pending to processing or rejected, processing to ready or rejected, ready to delivered; issued, cancelled, delivered and rejected are final",
+  "J066: a subject and class with mixed maxima has no mean; the list of ended employment statuses",
+  "J067: two datasets, eight fields, their grants; one ungranted field refuses the whole report; a run is audited as READ and catalogued as a read although it is a POST",
+  "migration versions 20261231000100 and 20261231000200 are renumbered at landing; census pins move at landing",
+  "new deciders DepartmentHeadHandler, TranscriptRequesterHandler, CustomReportReaderGuard name merge-receipts/verifier-b0101-unavailable-grades.json (to be written by a verifier); supervisor ruling 2026-12-23, owner confirms before main"
+ ],
+ "hand_written_lines": [
+  "scripts/generate-portal-capability-ids.mjs: hand edit of the generator so it reads NAMED_HOLDER_SCREENS",
+  "PENDING_REGISTRATION rows, fr-007 pins, separation-of-duty census, G3.3 rows and deciders",
+  "portal FR-010 reviewed lists (navigation bindings and NOT_IN_RELEASE_BUILD)",
+  "feature specs 01 (FR-026), 90 (FR-030), 52 (FR-022)"
+ ],
+ "changed_assertions": [
+  "deleted apps/portal/src/tests/bindings-2/hod-unavailable.test.tsx (asserted the screen this replaces)",
+  "removed the mean scores not-available case from apps/portal/src/tests/portal-grades/screens-not-available.test.tsx",
+  "apps/portal/src/tests/pages/hod/MeanScoresDashboard.test.tsx rewritten"
+ ]
+}

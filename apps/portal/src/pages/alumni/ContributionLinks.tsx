@@ -20,12 +20,14 @@ export default function ContributionLinks() {
   const { getCurrentOrganizationId, profile } = useAuth();
   const school = getCurrentOrganizationId?.();
   const projection = useCapabilityProjection();
+  // Above the keyed list: a school left and re-entered keeps its intent ids.
+  const [intents] = useState(linkIntents);
   const held = projection.status === 'ready' && projection.admitted.has('alumni.contribution.link-finance');
   if (!school || !profile?.id || !held) {
     return <Alert severity="info">Contribution links are unavailable for this school.</Alert>;
   }
   // Keyed by person and school: no page, message or intent crosses either.
-  return <PaymentList key={`${profile.id}:${school}`} school={school} person={profile.id} />;
+  return <PaymentList key={`${profile.id}:${school}`} school={school} person={profile.id} intents={intents} />;
 }
 
 function refusalText(error: unknown): string {
@@ -38,7 +40,13 @@ function refusalText(error: unknown): string {
   return 'The link was refused. Refresh the list and check your access.';
 }
 
-function PaymentList({ school, person }: { school: string; person: string }) {
+interface PaymentListProps {
+  school: string;
+  person: string;
+  intents: ReturnType<typeof linkIntents>;
+}
+
+function PaymentList({ school, person, intents }: PaymentListProps) {
   const [pages, setPages] = useState<string[]>([]);
   const after = pages[pages.length - 1];
   const query = useQuery({
@@ -51,7 +59,6 @@ function PaymentList({ school, person }: { school: string; person: string }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
-  const [intents] = useState(linkIntents);
 
   async function link(payment: LinkablePayment) {
     if (lock.current) return;

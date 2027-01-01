@@ -9,12 +9,12 @@ import { domainError, networkError, ORG_ID } from './alumni-oec-test-helpers';
 
 const get = vi.fn();
 const post = vi.fn();
-const held = vi.hoisted(() => ({ ids: [] as string[] }));
+const held = vi.hoisted(() => ({ ids: [] as string[], school: '' }));
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: { get: (...args: unknown[]) => get(...args), post: (...args: unknown[]) => post(...args) },
 }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'person-1' }, getCurrentOrganizationId: () => ORG_ID }),
+  useAuth: () => ({ profile: { id: 'person-1' }, getCurrentOrganizationId: () => held.school }),
 }));
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
   useCapabilityProjection: () => ({ status: 'ready', admitted: new Set(held.ids) }),
@@ -33,13 +33,19 @@ const page = (rows: number[], next: string | null = null) => ({
 });
 
 function open() {
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const tree = () => (
+    <QueryClientProvider client={client}>
       <MemoryRouter>
         <ContributionLinks />
       </MemoryRouter>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const view = render(tree());
+  return (school: string) => {
+    held.school = school;
+    view.rerender(tree());
+  };
 }
 const linkButton = (n: number) => screen.findByRole('button', { name: `Link payment RCP-${n}` });
 
@@ -48,6 +54,7 @@ describe('J175 linking a collected payment to an alumnus', () => {
     get.mockReset();
     post.mockReset();
     held.ids = ['alumni.contribution.link-finance'];
+    held.school = ORG_ID;
     get.mockImplementation(async (_url: string, config: { params: { after?: string } }) =>
       config.params.after ? page([2]) : page([1], 's-1'),
     );
@@ -86,6 +93,25 @@ describe('J175 linking a collected payment to an alumnus', () => {
     open();
     fireEvent.click(await linkButton(1));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
+    fireEvent.click(await linkButton(1));
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    expect(post.mock.calls[1][1].intent_id).toBe(post.mock.calls[0][1].intent_id);
+  });
+
+  it('shows no other school page, and keeps the intent for a school re-entered', async () => {
+    const other = '22222222-2222-4222-8222-222222222222';
+    get.mockImplementation(async (_url: string, config: { params: { organization_id: string } }) =>
+      config.params.organization_id === ORG_ID ? page([1]) : page([2]),
+    );
+    post.mockRejectedValue(networkError());
+    const enter = open();
+    fireEvent.click(await linkButton(1));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    enter(other);
+    expect(await linkButton(2)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText('Person 1')).not.toBeInTheDocument();
+    enter(ORG_ID);
     fireEvent.click(await linkButton(1));
     await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
     expect(post.mock.calls[1][1].intent_id).toBe(post.mock.calls[0][1].intent_id);

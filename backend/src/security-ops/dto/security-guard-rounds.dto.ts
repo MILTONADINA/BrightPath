@@ -1,16 +1,10 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsUUID } from 'class-validator';
-import { CreateSecurityRoundDto } from './security-ops.dto';
+import { ApiProperty } from '@nestjs/swagger';
+import { IsUUID } from 'class-validator';
 
-export class CreateGuardRoundDto extends CreateSecurityRoundDto {
-  @ApiPropertyOptional({
-    format: 'uuid',
-    description:
-      'Needed only when the guard holds the grant at several schools',
-  })
-  @IsOptional()
+export class GuardRoundSchoolParam {
+  @ApiProperty({ format: 'uuid' })
   @IsUUID()
-  school_id?: string;
+  schoolId!: string;
 }
 
 export class GuardRoundSchoolView {

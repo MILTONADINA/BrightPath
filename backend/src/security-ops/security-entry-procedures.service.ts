@@ -12,7 +12,7 @@ import {
   type PageQuery,
 } from './security-governance.helper';
 import { SecurityGovernanceAccess } from './security-governance-access.service';
-import { hasFreshFactor, requireFreshFactor } from './security-step-up.helper';
+import { requireFreshFactor } from './security-step-up.helper';
 import type { SecurityActor } from './security-operations.helper';
 import {
   latestEntryProcedureVersion,

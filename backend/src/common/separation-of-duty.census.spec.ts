@@ -881,6 +881,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'facility.workorder_type.read',
   // Ledger BM-242: a list read, no second actor.
   'facility.workorder.read',
+  'security.round.assignment.officer_choices',
+  'security.round.assignment.round_choices',
+  'security.round.school.read',
+  'security.round.school.record',
   'facility.workorder.safety.read',
   'security.round.assignment.read',
   'audit.operation_evidence.read',

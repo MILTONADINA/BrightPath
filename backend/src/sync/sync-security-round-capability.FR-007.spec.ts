@@ -11,7 +11,7 @@ import { withOperationDefaults } from '../../test/support/sync-operation-prisma-
 import type { SecurityCapabilityGrantSource } from '../security-ops/security-operations-capability.guard';
 
 // The round's school is the officer's grant; proven over the real reader in
-// security-ops/security-guard-rounds.http.spec.ts.
+// security-ops/security-facilities-b0101.http.spec.ts.
 jest.mock('../security-ops/security-round-school.helper', () => ({
   resolveRoundSchool: jest.fn().mockResolvedValue('school-1'),
 }));

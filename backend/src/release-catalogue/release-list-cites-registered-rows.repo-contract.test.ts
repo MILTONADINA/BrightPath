@@ -51,6 +51,38 @@ const PENDING_REGISTRATION = [
     binding: `${act === 'list' || act === 'mine' ? 'GET' : 'POST'} /api/v1/subject-options${act === 'list' ? '' : `/${act}`}`,
     ledger: 'BM-242',
   })),
+  // PENDING REGISTRATION: guard rounds with a school and the issue pickers
+  // (feature 33, b0101). No register row names them; on no release list.
+  // Review file: merge-receipts/verifier-b0101-facilities.json,
+  // supervisor ruling 2026-12-23, owner confirms before main
+  ...(
+    [
+      ['school.read', 'GET', 'guard-rounds/schools', 'GUARD-ROUND'],
+      [
+        'school.record',
+        'POST',
+        'guard-rounds/schools/:schoolId',
+        'GUARD-ROUND',
+      ],
+      [
+        'assignment.round_choices',
+        'GET',
+        'round-appointments/rounds',
+        'ROUND-CHOICES',
+      ],
+      [
+        'assignment.officer_choices',
+        'GET',
+        'round-appointments/officers',
+        'ROUND-CHOICES',
+      ],
+    ] as const
+  ).map(([act, method, path, family]) => ({
+    operation: `security.round.${act}`,
+    requirement: `BP-SECURITY-${family}-001`,
+    binding: `${method} /api/v1/security-ops/${path}`,
+    ledger: 'BM-242',
+  })),
   // PENDING REGISTRATION: plan features (feature 36 J091) and the owner's
   // contracted plan (J108). Ledger BM-041. Reason: no registered row names
   // these operations; each is on no release list.

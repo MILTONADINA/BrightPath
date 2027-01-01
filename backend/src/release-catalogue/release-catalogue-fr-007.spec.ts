@@ -727,6 +727,14 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/security-ops/round-appointments/:id/revoke',
   'security.round.assignment.reassign':
     'POST /api/v1/security-ops/round-appointments/:id/reassign',
+  // Feature 33, b0101 (PENDING REGISTRATION): listed, on no release list.
+  'security.round.school.read': 'GET /api/v1/security-ops/guard-rounds/schools',
+  'security.round.school.record':
+    'POST /api/v1/security-ops/guard-rounds/schools/:schoolId',
+  'security.round.assignment.round_choices':
+    'GET /api/v1/security-ops/round-appointments/rounds',
+  'security.round.assignment.officer_choices':
+    'GET /api/v1/security-ops/round-appointments/officers',
   'audit.operation_evidence.publish':
     'POST /api/v1/audit/operation-evidence/publications',
   'audit.operation_evidence.read':

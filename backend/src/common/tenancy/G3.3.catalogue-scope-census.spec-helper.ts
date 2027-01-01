@@ -1,3 +1,5 @@
+import { SecurityGuardRoundsController } from '../../security-ops/security-guard-rounds.controller';
+import { SecurityRoundPickersController } from '../../security-ops/security-round-pickers.controller';
 import { TvetCompetencyReadGuard } from '../../tvet/competency/tvet-competency-read.guard';
 import { OptionsController } from '../../billing/options.controller';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
@@ -116,6 +118,10 @@ type Decider =
   | 'SecurityOperationsCapabilityGuard'
   // In-handler: the school-named round approver (security.round_assignments).
   | 'SecurityRoundApproverHandler'
+  // Sign-in only; the service admits by the stored security.round.record grant.
+  // b0101 facilities. Review file: merge-receipts/verifier-b0101-facilities.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  | 'SecurityRoundSchoolGrant'
   // RolesGuard over record-boundary roles (no role holds them today), then the
   // one-school scope and, to publish or observe, the school-named approver.
   | 'ReportCardDeliveryRolesGuard'
@@ -270,7 +276,12 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'GuardianLinkHandler';
   if (guards.includes(SecurityOperationsCapabilityGuard))
     return 'SecurityOperationsCapabilityGuard';
-  if (r.controller === SecurityRoundAssignmentsController)
+  if (r.controller === SecurityGuardRoundsController)
+    return 'SecurityRoundSchoolGrant';
+  if (
+    r.controller === SecurityRoundAssignmentsController ||
+    r.controller === SecurityRoundPickersController
+  )
     return 'SecurityRoundApproverHandler';
   if (
     REPORT_CARD_DELIVERY_CONTROLLERS.includes(r.controller) &&

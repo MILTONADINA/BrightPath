@@ -190,6 +190,7 @@ import {
   proveNamedApprover,
   proveRoundApprover,
   proveSecurityCapability,
+  proveSecurityRoundSchool,
 } from './G3.3.security-wave-rows.spec-helper';
 import {
   proveBoundaryPublicationRefusal,
@@ -265,6 +266,7 @@ const PROVERS = {
   ROUND_APPROVER: proveRoundApprover,
   EVIDENCE_COLLECTOR: proveEvidenceCollector,
   SECURITY_CAPABILITY: proveSecurityCapability,
+  SECURITY_ROUND_SCHOOL: proveSecurityRoundSchool,
   REPORT_CARD_DELIVERY: proveReportCardDelivery,
   BOUNDARY_PUBLICATION_REFUSAL: proveBoundaryPublicationRefusal,
   RETAINED_REPORT_REFUSAL: proveRetainedReportRefusal,
@@ -771,6 +773,12 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'security.round.assignment.read',
     'security.round.assignment.revoke',
     'security.round.assignment.reassign',
+    'security.round.assignment.officer_choices',
+    'security.round.assignment.round_choices',
+  ],
+  SECURITY_ROUND_SCHOOL: [
+    'security.round.school.read',
+    'security.round.school.record',
   ],
   EVIDENCE_COLLECTOR: [
     'audit.operation_evidence.publish',

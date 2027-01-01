@@ -43,12 +43,8 @@ const SECOND = '30000000-0000-4000-8000-0000000000a3';
 const SIBLING_ADMIN = '30000000-0000-4000-8000-0000000000a1';
 const SIBLING_APPOINTEE = '30000000-0000-4000-8000-0000000000a2';
 const SESSION = 'session-fresh';
-const SAFETY_FAMILY = 'security.facility_safety';
 const TYPE_FAMILY = 'security.work_order_types';
-const ORDER = '50000000-0000-4000-8000-000000000001';
-const INCIDENT = '50000000-0000-4000-8000-0000000000b1';
 const TYPES = '/security-ops/work-order-types';
-const SAFETY = `/security-ops/work-orders/${ORDER}/safety-decisions`;
 const SECURITY_TABLES = new Set<string | symbol>([
   'facility_work_orders',
   'facility_work_order_types',
@@ -101,19 +97,6 @@ function holds(id: string, capability: string, school = SCHOOL) {
     organization_id: school,
     role: null,
     operations: [capability],
-  });
-}
-
-function order(overrides: Record<string, unknown> = {}) {
-  records.rows('facility_work_orders').push({
-    id: ORDER,
-    tenant_id: TENANT,
-    organization_id: SCHOOL,
-    created_by: ADMIN,
-    assignee_id: null,
-    completed_by: null,
-    linked_security_incident_id: null,
-    ...overrides,
   });
 }
 
@@ -273,23 +256,9 @@ async function name(
   return (answer.body as { id: string }).id;
 }
 
-function decide(
-  by: string,
-  decision: 'site_safe' | 'not_safe',
-  supersedes?: string,
-) {
-  caller = by;
-  return http()
-    .post(SAFETY)
-    .send({ id: randomUUID(), decision, supersedes_id: supersedes });
-}
-
-const decisions = () => records.rows('facility_work_order_safety_decisions');
 const codeOf = (body: unknown) =>
   (body as { error: { code: string } }).error.code;
 const later = () => new Promise((done) => setTimeout(done, 5));
-const idOf = (body: unknown) =>
-  (body as { decision: { id: string } }).decision.id;
 
 const key = () => randomUUID();
 const post = (url: string, body: object, intent = key()) =>
@@ -297,6 +266,7 @@ const post = (url: string, body: object, intent = key()) =>
 const ENTRY = '/security-ops/entry-procedures';
 const RETENTION = '/security-ops/retention-policies';
 const GUARD = '/security-ops/guard-rounds';
+const at = (school: string) => `${GUARD}/schools/${school}`;
 const ISSUE = '/security-ops/round-appointments';
 
 const entryBody = () => ({
@@ -450,7 +420,7 @@ describe('AC a guard round records its school', () => {
     holds(PERSON, 'security.round.record');
     caller = PERSON;
     const body = round();
-    await post(GUARD, body).expect(201);
+    await post(at(SCHOOL), body).expect(201);
     expect(rounds()).toEqual([
       expect.objectContaining({
         organization_id: SCHOOL,
@@ -458,16 +428,17 @@ describe('AC a guard round records its school', () => {
         tenant_id: TENANT,
       }),
     ]);
-    const again = await post(GUARD, body).expect(201);
+    const again = await post(at(SCHOOL), body).expect(201);
     expect(again.body).toMatchObject({ replayed: true });
-    const changed = await post(GUARD, { ...body, checkpoint: 'Store' }).expect(
-      409,
-    );
+    const changed = await post(at(SCHOOL), {
+      ...body,
+      checkpoint: 'Store',
+    }).expect(409);
     expect(codeOf(changed.body)).toBe('SECURITY_ROUND_INTENT_REUSED');
     expect(rounds()).toHaveLength(1);
   });
 
-  it('asks a guard of two schools to name one, from exactly those', async () => {
+  it('offers a guard of two schools exactly those, and records the one named', async () => {
     holds(PERSON, 'security.round.record');
     w.seed({ principal_id: PERSON, organization_id: SIBLING, role: 'teacher' });
     holds(PERSON, 'security.round.record', SIBLING);
@@ -477,9 +448,7 @@ describe('AC a guard round records its school', () => {
       (s) => s.id,
     );
     expect(ids.sort()).toEqual([SCHOOL, SIBLING].sort());
-    const refused = await post(GUARD, round()).expect(400);
-    expect(codeOf(refused.body)).toBe('SECURITY_ROUND_SCHOOL_REQUIRED');
-    await post(GUARD, round({ school_id: SIBLING })).expect(201);
+    await post(at(SIBLING), round()).expect(201);
     expect(rounds()).toEqual([
       expect.objectContaining({ organization_id: SIBLING }),
     ]);
@@ -487,18 +456,18 @@ describe('AC a guard round records its school', () => {
 
   it('refuses no grant, a label only, another school, another tenant and a support session', async () => {
     caller = PERSON; // a teacher role and no grant
-    await post(GUARD, round()).expect(403);
+    await post(at(SCHOOL), round()).expect(403);
     await http().get(`${GUARD}/schools`).expect(403);
     holds(PERSON, 'security.round.record');
-    const other = await post(GUARD, round({ school_id: SIBLING })).expect(403);
+    const other = await post(at(SIBLING), round()).expect(403);
     expect(codeOf(other.body)).toBe('SECURITY_ROUND_SCHOOL_NOT_GRANTED');
     session = { tenant_id: '20000000-0000-4000-8000-000000000009' };
-    await post(GUARD, round()).expect(403);
+    await post(at(SCHOOL), round()).expect(403);
     session = {
       actorSub: ADMIN,
       impersonationSessionId: '60000000-0000-4000-8000-000000000001',
     };
-    await post(GUARD, round()).expect(403);
+    await post(at(SCHOOL), round()).expect(403);
     expect(rounds()).toEqual([]);
   });
 });
@@ -536,7 +505,7 @@ describe('AC a round with no school recorded is never issued on', () => {
   it('lists it as not recorded beside the school’s rounds, and refuses it', async () => {
     caller = PERSON;
     const body = round();
-    await post(GUARD, body).expect(201);
+    await post(at(SCHOOL), body).expect(201);
     caller = SECOND;
     const listed = await http().get(`${ISSUE}/rounds`).expect(200);
     expect((listed.body as { data: unknown[] }).data).toEqual([

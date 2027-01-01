@@ -13517,6 +13517,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/security-ops/work-order-types',
     tags: ['SecurityOps'],
   },
+  SecurityGuardRoundsController_record: {
+    method: 'POST',
+    path: '/api/v1/security-ops/guard-rounds/schools/{schoolId}',
+    tags: ['SecurityOps'],
+  },
+  SecurityGuardRoundsController_schools: {
+    method: 'GET',
+    path: '/api/v1/security-ops/guard-rounds/schools',
+    tags: ['SecurityOps'],
+  },
   SecurityIncidentRecordsController_append: {
     method: 'POST',
     path: '/api/v1/security-ops/incidents/{id}/evidence-versions',
@@ -13812,6 +13822,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/security-ops/rounds/{roundId}/observations',
     tags: ['SecurityOps'],
   },
+  SecurityRoundPickersController_officers: {
+    method: 'GET',
+    path: '/api/v1/security-ops/round-appointments/officers',
+    tags: ['SecurityOps'],
+  },
+  SecurityRoundPickersController_rounds: {
+    method: 'GET',
+    path: '/api/v1/security-ops/round-appointments/rounds',
+    tags: ['SecurityOps'],
+  },
   SecurityVisitorsController_checkIn: {
     method: 'POST',
     path: '/api/v1/security/visitors/check-in',
@@ -13821,6 +13841,21 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/security/visitors/{visitorLogId}/check-out',
     tags: ['Security'],
+  },
+  SecurityWorkOrderTypeDraftsController_draft: {
+    method: 'POST',
+    path: '/api/v1/security-ops/work-order-types/drafts',
+    tags: ['SecurityOps'],
+  },
+  SecurityWorkOrderTypeDraftsController_list: {
+    method: 'GET',
+    path: '/api/v1/security-ops/work-order-types/drafts',
+    tags: ['SecurityOps'],
+  },
+  SecurityWorkOrderTypeDraftsController_publish: {
+    method: 'POST',
+    path: '/api/v1/security-ops/work-order-types/drafts/{draftId}/publish',
+    tags: ['SecurityOps'],
   },
   SecurityWriteController_clearLoginAttempts: {
     method: 'DELETE',

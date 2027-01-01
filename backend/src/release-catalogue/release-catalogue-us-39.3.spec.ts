@@ -143,6 +143,11 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // Ledger BM-242, order O97; no verifier has run.
       'saas.catalog.offer_list',
       'security.release_evidence.record',
+      // Guard rounds and issue pickers (feature 33): on no release list.
+      'security.round.assignment.officer_choices',
+      'security.round.assignment.round_choices',
+      'security.round.school.read',
+      'security.round.school.record',
       // J035/J041/J042: owner actions pending registration, not release-enabled.
       // merge-receipts/verifier-owner-claims-ee215018e4.json
       // supervisor ruling 2026-12-23, owner confirms before main

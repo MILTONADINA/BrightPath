@@ -7,7 +7,7 @@ import {
   guardRoundSchools,
   resolveRoundSchool,
 } from './security-round-school.helper';
-import type { CreateGuardRoundDto } from './dto/security-guard-rounds.dto';
+import type { CreateSecurityRoundDto } from './dto/security-ops.dto';
 
 /** At most this many schools are offered to pick from. */
 const SCHOOL_PAGE = 100;
@@ -37,19 +37,19 @@ export class SecurityGuardRoundsService {
     return { data };
   }
 
-  record(tenantId: string, userId: string, dto: CreateGuardRoundDto) {
+  record(
+    tenantId: string,
+    userId: string,
+    schoolId: string,
+    dto: CreateSecurityRoundDto,
+  ) {
     return withNaturalKeyLock(
       this.prisma,
       'security-guard-round',
       [tenantId, dto.id],
       async (tx) => {
         // The live grant is read under the lock, in the writing transaction.
-        const school = await resolveRoundSchool(
-          tx,
-          tenantId,
-          userId,
-          dto.school_id,
-        );
+        const school = await resolveRoundSchool(tx, tenantId, userId, schoolId);
         const content = {
           checkpoint: dto.checkpoint,
           status: dto.status ?? 'clear',

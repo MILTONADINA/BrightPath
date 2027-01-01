@@ -28,6 +28,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { SecurityWorkOrderTypeDraftsController } from '../../security-ops/security-work-order-type-drafts.controller';
 import { SecurityWorkOrderTypeDraftsService } from '../../security-ops/security-work-order-type-drafts.service';
 import { SecurityActorService } from '../../security-ops/security-actor.service';
+import { ELEVATION_ROW } from '../../security-ops/security-step-up.spec-helper';
 import { SecurityOperationsCapabilityGuard } from '../../security-ops/security-operations-capability.guard';
 import { FACILITY_TYPE_DRAFT_CATALOGUE_ENTRIES as ROWS } from './facility-work-order-type-drafts.entries';
 
@@ -83,6 +84,8 @@ beforeAll(async () => {
       {
         provide: PrismaService,
         useValue: {
+          // The publication's fresh step-up (b0101).
+          $queryRaw: () => Promise.resolve([ELEVATION_ROW()]),
           session_reauth_proofs: {
             findFirst: () =>
               Promise.resolve({

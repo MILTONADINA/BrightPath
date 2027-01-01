@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:5d6bf519e79fdc1dc35c3b119e62d7421ce6bc258c6a1093a8f2ee7e283cf148",
-  "count": 3557,
+  "digest": "sha256:7644f90311a79c1855daa93afed4bc962ad5c0be8df04679832d5410926052ca",
+  "count": 3564,
   "unclassified_count": 67,
   "operations": [
     {
@@ -18006,6 +18006,19 @@
       "source": "backend/src/security-ops/security-entry-procedures.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/security-ops/guard-rounds/schools",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/security-ops/guard-rounds/schools",
+      "owning_module": "security-ops",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/security-ops/security-guard-rounds.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/security-ops/incidents",
       "surface": "backend-http",
       "method": "GET",
@@ -18085,6 +18098,32 @@
       ],
       "public_marker": false,
       "source": "backend/src/security-ops/security-round-assignments.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/security-ops/round-appointments/officers",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/security-ops/round-appointments/officers",
+      "owning_module": "security-ops",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/security-ops/security-round-pickers.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/security-ops/round-appointments/rounds",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/security-ops/round-appointments/rounds",
+      "owning_module": "security-ops",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/security-ops/security-round-pickers.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/security-ops/round-assignments",
@@ -18171,6 +18210,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/security-ops/security-governed.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/security-ops/work-order-types/drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/security-ops/work-order-types/drafts",
+      "owning_module": "security-ops",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SecurityOperationsCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/security-ops/security-work-order-type-drafts.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/security-ops/work-orders",
@@ -42327,10 +42380,24 @@
       "owning_module": "security-ops",
       "auth_class": "supabase-session",
       "guards": [
+        "SecurityStepUpGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
       "source": "backend/src/security-ops/security-entry-procedures.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/security-ops/guard-rounds/schools/:schoolId",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/security-ops/guard-rounds/schools/:schoolId",
+      "owning_module": "security-ops",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/security-ops/security-guard-rounds.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/security-ops/incidents",
@@ -42396,6 +42463,7 @@
       "owning_module": "security-ops",
       "auth_class": "supabase-session",
       "guards": [
+        "SecurityStepUpGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -42524,6 +42592,35 @@
       ],
       "public_marker": false,
       "source": "backend/src/security-ops/security-governed.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/security-ops/work-order-types/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/security-ops/work-order-types/drafts",
+      "owning_module": "security-ops",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SecurityOperationsCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/security-ops/security-work-order-type-drafts.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/security-ops/work-order-types/drafts/:draftId/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/security-ops/work-order-types/drafts/:draftId/publish",
+      "owning_module": "security-ops",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SecurityOperationsCapabilityGuard",
+        "SecurityStepUpGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/security-ops/security-work-order-type-drafts.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/security-ops/work-orders",

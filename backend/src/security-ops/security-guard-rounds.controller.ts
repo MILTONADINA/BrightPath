@@ -3,6 +3,7 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  Param,
   Post,
   Request,
   UseGuards,
@@ -13,10 +14,11 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { isImpersonatedRequest } from '../common/request-identity';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import {
-  CreateGuardRoundDto,
   GuardRoundRecorded,
   GuardRoundSchoolList,
+  GuardRoundSchoolParam,
 } from './dto/security-guard-rounds.dto';
+import { CreateSecurityRoundDto } from './dto/security-ops.dto';
 import { SecurityGuardRoundsService } from './security-guard-rounds.service';
 
 /**
@@ -39,12 +41,16 @@ export class SecurityGuardRoundsController {
     return this.rounds.schools(tenantId, userId);
   }
 
-  @Post()
+  @Post('schools/:schoolId')
   @ApiOperation({ summary: 'Record a guard round for a school' })
   @ProjectedResponse(GuardRoundRecorded, { created: true })
-  record(@Body() dto: CreateGuardRoundDto, @Request() req: ExpressRequest) {
+  record(
+    @Param() path: GuardRoundSchoolParam,
+    @Body() dto: CreateSecurityRoundDto,
+    @Request() req: ExpressRequest,
+  ) {
     const { tenantId, userId } = actor(req);
-    return this.rounds.record(tenantId, userId, dto);
+    return this.rounds.record(tenantId, userId, path.schoolId, dto);
   }
 }
 

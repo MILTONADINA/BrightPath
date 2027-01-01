@@ -13,6 +13,14 @@ import type { Provider, Type } from '@nestjs/common';
 import { approverOperation } from '../../approver-grants/approver-families';
 import { world as approverStore } from '../../approver-grants/approver-grants.spec-helper';
 import { NamedApproverService } from '../../approver-grants/named-approver.service';
+import { SecurityGuardRoundsController } from '../../security-ops/security-guard-rounds.controller';
+import { SecurityGuardRoundsService } from '../../security-ops/security-guard-rounds.service';
+import { SecurityRoundPickersController } from '../../security-ops/security-round-pickers.controller';
+import { SecurityRoundPickersService } from '../../security-ops/security-round-pickers.service';
+import {
+  ELEVATION_ROW,
+  isElevationRead,
+} from '../../security-ops/security-step-up.spec-helper';
 import {
   ABSENT_OPERATION_EVIDENCE_PIPELINE,
   operationEvidenceCollectorsFrom,
@@ -74,6 +82,8 @@ import {
 } from './G3.3.row-kit.spec-helper';
 
 type Rec = Record<string, unknown>;
+
+const ROUND_GRANT = 'security.round.record';
 
 /** A second principal of school A1: drafter, officer, producer. */
 const COLLEAGUE = '00000000-0000-4000-8000-00000000c011';
@@ -194,6 +204,9 @@ function world(capable: boolean, nomination: Nomination = 'own') {
       tenant_id: TENANT_A,
       type: 'school',
       is_active: true,
+      name: school === LEAF_A1 ? 'A1' : 'A2',
+      parent_organization_id: null,
+      schools: { tenant_id: TENANT_A, is_active: true },
     });
   const name = (person: string, tenant: string, school: string) =>
     FAMILIES.map(
@@ -223,9 +236,44 @@ function world(capable: boolean, nomination: Nomination = 'own') {
     appointed.add(`${LEAF_A1}:${PRINCIPAL_A1}`);
     granted.add(PRINCIPAL_A1);
   }
+  // The guard round's own authority: a staff role grant (membership) and the
+  // named grant. Colleagues hold it so that they are offered as officers.
+  const roundGrants: string[] = [];
+  members.forEach(([person, school], at) => {
+    if (person === PRINCIPAL_A1 && !capable) return;
+    for (const [n, shape] of [
+      { role: 'teacher', operations: [] },
+      { role: null, operations: [ROUND_GRANT] },
+    ].entries()) {
+      const grantId = id(600 + at * 2 + n);
+      if (person === PRINCIPAL_A1) roundGrants.push(grantId);
+      (people.db.access_grants.rows as Rec[]).push({
+        id: grantId,
+        tenant_id: TENANT_A,
+        organization_id: school,
+        principal_id: person,
+        scope_kind: 'SCHOOL',
+        status: 'ACTIVE',
+        delegable: false,
+        purposes: [],
+        mfa_condition: 'NONE',
+        effective_from: new Date(0),
+        effective_to: null,
+        ...shape,
+      });
+    }
+  });
   // Transactions run on this store: nothing here needs rollback or a lock.
   const prisma: object = new Proxy(db.client, {
     get(target, property) {
+      // Every caller's session has a fresh second factor (step-up).
+      if (property === '$queryRaw')
+        return (...args: unknown[]) =>
+          isElevationRead(args[0])
+            ? Promise.resolve([ELEVATION_ROW()])
+            : (people.db.$queryRaw as unknown as (...a: unknown[]) => unknown)(
+                ...args,
+              );
       if (APPROVER_TABLES.has(property))
         return Reflect.get(people.db, property) as unknown;
       if (property === '$transaction')
@@ -242,7 +290,7 @@ function world(capable: boolean, nomination: Nomination = 'own') {
     revoke() {
       appointed.delete(`${LEAF_A1}:${PRINCIPAL_A1}`);
       granted.delete(PRINCIPAL_A1);
-      for (const id of mine)
+      for (const id of [...mine, ...roundGrants])
         people.db.access_grant_revocations.rows.push({
           tenant_id: TENANT_A,
           organization_id: LEAF_A1,
@@ -324,6 +372,8 @@ const SERVICES: Provider[] = [
   FacilitySafetyDecisionService,
   FacilityWorkOrdersService,
   SecurityRoundAssignmentLifecycleService,
+  SecurityGuardRoundsService,
+  SecurityRoundPickersService,
   OperationEvidencePublicationService,
   OperationEvidencePublicationReader,
 ];
@@ -378,6 +428,21 @@ function seedForeignIntent(db: GovernedFakeDb, table: string): void {
 }
 
 const paging = () => [{}];
+const PEOPLE: Readonly<Record<string, string>> = {
+  [COLLEAGUE]: 'colleague',
+  [RELIEF]: 'relief',
+  [SIBLING]: 'siblingGuard',
+  [SIBLING_COLLEAGUE]: 'siblingColleague',
+};
+const people = (result: unknown) =>
+  (result as { data: { id: string }[] }).data
+    .map((row) => PEOPLE[row.id] ?? row.id)
+    .sort()
+    .join(',');
+const schoolsNamed = (result: unknown) =>
+  (result as { data: { id: string }[] }).data
+    .map((row) => (row.id === LEAF_A1 ? 'A1' : 'A2'))
+    .join(',');
 const decision = { intent_id: INTENT, reason: 'reviewed' };
 
 const versionRows = (table: string, extra: Rec) => (db: GovernedFakeDb) =>
@@ -425,6 +490,17 @@ const assignmentRows = (db: GovernedFakeDb) =>
     window_end: AFTER,
     required_checkpoints: ['Gate A'],
   });
+
+/** One recorded round of each school, for the assignments to name. */
+const roundOf = (who: Who) => id(who === 'sibling' ? 301 : 300);
+const schoolRounds = (db: GovernedFakeDb) =>
+  ([LEAF_A1, LEAF_A2] as const).forEach((organization_id, at) =>
+    db.seed('security_rounds', {
+      id: id(300 + at),
+      tenant_id: TENANT_A,
+      organization_id,
+    }),
+  );
 
 const assignment = (who: Who, roundId: string) => ({
   id: NEW_ID,
@@ -680,7 +756,8 @@ const CASES: Readonly<Record<string, Case>> = {
   },
   'security.round.assignment.issue': {
     approver: true,
-    args: (_target, who) => [assignment(who, id(300))],
+    seed: schoolRounds,
+    args: (_target, who) => [assignment(who, roundOf(who))],
     label: written('security_round_assignments'),
   },
   'security.round.assignment.read': {
@@ -698,7 +775,10 @@ const CASES: Readonly<Record<string, Case>> = {
   },
   'security.round.assignment.reassign': {
     approver: true,
-    seed: assignmentRows,
+    seed: (db) => {
+      schoolRounds(db);
+      assignmentRows(db);
+    },
     args: (target) => [
       TARGET_ID[target],
       {
@@ -708,6 +788,35 @@ const CASES: Readonly<Record<string, Case>> = {
     ],
     label: written('security_round_assignments'),
     targets: BY_ID,
+  },
+  'security.round.assignment.round_choices': {
+    approver: true,
+    seed: (db) =>
+      seedScoped(db, 'security_rounds', {
+        checkpoint: 'Gate A',
+        created_at: new Date(0),
+        officer_id: COLLEAGUE,
+      }),
+    args: paging,
+    label: listed,
+  },
+  'security.round.assignment.officer_choices': {
+    approver: true,
+    args: () => [],
+    label: people,
+  },
+  'security.round.school.read': {
+    capable: true,
+    args: () => [],
+    label: schoolsNamed,
+  },
+  'security.round.school.record': {
+    capable: true,
+    args: (_target, who) => [
+      { schoolId: who === 'sibling' ? LEAF_A2 : LEAF_A1 },
+      { id: NEW_ID, checkpoint: 'Gate A' },
+    ],
+    label: written('security_rounds'),
   },
   'audit.operation_evidence.publish': {
     approver: true,
@@ -806,6 +915,14 @@ const SERVED: Readonly<Record<string, Served>> = {
     read: 'list',
     revoke: 'revoke',
     reassign: 'reassign',
+  }),
+  ...family(SecurityRoundPickersController, 'security.round.assignment.', {
+    round_choices: 'rounds',
+    officer_choices: 'officers',
+  }),
+  ...family(SecurityGuardRoundsController, 'security.round.school.', {
+    read: 'schools',
+    record: 'record',
   }),
   ...family(
     OperationEvidencePublicationsController,
@@ -952,6 +1069,41 @@ const EXPECTED: Record<string, Record<string, string>> = {
   'security.round.assignment.read': namedRead,
   'security.round.assignment.revoke': namedById,
   'security.round.assignment.reassign': namedById,
+  'security.round.assignment.round_choices': around('ADMIT:own', '403', {
+    shipped: '403',
+    sibling: 'ADMIT:sibling',
+    foreignClaim: NO_SCHOOL,
+    impersonated: NO_SCHOOL,
+    ...ELSEWHERE('403'),
+  }),
+  'security.round.assignment.officer_choices': around(
+    'ADMIT:colleague,relief',
+    '403',
+    {
+      shipped: '403',
+      sibling: 'ADMIT:siblingColleague',
+      foreignClaim: NO_SCHOOL,
+      impersonated: NO_SCHOOL,
+      ...ELSEWHERE('403'),
+    },
+  ),
+  // The stored round grant alone admits, with or without the other sources.
+  'security.round.school.read': {
+    ...around('ADMIT:A1', NO_CAPABILITY, {
+      shipped: 'ADMIT:A1',
+      sibling: 'ADMIT:A2',
+      impersonated: '403',
+    }),
+    foreignClaim: NO_CAPABILITY,
+  },
+  'security.round.school.record': {
+    ...around(A1, '403', {
+      shipped: A1,
+      sibling: A2,
+      impersonated: '403',
+    }),
+    foreignClaim: '403',
+  },
   'audit.operation_evidence.publish': around(A1, '403', {
     shipped: '503',
     sibling: A2,
@@ -1078,6 +1230,8 @@ export const proveNamedApprover: Prover = prove;
 export const proveRoundApprover: Prover = prove;
 /** The school-named evidence collector, inside the handler. */
 export const proveEvidenceCollector: Prover = prove;
+/** No guard beyond sign-in: the stored round grant, inside the service. */
+export const proveSecurityRoundSchool: Prover = prove;
 /** The capability guard; its writes also ask the school appointment source. */
 export const proveSecurityCapability: Prover = (route) => {
   requireGuard(route, SecurityOperationsCapabilityGuard);

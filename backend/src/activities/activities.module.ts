@@ -40,6 +40,7 @@ import {
   ENABLED_ACTIVITY_OPERATIONS,
 } from './activities-operations';
 import { PrismaModule } from '../prisma/prisma.module';
+import { ActingSchoolCapabilities } from '../auth/role-grants/acting-school-capability.helper';
 import { familyControllersInBuild } from '../common/department-family-release.helper';
 import { LearnerRecordsModule } from '../students/learner-records/learner-records.module';
 
@@ -80,6 +81,7 @@ export const ACTIVITIES_CONTROLLERS = familyControllersInBuild(
     ActivitiesSessionsService,
     ActivitiesSportsService,
     ActivitiesSportsFacadeService,
+    ActingSchoolCapabilities,
     ActivitiesHousesService,
     ActivitiesHousePointsService,
     ActivitiesLeafScopeService,

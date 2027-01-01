@@ -38,6 +38,7 @@ const ADMITS: Readonly<Record<RecordChoiceKind, Admits>> = {
     capabilities: [
       'department.manage',
       'staffing.subject_assignment.version.draft',
+      'activities.sports_team.manage',
     ],
     families: ['staff_department', 'staff_subject_assignment'],
   },
@@ -51,7 +52,10 @@ const ADMITS: Readonly<Record<RecordChoiceKind, Admits>> = {
   },
   learner: LEARNERS,
   team: {
-    capabilities: ['activity.participation.record'],
+    capabilities: [
+      'activity.participation.record',
+      'activities.sports_team.manage',
+    ],
     families: ['sports-team-membership'],
   },
 };

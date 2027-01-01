@@ -4,6 +4,7 @@ import { ActivitiesHousesService } from './activities-houses.service';
 import type { HouseCreateInput } from './activities-houses-write.helper';
 import { ActivitiesHousePointsService } from './activities-house-points.service';
 import { ActivitiesSportsService } from './activities-sports.service';
+import type { CreateSportsTeamDto } from './dto/activities.dto';
 
 @Injectable()
 export class ActivitiesSportsFacadeService {
@@ -87,10 +88,10 @@ export class ActivitiesSportsFacadeService {
   }
 
   createSportsTeam(
-    tenantId: string,
-    data: { name: string; sport: string; category?: string; coach_id?: string },
+    actor: { tenantId: string; userId: string },
+    data: CreateSportsTeamDto,
   ) {
-    return this.sportsService.createSportsTeam(tenantId, data);
+    return this.sportsService.createSportsTeam(actor, data);
   }
 
   getSportsEvents(

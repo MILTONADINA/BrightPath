@@ -1,20 +1,11 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  fixedMoneyFromMinorUnits,
-  minorUnitsFromMoney,
-} from './exact-decimal.helper';
+  catalogMoney as money,
+  listPriceListPlans,
+} from './finance-subscription-plans.helper';
 
-const money = (value: unknown): string => {
-  const minor = minorUnitsFromMoney(value ?? 0);
-  if (minor === null) {
-    throw new ConflictException(
-      'Subscription catalog contains malformed money',
-    );
-  }
-  return fixedMoneyFromMinorUnits(minor);
-};
 const pageBounds = (page = 1, limit = 100) => {
   const take = Math.min(Math.max(Math.trunc(limit) || 100, 1), 100);
   const currentPage = Math.max(Math.trunc(page) || 1, 1);
@@ -30,26 +21,8 @@ const pageBounds = (page = 1, limit = 100) => {
 export class FinanceSubscriptionCatalogService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async listPlans() {
-    const rows = await this.prisma.subscription_plans.findMany({
-      where: { is_active: true },
-      take: 200,
-      orderBy: { price_monthly: 'asc' },
-    });
-    return rows.map((p) => ({
-      id: p.id,
-      name: p.name,
-      code: p.code,
-      description: p.description ?? undefined,
-      tier: p.tier,
-      price_monthly: money(p.price_monthly),
-      price_annually: money(p.price_annually),
-      // FR-009: subscription_plans has no currency column, so the unit is
-      // unresolved (null) rather than a compiled-in USD. Open question F19-CUR-02.
-      currency: null,
-      max_students: p.max_students ?? undefined,
-      max_staff: p.max_staff ?? undefined,
-    }));
+  listPlans() {
+    return listPriceListPlans(this.prisma);
   }
 
   async listAddons() {
@@ -98,7 +71,7 @@ export class FinanceSubscriptionCatalogService {
       description: a.description ?? undefined,
       addon_type: a.unit_type ?? undefined,
       price: money(a.price_monthly),
-      // FR-009: subscription_addons has no currency column (see listPlans).
+      // FR-009: subscription_addons has no currency column (see listPriceListPlans).
       currency: null,
       billing_cycle: 'monthly' as const,
     };

@@ -28,10 +28,12 @@ import { ActivitiesSportsFacadeService } from './activities-sports-facade.servic
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import {
   ACTIVITIES_MANAGER_ROLES,
   ACTIVITIES_OPERATOR_ROLES,
+  SPORTS_TEAM_MANAGE_CAPABILITY,
 } from './activities-access';
 import { SportsEventsQueryDto } from './dto/activities.dto';
 import { requireTenantId } from '../common/require-tenant-id';
@@ -99,6 +101,7 @@ export class ActivitiesSportsController {
 
   @Get('sports/teams')
   @Roles(...ACTIVITIES_OPERATOR_ROLES)
+  @AdmitsSchoolGrant(SPORTS_TEAM_MANAGE_CAPABILITY)
   @ApiOperation({ summary: 'List sports teams' })
   getSportsTeams(@Req() req: RoleScopedRequest) {
     const tenantId = requireTenantId(req.user?.tenant_id);

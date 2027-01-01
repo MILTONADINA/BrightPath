@@ -94,6 +94,25 @@ describe('US-86.5 engagement panel', () => {
     expect(await screen.findByText('Reference for support: req-5')).toBeInTheDocument();
   });
 
+  it('J149 distinguishes not measured from a withheld group', async () => {
+    get.mockResolvedValue({ data: { model: approvedModel, data: [], meta: emptyMeta } });
+    render(<EngagementPanel />);
+    load();
+    expect(await screen.findByText('Not measured')).toBeInTheDocument();
+    expect(screen.queryByTestId('engagement-withheld')).not.toBeInTheDocument();
+  });
+
+  it('J149 displays aggregate counts only, not ranking fields or suppressed totals', async () => {
+    const indicator = { measured: true, sessions: 7, learner_rank: 1, states_withheld: true, recorded_marks: 91 };
+    get.mockResolvedValue({ data: { model: approvedModel, data: [{ ...published, indicator }], meta: emptyMeta } });
+    render(<EngagementPanel />);
+    load();
+    expect(await screen.findByText('sessions: 7')).toBeInTheDocument();
+    expect(screen.queryByText(/learner rank|recorded marks/i)).not.toBeInTheDocument();
+    fill('Approved model version', UUID.b);
+    expect(screen.queryByText('sessions: 7')).not.toBeInTheDocument();
+  });
+
   it('shows the empty state before loading', () => {
     render(<EngagementPanel />);
     expect(screen.getByTestId('casework-empty')).toBeInTheDocument();

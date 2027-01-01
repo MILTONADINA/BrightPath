@@ -53,11 +53,14 @@ describe('api/sports', () => {
     expect(result[0].name).toBe('Lions FC');
   });
 
-  it('createSportsTeam calls POST /activities/sports/teams', async () => {
+  it('createSportsTeam calls POST /activities/sports/teams with season and intent id', async () => {
     const team = { id: 't1', name: 'Eagles', sport: 'basketball', tenant_id: 'ten1' };
     mockPost.mockResolvedValue({ data: team });
-    const result = await createSportsTeam({ name: 'Eagles', sport: 'basketball' });
-    expect(mockPost).toHaveBeenCalledWith('/activities/sports/teams', expect.objectContaining({ name: 'Eagles', sport: 'basketball' }));
+    const result = await createSportsTeam({ name: 'Eagles', sport: 'basketball', season: '2027', intent_id: 'intent-1' });
+    expect(mockPost).toHaveBeenCalledWith(
+      '/activities/sports/teams',
+      expect.objectContaining({ name: 'Eagles', sport: 'basketball', season: '2027', intent_id: 'intent-1' })
+    );
     expect(result.id).toBe('t1');
   });
 

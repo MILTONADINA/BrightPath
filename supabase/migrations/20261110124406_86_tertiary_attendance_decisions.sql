@@ -17,8 +17,8 @@
 --   attendance_eligibility_decisions, attendance_late_policies, tertiary_attendance_policy_rules,
 --   tertiary_attendance_capability_grants.
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261230031403_tertiary_attendance_rule_lifecycle,
---   20261230031402_tertiary_attendance_grant_lifecycle, 20261126235000_scoped_access_path_indexes).
+--   (20261230031428_tertiary_attendance_rule_lifecycle,
+--   20261230031427_tertiary_attendance_grant_lifecycle, 20261126235000_scoped_access_path_indexes).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

@@ -23956,6 +23956,7 @@ model leave_policy_versions {
   published_by    String   @db.Uuid
   intent_id       String   @db.Uuid
   request_digest  String
+  draft_revision  Int?
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, version], map: "leave_policy_versions_version_key")
@@ -32201,5 +32202,52 @@ model lms_governed_record_items {
   record          lms_governed_records @relation(fields: [record_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([tenant_id, organization_id, record_id, item_kind, contribution_id], map: "lms_governed_record_items_key")
+  @@schema("public")
+}
+
+model leave_policy_drafts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  revision        Int
+  effective_from  DateTime @db.Date
+  drafted_by      String   @db.Uuid
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, revision], map: "leave_policy_drafts_revision_key")
+  @@unique([tenant_id, organization_id, id], map: "leave_policy_drafts_scope_key")
+  @@schema("public")
+}
+
+model leave_policy_draft_kinds {
+  id                String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String  @db.Uuid
+  organization_id   String  @db.Uuid
+  draft_id          String  @db.Uuid
+  code              String
+  category          String
+  days_per_year     Decimal @db.Decimal(6, 2)
+  notice_days       Int
+  half_days_allowed Boolean
+
+  @@unique([draft_id, code], map: "leave_policy_draft_kinds_code_key")
+  @@schema("public")
+}
+
+model leave_intents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  actor_user_id   String   @db.Uuid
+  intent_id       String   @db.Uuid
+  act             String
+  request_digest  String
+  subject_id      String?  @db.Uuid
+  note            String?
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "leave_intents_intent_key")
+  @@index([tenant_id, organization_id, subject_id], map: "leave_intents_subject_idx")
   @@schema("public")
 }

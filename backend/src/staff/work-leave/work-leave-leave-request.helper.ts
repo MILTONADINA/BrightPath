@@ -15,6 +15,8 @@ import {
   requestDigest,
   requireGrant,
   toDateOnly,
+  workLeaveError,
+  type LeaveHooks,
   type WorkLeaveActor,
   type WorkLeaveDeps,
 } from './work-leave-access.helper';
@@ -56,6 +58,7 @@ export async function createLeaveRequest(
   deps: WorkLeaveDeps,
   actor: WorkLeaveActor,
   body: WorkLeaveCreateLeaveRequestDto,
+  hooks?: LeaveHooks,
 ) {
   const staff = await findSelfStaff(deps.prisma, actor);
   const digest = requestDigest(body);
@@ -114,6 +117,7 @@ export async function createLeaveRequest(
     body.half_day === true,
   );
   return deps.prisma.$transaction(async (tx) => {
+    await hooks?.underLock(tx);
     const row = await tx.leave_requests.create({
       data: {
         tenant_id: actor.tenantId,
@@ -233,6 +237,7 @@ export async function cancelLeaveRequest(
   actor: WorkLeaveActor,
   requestId: string,
   body: WorkLeaveVersionedIntentDto,
+  hooks?: LeaveHooks,
 ) {
   const request = await deps.prisma.leave_requests.findFirst({
     where: { id: requestId, tenant_id: actor.tenantId },
@@ -251,9 +256,12 @@ export async function cancelLeaveRequest(
       intent_id: body.intent_id,
     },
   });
+  if (refundKey && hooks)
+    throw workLeaveError(ErrorCode.WORK_LEAVE_DECISION_EXISTS);
   if (
     refundKey ||
-    (request.state === 'CANCELLED' &&
+    (!hooks &&
+      request.state === 'CANCELLED' &&
       request.version === body.expected_version + 1)
   ) {
     return projectLeaveRequest(request, 'SELF');
@@ -285,6 +293,7 @@ export async function cancelLeaveRequest(
         request.organization_id,
         tx,
       );
+    await hooks?.underLock(tx);
     const cas = await tx.leave_requests.updateMany({
       where: {
         id: request.id,
@@ -350,6 +359,7 @@ export async function appealLeaveRequest(
   actor: WorkLeaveActor,
   requestId: string,
   body: WorkLeaveLeaveAppealDto,
+  hooks?: LeaveHooks,
 ) {
   const staff = await findSelfStaff(deps.prisma, actor);
   const request = await deps.prisma.leave_requests.findFirst({
@@ -362,6 +372,7 @@ export async function appealLeaveRequest(
   });
   if (!request) throw notFound();
   if (
+    !hooks &&
     request.state === 'APPEALED' &&
     request.version === body.expected_version + 1
   )
@@ -374,6 +385,7 @@ export async function appealLeaveRequest(
       ErrorCode.WORK_LEAVE_STATE_INVALID,
     );
   return deps.prisma.$transaction(async (tx) => {
+    await hooks?.underLock(tx);
     const cas = await tx.leave_requests.updateMany({
       where: {
         id: request.id,

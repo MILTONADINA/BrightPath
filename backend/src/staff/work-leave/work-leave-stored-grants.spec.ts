@@ -305,9 +305,9 @@ describe('J097 the decision by somebody else', () => {
     );
     const cached = { leave_request_id: REQUEST };
     const prisma = world.db as never;
-    await expect(decisionReplayView(prisma, TENANT, cached, contextOf(req))).resolves.toBe(
-      cached,
-    );
+    await expect(
+      decisionReplayView(prisma, TENANT, cached, contextOf(req)),
+    ).resolves.toBe(cached);
     world.revoke(grant);
     await expect(
       decisionReplayView(prisma, TENANT, cached, contextOf(req)),

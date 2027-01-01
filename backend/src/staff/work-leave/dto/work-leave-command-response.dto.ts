@@ -48,6 +48,8 @@ export class StaffWorkLeavePolicyVersionRowDto {
   request_digest!: string;
   @ApiProperty({ type: String, format: 'date-time' })
   created_at!: string;
+  @ApiProperty({ type: 'integer', nullable: true })
+  draft_revision!: number | null;
 }
 
 /** The stored `leave_balance_ledger` row (`recordAccrual`). */

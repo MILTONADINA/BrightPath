@@ -15,6 +15,7 @@ import {
   requestDigest,
   requireGrant,
   workLeaveError,
+  type LeaveHooks,
   type WorkLeaveActor,
 } from './work-leave-access.helper';
 import type { WorkLeaveFullDeps } from './work-leave-deps.provider';
@@ -41,6 +42,7 @@ export async function decideLeave(
   actor: WorkLeaveActor,
   requestId: string,
   body: WorkLeaveDecisionDto,
+  hooks?: LeaveHooks,
 ) {
   const scope = await requireGrant(deps, actor, CAP.LEAVE_DECIDE);
   const request = await deps.prisma.leave_requests.findFirst({
@@ -126,18 +128,21 @@ export async function decideLeave(
         request.organization_id,
         tx,
       );
+      await hooks?.underLock(tx);
       const priorDebit = appealOf
         ? new Prisma.Decimal(appealOf.approved_days)
         : new Prisma.Decimal(0);
-      const available = (
-        await sumBalance(
-          tx,
-          actor.tenantId,
-          request.organization_id,
-          request.staff_id,
-          request.leave_type_code,
-        )
-      ).plus(priorDebit);
+      const available = hooks?.available
+        ? await hooks.available(tx)
+        : (
+            await sumBalance(
+              tx,
+              actor.tenantId,
+              request.organization_id,
+              request.staff_id,
+              request.leave_type_code,
+            )
+          ).plus(priorDebit);
       const verdict = leaveDecisionAllowed({
         requesterUserId: request.requester_user_id,
         deciderUserId: actor.actorUserId,

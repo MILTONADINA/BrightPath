@@ -67,6 +67,7 @@ import { ImmunizationsModule } from './immunizations/immunizations.module';
 import { CounselingModule } from './counseling/counseling.module';
 import { GradesModule } from './grades/grades.module';
 import { WorkLeaveModule } from './staff/work-leave/work-leave.module';
+import { SchoolLeaveModule } from './staff/school-leave/school-leave.module';
 import { SmsModule } from './communication/sms/sms.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { ReportCardsModule } from './academic/report-cards/report-cards.module';
@@ -312,6 +313,7 @@ import { PlatformPricingModule } from './platform-pricing/platform-pricing.modul
     HealthModule,
     GradesModule,
     WorkLeaveModule,
+    SchoolLeaveModule,
     SmsModule,
     ReportCardsModule,
     // New modules for 100% BLUEPRINT coverage

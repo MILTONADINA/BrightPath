@@ -286,7 +286,10 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'employment.clock.manual': 'Enter staff work times by hand',
     'employment.exit.read': "View a staff member's current exit or transfer",
     'employment.leave.decide': 'Approve or refuse staff leave',
+    'employment.leave.policy.draft': "Draft the school's staff leave policy",
+    'employment.leave.policy.publish': "Publish the school's staff leave policy",
     'employment.leave.read': 'View staff leave balances',
+    'employment.leave.request': 'Ask for own leave',
     'employment.relationship.record':
       "Record changes to a staff member's terms",
     'employment.schedule.publish': 'Publish staff schedules',

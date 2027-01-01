@@ -237,7 +237,11 @@ export const SCHOOL_CAPABILITIES: Readonly<
   // J082, PROVISIONAL: the current transition of one staff member.
   'employment.exit.read': { spec: '16:255', mfa: 'NONE' },
   'employment.leave.decide': { spec: '43:212', mfa: 'NONE' },
+  // J097, PROVISIONAL: the governed school leave routes.
+  'employment.leave.policy.draft': { spec: '43:853', mfa: 'REQUIRED' },
+  'employment.leave.policy.publish': { spec: '43:854', mfa: 'REQUIRED' },
   'employment.leave.read': { spec: '43:215', mfa: 'NONE' },
+  'employment.leave.request': { spec: '43:856', mfa: 'REQUIRED' },
   'employment.relationship.record': { spec: '43:18', mfa: 'REQUIRED' },
   'employment.schedule.publish': { spec: '43:206', mfa: 'REQUIRED' },
   'employment.terms.change': { spec: '43:204', mfa: 'REQUIRED' },

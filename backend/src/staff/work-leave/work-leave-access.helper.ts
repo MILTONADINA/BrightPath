@@ -37,6 +37,14 @@ export interface WorkLeaveActor {
   actingSchoolId?: string | null;
 }
 
+/** What a governed caller adds inside the writing transaction, after the lock.
+ * Given, a repeat is known from its intent store and never from the state. */
+export interface LeaveHooks {
+  underLock: (tx: Prisma.TransactionClient) => Promise<void>;
+  /** The balance a decision is checked against, in place of the ledger sum. */
+  available?: (tx: Prisma.TransactionClient) => Promise<Prisma.Decimal>;
+}
+
 export interface WorkLeaveDeps {
   prisma: PrismaService;
   audit: AuditService;

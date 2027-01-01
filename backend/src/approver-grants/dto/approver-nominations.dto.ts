@@ -22,6 +22,7 @@ export const NOMINATION_STATES = [
   'ACTIVE',
   'ENDED',
   'WITHDRAWN',
+  'NOT_ACTIVE',
 ] as const;
 export type NominationState = (typeof NOMINATION_STATES)[number];
 
@@ -134,7 +135,11 @@ export class ApproverNominationDto {
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   effective_to!: Date | null;
 
-  @ApiProperty({ enum: NOMINATION_STATES })
+  @ApiProperty({
+    enum: NOMINATION_STATES,
+    description:
+      'NOT_ACTIVE: not ended or withdrawn, but the person is not now an active member of the school, so it counts for nothing until they are',
+  })
   state!: NominationState;
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })

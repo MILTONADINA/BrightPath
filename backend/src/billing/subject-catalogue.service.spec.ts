@@ -19,7 +19,11 @@ jest.mock('../audit/integrity/audit-legacy-with-fact.helper', () => ({
 
 const audit = writeAuditWithFact as jest.Mock;
 
-const drafter = { userId: DRAFTER, tenantId: T1 };
+const drafter = {
+  userId: DRAFTER,
+  tenantId: T1,
+  authorize: () => Promise.resolve(),
+};
 const approver = { userId: APPROVER, tenantId: T1 };
 
 const namedInA = {
@@ -144,7 +148,11 @@ describe('STRUCT-SUBJ-002 draft, publish, supersede', () => {
 
   it('refuses a draft based on a version that is no longer current', async () => {
     const { service } = await setup();
-    const stale = await service.draft(drafter, draftDto(), 'stale');
+    const stale = await service.draft(
+      drafter,
+      draftDto({ reason: 'Earlier decision' }),
+      'stale',
+    );
     await publishOne(service, {}, 'k1');
     expect(
       await code(
@@ -203,6 +211,67 @@ describe('STRUCT-SUBJ-001 drafts', () => {
     ).toBe('409 SUBJECT_CATALOGUE_KEY_REUSED');
   });
 
+  it('answers a request with the draft it was first answered with, whatever was drafted since', async () => {
+    const { service, data } = await setup();
+    const colleague = { ...drafter, userId: APPROVER };
+    const first = await service.draft(drafter, draftDto(), 'k1');
+    // Same content, fresh key: the open draft is returned, and k2 is bound to it.
+    expect(await service.draft(drafter, draftDto(), 'k2')).toEqual(first);
+    const correction = await service.draft(
+      colleague,
+      draftDto({ is_core: false }),
+      'k3',
+    );
+    expect(correction.id).not.toBe(first.id);
+    for (const key of ['k1', 'k2'])
+      expect(await service.draft(drafter, draftDto(), key)).toEqual(first);
+    expect(data.subject_catalogue_drafts).toHaveLength(2);
+    expect(
+      data.subject_catalogue_draft_intents.map((row) => [
+        row.intent_id,
+        row.draft_id,
+      ]),
+    ).toEqual([
+      ['k1', first.id],
+      ['k2', first.id],
+      ['k3', correction.id],
+    ]);
+  });
+
+  it.each([
+    ['other content', drafter, { is_core: false }],
+    ['another subject', drafter, { subject_code: 'ENG' }],
+    ['another author', { ...drafter, userId: APPROVER }, {}],
+  ])(
+    'refuses a key bound to a returned draft for %s, with no effect',
+    async (_case, actor, over) => {
+      const { service, data } = await setup();
+      await service.draft(drafter, draftDto(), 'k1');
+      await service.draft(drafter, draftDto(), 'k2');
+      await expect(
+        service.draft(actor, draftDto(over), 'k2'),
+      ).rejects.toMatchObject({
+        response: { code: 'SUBJECT_CATALOGUE_KEY_REUSED' },
+        provenNoEffect: true,
+      });
+      expect(data.subject_catalogue_drafts).toHaveLength(1);
+      expect(data.subject_catalogue_draft_intents).toHaveLength(2);
+    },
+  );
+
+  it('still answers a draft made before its key was kept separately', async () => {
+    const { service, data } = await setup();
+    const first = await service.draft(drafter, draftDto(), 'k1');
+    data.subject_catalogue_draft_intents.length = 0;
+    await service.draft(
+      { ...drafter, userId: APPROVER },
+      draftDto({ is_core: false }),
+      'k2',
+    );
+    expect(await service.draft(drafter, draftDto(), 'k1')).toEqual(first);
+    expect(data.subject_catalogue_drafts).toHaveLength(2);
+  });
+
   it.each([['NOPE'], ['OLD'], ['ART']])(
     'refuses the unknown, inactive or foreign-tenant subject %s',
     async (subject_code) => {
@@ -212,6 +281,19 @@ describe('STRUCT-SUBJ-001 drafts', () => {
       ).toBe('422 SUBJECT_CATALOGUE_SUBJECT_UNKNOWN');
     },
   );
+
+  it('marks only known pre-write refusals as effect-free', async () => {
+    const { service, tables } = await setup();
+    await expect(
+      service.draft(drafter, draftDto({ subject_code: 'OLD' }), 'idem-1'),
+    ).rejects.toMatchObject({ provenNoEffect: true });
+    const failure = new Error('lost answer');
+    tables.subject_catalogue_drafts.create.mockRejectedValueOnce(failure);
+    await expect(service.draft(drafter, draftDto(), 'idem-1')).rejects.toBe(
+      failure,
+    );
+    expect(failure).not.toHaveProperty('provenNoEffect');
+  });
 
   it('refuses a school outside the tenant', async () => {
     const { service } = await setup({
@@ -307,7 +389,11 @@ describe('STRUCT-SUBJ-004 isolation and paging', () => {
   it('pages 101 drafts as 100 and then 1', async () => {
     const { service } = await setup();
     for (let i = 0; i < 101; i += 1) {
-      await service.draft(drafter, draftDto(), `k${i}`);
+      await service.draft(
+        drafter,
+        draftDto({ reason: `Decision ${i}` }),
+        `k${i}`,
+      );
     }
     const first = await service.list(drafter, {
       organization_id: SCHOOL_A,

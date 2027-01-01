@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:22d30cb5e4250a3c90d76a7cbb9789bc573b7c8514f8ef5cdf88f1dabce1cd71",
-  "count": 3551,
+  "digest": "sha256:caba0d4ce46e9086a0c337bc9e4a7db0844835965acf672e0db849d682a721ed",
+  "count": 3558,
   "unclassified_count": 67,
   "operations": [
     {
@@ -9069,6 +9069,21 @@
       "source": "backend/src/finance/finance-fee-structures.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/finance/fund-allocations/settlements",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/fund-allocations/settlements",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOecReleaseGuard",
+        "RestrictedFundStepUpGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/restricted-fund-settlements.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/finance/households",
       "surface": "backend-http",
       "method": "GET",
@@ -9866,6 +9881,36 @@
       ],
       "public_marker": false,
       "source": "backend/src/finance/finance-reports.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/finance/restricted-funds",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/restricted-funds",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOecReleaseGuard",
+        "RestrictedFundStepUpGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/restricted-funds.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/finance/restricted-funds/:id",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/restricted-funds/:id",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOecReleaseGuard",
+        "RestrictedFundStepUpGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/restricted-funds.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/finance/reversals",
@@ -24389,6 +24434,21 @@
       "source": "backend/src/finance/finance-invoice-actions.controller.ts"
     },
     {
+      "id": "backend:PATCH /api/v1/finance/restricted-funds/:id",
+      "surface": "backend-http",
+      "method": "PATCH",
+      "path": "/api/v1/finance/restricted-funds/:id",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOecReleaseGuard",
+        "RestrictedFundStepUpGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/restricted-funds.controller.ts"
+    },
+    {
       "id": "backend:PATCH /api/v1/financial/fee-structures/:id",
       "surface": "backend-http",
       "method": "PATCH",
@@ -33852,7 +33912,7 @@
       "auth_class": "supabase-session",
       "guards": [
         "AlumniOecReleaseGuard",
-        "RolesGuard",
+        "RestrictedFundStepUpGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -33867,7 +33927,7 @@
       "auth_class": "supabase-session",
       "guards": [
         "AlumniOecReleaseGuard",
-        "RolesGuard",
+        "RestrictedFundStepUpGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -34657,6 +34717,51 @@
       ],
       "public_marker": false,
       "source": "backend/src/finance/finance-refunds.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/finance/restricted-funds",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/restricted-funds",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOecReleaseGuard",
+        "RestrictedFundStepUpGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/restricted-funds.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/finance/restricted-funds/:id/approve",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/restricted-funds/:id/approve",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOecReleaseGuard",
+        "RestrictedFundStepUpGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/restricted-funds.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/finance/restricted-funds/:id/close",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/restricted-funds/:id/close",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOecReleaseGuard",
+        "RestrictedFundStepUpGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/restricted-funds.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/finance/reversals",

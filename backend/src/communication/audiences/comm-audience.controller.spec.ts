@@ -13,6 +13,7 @@ import {
   COMM_SCHOOL_APPROVERS,
   DenyAllCommSchoolApprovers,
 } from './comm-approver.port';
+import { CommAudienceCandidatesService } from './comm-audience-candidates.service';
 import { CommAudienceDraftService } from './comm-audience-draft.service';
 import { CommAudiencePublishService } from './comm-audience-publish.service';
 import { CommAudienceReadService } from './comm-audience-read.service';
@@ -36,7 +37,11 @@ const HANDLERS = [
 const request = (over: Record<string, unknown> = {}) =>
   requestOf({ sub: IDS.drafter, tenant_id: IDS.tenant, ...over });
 
-const ACTOR = { tenantId: IDS.tenant, actorId: IDS.drafter };
+const ACTOR = {
+  tenantId: IDS.tenant,
+  actorId: IDS.drafter,
+  secondFactorVerified: false,
+};
 
 async function controller() {
   const services = {
@@ -54,6 +59,7 @@ async function controller() {
       { provide: CommAudienceDraftService, useValue: services.drafts },
       { provide: CommAudiencePublishService, useValue: services.publisher },
       { provide: CommAudienceReadService, useValue: services.reads },
+      { provide: CommAudienceCandidatesService, useValue: {} },
       { provide: PrismaService, useValue: {} },
       {
         provide: COMM_CAPABILITY_GRANTS,

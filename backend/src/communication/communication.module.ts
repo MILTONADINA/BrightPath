@@ -18,7 +18,10 @@ import { CommunicationApprovalsService } from './communication-approvals.service
 import { CommunicationPreviewCheckController } from './communication-preview-check.controller';
 import { CommunicationPreviewCheckService } from './communication-preview-check.service';
 import { RecipientLinkService } from './recipient-link.service';
+import { RecipientLinkListService } from './recipient-link-list.service';
 import { RecipientLinkController } from './recipient-link.controller';
+import { RecipientLinkCandidatesController } from './recipient-link-candidates.controller';
+import { RecipientLinkCandidatesService } from './recipient-link-candidates.service';
 import { UserBlockService } from './user-block.service';
 import { UserBlockController } from './user-block.controller';
 import { MessageReportService } from './message-report.service';
@@ -120,6 +123,8 @@ import { CommSafetyCapabilitiesService } from './safety-capabilities/comm-safety
     CommunicationApprovalsService,
     CommunicationPreviewCheckService,
     RecipientLinkService,
+    RecipientLinkListService,
+    RecipientLinkCandidatesService,
     UserBlockService,
     MessageReportService,
     EvidenceHoldService,
@@ -184,6 +189,7 @@ import { CommSafetyCapabilitiesService } from './safety-capabilities/comm-safety
     CommunicationApprovalsController,
     CommunicationPreviewCheckController,
     RecipientLinkController,
+    RecipientLinkCandidatesController,
     UserBlockController,
     MessageReportController,
     EvidenceHoldController,

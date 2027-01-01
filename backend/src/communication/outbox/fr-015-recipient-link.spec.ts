@@ -24,6 +24,18 @@ import {
 } from './comm-outbox-fake.spec-helper';
 import { ACCOUNT } from '../provider-callback/comm-provider-status-fake.spec-helper';
 
+// The grant re-read and the guardian-link rule are proved through the route in
+// recipient-link-stored-grant.FR-015.http.spec.ts; this file is about the rest.
+jest.mock('../recipient-link-grant.helper', () => ({
+  assertDispatchGrantNow: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock('../recipient-link-guardian.helper', () => ({
+  GUARDIAN_LIMIT: 100,
+  linkableGuardians: jest.fn((_db, _tenant, _learner) =>
+    Promise.resolve({ has: () => true }),
+  ),
+}));
+
 /**
  * features/feature-09 FR-015 (BP-COMMS-RECIPIENT-LINK-001 and -AC-001), proved through
  * the real recipient-link service, outbox enqueue and dispatch worker over one

@@ -3,6 +3,8 @@ import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { ChangeRecipientLinkDto } from './dto/comm-recipient-link.dto';
 import { commIntentDigest, runCommIntent } from './comm-mutation-intent.helper';
+import { beforeWrite } from '../common/errors/before-write.helper';
+import { assertDispatchGrantNow } from './recipient-link-grant.helper';
 import {
   auditRecipientLink,
   nextRecipientLinkEnd,
@@ -15,7 +17,10 @@ import {
  * re-reads only that relationship inside the tenant.
  */
 type Tx = Prisma.TransactionClient;
-type LinkRow = Parameters<typeof nextRecipientLinkEnd>[1] & { state: string };
+type LinkRow = Parameters<typeof nextRecipientLinkEnd>[1] & {
+  state: string;
+  learner_ref: string;
+};
 
 async function readLink(tx: Tx, tenantId: string, id: string) {
   const row = await tx.comm_recipient_relationships.findFirst({
@@ -30,12 +35,22 @@ export function changeRecipientLinkWithIntent(
   input: {
     tenantId: string;
     actorId: string;
+    sessionId: string | null;
     id: string;
     row: LinkRow;
     dto: ChangeRecipientLinkDto;
   },
 ) {
-  const { tenantId, actorId, id, row, dto } = input;
+  const { tenantId, actorId, sessionId, id, row, dto } = input;
+  /** The learner row is locked first, then the grant is read as it now is. */
+  const stillAllowed = (tx: Tx) =>
+    beforeWrite(() =>
+      assertDispatchGrantNow(
+        tx,
+        { tenantId, actorId, sessionId },
+        row.learner_ref,
+      ),
+    );
   const operationId = 'communication.recipient_link.change' as const;
   return runCommIntent(
     prisma,
@@ -50,12 +65,17 @@ export function changeRecipientLinkWithIntent(
         action: dto.action,
         base_version: dto.base_version,
         effective_to: dto.effective_to ?? null,
+        reason: dto.reason,
       }),
     },
     id,
     {
-      replay: (tx, resultRef) => readLink(tx, tenantId, resultRef),
+      replay: async (tx, resultRef) => {
+        await stillAllowed(tx);
+        return readLink(tx, tenantId, resultRef);
+      },
       mutate: async (tx) => {
+        await stillAllowed(tx);
         const now = new Date();
         const state = nextRecipientLinkState(dto.action, row.state);
         if (!state) throw new ConflictException('RECIPIENT_LINK_STATE_REFUSED');
@@ -82,7 +102,12 @@ export function changeRecipientLinkWithIntent(
           actorId,
           action: 'UPDATE',
           resourceId: id,
-          changes: { action: dto.action, state, version: dto.base_version + 1 },
+          changes: {
+            action: dto.action,
+            state,
+            version: dto.base_version + 1,
+            reason: dto.reason,
+          },
         });
         return readLink(tx, tenantId, id);
       },

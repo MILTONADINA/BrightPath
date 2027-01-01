@@ -1,0 +1,99 @@
+{
+  "brief": "b0101-lane-2-closing",
+  "verdict": "PARTIAL",
+  "head": "399adc578494fd076a2ffae93b1c11ad3a25a89c",
+  "head_note": "Code head; this report is the commit after it. Branched from origin/dev 487a994598; dev moved to dddcf09693 during the run and is not merged in.",
+  "items": [
+    {
+      "item": "1 J009 recipient links: list, dispute, narrow, revoke",
+      "final": true,
+      "missing": []
+    },
+    {
+      "item": "2 J010 conversation read for the audience form",
+      "final": true,
+      "missing": [],
+      "note": "Lists only conversations the drafter is in: a conversation has no school column."
+    },
+    {
+      "item": "3 P5-40 recruitment",
+      "final": false,
+      "missing": [
+        "apps/portal/src/pages/staff/recruitment/ApplicantDecision.tsx:117 'Decision reference' is still typed, not picked",
+        "apps/portal/src/pages/staff/recruitment/OfferManage.tsx:154 'Acceptance evidence reference' is still typed",
+        "No single whole-way HTTP test runs policy to conversion with grant-only persons; admission per route and the second-person refusals are tested",
+        "Live grant re-read after the lock, live read on replay and provenNoEffect are done for policy publish, requisition publish and decision only; application, assessment, offer and conversion writes were not changed (backend/src/recruitment/recruitment-offers.service.ts, recruitment-conversion.service.ts, recruitment-applications.service.ts, recruitment-assessments.service.ts)",
+        "Five recruitment list reads fail INV-VERIFY-202 OFFSET_SOURCE through an import of audit.service (recruitment-policies, -checks, -appeals, -offer-reads, -application-inbox services); the fix is to move each list into a read service that does not import it",
+        "Policy and requisition publish intents in the portal are keyed by record id, not by record and school (PolicyVersions.tsx, RequisitionPublish.tsx)"
+      ]
+    },
+    {
+      "item": "4 second guardian can be chosen",
+      "final": true,
+      "missing": [],
+      "note": "Chosen from the picker among guardians already linked to the learner; linking a new guardian is not part of this screen."
+    }
+  ],
+  "tests": [
+    {
+      "run": "jest src/recruitment src/staff/recruitment src/common/graph-recruitment src/communication/recipient",
+      "last": "Test Suites: 47 passed, 47 total; Tests: 508 passed, 508 total"
+    },
+    {
+      "run": "jest src/auth src/common/guards (before the INV-AUTHZ-610 fix)",
+      "last": "Tests: 24 failed, 8420 passed (dev: 9 failed, 8435 passed)"
+    },
+    {
+      "run": "jest src/auth/role-grants/second-factor-readers src/communication (after the fix)",
+      "last": "Test Suites: 2 failed, 227 passed; Tests: 7 failed, 3343 passed; the failing names are dev's"
+    },
+    {
+      "run": "jest touched folders + src/release-catalogue (before the last refactor and fix)",
+      "last": "Test Suites: 9 failed, 359 passed; Tests: 24 failed, 4560 passed; new names against dev are the three listed in reds"
+    },
+    {
+      "run": "vitest apps/portal, all",
+      "last": "Test Files 14 failed | 3515 passed; Tests 41 failed | 31096 passed; the same 14 files on dev: 41 failed, same names"
+    },
+    {
+      "run": "type checks",
+      "last": "backend tsc 0 errors; portal typecheck 0 errors, PASS"
+    },
+    {
+      "run": "gitleaks git --log-opts=origin/dev..HEAD",
+      "last": "no leaks found"
+    }
+  ],
+  "reds_not_on_dev": [
+    "release-catalogue-list-paging.census: INV-VERIFY-202 (see item 3)",
+    "G3.3 catalogue scope census, two tests: pins only (cataloguedTenantRoutes 243->278, RecruitmentCapabilityGuard 0->35)",
+    "G5.5 census, four tests: pins only (compiledBindings 3472->3478, typedCatalogueBindings 441->484)",
+    "src/common/validation FR-004 (already red on dev): seven more entries, each an organization_id query or body field that names the acting school (communication recipient links and audiences, recruitment staff candidates)"
+  ],
+  "reds_not_run_to_end": [
+    "src/common/validation was compared before the last three commits; src/auth and src/common/guards were not run again after the second-factor fix beyond second-factor-readers"
+  ],
+  "lint": "Changed files clean except two no-unnecessary-type-assertion errors in backend/src/auth/role-grants/named-grant-route.spec-helper.ts:64 and :83",
+  "generated": {
+    "written": [
+      "backend/openapi.json",
+      "backend/operation-catalogue.json",
+      "packages/shared/src/api/generated/operations.ts",
+      "apps/portal/src/tests/support/capability-ids.generated.json"
+    ],
+    "note": "The OpenAPI export fails on dev's own tree (src/auth/role-grants/guardian-routes.census.ts imports a spec helper). It was written with a temporary copy of scripts/check-openapi-freshness.mjs that also excludes that file; the copy is not committed. Census pins not written. Dart not regenerated. No migration added."
+  },
+  "provisional": [
+    "Every recipient-link route, establish and change included, admits only the stored communication.dispatch grant; role labels no longer admit",
+    "organization_id is required on recipient-link establish, change and learner-candidates; a change requires a reason",
+    "A guardian is linkable only with a student_guardians link; any disputed or only-ended learner relationship refuses",
+    "POST requisitions/:id/supersede now refuses (RECRUITMENT_SECOND_PERSON_REQUIRED): it would publish its own author's content. This removes the FR-010 route; two acceptance tests now assert the refusal at the route and prove retention on the service. The portal Supersede button is gone",
+    "Only the newest policy draft can be published, never by its drafter; a requisition is never published by who drafted or edited it",
+    "A decision is refused to who submitted or scored the application, or whose email is the applicant's",
+    "GET /recruitment/staff-candidates (names of one school's staff) is a new pending operation under BP-RECRUITMENT-STAFF-OPERATE-001, disabled, on no release list",
+    "The conversation picker route lives in its own controller, outside the wave-d fragment",
+    "Carried from the earlier lane branch: an edit of scripts/generate-portal-capability-ids.mjs/.d.mts for signer ids; the owner should look at it",
+    "Changed assertions in existing tests: wave-d mounted count 27->28, recruitment staff rows 34->35, recipient-link role metadata, the supersede tests, fixtures and mocks for the new reads"
+  ],
+  "hand_written_lines": "179 files, 7751 insertions, 356 deletions against origin/dev, without generated files and docs (carried lane work included)"
+}

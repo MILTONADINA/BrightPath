@@ -114,6 +114,9 @@ export class RecruitmentRequisitionListItemDto {
 
 /** One keyset page of requisition versions; `has_more` declares completeness. */
 export class RecruitmentRequisitionPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [RecruitmentRequisitionListItemDto] })
   data!: RecruitmentRequisitionListItemDto[];
 

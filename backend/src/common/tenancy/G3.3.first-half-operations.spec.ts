@@ -128,6 +128,8 @@ import { proveOperatorChoices } from './G3.3.operator-choices-rows.spec-helper';
 import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
 import { proveAssignmentApprover } from './G3.3.assignment-rows.spec-helper';
 import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
+import { proveRecruitmentStoredGrant } from './G3.3.recruitment-rows.spec-helper';
+import { RECRUITMENT_STAFF_CATALOGUE_ENTRIES } from '../../release-catalogue/fragments/recruitment-staff.entries';
 import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import { proveLinkedOption } from './G3.3.option-rows.spec-helper';
@@ -240,6 +242,7 @@ const PROVERS = {
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
   OWN_RESEARCH: proveOwnResearch,
+  RECRUITMENT_STORED_GRANT: proveRecruitmentStoredGrant,
   BODY_SCHOOL_GRANT: proveBodySchoolGrant,
   COHORT_HOLDER_READ: proveCohortHolderRead,
   STUDENTS_LIST_READ: proveStudentsListRead,
@@ -355,6 +358,9 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   STUDENTS_LIST_READ: ['students.picker.list'],
   // Feature 38 FR-015: no role; the stored named grant alone admits.
+  RECRUITMENT_STORED_GRANT: RECRUITMENT_STAFF_CATALOGUE_ENTRIES.map(
+    (e) => e.catalogue_operation_id,
+  ).filter((id, i, all) => all.indexOf(id) === i),
   // Feature 77 FR-025 to FR-028: the school-named approver, in the service.
   RESEARCH_CATALOGUE: [
     'university.research_catalogue.activation_list',

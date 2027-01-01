@@ -20,6 +20,7 @@ const OFFER = '6f000000-0000-4000-8000-000000000001';
 const OTHER_SCHOOL_OFFER = '6f000000-0000-4000-8000-000000000002';
 const REQUISITION = '3e000000-0000-4000-8000-000000000003';
 const TERMS_DIGEST = 'b'.repeat(64);
+const APPLICATION = '6a000000-0000-4000-8000-000000000006';
 const ACCEPT_INTENT = '5a1e0000-0000-4000-8000-000000000401';
 const WITHDRAW_INTENT = '5a1e0000-0000-4000-8000-000000000402';
 const DELIVERY_INTENT = '5a1e0000-0000-4000-8000-000000000403';
@@ -35,6 +36,7 @@ function offer(overrides: Row = {}): Row {
     tenant_id: TENANT,
     organization_id: SCHOOL_A,
     requisition_id: REQUISITION,
+    application_id: APPLICATION,
     candidate_ref: 'candidate-ref-001',
     compensation_min: '1200.00',
     compensation_max: '1500.00',
@@ -72,6 +74,10 @@ function createStore(offers: Row[] = [offer()]) {
   const tables = {
     recruitment_requisitions: {
       findFirst: async () => null,
+    },
+    // Acceptance reads the application: this one has not been withdrawn.
+    recruitment_applications: {
+      findFirst: async () => ({ id: APPLICATION, status: 'submitted' }),
     },
     recruitment_offers: {
       findFirst: async ({ where }: { where: Row }) =>

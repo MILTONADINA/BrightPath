@@ -24,7 +24,7 @@ import {
   CommunicationHub, StudentDetails, Calendar, ClassesManagement, LibraryDashboard, LibraryCatalogue,
   OverdueBooks, BorrowingHistory, LibraryCopiesLicences, LibraryCirculationDesk, LibraryLossDamage,
   LibraryFinesAppeals, ClassTimetable, TimetableViewer, TimetableAuthoring, TimetableGeneratorPage,
-  ScheduleCreator, AdvancedScheduling, AnnouncementsPage, SMSBroadcast, AnnouncementVersionsPage,
+  ScheduleCreator, AdvancedScheduling, AnnouncementsPage, SMSBroadcast, AnnouncementVersionsPage, SchoolAudiencesPage, SchoolQuietHoursPage, RecipientLinksPage,
   InboxMessages, BroadcastLogsDashboard, CommunicationTemplatesManager, SMSMessagingCenter,
   WhatsAppMessagingPage, DeliveryTrackingPage, MessagingChannelsPage, ConversationsPage, NotificationCenter,
   ReportCardGenerator, ClassGradeEntry, RubricsManager, ReportCardsGenerator, GradesManager,
@@ -174,6 +174,9 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/communication/announcements", AnnouncementsPage),
   rbacRoute("/communication/sms-broadcast", SMSBroadcast),
   rbacRoute("/communication/announcement-versions", AnnouncementVersionsPage),
+  rbacRoute("/communication/audiences", SchoolAudiencesPage),
+  rbacRoute("/communication/recipient-links", RecipientLinksPage),
+  rbacRoute("/communication/quiet-hours", SchoolQuietHoursPage),
   // features/feature-09: emergency is a separate route, never linked from compose
   rbacRoute("/communication/moderation", ModerationWorkspacePage),
   rbacRoute("/communication/emergency", EmergencyConsolePage),

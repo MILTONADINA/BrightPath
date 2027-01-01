@@ -7,6 +7,14 @@ import {
 import { policyIntentDigest } from './recruitment-policy-model.helper';
 import type { RequisitionActor } from './recruitment-requisition-model.helper';
 
+// The live grant re-read and the second-person rule are proved through the routes
+// in recruitment-second-person.route.http.spec.ts; this file is about the rest.
+jest.mock('./recruitment-live-grant.helper', () => ({
+  assertRecruitmentGrantNow: jest.fn(),
+  refuseOwnRecord: jest.fn(),
+  refuseOwnRequisition: jest.fn(),
+}));
+
 const actor: RequisitionActor = {
   tenantId: 'tenant-1',
   userId: 'user-1',
@@ -70,6 +78,7 @@ describe('runPolicyIntent race', () => {
           operation: intent.operation,
           digest,
           policy_id: row.id,
+          actor_user_id: actor.userId,
         }),
       },
       recruitment_policy_versions: {

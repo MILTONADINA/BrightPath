@@ -565,6 +565,59 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/alumni/outcomes/evidence/journeys/:subjectKey',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION (ledger BM-242), feature 09 J009: recipient links, their
+  // pickers and the audience member picker. Reason: BP-COMMS-RECIPIENT-LINK-001
+  // is on list A and would enable them with no one choosing them. Review: cloud
+  // report docs/evidence/cloud-reports/b1231-lane-2-closing-report.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'communication.audience.candidates.list',
+    requirement: 'BP-COMMS-AUDIENCE-CANDIDATE-LIST-001',
+    binding: 'GET /api/v1/communication/audiences/member-candidates',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.recipient_link.list',
+    requirement: 'BP-COMMS-RECIPIENT-LINK-LIST-001',
+    binding: 'GET /api/v1/communication/recipient-links',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.audience.conversation_candidates',
+    requirement: 'BP-COMMS-AUDIENCE-CONVERSATION-LIST-001',
+    binding: 'GET /api/v1/communication/audiences/conversation-candidates',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.recipient_link.establish',
+    requirement: 'BP-COMMS-RECIPIENT-LINK-ESTABLISH-001',
+    binding: 'POST /api/v1/communication/recipient-links',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.recipient_link.change',
+    requirement: 'BP-COMMS-RECIPIENT-LINK-CHANGE-001',
+    binding: 'PATCH /api/v1/communication/recipient-links/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.recipient_link.check',
+    requirement: 'BP-COMMS-RECIPIENT-LINK-CHECK-001',
+    binding: 'GET /api/v1/communication/recipient-links/dispatchable',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.recipient_link.learner_candidates',
+    requirement: 'BP-COMMS-RECIPIENT-LEARNER-LIST-001',
+    binding: 'GET /api/v1/communication/recipient-links/learner-candidates',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.recipient_link.guardian_candidates',
+    requirement: 'BP-COMMS-RECIPIENT-GUARDIAN-LIST-001',
+    binding: 'GET /api/v1/communication/recipient-links/guardian-candidates',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.
@@ -1241,16 +1294,46 @@ const PENDING_REGISTRATION = [
   // them in every list-A selector with no one choosing them. Owner confirms
   // the id and the ledger row before main.
   {
-    operation: 'enrolment.prerequisite.list',
-    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
-    binding: 'GET /api/v1/enrolment-prerequisites',
-    ledger: 'BM-041',
+    operation: 'recruitment.staff.policy.list',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'GET /api/v1/recruitment/policies',
+    ledger: 'BM-242',
   },
   {
-    operation: 'enrolment.prerequisite-policy.published-kinds',
-    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
-    binding: 'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
-    ledger: 'BM-041',
+    operation: 'recruitment.staff.requisition.list',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'GET /api/v1/recruitment/requisitions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.application.inbox',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'GET /api/v1/recruitment/requisitions/:id/applications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.check.list',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'GET /api/v1/recruitment/applications/:id/checks',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.appeal.list',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'GET /api/v1/recruitment/decisions/:id/appeals',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.candidate.list',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'GET /api/v1/recruitment/staff-candidates',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.offer.list',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'GET /api/v1/recruitment/offers',
+    ledger: 'BM-242',
   },
   // PENDING REGISTRATION: the two enrolment reads (feature 31 FR-041/FR-042).
   // Reason: no register row names either read, and BP-ENROLMENT-CREATE-001 is on
@@ -1747,6 +1830,199 @@ const PENDING_REGISTRATION = [
       'GET /api/v1/communication/moderation/decisions/:decisionId/remedy-targets',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION, PROVISIONAL (J130, feature 33 FR-019): the officer
+  // and round pickers of the appointment screen. BP-SECURITY-ROUND-001 covers
+  // the acts, not this read. Ledger BM-242; verifier report to be named at the
+  // join (this build: docs/evidence/cloud-reports/
+  // b1229-security-ops-rest-report.json); supervisor ruling 2026-12-23, owner
+  // confirms before main.
+  {
+    operation: 'security.round.assignment_option.read',
+    requirement: 'BP-SECURITY-ROUND-OPTION-READ-001',
+    binding: 'GET /api/v1/security-ops/round-appointment-options',
+  },
+  // PENDING REGISTRATION: the staff recruitment routes (feature 32), one
+  // requirement. Ledger BM-242. Reason: the six recruitment register rows are
+  // product rows on no release list; no registered id is borrowed and the
+  // routes stay disabled.
+  // Verifier report on the lane these routes come from:
+  // docs/evidence/cloud-verify-b1229-q-hr-recruitment-4dca75-report.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'recruitment.staff.policy.draft',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'POST /api/v1/recruitment/policies',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.policy.publish',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'POST /api/v1/recruitment/policies/:id/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.requisition.draft',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'POST /api/v1/recruitment/requisitions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.requisition.edit',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'PATCH /api/v1/recruitment/requisitions/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.requisition.publish',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'POST /api/v1/recruitment/requisitions/:id/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.requisition.supersede',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'POST /api/v1/recruitment/requisitions/:id/supersede',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.requisition.checklist',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'GET /api/v1/recruitment/requisitions/:id/checklist',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.requisition.review_status',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'GET /api/v1/recruitment/requisitions/:id/review-status',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.application.submit',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'POST /api/v1/recruitment/requisitions/:id/applications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.application.correct',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'POST /api/v1/recruitment/applications/:id/corrections',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.application.withdraw',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'POST /api/v1/recruitment/applications/:id/withdrawals',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.application.packet',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'GET /api/v1/recruitment/applications/:id/packet',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.application.completeness',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'GET /api/v1/recruitment/applications/:id/completeness',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.assessment.record',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'POST /api/v1/recruitment/applications/:id/assessments',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.accommodation.record',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'POST /api/v1/recruitment/applications/:id/accommodations',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.check.record',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'POST /api/v1/recruitment/applications/:id/checks',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.check.dispute',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding:
+      'POST /api/v1/recruitment/applications/:id/checks/:checkId/disputes',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.check.dispute_resolve',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding:
+      'POST /api/v1/recruitment/applications/:id/checks/:checkId/dispute-resolutions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.decision.record',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'POST /api/v1/recruitment/applications/:id/decisions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.appeal.record',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'POST /api/v1/recruitment/decisions/:id/appeals',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.offer.issue',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'POST /api/v1/recruitment/offers',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.offer.accept',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'POST /api/v1/recruitment/offers/:id/accept',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.offer.reject',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'POST /api/v1/recruitment/offers/:id/reject',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.offer.withdraw',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'POST /api/v1/recruitment/offers/:id/withdraw',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.offer.intent_read',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'GET /api/v1/recruitment/offers/intents/:intentId',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.offer.deliver',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'POST /api/v1/recruitment/offers/:id/deliveries',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.conversion.complete',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'POST /api/v1/recruitment/offers/:id/conversion',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'recruitment.staff.conversion.abandon',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'POST /api/v1/recruitment/offers/:id/conversion/abandon',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: correct and reopen a submitted register (feature 31).
+  // Reason: the two routes are not the operations row 27 admits
+  // (BP-ATTENDANCE-CORRECT-001, list A), so citing it would let a release root
+  // admit them. Each cites its own id and is on no release list.
+  // Ledger BM-224. CTO ruling 2026-12-29, owner confirms before main
 ] as const;
 
 const product = (path: string): string =>

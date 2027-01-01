@@ -175,6 +175,7 @@ export class RecruitmentChecksService {
     const page = rows.slice(0, limit);
     return {
       data: page.map(projectCheck),
+      pagination: 'LIVE_KEYSET' as const,
       has_more: rows.length > limit,
       next_after: rows.length > limit ? page[page.length - 1].id : null,
     };

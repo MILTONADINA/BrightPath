@@ -1537,6 +1537,300 @@ const ENROLMENT_PREREQUISITE_READ_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
     ),
   ];
 
+// Feature 32: a copy of fragments/recruitment-staff.entries.ts.
+function recruitmentStaffEntries(): CatalogueEntry[] {
+  // PENDING REGISTRATION (ledger BM-242): no register row names operating the
+  // recruitment routes, and the six recruitment rows are on no release list.
+  // [operation, route, capability, second factor, purpose]
+  const routes: readonly [string, string, string, boolean, string][] = [
+    [
+      'policy.draft',
+      'POST policies',
+      'recruitment.policy.manage',
+      true,
+      'draft a recruitment policy',
+    ],
+    [
+      'policy.publish',
+      'POST policies/:id/publish',
+      'recruitment.policy.manage',
+      true,
+      'publish one recruitment policy draft',
+    ],
+    [
+      'requisition.draft',
+      'POST requisitions',
+      'recruitment.requisition.publish',
+      true,
+      'draft a requisition',
+    ],
+    [
+      'requisition.edit',
+      'PATCH requisitions/:id',
+      'recruitment.requisition.publish',
+      true,
+      'edit a draft requisition',
+    ],
+    [
+      'requisition.publish',
+      'POST requisitions/:id/publish',
+      'recruitment.requisition.publish',
+      true,
+      'publish one requisition',
+    ],
+    [
+      'requisition.supersede',
+      'POST requisitions/:id/supersede',
+      'recruitment.requisition.publish',
+      true,
+      'supersede a published requisition',
+    ],
+    [
+      'requisition.checklist',
+      'GET requisitions/:id/checklist',
+      'recruitment.requisition.publish',
+      true,
+      'read the publication checklist',
+    ],
+    [
+      'requisition.review_status',
+      'GET requisitions/:id/review-status',
+      'recruitment.requisition.publish',
+      true,
+      'read the review status',
+    ],
+    [
+      'application.submit',
+      'POST requisitions/:id/applications',
+      'recruitment.application.review',
+      false,
+      'record an application received by staff',
+    ],
+    [
+      'application.correct',
+      'POST applications/:id/corrections',
+      'recruitment.application.review',
+      false,
+      'record an application correction',
+    ],
+    [
+      'application.withdraw',
+      'POST applications/:id/withdrawals',
+      'recruitment.application.review',
+      false,
+      'record an applicant withdrawal',
+    ],
+    [
+      'application.packet',
+      'GET applications/:id/packet',
+      'recruitment.application.review',
+      false,
+      'read the reviewer packet',
+    ],
+    [
+      'application.completeness',
+      'GET applications/:id/completeness',
+      'recruitment.application.review',
+      false,
+      'read factual completeness',
+    ],
+    [
+      'assessment.record',
+      'POST applications/:id/assessments',
+      'recruitment.interview.score',
+      false,
+      'record an interview assessment',
+    ],
+    [
+      'accommodation.record',
+      'POST applications/:id/accommodations',
+      'recruitment.interview.score',
+      false,
+      'record an interview accommodation',
+    ],
+    [
+      'check.record',
+      'POST applications/:id/checks',
+      'recruitment.check.manage',
+      false,
+      'record a background check',
+    ],
+    [
+      'check.dispute',
+      'POST applications/:id/checks/:checkId/disputes',
+      'recruitment.check.manage',
+      false,
+      'record a check dispute',
+    ],
+    [
+      'check.dispute_resolve',
+      'POST applications/:id/checks/:checkId/dispute-resolutions',
+      'recruitment.check.manage',
+      false,
+      'resolve a check dispute',
+    ],
+    [
+      'decision.record',
+      'POST applications/:id/decisions',
+      'recruitment.decision.record',
+      true,
+      'record the human hiring decision',
+    ],
+    [
+      'appeal.record',
+      'POST decisions/:id/appeals',
+      'recruitment.application.review',
+      false,
+      'record an appeal of a decision',
+    ],
+    [
+      'offer.issue',
+      'POST offers',
+      'recruitment.offer.issue',
+      true,
+      'issue one offer version',
+    ],
+    [
+      'offer.accept',
+      'POST offers/:id/accept',
+      'recruitment.offer.issue',
+      true,
+      'record the candidate acceptance',
+    ],
+    [
+      'offer.reject',
+      'POST offers/:id/reject',
+      'recruitment.offer.issue',
+      true,
+      'record the candidate rejection',
+    ],
+    [
+      'offer.withdraw',
+      'POST offers/:id/withdraw',
+      'recruitment.offer.withdraw',
+      true,
+      'withdraw an issued offer',
+    ],
+    [
+      'offer.intent_read',
+      'GET offers/intents/:intentId',
+      'recruitment.offer.issue',
+      true,
+      'reconcile an offer act by its intent',
+    ],
+    [
+      'offer.deliver',
+      'POST offers/:id/deliveries',
+      'recruitment.offer.issue',
+      true,
+      'record an offer delivery',
+    ],
+    [
+      'conversion.complete',
+      'POST offers/:id/conversion',
+      'recruitment.conversion.complete',
+      true,
+      'turn an accepted offer into one employment record',
+    ],
+    [
+      'conversion.abandon',
+      'POST offers/:id/conversion/abandon',
+      'recruitment.conversion.complete',
+      true,
+      'abandon a conversion',
+    ],
+    [
+      'policy.list',
+      'GET policies',
+      'recruitment.policy.manage',
+      true,
+      'list recruitment policy versions',
+    ],
+    [
+      'requisition.list',
+      'GET requisitions',
+      'recruitment.application.review',
+      false,
+      'list requisition versions',
+    ],
+    [
+      'application.inbox',
+      'GET requisitions/:id/applications',
+      'recruitment.application.review',
+      false,
+      'list the applications of one requisition',
+    ],
+    [
+      'check.list',
+      'GET applications/:id/checks',
+      'recruitment.check.manage',
+      false,
+      'list the checks of one application',
+    ],
+    [
+      'appeal.list',
+      'GET decisions/:id/appeals',
+      'recruitment.application.review',
+      false,
+      'list the appeals of one decision',
+    ],
+    [
+      'offer.list',
+      'GET offers',
+      'recruitment.offer.issue',
+      true,
+      'list offer versions',
+    ],
+    [
+      'candidate.list',
+      'GET staff-candidates',
+      'recruitment.requisition.publish',
+      true,
+      'list the staff of one school by name',
+    ],
+  ];
+  return routes.map(([name, route, capability, secondFactor, purpose]) => {
+    const [method, path] = route.split(' ');
+    const write = method !== 'GET';
+    return {
+      catalogue_operation_id: `recruitment.staff.${name}`,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: 'backend',
+      binding: `${method} /api/v1/recruitment/${path}`,
+      client_versions: [],
+      requirement_id: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+      acceptance_ids: ['BP-RECRUITMENT-STAFF-OPERATE-AC-001'],
+      scope_kind: 'TENANT_SCHOOL_RESOURCE',
+      authentication_class: 'USER',
+      dependencies: [],
+      data_class: 'TENANT_RECRUITMENT_RECORD',
+      effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: write ? 'INTENT_ID' : 'NONE',
+      gates: [
+        'supabase-session',
+        'school-capability-grant',
+        ...(secondFactor ? ['second-factor'] : []),
+        write ? 'intent-idempotency' : 'read-only',
+        'tenant-school-predicate',
+        'manifest-admission',
+      ],
+      audit_policy: write
+        ? 'recruitment-audit-fact'
+        : 'denial-audited-no-payload',
+      signals: ['operation_gate_denied_total'],
+      recovery_path: write
+        ? 'intent replay returns the recorded outcome'
+        : 'stateless read; no effect to replay',
+      purpose,
+      resource_scope: 'recruitment records of one school in the session tenant',
+      duty_separation: `a stored grant of ${capability} at that school; no role label`,
+      projection: 'the declared response fields only',
+      effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:recruitment.staff.${name}`,
+    };
+  });
+}
+
 // Literal copy of fragments/attendance-register-correction.entries.ts (its spec
 // holds the two equal): the build check refuses a runtime import here.
 /** Submitted-register correction. Listing is not admission: nothing is enabled. */
@@ -11508,6 +11802,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     'choose a release profile on the claim check and budget screens',
     'profile name and version',
   ),
+  ...commRecipientEntries(),
   ...hireExistingMemberEntries(),
   // Order O97 (cloud b1229-b2): operator-roster operations (feature 30 FR-091).
   // Each cites its own pending requirement (ledger BM-242). Listing is not enabling.
@@ -12042,6 +12337,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:release.cohort.read',
   },
   ...tenantLifecycleEntries(),
+  ...recruitmentStaffEntries(),
   ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,
   ...MODERATION_CATALOGUE_ENTRIES,
   ...thesisCatalogueEntries(),
@@ -12604,6 +12900,17 @@ function waveDEntries(): CatalogueEntry[] {
       `GET /api/v1/${audiences}/drafts/:id/members`,
       'read the members of an audience draft',
       'named-approver-or-author',
+    ),
+    row(
+      {
+        ...communication,
+        requirement_id: 'BP-COMMS-AUDIENCE-CANDIDATE-LIST-001',
+        acceptance_ids: ['BP-COMMS-AUDIENCE-CANDIDATE-LIST-AC-001'],
+      },
+      'communication.audience.candidates.list',
+      `GET /api/v1/${audiences}/member-candidates`,
+      'list who a draft of one purpose may name',
+      'communication-dispatch-capability',
     ),
     row(
       communication,
@@ -13573,6 +13880,109 @@ function tenantOwnerLifecycleEntries(): CatalogueEntry[] {
       'list the staff of the source school to choose who is transferred',
       'one school of the session tenant within the caller school scope, at most 100 rows',
       'the minimized staff directory fields',
+    ),
+  ];
+}
+
+/**
+ * PENDING REGISTRATION (ledger BM-242), feature 09 J009: the recipient link
+ * routes and the pickers. Each cites its own id, on no release list, so a
+ * release-restricted runtime refuses it. Listing is not enabling.
+ */
+function commRecipientEntries(): CatalogueEntry[] {
+  const row = (
+    id: string,
+    binding: string,
+    requirement: string,
+    purpose: string,
+    authority: string,
+  ): CatalogueEntry => {
+    const effect = !binding.startsWith('GET ');
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+      binding,
+      client_versions: [],
+      requirement_id: `BP-${requirement}-001`,
+      acceptance_ids: [`BP-${requirement}-AC-001`],
+      scope_kind: 'TENANT_SCHOOL',
+      authentication_class: 'USER',
+      dependencies: [],
+      data_class: 'TENANT_COMMUNICATION_RECORD',
+      effect_class: effect ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: effect ? 'INTENT_ID' : 'NONE',
+      gates: [
+        'supabase-session',
+        authority,
+        effect ? 'intent-idempotency' : 'read-only',
+        'tenant-school-predicate',
+        'manifest-admission',
+      ],
+      audit_policy: effect
+        ? 'atomic-write-and-audit-row-no-recipient-identifiers'
+        : 'denial-audited-no-payload',
+      signals: ['operation_gate_denied_total'],
+      recovery_path: effect
+        ? 'the same intent returns the first result'
+        : 'stateless read; no effect to replay',
+      purpose,
+      resource_scope: 'one school of the session tenant',
+      duty_separation: 'one authorised actor; this operation decides no draft',
+      projection: 'declared response fields only; no contact detail',
+      effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  };
+  return [
+    row(
+      'communication.recipient_link.list',
+      'GET /api/v1/communication/recipient-links',
+      'COMMS-RECIPIENT-LINK-LIST',
+      "list one school's recipient relationships by name and state",
+      'school-capability',
+    ),
+    row(
+      'communication.audience.conversation_candidates',
+      'GET /api/v1/communication/audiences/conversation-candidates',
+      'COMMS-AUDIENCE-CONVERSATION-LIST',
+      'list the conversations a drafter may name',
+      'school-capability',
+    ),
+    row(
+      'communication.recipient_link.establish',
+      'POST /api/v1/communication/recipient-links',
+      'COMMS-RECIPIENT-LINK-ESTABLISH',
+      'establish one purpose-specific recipient relationship',
+      'school-capability',
+    ),
+    row(
+      'communication.recipient_link.change',
+      'PATCH /api/v1/communication/recipient-links/:id',
+      'COMMS-RECIPIENT-LINK-CHANGE',
+      'dispute, narrow or revoke one recipient relationship',
+      'school-capability',
+    ),
+    row(
+      'communication.recipient_link.check',
+      'GET /api/v1/communication/recipient-links/dispatchable',
+      'COMMS-RECIPIENT-LINK-CHECK',
+      'recheck whether a relationship permits dispatch',
+      'school-capability',
+    ),
+    row(
+      'communication.recipient_link.learner_candidates',
+      'GET /api/v1/communication/recipient-links/learner-candidates',
+      'COMMS-RECIPIENT-LEARNER-LIST',
+      'list the learners a recipient link may be made for',
+      'school-capability',
+    ),
+    row(
+      'communication.recipient_link.guardian_candidates',
+      'GET /api/v1/communication/recipient-links/guardian-candidates',
+      'COMMS-RECIPIENT-GUARDIAN-LIST',
+      'list the guardians of one learner to link',
+      'school-capability',
     ),
   ];
 }

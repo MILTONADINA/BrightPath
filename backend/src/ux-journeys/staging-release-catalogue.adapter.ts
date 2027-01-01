@@ -20,6 +20,10 @@ import {
   stagingDutiesOf,
   stagingDutyVocabulary,
 } from './route-admission-publication.helper';
+import {
+  communicationNavOf,
+  communicationNavVocabulary,
+} from './communication-nav-publication.helper';
 import { platformScopeOperations } from './platform-operator-operations.helper';
 import {
   NO_OPERATOR_SCREENS,
@@ -68,6 +72,7 @@ export class StagingUxReleaseCatalogue implements UxReleaseCataloguePort {
       ...recordScreenVocabulary(),
       ...TENANT_OWNER_OPERATION_IDS,
       ...stagingDutyVocabulary(), // FR-009e
+      ...communicationNavVocabulary(), // J010
     ]);
     return Promise.resolve({
       releaseState: 'ADMITTED',
@@ -167,6 +172,13 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
       actingSchoolId,
       actorUserId,
     ); // FR-009e
+    const communication = await communicationNavOf(
+      this.prisma,
+      tenantId,
+      actingSchoolId,
+      actorUserId,
+      named,
+    ); // J010
     return new Set<string>([
       ...admitted,
       ...named,
@@ -178,6 +190,7 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
       ...linked,
       ...owned,
       ...duties,
+      ...communication,
     ]);
   }
 

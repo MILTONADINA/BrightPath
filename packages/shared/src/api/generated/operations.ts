@@ -3890,6 +3890,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/communication/audiences/drafts',
     tags: ['Communication'],
   },
+  CommAudienceController_listCandidates: {
+    method: 'GET',
+    path: '/api/v1/communication/audiences/member-candidates',
+    tags: ['Communication'],
+  },
   CommAudienceController_listDraftMembers: {
     method: 'GET',
     path: '/api/v1/communication/audiences/drafts/{id}/members',
@@ -3908,6 +3913,11 @@ export const API_OPERATIONS = {
   CommAudienceController_publish: {
     method: 'POST',
     path: '/api/v1/communication/audiences/drafts/{id}/publish',
+    tags: ['Communication'],
+  },
+  CommAudienceConversationsController_listConversations: {
+    method: 'GET',
+    path: '/api/v1/communication/audiences/conversation-candidates',
     tags: ['Communication'],
   },
   CommDispatchAcceptController_accept: {
@@ -12727,6 +12737,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/messages',
     tags: ['Real-Time Messages'],
   },
+  RecipientLinkCandidatesController_guardians: {
+    method: 'GET',
+    path: '/api/v1/communication/recipient-links/guardian-candidates',
+    tags: ['Communication'],
+  },
+  RecipientLinkCandidatesController_learners: {
+    method: 'GET',
+    path: '/api/v1/communication/recipient-links/learner-candidates',
+    tags: ['Communication'],
+  },
+  RecipientLinkCandidatesController_list: {
+    method: 'GET',
+    path: '/api/v1/communication/recipient-links',
+    tags: ['Communication'],
+  },
   RecipientLinkController_change: {
     method: 'PATCH',
     path: '/api/v1/communication/recipient-links/{id}',
@@ -13095,6 +13120,11 @@ export const API_OPERATIONS = {
   RecruitmentRequisitionsController_supersede: {
     method: 'POST',
     path: '/api/v1/recruitment/requisitions/{id}/supersede',
+    tags: ['Recruitment'],
+  },
+  RecruitmentStaffCandidatesController_list: {
+    method: 'GET',
+    path: '/api/v1/recruitment/staff-candidates',
     tags: ['Recruitment'],
   },
   ReleaseActivationController_getProfile: {

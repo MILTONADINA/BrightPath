@@ -13,6 +13,7 @@ import EscalatorWarningIcon from "@mui/icons-material/EscalatorWarning";
 import GavelIcon from "@mui/icons-material/Gavel";
 import AssignmentIndIcon from "@mui/icons-material/AssignmentInd";
 import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
+import BedtimeIcon from "@mui/icons-material/Bedtime";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import EditNoteIcon from "@mui/icons-material/EditNote";
 import EventAvailableIcon from "@mui/icons-material/EventAvailable";
@@ -70,6 +71,9 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Finance Reports", href: "/finance/reports", icon: AssessmentIcon },
   { label: "Payment Status", href: "/finance/payment-status", icon: PointOfSaleIcon },
   { label: "Employment Status", href: "/employment/current-transition", icon: FactCheckIcon },
+  { label: "School Audiences", href: "/communication/audiences", icon: GroupsIcon },
+  { label: "Quiet Hours", href: "/communication/quiet-hours", icon: BedtimeIcon },
+  { label: "Recipient Links", href: "/communication/recipient-links", icon: GroupsIcon },
   { label: "Audit Search", href: "/admin/audit-search", icon: ManageSearchIcon },
   { label: "Course catalogue", href: "/university/course-catalogue", icon: MenuBookIcon },
   { label: "Academic structure", href: "/university/academic-structure", icon: MenuBookIcon },
@@ -120,6 +124,13 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Authority rules", href: "/tvet/authority-rules", icon: RuleIcon },
   { label: "Moderation", href: "/communication/moderation", icon: GavelIcon },
   { label: "Emergency Console", href: "/communication/emergency", icon: WarningAmberIcon },
+  { label: "Recruitment Policy", href: "/portal/staff/recruitment/policies", icon: ListAltIcon },
+  { label: "Job Requisitions", href: "/portal/staff/recruitment/requisitions", icon: EditNoteIcon },
+  { label: "Job Applications", href: "/portal/staff/recruitment/applications", icon: ListAltIcon },
+  { label: "Interview Scorecards", href: "/portal/staff/recruitment/interviews", icon: GradingIcon },
+  { label: "Hiring Decisions", href: "/portal/staff/recruitment/decisions", icon: FactCheckIcon },
+  { label: "Job Offers", href: "/portal/staff/recruitment/offers", icon: ForwardToInboxIcon },
+  { label: "Hiring Conversion", href: "/portal/staff/recruitment/conversion", icon: PersonAddIcon },
 ];
 
 export function addBoundScreenNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {

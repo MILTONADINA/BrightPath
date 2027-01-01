@@ -14,7 +14,12 @@ import {
   type DecisionRow,
 } from './recruitment-decision-model.helper';
 import { checksForDecision } from './recruitment-check-model.helper';
+import { storedDecision } from './recruitment-decision-replay.helper';
 import { reloadApplication } from './recruitment-application-write.helper';
+import {
+  assertRecruitmentGrantNow,
+  refuseOwnCase,
+} from './recruitment-live-grant.helper';
 import {
   asStringArray,
   type RequisitionActor,
@@ -82,20 +87,23 @@ export class RecruitmentDecisionsService {
     dto: RecordRecruitmentDecisionDto,
     digest: string,
   ): Promise<DecisionRow> {
-    const prior = await tx.recruitment_decisions.findFirst({
-      where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
-    });
-    if (prior) {
-      if (prior.digest === digest && prior.application_id === applicationId) {
-        return prior;
-      }
-      throw new DomainException(
-        ErrorCode.RECRUITMENT_INTENT_CONFLICT,
-        'This intent was already used for a different decision',
-      );
-    }
+    const prior = await storedDecision(
+      tx,
+      actor,
+      applicationId,
+      dto.intent_id,
+      digest,
+    );
+    if (prior) return prior;
 
     const application = await reloadApplication(tx, actor, applicationId);
+    await assertRecruitmentGrantNow(
+      tx,
+      actor,
+      application.organization_id,
+      'recruitment.decision.record',
+    );
+    await refuseOwnCase(tx, actor, application);
     if (application.status === APPLICATION_STATUS.WITHDRAWN) {
       // The applicant withdrew: processing stops (FR-013); existing decisions stay as records.
       throw recruitmentRefusal({

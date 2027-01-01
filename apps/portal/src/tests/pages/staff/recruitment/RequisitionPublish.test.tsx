@@ -107,18 +107,32 @@ describe('US-32.1 RequisitionPublish', () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it('US-32.1 supersedes a published version and says the earlier version is kept', async () => {
+  // PROVISIONAL (b0101): superseding publishes its author's own content, so no one is offered it.
+  it('US-32.1 offers no one-person supersession of a published version', async () => {
     const published = { ...DRAFT, status: 'published' };
     mockReads({ requisition_id: 'req-1', revision: 2, status: 'published', missing: [], complete: true }, [published]);
-    post.mockResolvedValue({ data: { ...DRAFT, id: 'req-2', version_no: 2 } });
     renderPage();
     fireEvent.click(await screen.findByText('Mathematics teacher'));
-    fireEvent.click(await screen.findByRole('button', { name: 'Supersede' }));
-    expect(screen.getByText(/The published version is kept/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Create new version' }));
+    await screen.findByRole('button', { name: 'Publish this version' });
+    expect(screen.queryByRole('button', { name: 'Supersede' })).not.toBeInTheDocument();
+  });
+
+  it('US-32.1 picks reviewers by name and sends their ids', async () => {
+    mockReads({ requisition_id: 'req-1', revision: 2, status: 'draft', missing: [], complete: true }, []);
+    const reads = get.getMockImplementation()!;
+    get.mockImplementation((url: string, config?: unknown) =>
+      url === '/recruitment/staff-candidates'
+        ? Promise.resolve({ data: { data: [{ id: 'staff-2', name: 'Bo Other' }], next_after: null } })
+        : reads(url, config));
+    post.mockResolvedValue({ data: DRAFT });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'New requisition' }));
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Reviewers' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Bo Other' }));
+    fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
-    expect(post.mock.calls[0][0]).toBe('/recruitment/requisitions/req-1/supersede');
-    expect(post.mock.calls[0][1]).toMatchObject({ compensation_min: '1200.00', currency: 'KES' });
+    expect(post.mock.calls[0][1]).toMatchObject({ reviewer_ids: ['staff-2'], organization_id: 'school-a' });
   });
 
   it('US-32.1 shows a denied state with the correlation id when the capability is not granted', async () => {

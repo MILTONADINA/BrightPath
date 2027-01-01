@@ -16,6 +16,7 @@ import {
   type OfferDb,
 } from './recruitment-offer-intent.helper';
 import {
+  assertApplicationNotWithdrawn,
   auditOfferRow,
   findConversion,
   reloadOffer,
@@ -56,6 +57,7 @@ export class RecruitmentConversionService {
         const offer = await reloadOffer(tx, actor, offerId);
         const existing = await findConversion(tx, actor, offer);
         conversionPlanOrRefusal(offer, existing, authorized);
+        await assertApplicationNotWithdrawn(tx, actor, offer.application_id);
         const employment = await tx.recruitment_employment_relationships.create(
           {
             data: {

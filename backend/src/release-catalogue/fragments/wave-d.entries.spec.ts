@@ -66,7 +66,7 @@ describe('wave d catalogue rows', () => {
         .map((route) => route.binding)
         .sort(),
     );
-    expect(mounted()).toHaveLength(27);
+    expect(mounted()).toHaveLength(28);
   });
 
   it('gives no row a way to be served without a signed manifest', () => {

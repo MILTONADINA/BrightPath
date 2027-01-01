@@ -29,10 +29,10 @@ import { RecruitmentOfferReadsService } from './recruitment-offer-reads.service'
 import { RecruitmentOffersController } from './recruitment-offers.controller';
 import { RecruitmentOffersService } from './recruitment-offers.service';
 import {
-  DenyAllRecruitmentGrantSource,
   RecruitmentCapabilityGuard,
   RecruitmentGrantSource,
 } from './recruitment-capability.guard';
+import { StoredRecruitmentGrantSource } from './recruitment-stored-grant.source';
 import { RecruitmentPoliciesController } from './recruitment-policies.controller';
 import { RecruitmentPoliciesService } from './recruitment-policies.service';
 import { RecruitmentPublicController } from './recruitment-public.controller';
@@ -44,6 +44,8 @@ import { RecruitmentRequisitionReviewController } from './recruitment-requisitio
 import { RecruitmentRequisitionReviewService } from './recruitment-requisition-review.service';
 import { RecruitmentRequisitionsController } from './recruitment-requisitions.controller';
 import { RecruitmentRequisitionsService } from './recruitment-requisitions.service';
+import { RecruitmentStaffCandidatesController } from './recruitment-staff-candidates.controller';
+import { RecruitmentStaffCandidatesService } from './recruitment-staff-candidates.service';
 
 /** BPA-RECRUITMENT (feature 32): requisitions, applications, decisions and offers over the recruitment tables. */
 @Module({
@@ -65,11 +67,12 @@ import { RecruitmentRequisitionsService } from './recruitment-requisitions.servi
     RecruitmentDeliveriesController,
     RecruitmentConversionController,
     RecruitmentPublicController,
+    RecruitmentStaffCandidatesController,
   ],
   providers: [
     {
       provide: RecruitmentGrantSource,
-      useClass: DenyAllRecruitmentGrantSource,
+      useClass: StoredRecruitmentGrantSource,
     },
     RecruitmentCapabilityGuard,
     RecruitmentReadCapabilityGuard,
@@ -95,6 +98,7 @@ import { RecruitmentRequisitionsService } from './recruitment-requisitions.servi
     RecruitmentOfferReadsService,
     RecruitmentDeliveriesService,
     RecruitmentConversionService,
+    RecruitmentStaffCandidatesService,
   ],
 })
 export class RecruitmentModule {}

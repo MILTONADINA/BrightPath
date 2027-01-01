@@ -16,6 +16,7 @@ import {
 import { GoTrueCeremonyProvider } from './gotrue-ceremony-provider.helper';
 import type { CeremonyLinkMailPort } from './ceremony-link-mailer.helper';
 import type { PrismaService } from '../../prisma/prisma.service';
+import { portalLinkAdmitter } from '../../common/security-content/portal-link-admitter';
 import {
   loadBffConfig,
   resolveBffKeyVersions,
@@ -190,6 +191,7 @@ export function createWebCeremoniesRuntime(
           userId,
         ),
       origin,
+      admitLink: portalLinkAdmitter(prisma, origin),
     }),
     admitInvitationSetup: invitationSetupAdmission(release),
     invitationSetup: new FirstSchoolInvitationSetup({

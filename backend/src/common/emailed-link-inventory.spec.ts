@@ -296,6 +296,7 @@ describe('INV-SEC-185 emailed/messaged link behaviour', () => {
           },
           'org_admin',
           token,
+          { assertRedirectAllowed: () => Promise.resolve('admitted') },
         ),
       ).resolves.toBe(true);
       expect(f.sendEmail).toHaveBeenCalledTimes(1);

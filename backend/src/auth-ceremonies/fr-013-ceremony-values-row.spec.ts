@@ -166,6 +166,14 @@ function bffRuntime(limitsEnv: Record<string, string>, recentIssues = 0) {
     $queryRaw: jest.fn().mockResolvedValue([{ id: USER }]),
     $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)),
     bff_ceremony_links: links,
+    // FR-032: an empty return list, so the configured origin passes.
+    redirect_allowlist: { findMany: jest.fn().mockResolvedValue([]) },
+    redirect_allowlist_version_publications: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
+    redirect_allowlist_origin_endings: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
   };
   const runtime = createWebCeremoniesRuntime(
     { ...bffSwitches(), ...limitsEnv },

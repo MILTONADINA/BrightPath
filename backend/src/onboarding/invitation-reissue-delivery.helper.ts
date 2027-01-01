@@ -1,5 +1,7 @@
 import type { ConfigService } from '@nestjs/config';
 import type { EmailService } from '../communication/email/email.service';
+import type { RedirectAllowlistService } from '../common/security-content/redirect-allowlist.service';
+import { admitPortalReturnTarget } from '../common/security-content/return-target.helper';
 import { buildInvitationEmailHtml } from './invitation-email.template';
 import type { ReissueSource } from './invitation-reissue.helper';
 import { INVITATION_EXPIRY_HOURS } from './invitation-token.helper';
@@ -17,12 +19,15 @@ export async function deliverReissuedInvitation(
   source: ReissueSource,
   role: string,
   token: string,
+  redirects: Pick<RedirectAllowlistService, 'assertRedirectAllowed'>,
 ): Promise<boolean> {
   const frontendUrl =
     configService.get<string>('FRONTEND_URL') ||
     'https://bright-path-ten.vercel.app';
   const schoolName = configService.get<string>('SCHOOL_NAME') || 'BrightPath';
   try {
+    // Feature 33 FR-032: a refused address mails nothing.
+    await admitPortalReturnTarget(redirects, frontendUrl, '/accept');
     const result = await emailService.sendEmail({
       to: source.email,
       subject: `Your ${schoolName} invitation`,

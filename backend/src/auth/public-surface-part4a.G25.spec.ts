@@ -721,6 +721,8 @@ describe('G2.5 part 4a POST /auth/web-session/recovery/start', () => {
             ],
           ],
           {
+            // FR-032: the return list is empty here, so the own origin passes.
+            redirect_allowlist: { findMany: [] },
             bff_ceremony_links: {
               create: {
                 id: 'link-1',

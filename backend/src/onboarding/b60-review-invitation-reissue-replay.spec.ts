@@ -5,6 +5,7 @@ import { EmailService } from '../communication/email/email.service';
 import { ErrorCode } from '../common/errors/error-codes';
 import { matches, Row } from '../common/testing/in-memory-where';
 import { InvitationReissueService } from './invitation-reissue.service';
+import { RedirectAllowlistService } from '../common/security-content/redirect-allowlist.service';
 import {
   ACTOR,
   BASE_VERSION,
@@ -105,6 +106,7 @@ async function build(options: Options = {}) {
       { provide: PrismaService, useValue: db },
       { provide: EmailService, useValue: { sendEmail } },
       { provide: ConfigService, useValue: {} },
+      { provide: RedirectAllowlistService, useValue: {} },
     ],
   }).compile();
   return { service: moduleRef.get(InvitationReissueService), db, sendEmail };

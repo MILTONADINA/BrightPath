@@ -32,6 +32,7 @@ import {
 } from './invitation-reissue.helper';
 import { reissueResponse } from './invitation-reissue-response.helper';
 import { deliverReissuedInvitation } from './invitation-reissue-delivery.helper';
+import { RedirectAllowlistService } from '../common/security-content/redirect-allowlist.service';
 import { OnboardingInvitationSetupLinkIssuer } from './onboarding-invitation-setup-link.helper';
 import {
   INVITATION_EXPIRY_MS,
@@ -55,6 +56,7 @@ export class InvitationReissueService {
     private readonly prisma: PrismaService,
     private readonly emailService: EmailService,
     private readonly configService: ConfigService,
+    private readonly redirects: RedirectAllowlistService,
     @Optional()
     private readonly setupLinks?: OnboardingInvitationSetupLinkIssuer,
   ) {}
@@ -147,6 +149,7 @@ export class InvitationReissueService {
       source,
       invitation.role,
       token,
+      this.redirects,
     );
     // Feature 05 FR-003: fresh single-use setup link, never a browser password.
     await this.setupLinks?.issueForInvitation({

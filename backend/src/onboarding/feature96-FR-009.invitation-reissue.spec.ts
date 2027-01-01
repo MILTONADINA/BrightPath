@@ -107,12 +107,16 @@ function reissuePrisma(opts: Options = {}) {
     sendEmail: jest.fn().mockResolvedValue({ success: opts.delivered ?? true }),
   };
   const config = { get: jest.fn().mockReturnValue(undefined) };
+  const redirects = {
+    assertRedirectAllowed: jest.fn().mockResolvedValue('admitted'),
+  };
   const service = new InvitationReissueService(
     prisma as never,
     email as never,
     config as never,
+    redirects as never,
   );
-  return { prisma, tx, email, service, created };
+  return { prisma, tx, email, service, created, redirects };
 }
 
 describe('Feature 96 FR-009 (BP-INVITATION-REVOKE-001): re-send is revoke plus re-issue', () => {
@@ -375,5 +379,12 @@ describe('Feature 96 FR-009 (BP-INVITATION-REVOKE-001): re-send is revoke plus r
     expect(existsSync(join(__dirname, 'invitation-resend.guard.ts'))).toBe(
       false,
     );
+  });
+
+  it('FR-032 mails nothing to an address the return list refuses', async () => {
+    const { service, email, redirects } = reissuePrisma();
+    redirects.assertRedirectAllowed.mockRejectedValue(new Error('refused'));
+    await service.reissue(actor, INVITATION, revokeBody);
+    expect(email.sendEmail).not.toHaveBeenCalled();
   });
 });

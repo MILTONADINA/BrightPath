@@ -85,6 +85,9 @@ export interface RecoveryCeremonyDeps {
   readonly afterRecovery?: (userId: string) => Promise<unknown>;
   /** Exact allowed portal origin (BFF_PORTAL_ORIGIN). */
   readonly origin: string;
+  /** Feature 33 FR-032: the governed return-address list; refuses by throwing.
+   * Bound by the runtime, asked before any link token is issued. */
+  readonly admitLink?: (url: string) => Promise<boolean>;
   readonly now?: () => number;
   /** INV-SEC-082: reuse the documented 1000 ms login refusal floor and clock.
    * Tests may inject a bounded clock; never configured by the request or env.
@@ -163,6 +166,7 @@ export class RecoveryCeremony {
   ): Promise<string | null> {
     const origin = this.deps.origin;
     if (!isBoundHttpsOrigin(origin)) throw ceremonyUnavailable();
+    await this.admitLink('RECOVERY');
     const issued = await this.deps.links.issueStaff(
       userId,
       'PASSWORD_RECOVERY',
@@ -171,6 +175,13 @@ export class RecoveryCeremony {
       hooks,
     );
     return issued ? this.linkUrl('RECOVERY', issued.token) : null;
+  }
+
+  private async admitLink(purpose: keyof typeof LINK_PATHS): Promise<void> {
+    const url = `${this.deps.origin}${LINK_PATHS[purpose]}`;
+    if (this.deps.admitLink && !(await this.deps.admitLink(url))) {
+      throw ceremonyUnavailable();
+    }
   }
 
   /** The one place a ceremony link is built (INV-SEC-185): token in the fragment only. */
@@ -184,6 +195,8 @@ export class RecoveryCeremony {
     source?: string,
   ): Promise<void> {
     try {
+      // Awaited only when bound, so an unbound ceremony issues as before.
+      if (this.deps.admitLink) await this.admitLink(linkPurpose(ceremony));
       const issued = await this.deps.links.issue(
         userId,
         ceremony,

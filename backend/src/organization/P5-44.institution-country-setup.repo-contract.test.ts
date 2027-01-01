@@ -940,11 +940,16 @@ describe('the owner’s school type takes two people (b0101 AC2)', () => {
     // The other order: a draft saved on the duty route, then the owner's.
     const next = await unclassified('Fourth Campus', [owner, publisher]);
     await elevate(owner);
-    await send(owner, 'post', institution(next, 'taxonomy-drafts'), {
-      intent_id: randomUUID(),
-      base_version_no: 0,
-      institution_type: 'PRIMARY',
-    }).expect(201);
+    const older = await send(
+      owner,
+      'post',
+      institution(next, 'taxonomy-drafts'),
+      {
+        intent_id: randomUUID(),
+        base_version_no: 0,
+        institution_type: 'PRIMARY',
+      },
+    ).expect(201);
     const theirs = await send(
       publisher,
       'post',
@@ -955,6 +960,13 @@ describe('the owner’s school type takes two people (b0101 AC2)', () => {
         institution_type: 'SECONDARY',
       },
     ).expect(201);
+    // Only the newest draft of the version that was read is published.
+    await send(
+      publisher,
+      'post',
+      institution(next, 'taxonomy-publications'),
+      approve(older.body.data),
+    ).expect(409);
     // The owner drafted since the last publication, so is still an author.
     await send(
       owner,
@@ -965,24 +977,49 @@ describe('the owner’s school type takes two people (b0101 AC2)', () => {
     expect(await versionsAt(next)).toEqual([]);
   });
 
-  it('reads the owner’s second factor again once the school is locked', async () => {
+  it('reads the owner’s record and second factor again once the school is locked', async () => {
     await elevate(owner);
     const at = await unclassified('Fifth Campus', []);
-    await elevate(owner);
-    const restore = whileWaiting(
+    const drafts = () =>
+      prisma().institution_taxonomy_drafts.count({
+        where: { organization_id: at },
+      });
+    const key = randomUUID();
+    const body = {
+      intent_id: key,
+      institution_type: 'SECONDARY',
+      reason: 'Registered',
+    };
+    const path = `organization/school-institution-types/${at}`;
+    const post = () => send(owner, 'post', path, body, key);
+    const ownership = (ended_at: Date | null) =>
+      prisma().$transaction(async (tx) => {
+        await tx.$executeRawUnsafe(
+          'SET LOCAL session_replication_role = replica',
+        );
+        await tx.tenant_owner_records.updateMany({
+          where: { tenant_id: school.tenantId },
+          data: { ended_at },
+        });
+      });
+    for (const during of [
       () =>
         prisma().$executeRaw`
         UPDATE public.session_elevations SET revoked_at = now()
          WHERE user_id = ${owner.id}::uuid`,
-    );
-    const lapsed = await pick(owner, at, 'SECONDARY');
-    restore();
-    expect(lapsed.status).toBe(403);
-    expect(
-      await prisma().institution_taxonomy_drafts.count({
-        where: { organization_id: at },
-      }),
-    ).toBe(0);
+      () => ownership(new Date()),
+    ]) {
+      await elevate(owner);
+      const restore = whileWaiting(during);
+      const lapsed = await post();
+      restore();
+      expect([lapsed.status, await drafts()]).toEqual([403, 0]);
+    }
+    await ownership(null);
+    await elevate(owner);
+    // The refusals held no key: the same request now saves, once.
+    await post().expect(201);
+    expect(await drafts()).toBe(1);
   });
 });
 
@@ -1094,6 +1131,34 @@ describe('country profile: two operators publish, a school holder selects', () =
       'SECURITY.VERSION.SELF_APPROVAL',
     ]);
 
+    // The route's write budget is not what is under test here.
+    await prisma().$executeRaw`DELETE FROM public.rate_limit`;
+    // A support session drafts nothing.
+    const support = { ...author, actorSub: nobody.id };
+    await send(support, 'post', records, draftRecord()).expect(403);
+    // The factor ends while the draft waits: no row, and the key stays free.
+    const lateKey = randomUUID();
+    const late = draftRecord({ record_title: 'Late record' });
+    const lapse = whileWaiting(() => endElevation(author), 1);
+    const refused = await send(author, 'post', records, late, lateKey);
+    lapse();
+    expect([refused.body.error.code, await count()]).toEqual([
+      'SECURITY.STEP_UP.REQUIRED',
+      1,
+    ]);
+    await elevate(author);
+    await send(author, 'post', records, late, lateKey).expect(201);
+    // A stored answer passes the same live read.
+    const operator = (status: 'ACTIVE' | 'REVOKED') =>
+      prisma().access_grants.updateMany({
+        where: { principal_id: author.id, scope_kind: 'PLATFORM' },
+        data: { status },
+      });
+    await operator('REVOKED');
+    await send(author, 'post', records, late, lateKey).expect(403);
+    await operator('ACTIVE');
+    await prisma().$executeRaw`DELETE FROM public.rate_limit`;
+
     // A proposal may cite it while unverified; publication may not.
     EVIDENCE = record.ref;
     await elevate(reviewer);
@@ -1156,6 +1221,14 @@ describe('country profile: two operators publish, a school holder selects', () =
     const done = await at(reviewer).expect(200);
     expect(done.body.data.verified).toBe(true);
     await at(reviewer).expect(409);
+    // The verification's intent with other content is refused.
+    const stored = await prisma().country_evidence_records.findUniqueOrThrow({
+      where: { id: record.id },
+    });
+    await send(reviewer, 'post', `${records}/${record.id}/verification`, {
+      intent_id: stored.verify_intent_id,
+      content_digest: 'c'.repeat(64),
+    }).expect(409);
 
     const page = await send(author, 'get', `${records}?limit=1`).expect(200);
     expect(page.body.data.items).toHaveLength(1);

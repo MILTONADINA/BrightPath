@@ -138,6 +138,26 @@ describe('SV-AC10 the owner picks the institution type', () => {
     }
   });
 
+  it('keeps one intent through a lost answer, an undone edit and a reopened dialog', async () => {
+    const user = userEvent.setup();
+    mockPost.mockRejectedValue({ code: 'ERR_NETWORK' });
+    await open();
+    let dialog = await choose(user);
+    await user.click(within(dialog).getByRole('button', { name: 'Confirm' }));
+    await within(dialog).findByRole('alert');
+    await user.click(within(dialog).getByRole('button', { name: 'Back' }));
+    await user.type(within(dialog).getByRole('textbox', { name: /Reason/ }), 'x{Backspace}');
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Confirm' }));
+    await within(dialog).findByRole('alert');
+    await user.click(within(dialog).getByRole('button', { name: 'Back' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    dialog = await choose(user);
+    await user.click(within(dialog).getByRole('button', { name: 'Confirm' }));
+    expect(mockPost).toHaveBeenCalledTimes(3);
+    expect(new Set(mockPost.mock.calls.map((call) => call[1].intent_id)).size).toBe(1);
+  }, 30_000);
+
   it('says which saved type still waits for another person to publish it', async () => {
     mockGet.mockResolvedValue(page([{ ...SCHOOLS[0], draft_institution_type: 'PRIMARY' }]));
     await open();

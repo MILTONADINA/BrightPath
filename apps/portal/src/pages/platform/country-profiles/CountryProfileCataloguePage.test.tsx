@@ -91,8 +91,13 @@ describe('country profile evidence (b0101 AC1)', () => {
     await user.type(screen.getByRole('textbox', { name: 'Record title' }), 'New study');
     await user.type(screen.getByRole('textbox', { name: 'Record source' }), 'Ministry');
     fireEvent.change(screen.getByLabelText('Source date'), { target: { value: '2026-05-05' } });
+    api.post.mockRejectedValueOnce({ code: 'ERR_NETWORK' });
     await user.click(screen.getByRole('button', { name: 'Save evidence record' }));
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(3));
+    await screen.findByRole('alert');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save evidence record' })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: 'Save evidence record' }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(4));
+    expect(api.post.mock.calls[3]).toEqual(api.post.mock.calls[2]);
     expect(api.post.mock.calls[2][1]).toMatchObject({ record_title: 'New study', record_source: 'Ministry', source_date: '2026-05-05' });
   }, 30_000);
 

@@ -1,6 +1,6 @@
 /**
  * Feature 24 SV-8: choose a type with a reason, then confirm. The pick is made
- * once; a retry of the same entries reuses the same intent.
+ * once; one school and one content keep one intent until the pick succeeds.
  */
 import { useRef, useState } from 'react';
 import { useStepUp } from '@/components/web-session/useStepUp';
@@ -14,7 +14,8 @@ import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
-import { newIntentId, refusalCode, saveFailureMessage } from '../lifecycle-screen-shared';
+import { intentFor } from '@/pages/organization/institutions/intents';
+import { refusalCode, saveFailureMessage } from '../lifecycle-screen-shared';
 import { organizationRefusalMessage } from './organization-screen-shared';
 import { pickSchoolType, type SchoolTypeChoice, type SchoolTypeRow } from './schoolInstitutionTypeApi';
 
@@ -38,22 +39,19 @@ export default function SchoolInstitutionTypeDialog({ school, choices, online, o
   const type = choices.find((choice) => choice.code === code);
   const [reason, setReason] = useState('');
   const [confirming, setConfirming] = useState(false);
-  const [intentId, setIntentId] = useState(newIntentId);
   const [saving, setSaving] = useState(false);
   const pending = useRef(false);
   const { requestStepUp } = useStepUp();
   const [error, setError] = useState<string | null>(null);
 
-  // Other entries are another request, so they take another intent.
-  const edited = () => {
-    setIntentId(newIntentId());
-    setError(null);
-  };
+  const edited = () => setError(null);
 
   const save = async () => {
     if (!type || pending.current || !online) return;
     pending.current = true;
-    const input = { organizationId: school.organization_id, institutionType: type.code, reason: reason.trim(), intentId };
+    const content = { institutionType: type.code, reason: reason.trim() };
+    const { intent, settle } = intentFor('school.type.pick', school.organization_id, content);
+    const input = { organizationId: school.organization_id, ...content, intentId: intent.intent_id };
     setSaving(true);
     setError(null);
     try {
@@ -65,6 +63,7 @@ export default function SchoolInstitutionTypeDialog({ school, choices, online, o
         if (!(await requestStepUp('TENANT_LIFECYCLE'))) return;
         await pickSchoolType(input);
       }
+      settle();
       onPicked(type.name);
     } catch (failure) {
       setError(saveFailureMessage(failure, describeRefusal));

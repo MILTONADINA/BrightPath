@@ -22,7 +22,7 @@ import {
 } from '@/lib/api/academic-publication/grade-publication';
 import { formatGradeValue } from '@/components/grades/lifecycle-publication/LifecycleAlerts.helpers';
 import { PUBLISHED_PAGE_SIZE } from '@/components/grades/lifecycle-publication/PublishedGradesTable';
-import { publishedGradesKey } from '@/components/grades/lifecycle-publication/PublishedGradesTable.helpers';
+import { useGradeScope, publishedGradesKey } from '@/components/grades/lifecycle-publication/PublishedGradesTable.helpers';
 
 const NOT_IN_RELEASE_CODES = new Set([
   'RELEASE.OPERATION.DISABLED',
@@ -59,15 +59,17 @@ export function Unanswered({ paused, label, retry }: { paused: boolean; label: s
 }
 
 function PublishedRows({ assessmentId }: { assessmentId: string }) {
+  const scope = useGradeScope();
   const query = useInfiniteQuery({
-    queryKey: publishedGradesKey(assessmentId),
+    queryKey: publishedGradesKey(scope, assessmentId),
+    refetchOnMount: 'always',
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
       listPublishedGrades({ assessmentId, cursor: pageParam, limit: PUBLISHED_PAGE_SIZE }),
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   });
 
-  if (query.isPending) {
+  if (query.isPending || query.isRefetching || query.isPaused) {
     return <Unanswered paused={query.isPaused} label="Loading grades..." retry={() => void query.refetch()} />;
   }
   // A failed next page keeps what was read; any other failure shows no row.
@@ -122,9 +124,11 @@ function PublishedRows({ assessmentId }: { assessmentId: string }) {
 
 export default function GradesTable({ searchQuery }: { searchQuery: string }) {
   const [assessmentId, setAssessmentId] = useState('');
+  const scope = useGradeScope();
   const assessments = useQuery({
-    queryKey: ['assessments', 'grade-list'],
-    queryFn: () => fetchAssessments(),
+    queryKey: ['assessments', 'grade-list', scope],
+    refetchOnMount: 'always',
+    queryFn: () => fetchAssessments(undefined, 'publish'),
   });
 
   if (assessments.isPending) {

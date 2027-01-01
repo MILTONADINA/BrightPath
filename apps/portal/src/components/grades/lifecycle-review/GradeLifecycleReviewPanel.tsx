@@ -14,7 +14,8 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
-import { useQuery } from '@tanstack/react-query';
+import { gradeScopeKey, useGradeScope } from '../lifecycle-publication/PublishedGradesTable.helpers';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   fetchGradeReviewQueue,
   toGradeReviewError,
@@ -32,14 +33,17 @@ export function GradeLifecycleReviewPanel({ assessmentId }: { assessmentId: stri
   const [cursors, setCursors] = useState<Array<string | null>>([null]);
   const guardedLeave = useGuardedLeave();
   const cursor = cursors[cursors.length - 1];
+  const scope = useGradeScope();
+  const client = useQueryClient();
   const query = useQuery({
-    queryKey: ['academic-publication', 'review-queue', assessmentId, cursor],
+    queryKey: [...gradeScopeKey(scope), 'review-queue', assessmentId, cursor],
+    refetchOnMount: 'always',
     queryFn: () => fetchGradeReviewQueue(assessmentId, cursor, PAGE_SIZE),
     enabled: assessmentId.length > 0,
   });
   const reload = () => { void query.refetch(); /* void: TanStack refetch does not reject by default */ };
 
-  if (query.isLoading) {
+  if (query.isLoading || query.isRefetching) {
     return (
       <Box role="status" aria-live="polite" sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
         <CircularProgress size={18} /> Loading grades awaiting review…
@@ -47,7 +51,7 @@ export function GradeLifecycleReviewPanel({ assessmentId }: { assessmentId: stri
     );
   }
 
-  if (query.error || !query.data) {
+  if (query.error || query.isPaused || !query.data) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }} data-testid="review-queue-unavailable">
         <Box component="p" sx={{ m: 0 }}>
@@ -96,7 +100,7 @@ export function GradeLifecycleReviewPanel({ assessmentId }: { assessmentId: stri
               key={item.version.id}
               item={item}
               policy={policy}
-              onRecorded={reload}
+              onRecorded={() => { void client.invalidateQueries({ queryKey: gradeScopeKey(scope), type: 'all' }); }}
             />
           ))}
         </Box>

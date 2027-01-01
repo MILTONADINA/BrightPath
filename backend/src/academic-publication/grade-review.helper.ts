@@ -54,6 +54,15 @@ export async function assertGradeReviewable(
       'A reviewer who declares a conflict cannot decide',
     );
   }
+  await assertNotPreparer(db, actor, version, input.kind);
+}
+
+export async function assertNotPreparer(
+  db: Db,
+  actor: AcademicActor,
+  version: GradeVersionRow,
+  kind: ReviewKind | 'PUBLICATION',
+) {
   const preparers = await loadPreparers(
     db,
     actor,
@@ -62,10 +71,12 @@ export async function assertGradeReviewable(
   );
   if (preparers.has(actor.actorId)) {
     throw new DomainException(
-      input.kind === GRADE_REVIEW_KINDS.APPROVAL
-        ? ErrorCode.GRADE_SELF_APPROVAL_FORBIDDEN
-        : ErrorCode.GRADE_REVIEWER_CONFLICT,
-      'The preparer of a grade cannot review it',
+      kind === GRADE_REVIEW_KINDS.MODERATION
+        ? ErrorCode.GRADE_REVIEWER_CONFLICT
+        : ErrorCode.GRADE_SELF_APPROVAL_FORBIDDEN,
+      kind === 'PUBLICATION'
+        ? 'The preparer of a grade cannot publish it'
+        : 'The preparer of a grade cannot review it',
     );
   }
 }

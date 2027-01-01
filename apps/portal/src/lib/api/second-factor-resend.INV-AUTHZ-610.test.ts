@@ -2,6 +2,8 @@ import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { registerStepUpHandler } from '@/lib/web-session/step-up-broker';
+import { decideGradeVersion } from './academic-publication/grade-reviews';
+import { publishGradeVersion } from './academic-publication/grade-publication';
 import { submitOption } from '@/pages/academic/options/submit-option';
 import { backendApi, PRESS_AGAIN_NOTICE } from './backend-api-client';
 import { writeLmsQuizKey } from './lms/lms-quiz.fetch';
@@ -66,6 +68,23 @@ it.each(['draft', 'publish', 'select', 'confirm', 'withdraw'])(
     }
   },
 );
+
+it.each(['decision', 'publication'])('AC2 %s resends the original intent once', async (action) => {
+  if (action === 'decision') {
+    await decideGradeVersion('version', { decision: 'APPROVE', reason: 'Checked', conflict_declared: false });
+  } else {
+    await publishGradeVersion('version', { intentId: 'idem-0001', audience: 'AUTHORIZED_STAFF' });
+  }
+  expect(confirm.mock.calls).toEqual([['SCHOOL_DUTY']]);
+  expect(sent).toHaveLength(2);
+  const intent = JSON.parse(sent[0].data).intent_id;
+  expect(intent).toBeTruthy();
+  for (const req of sent) {
+    expect(req.url).toBe(`/academic-publication/grades/version/${action}`);
+    expect(req.data).toBe(sent[0].data);
+    expect(req.headers['Idempotency-Key']).toBe(intent);
+  }
+});
 
 const writes: [string, () => Promise<unknown>][] = [
   ['a quiz key write', () => writeLmsQuizKey('intent-1', 'quiz-1', 'question-1', {} as never)],

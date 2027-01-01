@@ -8,7 +8,10 @@ import { ForbiddenException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { academicSession } from './academic-factor.spec-helper';
+import {
+  academicSession,
+  academicAuthorityRows,
+} from './academic-factor.spec-helper';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { AcademicAssignmentVersionController } from '../academic-versions/academic-assignment-version.controller';
 import { AcademicAssignmentVersionService } from '../academic-versions/academic-assignment-version.service';
@@ -95,6 +98,8 @@ async function boot(grantTenant = TENANT_A, labelOnly = false) {
         ),
     },
     academic_publication_policies: policyTable(policies),
+    $queryRaw: async (query: { text?: string }) =>
+      academicAuthorityRows(query) ?? [],
     $transaction: async (effect: (tx: unknown) => unknown) => effect(db),
   });
   const assignments = {
@@ -140,6 +145,7 @@ async function boot(grantTenant = TENANT_A, labelOnly = false) {
         );
         req.user = {
           sub: req.headers['x-who'],
+          sessionId: 'session-1',
           tenant_id: TENANT_A,
           ...(req.headers['x-impersonated']
             ? { actorSub: ADMIN, impersonationSessionId: 'imp-1' }

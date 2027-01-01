@@ -24,6 +24,7 @@ import {
 } from '../auth/role-grants/school-capability.guard';
 import { AcademicDutyGuard } from '../auth/role-grants/academic-duty.guard';
 import { PolicySignatureGuard } from './policy-signature.guard';
+import { AcademicReplay } from './academic-replay.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { ACADEMIC_PUBLICATION_THROTTLES } from './academic-publication-access';
@@ -89,6 +90,7 @@ export class AcademicPublicationPolicyController {
   }
 
   @Post('drafts')
+  @AcademicReplay('policy')
   @UseGuards(AcademicDutyGuard)
   @ApiOperation({
     summary:
@@ -106,6 +108,7 @@ export class AcademicPublicationPolicyController {
   }
 
   @Post('drafts/:id/sign')
+  @AcademicReplay('policy')
   @UseGuards(AcademicDutyGuard, PolicySignatureGuard)
   @ApiOperation({
     summary:

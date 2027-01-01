@@ -11,10 +11,10 @@ import {
 } from '@/lib/api/grades';
 import { assessmentKeys } from './keys';
 
-export function useAssessments(termId?: string) {
+export function useAssessments(termId?: string, publication?: 'approve' | 'publish', scope?: string) {
     return useQuery({
-        queryKey: assessmentKeys.byTerm(termId),
-        queryFn: () => fetchAssessments(termId),
+        queryKey: publication ? [...assessmentKeys.byTerm(termId), publication, scope] : assessmentKeys.byTerm(termId),
+        queryFn: () => publication ? fetchAssessments(termId, publication) : fetchAssessments(termId),
     });
 }
 

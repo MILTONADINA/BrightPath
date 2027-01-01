@@ -22,7 +22,7 @@ import {
 import { describeLifecycleError } from './lifecycle-errors';
 import { LifecycleErrorAlert, OneCurrentStateBanner } from './LifecycleAlerts';
 import { formatGradeValue } from './LifecycleAlerts.helpers';
-import { publishedGradesKey, PUBLISHED_COLUMNS } from './PublishedGradesTable.helpers';
+import { useGradeScope, publishedGradesKey, PUBLISHED_COLUMNS } from './PublishedGradesTable.helpers';
 
 export const PUBLISHED_PAGE_SIZE = 50;
 
@@ -34,8 +34,10 @@ interface Props {
 }
 
 export function PublishedGradesTable({ assessmentId, learnerLabel, onOpenHistory }: Props) {
+  const scope = useGradeScope();
   const query = useInfiniteQuery({
-    queryKey: publishedGradesKey(assessmentId),
+    queryKey: publishedGradesKey(scope, assessmentId),
+    refetchOnMount: 'always',
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
       listPublishedGrades({ assessmentId, cursor: pageParam, limit: PUBLISHED_PAGE_SIZE }),
@@ -43,7 +45,7 @@ export function PublishedGradesTable({ assessmentId, learnerLabel, onOpenHistory
     enabled: Boolean(assessmentId),
   });
 
-  if (query.isLoading) {
+  if (query.isLoading || query.isRefetching) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}>
         <CircularProgress size={24} />

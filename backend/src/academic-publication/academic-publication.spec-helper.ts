@@ -247,6 +247,8 @@ export function actorFor(
     tenantId: TENANT,
     organizationId: SCHOOL,
     roles: Object.freeze(['teacher']),
+    // State-machine fixtures stand in for admission. HTTP cases use the live reader.
+    requireWriteGrant: () => Promise.resolve(),
     operation,
   });
 }

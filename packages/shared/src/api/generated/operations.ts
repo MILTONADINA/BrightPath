@@ -12252,6 +12252,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/integrations/callbacks/receipts/{id}',
     tags: ['Provider callbacks'],
   },
+  ProviderCallbackReceiptsController_list: {
+    method: 'GET',
+    path: '/api/v1/integrations/callbacks/receipts',
+    tags: ['Provider callbacks'],
+  },
   ProviderCallbackReceiptsController_reconcile: {
     method: 'POST',
     path: '/api/v1/integrations/callbacks/receipts/{id}/reconcile',

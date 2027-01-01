@@ -627,3 +627,17 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
 - ADR-007 acceptance for artifact binding: release-authority lane (TRUST-R1/R2).
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+## PROVISIONAL holders of the capability routes (the owner confirms before main)
+
+- `ops.evidence.read` and `ops.signals.read` are platform duties: a signed operator roster entry naming the capability plus a live `platform_operator` grant. No tenant role, tenant administrator or impersonating session is admitted.
+- `provider.callback.receipt.read` and `provider.callback.reconcile` are school duties: named school capabilities of the closed catalogue, held by a stored grant and scoped to the schools where it is held.
+- A receipt is picked from a paged list; no receipt id is typed or pasted.
+
+### PROVISIONAL acceptance scenarios (no clause id is issued; the owner confirms before main)
+
+- **Receipt list.** Given a holder of `provider.callback.receipt.read`, when they ask for receipts, then at most 100 come back per page, newest first, by a keyset cursor, and only receipts of the school they act in. A person with grants at two schools never sees the other school's receipts until they act there; with no single acting school they are refused.
+- **Acting school.** Given a holder at two schools, the receipt read and reconciliation reach only the acting school.
+- **Live grant under the lock.** Given a grant revoked after the request was admitted, reconciliation writes nothing and the refusal releases the intent.
+- **One intent, one content.** Given an intent already recorded, another person, receipt, outcome or reason under it is refused; the screen keeps one intent per school and content, also after an undone edit.
+- **Callback history.** The guarded receipt transitions that reconciliation performs hold on the in-process database carrying the migration chain.

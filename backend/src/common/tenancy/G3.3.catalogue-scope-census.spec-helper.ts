@@ -1,6 +1,7 @@
 import { TvetCompetencyReadGuard } from '../../tvet/competency/tvet-competency-read.guard';
 import { OptionsController } from '../../billing/options.controller';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
+import { StoredSchoolCapabilityGuard } from '../../auth/role-grants/stored-school-capability.guard';
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
 import { SCHOOL_GRANT_DOOR_KEY } from '../../auth/role-grants/school-grant-door.helper';
 import { ROLES_KEY } from '../../auth/roles.decorator';
@@ -63,6 +64,8 @@ export interface CatalogueScopeCensus {
 /** Which guard decides each catalogued tenant route's authority (pinned). */
 type Decider =
   | 'SchoolCapabilityGuard'
+  // Named stored grant; the guard sets the school scope the service queries.
+  | 'StoredSchoolCapabilityGuard'
   // RolesGuard with no role declared: only its school-grant door admits.
   | 'SchoolGrantDoor'
   | 'TvetCompetencyReadGuard'
@@ -184,6 +187,8 @@ function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {
 export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   const guards = routeGuards(r);
   if (guards.includes(SchoolCapabilityGuard)) return 'SchoolCapabilityGuard';
+  if (guards.includes(StoredSchoolCapabilityGuard))
+    return 'StoredSchoolCapabilityGuard';
   if (
     guards.includes(RolesGuard) &&
     Reflect.getMetadata(SCHOOL_GRANT_DOOR_KEY, r.handler) &&

@@ -7,6 +7,7 @@ import {
   HttpCode,
   Param,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -26,9 +27,16 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { requestActorId, requestTenantId } from '../common/request-identity';
 import {
-  ApiProviderObservabilityCapabilityGuard,
-  RequireApiProviderObservabilityCapability,
-} from '../audit/api-provider-observability-capability.guard';
+  StoredSchoolCapability,
+  StoredSchoolCapabilityGuard,
+} from '../auth/role-grants/stored-school-capability.guard';
+import { requestSchoolScope } from '../common/guards/school-scoped-resource.guards';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { ActingSchoolNarrowGuard } from '../common/guards/acting-school-narrow.guard';
+import {
+  ApiProviderObservabilityReceiptListQueryDto,
+  ApiProviderObservabilityReceiptPageDto,
+} from './dto/provider-callback-list.dto';
 import { ProviderCallbackReconciliationService } from './provider-callback-reconciliation.service';
 import {
   ApiProviderObservabilityReceiptDto,
@@ -36,31 +44,48 @@ import {
   ApiProviderObservabilityReconcileDto,
 } from './dto/provider-callback.dto';
 
-type IdentityRequest = {
-  user?: { sub?: string | null; tenant_id?: string | null };
-};
-
 /**
  * Feature 55 FR-005 - operator receipt read and reconciliation.
  *
- * Roles are not the authority here (SkipRoles): the capability guard and the
- * service's tenant + school scope are. Both capabilities are granted to no
- * role until OWNER-GRANT-001, so these routes currently answer 403.
+ * Roles are not the authority here (SkipRoles): a named school capability is,
+ * and it also sets the school scope the service queries. PROVISIONAL.
  */
 @ApiTags('Provider callbacks')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'OPERATION.NOT_PERMITTED' })
 @Controller('integrations/callbacks/receipts')
-@UseGuards(SupabaseGuard, RolesGuard, ApiProviderObservabilityCapabilityGuard)
+@UseGuards(
+  SupabaseGuard,
+  RolesGuard,
+  StoredSchoolCapabilityGuard,
+  ActingSchoolNarrowGuard,
+)
 @SkipRoles()
 export class ProviderCallbackReceiptsController {
   constructor(
     private readonly reconciliation: ProviderCallbackReconciliationService,
   ) {}
 
+  @Get()
+  @StoredSchoolCapability('provider.callback.receipt.read')
+  @ApiOperation({
+    summary: 'List provider callback receipts of the acting school',
+  })
+  @ApiOkResponse({ type: ApiProviderObservabilityReceiptPageDto })
+  list(
+    @Query() query: ApiProviderObservabilityReceiptListQueryDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.reconciliation.list(
+      requestTenantId(req),
+      requestSchoolScope(req),
+      query,
+    );
+  }
+
   @Get(':id')
-  @RequireApiProviderObservabilityCapability('provider.callback.receipt.read')
+  @StoredSchoolCapability('provider.callback.receipt.read')
   @ApiOperation({
     summary: 'Read one provider callback receipt (tenant scoped)',
   })
@@ -68,18 +93,18 @@ export class ProviderCallbackReceiptsController {
   @ApiNotFoundResponse({ description: 'RESOURCE.NOT_FOUND' })
   get(
     @Param() params: ApiProviderObservabilityReceiptIdParamDto,
-    @Req() req: IdentityRequest,
+    @Req() req: RoleScopedRequest,
   ) {
     return this.reconciliation.getReceipt(
       requestTenantId(req),
-      requestActorId(req),
+      requestSchoolScope(req),
       params.id,
     );
   }
 
   @Post(':id/reconcile')
   @HttpCode(200)
-  @RequireApiProviderObservabilityCapability('provider.callback.reconcile')
+  @StoredSchoolCapability('provider.callback.reconcile')
   @ApiOperation({
     summary: 'Record a reconciliation outcome for a receipt',
     description:
@@ -97,7 +122,7 @@ export class ProviderCallbackReceiptsController {
     @Body() dto: ApiProviderObservabilityReconcileDto,
     @Headers('idempotency-key') idempotencyKey: string | undefined,
     @Headers('x-idempotency-key') legacyKey: string | undefined,
-    @Req() req: IdentityRequest,
+    @Req() req: RoleScopedRequest,
   ) {
     if (!idempotencyKey && !legacyKey) {
       throw new BadRequestException('Idempotency-Key header is required');
@@ -107,6 +132,7 @@ export class ProviderCallbackReceiptsController {
       requestActorId(req),
       params.id,
       dto,
+      requestSchoolScope(req),
     );
   }
 }

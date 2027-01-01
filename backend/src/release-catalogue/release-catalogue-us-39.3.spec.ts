@@ -75,10 +75,16 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'access.duty_rules.platform.draft',
       'access.duty_rules.platform.draft_list',
       'access.duty_rules.platform.publish',
+      // Features 55 and 56 observability, receipts and replay: no release may
+      // run them yet; owner confirms before main.
+      'api.replay.effect.indeterminate_list',
+      'api.replay.effect.reconcile',
+      'api.replay.status.read',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.draft',
+      'ops.signals.read',
       // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
       // owner confirms before main).
       'platform.pricing.school_offer.approve',
@@ -109,6 +115,9 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'profile.operator_choices.cohorts',
       'profile.operator_choices.profiles',
       'profile.operator_choices.schools',
+      'provider.callback.receipt.list',
+      'provider.callback.receipt.read',
+      'provider.callback.reconcile',
       // Ledger BM-242, order O97; no verifier has run.
       'release.cohort.read',
       'release.cohort_membership.draft',

@@ -3621,6 +3621,85 @@
         ]
       }
     },
+    "/api/v1/integrations/callbacks/receipts": {
+      "get": {
+        "operationId": "ProviderCallbackReceiptsController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous page",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ApiProviderObservabilityReceiptPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "OPERATION.NOT_PERMITTED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List provider callback receipts of the acting school",
+        "tags": [
+          "Provider callbacks"
+        ]
+      }
+    },
     "/api/v1/integrations/callbacks/receipts/{id}": {
       "get": {
         "operationId": "ProviderCallbackReceiptsController_get",
@@ -230613,6 +230692,7 @@
         "type": "object",
         "properties": {
           "items": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ApiReplayIndeterminateItemDto"
@@ -230621,10 +230701,17 @@
           "next_cursor": {
             "type": "string",
             "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
-          "items"
+          "items",
+          "pagination"
         ]
       },
       "ApiReplayReconcileResultDto": {
@@ -231891,6 +231978,73 @@
         "required": [
           "provider",
           "capabilities"
+        ]
+      },
+      "ApiProviderObservabilityReceiptItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "provider_operation": {
+            "type": "string"
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "sandbox",
+              "production"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "RECEIVED",
+              "APPLIED",
+              "DUPLICATE",
+              "CONFLICT",
+              "RECONCILED",
+              "REJECTED_LATE"
+            ]
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "provider_operation",
+          "environment",
+          "state",
+          "received_at"
+        ]
+      },
+      "ApiProviderObservabilityReceiptPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiProviderObservabilityReceiptItemDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "pagination"
         ]
       },
       "ApiProviderObservabilityReceiptDto": {

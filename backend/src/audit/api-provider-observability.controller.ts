@@ -34,8 +34,7 @@ type IdentityRequest = {
  * Feature 55 FR-009..FR-013 control-plane reads.
  *
  * `ops.evidence.read` / `ops.signals.read` are control-plane capabilities that
- * no tenant role holds; grants are empty until OWNER-GRANT-001, so both routes
- * currently answer 403. Each read is rate-limited per principal. Responses
+ * no tenant role holds: a rostered operator with a live grant reads. Each read is rate-limited per principal. Responses
  * carry opaque ids and aggregates only.
  */
 @ApiTags('Operations evidence')

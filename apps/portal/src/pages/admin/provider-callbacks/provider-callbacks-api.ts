@@ -55,15 +55,40 @@ export type CallbackFailure =
   | "invalid"
   | "error";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export function isReceiptId(value: string): boolean {
-  return UUID.test(value.trim());
+/** One row of GET /integrations/callbacks/receipts. */
+export interface ReceiptSummary {
+  id: string;
+  provider_operation: string;
+  environment: string;
+  state: string;
+  received_at: string;
 }
 
-export async function fetchReceipt(id: string): Promise<CallbackReceipt> {
+export interface ReceiptPage {
+  items: ReceiptSummary[];
+  next_cursor: string | null;
+}
+
+export const RECEIPT_PAGE_SIZE = 25;
+
+/** The acting school: the server only ever narrows to it. */
+const actingAt = (school: string) => ({ "x-school-id": school });
+
+export async function fetchReceiptPage(
+  school: string,
+  cursor: string | null,
+): Promise<ReceiptPage> {
+  const { data } = await backendApi.get<ReceiptPage>("/integrations/callbacks/receipts", {
+    params: { limit: RECEIPT_PAGE_SIZE, ...(cursor ? { cursor } : {}) },
+    headers: actingAt(school),
+  });
+  return data;
+}
+
+export async function fetchReceipt(school: string, id: string): Promise<CallbackReceipt> {
   const { data } = await backendApi.get<CallbackReceipt>(
-    `/integrations/callbacks/receipts/${encodeURIComponent(id.trim())}`,
+    `/integrations/callbacks/receipts/${encodeURIComponent(id)}`,
+    { headers: actingAt(school) },
   );
   return data;
 }
@@ -73,18 +98,19 @@ export async function fetchReceipt(id: string): Promise<CallbackReceipt> {
  * same client intent, so a retried submission can never record twice.
  */
 export async function reconcileReceipt(
+  school: string,
   id: string,
   input: ReconcileInput,
 ): Promise<unknown> {
   const { data } = await backendApi.post(
-    `/integrations/callbacks/receipts/${encodeURIComponent(id.trim())}/reconcile`,
+    `/integrations/callbacks/receipts/${encodeURIComponent(id)}/reconcile`,
     {
       intent_id: input.intentId,
       base_version: input.baseVersion,
       outcome: input.outcome,
       reason: input.reason.trim(),
     },
-    { headers: { "Idempotency-Key": input.intentId } },
+    { headers: { "Idempotency-Key": input.intentId, ...actingAt(school) } },
   );
   return data;
 }
@@ -134,17 +160,17 @@ export const FAILURE_COPY: Record<
   offline: {
     severity: "warning",
     title: "You are offline",
-    body: "Receipt lookup and reconciliation need a connection. Nothing is saved or queued on this device; try again when you are back online.",
+    body: "Receipts and reconciliation need a connection. Nothing is saved or queued on this device; try again when you are back online.",
   },
   denied: {
     severity: "info",
     title: "Access not granted",
-    body: "Your account does not hold the provider-callback reconciliation capability. Ask the platform owner if you need it.",
+    body: "Your account does not hold the provider-callback capability for this act. Ask your school administrator if you need it.",
   },
   not_found: {
     severity: "info",
     title: "No receipt found",
-    body: "No receipt with this id exists in your organisation.",
+    body: "This receipt is no longer available at this school.",
   },
   disabled: {
     severity: "info",
@@ -169,7 +195,7 @@ export const FAILURE_COPY: Record<
   invalid: {
     severity: "error",
     title: "Request not accepted",
-    body: "Check the receipt id, outcome and reason, then try again.",
+    body: "Check the outcome and reason, then try again.",
   },
   error: {
     severity: "error",

@@ -25,19 +25,6 @@ import {
   run,
 } from './api-replay-dispatch.spec-helper';
 
-// TEST-ONLY grant: OWNER-GRANT-001 is undecided, so production grants stay
-// empty (asserted in api-replay-fr-010.spec.ts). Here the status read is
-// granted to 'admin' only to show the durable row is reachable through it.
-jest.mock('./api-replay.capabilities', () => {
-  const actual = jest.requireActual('./api-replay.capabilities');
-  return {
-    ...actual,
-    holdsApiReplayCapability: (roles: readonly string[], cap: string) =>
-      cap === actual.API_REPLAY_CAPABILITIES.statusRead &&
-      roles.includes('admin'),
-  };
-});
-
 describe('US-56.5 clients retry only as the generated policy says (server side)', () => {
   it('a timeout after a possible effect returns the indeterminate reconciliation identity, never a gateway failure', async () => {
     const db = new FakeReplayDb();
@@ -113,7 +100,6 @@ describe('US-56.5 clients retry only as the generated policy says (server side)'
       {
         tenantId: T,
         actorId: ACTOR,
-        roles: ['admin'],
         scope: { tenantWide: false, organizationIds: [O] },
       },
       I,

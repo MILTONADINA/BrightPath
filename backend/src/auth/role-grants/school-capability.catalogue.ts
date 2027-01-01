@@ -611,6 +611,12 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'webhook.revoke': { spec: '76:18', mfa: 'REQUIRED' },
   'webhook.rotate': { spec: '76:18', mfa: 'REQUIRED' },
   'webhook.verify': { spec: '76:18', mfa: 'REQUIRED' },
+  // Features 55 and 56: callback receipts and replay reconciliation.
+  // PROVISIONAL, the owner confirms before main.
+  'api.replay.effect.reconcile': { spec: '56:191', mfa: 'NONE' },
+  'api.replay.status.read': { spec: '56:191', mfa: 'NONE' },
+  'provider.callback.receipt.read': { spec: '55:158', mfa: 'NONE' },
+  'provider.callback.reconcile': { spec: '55:159', mfa: 'NONE' },
 });
 
 /** Never held by one person at one school, in either order (FR-084). */

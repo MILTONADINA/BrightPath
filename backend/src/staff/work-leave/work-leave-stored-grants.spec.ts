@@ -39,7 +39,11 @@ import {
   UNCONFIGURED_WORK_LEAVE_PORTS,
 } from './work-leave-ports';
 import { StoredWorkLeaveGrantSource } from './work-leave-stored-grants';
-import { decisionReplayView } from './work-leave-replay.helper';
+import { LeaveController } from '../leave/leave.controller';
+import {
+  decisionReplayView,
+  ownRequestReplayView,
+} from './work-leave-replay.helper';
 import { WorkLeaveModule } from './work-leave.module';
 
 jest.setTimeout(300_000);
@@ -370,5 +374,60 @@ describe('J097 only the leave grants are opened', () => {
     await expect(
       source.scopeFor(TENANT, PERSON, capability),
     ).resolves.toBeNull();
+  });
+});
+
+describe('J097 refusals and stored answers', () => {
+  const caller = () => {
+    const req = { user: { sub: PERSON, tenant_id: TENANT } } as never;
+    attachSnapshot(
+      req,
+      policySnapshotFor({ id: PERSON, tenantId: TENANT, schoolId: SCHOOL }),
+    );
+    return req;
+  };
+  const controller = () =>
+    new LeaveController({
+      deps: {
+        prisma: world.db,
+        audit,
+        grants: new StoredWorkLeaveGrantSource(world.db as never),
+        ports: UNCONFIGURED_WORK_LEAVE_PORTS,
+      },
+    } as never);
+
+  it('a refused decision proves that it wrote nothing', async () => {
+    await expect(
+      controller().decide(REQUEST, decision() as never, caller()),
+    ).rejects.toMatchObject({ status: 403, provenNoEffect: true });
+    unchanged();
+  });
+
+  it('a refused request proves that it wrote nothing', async () => {
+    world.rows('staff').push(staff(OWN_STAFF, PERSON));
+    world.rows('leave_policy_versions').length = 0;
+    const body = {
+      intent_id: randomUUID(),
+      leave_type_code: 'ANNUAL',
+      start_date: '2027-04-05',
+      end_date: '2027-04-06',
+    };
+    await expect(
+      controller().createRequest(body as never, caller()),
+    ).rejects.toMatchObject({ status: 409, provenNoEffect: true });
+    expect(world.rows('leave_requests')).toHaveLength(1);
+  });
+
+  it('a stored request is answered to its own staff member and no other', async () => {
+    world.rows('staff').push(staff(OWN_STAFF, PERSON));
+    const prisma = world.db as never;
+    const cached = { id: REQUEST };
+    await expect(
+      ownRequestReplayView(prisma, TENANT, cached, caller()),
+    ).rejects.toMatchObject({ status: 404 });
+    world.rows('leave_requests')[0].staff_id = OWN_STAFF;
+    await expect(
+      ownRequestReplayView(prisma, TENANT, cached, caller()),
+    ).resolves.toBe(cached);
   });
 });

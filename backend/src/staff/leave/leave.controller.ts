@@ -45,6 +45,7 @@ import {
   WorkLeaveLeaveListQueryDto,
   WorkLeaveVersionedIntentDto,
 } from '../work-leave/dto/work-leave-leave.dto';
+import { refusalWroteNothing } from '../work-leave/work-leave-no-effect.helper';
 import {
   decisionReplayView,
   ownRequestReplayView,
@@ -86,7 +87,10 @@ export class LeaveController {
     @Body() body: WorkLeaveCreateLeaveRequestDto,
     @Req() req: Request,
   ) {
-    return createLeaveRequest(this.ctx.deps, actorOf(req), body);
+    const actor = actorOf(req);
+    return refusalWroteNothing(() =>
+      createLeaveRequest(this.ctx.deps, actor, body),
+    );
   }
 
   @Get('requests')
@@ -109,7 +113,10 @@ export class LeaveController {
     @Body() body: WorkLeaveDecisionDto,
     @Req() req: Request,
   ) {
-    return decideLeave(this.ctx.deps, actorOf(req), requestId, body);
+    const actor = actorOf(req);
+    return refusalWroteNothing(() =>
+      decideLeave(this.ctx.deps, actor, requestId, body),
+    );
   }
 
   @Post('requests/:id/cancel')

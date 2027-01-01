@@ -97,17 +97,30 @@ describe('OrganizationSchoolWriteService', () => {
     expect(sql.values).toContain(JSON.stringify({ theme: 'dark' }));
   });
 
+  it('refuses a rename before changing any other field', async () => {
+    await expect(
+      service.updateSchoolBasic(
+        't1',
+        's1',
+        { name: 'New', motto: 'M' },
+        schoolScope,
+      ),
+    ).rejects.toMatchObject({ code: 'PLATFORM.OPERATION.RETIRED' });
+    expect(prisma.organizations.update).not.toHaveBeenCalled();
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
+  });
+
   it('writes scalar columns separately from the atomic settings merge', async () => {
     await service.updateSchoolBasic(
       't1',
       's1',
-      { name: 'New', motto: 'M' },
+      { city: 'New', motto: 'M' },
       schoolScope,
     );
     expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
     expect(prisma.organizations.update).toHaveBeenCalledTimes(1);
     const data = prisma.organizations.update.mock.calls[0][0].data;
-    expect(data.name).toBe('New');
+    expect(data.city).toBe('New');
     expect(data.settings).toBeUndefined();
   });
 
@@ -153,7 +166,7 @@ describe('OrganizationSchoolWriteService', () => {
   });
 
   it('reads the saved school back through the same route-authorizing scope', async () => {
-    await service.updateSchoolBasic('t1', 's1', { name: 'N' }, schoolScope);
+    await service.updateSchoolBasic('t1', 's1', { city: 'N' }, schoolScope);
     expect(metrics.getSchoolBasic).toHaveBeenCalledWith(
       't1',
       's1',
@@ -253,7 +266,7 @@ it('BP-BLUEPRINT-0496-001 BP-BLUEPRINT-0496-AC-001: A university is still one sc
     writer.updateSchoolBasic(
       F62.TENANT,
       leafId,
-      { name: 'Example University' },
+      { city: 'Example University' },
       { tenantWide: false, organizationIds: [F62.GROUP_ROOT] },
     ),
   ).rejects.toBeInstanceOf(F62Forbidden);
@@ -262,7 +275,7 @@ it('BP-BLUEPRINT-0496-001 BP-BLUEPRINT-0496-AC-001: A university is still one sc
   await writer.updateSchoolBasic(
     F62.TENANT,
     leafId,
-    { name: 'Example University' },
+    { city: 'Example University' },
     { tenantWide: false, organizationIds: [leafId] },
   );
   expect(prisma.organizations.findFirst).toHaveBeenCalledWith({
@@ -271,7 +284,7 @@ it('BP-BLUEPRINT-0496-001 BP-BLUEPRINT-0496-AC-001: A university is still one sc
   });
   expect(prisma.organizations.update).toHaveBeenCalledWith({
     where: { id: leafId, tenant_id: F62.TENANT },
-    data: expect.objectContaining({ name: 'Example University' }),
+    data: expect.objectContaining({ city: 'Example University' }),
   });
   expect(prisma.organizations.create).not.toHaveBeenCalled();
   expect(prisma.schools.create).not.toHaveBeenCalled();

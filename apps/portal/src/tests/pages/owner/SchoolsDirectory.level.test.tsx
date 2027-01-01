@@ -1,7 +1,7 @@
 /**
  * BP-INSTITUTION-MODEL-SEMANTICS-001: the owner "Add School" dialog sends the
- * chosen institution level to POST /owner/organizations/:id/schools
- * (CreateSchoolDto.level), so the new leaf's schools.level is not null.
+ * chosen institution level to POST /organization/schools
+ * (institution_level), so the new leaf's schools.level is not null.
  * Real page + real hook + real API mapping; only the HTTP client is mocked.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -46,7 +46,7 @@ const wrap = () => {
 describe('SchoolsDirectory add school', () => {
   beforeEach(() => {
     mockPost.mockReset();
-    mockPost.mockResolvedValue({ data: { id: 'school-9' } });
+    mockPost.mockResolvedValue({ data: { school_id: 'school-9' } });
   });
 
   it('BP-INSTITUTION-MODEL-SEMANTICS-001 the create request body carries the selected level', async () => {
@@ -66,8 +66,12 @@ describe('SchoolsDirectory add school', () => {
     fireEvent.click(create);
 
     await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
-    const [path, body] = mockPost.mock.calls[0];
-    expect(path).toBe('/owner/organizations/org-1/schools');
-    expect(body).toMatchObject({ name: 'Green Valley', type: 'secondary', level: 'tvet' });
+    const [path, body, options] = mockPost.mock.calls[0];
+    expect(path).toBe('/organization/schools');
+    expect(body).toMatchObject({
+      group_root_id: 'org-1', display_name: 'Green Valley', school_type: 'secondary',
+      institution_level: 'tvet', intent_id: expect.any(String),
+    });
+    expect(options.headers['Idempotency-Key']).toBe(body.intent_id);
   });
 });

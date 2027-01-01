@@ -13312,6 +13312,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/access/duty-rules/school/drafts/{id}/publications',
     tags: ['Access - Duty rules'],
   },
+  SchoolGroupController_createGroup: {
+    method: 'POST',
+    path: '/api/v1/organization/schools/groups',
+    tags: ['Organization'],
+  },
   SchoolMoveController_move: {
     method: 'POST',
     path: '/api/v1/organization/schools/{id}/move',

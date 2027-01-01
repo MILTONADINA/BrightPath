@@ -1,3 +1,4 @@
+import { RetiredSchoolCreation } from '../tenancy-lifecycle/retired-school-write.guard';
 import {
   Body,
   Controller,
@@ -57,6 +58,7 @@ export class OwnerOrganizationSchoolsController {
   }
 
   @Post(':id/schools')
+  @UseGuards(RetiredSchoolCreation)
   @ApiOperation({ summary: 'Create a school under an organization' })
   @ApiHeader({
     name: 'Idempotency-Key',

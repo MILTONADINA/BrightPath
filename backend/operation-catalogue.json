@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:22d30cb5e4250a3c90d76a7cbb9789bc573b7c8514f8ef5cdf88f1dabce1cd71",
-  "count": 3551,
+  "digest": "sha256:11519c783bdd2e5d26493030512da5128fab7a8981226bebf74dd2ed3c7bd588",
+  "count": 3552,
   "unclassified_count": 67,
   "operations": [
     {
@@ -1084,6 +1084,7 @@
       "owning_module": "owner",
       "auth_class": "supabase-session",
       "guards": [
+        "RetiredSchoolDeletion",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -24896,6 +24897,7 @@
       "owning_module": "organization",
       "auth_class": "supabase-session",
       "guards": [
+        "RetiredSchoolRename",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -24939,6 +24941,7 @@
       "owning_module": "owner",
       "auth_class": "supabase-session",
       "guards": [
+        "RetiredSchoolRename",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -24953,6 +24956,7 @@
       "owning_module": "owner",
       "auth_class": "supabase-session",
       "guards": [
+        "RetiredSchoolRename",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -39492,6 +39496,7 @@
       "owning_module": "organization",
       "auth_class": "supabase-session",
       "guards": [
+        "RetiredSchoolCreation",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -39684,6 +39689,20 @@
       "source": "backend/src/tenancy-lifecycle/school-rename.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/organization/schools/groups",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/organization/schools/groups",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/school-group.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/organization/staff-assignments",
       "surface": "backend-http",
       "method": "POST",
@@ -39847,6 +39866,7 @@
       "owning_module": "owner",
       "auth_class": "supabase-session",
       "guards": [
+        "RetiredSchoolCreation",
         "RolesGuard",
         "SupabaseGuard"
       ],

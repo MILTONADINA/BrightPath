@@ -1,10 +1,12 @@
+import { withStepUp } from '@/lib/web-session/step-up-broker';
+import { postLifecycleMutation } from './organization/organization-screen-shared';
 /**
  * Staff transfer between sibling schools (feature 36 FR-017,
  * BP-STAFF-SCHOOL-TRANSFER-001). The server requires authority over both
  * schools and refuses archived schools with a typed reason; the form never
  * sends a school_id or role, only the source it observed and the destination.
  */
-import { useMemo, useState, type FormEvent } from 'react';
+import { useRef, useMemo, useState, type FormEvent } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -51,6 +53,7 @@ export default function StaffTransferForm({ nodes }: StaffTransferFormProps) {
   const [search, setSearch] = useState('');
   const [reason, setReason] = useState('');
   const [intentId, setIntentId] = useState(newIntentId);
+  const pending = useRef(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -64,9 +67,9 @@ export default function StaffTransferForm({ nodes }: StaffTransferFormProps) {
     queryKey: ['tenancy-lifecycle', 'transfer-staff', source, search],
     enabled: source !== '',
     queryFn: async () => {
-      const response = await backendApi.get<{ items?: StaffRow[] }>('/organization/staff-transfers/candidates', {
+      const response = await withStepUp('TENANT_LIFECYCLE', () => backendApi.get<{ items?: StaffRow[] }>('/organization/staff-transfers/candidates', {
         params: { organizationId: source, search: search.trim() || undefined },
-      });
+      }));
       return response.data?.items ?? [];
     },
   });
@@ -84,19 +87,20 @@ export default function StaffTransferForm({ nodes }: StaffTransferFormProps) {
       setError(OFFLINE_COPY);
       return;
     }
+    if (pending.current) return;
+    pending.current = true;
     setSaving(true);
     setError(null);
     try {
-      await backendApi.post(
+      await postLifecycleMutation(
         '/organization/staff-transfers',
+        intentId,
         {
           staff_id: staffId,
           source_organization_id: source,
           destination_organization_id: destination,
           reason: reason.trim(),
-          intent_id: intentId,
         },
-        { headers: { 'Idempotency-Key': intentId } },
       );
       const toName = schools.find((s) => s.id === destination)?.name ?? 'the destination school';
       setNotice(`Transfer recorded. The staff member now works at ${toName}; their earlier assignment is kept in history.`);
@@ -108,6 +112,7 @@ export default function StaffTransferForm({ nodes }: StaffTransferFormProps) {
       // Input is preserved; a retry reuses the same intent.
       setError(saveFailureMessage(err));
     } finally {
+      pending.current = false;
       setSaving(false);
     }
   };

@@ -1,3 +1,4 @@
+import { RetiredSchoolRename } from '../tenancy-lifecycle/retired-school-write.guard';
 import {
   Controller,
   Patch,
@@ -42,6 +43,7 @@ export class OrganizationSchoolController {
   ) {}
 
   @Patch('schools/:id')
+  @UseGuards(RetiredSchoolRename)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.ORG_ADMIN)
   @ApiOperation({ summary: 'Update a school in the caller tenant' })
   @ApiResponse({ status: 200, description: 'School updated successfully' })

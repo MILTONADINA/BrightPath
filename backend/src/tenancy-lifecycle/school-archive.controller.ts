@@ -1,3 +1,6 @@
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { ownerReplay } from './owner-lifecycle.helper';
+import { beforeWrite } from '../common/errors/before-write.helper';
 import { requestGrantPrincipalId } from '../common/request-identity';
 import {
   Body,
@@ -56,6 +59,7 @@ export class SchoolArchiveController {
     private readonly archives: SchoolArchiveService,
   ) {}
 
+  @ReplayedThrough(ownerReplay)
   @Post(':id/archive')
   @ApiOperation({
     summary:
@@ -83,7 +87,9 @@ export class SchoolArchiveController {
     @Req() req: RoleScopedRequest & Request,
   ): Promise<TenancyLifecycleSchoolArchiveResponseDto> {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'school.archive', req);
+    await beforeWrite(() =>
+      this.authority.assert(actor, 'school.archive', req),
+    );
     return this.archives.archive(
       requireTenantId(req.user?.tenant_id),
       id,

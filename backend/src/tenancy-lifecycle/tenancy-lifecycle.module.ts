@@ -29,6 +29,7 @@ import { TenantTrialService } from './tenant-trial.service';
 import { SchoolRenameController } from './school-rename.controller';
 import { SchoolRenameService } from './school-rename.service';
 import { SchoolCreateController } from './school-create.controller';
+import { SchoolGroupController } from './school-group.controller';
 import { SchoolCreateService } from './school-create.service';
 import { SchoolArchiveController } from './school-archive.controller';
 import { SchoolArchiveService } from './school-archive.service';
@@ -80,6 +81,7 @@ import { StaffTransferService } from './staff-transfer.service';
     TenantSubscriptionTermsController,
     SchoolRenameController,
     SchoolCreateController,
+    SchoolGroupController,
     SchoolArchiveController,
     EntitlementSuspensionController,
     TenantCancellationController,

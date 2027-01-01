@@ -1,3 +1,6 @@
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { ownerReplay } from './owner-lifecycle.helper';
+import { beforeWrite } from '../common/errors/before-write.helper';
 import { requestGrantPrincipalId } from '../common/request-identity';
 import {
   Body,
@@ -51,6 +54,7 @@ export class SchoolRenameController {
     private readonly renames: SchoolRenameService,
   ) {}
 
+  @ReplayedThrough(ownerReplay)
   @Post(':id/name-versions')
   @ApiOperation({
     summary:
@@ -71,7 +75,9 @@ export class SchoolRenameController {
     @Req() req: RoleScopedRequest & Request,
   ) {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assertGranted(actor, 'school.rename', req);
+    await beforeWrite(() =>
+      this.authority.assertGranted(actor, 'school.rename', req),
+    );
     return this.renames.rename(
       requireTenantId(req.user?.tenant_id),
       id,

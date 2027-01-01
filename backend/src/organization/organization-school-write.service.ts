@@ -1,3 +1,4 @@
+import { retiredRename } from '../tenancy-lifecycle/retired-school-write.guard';
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { mergeJsonbColumn } from '../common/jsonb-merge.util';
@@ -11,7 +12,6 @@ import {
 } from './organization-metrics.service';
 
 const ALLOWED_COLUMNS = [
-  'name',
   'type',
   'code',
   'address',
@@ -58,6 +58,7 @@ export class OrganizationSchoolWriteService {
     }
     assertScopeCoversOrganization(actorScope, schoolId, 'that school');
 
+    if (patch.name !== undefined) throw retiredRename();
     const { logo_url, motto, preferences, ...columns } = patch;
     const data: Record<string, unknown> = {};
     for (const key of ALLOWED_COLUMNS) {

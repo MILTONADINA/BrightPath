@@ -21,6 +21,22 @@ import type { ElevationPurpose } from './session-elevation.policy';
 export const ELEVATION_PURPOSE_ROUTES: Readonly<
   Record<string, Readonly<Record<string, ElevationPurpose>>>
 > = Object.freeze({
+  SchoolCreateController: Object.freeze({
+    create: 'TENANT_LIFECYCLE',
+  }),
+  SchoolGroupController: Object.freeze({
+    createGroup: 'TENANT_LIFECYCLE',
+  }),
+  SchoolRenameController: Object.freeze({ rename: 'TENANT_LIFECYCLE' }),
+  SchoolMoveController: Object.freeze({
+    topology: 'TENANT_LIFECYCLE',
+    move: 'TENANT_LIFECYCLE',
+  }),
+  SchoolArchiveController: Object.freeze({ archive: 'TENANT_LIFECYCLE' }),
+  StaffTransferController: Object.freeze({
+    candidates: 'TENANT_LIFECYCLE',
+    transfer: 'TENANT_LIFECYCLE',
+  }),
   RoleGrantsController: Object.freeze({
     issue: 'ROLE_GRANT',
     revoke: 'ROLE_GRANT',

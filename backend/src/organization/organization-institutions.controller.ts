@@ -1,3 +1,4 @@
+import { RetiredSchoolCreation } from '../tenancy-lifecycle/retired-school-write.guard';
 import {
   Body,
   Controller,
@@ -59,6 +60,7 @@ export class OrganizationInstitutionsController {
   ) {}
 
   @Post()
+  @UseGuards(RetiredSchoolCreation)
   @HttpCode(201)
   @ApiHeader(IDEMPOTENCY_HEADER)
   @ApiOperation({

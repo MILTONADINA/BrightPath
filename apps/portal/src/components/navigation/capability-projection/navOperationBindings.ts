@@ -10,7 +10,6 @@ import { TENANT_OWNER_OPERATIONS } from '@brightpath/shared/capabilities';
 export { TEACHER_NAV_DECLARATIONS } from './teacherEntries';
 
 export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.freeze({
-  '/tvet/governed-records': 'tvet.placement_record_request.list',
   '/admin/role-grants': 'BP-GRANT-REVOKE-001',
   '/admin/core-subjects': 'academic.subject.write',
   '/admin/progression-policy': 'progression.policy.versions.list',
@@ -203,6 +202,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // P1-3: ClassesManagement reads /classes/form/* and posts /classes, both under
   // the BP-ACADEMIC-COHORT-001 school grant. Appended last: no grant home moves.
   '/admin/classes': 'BP-ACADEMIC-COHORT-001',
+  '/tvet/governed-records': 'tvet.placement_record_request.list',
 });
 
 /**

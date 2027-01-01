@@ -52,6 +52,7 @@ import { DepartmentMembershipController } from '../../departments/school-records
 import { SubjectAssignmentController } from '../../hod/subject-assignments/subject-assignment.controller';
 import { MilestoneDefinitionController } from '../../institution/services/milestone-definitions/milestone-definition.controller';
 import { LmsAccessGuard } from '../../lms/access-grants/access-guard';
+import { LmsGovernanceGuard } from '../../lms/governance/lms-governance.guard';
 import { LearnerRecordController } from '../../students/learner-records/learner-record.controller';
 import { OwnerContractController } from '../../platform/owner-contract.controller';
 
@@ -72,6 +73,11 @@ type Decider =
   // Review file: merge-receipts/verifier-codex-old-access-round2-1231.json.
   // supervisor ruling 2026-12-23, owner confirms before main
   | 'LmsAccessGuard'
+  // J143/J144/J190: live capability and live second factor of the named school,
+  // read again by the service after the school grant lock.
+  // Review file: merge-receipts/verifier-codex-old-governance-land.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  | 'LmsGovernanceGuard'
   | 'FinanceCollectionCapabilityGuard'
   | 'FinanceAdjustmentsAdmissionGuard'
   | 'LocalePolicyCapabilityGuard'
@@ -200,6 +206,7 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   if (guards.includes(TvetCompetencyReadGuard))
     return 'TvetCompetencyReadGuard';
   if (guards.includes(LmsAccessGuard)) return 'LmsAccessGuard';
+  if (guards.includes(LmsGovernanceGuard)) return 'LmsGovernanceGuard';
   if (guards.includes(FinanceCollectionCapabilityGuard))
     return 'FinanceCollectionCapabilityGuard';
   if (guards.includes(FinanceAdjustmentsAdmissionGuard))

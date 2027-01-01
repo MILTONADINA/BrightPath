@@ -9460,6 +9460,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/lms/forums/{forumId}/posts',
     tags: ['LMS'],
   },
+  LmsGovernanceController_history: {
+    method: 'GET',
+    path: '/api/v1/lms/governance/{family}/versions',
+    tags: ['LMS Governance'],
+  },
+  LmsGovernanceController_publish: {
+    method: 'POST',
+    path: '/api/v1/lms/governance/{family}/versions',
+    tags: ['LMS Governance'],
+  },
+  LmsGovernanceController_sources: {
+    method: 'GET',
+    path: '/api/v1/lms/governance/{family}/sources',
+    tags: ['LMS Governance'],
+  },
   LmsMaterialContentController_read: {
     method: 'GET',
     path: '/api/v1/lms/materials/{id}/content',

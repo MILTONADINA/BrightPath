@@ -54,6 +54,27 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/lms/access/:family/publication',
     ledger: 'J145/J146',
   },
+  // J143/J144/J190 BM-242: school review has no registered requirement; disabled.
+  // Review: merge-receipts/verifier-codex-old-governance-a9a6d453e8.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'lms.governance.record.sources',
+    requirement: 'lms.governance.record.sources',
+    binding: 'GET /api/v1/lms/governance/:family/sources',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.governance.record.history',
+    requirement: 'lms.governance.record.history',
+    binding: 'GET /api/v1/lms/governance/:family/versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.governance.record.publish',
+    requirement: 'lms.governance.record.publish',
+    binding: 'POST /api/v1/lms/governance/:family/versions',
+    ledger: 'BM-242',
+  },
   // J081 BM-242: no registered subject option operations. Do not extend a release list.
   // Review:
   // supervisor ruling 2026-12-23, owner confirms before main

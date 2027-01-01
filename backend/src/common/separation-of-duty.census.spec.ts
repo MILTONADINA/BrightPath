@@ -381,6 +381,13 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'lms.access.publish',
     proofs: ['src/lms/access-grants/access-route.spec.ts'],
   },
+  // J143/J144/J190: only another holder publishes or withdraws the draft.
+  // Review file: merge-receipts/verifier-codex-old-governance-land.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'lms.governance.record.publish',
+    proofs: ['src/lms/governance/lms-governance.route.spec.ts'],
+  },
   // Feature 96 FR-013: the drafter of a link cannot publish it.
   { id: 'enrolment.cohort_section_link.publish', proofs: [SECTION_LINK_PROOF] },
   // Feature 30 FR-082: nobody grants to, or withdraws from, themselves.
@@ -873,6 +880,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // supervisor ruling 2026-12-23, owner confirms before main
   'lms.access.draft',
   'lms.access.list',
+  // J143/J144/J190: reads; they confer nothing.
+  // Review file: merge-receipts/verifier-codex-old-governance-land.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'lms.governance.record.sources',
+  'lms.governance.record.history',
   // Wave c2 assignment history: reads by the school-named approver.
   'boarding.welfare_assignments.history',
   'boarding.placement_assignments.history',

@@ -186,6 +186,7 @@ import { proveOwnerContractRead } from './G3.3.owner-contract-rows.spec-helper';
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
 import { proveAdmissionsPolicy } from './G3.3.admissions-policy-rows.spec-helper';
 import { proveDietLimit } from './G3.3.diet-limit-rows.spec-helper';
+import { proveLmsGovernance } from './G3.3.governance-rows.spec-helper';
 import {
   proveEvidenceCollector,
   proveNamedApprover,
@@ -259,6 +260,7 @@ const PROVERS = {
   TVET_REQUEST_LABEL_GATED: proveTvetRequest,
   TVET_REVIEW_LABEL_GATED: proveTvetReview,
   TVET_COMPETENCY_READ: proveTvetCompetencyRead,
+  LMS_GOVERNANCE: proveLmsGovernance,
   ALUMNI_POLICY: proveAlumniPolicy,
   WIRE_PREREQUISITE_ADMITS_NOBODY: proveWirePrerequisite,
   GUARDIAN_DIET_LIMIT: proveDietLimit,
@@ -721,6 +723,14 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   TVET_REVIEW_LABEL_GATED: [
     'tvet.assessor_qualification_request.review',
     'tvet.placement_record_request.review',
+  ],
+  // J143/J144/J190: the real guard, each family, every mounted operation.
+  // Review file: merge-receipts/verifier-codex-old-governance-land.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  LMS_GOVERNANCE: [
+    'lms.governance.record.sources',
+    'lms.governance.record.history',
+    'lms.governance.record.publish',
   ],
   TVET_COMPETENCY_READ: [
     'tvet.competency.rule_version.read',

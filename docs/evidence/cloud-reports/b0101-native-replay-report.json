@@ -76,5 +76,5 @@
   "join_steps": [
     "backend/openapi.json and the client projections: the earlier lane asked for a regeneration once the export builds. This item changes no route or DTO; the export still does not build, so whether that step is still needed is unverified."
   ],
-  "note": "dart format over features/attendance also rewrote ten files this item does not change; they are committed apart as fa82193f53 (formatter output only), which can be dropped at landing."
+  "note": "dart format over features/attendance also rewrote twelve files this item does not change; they are committed apart as fa82193f53 (formatter output only), which can be dropped at landing."
 }

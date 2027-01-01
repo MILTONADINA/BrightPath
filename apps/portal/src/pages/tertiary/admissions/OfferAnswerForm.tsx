@@ -36,10 +36,10 @@ export function OfferAnswerForm({ organizationId, decisionId, offerVersion, appl
   const save = useMutation({
     mutationFn: (content: AnswerContent) =>
       answerOffer(decisionId, content, intentFor({ decisionId, ...content })),
-    onSuccess: async (_data, content) => {
+    onSuccess: (_data, content) => {
       settle({ decisionId, ...content });
       setFailure(null);
-      await queryClient.invalidateQueries({ queryKey: admissionsKeys.all });
+      void queryClient.invalidateQueries({ queryKey: admissionsKeys.all });
     },
     onError: (error, content) => {
       if (savedNothing(error)) settle({ decisionId, ...content });

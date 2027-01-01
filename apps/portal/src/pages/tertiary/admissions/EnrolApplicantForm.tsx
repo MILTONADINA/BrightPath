@@ -35,11 +35,11 @@ export function EnrolApplicantForm({ organizationId, caseId, applicantRef, onEnr
 
   const save = useMutation({
     mutationFn: () => enrolApplicant(content, intentFor(content)),
-    onSuccess: async (enrolment) => {
+    onSuccess: (enrolment) => {
       settle(content);
       setFailure(null);
       onEnrolled(enrolment.id);
-      await queryClient.invalidateQueries({ queryKey: admissionsKeys.all });
+      void queryClient.invalidateQueries({ queryKey: admissionsKeys.all });
     },
     onError: (error) => {
       if (savedNothing(error)) settle(content);

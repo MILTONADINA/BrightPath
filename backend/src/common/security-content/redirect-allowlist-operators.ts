@@ -24,7 +24,8 @@ export const REDIRECT_PUBLISH_DUTY = 'platform.redirect_allowlist.publish';
  * Feature 33 FR-032 (J199): drafting and publishing need the signed roster to
  * name the person for that duty AND the live platform-operator grant
  * (INV-AUTHZ-044), both read on every call. An absent or unverified roster
- * refuses. Reads need the live grant. The drafter is refused at publication.
+ * refuses. Reads need the live grant and one of the two duties (J199 ruling 2).
+ * The drafter is refused at publication.
  */
 @Injectable()
 export class OperatorGrantPlatformOperators implements PlatformOperatorPort {
@@ -47,8 +48,16 @@ export class OperatorGrantPlatformOperators implements PlatformOperatorPort {
     return this.rostered(personId, REDIRECT_PUBLISH_DUTY);
   }
 
-  mayRead(_family: PlatformRecordFamily, personId: string): Promise<boolean> {
-    return holdsLivePlatformOperator(this.prisma, personId);
+  /**
+   * J199 ruling 2 (PROVISIONAL): a read needs the live grant AND the roster
+   * naming the person for one of the two duties. It records nothing: the roster
+   * must already be the recorded mark (FR-053 / FR-094).
+   */
+  async mayRead(_family: PlatformRecordFamily, personId: string): Promise<boolean> {
+    for (const duty of [REDIRECT_DRAFT_DUTY, REDIRECT_PUBLISH_DUTY]) {
+      if (await this.rosteredWithoutRecording(personId, duty)) return true;
+    }
+    return false;
   }
 
   /** Asked only by the two writes, so it records the roster order. */
@@ -61,6 +70,21 @@ export class OperatorGrantPlatformOperators implements PlatformOperatorPort {
         now: new Date(),
         tx: this.prisma,
         records: true,
+      },
+    );
+    return refusal === null;
+  }
+
+  /** A read asks the same question without recording the roster order. */
+  private async rosteredWithoutRecording(personId: string, duty: string): Promise<boolean> {
+    const refusal = await operatorRefusal(
+      { roster: this.roster, marks: this.marks },
+      {
+        personId,
+        capability: duty,
+        now: new Date(),
+        tx: this.prisma,
+        records: false,
       },
     );
     return refusal === null;

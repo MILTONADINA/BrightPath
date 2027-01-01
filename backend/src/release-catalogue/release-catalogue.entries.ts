@@ -8875,7 +8875,6 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:tvet.competency.award.decision.list',
   },
   ...subjectDesignationEntries(),
-  ...progressionPolicyEntries(),
   ...redirectAllowlistEntries(),
   ...admissionsPolicySetUpEntries(),
   ...tenantOwnerLifecycleEntries(),

@@ -24,7 +24,9 @@ export class StoredCommCapabilityGrants implements CommCapabilityGrantSource {
       request.actorId,
       new Date(),
       this.prisma,
-      request.secondFactorVerified === true,
+      // Only a proof the caller already read; otherwise the reader's own
+      // session default decides (INV-AUTHZ-610).
+      request.secondFactorVerified === true ? true : undefined,
     );
   }
 }

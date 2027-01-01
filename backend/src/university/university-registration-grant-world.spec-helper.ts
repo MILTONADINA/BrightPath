@@ -6,6 +6,7 @@ import {
   ValidationPipe,
   type ExecutionContext,
   type INestApplication,
+  type Type,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { AuditService } from '../audit/audit.service';
@@ -227,6 +228,8 @@ export function world(session: {
   proven: boolean;
   actor?: string;
   roles?: string[];
+  /** The labels apply to the whole tenant, as exam publication needs. */
+  tenantWide?: boolean;
 }) {
   const tables = fixture();
   const base = buildTertiaryPrisma(tables);
@@ -243,7 +246,7 @@ export function world(session: {
     roles: (session.roles ?? []).map((role) => ({
       role,
       tenant_id: TENANT,
-      organization_id: SCHOOL,
+      organization_id: session.tenantWide ? null : SCHOOL,
     })),
   });
   const school = (id: string): Row => ({
@@ -304,11 +307,16 @@ export function world(session: {
 export async function bootstrap(
   session: Parameters<typeof world>[0] = { proven: true },
   user: object = {},
+  more: { overrides?: [unknown, unknown][]; modules?: Type[] } = {},
 ): Promise<{ app: INestApplication; w: ReturnType<typeof world> }> {
   const w = world(session);
-  const moduleRef = await Test.createTestingModule({
-    imports: [PrismaModule, UniversityModule],
-  })
+  const builder = Test.createTestingModule({
+    imports: [PrismaModule, UniversityModule, ...(more.modules ?? [])],
+  });
+  for (const [token, value] of more.overrides ?? []) {
+    builder.overrideProvider(token).useValue(value);
+  }
+  const moduleRef = await builder
     .useMocker((token) => (token === AuditService ? {} : undefined))
     .overrideProvider(PrismaService)
     .useValue(w.prisma)

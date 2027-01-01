@@ -1739,7 +1739,8 @@ function dispatchDeskEntry(
     signals: [DENIAL_SIGNAL],
     recovery_path: 'stateless read; no effect to replay',
     purpose,
-    resource_scope: 'one leaf school of the session tenant, pages of at most 100',
+    resource_scope:
+      'one leaf school of the session tenant, pages of at most 100',
     duty_separation: 'read only; the drafter never sends their own content',
     projection,
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],

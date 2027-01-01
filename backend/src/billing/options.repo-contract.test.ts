@@ -90,6 +90,25 @@ it('AC2: subject publication to a linked proposal and one real enrolment on the 
       [studentId, tenantId, gradeId, yearId],
     );
     await db.sql('set session_replication_role = default');
+    // J081-AC8: every staff write reads this session's second factor again in
+    // its own transaction, from the elevation tables of the chain.
+    await db.sql(
+      'create table if not exists auth.mfa_factors(user_id uuid, status text)',
+    );
+    for (const person of [author, publisher]) {
+      await db.sql(
+        'insert into auth.users(id) values($1) on conflict do nothing',
+        [person],
+      );
+      await db.sql(
+        'insert into bff_session_principals(user_id) values($1) on conflict do nothing',
+        [person],
+      );
+      await db.sql(
+        `insert into auth_mfa_elevations(subject_user_id,provider_session_id,factor_id,principal_epoch) values($1,$2,'factor',0)`,
+        [person, person],
+      );
+    }
     const session = intake(tenantId, author, () => 'fresh');
     // Observe the actual database collision; don't manufacture a replay
     // response or translate any database error for the interceptor.
@@ -190,6 +209,29 @@ it('AC2: subject publication to a linked proposal and one real enrolment on the 
     const old = randomUUID();
     await post(author, 'draft', { ...draft, id: old }).expect(201);
     await post(author, 'draft', { ...draft, id: groupId }).expect(201);
+    // J081-AC8: the intent row is this chain's own, kept once per intent.
+    expect(
+      await db.sql(
+        'select act, record_id from school_option_intents where tenant_id=$1 and actor_id=$2 order by created_at',
+        [tenantId, author],
+      ),
+    ).toEqual([
+      { act: 'draft', record_id: old },
+      { act: 'draft', record_id: groupId },
+    ]);
+    // A second factor that ends after the guards refuses the write itself.
+    const factor = (ended: boolean) =>
+      db.sql(
+        'update auth_mfa_elevations set revoked_at=$1 where subject_user_id=$2',
+        [ended ? new Date() : null, author],
+      );
+    await factor(true);
+    await post(author, 'draft', { ...draft, id: randomUUID() })
+      .expect(403)
+      .expect(({ body }) =>
+        expect(JSON.stringify(body)).toContain('SECURITY.STEP_UP.REQUIRED'),
+      );
+    await factor(false);
     await post(publisher, 'publish', { id: old, reason: 'Reviewed' }).expect(
       409,
     );

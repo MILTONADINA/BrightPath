@@ -666,6 +666,8 @@ J081-AC6 (PROVISIONAL, supervisor ruling 2026-12-23 pattern; owner confirms befo
 
 J081-AC7 (PROVISIONAL): the learner's entry and page follow the live learner link alone (`academic.options.mine`), never a role label; a person without a link sees neither. Where the session resolves no acting school (no role row and no grant), the linked record names it. Both stay development/test only; the address is ABSENT in a release build and is bound to no release operation.
 
+J081-AC8 (PROVISIONAL): every write takes the school grant lock first, at read committed, then reads the stored grant and this session's SCHOOL_DUTY second factor again in the writing transaction. Each act stores its own intent (person, school, act, content) in that transaction: the same intent with the same content answers the same record, other content is refused `INTENT_REUSED`, with or without the header. A refusal before the first write, and a database conflict, carry `provenNoEffect`, so the key is free; an unknown failure keeps it. The acting school is the named organization on every read and write.
+
 ### Academic period used by course enrolment (J094)
 
 School data. The canonical academic-period record already exists and belongs to [feature-88](feature-88-tertiary-registration.md) FR-002 (`tertiary_academic_period_versions`, append-only writer). `semesters` is legacy and gets no writer.

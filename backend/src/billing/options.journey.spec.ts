@@ -3,6 +3,7 @@
  * real replay interceptor and named approver. Sign-in and storage are fixtures.
  */
 import type { INestApplication } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { intake } from './options-session.spec-helper';
 import {
   tenant,
@@ -224,4 +225,108 @@ it('J081-AC6 with no approver named answers the invitation and frees the key', a
   const effects = now.db.$executeRaw.mock.calls.length;
   await send(publisher, 'publish', BODIES.publish, intent).expect(201);
   expect(now.db.$executeRaw).toHaveBeenCalledTimes(effects);
+});
+
+const written = () =>
+  now.state.trace.filter((sql) => /^\s*(insert|update)\b/i.test(sql)).length;
+
+describe('J081-AC8 authority and intent inside the write', () => {
+  it.each(writes)(
+    '%s: a grant that ends while the request waits refuses with no row and frees the key',
+    async (act) => {
+      const intent = randomUUID();
+      now.state.onLock = () => {
+        now.state.revoked = true;
+      };
+      await send(WHO[act], act, BODIES[act], intent).expect(403);
+      expect(written()).toBe(0);
+      now.state.onLock = null;
+      now.state.revoked = false;
+      await send(WHO[act], act, BODIES[act], intent).expect(201);
+    },
+  );
+  it.each(writes)(
+    '%s: a second factor that runs out during the wait refuses with no row and frees the key',
+    async (act) => {
+      const intent = randomUUID();
+      now.state.onLock = () => {
+        now.state.proof = 'expired';
+      };
+      await send(WHO[act], act, BODIES[act], intent)
+        .expect(403)
+        .expect(({ body }) =>
+          expect(body.code).toBe('SECURITY.STEP_UP.REQUIRED'),
+        );
+      expect(written()).toBe(0);
+      now.state.onLock = null;
+      now.state.proof = 'fresh';
+      await send(WHO[act], act, BODIES[act], intent).expect(201);
+    },
+  );
+  it.each(Object.keys(BODIES) as (keyof typeof BODIES)[])(
+    '%s: the act keeps its own intent, also under another key',
+    async (act) => {
+      const intent = randomUUID();
+      const again = (body: object) =>
+        send(WHO[act], act, body).send({
+          organizationId: school,
+          ...body,
+          intent_id: intent,
+        });
+      await send(WHO[act], act, BODIES[act], intent).expect(201);
+      const rows = written();
+      await again(BODIES[act]).expect(201);
+      expect(written()).toBe(rows);
+      await again({ ...BODIES[act], id: randomUUID() })
+        .expect(409)
+        .expect(({ body }) => expect(body.message).toBe('INTENT_REUSED'));
+      expect(written()).toBe(rows);
+    },
+  );
+  it('a conflict the database aborted frees the key', async () => {
+    const intent = randomUUID();
+    now.db.$executeRaw.mockImplementationOnce(() => {
+      throw new Prisma.PrismaClientKnownRequestError('aborted', {
+        code: 'P2034',
+        clientVersion: 'test',
+      });
+    });
+    await send(drafter, 'draft', BODIES.draft, intent).expect(409);
+    await send(drafter, 'draft', BODIES.draft, intent).expect(201);
+  });
+  it('an unknown failure keeps the key', async () => {
+    const intent = randomUUID();
+    now.db.$executeRaw.mockImplementationOnce(() => {
+      throw new Error('connection lost');
+    });
+    await send(drafter, 'draft', BODIES.draft, intent).expect(500);
+    await send(drafter, 'draft', BODIES.draft, intent).expect(409);
+  });
+});
+
+describe('J081-AC8 a stored answer passes the live read', () => {
+  it.each(['select', 'propose', 'confirm'] as const)(
+    '%s: a replay after the selection is withdrawn is refused',
+    async (act) => {
+      const intent = randomUUID();
+      await send(WHO[act], act, BODIES[act], intent).expect(201);
+      await send(WHO[act], act, BODIES[act], intent).expect(201);
+      await send(registrar, 'withdraw', { id: selection.id }).expect(201);
+      await send(WHO[act], act, BODIES[act], intent)
+        .expect(409)
+        .expect(({ body }) => expect(body.message).toBe('SELECTION_WITHDRAWN'));
+    },
+  );
+  it('a stored answer is not given for another school', async () => {
+    const intent = randomUUID();
+    await send(drafter, 'draft', BODIES.draft, intent).expect(201);
+    await send(
+      drafter,
+      'draft',
+      { ...BODIES.draft, organizationId: randomUUID() },
+      intent,
+    )
+      .expect(404)
+      .expect(({ body }) => expect(body.id).toBeUndefined());
+  });
 });

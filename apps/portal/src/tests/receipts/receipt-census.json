@@ -39,6 +39,11 @@
     "pages/identity/AdministratorInvitationPage.tsx": {
       "suites": ["tests/receipts/admin-invitation.g52.test.tsx"]
     },
+    "lib/api/contribution-links.ts": {
+      "suites": [
+        "tests/pages/alumni/J175.contribution-link.test.tsx"
+      ]
+    },
     "lib/api/identity/administrator-invitation-api.ts": {
       "suites": ["tests/receipts/admin-invitation.g52.test.tsx"]
     },

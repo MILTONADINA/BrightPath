@@ -229,11 +229,15 @@ import {
   proveLevelSchoolsRead,
 } from './G3.3.grade-level-rows.spec-helper';
 import { proveLmsGoverned } from './G3.3.lms-governed-rows.spec-helper';
+import { proveRestrictedFund } from './G3.3.restricted-fund-rows.spec-helper';
+import { proveContributionLink } from './G3.3.contribution-link-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
   TERTIARY_SCHOOL: proveTertiarySchool,
   ...MODERATION_PROVERS,
+  RESTRICTED_FUND: proveRestrictedFund,
+  CONTRIBUTION_LINK: proveContributionLink,
   LINKED_OPTION: proveLinkedOption,
   SCHOOL_TYPE_OWNER: proveSchoolTypeOwner,
   SCHOOL: proveSchoolCapability,
@@ -390,6 +394,24 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'api.replay.effect.reconcile',
   ],
   OBSERVABILITY_SIGNALS: ['ops.signals.read'],
+  // J175: the stored link grant at the contribution's school.
+  // merge-receipts/verifier-b0101-j175-finish.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  CONTRIBUTION_LINK: [
+    'alumni.contribution.linkable_payment.list',
+    'alumni.contribution.link-finance',
+  ],
+  RESTRICTED_FUND: [
+    'finance.restricted_fund.draft',
+    'finance.restricted_fund.update',
+    'finance.restricted_fund.approve',
+    'finance.restricted_fund.close',
+    'finance.restricted_fund.list',
+    'finance.restricted_fund.read',
+    'finance.fund_allocation.settlement.list',
+    'finance.fund_allocation.create',
+    'finance.fund_allocation.correct',
+  ],
   // Feature 24 SV-8: the recorded owner of the tenant, in the handler.
   SCHOOL_TYPE_OWNER: [
     'school.institution_type.list',

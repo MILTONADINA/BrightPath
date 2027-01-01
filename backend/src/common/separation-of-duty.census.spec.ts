@@ -277,6 +277,28 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'communication.moderation.decision.restrict',
     proofs: ['src/communication/moderation/fr-024b-case-school.spec.ts'],
   },
+  // J175: the author of a fund never approves or closes it alone, and an
+  // allocation rests on a fund a second person approved.
+  // merge-receipts/verifier-b0101-j175-finish.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  ...[
+    'finance.restricted_fund.draft',
+    'finance.restricted_fund.update',
+    'finance.restricted_fund.approve',
+    'finance.restricted_fund.close',
+    'finance.fund_allocation.create',
+    'finance.fund_allocation.correct',
+  ].map((id) => ({
+    id,
+    proofs: ['src/finance/restricted-fund-routes.http.spec.ts'],
+  })),
+  // J175: the linker is never the alumnus whose money it is.
+  // merge-receipts/verifier-b0101-j175-finish.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'alumni.contribution.link-finance',
+    proofs: ['src/finance/contribution-link-routes.http.spec.ts'],
+  },
   ...['draft', 'publish', 'propose', 'confirm', 'select', 'withdraw'].map(
     (act) => ({
       id: `academic.options.${act}`,
@@ -828,6 +850,14 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'alumni.journey_evidence.read',
   'alumni.evidence_receipt.measures',
   'alumni.evidence_receipt.list',
+  // J175: a read of linkable payments; no second actor.
+  // merge-receipts/verifier-b0101-j175-finish.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'alumni.contribution.linkable_payment.list',
+  // J175: reads of the fund pages; they record no act.
+  'finance.restricted_fund.list',
+  'finance.restricted_fund.read',
+  'finance.fund_allocation.settlement.list',
   // FR-026 reads and authoring: the text names no second person.
   'admissions.evidence_criteria.record.list',
   'admissions.evidence_criteria.record.create',

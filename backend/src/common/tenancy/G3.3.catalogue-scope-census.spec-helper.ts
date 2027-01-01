@@ -29,6 +29,8 @@ import { HiringAdministratorGuard } from '../../staff/hire/hire-existing-member.
 import { CohortSectionLinkController } from '../../enrolment-read/cohort-section-link.controller';
 import { SchoolCapabilityGrantsController } from '../../school-capability-grants/school-capability-grants.controller';
 import { FinanceCollectionCapabilityGuard } from '../../finance-collection/finance-collection-capability.guard';
+import { RestrictedFundStepUpGuard } from '../../finance/restricted-fund-access.helper';
+import { ContributionLinkGrantGuard } from '../../alumni/alumni-finance-link-access.guard';
 import { FinanceAdjustmentsAdmissionGuard } from '../../finance-adjustments/finance-adjustments-admission.guard';
 import { LocalePolicyCapabilityGuard } from '../../locale-policy/locale-policy-capability.guard';
 import { TimetableCapabilityGuard } from '../../timetable/timetable-capability.guard';
@@ -114,6 +116,10 @@ type Decider =
   | 'LmsGovernanceGuard'
   | 'FinanceCollectionCapabilityGuard'
   | 'FinanceAdjustmentsAdmissionGuard'
+  // J175: the stored fund grants at the named school (schoolsHolding).
+  | 'RestrictedFundStepUpGuard'
+  // J175: the stored link grant at the contribution's school.
+  | 'ContributionLinkGrantGuard'
   | 'LocalePolicyCapabilityGuard'
   // Versioned timetable (G2.1 slice B): the per-route grant proofs live in the timetable specs.
   | 'TimetableCapabilityGuard'
@@ -281,6 +287,10 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'FinanceCollectionCapabilityGuard';
   if (guards.includes(FinanceAdjustmentsAdmissionGuard))
     return 'FinanceAdjustmentsAdmissionGuard';
+  if (guards.includes(RestrictedFundStepUpGuard))
+    return 'RestrictedFundStepUpGuard';
+  if (guards.includes(ContributionLinkGrantGuard))
+    return 'ContributionLinkGrantGuard';
   if (guards.includes(LocalePolicyCapabilityGuard))
     return 'LocalePolicyCapabilityGuard';
   if (guards.includes(TimetableCapabilityGuard))

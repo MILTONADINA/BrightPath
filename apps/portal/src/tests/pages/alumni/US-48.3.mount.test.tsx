@@ -1,8 +1,8 @@
 // FR-005 / FR-006 / US-48.3 mounting: the "Allocate to restricted fund" action
 // renders on the routed staff page /alumni/donations (AlumniDonations,
 // routes/shared.routes.tsx) only when 'finance.fund.allocate' is held, and is
-// absent by default. It opens FundAllocationDialog in its truthful
-// no-settlement state: a donation row is never passed as a settlement.
+// absent by default. The settlement is picked from the server's list
+// (US-48.3.settlement-pick): a donation row is never passed as a settlement.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -10,7 +10,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ORG_ID, setOnline } from './alumni-oec-test-helpers';
 
 const post = vi.fn();
-vi.mock('@/lib/api/backendApi', () => ({ backendApi: { post: (...args: unknown[]) => post(...args) } }));
+// Both reads of the dialog answer an empty page.
+const get = vi.hoisted(() => async (url: string) => ({ data: { data: [], next_cursor: null, url } }));
+vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get, post: (...args: unknown[]) => post(...args) } }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ getCurrentOrganizationId: () => ORG_ID, getCurrentTenantId: () => 't1' }) }));
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -46,13 +48,13 @@ describe('FR-005 / FR-006 / US-48.3 fund allocation dialog is mounted on /alumni
     setOnline(true);
   });
 
-  it('shows the action when finance.fund.allocate is held and opens the no-settlement state', async () => {
+  it('shows the action when finance.fund.allocate is held and opens with nothing to allocate', async () => {
     held = new Set(['finance.fund.allocate']);
     renderRoutedPage();
     fireEvent.click(screen.getByRole('button', { name: /allocate to restricted fund/i }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('heading', { name: /allocate to a restricted fund/i })).toBeInTheDocument();
-    expect(within(dialog).getByText(/No settled contribution is selected/i)).toBeInTheDocument();
+    expect(await within(dialog).findByText('No settled donation has an unallocated amount.')).toBeInTheDocument();
     // The donation amount is a recorded gift, not a settlement: never offered for allocation.
     expect(within(dialog).queryByText(/2500/)).not.toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: /^allocate$/i })).not.toBeInTheDocument();

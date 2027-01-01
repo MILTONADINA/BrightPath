@@ -1,6 +1,9 @@
 import { domainError, requestDigest } from './alumni-domain-error.helper';
 import { alumniSecondFactorProven } from './alumni-second-factor.helper';
-import type { AuditService } from '../audit/audit.service';
+import type {
+  AuditLogParams,
+  AuditWriteOptions,
+} from '../audit/audit-log.types';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { DomainException } from '../common/errors/domain.exception';
@@ -23,9 +26,17 @@ import type {
  * that already carries tenant, leaf school and exact capabilities.
  */
 
+/** Append-only port: fund readers never need the audit search API. */
+export abstract class AlumniOecAudit {
+  abstract logAwait(
+    params: AuditLogParams,
+    options?: AuditWriteOptions,
+  ): Promise<void>;
+}
+
 export interface AlumniOecDeps {
   prisma: PrismaService;
-  audit: AuditService;
+  audit: AlumniOecAudit;
 }
 
 /** Who a refusal is attributed to; userId is null only for server jobs. */
@@ -40,6 +51,7 @@ export interface AlumniOecActor {
   organizationId: string;
   userId: string;
   capabilities: ReadonlySet<AlumniOecCapability>;
+  secondFactorVerified?: boolean;
 }
 
 export { domainError, requestDigest };
@@ -121,15 +133,22 @@ export async function resolveStaffActor(
   const scope = req.organizationScope;
   if (!scope || !scopeCoversOrganization(scope, organizationId))
     throw notFound();
+  const verified = alumniSecondFactorProven(req, userId);
   const capabilities = await grants.capabilitiesFor({
     tenantId,
     organizationId,
     userId,
-    ...(alumniSecondFactorProven(req, userId) && {
+    ...(verified && {
       secondFactorVerified: true,
     }),
   });
-  return { tenantId, organizationId, userId, capabilities };
+  return {
+    tenantId,
+    organizationId,
+    userId,
+    capabilities,
+    secondFactorVerified: verified,
+  };
 }
 
 /**

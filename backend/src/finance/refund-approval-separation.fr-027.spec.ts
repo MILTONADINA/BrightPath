@@ -38,11 +38,18 @@ function prismaWith(refund: Record<string, unknown>, opts: Opts = {}) {
   const sum = (v?: string) => ({
     _sum: { amount: v ? new Prisma.Decimal(v) : null },
   });
+  const rows = (v?: string) =>
+    v ? [{ amount: new Prisma.Decimal(v), currency: 'KES' }] : [];
   const tx = {
-    $queryRaw: jest.fn().mockResolvedValue([]),
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'p1' }]),
     refunds: {
       findFirst: jest.fn().mockResolvedValue(refund),
       aggregate: jest.fn().mockResolvedValue(sum(opts.otherRefunds)),
+      findMany: jest.fn().mockResolvedValue(rows(opts.otherRefunds)),
+    },
+    // Source-payment holds: refunds, applied reversals and fund allocations.
+    alumni_fund_allocations: {
+      aggregate: jest.fn().mockResolvedValue({ _sum: { amount_minor: null } }),
     },
     payments: {
       findFirst: jest.fn().mockResolvedValue(
@@ -61,6 +68,7 @@ function prismaWith(refund: Record<string, unknown>, opts: Opts = {}) {
     },
     payment_reversals: {
       aggregate: jest.fn().mockResolvedValue(sum(opts.reversed)),
+      findMany: jest.fn().mockResolvedValue(rows(opts.reversed)),
     },
     finance_payment_disputes: {
       aggregate: jest.fn().mockResolvedValue(sum(opts.disputed)),

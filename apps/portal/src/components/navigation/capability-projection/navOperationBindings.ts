@@ -181,6 +181,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Feature 62 StaffRecordsPage calls /staffing/schools/:organizationId/... and
   // the milestone definitions; the other families are in NAV_ALSO_ADMITS.
   '/records/staff': 'department.manage',
+  '/finance/funds': 'finance.fund.allocate',
+  // J175: ContributionLinks calls only /alumni/contributions/finance-links, each
+  // @AdmitsSchoolGrant of this named grant.
+  '/finance/contribution-links': 'alumni.contribution.link-finance',
   // Feature 63 ParticipationDefinitionsPage calls
   // /analytics/participation/definition-drafts and definition-versions. The
   // catalogue operation; who publishes is the school-named approver.
@@ -294,6 +298,7 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]
     'lms.governance.lms_transfer_limits.manage',
   ],
   '/tertiary/academic-periods': 'tertiary.academic_period.publish',
+  '/finance/funds': 'finance.fund.correct',
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/admin/core-subjects': ['academic.subject.read', 'academic.subject_catalogue.draft_list'],
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',

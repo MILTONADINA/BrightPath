@@ -62,7 +62,7 @@ export class AlumniContributionFamilyIndexPageDto {
   next_cursor!: string | null;
 }
 
-/** linkFinanceContribution: the finance family; the same alumnus re-linking replays it. */
+/** linkFinanceContribution: the finance family; the same intent replays it. */
 export class AlumniContributionFinanceLinkResponseDto {
   @ApiProperty({ type: String, format: 'uuid' })
   id!: string;

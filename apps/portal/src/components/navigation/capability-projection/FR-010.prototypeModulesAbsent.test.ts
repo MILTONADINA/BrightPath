@@ -195,6 +195,14 @@ describe('FR-010 prototype modules stay absent', () => {
       // supervisor ruling 2026-12-23, owner confirms before main
       ['/records/lms-governance', 'lms.governance.lms_capability_profile.manage'],
       ['/records/staff', 'department.manage'],
+      // BM-242: the grant-only funds page in non-release builds.
+      // merge-receipts/verifier-alumni-funds-7e919396be.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/finance/funds', 'finance.fund.allocate'],
+      // J175: ContributionLinks calls only the finance-links routes of this grant.
+      // merge-receipts/verifier-b0101-j175-finish.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/finance/contribution-links', 'alumni.contribution.link-finance'],
       ['/records/participation-indicators', 'analytics.participation_definition.version_list'],
       // Reviewed FR-009e (CTO ruling 2026-12-23): the tenant owner's screens.
       // SchoolTopologySettingsPage reads /organization/school-topology and calls the

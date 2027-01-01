@@ -5,15 +5,13 @@
  * restricted fund and purpose picker, an exact-money input, and a correction
  * action with a required reason. Connected-only: nothing is stored locally.
  *
- * TODO(feature-48 open question): the backend exposes no read for settlements,
- * restricted funds, remaining headroom or allocation history, and the spec
- * defines none. The caller passes what it already holds; with nothing to pass
- * the dialog says so truthfully rather than inventing values.
+ * The settlement is picked from the server read passed in as `picker`
+ * (AllocateFundWithPicker); with nothing to pass the dialog says so.
  *
  * MUI Dialog returns focus to the element that opened it on close.
  */
 
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
@@ -42,6 +40,11 @@ export interface FundAllocationDialogProps {
   funds?: FundAllocationFundOption[] | null;
   /** Open straight into correction of an existing allocation. */
   correctAllocation?: FundAllocationTarget | null;
+  /** Lets the person pick the settlement; it owns the loading and failed states. */
+  picker?: ReactNode;
+  /** SL-8: a request is being sent or its outcome is unknown. */
+  pending?: boolean;
+  onPendingChange?: (pending: boolean) => void;
   onAllocated?: (allocation: RestrictedFundAllocation) => void;
   onCorrected?: (correction: RestrictedFundAllocation) => void;
 }
@@ -62,6 +65,9 @@ export default function FundAllocationDialog({
   settlement = null,
   funds = null,
   correctAllocation = null,
+  picker,
+  pending = false,
+  onPendingChange,
   onAllocated,
   onCorrected,
 }: FundAllocationDialogProps) {
@@ -70,16 +76,17 @@ export default function FundAllocationDialog({
   const [correcting, setCorrecting] = useState<FundAllocationTarget | null>(correctAllocation);
   const target = correcting ?? correctAllocation;
 
+  // The panel holding an unknown outcome is never replaced by a re-read.
   const unavailable = !organizationId
     ? 'Your school could not be determined, so no allocation can be made.'
-    : !target && !settlement
-      ? 'No settled contribution is selected. Settlement and headroom reads are not available in this release.'
-      : !target && (!funds || funds.length === 0)
-        ? 'No approved restricted fund is available to choose from in this release.'
+    : !target && !settlement && !picker
+      ? 'No settled contribution is selected.'
+      : !pending && !target && (picker ? funds?.length === 0 : !funds || funds.length === 0)
+        ? 'No approved restricted fund is available to choose from.'
         : null;
 
   return (
-    <Dialog open={open} onClose={onClose} aria-labelledby={titleId} fullWidth maxWidth="sm">
+    <Dialog open={open} keepMounted={pending} onClose={onClose} aria-labelledby={titleId} fullWidth maxWidth="sm">
       <DialogTitle id={titleId}>{target ? 'Correct fund allocation' : 'Allocate to a restricted fund'}</DialogTitle>
       <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
         {!online ? (
@@ -87,18 +94,26 @@ export default function FundAllocationDialog({
             You are offline. Allocation needs a connection; nothing is saved on this device.
           </Alert>
         ) : null}
+        {target ? null : picker}
         {unavailable ? (
           <Alert severity="info" icon={<InfoOutlinedIcon />} role="status">
             {unavailable}
           </Alert>
         ) : target && organizationId ? (
-          <CorrectAllocationPanel organizationId={organizationId} allocation={target} onCorrected={onCorrected} />
+          <CorrectAllocationPanel
+            organizationId={organizationId}
+            allocation={target}
+            onCorrected={onCorrected}
+            onPendingChange={onPendingChange}
+          />
         ) : settlement && funds && organizationId ? (
           <AllocateFundPanel
+            key={settlement.id}
             organizationId={organizationId}
             settlement={settlement}
             funds={funds}
             onAllocated={onAllocated}
+            onPendingChange={onPendingChange}
             onCorrect={(allocation) => setCorrecting(toTarget(allocation))}
           />
         ) : null}

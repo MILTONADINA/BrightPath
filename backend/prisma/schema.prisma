@@ -543,6 +543,8 @@ model alumni_contribution_families {
   engagement_kind              String?                       @db.Text
   scheduled_at                 DateTime?                     @db.Timestamptz(6)
   completion_evidence_ref      String?                       @db.Text
+  linked_by                    String?                       @db.Uuid
+  link_intent_id               String?                       @db.Text
   alumni                       alumni                        @relation(fields: [alumni_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   alumni_contributions         alumni_contributions?         @relation(fields: [legacy_contribution_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   organizations                organizations?               @relation(fields: [leaf_organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
@@ -555,6 +557,7 @@ model alumni_contribution_families {
   @@index([tenant_id], map: "idx_alumni_contribution_families_tenant")
   @@index([tenant_id, alumni_id], map: "idx_alumni_contribution_families_alumni")
   @@unique([id, tenant_id, leaf_organization_id], map: "alumni_contribution_families_scope_key")
+  @@unique([tenant_id, linked_by, link_intent_id], map: "uq_alumni_contribution_families_link_intent")
   @@schema("public")
 }
 
@@ -24748,12 +24751,20 @@ model restricted_funds {
   organization_id String   @db.Uuid
   purpose_ref     String
   currency        String   @db.VarChar(3)
-  status          String   @default("ACTIVE")
+  status          String   @default("DRAFT")
   version         Int      @default(1)
   created_by      String   @db.Uuid
   created_at      DateTime @default(now()) @db.Timestamptz(6)
   updated_at      DateTime @default(now()) @db.Timestamptz(6)
 
+  name            String?
+  draft_intent_id String?
+  approved_by     String?   @db.Uuid
+  approved_at     DateTime? @db.Timestamptz(6)
+  closed_by       String?   @db.Uuid
+  closed_at       DateTime? @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, draft_intent_id], map: "uq_restricted_funds_draft_intent")
   @@index([tenant_id, organization_id], map: "idx_restricted_funds_scope")
   @@schema("public")
 }

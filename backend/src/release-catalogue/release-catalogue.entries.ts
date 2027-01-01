@@ -2960,6 +2960,171 @@ function tertiarySchoolEntry(
   };
 }
 
+// J175 / BM-242: PROVISIONAL, no release membership.
+const RESTRICTED_FUND_OPERATIONS: readonly {
+  id: string;
+  binding: string;
+  scope: 'TENANT_SCHOOL' | 'TENANT_SCHOOL_RESOURCE';
+  write: boolean;
+  purpose: string;
+}[] = [
+  {
+    id: 'finance.restricted_fund.draft',
+    binding: 'POST /api/v1/finance/restricted-funds',
+    scope: 'TENANT_SCHOOL',
+    write: true,
+    purpose: 'draft a restricted fund',
+  },
+  {
+    id: 'finance.restricted_fund.update',
+    binding: 'PATCH /api/v1/finance/restricted-funds/:id',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: true,
+    purpose: 'edit my own draft fund',
+  },
+  {
+    id: 'finance.restricted_fund.approve',
+    binding: 'POST /api/v1/finance/restricted-funds/:id/approve',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: true,
+    purpose: 'approve another person’s draft fund',
+  },
+  {
+    id: 'finance.restricted_fund.close',
+    binding: 'POST /api/v1/finance/restricted-funds/:id/close',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: true,
+    purpose: 'close a fund to new allocations',
+  },
+  {
+    id: 'finance.restricted_fund.list',
+    binding: 'GET /api/v1/finance/restricted-funds',
+    scope: 'TENANT_SCHOOL',
+    write: false,
+    purpose: 'list restricted funds',
+  },
+  {
+    id: 'finance.restricted_fund.read',
+    binding: 'GET /api/v1/finance/restricted-funds/:id',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: false,
+    purpose: 'read one restricted fund',
+  },
+  {
+    id: 'finance.fund_allocation.settlement.list',
+    binding: 'GET /api/v1/finance/fund-allocations/settlements',
+    scope: 'TENANT_SCHOOL',
+    write: false,
+    purpose: 'list settlements with an unallocated amount',
+  },
+  {
+    id: 'finance.fund_allocation.create',
+    binding: 'POST /api/v1/finance/fund-allocations',
+    scope: 'TENANT_SCHOOL',
+    write: true,
+    purpose: 'allocate a settled amount to a restricted fund',
+  },
+  {
+    id: 'finance.fund_allocation.correct',
+    binding: 'POST /api/v1/finance/fund-allocations/:id/corrections',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: true,
+    purpose: 'append a linked correction to a fund allocation',
+  },
+];
+
+const RESTRICTED_FUND_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
+  RESTRICTED_FUND_OPERATIONS.map((op) => ({
+    catalogue_operation_id: op.id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: op.binding,
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0710-FUND-ALLOCATE-001',
+    acceptance_ids: ['BP-BLUEPRINT-0710-FUND-ALLOCATE-AC-001'],
+    scope_kind: op.scope,
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_RECORD',
+    effect_class: op.write ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: op.write ? 'INTENT_ID' : 'NONE',
+    gates: op.write
+      ? ['supabase-session', 'intent-idempotency', 'manifest-admission']
+      : ['supabase-session', 'manifest-admission'],
+    audit_policy: op.write
+      ? 'mutation-and-denial-audited'
+      : 'denial-audited-no-payload',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: op.write
+      ? 'read the record, then repeat only if it did not change'
+      : 'repeat the read',
+    purpose: op.purpose,
+    resource_scope: 'the caller tenant and leaf school',
+    duty_separation: 'the author never approves their own record',
+    projection: 'the stored record only; lists at most 100',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${op.id}`,
+  }));
+
+// J175, PROVISIONAL: pending registration. Each row cites its own id, is on no
+// release list, and so is refused by every release runtime.
+const CONTRIBUTION_LINK_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = (
+  [
+    [
+      'alumni.contribution.linkable_payment.list',
+      'GET /api/v1/alumni/contributions/finance-links/payments',
+      'NONE',
+      'list the collected payments not yet linked to a contribution',
+      'read-only; no second actor',
+    ],
+    [
+      'alumni.contribution.link-finance',
+      'POST /api/v1/alumni/contributions/finance-links',
+      'ZERO_OR_ONE',
+      'link one collected payment to an alumni contribution',
+      'nobody links the money of their own alumni record',
+    ],
+  ] as const
+).map(([id, binding, effect, purpose, duty]) => ({
+  catalogue_operation_id: id,
+  operation_class: 'BUSINESS_HTTP',
+  artifact_member: 'backend',
+  binding,
+  client_versions: [],
+  requirement_id: id,
+  acceptance_ids: [id],
+  scope_kind: 'TENANT_SCHOOL',
+  authentication_class: 'USER',
+  dependencies: [],
+  data_class: 'TENANT_RECORD',
+  effect_class: effect,
+  idempotency: effect === 'NONE' ? 'NONE' : 'INTENT_ID',
+  gates:
+    effect === 'NONE'
+      ? ['supabase-session', 'school-capability', 'manifest-admission']
+      : [
+          'supabase-session',
+          'school-capability',
+          'intent-idempotency',
+          'manifest-admission',
+        ],
+  audit_policy:
+    effect === 'NONE'
+      ? 'denial-audited-no-payload'
+      : 'mutation-and-denial-audited',
+  signals: ['operation_gate_denied_total'],
+  recovery_path:
+    effect === 'NONE'
+      ? 'repeat the read'
+      : 'repeat the same intent; it answers the stored link',
+  purpose,
+  resource_scope: 'the caller tenant and leaf school',
+  duty_separation: duty,
+  projection: 'the stored record only; lists at most 100',
+  effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+  semantic_digest: `sem.v1:${id}`,
+}));
+
 // PENDING REGISTRATION (ledger BM-296, PROVISIONAL): each row cites its own
 // id, is on no release list, and so is refused by every release runtime. An
 // effect row may declare only INTENT_ID; its recovery_path says what replays.
@@ -3540,6 +3705,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     'resolve a calendar by date',
   ),
   ...employmentRecordEntries(),
+  ...RESTRICTED_FUND_CATALOGUE_ENTRIES,
+  ...CONTRIBUTION_LINK_CATALOGUE_ENTRIES,
   ...[
     'list',
     'draft',

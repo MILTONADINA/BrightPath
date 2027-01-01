@@ -276,6 +276,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // opens for any emergency duty (NAV_ALSO_ADMITS). Appended last.
   '/communication/moderation': 'communication.moderation.triage',
   '/communication/emergency': 'communication.emergency.initiate',
+  // Feature 41 FR-009e: the person the school named for a research act (J011, J015).
+  '/university/research/ethics': 'university.research_ethics_approval.record:APPROVE',
+  '/university/research/data-grants': 'university.research_data_grant.issue:APPROVE',
 });
 
 // J111: keep the staging-only grant out of the release vocabulary. Both the

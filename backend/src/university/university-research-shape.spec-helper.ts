@@ -1,3 +1,4 @@
+import { fenceRaw } from './research-fence.spec-helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import { UserRole } from '../auth/roles.decorator';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
@@ -65,7 +66,7 @@ export function asPrisma(fake: FakePrisma): PrismaService {
     get(target, name: string) {
       if (name === '$transaction')
         return (run: (tx: unknown) => unknown) => Promise.resolve(run(client));
-      if (name === '$queryRaw') return () => Promise.resolve([]);
+      if (name === '$queryRaw') return fenceRaw().$queryRaw;
       // The chained audit fact's per-tenant lock (feature 15 FR-003).
       if (name === '$executeRaw') return () => Promise.resolve(0);
       return target[name];
@@ -124,5 +125,6 @@ export function grantingCapability() {
   return {
     requireCapability: jest.fn().mockResolvedValue(undefined),
     holdsCapability: jest.fn().mockResolvedValue(true),
+    fence: jest.fn().mockResolvedValue(undefined),
   };
 }

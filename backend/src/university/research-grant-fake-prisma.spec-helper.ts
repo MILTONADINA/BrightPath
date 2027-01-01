@@ -1,3 +1,4 @@
+import { fenceRaw } from './research-fence.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { randomUUID } from 'node:crypto';
 
@@ -83,7 +84,11 @@ export function fakeResearchPrisma() {
     research_governance_decisions: table([]),
     research_data_grants: table([]),
     user_roles: table([]),
+    students: table([]),
+    staff: table([]),
+    research_proposal_versions: table([]),
     ...auditFactsFake(),
+    ...fenceRaw(),
     audit_logs: table([]),
     $transaction: jest.fn(),
   };

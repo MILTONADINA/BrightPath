@@ -1,3 +1,4 @@
+import { fenceRaw } from './research-fence.spec-helper';
 /**
  * Feature 30 FR-064 / AS-R4-AC4: the project's researcher and protocol
  * submitter never approve its ethics scope. Real ethics service, capability
@@ -121,6 +122,7 @@ async function world(caller: string, facts: Facts) {
         Promise.resolve({ ...approval, state: 'revoked' }),
     },
     ...auditFactsFake(),
+    ...fenceRaw(),
     audit_logs: { create: jest.fn() },
   };
   const prisma = {
@@ -166,7 +168,7 @@ async function world(caller: string, facts: Facts) {
     ]),
     research_proposal_versions: versions,
     audit_logs: { create: jest.fn() },
-    $transaction: (run: (t: unknown) => unknown) => run(tx),
+    $transaction: (run: (t: unknown) => unknown) => run({ ...prisma, ...tx }),
   };
   const nominations: SchoolNominationSource = {
     nominationsFor: () =>

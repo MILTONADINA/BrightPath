@@ -77,6 +77,22 @@ export class UniversityResearchEthicsApprovalView {
   state_changed_at!: string | null;
 }
 
+/** `UniversityResearchEthicsReadsService.approvals` (keyset on the id). */
+export class UniversityResearchEthicsApprovalPageView {
+  @ApiProperty({ type: [UniversityResearchEthicsApprovalView], maxItems: 100 })
+  items!: UniversityResearchEthicsApprovalView[];
+  @ApiProperty({ type: 'integer' }) limit!: number;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  next_cursor!: string | null;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+}
+
+/** `actedView`: what the ethics record and revoke routes answer. */
+export class UniversityResearchEthicsActView extends UniversityResearchEthicsApprovalView {
+  @ApiProperty({ type: String, format: 'uuid' }) organization_id!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) acted_by!: string;
+}
+
 /** `publicationView` (university-research-publication.service.ts). */
 export class UniversityResearchPublicationView {
   @ApiProperty({ type: String, format: 'uuid' }) id!: string;

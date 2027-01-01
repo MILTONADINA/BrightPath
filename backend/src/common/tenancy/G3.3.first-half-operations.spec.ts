@@ -143,6 +143,7 @@ import {
   proveSchoolGrantDoor,
 } from './G3.3.grant-door-rows.spec-helper';
 import { proveResearchCatalogue } from './G3.3.research-catalogue-rows.spec-helper';
+import { proveResearchHolder } from './G3.3.research-holder-rows.spec-helper';
 import { proveSchoolTypeOwner } from './G3.3.school-type-rows.spec-helper';
 import { proveSchoolCapabilityRead } from './G3.3.school-capability-read-rows.spec-helper';
 import { proveRetainedReport } from './G3.3.retained-report-rows.spec-helper';
@@ -287,6 +288,7 @@ const PROVERS = {
   STUDENTS_LIST_READ: proveStudentsListRead,
   NAMED_SAFETY_READ: proveNamedSafetyRead,
   RESEARCH_CATALOGUE: proveResearchCatalogue,
+  RESEARCH_HOLDER: proveResearchHolder,
   SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
   RETAINED_REPORT: proveRetainedReport,
   RETENTION_RULE: proveRetentionRules,
@@ -460,6 +462,20 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     (e) => e.catalogue_operation_id,
   ).filter((id, i, all) => all.indexOf(id) === i),
   // Feature 77 FR-025 to FR-028: the school-named approver, in the service.
+  // Feature 30 FR-102, feature 77 FR-035 to FR-037 (PENDING REGISTRATION,
+  // ledger BM-306). Review file: merge-receipts/verifier-b0101-research-ethics.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  RESEARCH_HOLDER: [
+    'university.research_ethics_approval.record',
+    'university.research_ethics_approval.revoke',
+    'university.research_data_grant.issue',
+    'university.research_data_grant.revoke',
+    'university.research_ethics_request.read',
+    'university.research_ethics_approval_page.read',
+    'university.research_grant_project.read',
+    'university.research_data_grant_page.read',
+    'university.research_grant_recipient.read',
+  ],
   RESEARCH_CATALOGUE: [
     'university.research_catalogue.activation_list',
     // J022 FR-029: the draft is proven by the same driven row.

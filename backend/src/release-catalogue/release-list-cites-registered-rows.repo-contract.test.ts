@@ -351,6 +351,66 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/tertiary/academic-periods/:periodKey/effective',
     ledger: 'BM-348',
   },
+  // PENDING REGISTRATION: the ethics approval and data grant routes and reads
+  // (feature 30 FR-102, feature 77 FR-035 to FR-037). Reason: no registered
+  // requirement names these acts and none is borrowed; every route stays
+  // disabled. Ledger BM-306; supervisor ruling 2026-12-23, owner confirms
+  // before main. Review file: merge-receipts/verifier-b0101-research-ethics.json
+  {
+    operation: 'university.research_ethics_approval.record',
+    requirement: 'university.research_ethics_approval.record',
+    binding: 'POST /api/v1/university/research/:id/ethics-approvals',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_ethics_approval.revoke',
+    requirement: 'university.research_ethics_approval.revoke',
+    binding:
+      'POST /api/v1/university/research/:id/ethics-approvals/:approvalId/revoke',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_data_grant.issue',
+    requirement: 'university.research_data_grant.issue',
+    binding: 'POST /api/v1/university/research/:id/grants',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_data_grant.revoke',
+    requirement: 'university.research_data_grant.revoke',
+    binding: 'POST /api/v1/university/research/:id/grants/:grantId/revoke',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_ethics_request.read',
+    requirement: 'university.research_ethics_request.read',
+    binding: 'GET /api/v1/university/research/ethics/requests',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_ethics_approval_page.read',
+    requirement: 'university.research_ethics_approval_page.read',
+    binding: 'GET /api/v1/university/research/:id/ethics-approvals',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_grant_project.read',
+    requirement: 'university.research_grant_project.read',
+    binding: 'GET /api/v1/university/research/grants/projects',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_data_grant_page.read',
+    requirement: 'university.research_data_grant_page.read',
+    binding: 'GET /api/v1/university/research/:id/grants',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_grant_recipient.read',
+    requirement: 'university.research_grant_recipient.read',
+    binding: 'GET /api/v1/university/research/:id/grant-recipients',
+    ledger: 'BM-306',
+  },
   // J081 BM-242: no registered subject option operations. Do not extend a release list.
   // Review:
   // supervisor ruling 2026-12-23, owner confirms before main

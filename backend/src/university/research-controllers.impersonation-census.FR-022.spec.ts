@@ -60,6 +60,12 @@ const REFUSING = [
   'POST :id/grants',
   'POST :id/grants/:grantId/revoke',
   'GET :id/participant-data/access',
+  // J011 and J015 screen reads (FR-035 to FR-037)
+  'GET ethics/requests',
+  'GET :id/ethics-approvals',
+  'GET grants/projects',
+  'GET :id/grants',
+  'GET :id/grant-recipients',
   'GET :id/drafts/:draftId/capability',
   // FR-029..FR-031: governed policy and decision routes.
   'POST :family/drafts',

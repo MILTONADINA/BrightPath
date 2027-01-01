@@ -6,10 +6,11 @@ export function universityTestContext(
   userId = 'user-1',
   role = 'admin',
   organizationId: string | null = null,
-): UniversityAuthorizationContext {
+): UniversityAuthorizationContext & { sessionId: string } {
   return {
     tenantId,
     userId,
+    sessionId: 'session-1',
     roleRows: [{ role, organization_id: organizationId }],
     organizationScope: {
       tenantWide: organizationId === null,
@@ -25,7 +26,11 @@ export function universityTestRequest(
   organizationId: string | null = null,
 ): RoleScopedRequest {
   return {
-    user: { sub: userId, tenant_id: tenantId },
+    user: {
+      sub: userId,
+      tenant_id: tenantId,
+      sessionId: 'session-1',
+    },
     userRoles: [role] as never,
     authorizedRoleRows: [{ role, organization_id: organizationId }],
   };

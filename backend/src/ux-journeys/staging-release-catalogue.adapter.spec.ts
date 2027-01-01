@@ -81,6 +81,11 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
       // Ledger BM-147. Review file: merge-receipts/verifier-section-link-pending-id-b3695919f9.json
       // supervisor ruling 2026-12-23, owner confirms before main
       'BP-ENROLMENT-SECTION-LINK-001:APPROVE',
+      // The research approval duties (J011, J015), pending registration.
+      // Ledger BM-306. Review file: merge-receipts/verifier-b0101-research-ethics.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'university.research_data_grant.issue:APPROVE',
+      'university.research_ethics_approval.record:APPROVE',
       'BP-GRADE-PUBLISH-001',
       'BP-NAMED-CAPABILITY-001',
       ...Object.keys(SCHOOL_CAPABILITIES),

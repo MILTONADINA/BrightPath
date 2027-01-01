@@ -7,6 +7,9 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import type { Prisma } from '@prisma/client';
+import { lockAndProveFactor } from './research-act-fence.helper';
+import type { ResearchActorContext } from './research-actor-context.helper';
 import { RESEARCH_CAPABILITY_IDS } from '../common/capabilities/research-supervision.capabilities';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import {
@@ -14,6 +17,8 @@ import {
   type ResearchCapability,
 } from './research-capability.helper';
 import { governanceResourceEnded } from './panels/research-governance-read.helper';
+
+type Caller = Pick<UniversityAuthorizationContext, 'tenantId' | 'userId'>;
 
 /**
  * UniversityResearchCapabilityService - FR-001 / FR-007. Denies, before any
@@ -32,18 +37,20 @@ export class UniversityResearchCapabilityService {
    * or a school nomination the authority source accepts (feature 30 FR-058).
    */
   async holdsCapability(
-    context: UniversityAuthorizationContext,
+    context: Caller,
     capability: ResearchCapability,
     organizationId: string,
     act?: ResearchAct,
-    db: Prisma.TransactionClient = this.prisma,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean> {
     const { tenantId, userId } = context;
     // Closed vocabulary: an id outside the catalogue is never held (fail closed).
     if (!(RESEARCH_CAPABILITY_IDS as readonly string[]).includes(capability)) {
       return false;
     }
-    const grants = await db.research_capability_grants.findMany({
+    const grants = await (
+      tx ?? this.prisma
+    ).research_capability_grants.findMany({
       where: {
         tenant_id: tenantId,
         user_id: userId,
@@ -66,12 +73,44 @@ export class UniversityResearchCapabilityService {
       capability,
       organizationId,
       act,
+      tx,
     );
     return named === true;
   }
 
+  /**
+   * FR-038: inside the writing transaction, after the school's lock, this
+   * session's second factor and the live capability are read again. A refusal
+   * here wrote nothing, so the idempotency key stays free.
+   */
+  async fence(
+    tx: Prisma.TransactionClient,
+    context: ResearchActorContext,
+    capability: ResearchCapability,
+    organizationId: string,
+    act?: ResearchAct,
+  ): Promise<void> {
+    await lockAndProveFactor(tx, context, organizationId);
+    const held = await this.holdsCapability(
+      context,
+      capability,
+      organizationId,
+      act,
+      tx,
+    );
+    if (held) return;
+    throw Object.assign(
+      new DomainException(
+        ErrorCode.RESEARCH_AUTHORITY_MISSING,
+        'The research capability for this action is not granted',
+        { missingCapability: capability },
+      ),
+      { provenNoEffect: true },
+    );
+  }
+
   async requireCapability(
-    context: UniversityAuthorizationContext,
+    context: Caller,
     capability: ResearchCapability,
     organizationId: string,
     act?: ResearchAct,
@@ -120,7 +159,7 @@ export class UniversityResearchCapabilityService {
 
   /** The denial is audited without the protected payload. */
   private async refuse(
-    context: UniversityAuthorizationContext,
+    context: Caller,
     capability: ResearchCapability,
     organizationId: string,
     reason?: 'DRAFTER_UNKNOWN' | 'DRAFTER_CANNOT_APPROVE',

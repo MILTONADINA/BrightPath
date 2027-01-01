@@ -332,6 +332,10 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/organization/institutions', 'institution_model.policy_version.read'],
       ['/settings/country', 'settings.country_profile.select'],
       ['/settings/locale', 'settings.labels.manage'],
+      // Reviewed (feature 41 FR-009e, J011 and J015): the two research approval
+      // pages, offered to the person the school named. Pending registration.
+      ['/university/research/ethics', 'university.research_ethics_approval.record:APPROVE'],
+      ['/university/research/data-grants', 'university.research_data_grant.issue:APPROVE'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

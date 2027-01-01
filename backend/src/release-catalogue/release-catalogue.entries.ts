@@ -13577,6 +13577,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   ...ALUMNI_OUTCOMES_CATALOGUE_ENTRIES,
   ...observabilityReplayEntries(),
+  ...researchHolderScreenEntries(),
 ];
 
 // J115, BM-242: DISABLED, pending a requirement for subject designation.
@@ -14642,6 +14643,122 @@ function progressionPolicyEntries(): CatalogueEntry[] {
       resource_scope: 'the policy references of the session leaf school',
       projection: 'the declared reference fields only',
     },
+  ];
+}
+
+/**
+ * Feature 30 FR-102 and feature 77 FR-035 to FR-037: the ethics approval and
+ * data grant routes and the reads their screens pick from, all DISABLED.
+ * PENDING REGISTRATION (ledger BM-306): each row cites its own operation id and
+ * no release list names it.
+ */
+function researchHolderScreenEntries(): CatalogueEntry[] {
+  const row = (
+    id: string,
+    method: 'GET' | 'POST',
+    path: string,
+    purpose: string,
+    duty: string,
+  ): CatalogueEntry => ({
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: `${method} /api/v1/university/research/${path}`,
+    client_versions: [],
+    requirement_id: id,
+    acceptance_ids: [id],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: method === 'GET' ? 'NONE' : 'ZERO_OR_ONE',
+    idempotency: method === 'GET' ? 'NONE' : 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'research-capability',
+      'no-impersonation',
+      method === 'GET' ? 'read-only' : 'intent-idempotency',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy:
+      method === 'GET'
+        ? 'denial-audited-no-payload'
+        : 'audit-event-without-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      method === 'GET'
+        ? 'stateless read; no effect to replay'
+        : 'repeat the same intent id to read the recorded outcome',
+    purpose,
+    resource_scope: 'research projects of the caller tenant and leaf school',
+    duty_separation: duty,
+    projection: 'the declared research fields only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  });
+  const read = (id: string, path: string, purpose: string) =>
+    row(
+      `university.${id}`,
+      'GET',
+      path,
+      purpose,
+      'a read; nobody is offered their own project to decide',
+    );
+  return [
+    row(
+      'university.research_ethics_approval.record',
+      'POST',
+      ':id/ethics-approvals',
+      'record the ethics approval of one research project',
+      'never the researcher or a protocol submitter of the project',
+    ),
+    row(
+      'university.research_ethics_approval.revoke',
+      'POST',
+      ':id/ethics-approvals/:approvalId/revoke',
+      'revoke one recorded ethics approval',
+      'a revocation only narrows; no second actor',
+    ),
+    row(
+      'university.research_data_grant.issue',
+      'POST',
+      ':id/grants',
+      'grant one research data purpose to one holder',
+      'never the holder, the researcher or a protocol submitter',
+    ),
+    row(
+      'university.research_data_grant.revoke',
+      'POST',
+      ':id/grants/:grantId/revoke',
+      'revoke one research data grant',
+      'a revocation only narrows; no second actor',
+    ),
+    read(
+      'research_ethics_request.read',
+      'ethics/requests',
+      'list the projects waiting for or holding an ethics approval',
+    ),
+    read(
+      'research_ethics_approval_page.read',
+      ':id/ethics-approvals',
+      'list the ethics approvals of one research project',
+    ),
+    read(
+      'research_grant_project.read',
+      'grants/projects',
+      'list the approved projects a data grant may be issued on',
+    ),
+    read(
+      'research_data_grant_page.read',
+      ':id/grants',
+      'list the data grants of one research project',
+    ),
+    read(
+      'research_grant_recipient.read',
+      ':id/grant-recipients',
+      'list the members who may hold a data grant',
+    ),
   ];
 }
 

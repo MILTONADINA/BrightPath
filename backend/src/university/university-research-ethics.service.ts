@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import type { ResearchActorContext } from './research-actor-context.helper';
 import { intentConflict } from './university-research-progress.helper';
 import { isUniqueViolation } from './university-research-review.helper';
 import { intervalInvalid } from './university-research-calendar.helper';
 import {
   approvalDigest,
-  approvalView,
+  actedView,
   loadProjectInWriteScope,
 } from './university-research-ethics.helper';
 import { applyEthicsTransition } from './university-research-ethics-transition.helper';
@@ -41,7 +41,7 @@ export class UniversityResearchEthicsService {
   ) {}
 
   async recordApproval(
-    context: UniversityAuthorizationContext,
+    context: ResearchActorContext,
     projectId: string,
     dto: RecordEthicsApprovalDto,
   ) {
@@ -51,11 +51,12 @@ export class UniversityResearchEthicsService {
       context,
       projectId,
     );
+    const drafterId = await ethicsDrafterFor(this.prisma, context, project);
     await this.capability.requireIndependentApproval(
       context,
       RESEARCH_CAPABILITY.ETHICS_APPROVE,
       project.organizationId,
-      await ethicsDrafterFor(this.prisma, context, project),
+      drafterId,
     );
     const siteIds = dto.site_ids ?? [];
     const validTo = dto.valid_to ?? null;
@@ -73,11 +74,23 @@ export class UniversityResearchEthicsService {
       where: { tenant_id: tenantId, intent_id: dto.intent_id },
     });
     if (committed) {
-      if (committed.intent_digest !== digest) throw intentConflict();
-      return approvalView(committed);
+      // The intent belongs to the person who made it (FR-038).
+      if (
+        committed.intent_digest !== digest ||
+        committed.recorded_by !== userId
+      )
+        throw intentConflict();
+      return actedView(committed, userId);
     }
     try {
       const row = await this.prisma.$transaction(async (tx: Db) => {
+        await this.capability.fence(
+          tx,
+          context,
+          RESEARCH_CAPABILITY.ETHICS_APPROVE,
+          project.organizationId,
+          { drafterId: drafterId ?? undefined },
+        );
         const created = await tx.research_ethics_approvals.create({
           data: {
             tenant_id: tenantId,
@@ -106,7 +119,7 @@ export class UniversityResearchEthicsService {
         });
         return created;
       });
-      return approvalView(row);
+      return actedView(row, userId);
     } catch (error) {
       if (isUniqueViolation(error)) throw intentConflict();
       throw error;
@@ -119,7 +132,7 @@ export class UniversityResearchEthicsService {
    * revocation; `suspended` remains a state the collection gate refuses.
    */
   async revokeApproval(
-    context: UniversityAuthorizationContext,
+    context: ResearchActorContext,
     projectId: string,
     approvalId: string,
     dto: RevokeEthicsApprovalDto,
@@ -143,6 +156,14 @@ export class UniversityResearchEthicsService {
       approvalId,
       dto.intent_id,
       'revoke',
+      (tx) =>
+        this.capability.fence(
+          tx,
+          context,
+          RESEARCH_CAPABILITY.ETHICS_APPROVE,
+          project.organizationId,
+          { withdraws: true },
+        ),
     );
   }
 }

@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:968ab0a00cd34d5738ab03633573d460746c3690cc84cd3f4cb58cd189dadbb4",
-  "count": 3714,
+  "digest": "sha256:cc5faa1852c61acb094b1a562b94e9c4644679b34852c2d71ea14114157bd32c",
+  "count": 3719,
   "unclassified_count": 67,
   "operations": [
     {
@@ -24034,6 +24034,21 @@
       "source": "backend/src/university/university-research-drafts.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/university/research/:id/ethics-approvals",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/:id/ethics-approvals",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSchoolScopeGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-ethics-reads.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/university/research/:id/examiners/:aid/review-state",
       "surface": "backend-http",
       "method": "GET",
@@ -24047,6 +24062,36 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/university-research-review-receipt.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research/:id/grant-recipients",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/:id/grant-recipients",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSchoolScopeGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-grant-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research/:id/grants",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/:id/grants",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSchoolScopeGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-grant-reads.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/university/research/:id/participant-data/access",
@@ -24132,6 +24177,36 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/university-research-supervision-read.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research/ethics/requests",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/ethics/requests",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSchoolScopeGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-ethics-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research/grants/projects",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/grants/projects",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSchoolScopeGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-grant-reads.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/university/research/own/projects",
@@ -50070,6 +50145,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
+        "ResearchDataGrantSchoolGuard",
         "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
@@ -50085,6 +50161,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
+        "ResearchDataGrantSchoolGuard",
         "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
@@ -50130,6 +50207,8 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
+        "ResearchDataGrantSchoolGuard",
+        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -50144,6 +50223,8 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
+        "ResearchDataGrantSchoolGuard",
+        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],

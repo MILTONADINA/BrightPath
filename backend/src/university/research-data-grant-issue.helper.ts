@@ -24,10 +24,12 @@ export async function insertDataGrant(
   project: ResearchProjectInScope,
   dto: CreatePurposeGrantDto,
   window: { now: Date; validTo: Date },
+  fence?: (tx: Db) => Promise<void>,
 ) {
   const { tenantId, userId } = context;
   try {
     return await prisma.$transaction(async (tx: Db) => {
+      await fence?.(tx);
       await closeExpiredGrants(
         tx,
         {
@@ -102,6 +104,11 @@ const REFUSALS = {
     new DomainException(
       ErrorCode.RESEARCH_CONFLICT_OF_INTEREST,
       'A research data grant cannot be issued to its own issuer',
+    ),
+  DRAFTER_CANNOT_ISSUE: () =>
+    new DomainException(
+      ErrorCode.RESEARCH_CONFLICT_OF_INTEREST,
+      "The project's researcher or protocol submitter cannot issue its data grants",
     ),
   HOLDER_NOT_ELIGIBLE: () =>
     new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Grant holder not found'),

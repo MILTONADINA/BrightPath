@@ -505,6 +505,17 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
       'src/university/university-research-supervisor-records.http.spec.ts',
     ],
   },
+  // Feature 30 FR-102, feature 77 FR-035 to FR-037 (PENDING REGISTRATION,
+  // ledger BM-306). Review file: merge-receipts/verifier-b0101-research-ethics.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'university.research_ethics_approval.record',
+    proofs: ['src/university/university-research-ethics.drafter.spec.ts'],
+  },
+  {
+    id: 'university.research_data_grant.issue',
+    proofs: ['src/university/university-research-grants.FR-024.spec.ts'],
+  },
   // Wiring wave b: each named rule is refused in the listed specs.
   {
     id: 'security.entry_procedure.draft.create',
@@ -1479,6 +1490,16 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'provider.callback.reconcile',
   'api.replay.status.read',
   'api.replay.effect.reconcile',
+  // Feature 30 FR-102, feature 77 FR-035 to FR-037 (PENDING REGISTRATION,
+  // ledger BM-306). Review file: merge-receipts/verifier-b0101-research-ethics.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'university.research_ethics_approval.revoke',
+  'university.research_data_grant.revoke',
+  'university.research_ethics_request.read',
+  'university.research_ethics_approval_page.read',
+  'university.research_grant_project.read',
+  'university.research_data_grant_page.read',
+  'university.research_grant_recipient.read',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

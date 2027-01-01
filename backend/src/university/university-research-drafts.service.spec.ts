@@ -87,6 +87,8 @@ describe('FR-010 draft partition and FR-009 lineage (drafts and grants services)
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
     staff: { findFirst: jest.fn() },
+    students: { findFirst: jest.fn() },
+    research_proposal_versions: { findFirst: jest.fn() },
     research_draft_objects: {
       findFirst: jest.fn(),
       updateMany: jest.fn(),

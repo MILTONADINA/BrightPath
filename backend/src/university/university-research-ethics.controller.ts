@@ -25,7 +25,11 @@ import {
 } from './dto/university-research-ethics.dto';
 import { researchAuthorityContext } from './research-impersonation.helper';
 import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
-import { UniversityResearchEthicsApprovalView } from './dto/university-research-data-response.dto';
+import { ResearchDataGrantSchoolGuard } from './research-data-grant-school.guard';
+import { actingResearchContext } from './research-actor-context.helper';
+import { researchReplayView } from './research-act-fence.helper';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { UniversityResearchEthicsActView } from './dto/university-research-data-response.dto';
 
 /**
  * UniversityResearchEthicsController - FR-007 / US-77.4. Records and revokes
@@ -42,7 +46,8 @@ export class UniversityResearchEthicsController {
 
   @Post(':id/ethics-approvals')
   @SkipRoles()
-  @UseGuards(ResearchSchoolScopeGuard)
+  @UseGuards(ResearchSchoolScopeGuard, ResearchDataGrantSchoolGuard)
+  @ReplayedThrough(researchReplayView('university.research_ethics_approval'))
   @ApiOperation({
     summary:
       'Record an effective-dated ethics and safety scope (subject classes and sites)',
@@ -50,7 +55,7 @@ export class UniversityResearchEthicsController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
     status: 201,
-    type: UniversityResearchEthicsApprovalView,
+    type: UniversityResearchEthicsActView,
     description: 'Ethics approval recorded',
   })
   @ApiResponse({
@@ -64,12 +69,17 @@ export class UniversityResearchEthicsController {
     @Body() dto: RecordEthicsApprovalDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.recordApproval(researchAuthorityContext(req), id, dto);
+    return this.service.recordApproval(
+      actingResearchContext(researchAuthorityContext(req), req),
+      id,
+      dto,
+    );
   }
 
   @Post(':id/ethics-approvals/:approvalId/revoke')
   @SkipRoles()
-  @UseGuards(ResearchSchoolScopeGuard)
+  @UseGuards(ResearchSchoolScopeGuard, ResearchDataGrantSchoolGuard)
+  @ReplayedThrough(researchReplayView('university.research_ethics_approval'))
   @ApiOperation({
     summary:
       'Revoke an ethics approval; collection fails from the revocation instant',
@@ -78,7 +88,7 @@ export class UniversityResearchEthicsController {
   @ApiParam({ name: 'approvalId', format: 'uuid' })
   @ApiResponse({
     status: 201,
-    type: UniversityResearchEthicsApprovalView,
+    type: UniversityResearchEthicsActView,
     description: 'Ethics approval revoked',
   })
   @ApiResponse({ status: 404, description: 'Ethics approval not found' })
@@ -90,7 +100,7 @@ export class UniversityResearchEthicsController {
     @Req() req: RoleScopedRequest,
   ) {
     return this.service.revokeApproval(
-      researchAuthorityContext(req),
+      actingResearchContext(researchAuthorityContext(req), req),
       id,
       approvalId,
       dto,

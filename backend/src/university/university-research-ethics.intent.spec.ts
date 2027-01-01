@@ -1,3 +1,4 @@
+import { fenceRaw } from './research-fence.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import { UniversityResearchEthicsService } from './university-research-ethics.service';
@@ -14,6 +15,7 @@ jest.mock('./university-research-ethics.helper', () => ({
 const ctx = {
   tenantId: 't1',
   userId: 'u1',
+  sessionId: 'session-1',
   organizationScope: { tenantWide: false, organizationIds: ['s1'] },
 } as never;
 const dto = (over: Record<string, unknown> = {}) =>
@@ -47,6 +49,7 @@ const stored = (over: Record<string, unknown> = {}) => ({
   state: 'active',
   state_changed_at: null,
   intent_digest: digest,
+  recorded_by: 'u1',
   ...over,
 });
 
@@ -54,6 +57,7 @@ function setup() {
   const tx = {
     research_ethics_approvals: { create: jest.fn() },
     ...auditFactsFake(),
+    ...fenceRaw(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
   const prisma = {
@@ -67,6 +71,7 @@ function setup() {
   };
   const capability = {
     requireIndependentApproval: jest.fn().mockResolvedValue(undefined),
+    fence: jest.fn().mockResolvedValue(undefined),
   };
   return {
     tx,

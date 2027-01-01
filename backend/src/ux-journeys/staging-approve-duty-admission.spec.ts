@@ -219,6 +219,7 @@ function database(world: World = {}) {
     public_users: table(),
     user_sessions: table(),
     user_mfa: table(),
+    tenant_owner_records: table(),
     // A tagged template naming access_duty_ is a published duty-rule read:
     // none is published here.
     $queryRaw: (query?: unknown) =>
@@ -385,6 +386,50 @@ describe('FR-009e the approve duty of a named approver', () => {
           stagingDutiesOf(database() as never, TENANT, SCHOOL, APPROVER),
         ).resolves.toEqual([]);
       });
+    },
+  );
+});
+
+/** The research approval screens' ways in (J011, J015). */
+const RESEARCH_DUTIES = [
+  [
+    'university.research_ethics_approval',
+    'university.research_ethics_approval.record:APPROVE',
+  ],
+  [
+    'university.research_data_grant_issue',
+    'university.research_data_grant.issue:APPROVE',
+  ],
+] as const;
+
+describe('FR-009e the research approver families', () => {
+  const named = (family: string) => ({
+    operations: [`school.named_approver.${family}`],
+  });
+
+  it.each(RESEARCH_DUTIES)(
+    'FR-009e: the person named for %s is answered its duty, and only theirs',
+    async (family, duty) => {
+      const ids = await answered(APPROVER, { nomination: named(family) });
+      expect(ids).toContain(duty);
+      for (const [other, theirs] of RESEARCH_DUTIES)
+        if (other !== family) expect(ids).not.toContain(theirs);
+    },
+  );
+
+  it.each(RESEARCH_DUTIES)(
+    'FR-009e: %s answers nothing without the nomination, at a sibling school or in a support session',
+    async (family, duty) => {
+      const nomination = named(family);
+      await expect(answered(APPROVER)).resolves.not.toContain(duty);
+      await app?.close();
+      await expect(
+        answered(APPROVER, { nomination, approverAt: SIBLING }),
+      ).resolves.not.toContain(duty);
+      await app?.close();
+      await expect(
+        answered(APPROVER, { nomination, actorSub: ADMIN }),
+      ).resolves.not.toContain(duty);
     },
   );
 });

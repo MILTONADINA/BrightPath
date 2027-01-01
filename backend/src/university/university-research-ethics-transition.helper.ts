@@ -6,7 +6,7 @@ import type { UniversityAuthorizationContext } from './university-authorization-
 import { intentConflict } from './university-research-progress.helper';
 import { isUniqueViolation } from './university-research-review.helper';
 import {
-  approvalView,
+  actedView,
   transitionDigest,
 } from './university-research-ethics.helper';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
@@ -39,6 +39,7 @@ export async function applyEthicsTransition(
   approvalId: string,
   intentId: string,
   action: EthicsTransition,
+  fence?: (tx: Db) => Promise<void>,
 ) {
   const { tenantId, userId } = context;
   const spec = ETHICS_TRANSITIONS[action];
@@ -55,13 +56,13 @@ export async function applyEthicsTransition(
       'Ethics approval not found',
     );
   }
-  const digest = transitionDigest(action, current.id);
+  const digest = transitionDigest(action, current.id, userId);
   if (current.state === spec.to) {
     if (
       current.state_intent_id === intentId &&
       current.state_intent_digest === digest
     ) {
-      return approvalView(current);
+      return actedView(current, userId);
     }
     throw intentConflict();
   }
@@ -70,6 +71,7 @@ export async function applyEthicsTransition(
   }
   try {
     const row = await prisma.$transaction(async (tx: Db) => {
+      await fence?.(tx);
       const changed = await tx.research_ethics_approvals.updateMany({
         where: { ...where, state: { in: [...spec.from] } },
         data: {
@@ -97,7 +99,7 @@ export async function applyEthicsTransition(
       });
       return updated;
     });
-    return approvalView(row);
+    return actedView(row, userId);
   } catch (error) {
     if (isUniqueViolation(error)) throw intentConflict();
     throw error;

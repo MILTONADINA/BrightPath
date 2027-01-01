@@ -15,7 +15,6 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { ProjectedResponse } from '../common/validation/response-projection';
-import { SkipRoles } from '../auth/skip-roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import { BillingPeriodReadService } from './billing-period-read.service';
@@ -34,7 +33,6 @@ import {
 @ApiForbiddenResponse({ description: 'Platform operator authority required' })
 @Controller('platform/tenants/:tenantId/schools/:schoolId/billing-periods')
 @UseGuards(SupabaseGuard, PlatformOperatorGrantGuard)
-@SkipRoles()
 export class PlatformBillingPeriodsController {
   constructor(private readonly periods: BillingPeriodReadService) {}
 

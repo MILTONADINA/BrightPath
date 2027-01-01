@@ -563,7 +563,6 @@ const GAP_OPERATIONS = new Set([
   'auth.bff.web_session_mfa_verify',
   'sync.reconciliation.conflict_read',
   'finance.provider.callback',
-  'platform.billing_period.list',
 ]);
 const BEARER_CLAUSE =
   'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:9550-9552 (INV-SEC-077)';

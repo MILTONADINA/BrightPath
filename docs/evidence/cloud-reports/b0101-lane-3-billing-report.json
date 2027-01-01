@@ -1,17 +1,33 @@
 {
   "verdict": "PARTIAL",
-  "head": "the commit that adds this report; code head is its parent",
+  "head": "branch tip; see git log",
   "base": "origin/dev 487a994598, the newest when the branch was cut. Dev moved on to b04cc7ec91 afterwards; not merged here.",
   "items": {
     "1 cancellation authority": {
-      "final": "yes (PROVISIONAL authority rule, see below)",
+      "final": "yes for the brief's text (PROVISIONAL authority rule); not for the rules' four faults",
       "code": [
         "supabase/migrations/20261230031200_cancellation_authority_every_subscription.sql",
         "backend/src/subscriptions/lifecycle/saas-cancellation-authority.helper.ts",
         "backend/src/subscriptions/lifecycle/saas-cancellation.service.ts",
         "backend/src/subscriptions/lifecycle/saas-cancellation.controller.ts"
       ],
-      "note": "Checked in the service before any stored answer, again by the database trigger, and on replay. current_period_end is written as before; a later end is already refused with 422, so the earlier lane's conditional write was not carried."
+      "note": "Checked in the service before any stored answer, again by the database trigger, and on replay. current_period_end is written as before; a later end is already refused with 422, so the earlier lane's conditional write was not carried.",
+      "proofs": {
+        "file": "backend/src/platform/plan-screens.repo-contract.test.ts",
+        "live authority and 403": [
+          "refuses every other caller and writes nothing",
+          "refuses a sibling administrator without a contracted plan"
+        ],
+        "period end written, paid end never later": "writes the period end and never moves a paid end later",
+        "stored answer passes the live read": "gives a stored answer only to a person who may still cancel",
+        "trigger": "the database refuses every cancellation without the authority",
+        "provenNoEffect": "backend/src/subscriptions/lifecycle/saas-cancellation.service.cov.spec.ts:199"
+      },
+      "missing": [
+        "no second factor is read after the lock on cancel, as before this branch (backend/src/subscriptions/lifecycle/saas-cancellation.service.ts, the transaction in cancel())",
+        "authority is re-read in the serializable writing transaction and by the trigger; no explicit row lock is taken for it",
+        "the portal's one-intent-per-content-and-school behaviour was not checked or changed (apps/portal/src/lib/entitlements/planService.ts)"
+      ]
     },
     "2 write side and screen": {
       "final": "no",
@@ -61,7 +77,7 @@
     "green_item_1": "19 passed, 19 total",
     "edge_red_green": "12 passed, 3 failed -> 49 passed",
     "platform_billing": "Tests: 92 passed, 92 total; repo contracts 33 passed, 33 total",
-    "release_catalogue_authority_common": "Tests: 46 failed, 14337 passed, 14383 total (dev base: 42 failed); head-only names listed below, G5.5 order was fixed after this run",
+    "release_catalogue_authority_common": "Tests: 46 failed, 14337 passed (dev base: 42 failed), head-only names listed below",
     "admission_census": "Tests: 3 passed, 3 total",
     "portal_full": "Tests 41 failed | 31044 passed (31085). The same 14 failing files on dev base give 41 failed with the same names: no head-only red",
     "portal_typecheck": "portal typecheck: 0 errors",
@@ -69,7 +85,9 @@
     "backend_tsc": "no diagnostics",
     "eslint": "changed .ts files clean after one fix; the billing *.mjs runners are outside the TypeScript project",
     "features_check_specs": "OK",
-    "gitleaks": "8.24.3 origin/dev..HEAD: no leaks found"
+    "gitleaks": "8.24.3 origin/dev..HEAD: no leaks found",
+    "platform_auth_journeys": "src/platform, auth, ux-journeys, platform-billing, subscriptions: 19 failed, 8984 passed (dev base without platform-billing: 18 failed). The one head-only name, INV-AUTHZ-350 route pin, was fixed by removing @SkipRoles from the billing controller; pin unchanged",
+    "after_that_fix": "src/auth/platform*, platform-billing, common, release-catalogue, release-authority: 47 failed, 14863 passed; against dev base only the four names under reds_by_name are head-only"
   },
   "reds_by_name": {
     "pin only, move at landing": [
@@ -94,6 +112,6 @@
     "browser",
     "Dart clients (not regenerated, per the rules)"
   ],
-  "migration_numbers": "20261230031200 and 20261230031301-031304 are provisional and move at landing.",
+  "migration_numbers": "20261230031200 and 20261230031301-031304 are provisional. They still sort after dev's newest at b04cc7ec91 (20261230031153).",
   "hand_written_lines": "about 1280 (approximate); about 7270 more copied from the earlier lane; generated files not counted"
 }

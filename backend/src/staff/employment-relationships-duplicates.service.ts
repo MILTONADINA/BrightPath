@@ -6,6 +6,7 @@ import {
   scopeCoversOrganization,
 } from '../common/organization-scope.helper';
 import { attributeMatchOutcome } from '../common/graph-employment-relationships-policy-helper';
+import { staffNames } from './employment-staff-names.helper';
 import { employmentNotFound } from './employment-relationships.helper';
 import {
   duplicatePairs,
@@ -63,6 +64,12 @@ export class EmploymentRelationshipsDuplicatesService {
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
     const page = signals.slice(0, limit);
     const hasMore = signals.length > limit;
+    const name = await staffNames(
+      this.prisma,
+      tenantId,
+      query.organization_id,
+      page.flatMap(([key]) => key.split(':')),
+    );
     return {
       pagination: 'LIVE_KEYSET' as const,
       data: page.map(([key, classes]) => {
@@ -70,6 +77,8 @@ export class EmploymentRelationshipsDuplicatesService {
         return {
           left_staff_id: left,
           right_staff_id: right,
+          left_name: name(left),
+          right_name: name(right),
           matching_classes: EMPLOYMENT_MATCH_CLASSES.filter((c) =>
             classes.has(c),
           ),
@@ -122,9 +131,18 @@ export class EmploymentRelationshipsDuplicatesService {
     });
     const hasMore = rows.length > limit;
     const page = rows.slice(0, limit);
+    // Only staff ends have a name here; an account or employment end has none.
+    const name = await staffNames(
+      this.prisma,
+      tenantId,
+      query.organization_id,
+      page.flatMap((r) => [r.left_ref, r.right_ref]),
+    );
     return {
       pagination: 'LIVE_KEYSET' as const,
       data: page.map((r) => ({
+        left_name: name(r.left_ref),
+        right_name: name(r.right_ref),
         id: r.id,
         kind: r.kind,
         scope_kind: r.scope_kind,

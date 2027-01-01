@@ -15,11 +15,11 @@ import {
   EMPLOYMENT_WITHHELD_OPERATIONS,
   type EmploymentCapability,
   partitionReadCapability,
+  partitionWriteCapability,
   STAFF_DATA_PARTITIONS,
   type StaffDataPartition,
 } from '../common/capabilities/employment-relationships.capabilities';
 import { activationBlocked } from '../common/capabilities/employment-relationships-applicability';
-import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 import { requestGrantPrincipalId } from '../common/request-identity';
@@ -30,10 +30,14 @@ export const EMPLOYMENT_OPERATION_KEY = 'employmentRelationshipsOperation';
 
 /** Marker for a per-partition capability resolved from the `:partition` param. */
 export const PARTITION_CAPABILITY = 'partition' as const;
+export const PARTITION_WRITE_CAPABILITY = 'partition-write' as const;
 
 export interface EmploymentOperationMeta {
   operation: string;
-  capability: EmploymentCapability | typeof PARTITION_CAPABILITY;
+  capability:
+    | EmploymentCapability
+    | typeof PARTITION_CAPABILITY
+    | typeof PARTITION_WRITE_CAPABILITY;
 }
 
 export const EmploymentOperation = (
@@ -152,38 +156,33 @@ export class EmploymentCapabilityGuard implements CanActivate {
     capability: EmploymentCapability,
     request: SchoolCapabilityRequest,
   ): Promise<string[]> {
-    try {
-      return await schoolsHolding(
-        tenantId,
-        actorId,
-        capability,
-        new Date(),
-        this.prisma,
-        secondFactorProven(request),
-      );
-    } catch (error) {
-      if (
-        error instanceof DomainException &&
-        error.code === ErrorCode.SECURITY_STEP_UP_REQUIRED
-      ) {
-        throw new ForbiddenException({
-          code: ErrorCode.AUTH_MFA_REQUIRED,
-          message: 'Confirm your identity, then try again.',
-        });
-      }
-      throw error;
-    }
+    // A missing second factor answers SECURITY.STEP_UP.REQUIRED (INV-AUTHZ-610),
+    // which the portal transport confirms and sends once more.
+    return schoolsHolding(
+      tenantId,
+      actorId,
+      capability,
+      new Date(),
+      this.prisma,
+      secondFactorProven(request),
+    );
   }
 
   private resolveCapability(
     meta: EmploymentOperationMeta,
     request: SchoolCapabilityRequest,
   ): EmploymentCapability | null {
-    if (meta.capability !== PARTITION_CAPABILITY) return meta.capability;
+    if (
+      meta.capability !== PARTITION_CAPABILITY &&
+      meta.capability !== PARTITION_WRITE_CAPABILITY
+    )
+      return meta.capability;
     const partition = request.params?.partition;
     if (!STAFF_DATA_PARTITIONS.includes(partition as StaffDataPartition)) {
       return null;
     }
-    return partitionReadCapability(partition as StaffDataPartition);
+    return meta.capability === PARTITION_WRITE_CAPABILITY
+      ? partitionWriteCapability(partition as StaffDataPartition)
+      : partitionReadCapability(partition as StaffDataPartition);
   }
 }

@@ -1,3 +1,7 @@
+import { EmploymentLinkageProposalController } from './employment-linkage-proposal.controller';
+import { EmploymentLinkageProposalService } from './employment-linkage-proposal.service';
+import { EmploymentPartitionWriteController } from './employment-partition-write.controller';
+import { EmploymentPartitionWriteService } from './employment-partition-write.service';
 import { Module } from '@nestjs/common';
 import { StaffService } from './staff.service';
 import { StaffCoreService } from './staff-core.service';
@@ -134,6 +138,8 @@ import { EmploymentRestorationRemedyController } from './employment-restoration-
     EmploymentSafeguardingService,
     EmploymentTransferService,
     EmploymentChoicesService,
+    EmploymentPartitionWriteService,
+    EmploymentLinkageProposalService,
     EmploymentRelationshipsTermsService,
     EmploymentRelationshipsReadService,
     EmploymentRelationshipsExitService,
@@ -207,6 +213,8 @@ import { EmploymentRestorationRemedyController } from './employment-restoration-
     EmploymentDecisionController,
     EmploymentTransferController,
     EmploymentChoicesController,
+    EmploymentPartitionWriteController,
+    EmploymentLinkageProposalController,
     EmploymentRelationshipsController,
     EmploymentRelationshipsBoundaryController,
     EmploymentRelationshipsLinkageController,

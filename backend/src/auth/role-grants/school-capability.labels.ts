@@ -29,6 +29,19 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'hr.partition.performance.read': 'Read staff performance records',
     'hr.partition.compensation.read': 'Read staff compensation terms',
     'hr.partition.bank_tax.read': 'Read staff bank and tax details',
+    'hr.partition.contact.write': 'Record staff contact details',
+    'hr.partition.identity.write':
+      'Record staff identity and right-to-work records',
+    'hr.partition.safeguarding.write':
+      'Record staff safeguarding check results',
+    'hr.partition.qualifications.write': 'Record staff qualification records',
+    'hr.partition.health.write':
+      'Record staff health and accommodation records',
+    'hr.partition.conduct.write': 'Record staff conduct and grievance records',
+    'hr.partition.performance.write': 'Record staff performance records',
+    'hr.partition.compensation.write': 'Record staff compensation terms',
+    'hr.partition.bank_tax.write': 'Record staff bank and tax details',
+    'hr.linkage.verify': 'Link two staff records of one person',
   },
   Examinations: {
     EXAM_ACCOMMODATION_DECIDE: 'Decide exam accommodation requests',

@@ -20934,6 +20934,42 @@ model hr_linkages {
   @@schema("public")
 }
 
+/// feature-17 two-person link of two staff records of one person.
+model hr_linkage_proposals {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  left_staff_id   String   @db.Uuid
+  right_staff_id  String   @db.Uuid
+  proof_class     String   @db.VarChar(40)
+  version         Int
+  authors         String[] @db.Uuid
+  state           String   @db.VarChar(10)
+  confirmed_by    String?  @db.Uuid
+  linkage_id      String?  @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, left_staff_id, right_staff_id], map: "hr_linkage_proposals_pair_key")
+  @@schema("public")
+}
+
+/// feature-17 intent of one propose or confirm act.
+model hr_linkage_intents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String   @db.Uuid
+  actor_id        String   @db.Uuid
+  act             String   @db.VarChar(10)
+  content         String   @db.VarChar(200)
+  proposal_id     String   @db.Uuid
+  version         Int
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "hr_linkage_intents_key")
+  @@schema("public")
+}
+
 /// feature-17 purpose partition: contact (FR-009). Encrypted payload; own capability.
 model hr_partition_contact {
   id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -20941,10 +20977,15 @@ model hr_partition_contact {
   organization_id    String   @db.Uuid
   employment_id      String   @db.Uuid
   classification     String   @db.VarChar(40)
-  payload_ciphertext String
+  payload_ciphertext String?
+  phone              String?  @db.VarChar(40)
+  address_line       String?  @db.VarChar(200)
+  actor_id           String?  @db.Uuid
+  intent_id          String?  @db.Uuid
   created_at         DateTime @default(now()) @db.Timestamptz(6)
   updated_at         DateTime @default(now()) @db.Timestamptz(6)
 
+  @@unique([tenant_id, intent_id], map: "hr_partition_contact_intent_key")
   @@index([tenant_id, organization_id, employment_id])
   @@schema("public")
 }
@@ -20956,10 +20997,16 @@ model hr_partition_identity {
   organization_id    String   @db.Uuid
   employment_id      String   @db.Uuid
   classification     String   @db.VarChar(40)
-  payload_ciphertext String
+  payload_ciphertext String?
+  document_type      String?  @db.VarChar(20)
+  document_number_ciphertext String?
+  expires_on         DateTime? @db.Date
+  actor_id           String?  @db.Uuid
+  intent_id          String?  @db.Uuid
   created_at         DateTime @default(now()) @db.Timestamptz(6)
   updated_at         DateTime @default(now()) @db.Timestamptz(6)
 
+  @@unique([tenant_id, intent_id], map: "hr_partition_identity_intent_key")
   @@index([tenant_id, organization_id, employment_id])
   @@schema("public")
 }
@@ -20971,10 +21018,15 @@ model hr_partition_safeguarding {
   organization_id    String   @db.Uuid
   employment_id      String   @db.Uuid
   classification     String   @db.VarChar(40)
-  payload_ciphertext String
+  payload_ciphertext String?
+  check_outcome      String?  @db.VarChar(20)
+  checked_on         DateTime? @db.Date
+  actor_id           String?  @db.Uuid
+  intent_id          String?  @db.Uuid
   created_at         DateTime @default(now()) @db.Timestamptz(6)
   updated_at         DateTime @default(now()) @db.Timestamptz(6)
 
+  @@unique([tenant_id, intent_id], map: "hr_partition_safeguarding_intent_key")
   @@index([tenant_id, organization_id, employment_id])
   @@schema("public")
 }
@@ -20986,10 +21038,15 @@ model hr_partition_qualifications {
   organization_id    String   @db.Uuid
   employment_id      String   @db.Uuid
   classification     String   @db.VarChar(40)
-  payload_ciphertext String
+  payload_ciphertext String?
+  title              String?  @db.VarChar(200)
+  awarded_on         DateTime? @db.Date
+  actor_id           String?  @db.Uuid
+  intent_id          String?  @db.Uuid
   created_at         DateTime @default(now()) @db.Timestamptz(6)
   updated_at         DateTime @default(now()) @db.Timestamptz(6)
 
+  @@unique([tenant_id, intent_id], map: "hr_partition_qualifications_intent_key")
   @@index([tenant_id, organization_id, employment_id])
   @@schema("public")
 }
@@ -21001,10 +21058,15 @@ model hr_partition_health {
   organization_id    String   @db.Uuid
   employment_id      String   @db.Uuid
   classification     String   @db.VarChar(40)
-  payload_ciphertext String
+  payload_ciphertext String?
+  accommodation_ciphertext String?
+  review_on          DateTime? @db.Date
+  actor_id           String?  @db.Uuid
+  intent_id          String?  @db.Uuid
   created_at         DateTime @default(now()) @db.Timestamptz(6)
   updated_at         DateTime @default(now()) @db.Timestamptz(6)
 
+  @@unique([tenant_id, intent_id], map: "hr_partition_health_intent_key")
   @@index([tenant_id, organization_id, employment_id])
   @@schema("public")
 }
@@ -21016,10 +21078,15 @@ model hr_partition_conduct {
   organization_id    String   @db.Uuid
   employment_id      String   @db.Uuid
   classification     String   @db.VarChar(40)
-  payload_ciphertext String
+  payload_ciphertext String?
+  record_kind        String?  @db.VarChar(20)
+  occurred_on        DateTime? @db.Date
+  actor_id           String?  @db.Uuid
+  intent_id          String?  @db.Uuid
   created_at         DateTime @default(now()) @db.Timestamptz(6)
   updated_at         DateTime @default(now()) @db.Timestamptz(6)
 
+  @@unique([tenant_id, intent_id], map: "hr_partition_conduct_intent_key")
   @@index([tenant_id, organization_id, employment_id])
   @@schema("public")
 }
@@ -21031,10 +21098,15 @@ model hr_partition_performance {
   organization_id    String   @db.Uuid
   employment_id      String   @db.Uuid
   classification     String   @db.VarChar(40)
-  payload_ciphertext String
+  payload_ciphertext String?
+  rating             String?  @db.VarChar(20)
+  reviewed_on        DateTime? @db.Date
+  actor_id           String?  @db.Uuid
+  intent_id          String?  @db.Uuid
   created_at         DateTime @default(now()) @db.Timestamptz(6)
   updated_at         DateTime @default(now()) @db.Timestamptz(6)
 
+  @@unique([tenant_id, intent_id], map: "hr_partition_performance_intent_key")
   @@index([tenant_id, organization_id, employment_id])
   @@schema("public")
 }
@@ -21046,10 +21118,16 @@ model hr_partition_compensation {
   organization_id    String   @db.Uuid
   employment_id      String   @db.Uuid
   classification     String   @db.VarChar(40)
-  payload_ciphertext String
+  payload_ciphertext String?
+  currency           String?  @db.Char(3)
+  amount_minor       BigInt?
+  pay_period         String?  @db.VarChar(10)
+  actor_id           String?  @db.Uuid
+  intent_id          String?  @db.Uuid
   created_at         DateTime @default(now()) @db.Timestamptz(6)
   updated_at         DateTime @default(now()) @db.Timestamptz(6)
 
+  @@unique([tenant_id, intent_id], map: "hr_partition_compensation_intent_key")
   @@index([tenant_id, organization_id, employment_id])
   @@schema("public")
 }
@@ -21061,10 +21139,16 @@ model hr_partition_bank_tax {
   organization_id    String   @db.Uuid
   employment_id      String   @db.Uuid
   classification     String   @db.VarChar(40)
-  payload_ciphertext String
+  payload_ciphertext String?
+  bank_name          String?  @db.VarChar(120)
+  account_number_ciphertext String?
+  tax_number_ciphertext String?
+  actor_id           String?  @db.Uuid
+  intent_id          String?  @db.Uuid
   created_at         DateTime @default(now()) @db.Timestamptz(6)
   updated_at         DateTime @default(now()) @db.Timestamptz(6)
 
+  @@unique([tenant_id, intent_id], map: "hr_partition_bank_tax_intent_key")
   @@index([tenant_id, organization_id, employment_id])
   @@schema("public")
 }

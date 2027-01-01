@@ -37,7 +37,16 @@ import {
   EmploymentRelationshipsPartitionParamsDto,
   EmploymentRelationshipsPartitionQueryDto,
 } from './dto/employment-relationships.dto';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import {
+  employmentActor,
+  employmentReplayView,
+} from './employment-write-fence.helper';
 import * as Docs from './employment-relationships-docs.helper';
+
+const exitReplayView = employmentReplayView(
+  () => EMPLOYMENT_CAPABILITIES.EXIT_SCHEDULE,
+);
 
 /**
  * feature-17 boundary operations: one-partition staff data reads
@@ -81,6 +90,7 @@ export class EmploymentRelationshipsBoundaryController {
 
   @Post('employments/:id/exit')
   @UseGuards(RecentReauthGuard)
+  @ReplayedThrough(exitReplayView)
   @EmploymentOperation(
     EMPLOYMENT_OPERATIONS.EXIT_SCHEDULE,
     EMPLOYMENT_CAPABILITIES.EXIT_SCHEDULE,
@@ -91,16 +101,17 @@ export class EmploymentRelationshipsBoundaryController {
     @Body() dto: EmploymentRelationshipsExitDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.exits.schedule(
-      requireTenantId(req.user?.tenant_id),
+    return this.exits.scheduleGranted(
+      employmentActor(req),
       req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
       id,
       dto,
-      requireActorId(req.user?.sub),
     );
   }
 
   @Delete('employments/:id/exit')
+  @UseGuards(RecentReauthGuard)
+  @ReplayedThrough(exitReplayView)
   @EmploymentOperation(
     EMPLOYMENT_OPERATIONS.EXIT_CANCEL,
     EMPLOYMENT_CAPABILITIES.EXIT_SCHEDULE,
@@ -112,11 +123,10 @@ export class EmploymentRelationshipsBoundaryController {
     @Req() req: RoleScopedRequest,
   ) {
     return this.exits.cancel(
-      requireTenantId(req.user?.tenant_id),
+      employmentActor(req),
       req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
       id,
       dto,
-      requireActorId(req.user?.sub),
     );
   }
 

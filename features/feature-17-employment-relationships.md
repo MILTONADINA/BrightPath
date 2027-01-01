@@ -136,7 +136,7 @@ The empty employment role map admits nobody and a role label admits nobody. Each
 - **CAP-CREATE**: `hr.employment.create` records an employment for an existing staff record (`POST /hr/employments`). Second factor.
 - **CAP-VERSION**: `hr.employment.version` adds a terms version (`POST /hr/employments/:id/versions`). Second factor.
 - **CAP-READ**: `hr.employment.read` reads employments and the screen's staff choices (`GET /hr/employments`, `GET /hr/employments/:id`, `GET /hr/employment-choices`: name, ids, current period and exit state only).
-- **CAP-EXIT**: `hr.exit.schedule` schedules and cancels an exit. Second factor; scheduling also needs a fresh step-up, and whoever recorded or changed the employment MUST NOT schedule its end.
+- **CAP-EXIT**: `hr.exit.schedule` schedules and cancels an exit. Second factor; scheduling and cancelling also need a fresh step-up, and whoever recorded or changed the employment MUST NOT schedule its end.
 - **CAP-LINK-READ**: `hr.linkage.read` reads recorded links and possible-duplicate signals.
 - **CAP-CONTACT**: `hr.partition.contact.read` reads the contact partition. Second factor.
 - **CAP-IDENTITY**: `hr.partition.identity.read` reads the identity and right-to-work partition. Second factor.

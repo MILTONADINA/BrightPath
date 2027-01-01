@@ -18,6 +18,7 @@ import {
   PARTITION_ROW_SELECT,
   partitionDelegate,
 } from './employment-relationships-partition.helper';
+import { fromColumns, partitionSelect } from './employment-partition-values';
 import { staffTenantRelationWhere } from './staff-organization-scope.helper';
 import * as ending from './employment-relationships-endings.helper';
 import type { EmploymentRelationshipsListQueryDto } from './dto/employment-relationships.dto';
@@ -154,8 +155,8 @@ export class EmploymentRelationshipsReadService {
           organization_id: staff.organization_id,
           employment_id: { in: employments.map((e) => e.id) },
         },
-        orderBy: { id: 'asc' },
-        select: PARTITION_ROW_SELECT,
+        orderBy: [{ created_at: 'desc' }, { id: 'asc' }],
+        select: { ...PARTITION_ROW_SELECT, ...partitionSelect(partition) },
         take: MAX_ROWS,
       });
       await writeEmploymentAudit(tx, {
@@ -173,9 +174,11 @@ export class EmploymentRelationshipsReadService {
           id: row.id,
           employment_id: row.employment_id,
           classification: row.classification,
-          payload: JSON.parse(
-            this.encryption.decrypt(row.payload_ciphertext),
-          ) as unknown,
+          payload: row.payload_ciphertext
+            ? (JSON.parse(
+                this.encryption.decrypt(row.payload_ciphertext),
+              ) as unknown)
+            : fromColumns(partition, row, this.encryption),
         })),
       };
     });

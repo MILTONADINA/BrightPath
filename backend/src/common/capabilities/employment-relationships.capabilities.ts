@@ -58,9 +58,16 @@ export function partitionReadCapability(
   return `hr.partition.${partition}.read`;
 }
 
+export function partitionWriteCapability(
+  partition: StaffDataPartition,
+): `hr.partition.${StaffDataPartition}.write` {
+  return `hr.partition.${partition}.write`;
+}
+
 export type EmploymentCapability =
   | (typeof EMPLOYMENT_CAPABILITIES)[keyof typeof EMPLOYMENT_CAPABILITIES]
-  | ReturnType<typeof partitionReadCapability>;
+  | ReturnType<typeof partitionReadCapability>
+  | ReturnType<typeof partitionWriteCapability>;
 
 /**
  * Role -> capability grants. EMPTY for ever: the role map is retired and admits
@@ -83,6 +90,10 @@ export const EMPLOYMENT_OPERATIONS = {
   LINKAGE_RECORD: 'employment.linkage.record',
   LINKAGE_LIST: 'employment.linkage.list',
   DUPLICATE_SIGNALS: 'employment.linkage.duplicate_signals',
+  PARTITION_WRITE: 'employment.partition.write',
+  LINKAGE_PROPOSALS: 'employment.linkage.proposals',
+  LINKAGE_PROPOSE: 'employment.linkage.propose',
+  LINKAGE_CONFIRM: 'employment.linkage.confirm',
 } as const;
 
 /**

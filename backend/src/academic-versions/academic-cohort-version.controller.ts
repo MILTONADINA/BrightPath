@@ -18,6 +18,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { AcademicDutyGuard } from '../auth/role-grants/academic-duty.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import {
   SchoolCapability,
@@ -64,6 +65,7 @@ export class AcademicCohortVersionController {
   constructor(private readonly cohorts: AcademicCohortVersionService) {}
 
   @Post()
+  @UseGuards(AcademicDutyGuard)
   @ApiOperation({
     summary:
       'Publish a new cohort in one published period (idempotent by intent_id)',
@@ -84,6 +86,7 @@ export class AcademicCohortVersionController {
   }
 
   @Post(':cohortKey/supersede')
+  @UseGuards(AcademicDutyGuard)
   @ApiOperation({
     summary:
       'Supersede the reviewed version of one cohort (idempotent by intent_id)',

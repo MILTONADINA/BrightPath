@@ -7,10 +7,8 @@
  * -ASSIGNMENT-AC-001, -COMMUNICATION-COMPOSE-AC-001,
  * -MERCHANT-CONFIGURE-AC-001, -FRESH013-AC-002. Not yet run.
  */
-import {
-  INSTITUTION_AUTHORITY_OPERATIONS as OPS,
-  overrideInstitutionAuthorityForTest,
-} from '../common/capabilities/institution-model-authority.capabilities';
+import { overrideInstitutionAuthorityForTest } from './organization-authority.spec-fixture';
+import { INSTITUTION_AUTHORITY_OPERATIONS as OPS } from '../common/capabilities/institution-model-authority.capabilities';
 import { OrganizationNetworkReportsService } from './organization-network-reports.service';
 import { OrganizationMerchantBindingsService } from './organization-merchant-bindings.service';
 import { OrganizationCommunicationCompositionsService } from './organization-communication-compositions.service';
@@ -27,7 +25,11 @@ import {
 } from './organization-authority.spec-fixture';
 
 const GROUP_ADMIN = '60000000-0000-4000-8000-000000000001';
-const groupAdmin = { tenantId: TENANT, userId: GROUP_ADMIN };
+const groupAdmin = {
+  tenantId: TENANT,
+  userId: GROUP_ADMIN,
+  secondFactorVerified: true,
+};
 
 function services(prisma: any) {
   const sandbox = { send: jest.fn(() => ({ receiptRef: 'sandbox:x' })) };
@@ -138,7 +140,7 @@ describe('US-62.5 separate network, assignment, communication and merchant autho
     const s = services(prisma);
     const res = await statusOf(
       s.merchants.propose(
-        { tenantId: TENANT, userId: STAFF },
+        { tenantId: TENANT, userId: STAFF, secondFactorVerified: true },
         {
           organization_id: LEAF_A,
           intent_id: '60000000-0000-4000-8000-0000000000bb',
@@ -164,7 +166,7 @@ describe('US-62.5 separate network, assignment, communication and merchant autho
     });
     const s = services(prisma);
     const row = await s.comms.compose(
-      { tenantId: TENANT, userId: AUTHOR },
+      { tenantId: TENANT, userId: AUTHOR, secondFactorVerified: true },
       {
         organization_id: LEAF_A,
         intent_id: '60000000-0000-4000-8000-0000000000cc',
@@ -176,10 +178,14 @@ describe('US-62.5 separate network, assignment, communication and merchant autho
     );
     expect(s.sandbox.send).not.toHaveBeenCalled();
     const res = await statusOf(
-      s.comms.dispatch({ tenantId: TENANT, userId: AUTHOR }, row.id, {
-        organization_id: LEAF_A,
-        intent_id: '60000000-0000-4000-8000-0000000000dd',
-      }),
+      s.comms.dispatch(
+        { tenantId: TENANT, userId: AUTHOR, secondFactorVerified: true },
+        row.id,
+        {
+          organization_id: LEAF_A,
+          intent_id: '60000000-0000-4000-8000-0000000000dd',
+        },
+      ),
     );
     expect(res.status).toBe(403);
   });

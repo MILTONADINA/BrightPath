@@ -6,12 +6,13 @@ import { SessionElevationTenancyLifecycleStepUp } from '../tenancy-lifecycle/ses
 import {
   COHORT_PROFILE_LIFECYCLE_AUTHORITY,
   type CohortProfileLifecycleAuthorityPort,
-  DenyingCohortProfileLifecycleAuthority,
 } from './cohort-profile-lifecycle.port';
 import { Test } from '@nestjs/testing';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { CohortMembershipsController } from './cohort-memberships.controller';
+import { RosterCohortProfileLifecycleAuthority } from './cohort-membership-roster.authority';
+import { OperatorChoicesController } from './operator-choices.controller';
 import { ProfileCellsController } from './profile-cells.controller';
 import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
 import { AncestryReleaseProvenance } from './release-ancestry.helper';
@@ -73,6 +74,9 @@ describe('CohortProfilesModule', () => {
     expect(moduleRef.get(CohortMembershipsController)).toBeInstanceOf(
       CohortMembershipsController,
     );
+    expect(moduleRef.get(OperatorChoicesController)).toBeInstanceOf(
+      OperatorChoicesController,
+    );
     await expect(
       moduleRef
         .get<CohortProfileLifecycleAuthorityPort>(
@@ -83,13 +87,13 @@ describe('CohortProfilesModule', () => {
     await moduleRef.close();
   });
 
-  it('binds the lifecycle authority that refuses everyone', () => {
+  it('binds the lifecycle authority to the operator roster (FR-011)', () => {
     expect(byToken(COHORT_PROFILE_LIFECYCLE_AUTHORITY)).toMatchObject({
-      useClass: DenyingCohortProfileLifecycleAuthority,
+      useExisting: RosterCohortProfileLifecycleAuthority,
     });
   });
 
-  it('exports the admission seams and registers seven controllers', () => {
+  it('exports the admission seams and registers eight controllers', () => {
     const exports = Reflect.getMetadata(
       'exports',
       CohortProfilesModule,
@@ -98,6 +102,6 @@ describe('CohortProfilesModule', () => {
     expect(exports).toContain(ReleaseOperationAdmissionGuard);
     expect(
       Reflect.getMetadata('controllers', CohortProfilesModule),
-    ).toHaveLength(7);
+    ).toHaveLength(8);
   });
 });

@@ -23,11 +23,11 @@
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
-      "hash": 277,
+      "hash": 275,
       "kdf": 9,
       "key-storage": 3,
       "mac": 27,
-      "random": 527,
+      "random": 526,
       "signature": 17,
       "webcrypto": 50
     },
@@ -343,7 +343,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            50
+            51
           ]
         }
       ],
@@ -2016,7 +2016,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            71
+            65
           ]
         }
       ],
@@ -2096,7 +2096,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            19
+            18
           ]
         }
       ],
@@ -2336,8 +2336,8 @@
           "algorithm": "SHA256",
           "count": 2,
           "lines": [
-            196,
-            349
+            185,
+            304
           ]
         }
       ],
@@ -4449,9 +4449,9 @@
           "algorithm": "SHA256",
           "count": 3,
           "lines": [
-            268,
-            874,
-            902
+            264,
+            850,
+            878
           ]
         }
       ],
@@ -4917,50 +4917,6 @@
           "count": 1,
           "lines": [
             24
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
-      "file": "backend/src/identity/guardian-link-hold.helper.ts",
-      "surface": "backend",
-      "uses": [
-        {
-          "category": "hash",
-          "operation": "createHash",
-          "algorithm": "SHA256",
-          "count": 2,
-          "lines": [
-            68,
-            194
-          ]
-        },
-        {
-          "category": "random",
-          "operation": "csprng-uuid",
-          "algorithm": null,
-          "count": 2,
-          "lines": [
-            53,
-            181
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
-      "file": "backend/src/identity/guardian-review-decide.helper.ts",
-      "surface": "backend",
-      "uses": [
-        {
-          "category": "random",
-          "operation": "csprng-uuid",
-          "algorithm": null,
-          "count": 2,
-          "lines": [
-            235,
-            287
           ]
         }
       ],
@@ -5925,14 +5881,15 @@
           "category": "random",
           "operation": "csprng-uuid",
           "algorithm": null,
-          "count": 6,
+          "count": 7,
           "lines": [
-            120,
             131,
-            220,
-            230,
-            237,
-            239
+            142,
+            263,
+            297,
+            337,
+            344,
+            346
           ]
         }
       ],
@@ -8163,7 +8120,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            71
+            70
           ]
         }
       ],
@@ -11029,6 +10986,22 @@
       "key_sources": []
     },
     {
+      "file": "apps/portal/src/pages/academic/options/submit-option.ts",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            14
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "apps/portal/src/pages/activities/activitiesApi.ts",
       "surface": "portal",
       "uses": [
@@ -11451,9 +11424,25 @@
           "algorithm": null,
           "count": 3,
           "lines": [
-            33,
-            39,
-            43
+            35,
+            41,
+            45
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/pages/platform/cohort-profiles/useSteppedUpPost.ts",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            22
           ]
         }
       ],
@@ -11960,7 +11949,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            181
+            189
           ]
         }
       ],

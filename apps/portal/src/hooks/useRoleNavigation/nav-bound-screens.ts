@@ -50,6 +50,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "My subject choices", href: "/student/subject-options", icon: GroupsIcon, operationId: "academic.options.mine" },
   { label: "Department Mean Scores", href: "/hod/mean-scores", icon: AssessmentIcon },
   { label: "Transcript Requests", href: "/transcripts/requests", icon: ListAltIcon },
+  { label: "Custom Reports", href: "/reports/custom", icon: AssessmentIcon },
   { label: "My Transcript Requests", href: "/transcripts/my-requests", icon: ListAltIcon },
   { label: "Teaching Assignments", href: "/academic/staff-assignments", icon: AssignmentIndIcon },
   { label: "Students", href: "/students", icon: PeopleIcon },

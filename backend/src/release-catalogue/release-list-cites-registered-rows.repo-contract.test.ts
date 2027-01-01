@@ -362,6 +362,31 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/grades/my-transcript-requests',
     ledger: 'BM-261',
   },
+  // PENDING REGISTRATION: school custom reports (J067, J068), one requirement. Ledger BM-262.
+  {
+    operation: 'reports.custom_report.fields_read',
+    requirement: 'BP-CUSTOM-REPORT-001',
+    binding: 'GET /api/v1/school-custom-reports/fields',
+    ledger: 'BM-262',
+  },
+  {
+    operation: 'reports.custom_report.list',
+    requirement: 'BP-CUSTOM-REPORT-001',
+    binding: 'GET /api/v1/school-custom-reports',
+    ledger: 'BM-262',
+  },
+  {
+    operation: 'reports.custom_report.save',
+    requirement: 'BP-CUSTOM-REPORT-001',
+    binding: 'POST /api/v1/school-custom-reports',
+    ledger: 'BM-262',
+  },
+  {
+    operation: 'reports.custom_report.run',
+    requirement: 'BP-CUSTOM-REPORT-001',
+    binding: 'POST /api/v1/school-custom-reports/:id/runs',
+    ledger: 'BM-262',
+  },
   // PENDING REGISTRATION: department means (J066), one requirement. Ledger BM-260.
   {
     operation: 'academic.department_means.departments',

@@ -158,6 +158,7 @@ import { RealTimeMessagesModule } from './messages/messages.module';
 import { AppVersionModule } from './app-version/app-version.module';
 import { BackupModule } from './backup/backup.module';
 import { AuditModule } from './audit/audit.module';
+import { CustomReportsModule } from './reports/custom/custom-reports.module';
 import { ReportProjectionModule } from './reports/report-projection.module';
 import { WinstonLoggerModule } from './common/logger/winston.config';
 import { SubscriptionModule } from './subscriptions/subscription.module';
@@ -406,6 +407,7 @@ import { PlatformPricingModule } from './platform-pricing/platform-pricing.modul
     BackupModule,
     AuditModule,
     ReportProjectionModule,
+    CustomReportsModule,
     SubscriptionModule,
     SaasLifecycleModule,
     // Real-time SSE event streaming (SG-18)

@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:3bee62443637a424cc5e166fd9b5238612760516fa7326a43f69aa8191675925",
-  "count": 3567,
+  "digest": "sha256:313af8b6afb50ce948f9b6e522ddd6588ff8962b3f66b1fd563a6e31f2db428e",
+  "count": 3571,
   "unclassified_count": 67,
   "operations": [
     {
@@ -17980,6 +17980,36 @@
       ],
       "public_marker": false,
       "source": "backend/src/grades/rubrics-scoring.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/school-custom-reports",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/school-custom-reports",
+      "owning_module": "reports",
+      "auth_class": "supabase-session",
+      "guards": [
+        "CustomReportReaderGuard",
+        "SchoolDutyFactorGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/reports/custom/read.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/school-custom-reports/fields",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/school-custom-reports/fields",
+      "owning_module": "reports",
+      "auth_class": "supabase-session",
+      "guards": [
+        "CustomReportReaderGuard",
+        "SchoolDutyFactorGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/reports/custom/read.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/school-records/choices",
@@ -42424,6 +42454,36 @@
       ],
       "public_marker": false,
       "source": "backend/src/grades/rubrics-scoring.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/school-custom-reports",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/school-custom-reports",
+      "owning_module": "reports",
+      "auth_class": "supabase-session",
+      "guards": [
+        "CustomReportReaderGuard",
+        "SchoolDutyFactorGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/reports/custom/write.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/school-custom-reports/:id/runs",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/school-custom-reports/:id/runs",
+      "owning_module": "reports",
+      "auth_class": "supabase-session",
+      "guards": [
+        "CustomReportReaderGuard",
+        "SchoolDutyFactorGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/reports/custom/write.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/schools/:organizationId/learner-onboarding",

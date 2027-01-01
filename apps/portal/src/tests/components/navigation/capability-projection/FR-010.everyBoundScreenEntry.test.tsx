@@ -74,6 +74,7 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/hod/mean-scores',
   '/transcripts/requests',
   '/transcripts/my-requests',
+  '/reports/custom',
   '/owner/billing',
   '/owner/schools/topology',
   '/owner/settings/cancellation',

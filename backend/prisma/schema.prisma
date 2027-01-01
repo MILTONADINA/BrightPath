@@ -7654,6 +7654,23 @@ model transcript_requests {
 }
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model custom_report_definitions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  author_id       String   @db.Uuid
+  intent_id       String   @db.Uuid
+  name            String
+  dataset         String
+  fields          String[]
+  status_filter   String?
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "custom_report_definitions_intent_key")
+  @@index([tenant_id, organization_id, author_id, id], map: "custom_report_definitions_author_idx")
+  @@schema("public")
+}
+
 model transcript_request_moves {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid

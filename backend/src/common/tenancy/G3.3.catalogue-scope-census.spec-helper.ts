@@ -37,6 +37,8 @@ import { AlumniCostApprovalController } from '../../alumni/governed-policies/cos
 import { AlumniWirePrerequisitesController } from '../../alumni-outcomes/alumni-wire-prerequisites.controller';
 import { ProgressionPoliciesController } from '../../learner-membership/progression-policies.controller';
 import { OwnTranscriptRequestsController } from '../../grades/request-queue/own.controller';
+import { CustomReportReadController } from '../../reports/custom/read.controller';
+import { CustomReportWriteController } from '../../reports/custom/write.controller';
 import { DepartmentMeansController } from '../../hod/means/department-means.controller';
 import { ProgressionPolicyReferencesController } from '../../learner-membership/progression-policy-references.controller';
 import { BoardingPlacementAssignmentsController } from '../../boarding/boarding-placement-assignments.controller';
@@ -125,6 +127,11 @@ type Decider =
   // Review file: merge-receipts/verifier-b0101-unavailable-grades.json
   // supervisor ruling 2026-12-23, owner confirms before main
   | 'TranscriptRequesterHandler'
+  // J067/J068 school custom reports (feature 52 FR-023, PENDING REGISTRATION
+  // BM-262): open only to a live holder of a catalogue field's grant.
+  // Review file: merge-receipts/verifier-b0101-unavailable-grades.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  | 'CustomReportReaderGuard'
   // J081 own-record option routes (ledger BM-242): no grant; the service
   // admits only the learner record linked to the caller's own profile.
   | 'LinkedLearnerHandler'
@@ -190,6 +197,10 @@ const NAMED_APPROVER_HANDLERS: ReadonlyArray<
     'WirePrerequisiteNamedApprover',
   ],
   [OwnTranscriptRequestsController, 'list', 'TranscriptRequesterHandler'],
+  [CustomReportReadController, 'fields', 'CustomReportReaderGuard'],
+  [CustomReportReadController, 'list', 'CustomReportReaderGuard'],
+  [CustomReportWriteController, 'save', 'CustomReportReaderGuard'],
+  [CustomReportWriteController, 'run', 'CustomReportReaderGuard'],
   [DepartmentMeansController, 'list', 'DepartmentHeadHandler'],
   [DepartmentMeansController, 'means', 'DepartmentHeadHandler'],
   [OptionsController, 'mine', 'LinkedLearnerHandler'],

@@ -5,6 +5,7 @@
  * nomination again. Holders of a drafting capability are answered that
  * capability by the named-grant publication.
  */
+import { readableFields } from '../reports/custom/access';
 import {
   approverOperation,
   type ApproverFamily,
@@ -49,6 +50,7 @@ const MINE = 'academic.options.mine';
 export const NAMED_HOLDER_SCREENS = [
   'academic.department_means.departments',
   'grades.transcript_request.mine_read',
+  'reports.custom_report.fields_read',
 ] as const;
 
 /** The ids this table can publish; none in a release-restricted runtime. */
@@ -105,8 +107,18 @@ export async function namedHolderScreens(
       },
       select: { id: true },
     });
-    const [means, own] = NAMED_HOLDER_SCREENS;
-    return [...(headed ? [means] : []), ...(filed ? [own] : [])];
+    const readable = await readableFields(prisma, {
+      tenantId: tenant,
+      organizationId: school,
+      actorId: actor,
+      sessionId: null,
+    });
+    const [means, own, reports] = NAMED_HOLDER_SCREENS;
+    return [
+      ...(headed ? [means] : []),
+      ...(filed ? [own] : []),
+      ...(readable.length ? [reports] : []),
+    ];
   } catch {
     return [];
   }

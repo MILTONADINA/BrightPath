@@ -63,6 +63,7 @@ describe('FR-010 prototype modules stay absent', () => {
       // J065: the queue route admits only the named school grant; the own list
       // answers only the requests the session's person filed.
       ['/transcripts/requests', 'transcript.request.read'],
+      ['/reports/custom', 'reports.custom_report.fields_read'],
       ['/transcripts/my-requests', 'grades.transcript_request.mine_read'],
       ['/attendance/policy', 'BP-ATTENDANCE-POLICY-001'],
       // Reviewed #678: roster-batch-access.ts names the operation; the learner-batch

@@ -343,6 +343,11 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/grades/transcript-request-queue/:id/moves',
   'grades.transcript_request.mine_read':
     'GET /api/v1/grades/my-transcript-requests',
+  'reports.custom_report.fields_read':
+    'GET /api/v1/school-custom-reports/fields',
+  'reports.custom_report.list': 'GET /api/v1/school-custom-reports',
+  'reports.custom_report.save': 'POST /api/v1/school-custom-reports',
+  'reports.custom_report.run': 'POST /api/v1/school-custom-reports/:id/runs',
   'academic.department_means.departments': 'GET /api/v1/hod/headed-departments',
   'academic.department_means.read':
     'GET /api/v1/hod/headed-departments/:departmentId/mean-scores',

@@ -851,6 +851,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'grades.transcript_request.queue_read',
   'grades.transcript_request.move',
   'grades.transcript_request.mine_read',
+  'reports.custom_report.fields_read',
+  'reports.custom_report.list',
+  'reports.custom_report.save',
+  'reports.custom_report.run',
   'academic.department_means.departments',
   'academic.department_means.read',
   // A reference grants nothing until a policy citing it is approved.

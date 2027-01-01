@@ -123,6 +123,7 @@ import {
   proveOwnTranscriptRequests,
   proveTranscriptQueue,
 } from './G3.3.own-transcript-rows.spec-helper';
+import { proveCustomReport } from './G3.3.custom-report-rows.spec-helper';
 import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper';
 import { proveOperatorChoices } from './G3.3.operator-choices-rows.spec-helper';
 import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
@@ -222,6 +223,7 @@ const PROVERS = {
   DEPARTMENT_HEAD: proveDepartmentMeans,
   TRANSCRIPT_REQUESTER: proveOwnTranscriptRequests,
   TRANSCRIPT_QUEUE: proveTranscriptQueue,
+  CUSTOM_REPORT: proveCustomReport,
   SUBJECT_DESIGNATION: proveSubjectDesignation,
   SCHOOL_RECORD: proveSchoolRecord,
   LEARNER_RECORD: proveLearnerRecord,
@@ -565,6 +567,12 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'academic.subject_catalogue.publish',
   ],
   TRANSCRIPT_REQUESTER: ['grades.transcript_request.mine_read'],
+  CUSTOM_REPORT: [
+    'reports.custom_report.fields_read',
+    'reports.custom_report.list',
+    'reports.custom_report.save',
+    'reports.custom_report.run',
+  ],
   TRANSCRIPT_QUEUE: [
     'grades.transcript_request.queue_read',
     'grades.transcript_request.move',

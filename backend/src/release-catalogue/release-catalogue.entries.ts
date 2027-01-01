@@ -8785,6 +8785,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...progressionPolicyEntries(),
   ...departmentMeansEntries(),
   ...transcriptRequestStepEntries(),
+  ...customReportEntries(),
   // Feature 91 portal reads (J057, J058, J060): listed, never admitted.
   {
     catalogue_operation_id: 'tvet.competency.rule_version.read',
@@ -11424,6 +11425,81 @@ function transcriptRequestStepEntries(): CatalogueEntry[] {
       'GET /api/v1/grades/my-transcript-requests',
       false,
       'list the transcript requests the person filed',
+    ),
+  ];
+}
+
+/** J067/J068 (feature 52 FR-023), DISABLED. PENDING REGISTRATION (ledger BM-262). */
+function customReportEntries(): CatalogueEntry[] {
+  const row = (
+    id: string,
+    binding: string,
+    write: boolean,
+    purpose: string,
+  ) => ({
+    catalogue_operation_id: id,
+    binding,
+    operation_class: 'BUSINESS_HTTP' as const,
+    artifact_member: 'backend' as const,
+    client_versions: [],
+    requirement_id: 'BP-CUSTOM-REPORT-001',
+    acceptance_ids: ['BP-CUSTOM-REPORT-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE' as const,
+    authentication_class: 'USER' as const,
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD' as const,
+    signals: ['operation_gate_denied_total'],
+    effect_time_revalidation: [
+      'ENTITLEMENT' as const,
+      'RELATIONSHIP' as const,
+      'PROFILE' as const,
+    ],
+    resource_scope: 'reports the person authored at the session leaf school',
+    effect_class: write ? ('ZERO_OR_ONE' as const) : ('NONE' as const),
+    idempotency: write ? ('INTENT_ID' as const) : ('NONE' as const),
+    gates: [
+      'supabase-session',
+      write ? 'intent-idempotency' : 'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: write
+      ? 'append-only-record-and-audit-fact'
+      : 'denial-audited-no-payload',
+    recovery_path: write
+      ? 'intent replay returns the first answer'
+      : 'stateless read; no effect to replay',
+    purpose,
+    duty_separation: write
+      ? 'an own saved definition; field grants decide'
+      : 'a read; no second actor',
+    projection: 'closed-catalogue fields the reader is granted',
+    semantic_digest: `sem.v1:${id}`,
+  });
+  return [
+    row(
+      'reports.custom_report.fields_read',
+      'GET /api/v1/school-custom-reports/fields',
+      false,
+      'list the report fields the reader may choose',
+    ),
+    row(
+      'reports.custom_report.list',
+      'GET /api/v1/school-custom-reports',
+      false,
+      "list the reader's own saved reports",
+    ),
+    row(
+      'reports.custom_report.save',
+      'POST /api/v1/school-custom-reports',
+      true,
+      'save one report of closed-catalogue fields',
+    ),
+    row(
+      'reports.custom_report.run',
+      'POST /api/v1/school-custom-reports/:id/runs',
+      false,
+      'run one saved report and record the run',
     ),
   ];
 }

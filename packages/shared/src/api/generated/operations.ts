@@ -4720,6 +4720,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/course-materials/{id}',
     tags: ['Academic'],
   },
+  CustomReportReadController_fields: {
+    method: 'GET',
+    path: '/api/v1/school-custom-reports/fields',
+    tags: ['Reports'],
+  },
+  CustomReportReadController_list: {
+    method: 'GET',
+    path: '/api/v1/school-custom-reports',
+    tags: ['Reports'],
+  },
+  CustomReportWriteController_run: {
+    method: 'POST',
+    path: '/api/v1/school-custom-reports/{id}/runs',
+    tags: ['Reports'],
+  },
+  CustomReportWriteController_save: {
+    method: 'POST',
+    path: '/api/v1/school-custom-reports',
+    tags: ['Reports'],
+  },
   DataHealthController_getDataHealth: {
     method: 'GET',
     path: '/api/v1/admin/data-health',

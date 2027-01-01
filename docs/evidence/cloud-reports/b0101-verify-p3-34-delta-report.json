@@ -1,0 +1,176 @@
+{
+ "brief": "lead-b0101-verify-p3-34-delta",
+ "verdict": "FIX",
+ "verdict_line": "FIX: at 6df85bb49d a school A administrator can still attach school B's guardian (held, ended or legacy-only at B) to an A learner.",
+ "head_judged": "6df85bb49d5ed4145d18105eb28eb4ef6c09470b",
+ "compared_from": "cdc33ecadd",
+ "dev_at_check": "b04cc7ec91239a39b48c8936c3aaabfb863dfbaf",
+ "findings": [
+  {
+   "severity": "HIGH",
+   "file_line": "backend/src/guardians/guardian-link-admin.guard.ts:34-42 (also guardians-links-concurrency.helper.ts:61-77, which reuses it)",
+   "failing_scenario": "'Genuinely unlinked' means only 'has no student_guardians row in the tenant'. POST /guardians/link by an A administrator on B's guardian: 404 while B's link is live; after B's reviewer holds it through HTTP (the hold removes B's link) 201, and the guardian appears in A's review picker. Same 201 after B's two-person confirm_end, and for a guardian with only a learner_relationships row at B. A gets a sibling school's guardian record and writes a link to a person B paused or ended. Precondition: A knows the guardian's UUID (same precondition as earlier HIGH 2).",
+   "smallest_repair": "In the unlinked arm also require that no other school has a record of this person: no guardian_link_cases row for the guardian (party_id, user_id or person_aliases) and no learner_relationships row for it whose school or learner's current school is not the acting school. Test all three cases through POST /guardians/link."
+  },
+  {
+   "severity": "MEDIUM",
+   "file_line": "backend/src/identity/guardian-review-decide.helper.ts:325-334,364 (record() runs before liftCompanions)",
+   "failing_scenario": "Lift without the companion list: 409 GUARDIAN_COMPANION_CHANGED, then the same key and body answers 409 IDEMPOTENCY_OUTCOME_INDETERMINATE. The transaction rolled back (no event added), but the key stays blocked. The same applies in code to the other throws after record().",
+   "smallest_repair": "Check companions before the first write, or mark the rolled-back refusal provenNoEffect."
+  },
+  {
+   "severity": "MEDIUM",
+   "file_line": "backend/src/transport/transport-authorities.helper.ts:110-111",
+   "failing_scenario": "Anonymous school card, learner held, second reviewer release_pickup: 200, and loadAuthoritiesLocked still returns 0 authorities. The release reports success and changes nothing at handover.",
+   "smallest_repair": "Let the card arm accept an authority a reviewer released, or do not offer release for it."
+  },
+  {
+   "severity": "MEDIUM",
+   "file_line": "backend/src/transport/transport-authorities.helper.ts:110-111",
+   "failing_scenario": "After one confirm_end on a learner, a newly issued, school-verified card reference is refused for that learner for good (probe: 'after-end new card issued 0'). A recipient the school authorised is refused.",
+   "smallest_repair": "Refuse only references tied to a held or ended person, or cards issued before the ending."
+  },
+  {
+   "severity": "MEDIUM",
+   "file_line": "supabase/migrations/20261230031150_guardian_review_proposals.sql",
+   "failing_scenario": "node scripts/check-migration-review.mjs (gate 73) adds by name guardian_link_cases, guardian_link_case_events, guardian_link_held_rows RESTORE_PATH_MISSING and guardian_link_held_rows INDEX_MISSING. origin/dev already fails this gate, on other tables only.",
+   "smallest_repair": "Add the restore notes and the (tenant_id, organization_id) index at landing."
+  },
+  {
+   "severity": "LOW",
+   "file_line": "backend/src/common/api-replay/api-replay-effect-boundary.helper.ts:30-46",
+   "failing_scenario": "Code reading only: every boundary email with a payload is checked with learner null, and one held address in to/cc/bcc suppresses the whole envelope, co-recipients included.",
+   "smallest_repair": "Confirm that is intended; otherwise drop the held address or limit the check to learner mail."
+  },
+  {
+   "severity": "LOW (PROVISIONAL classification)",
+   "file_line": "supabase/migrations/20261110124059_boarding_handover.sql:20 and 20261110124421_21_identity_relationships_invitations.sql:32",
+   "failing_scenario": "Two migrations dev already has are still edited (comment lines in restore notes only, no SQL). Not counted as the brief's HIGH: with dev's bytes the restore-note check fails rule R1 and the declarations check reports both files as differing, and dev makes the same edit at landing (7b342e5d07). The owner may rule otherwise.",
+   "smallest_repair": "None without changing a gate."
+  },
+  {
+   "severity": "LOW (landing)",
+   "file_line": "supabase/migrations/2026123003115[0-2]_*.sql",
+   "failing_scenario": "dev's newest migration is now 20261230031153, later than these three.",
+   "smallest_repair": "Renumber at landing."
+  }
+ ],
+ "earlier_findings": {
+  "HIGH 1 replay": "CLOSED. Same-key replay of a stored 200 after nomination revoked 403, staff grant revoked 403, learner transferred 409, support session 403, missing or expired step-up 403, other tenant 403; restored each time 200; 1 event. Pre-write nomination and staff refusals then succeed once on the same key.",
+  "HIGH 2 sibling-school guardian link": "NOT CLOSED (live-linked B guardian now 404; held, ended and legacy-only B guardians 201).",
+  "HIGH 3 (H5) reminder dispatch race": "CLOSED. Hold committed after the k-th bar check, k=1..8, sms/whatsapp/email: no send after a check that saw the hold; sends while held only when the hold landed after that address's last check (the provider-call window).",
+  "HIGH 4 (H6) queue dispatch and audit": "CLOSED. Real runDrainJob on PGlite, HTTP hold between preflight and claim, email and sms: failed GUARDIAN_ACCESS_PAUSED, 0 sends, 1 audit; re-run with the same lease: lost, audit still 1.",
+  "HIGH 5 existing migrations": "NOT restored; reclassified LOW, see findings.",
+  "HIGH 6 deletion assertion": "CLOSED. Dropping tenant_id from guardians.service.ts deleteMany turns the spec red; restored byte for byte.",
+  "MEDIUM 4 verified non-guardian": "CLOSED for a verified user (issued, 1 authority, also under a hold on someone else); held guardian, held account and unknown UUID 0. The card arm brings the two new MEDIUMs.",
+  "MEDIUM 5 new boarding pickup after ending": "CLOSED. Only the new card listed; old 409; new by holder 403; new by another reviewer 200; again 409.",
+  "LOW portal release button": "Server now lists only releasable boarding pickups in an ended case."
+ },
+ "acceptance": {
+  "AC1": "PASS for review routes (real guard chain and IdempotencyInterceptor, session stubbed): label only, no grant, support = 403 on GET and POST; other school, other tenant, missing and old step-up = 403 on GET; other tenant and step-up also 403 on POST replay. Link route refusals: guardian-review.spec.ts 'M2 only a stored administrator can create the link' (passes).",
+  "AC2": "FAIL on the link route (HIGH). Holder cannot lift (403 twice), holder cannot release the new pickup (403). A second session of the same person has the same stored sub; the session is stubbed, so no separate real session was run.",
+  "AC3": "PASS for the probed cases: pre-write refusals release the key; two concurrent same-key posts 200/409, retry 200, 1 event; stale and denied refusals repeat unchanged. One post-write rolled-back refusal blocks its key (MEDIUM).",
+  "AC4": "P3-34 FINAL: NO. Missing: the HIGH repair at guardian-link-admin.guard.ts:34-42. Reviewer menu item (shown only when the reviewers' list admits the person), route and portal tests are present and unchanged by the delta; release admission not counted.",
+  "AC5": "See answers.",
+  "AC6": "No head-only red in the backend folders run: 28 failing tests on head, the same 28 names on origin/dev, and the census failure lists match."
+ },
+ "answers": {
+  "1": "See earlier_findings. All closed except HIGH 2; HIGH 5 reclassified.",
+  "2": "Yes, MEDIUM only: card release with no effect, new cards refused after an ending, whole-envelope email suppression (LOW). No holder of the review grant was refused wrongly in the replay probes; no repeated or lost write seen. A key stays blocked after the companion refusal (raised after a write that rolls back). No new cross-school hole found beyond what the HIGH repair left open.",
+  "3": "No removed or weakened test or refusal found in c9a090ee34 (removed spec lines are reformatting, imports and expanded expectations). Orchestrator entries in the chore commits, by name: release-operation-disabled.census.G5.5.pins compiledBindings 3475, typedCatalogueBindings 444: safe (census-pins --check PASS). G3.3.catalogue-scope-census.pins cataloguedTenantRoutes 246, LocalePolicyCapabilityGuard 13: safe (dev's joined routes). preflight-g3-4 helper and runner operations 451, tables 500: counts only, not run (needs PostgreSQL). migration-review-declarations renumbering: safe. operation catalogue: --check passes.",
+  "5": {
+   "P3-34": "FINAL: NO. Exactly missing: POST /guardians/link must refuse another school's guardian that has no live link (held, ended, legacy relationship), with tests."
+  }
+ },
+ "items": [
+  {
+   "id": "P3-34",
+   "final": "no",
+   "missing": "backend/src/guardians/guardian-link-admin.guard.ts:34-42"
+  }
+ ],
+ "commands": [
+  {
+   "command": "NODE_ENV=test npx jest --coverage=false --runTestsByPath src/identity/guardian-review.spec.ts",
+   "last_line": "Tests:       50 passed, 50 total"
+  },
+  {
+   "command": "own probe (untracked copy of the spec's fixture): link route vs B-held guardian",
+   "last_line": "PROBE A admin links B-held guardian 201 A links 1 in A picker true"
+  },
+  {
+   "command": "own probe: same, guardian B ended",
+   "last_line": "PROBE A admin links B-ended guardian 201 in A picker true"
+  },
+  {
+   "command": "own probe: same, guardian with only a B learner_relationships row",
+   "last_line": "PROBE B legacy-relationship-only guardian, A link 201"
+  },
+  {
+   "command": "own probe: lift without companion, same key twice, then no key",
+   "last_line": "PROBE lift-without-companion 409:GUARDIAN_COMPANION_CHANGED 409:IDEMPOTENCY_OUTCOME_INDETERMINATE 409:GUARDIAN_COMPANION_CHANGED events 2"
+  },
+  {
+   "command": "own probe: card release under hold",
+   "last_line": "PROBE release-card 200 check-after-release 0"
+  },
+  {
+   "command": "NODE_ENV=test npx jest --coverage=false --maxWorkers=3 src/guardians src/identity src/queues src/transport src/finance/finance-reminder src/common/api-replay src/communication/email src/common/tenancy src/common/separation-of-duty src/release-catalogue src/boarding src/common/guards",
+   "last_line": "Tests:       28 failed, 7079 passed, 7107 total"
+  },
+  {
+   "command": "the five failing suites on origin/dev",
+   "last_line": "Tests:       28 failed, 440 passed, 468 total"
+  },
+  {
+   "command": "NODE_ENV=test npx jest --coverage=false -c jest.repo-contract.config.js --runTestsByPath src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts",
+   "last_line": "Tests:       157 passed, 157 total"
+  },
+  {
+   "command": "NODE_OPTIONS=--max-old-space-size=8960 npx tsc --noEmit -p tsconfig.json (backend)",
+   "last_line": "backend tsc exit 0"
+  },
+  {
+   "command": "npx eslint --max-warnings=0 (backend files of c9a090ee34)",
+   "last_line": "eslint exit 0"
+  },
+  {
+   "command": "pnpm typecheck (portal)",
+   "last_line": "PASS"
+  },
+  {
+   "command": "npx vitest run src/pages/identity src/tests/pages/admin/role-grants",
+   "last_line": "Tests  112 passed (112)"
+  },
+  {
+   "command": "node scripts/census-pins.mjs --check",
+   "last_line": "PASS: census pins compiledBindings=3475 typedCatalogueBindings=444 cataloguedTenantRoutes=246 mode=--check"
+  },
+  {
+   "command": "node scripts/check-migration-review.mjs",
+   "last_line": "exit 1 (head and origin/dev; guardian lines are head only)"
+  }
+ ],
+ "reds_by_name": {
+  "same_on_dev": [
+   "boarding/boarding-assignments.binding.spec.ts",
+   "common/separation-of-duty.census.spec.ts",
+   "common/tenancy/G3.3.first-half-operations.spec.ts",
+   "common/tenancy/G3.3.wave-a2-routes.http.spec.ts",
+   "identity/identity-FR-025.spec.ts"
+  ],
+  "head_only": [
+   "gate 73: the four guardian_link_* lines"
+  ]
+ },
+ "could_not_check": [
+  "Real two-connection concurrency: PGlite is one connection. The advisory lock order was read, not raced.",
+  "Replay probes delay the Prisma idempotency_keys.findFirst by 120 ms; without it this fixture answers 503 on a same-key replay (seen by the earlier verifier too).",
+  "Queue probe stubs the job gate and tenant-archive admission; reminder sweep uses mocked tables and local spies.",
+  "PostgreSQL preflight G3.4, the Edge guardian-hold test, a browser walk of the screens, a live provider, the whole suite, the portal suites outside identity and role-grants."
+ ],
+ "provisional": [
+  "Comment-only edits of two dev migrations are LOW, not HIGH."
+ ],
+ "hand_written_lines": "this report only; no product file, test or check changed"
+}

@@ -834,6 +834,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // supervisor ruling 2026-12-23, owner confirms before main
   'conduct.assignment_draft.list',
   'conduct.safety_measure.list',
+  'conduct.grant_record.list',
   'conduct.measure_responsibility.list',
   'conduct.measure_responsibility.end',
   'conduct.measure_responsibility.own_list',

@@ -17,6 +17,7 @@ import { resolveEvidenceScope } from './conduct-evidence-custody.helper';
 import {
   decidePartitions,
   grantedSchoolLeaves,
+  grantedRecords,
   loadPrincipalGrants,
 } from './conduct-purpose-access.helper';
 
@@ -72,6 +73,8 @@ export class ConductCaseListService {
       where: {
         tenant_id: tenantId,
         deleted_at: null,
+        // FR-032: a record grant lists its own record and no other.
+        ...grantedRecords(grants, leaves),
         students: {
           tenant_id: tenantId,
           deleted_at: null,
@@ -105,6 +108,7 @@ export class ConductCaseListService {
         tenantId,
         row.students.organization_id,
         now,
+        row.id,
       );
       const allegation = row.conduct_allegations[0] ?? null;
       return {

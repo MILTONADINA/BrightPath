@@ -104,6 +104,7 @@ export class ConductAssignmentService {
             ? {
                 subject_user_id: row.subject_user_id,
                 partition: row.partition,
+                behavior_incident_id: row.behavior_incident_id,
               }
             : { measure_id: row.measure_id }),
         },

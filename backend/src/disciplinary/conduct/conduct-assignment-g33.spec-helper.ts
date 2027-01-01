@@ -100,6 +100,7 @@ export const proveConductAssignment: Prover = async (route) => {
       end: () => writes.endResponsibility(actor, school, uid(80), act),
       drafts: () => reads.drafts(reader, school, { kind: 'PURPOSE' }),
       measures: () => reads.measures(reader, school, {}),
+      records: () => reads.records(reader, school, {}),
       responsibilities: () => reads.responsibilities(reader, school, {}),
       mine: () => reads.mine(reader, school, {}),
     };

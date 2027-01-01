@@ -70,6 +70,29 @@ async function assertMeasureInForce(
     invalid('CONDUCT.MEASURE.NOT_IN_FORCE');
 }
 
+/**
+ * A record of this school, and never one about the actor or about the person
+ * who would receive the grant.
+ */
+async function assertRecord(
+  tx: Prisma.TransactionClient,
+  actor: ConductActor,
+  school: string,
+  incidentId: string,
+): Promise<void> {
+  const row = await tx.behavior_incidents.findFirst({
+    where: {
+      id: incidentId,
+      tenant_id: actor.tenantId,
+      deleted_at: null,
+      students: { tenant_id: actor.tenantId, organization_id: school },
+    },
+    select: { student_id: true },
+  });
+  if (!row) throw new NotFoundException('Record not found');
+  await refuseOwnCase(tx, actor.tenantId, row.student_id, actor.principalId);
+}
+
 /** The stored columns of a draft, checked against the school's records. */
 export async function assertDraftTarget(
   tx: Prisma.TransactionClient,
@@ -78,12 +101,18 @@ export async function assertDraftTarget(
   dto: DraftConductAssignmentDto,
 ) {
   if (dto.kind === 'MEASURE') {
+    if (dto.incident_id) invalid('CONDUCT.DRAFT.RECORD_NOT_ALLOWED');
     await assertMeasureInForce(tx, actor, school, dto.measure_id as string);
     return { measure_id: dto.measure_id as string };
   }
   const expiresAt = new Date(dto.expires_at as string);
   if (!(expiresAt > new Date())) invalid('CONDUCT.GRANT.EXPIRY_REQUIRED');
-  return { partition: dto.partition as string, expires_at: expiresAt };
+  if (dto.incident_id) await assertRecord(tx, actor, school, dto.incident_id);
+  return {
+    partition: dto.partition as string,
+    expires_at: expiresAt,
+    behavior_incident_id: dto.incident_id ?? null,
+  };
 }
 
 /**
@@ -99,6 +128,7 @@ export async function takeEffect(
     subject_user_id: string;
     partition: string | null;
     measure_id: string | null;
+    behavior_incident_id: string | null;
     expires_at: Date | null;
     reason_code: string;
     drafted_by: string;
@@ -113,6 +143,8 @@ export async function takeEffect(
   const now = new Date();
   if (!draft.expires_at || draft.expires_at <= now)
     invalid('CONDUCT.GRANT.EXPIRY_REQUIRED');
+  if (draft.behavior_incident_id)
+    await assertRecord(tx, actor, school, draft.behavior_incident_id);
   const policy = await tx.conduct_policy_versions.findFirst({
     where: {
       tenant_id: actor.tenantId,
@@ -130,6 +162,7 @@ export async function takeEffect(
       organization_id: school,
       principal_id: draft.subject_user_id,
       partition: draft.partition as string,
+      behavior_incident_id: draft.behavior_incident_id,
       reason_code: draft.reason_code,
       granted_by: draft.drafted_by,
       expires_at: draft.expires_at,

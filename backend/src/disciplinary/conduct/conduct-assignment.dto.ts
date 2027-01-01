@@ -44,6 +44,14 @@ export class DraftConductAssignmentDto {
   @IsIn(CONDUCT_PARTITIONS)
   partition?: ConductPartition;
 
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'A purpose grant for this one record only',
+  })
+  @ValidateIf((_d, value) => value !== undefined)
+  @IsUUID()
+  incident_id?: string;
+
   @ApiPropertyOptional({ format: 'date-time' })
   @ValidateIf(
     (d: DraftConductAssignmentDto, value) =>
@@ -93,6 +101,12 @@ export class ConductAssignmentRowDto {
   @ApiProperty({ type: String, nullable: true }) person_name!: string | null;
   @ApiProperty({ type: String, nullable: true }) partition!: string | null;
   @ApiProperty({ type: String, nullable: true }) learner_name!: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'The one record of a record grant; null is the whole school',
+  })
+  record_label!: string | null;
   @ApiProperty({ type: String, nullable: true, format: 'date-time' })
   expires_at!: Date | null;
   @ApiProperty({
@@ -120,6 +134,19 @@ export class ConductSafetyMeasurePageDto {
   @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [ConductSafetyMeasureRowDto] })
   data!: ConductSafetyMeasureRowDto[];
+  @ApiProperty({ nullable: true, type: String, format: 'uuid' })
+  nextCursor!: string | null;
+}
+
+export class ConductGrantRecordRowDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ description: 'Learner and day' }) label!: string;
+}
+
+export class ConductGrantRecordPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+  @ApiProperty({ type: [ConductGrantRecordRowDto] })
+  data!: ConductGrantRecordRowDto[];
   @ApiProperty({ nullable: true, type: String, format: 'uuid' })
   nextCursor!: string | null;
 }

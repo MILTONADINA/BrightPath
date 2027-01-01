@@ -14,6 +14,7 @@ import { createDraft, fetchSafetyMeasures, type DraftKind } from '@/lib/api/disc
 import type { ConductPartition } from '@/lib/api/disciplinary/conduct';
 import { PARTITION_PURPOSE } from '../conduct-copy';
 import { CandidateField } from './CandidateField';
+import { RecordField } from './RecordField';
 import { AuthorityReadError } from './AuthorityFrame';
 import { ceremonyErrorText, COPY, formatDay } from './authority-copy';
 
@@ -59,6 +60,7 @@ export function DraftDialog({
 }) {
   const [person, setPerson] = useState('');
   const [measure, setMeasure] = useState('');
+  const [record, setRecord] = useState('');
   const [partition, setPartition] = useState<ConductPartition>('allegation');
   const [ends, setEnds] = useState('');
   const intent = useRef<Map<string, string>>(new Map());
@@ -69,7 +71,9 @@ export function DraftDialog({
         kind,
         principal_id: person,
         reason_code: 'school_policy',
-        ...(kind === 'PURPOSE' ? { partition, expires_at: new Date(ends).toISOString() } : { measure_id: measure }),
+        ...(kind === 'PURPOSE'
+          ? { partition, expires_at: new Date(ends).toISOString(), ...(record ? { incident_id: record } : {}) }
+          : { measure_id: measure }),
       };
       // One content, one intent: an undone edit gets its first id back.
       const key = JSON.stringify(content);
@@ -96,6 +100,7 @@ export function DraftDialog({
                   </MenuItem>
                 ))}
               </TextField>
+              <RecordField schoolId={schoolId} value={record} onChange={setRecord} />
               <TextField required type="datetime-local" label="Ends" value={ends} onChange={(e) => setEnds(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
             </>
           )}

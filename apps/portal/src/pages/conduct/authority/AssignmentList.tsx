@@ -20,7 +20,7 @@ interface Act {
 const describeRow = (row: AssignmentRow) =>
   `${row.person_name ?? 'Name not recorded'}: ${
     row.partition ? (PARTITION_PURPOSE[row.partition] ?? row.partition) : `safety of ${row.learner_name ?? 'a learner'}`
-  }`;
+  }${row.record_label ? `, only ${row.record_label}` : ''}`;
 
 export function AssignmentList({
   queryKey,

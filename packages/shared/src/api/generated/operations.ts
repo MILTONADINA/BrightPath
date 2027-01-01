@@ -4380,6 +4380,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/disciplinary/conduct/my-safety-measures',
     tags: ['Disciplinary'],
   },
+  ConductAssignmentReadController_records: {
+    method: 'GET',
+    path: '/api/v1/disciplinary/conduct/schools/{organizationId}/grant-records',
+    tags: ['Disciplinary'],
+  },
   ConductAssignmentReadController_responsibilities: {
     method: 'GET',
     path: '/api/v1/disciplinary/conduct/schools/{organizationId}/measure-responsibilities',

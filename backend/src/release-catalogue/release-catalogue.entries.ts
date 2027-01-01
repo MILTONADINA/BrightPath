@@ -12240,6 +12240,39 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:conduct.safety_measure.list',
   },
   {
+    catalogue_operation_id: 'conduct.grant_record.list',
+    binding:
+      'GET /api/v1/disciplinary/conduct/schools/:organizationId/grant-records',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    client_versions: [],
+    requirement_id: 'BP-CONDUCT-GRANT-RECORD-LIST-001',
+    acceptance_ids: ['BP-CONDUCT-GRANT-RECORD-LIST-001-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'school-named-approver',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'repeat the read',
+    purpose: 'list conduct records a purpose grant may name',
+    resource_scope: 'the session tenant and one active school leaf of it',
+    duty_separation:
+      'only a person the school has named for the conduct family of the step; a second person approves',
+    projection:
+      'record ids, learner names and days; nothing of an allegation',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:conduct.grant_record.list',
+  },
+  {
     catalogue_operation_id: 'conduct.measure_responsibility.list',
     binding:
       'GET /api/v1/disciplinary/conduct/schools/:organizationId/measure-responsibilities',

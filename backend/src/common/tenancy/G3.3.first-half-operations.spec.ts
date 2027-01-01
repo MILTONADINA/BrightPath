@@ -857,6 +857,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'conduct.assignment_draft.create',
     'conduct.assignment_draft.approve',
     'conduct.safety_measure.list',
+    'conduct.grant_record.list',
     'conduct.measure_responsibility.list',
     'conduct.measure_responsibility.end',
     'conduct.measure_responsibility.own_list',

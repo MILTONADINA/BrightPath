@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import {
   assignmentPage,
   conductLearnerNames,
+  conductRecordLabel,
 } from './conduct-assignment-page.helper';
 import type { ConductReader } from './conduct-authority-mandate.helper';
 import { currentResponsibilities } from './conduct-own-safety.helper';
@@ -76,6 +77,41 @@ export class ConductAssignmentReadService {
       { subject_user_id: reader.userId, id: { in: current } },
       query,
     );
+  }
+
+  /** Conduct records of one school a purpose grant may name, to pick from. */
+  async records(
+    reader: ConductReader,
+    school: string,
+    query: ConductSafetyAssignmentListQueryDto,
+  ) {
+    await this.requireFamily(reader, school, 'PURPOSE');
+    const limit = query.limit ?? 20;
+    const rows = await this.prisma.behavior_incidents.findMany({
+      where: {
+        tenant_id: reader.tenantId,
+        deleted_at: null,
+        students: { tenant_id: reader.tenantId, organization_id: school },
+        ...(query.after ? { id: { gt: query.after } } : {}),
+      },
+      select: { id: true, student_id: true, incident_date: true },
+      orderBy: { id: 'asc' },
+      take: limit + 1,
+    });
+    const scanned = rows.slice(0, limit);
+    const names = await conductLearnerNames(
+      this.prisma,
+      reader.tenantId,
+      scanned.map((row) => row.student_id),
+    );
+    return {
+      pagination: 'LIVE_KEYSET' as const,
+      data: scanned.map((row) => ({
+        id: row.id,
+        label: conductRecordLabel(names.get(row.student_id), row.incident_date),
+      })),
+      nextCursor: rows.length > limit ? scanned[scanned.length - 1].id : null,
+    };
   }
 
   /** Measures in force at one school, to pick from. */

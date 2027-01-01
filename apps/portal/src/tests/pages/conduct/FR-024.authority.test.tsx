@@ -52,6 +52,8 @@ const serve = (ceremony: typeof mandate | null = mandate) =>
         { ...draft, id: 'd1', person_name: 'Other Draft', may_decide: true },
         { ...draft, id: 'd2', person_name: 'Own Draft', may_decide: false },
       ], nextCursor: null } };
+    if (url === `${BASE}/schools/school-1/grant-records`)
+      return { data: { data: [{ id: 'i1', label: 'Amani Test, 2026-12-01' }], nextCursor: null } };
     if (url === `${BASE}/schools/school-1/measure-responsibilities`)
       return { data: { data: [], nextCursor: null } };
     throw new Error(`unexpected ${url}`);
@@ -133,9 +135,25 @@ describe('purpose grants screen', () => {
     const [first, second, undone] = state.post.mock.calls.map((call) => call[1] as { intent_id: string });
     expect(state.post.mock.calls[0][0]).toBe(`${BASE}/schools/school-1/assignment-drafts`);
     expect(first).toMatchObject({ kind: 'PURPOSE', principal_id: 'p2', partition: 'allegation' });
+    expect(first).not.toHaveProperty('incident_id');
     expect(second.intent_id).not.toBe(first.intent_id);
     expect(undone.intent_id).toBe(first.intent_id);
     expect(within(dialog).getByText("This is not available in your school's release.")).toBeInTheDocument();
+  });
+
+  it('limits a draft to one picked record, and to none by default', async () => {
+    serve();
+    show(<PurposeGrantsPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'New draft' }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.mouseDown(await within(dialog).findByRole('combobox', { name: /Person/ }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Chosen Person' }));
+    fireEvent.change(within(dialog).getByLabelText(/Ends/), { target: { value: '2030-06-30T12:00' } });
+    fireEvent.mouseDown(within(dialog).getByRole('combobox', { name: /Records covered/ }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Only Amani Test, 2026-12-01' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(state.post).toHaveBeenCalledTimes(1));
+    expect(state.post.mock.calls[0][1]).toMatchObject({ kind: 'PURPOSE', incident_id: 'i1' });
   });
 
   it('approves the version read, and offers no approval of one’s own draft', async () => {

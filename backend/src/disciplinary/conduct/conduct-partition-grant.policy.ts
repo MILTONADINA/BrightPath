@@ -12,9 +12,13 @@ export interface PurposeGrant {
   tenantId: string;
   organizationId: string;
   expiresAt: string | null;
+  /** FR-032: the one record it reads; absent or null is the whole school. */
+  incidentId?: string | null;
 }
 
 export interface PartitionRequest {
+  /** The record being read; without it no record grant counts. */
+  incidentId?: string | null;
   principalId: string;
   tenantId: string;
   organizationId: string;
@@ -35,6 +39,7 @@ function isCurrentGrant(
 ): boolean {
   return (
     grant.partition === partition &&
+    (grant.incidentId == null || grant.incidentId === request.incidentId) &&
     grant.principalId === request.principalId &&
     grant.tenantId === request.tenantId &&
     grant.organizationId === request.organizationId &&

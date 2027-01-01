@@ -23,6 +23,7 @@ import { ConductAssignmentReadService } from './conduct-assignment-read.service'
 import {
   ConductAssignmentPageDto,
   ConductDraftListQueryDto,
+  ConductGrantRecordPageDto,
   ConductSafetyMeasurePageDto,
 } from './conduct-assignment.dto';
 import { ConductSafetyAssignmentListQueryDto } from './conduct-safety-assignment-read.dto';
@@ -54,6 +55,20 @@ export class ConductAssignmentReadController {
     @Req() req: AuthenticatedRequest,
   ) {
     return this.reads.drafts(readerOf(req), organizationId, query);
+  }
+
+  @Get('schools/:organizationId/grant-records')
+  @ProjectResponseOnto(ConductGrantRecordPageDto)
+  @ApiOperation({
+    summary: 'List the conduct records a purpose grant may name',
+  })
+  @ApiResponse({ status: 200, type: ConductGrantRecordPageDto })
+  records(
+    @Param('organizationId', ParseUUIDPipe) organizationId: string,
+    @Query() query: ConductSafetyAssignmentListQueryDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.reads.records(readerOf(req), organizationId, query);
   }
 
   @Get('schools/:organizationId/safety-measures')

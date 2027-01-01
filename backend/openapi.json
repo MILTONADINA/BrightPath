@@ -130134,6 +130134,94 @@
         ]
       }
     },
+    "/api/v1/disciplinary/conduct/schools/{organizationId}/grant-records": {
+      "get": {
+        "operationId": "ConductAssignmentReadController_records",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConductGrantRecordPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No current school-named mandate"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the conduct records a purpose grant may name",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
     "/api/v1/disciplinary/conduct/schools/{organizationId}/safety-measures": {
       "get": {
         "operationId": "ConductAssignmentReadController_measures",
@@ -335301,6 +335389,11 @@
               "outcome"
             ]
           },
+          "incident_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A purpose grant for this one record only"
+          },
           "expires_at": {
             "type": "string",
             "format": "date-time"
@@ -335381,6 +335474,11 @@
             "type": "string",
             "nullable": true
           },
+          "record_label": {
+            "type": "string",
+            "nullable": true,
+            "description": "The one record of a record grant; null is the whole school"
+          },
           "expires_at": {
             "type": "string",
             "nullable": true,
@@ -335397,6 +335495,7 @@
           "person_name",
           "partition",
           "learner_name",
+          "record_label",
           "expires_at",
           "may_decide"
         ]
@@ -335414,6 +335513,50 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ConductAssignmentRowDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "pagination",
+          "data",
+          "nextCursor"
+        ]
+      },
+      "ConductGrantRecordRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "description": "Learner and day"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ]
+      },
+      "ConductGrantRecordPageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConductGrantRecordRowDto"
             }
           },
           "nextCursor": {
@@ -335640,6 +335783,11 @@
           "partition": {
             "type": "string"
           },
+          "record_label": {
+            "type": "string",
+            "nullable": true,
+            "description": "The one record of a record grant; null is the whole school"
+          },
           "reason_code": {
             "type": "string"
           },
@@ -335670,6 +335818,7 @@
           "principal_id",
           "principal_name",
           "partition",
+          "record_label",
           "reason_code",
           "version",
           "created_at",

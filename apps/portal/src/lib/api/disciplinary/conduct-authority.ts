@@ -20,6 +20,7 @@ export interface PurposeGrantRow {
   principal_id: string;
   principal_name: string | null;
   partition: ConductPartition;
+  record_label: string | null;
   reason_code: string;
   version: number;
   created_at: string;
@@ -134,6 +135,7 @@ export interface AssignmentRow {
   version: number;
   person_name: string | null;
   partition: ConductPartition | null;
+  record_label: string | null;
   learner_name: string | null;
   expires_at: string | null;
   may_decide: boolean;
@@ -154,6 +156,7 @@ export interface DraftBody {
   partition?: ConductPartition;
   expires_at?: string;
   measure_id?: string;
+  incident_id?: string;
 }
 
 const school = (schoolId: string) => `${BASE}/schools/${encodeURIComponent(schoolId)}`;
@@ -166,6 +169,8 @@ export const fetchDrafts = async (schoolId: string, kind: DraftKind, after: stri
   ).data;
 export const fetchSafetyMeasures = (schoolId: string, after: string | null) =>
   read<Page<SafetyMeasureRow>>(schoolId, 'safety-measures', after);
+export const fetchGrantRecords = (schoolId: string, after: string | null) =>
+  read<Page<{ id: string; label: string }>>(schoolId, 'grant-records', after);
 export const fetchResponsibilities = (schoolId: string, after: string | null) =>
   read<Page<AssignmentRow>>(schoolId, 'measure-responsibilities', after);
 export const fetchMySafetyMeasures = async (after: string | null) =>

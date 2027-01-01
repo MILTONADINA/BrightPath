@@ -39,6 +39,7 @@ interface HearingLike {
 }
 
 interface IncidentLike {
+  id?: string;
   student_id: string;
   witnesses?: string | null;
   disciplinary_hearings?: HearingLike[];
@@ -57,13 +58,13 @@ function carriesWitnessData(incident: IncidentLike): boolean {
   );
 }
 
-/** School leaves where the caller holds a current `witness` grant. */
-async function witnessLeaves(
+/** Which records of which school leaves a current `witness` grant covers. */
+async function witnessCover(
   prisma: Prisma,
   actor: DisciplineActor,
   organizationIds: string[],
   at: Date,
-): Promise<Set<string>> {
+): Promise<(organizationId: string, incidentId?: string) => boolean> {
   const grants = await loadPrincipalGrants(
     prisma,
     actor.tenantId,
@@ -71,46 +72,46 @@ async function witnessLeaves(
     organizationIds,
     at,
   );
-  const leaves = new Set<string>();
-  for (const grant of grants) {
-    const decision = decidePartitions(
-      [grant],
+  return (organizationId, incidentId) =>
+    decidePartitions(
+      grants,
       actor.actorId,
       actor.tenantId,
-      grant.organizationId,
+      organizationId,
       at,
-    );
-    if (decision.granted.includes('witness')) leaves.add(grant.organizationId);
-  }
-  return leaves;
+      incidentId ?? null,
+    ).granted.includes('witness');
 }
 
-/** Learners (by id) whose case the caller may see witness data for. */
-async function disclosableStudents(
+/** Which of these cases the caller may see witness data for. */
+async function disclosable(
   prisma: Prisma,
   actor: DisciplineActor,
   incidents: readonly IncidentLike[],
   at: Date,
-): Promise<Set<string>> {
+): Promise<(incident: IncidentLike) => boolean> {
+  const none = () => false;
   const withData = incidents.filter(carriesWitnessData);
-  if (withData.length === 0) return new Set();
+  if (withData.length === 0) return none;
   const ids = [...new Set(withData.map((i) => i.student_id))].filter(Boolean);
-  if (ids.length === 0) return new Set();
+  if (ids.length === 0) return none;
   const students = await prisma.students.findMany({
     where: { tenant_id: actor.tenantId, id: { in: ids } },
     select: { id: true, organization_id: true },
     take: ids.length,
   });
-  const leaves = await witnessLeaves(
+  if (students.length === 0) return none;
+  const covers = await witnessCover(
     prisma,
     actor,
     [...new Set(students.map((s) => s.organization_id))],
     at,
   );
-  if (leaves.size === 0) return new Set();
-  return new Set(
-    students.filter((s) => leaves.has(s.organization_id)).map((s) => s.id),
-  );
+  const school = new Map(students.map((s) => [s.id, s.organization_id]));
+  return (incident) => {
+    const organizationId = school.get(incident.student_id);
+    return !!organizationId && covers(organizationId, incident.id);
+  };
 }
 
 function withheldIncident<T extends IncidentLike>(incident: T): T {
@@ -131,9 +132,9 @@ export async function withholdIncidentWitnesses<T extends IncidentLike>(
   incidents: readonly T[],
 ): Promise<T[]> {
   const at = new Date();
-  const allowed = await disclosableStudents(prisma, actor, incidents, at);
+  const allowed = await disclosable(prisma, actor, incidents, at);
   return incidents.map((incident) =>
-    allowed.has(incident.student_id) ? incident : withheldIncident(incident),
+    allowed(incident) ? incident : withheldIncident(incident),
   );
 }
 
@@ -150,14 +151,18 @@ async function withholdByParent<T extends WithParent>(
 ): Promise<T[]> {
   const at = new Date();
   const parents = rows.map((row) => ({
+    // A record grant counts only where the row names its incident.
+    id:
+      row.behavior_incidents?.id ??
+      (row as { incident_id?: string }).incident_id,
     student_id: row.behavior_incidents?.student_id ?? '',
     witnesses: row.behavior_incidents?.witnesses ?? null,
     disciplinary_hearings: [row as HearingLike],
   }));
-  const allowed = await disclosableStudents(prisma, actor, parents, at);
-  return rows.map((row) => {
+  const allowed = await disclosable(prisma, actor, parents, at);
+  return rows.map((row, index) => {
     const parent = row.behavior_incidents;
-    if (parent && allowed.has(parent.student_id)) return row;
+    if (parent && allowed(parents[index])) return row;
     const out = withhold(row);
     return parent
       ? { ...out, behavior_incidents: { ...parent, witnesses: null } }

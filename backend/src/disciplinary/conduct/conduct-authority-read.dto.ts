@@ -16,6 +16,12 @@ export class ConductPurposeGrantRowDto {
   @ApiProperty({ format: 'uuid' }) principal_id!: string;
   @ApiProperty({ type: String, nullable: true }) principal_name!: string | null;
   @ApiProperty() partition!: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'The one record of a record grant; null is the whole school',
+  })
+  record_label!: string | null;
   @ApiProperty() reason_code!: string;
   @ApiProperty() version!: number;
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: Date;

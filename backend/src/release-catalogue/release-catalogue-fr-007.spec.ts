@@ -1306,6 +1306,8 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/disciplinary/conduct/schools/:organizationId/assignment-drafts',
   'conduct.assignment_draft.approve':
     'POST /api/v1/disciplinary/conduct/schools/:organizationId/assignment-drafts/:id/approvals',
+  'conduct.grant_record.list':
+    'GET /api/v1/disciplinary/conduct/schools/:organizationId/grant-records',
   'conduct.safety_measure.list':
     'GET /api/v1/disciplinary/conduct/schools/:organizationId/safety-measures',
   'conduct.measure_responsibility.list':

@@ -8,6 +8,7 @@ import {
   conductPersonNames,
   type ConductReader,
 } from './conduct-authority-mandate.helper';
+import { conductRecordLabels } from './conduct-assignment-page.helper';
 import type { ConductSafetyAssignmentListQueryDto } from './conduct-safety-assignment-read.dto';
 
 const CONDUCT_FAMILIES = [
@@ -53,6 +54,7 @@ export class ConductAuthorityReadService {
         version: true,
         created_at: true,
         expires_at: true,
+        behavior_incident_id: true,
       },
       orderBy: { id: 'asc' },
       take: limit + 1,
@@ -74,10 +76,16 @@ export class ConductAuthorityReadService {
       reader.tenantId,
       page.map((row) => row.principal_id),
     );
+    const records = await conductRecordLabels(
+      this.prisma,
+      reader.tenantId,
+      page.flatMap((row) => row.behavior_incident_id ?? []),
+    );
     return {
       pagination: 'LIVE_KEYSET' as const,
-      data: page.map((row) => ({
+      data: page.map(({ behavior_incident_id: record, ...row }) => ({
         ...row,
+        record_label: record ? (records.get(record) ?? 'One record') : null,
         principal_name: names.get(row.principal_id) ?? null,
         withdrawn_at:
           withdrawals.find((w) => w.grant_id === row.id)?.created_at ?? null,

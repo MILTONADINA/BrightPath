@@ -74,6 +74,13 @@ function condition(value: unknown, cond: unknown): boolean {
   if (cond === null) return value == null;
   if (typeof cond !== 'object') return value === cond;
   const c = record(cond);
+  // A to-one relation the row carries, filtered by its own columns.
+  if (
+    Object.prototype.toString.call(value) === '[object Object]' &&
+    !('is' in c) &&
+    !('equals' in c)
+  )
+    return matches(record(value), c);
   return Object.entries(c).every(([op, operand]) => {
     if (op === 'in') return Array.isArray(operand) && operand.includes(value);
     if (op === 'equals')
@@ -95,6 +102,8 @@ function condition(value: unknown, cond: unknown): boolean {
     const v = scalar(value),
       bound = scalar(operand);
     if (op === 'gt' || op === 'lte') {
+      if (typeof v === 'string' && typeof bound === 'string')
+        return op === 'gt' ? v > bound : v <= bound;
       if (typeof v !== 'number' || typeof bound !== 'number') return false;
       return op === 'gt' ? v > bound : v <= bound;
     }

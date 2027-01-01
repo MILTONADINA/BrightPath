@@ -58,6 +58,7 @@ function Grants({ schoolId }: { schoolId: string }) {
           <Paper key={row.id} variant="outlined" sx={{ p: 2 }}>
             <Typography component="h2" variant="subtitle1">
               {name}: {PARTITION_PURPOSE[row.partition] ?? row.partition}
+              {row.record_label ? `, only ${row.record_label}` : ''}
             </Typography>
             <Typography variant="body2" color="text.secondary">
               {stateText(row)}. Ends: {formatDay(row.expires_at, 'no end recorded')}

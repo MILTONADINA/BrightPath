@@ -32,7 +32,12 @@ import { conductReplayView } from './conduct-assignment.replay';
 import { ownSafetyScreen } from '../../ux-journeys/record-screen-publication.helper';
 
 const OWN_SAFETY_SCREEN = 'conduct.measure_responsibility.own_list';
-import { loadPrincipalGrants } from './conduct-purpose-access.helper';
+import {
+  decidePartitions,
+  grantedRecords,
+  loadPrincipalGrants,
+} from './conduct-purpose-access.helper';
+import { withholdIncidentWitnesses } from '../disciplinary-witness-disclosure.helper';
 import { ConductSafetyAssignmentReadModule } from './conduct-safety-assignment-read.module';
 
 const SECOND = uid(60),
@@ -264,6 +269,142 @@ describe('feature 60 FR-028 / FR-029 two-person conduct assignments', () => {
     await post(`${base()}/assignment-drafts`, measure()).expect(403);
     learner().profile_id = SECOND;
     const { id } = await draft(measure());
+    as(SECOND);
+    await approve(id).expect(403);
+  });
+
+  const INCIDENT = uid(90),
+    OTHER_INCIDENT = uid(91),
+    FOREIGN_INCIDENT = uid(92);
+  const incidents = () => {
+    for (const [id, organization_id] of [
+      [INCIDENT, SCHOOL],
+      [OTHER_INCIDENT, SCHOOL],
+      [FOREIGN_INCIDENT, SIBLING],
+    ])
+      db.seed('behavior_incidents', {
+        id,
+        tenant_id: TENANT,
+        student_id: LEARNER,
+        incident_date: new Date('2026-12-01'),
+        deleted_at: null,
+        students: { tenant_id: TENANT, organization_id },
+      });
+  };
+
+  it('offers the school’s own records, by learner and day only', async () => {
+    incidents();
+    const res = await get(`${base()}/grant-records?limit=1`).expect(200);
+    expect(res.body.data).toEqual([
+      { id: INCIDENT, label: 'Amani Test, 2026-12-01' },
+    ]);
+    const next = await get(
+      `${base()}/grant-records?after=${res.body.nextCursor as string}`,
+    ).expect(200);
+    expect(next.body.data.map((row: { id: string }) => row.id)).toEqual([
+      OTHER_INCIDENT,
+    ]);
+    for (const [sub, school] of [
+      [LABEL_ONLY, SCHOOL],
+      [ACTOR, SIBLING],
+    ]) {
+      as(sub);
+      await get(`${base(school)}/grant-records`).expect(403);
+    }
+  });
+
+  it('grants one record for one purpose, and no other', async () => {
+    incidents();
+    const { id } = await draft(purpose(1, { incident_id: INCIDENT }));
+    as(SECOND);
+    const list = await get(`${base()}/assignment-drafts?kind=PURPOSE`);
+    expect(list.body.data[0].record_label).toBe('Amani Test, 2026-12-01');
+    await approve(id).expect(201);
+    const grants = await live();
+    const reads = (incident: string | null) =>
+      decidePartitions(grants, RECIPIENT, TENANT, SCHOOL, new Date(), incident)
+        .granted;
+    expect(reads(INCIDENT)).toEqual(['witness']);
+    expect(reads(OTHER_INCIDENT)).toEqual([]);
+    expect(reads(null)).toEqual([]);
+
+    const legacy = (incident: string) => ({
+      id: incident,
+      student_id: LEARNER,
+      witnesses: 'a name',
+    });
+    const seen = await withholdIncidentWitnesses(
+      asPrisma(db.client()),
+      { tenantId: TENANT, actorId: RECIPIENT },
+      [legacy(INCIDENT), legacy(OTHER_INCIDENT)],
+    );
+    expect(seen.map((row) => row.witnesses)).toEqual(['a name', null]);
+
+    rows('conduct_purpose_withdrawals').push({
+      grant_id: rows('conduct_purpose_grants')[0].id,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+    });
+    expect(await live()).toEqual([]);
+  });
+
+  it('keeps drafts for two records apart', async () => {
+    incidents();
+    const first = await draft(purpose(1, { incident_id: INCIDENT }));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await draft(purpose(3, { incident_id: OTHER_INCIDENT }));
+    as(SECOND);
+    await approve(first.id).expect(201);
+  });
+
+  it('filters the case list to the records granted, school-wide else', () => {
+    const grant = (organizationId: string, incidentId: string | null) => ({
+      partition: 'witness' as const,
+      principalId: RECIPIENT,
+      tenantId: TENANT,
+      organizationId,
+      expiresAt: null,
+      incidentId,
+    });
+    expect(grantedRecords([grant(SCHOOL, null)], [SCHOOL])).toEqual({});
+    expect(
+      grantedRecords([grant(SCHOOL, INCIDENT)], [SCHOOL, SIBLING]),
+    ).toEqual({
+      AND: [
+        {
+          OR: [
+            { students: { organization_id: { in: [] } } },
+            { id: INCIDENT, students: { organization_id: SCHOOL } },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('refuses another school’s record, and a record on a responsibility', async () => {
+    incidents();
+    await post(
+      `${base()}/assignment-drafts`,
+      purpose(1, { incident_id: FOREIGN_INCIDENT }),
+    ).expect(404);
+    await post(
+      `${base()}/assignment-drafts`,
+      measure(2, { incident_id: INCIDENT }),
+    ).expect(422);
+    expect(rows('conduct_assignment_proposals')).toEqual([]);
+  });
+
+  it('refuses the learner of the record as drafter or approver', async () => {
+    incidents();
+    const learner = () =>
+      rows('students').find((r) => r.id === LEARNER) as Record<string, unknown>;
+    learner().profile_id = ACTOR;
+    await post(
+      `${base()}/assignment-drafts`,
+      purpose(1, { incident_id: INCIDENT }),
+    ).expect(403);
+    learner().profile_id = SECOND;
+    const { id } = await draft(purpose(1, { incident_id: INCIDENT }));
     as(SECOND);
     await approve(id).expect(403);
   });

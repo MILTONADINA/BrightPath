@@ -17119,6 +17119,8 @@ model conduct_purpose_grants {
   renewed_from_id String?   @unique(map: "conduct_purpose_grants_renewed_from_key") @db.Uuid
   policy_version_id String? @db.Uuid
   authority_grant_id String? @db.Uuid
+  /// FR-032: the one record the grant reads; null is the whole school.
+  behavior_incident_id String? @db.Uuid
   withdrawals     conduct_purpose_withdrawals[]
 
   @@unique([id, tenant_id, organization_id], map: "conduct_purpose_grants_scope_key")
@@ -17232,6 +17234,7 @@ model conduct_assignment_proposals {
   subject_user_id   String    @db.Uuid
   partition         String?
   measure_id        String?   @db.Uuid
+  behavior_incident_id String? @db.Uuid
   expires_at        DateTime? @db.Timestamptz(6)
   reason_code       String
   drafted_by        String    @db.Uuid

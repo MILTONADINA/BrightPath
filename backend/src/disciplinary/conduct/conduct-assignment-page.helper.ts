@@ -12,6 +12,7 @@ interface Row {
   subject_user_id: string;
   partition: string | null;
   measure_id: string | null;
+  behavior_incident_id: string | null;
   expires_at: Date | null;
   drafted_by: string;
 }
@@ -23,6 +24,7 @@ const SELECT = {
   subject_user_id: true,
   partition: true,
   measure_id: true,
+  behavior_incident_id: true,
   expires_at: true,
   drafted_by: true,
 } as const;
@@ -60,6 +62,13 @@ export async function assignmentPage(
     reader.tenantId,
     measures.map((m) => m.student_id),
   );
+  const records = await conductRecordLabels(
+    prisma,
+    reader.tenantId,
+    rows.flatMap((r) =>
+      r.behavior_incident_id ? [r.behavior_incident_id] : [],
+    ),
+  );
   const people = await conductPersonNames(
     prisma,
     reader.tenantId,
@@ -76,6 +85,9 @@ export async function assignmentPage(
         partition: row.partition,
         learner_name: measure
           ? (learners.get(measure.student_id) ?? null)
+          : null,
+        record_label: row.behavior_incident_id
+          ? (records.get(row.behavior_incident_id) ?? 'One record')
           : null,
         expires_at: row.expires_at,
         may_decide:
@@ -101,5 +113,38 @@ export async function conductLearnerNames(
   });
   return new Map(
     students.map((s) => [s.id, `${s.first_name} ${s.last_name}`.trim()]),
+  );
+}
+
+/** Learner and day only; nothing of what happened. */
+export function conductRecordLabel(
+  learner: string | undefined,
+  day: Date,
+): string {
+  return `${learner ?? 'A learner'}, ${day.toISOString().slice(0, 10)}`;
+}
+
+export async function conductRecordLabels(
+  prisma: PrismaService,
+  tenantId: string,
+  ids: readonly string[],
+) {
+  const wanted = [...new Set(ids)];
+  if (!wanted.length) return new Map<string, string>();
+  const incidents = await prisma.behavior_incidents.findMany({
+    where: { id: { in: wanted }, tenant_id: tenantId },
+    select: { id: true, student_id: true, incident_date: true },
+    take: wanted.length,
+  });
+  const learners = await conductLearnerNames(
+    prisma,
+    tenantId,
+    incidents.map((i) => i.student_id),
+  );
+  return new Map(
+    incidents.map((i) => [
+      i.id,
+      conductRecordLabel(learners.get(i.student_id), i.incident_date),
+    ]),
   );
 }

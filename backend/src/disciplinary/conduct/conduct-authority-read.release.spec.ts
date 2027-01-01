@@ -35,8 +35,9 @@ const routes = compiledRoutesOf(ConductSafetyAssignmentReadModule).filter(
 );
 
 it('serves exactly the conduct authority and assignment school routes', () => {
-  // Three FR-023/FR-024 reads, three FR-029 reads, three FR-028 writes.
-  expect(routes).toHaveLength(9);
+  // Three FR-023/FR-024 reads, three FR-029 reads, one FR-032 picker, three
+  // FR-028 writes.
+  expect(routes).toHaveLength(10);
 });
 
 /** The two release guards of AppModule, in their APP_GUARD order. */

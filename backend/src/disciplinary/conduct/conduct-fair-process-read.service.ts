@@ -78,7 +78,14 @@ export class ConductFairProcessReadService {
       now,
     );
     requirePurposeGrant(
-      decidePartitions(grants, principalId, tenantId, schoolId, now),
+      decidePartitions(
+        grants,
+        principalId,
+        tenantId,
+        schoolId,
+        now,
+        hearing.incident_id,
+      ),
       'allegation',
       OPERATION_ID,
       hearing.incident_id,

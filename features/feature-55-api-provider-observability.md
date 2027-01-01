@@ -627,3 +627,14 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
 - ADR-007 acceptance for artifact binding: release-authority lane (TRUST-R1/R2).
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+## Operator evidence records (J140, PROVISIONAL: the owner may change these before main)
+
+### US-55.5 — A rostered platform operator records evidence for the running build
+
+- **AC-55.5-1** Given a person with a live platform-operator grant and the signed roster duty `ops.operation_evidence.record`, when they open the screen, then they pick an operation from the catalogue list, see its links by kind and what is missing, and record one. Without the grant, without the roster duty, with a role label only, or in a support session, every read and the write are refused.
+- **AC-55.5-2** The build identity is the commit of the running build, read from the deployment's build variable `VERCEL_GIT_COMMIT_SHA` through the configuration service. Missing or malformed: the write is refused, nothing is written and the intent stays free.
+- **AC-55.5-3** A result is accepted as its SHA-256 digest and its kind only. No text, file or outside link is accepted or stored. The screen computes the digest from a picked result file; the file never leaves the device.
+- **AC-55.5-4** The write needs a fresh step-up, and the grant and the step-up are read again after the lock, in the writing transaction.
+- **AC-55.5-5** Links and their records are never changed or deleted. A wrong one is superseded: the write names the current record of the same operation, kind and build, and a stale or unnamed one is refused.
+- **AC-55.5-6** The same intent with the same content returns the stored record; with other content it is refused.

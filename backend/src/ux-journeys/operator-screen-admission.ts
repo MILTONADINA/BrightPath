@@ -34,6 +34,8 @@ export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   'ops.signal_inventory.approve': 'ops.signal_inventory.approve',
   // FR-011: the drafter and the publisher both work on this screen.
   'release.cohort_membership.draft_list': 'release.cohort_membership.draft',
+  // Feature 55 US-55.5: the operation evidence screen.
+  'audit.operation_evidence.list': 'ops.operation_evidence.record',
 });
 
 /** A second duty that works on the same screen. */

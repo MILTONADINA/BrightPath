@@ -877,6 +877,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'facility.workorder.safety.read',
   'security.round.assignment.read',
   'audit.operation_evidence.read',
+  // J140: a rostered operator records a digest; one appended fact, no second half.
+  'audit.operation_evidence.list',
+  'audit.operation_evidence.catalogue_list',
+  'audit.operation_evidence.operation_read',
+  'audit.operation_evidence.record',
   'reportcard.delivery.policy.draft.read',
   'reportcard.delivery.policy.version.read',
   'reportcard.delivery.observation.read',

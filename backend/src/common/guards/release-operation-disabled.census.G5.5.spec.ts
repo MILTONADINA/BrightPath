@@ -121,6 +121,15 @@ const DENY_ONLY_BINDINGS = [
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft_list).
   'GET /api/v1/access/duty-rules/platform/drafts',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/audit/operation-evidence',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/audit/operation-evidence/catalogue',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/audit/operation-evidence/records',
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.draft_list).
   'GET /api/v1/control/cohort-memberships/drafts',
@@ -176,6 +185,9 @@ const DENY_ONLY_BINDINGS = [
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.publish).
   'POST /api/v1/access/duty-rules/platform/drafts/:id/publications',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'POST /api/v1/audit/operation-evidence/records',
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.draft).
   'POST /api/v1/control/cohort-memberships/drafts',

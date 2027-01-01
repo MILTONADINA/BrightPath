@@ -95,6 +95,8 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/academic/selections',
   '/platform-admin/cohort-members',
   '/platform-admin/cancellation-terms',
+  // Feature 55 US-55.5 (J140): the operator evidence rows are on no release list.
+  '/platform-admin/operation-evidence',
 ];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */

@@ -19,6 +19,8 @@ export const COHORT_PROFILE_CAPABILITIES = [
   'ops.signal_inventory.approve',
   'ops.signal_inventory.draft',
   'ops.signal.read',
+  // Feature 55 US-55.5: record operation evidence for the running build.
+  'ops.operation_evidence.record',
   'release.manifest.admit',
   'release.manifest.draft',
   'release.manifest.transition',
@@ -39,6 +41,7 @@ export const COHORT_PROFILE_PLATFORM_CAPABILITIES: ReadonlySet<CohortProfileCapa
     'ops.signal_inventory.approve',
     'ops.signal_inventory.draft',
     'ops.signal.read',
+    'ops.operation_evidence.record',
     'release.manifest.admit',
     'release.manifest.draft',
     'release.manifest.transition',

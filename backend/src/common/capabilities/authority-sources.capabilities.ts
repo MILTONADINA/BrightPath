@@ -82,6 +82,12 @@ export const AUTHORITY_SOURCES: Readonly<
     scope: 'PLATFORM',
     writes: true,
   },
+  // Feature 55 US-55.5: the operator who records operation evidence.
+  'ops.operation_evidence.record': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+    writes: true,
+  },
   'ops.signal_inventory.draft': {
     holder: 'PLATFORM_OPERATOR',
     scope: 'PLATFORM',

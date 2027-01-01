@@ -33,6 +33,33 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: the operator's operation-evidence routes (feature 55
+  // US-55.5). Ledger BM-242. Review: merge-receipts/verifier-b0101-evidence-reportcards.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'audit.operation_evidence.list',
+    requirement: 'BP-OPERATION-EVIDENCE-OPERATOR-001',
+    binding: 'GET /api/v1/audit/operation-evidence',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'audit.operation_evidence.catalogue_list',
+    requirement: 'BP-OPERATION-EVIDENCE-OPERATOR-001',
+    binding: 'GET /api/v1/audit/operation-evidence/catalogue',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'audit.operation_evidence.operation_read',
+    requirement: 'BP-OPERATION-EVIDENCE-OPERATOR-001',
+    binding: 'GET /api/v1/audit/operation-evidence/records',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'audit.operation_evidence.record',
+    requirement: 'BP-OPERATION-EVIDENCE-OPERATOR-001',
+    binding: 'POST /api/v1/audit/operation-evidence/records',
+    ledger: 'BM-242',
+  },
   // J081 BM-242: no registered subject option operations. Do not extend a release list.
   // Review:
   // supervisor ruling 2026-12-23, owner confirms before main

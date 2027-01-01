@@ -69,6 +69,7 @@ export class ApiProviderObservabilityEvidencePageDto {
     description: 'The evaluator never approves or enables',
   })
   activates!: false;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
 }
 
 export class ApiProviderObservabilitySignalSeriesDto {

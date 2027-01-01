@@ -183030,89 +183030,6 @@
         ]
       }
     },
-    "/api/v1/audit/operation-evidence": {
-      "get": {
-        "description": "Verdicts come only from the deterministic evaluator; nothing is approved or enabled.",
-        "operationId": "ApiProviderObservabilityController_evidence",
-        "parameters": [
-          {
-            "name": "after",
-            "required": false,
-            "in": "query",
-            "description": "Return operations after this operation id",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 25,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/ApiProviderObservabilityEvidencePageDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "OPERATION.NOT_PERMITTED"
-          },
-          "429": {
-            "description": "ABUSE.BUDGET.EXCEEDED"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Paginated operation evidence and completion state",
-        "tags": [
-          "Operations evidence"
-        ]
-      }
-    },
     "/api/v1/ops/signals": {
       "get": {
         "operationId": "ApiProviderObservabilityController_signals",
@@ -206295,6 +206212,325 @@
         "summary": "Restore tenant data from a JSON backup",
         "tags": [
           "Backup"
+        ]
+      }
+    },
+    "/api/v1/audit/operation-evidence": {
+      "get": {
+        "description": "Verdicts come only from the deterministic evaluator; nothing is approved or enabled.",
+        "operationId": "OperatorEvidenceController_evidence",
+        "parameters": [
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Return operations after this operation id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ApiProviderObservabilityEvidencePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "429": {
+            "description": "ABUSE.BUDGET.EXCEEDED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Paginated operation evidence and completion state",
+        "tags": [
+          "Operations evidence"
+        ]
+      }
+    },
+    "/api/v1/audit/operation-evidence/catalogue": {
+      "get": {
+        "operationId": "OperatorEvidenceController_catalogue",
+        "parameters": [
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Return operations after this operation id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Part of an operation id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OperatorEvidenceCataloguePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "429": {
+            "description": "ABUSE.BUDGET.EXCEEDED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The catalogue operation ids, one page",
+        "tags": [
+          "Operations evidence"
+        ]
+      }
+    },
+    "/api/v1/audit/operation-evidence/records": {
+      "get": {
+        "operationId": "OperatorEvidenceController_records",
+        "parameters": [
+          {
+            "name": "operation_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OperatorEvidenceRecordsDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "429": {
+            "description": "ABUSE.BUDGET.EXCEEDED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "One operation: current records and what is missing",
+        "tags": [
+          "Operations evidence"
+        ]
+      },
+      "post": {
+        "operationId": "OperatorEvidenceController_record",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordOperatorEvidenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OperatorEvidenceRecordedDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "409": {
+            "description": "Stale, unnamed or reused record"
+          },
+          "422": {
+            "description": "Unknown operation or kind"
+          },
+          "429": {
+            "description": "ABUSE.BUDGET.EXCEEDED"
+          },
+          "503": {
+            "description": "The build names no commit"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a result digest for the running build",
+        "tags": [
+          "Operations evidence"
         ]
       }
     },
@@ -356825,96 +357061,6 @@
           "meta"
         ]
       },
-      "ApiProviderObservabilityOperationVerdictDto": {
-        "type": "object",
-        "properties": {
-          "operation_id": {
-            "type": "string"
-          },
-          "acceptance": {
-            "type": "string",
-            "enum": [
-              "accepted",
-              "incomplete"
-            ]
-          },
-          "completion": {
-            "type": "string",
-            "enum": [
-              "complete",
-              "incomplete"
-            ]
-          },
-          "links": {
-            "type": "object",
-            "description": "Status per chain link (requirement, acceptance, decision, implementation, evidence, signal, recovery)",
-            "additionalProperties": {
-              "type": "string",
-              "enum": [
-                "present",
-                "missing",
-                "stale"
-              ]
-            }
-          },
-          "evidence": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string",
-              "enum": [
-                "present",
-                "missing",
-                "stale"
-              ]
-            }
-          },
-          "reasons": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "operation_id",
-          "acceptance",
-          "completion",
-          "links",
-          "evidence",
-          "reasons"
-        ]
-      },
-      "ApiProviderObservabilityEvidencePageDto": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ApiProviderObservabilityOperationVerdictDto"
-            }
-          },
-          "next_cursor": {
-            "type": "string",
-            "nullable": true
-          },
-          "artifact_bound": {
-            "type": "boolean",
-            "description": "False when no current artifact binding is configured"
-          },
-          "activates": {
-            "type": "boolean",
-            "enum": [
-              false
-            ],
-            "description": "The evaluator never approves or enables"
-          }
-        },
-        "required": [
-          "data",
-          "artifact_bound",
-          "activates"
-        ]
-      },
       "ApiProviderObservabilitySignalSeriesDto": {
         "type": "object",
         "properties": {
@@ -372206,6 +372352,279 @@
           "totalRecords",
           "notUndone",
           "reconciliation"
+        ]
+      },
+      "ApiProviderObservabilityOperationVerdictDto": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string"
+          },
+          "acceptance": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "incomplete"
+            ]
+          },
+          "completion": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "incomplete"
+            ]
+          },
+          "links": {
+            "type": "object",
+            "description": "Status per chain link (requirement, acceptance, decision, implementation, evidence, signal, recovery)",
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "present",
+                "missing",
+                "stale"
+              ]
+            }
+          },
+          "evidence": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "present",
+                "missing",
+                "stale"
+              ]
+            }
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "operation_id",
+          "acceptance",
+          "completion",
+          "links",
+          "evidence",
+          "reasons"
+        ]
+      },
+      "ApiProviderObservabilityEvidencePageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiProviderObservabilityOperationVerdictDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "artifact_bound": {
+            "type": "boolean",
+            "description": "False when no current artifact binding is configured"
+          },
+          "activates": {
+            "type": "boolean",
+            "enum": [
+              false
+            ],
+            "description": "The evaluator never approves or enables"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "artifact_bound",
+          "activates",
+          "pagination"
+        ]
+      },
+      "OperatorEvidenceCataloguePageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor",
+          "pagination"
+        ]
+      },
+      "OperatorEvidenceRecordView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "link_kind": {
+            "type": "string",
+            "enum": [
+              "requirement",
+              "acceptance",
+              "decision",
+              "implementation",
+              "evidence",
+              "signal",
+              "recovery"
+            ]
+          },
+          "evidence_kind": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "contract_test",
+              "dto_test",
+              "authorization_mutation",
+              "tenant_mutation",
+              "idempotency",
+              "concurrency",
+              "client_generation",
+              "production_build",
+              "smoke"
+            ]
+          },
+          "result_digest": {
+            "type": "string"
+          },
+          "recorded_at": {
+            "type": "string"
+          },
+          "current_build": {
+            "type": "boolean",
+            "description": "Recorded for the running build"
+          }
+        },
+        "required": [
+          "id",
+          "link_kind",
+          "evidence_kind",
+          "result_digest",
+          "recorded_at",
+          "current_build"
+        ]
+      },
+      "OperatorEvidenceRecordsDto": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string"
+          },
+          "build_identified": {
+            "type": "boolean",
+            "description": "False when the running build names no commit"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/ApiProviderObservabilityOperationVerdictDto"
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorEvidenceRecordView"
+            }
+          }
+        },
+        "required": [
+          "operation_id",
+          "build_identified",
+          "verdict",
+          "records"
+        ]
+      },
+      "RecordOperatorEvidenceDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operation_id": {
+            "type": "string"
+          },
+          "link_kind": {
+            "type": "string",
+            "enum": [
+              "requirement",
+              "acceptance",
+              "decision",
+              "implementation",
+              "evidence",
+              "signal",
+              "recovery"
+            ]
+          },
+          "evidence_kind": {
+            "type": "string",
+            "enum": [
+              "contract_test",
+              "dto_test",
+              "authorization_mutation",
+              "tenant_mutation",
+              "idempotency",
+              "concurrency",
+              "client_generation",
+              "production_build",
+              "smoke"
+            ],
+            "description": "Required for link_kind evidence, refused otherwise"
+          },
+          "result_digest": {
+            "type": "string",
+            "description": "SHA-256 of the result, lowercase hex"
+          },
+          "supersedes_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The current record this one supersedes"
+          }
+        },
+        "required": [
+          "intent_id",
+          "operation_id",
+          "link_kind",
+          "result_digest"
+        ]
+      },
+      "OperatorEvidenceRecordedDto": {
+        "type": "object",
+        "properties": {
+          "record": {
+            "$ref": "#/components/schemas/OperatorEvidenceRecordView"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "record",
+          "replayed"
         ]
       },
       "TenantIsolationReportConsistencyDto": {

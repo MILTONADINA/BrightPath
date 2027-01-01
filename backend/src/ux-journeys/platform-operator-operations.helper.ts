@@ -105,6 +105,8 @@ export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'ops.signal_inventory.approve',
   // feature 08 FR-011: the cohort membership screen.
   'release.cohort_membership.draft_list',
+  // feature 55 US-55.5: the operation evidence screen.
+  'audit.operation_evidence.list',
 ]);
 
 /**

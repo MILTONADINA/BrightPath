@@ -116,6 +116,7 @@ import {
     AuditService,
     ProductionSignalService,
     AbuseBudgetService,
+    ApiProviderObservabilityService,
     ApiProviderObservabilityCapabilityGuard,
     AuditDisclosureGuard,
     SECURITY_AUDIT_CAPABILITY_SOURCE,

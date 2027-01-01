@@ -719,6 +719,13 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/security-ops/round-appointments/:id/revoke',
   'security.round.assignment.reassign':
     'POST /api/v1/security-ops/round-appointments/:id/reassign',
+  'audit.operation_evidence.catalogue_list':
+    'GET /api/v1/audit/operation-evidence/catalogue',
+  'audit.operation_evidence.list': 'GET /api/v1/audit/operation-evidence',
+  'audit.operation_evidence.operation_read':
+    'GET /api/v1/audit/operation-evidence/records',
+  'audit.operation_evidence.record':
+    'POST /api/v1/audit/operation-evidence/records',
   'audit.operation_evidence.publish':
     'POST /api/v1/audit/operation-evidence/publications',
   'audit.operation_evidence.read':

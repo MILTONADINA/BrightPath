@@ -195,6 +195,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/submit-locale': 'profile.locale.evidence_submit',
   '/platform-admin/admit-locale': 'profile.locale.admit',
   '/platform-admin/draft-inventory': 'ops.signal_inventory.draft',
+  // Feature 55 US-55.5: operation evidence for the rostered operator.
+  '/platform-admin/operation-evidence': 'audit.operation_evidence.list',
   '/platform-admin/approve-inventory': 'ops.signal_inventory.approve',
   '/platform-admin/cohort-members': 'release.cohort_membership.draft_list',
   // P1-3: ClassesManagement reads /classes/form/* and posts /classes, both under

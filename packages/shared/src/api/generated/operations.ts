@@ -1920,11 +1920,6 @@ export const API_OPERATIONS = {
     path: '/api/v1/files/{id}/scan',
     tags: ['Files lifecycle'],
   },
-  ApiProviderObservabilityController_evidence: {
-    method: 'GET',
-    path: '/api/v1/audit/operation-evidence',
-    tags: ['Operations evidence'],
-  },
   ApiProviderObservabilityController_signals: {
     method: 'GET',
     path: '/api/v1/ops/signals',
@@ -10649,6 +10644,26 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/profile/locales/{locale}/evidence-submissions',
     tags: ['Cohort Profiles'],
+  },
+  OperatorEvidenceController_catalogue: {
+    method: 'GET',
+    path: '/api/v1/audit/operation-evidence/catalogue',
+    tags: ['Operations evidence'],
+  },
+  OperatorEvidenceController_evidence: {
+    method: 'GET',
+    path: '/api/v1/audit/operation-evidence',
+    tags: ['Operations evidence'],
+  },
+  OperatorEvidenceController_record: {
+    method: 'POST',
+    path: '/api/v1/audit/operation-evidence/records',
+    tags: ['Operations evidence'],
+  },
+  OperatorEvidenceController_records: {
+    method: 'GET',
+    path: '/api/v1/audit/operation-evidence/records',
+    tags: ['Operations evidence'],
   },
   OpsSignalsController_approve: {
     method: 'POST',

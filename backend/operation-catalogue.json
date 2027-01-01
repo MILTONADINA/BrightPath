@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:5d6bf519e79fdc1dc35c3b119e62d7421ce6bc258c6a1093a8f2ee7e283cf148",
-  "count": 3557,
+  "digest": "sha256:27b42592bf5acd83a037bc931a7c87db8cd56ee8461eeaa553d7ca1bf3c58bde",
+  "count": 3560,
   "unclassified_count": 67,
   "operations": [
     {
@@ -5392,12 +5392,23 @@
       "owning_module": "audit",
       "auth_class": "supabase-session",
       "guards": [
-        "ApiProviderObservabilityCapabilityGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/audit/api-provider-observability.controller.ts"
+      "source": "backend/src/audit/operator-evidence/operator-evidence.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/audit/operation-evidence/catalogue",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/audit/operation-evidence/catalogue",
+      "owning_module": "audit",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/audit/operator-evidence/operator-evidence.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/audit/operation-evidence/publications",
@@ -5411,6 +5422,19 @@
       ],
       "public_marker": false,
       "source": "backend/src/audit/operation-evidence-publications.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/audit/operation-evidence/records",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/audit/operation-evidence/records",
+      "owning_module": "audit",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/audit/operator-evidence/operator-evidence.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/audit/search",
@@ -29577,6 +29601,19 @@
       ],
       "public_marker": false,
       "source": "backend/src/audit/operation-evidence-publications.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/audit/operation-evidence/records",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/audit/operation-evidence/records",
+      "owning_module": "audit",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/audit/operator-evidence/operator-evidence.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/audit/search/snapshots",

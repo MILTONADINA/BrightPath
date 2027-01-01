@@ -107,6 +107,7 @@ import { WaveMWiringModule } from './wiring/wave-m.wiring.module';
 import { TvetModule } from './tvet/tvet.module';
 import { WaveC1WiringModule } from './wiring/wave-c1.wiring.module';
 import { ActivitiesModule } from './activities/activities.module';
+import { OperatorEvidenceModule } from './audit/operator-evidence/operator-evidence.module';
 import { CohortProfilesModule } from './cohort-profiles/cohort-profiles.module';
 import { WaveDWiringModule } from './wiring/wave-d.wiring.module';
 import { AssetsModule } from './assets/assets.module';
@@ -405,6 +406,7 @@ import { PlatformPricingModule } from './platform-pricing/platform-pricing.modul
     // Tenant data backup/restore (P2 fix)
     BackupModule,
     AuditModule,
+    OperatorEvidenceModule,
     ReportProjectionModule,
     SubscriptionModule,
     SaasLifecycleModule,

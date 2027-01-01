@@ -82,6 +82,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Submit locale", href: "/platform-admin/submit-locale", icon: EditNoteIcon },
   { label: "Admit locale", href: "/platform-admin/admit-locale", icon: FactCheckIcon },
   { label: "Draft inventory", href: "/platform-admin/draft-inventory", icon: EditNoteIcon },
+  { label: "Operation evidence", href: "/platform-admin/operation-evidence", icon: EditNoteIcon },
   { label: "Approve inventory", href: "/platform-admin/approve-inventory", icon: FactCheckIcon },
   { label: "Cohort members", href: "/platform-admin/cohort-members", icon: ListAltIcon },
   { label: "Cancellation terms", href: "/platform-admin/cancellation-terms", icon: RuleIcon },

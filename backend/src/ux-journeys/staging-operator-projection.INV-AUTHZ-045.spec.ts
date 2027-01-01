@@ -102,6 +102,7 @@ const BOOTSTRAP_OPERATOR = [
   'BP-OPS-SIGNAL-001',
   'BP-SAAS-ACTIVATE-001',
   'BP-TENANT-PROVISION-001',
+  'audit.operation_evidence.list',
   INVITE,
   // operator claims and signals: J023–J027, rostered operator with a live grant.
   'ops.signal_inventory.approve',

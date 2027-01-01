@@ -16508,8 +16508,25 @@ model operation_evidence_links {
   artifact_digest         String?  @db.Char(64)
   recorded_at             DateTime @default(now()) @db.Timestamptz(6)
   publication             operation_evidence_publications?
+  operator_record         operation_evidence_operator_records?
 
   @@index([operation_id, link_kind], map: "idx_operation_evidence_links_operation")
+  @@schema("public")
+}
+
+/// Feature 55 US-55.5: a rostered platform operator's append-only evidence record.
+model operation_evidence_operator_records {
+  id             String                               @id @db.Uuid
+  recorded_by    String                               @db.Uuid
+  supersedes_id  String?                              @unique @db.Uuid
+  intent_id      String                               @unique @db.Uuid
+  request_digest String                               @db.Char(64)
+  link_digest    String                               @db.Char(64)
+  recorded_at    DateTime                             @default(now()) @db.Timestamptz(6)
+  link           operation_evidence_links             @relation(fields: [id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  predecessor    operation_evidence_operator_records? @relation("OperatorEvidenceCorrection", fields: [supersedes_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  successor      operation_evidence_operator_records? @relation("OperatorEvidenceCorrection")
+
   @@schema("public")
 }
 

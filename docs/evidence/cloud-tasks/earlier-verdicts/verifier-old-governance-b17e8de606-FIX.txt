@@ -1,0 +1,258 @@
+VERDICT: FIX
+
+1 HIGH, 1 MEDIUM, 1 LOW. J143 FINAL no. J144 FINAL no. J190 FINAL no.
+
+Reviewed b17e8de606 against origin/dev 487a994598. The working tree is clean.
+
+HIGH — Acting-school isolation fails on all three families.
+
+backend/src/lms/governance/lms-governance.guard.ts:24-28,67-76
+
+A holder with grants in schools A and B, whose authenticated request snapshot selects A, can read B’s sources and history, write a draft in B, and recover a cached response originally recorded in B. The real request snapshot and governance HTTP guard reproduced this for every family. A grant-only principal with an ambiguous school also received sources.
+
+The corresponding dev authorization decision returns SCOPE_MISMATCH. Existing precedent: backend/src/auth-ceremonies/capability-decision.helper.ts:50 and backend/src/departments/school-records/school-named-approvers.ts:34. Feature 05 FR-014 requires the authenticated snapshot.
+
+Smallest repair: require the server-resolved, non-null acting school to equal the requested school before the idempotency interceptor, and use that verified scope throughout the transaction. Add dual-grant and ambiguous-school HTTP cases covering both reads, writes and cached replies.
+
+MEDIUM — A validation refusal retains the request key.
+
+backend/src/lms/governance/lms-governance.dto.ts:46
+backend/src/common/interceptors/idempotency.interceptor.ts:220,268,372-377
+
+A blank reason returns 400 before the service writes. Repeating the identical invalid request returns IDEMPOTENCY_OUTCOME_INDETERMINATE; correcting it under the same intent returns IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST. The portal prevents blank reasons, so this is not the merge blocker.
+
+Smallest repair: establish DTO rejection as proven no effect before reservation, or release the reservation specifically for proven pre-handler validation failures. Preserve indeterminate handling after a possible write.
+
+LOW — Review references identify an earlier head.
+
+apps/portal/src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts:179
+backend/src/release-catalogue/release-catalogue-fr-007.spec.ts:20
+backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:37
+
+These cite a9a6d453e8 rather than the reviewed landing head. Bind the renewed review to the corrected head.
+
+AC1 — Partial. Admitting cases: real route, access_grants only: yes. SupabaseGuard supplies authentication; LmsGovernanceGuard checks the real actor, live session factor and named family grant. Both GET routes and POST refused absent grants, labels alone, sibling-only and foreign-tenant grants, support, and missing or expired factor. The dual-grant case fails.
+
+AC2 — Partial. Source, history, replay, newest-version and insert predicates carry tenant and school. The school is not bound to the acting leaf. Second-session self-publication, stale publication and author withdrawal were refused.
+
+AC3 — Partial. Grant removal and factor expiry at the lock refused every act without a write. Restoring authority allowed the same intent once. Concurrent identical requests produced one row and audit per act. The validation exception above remains.
+
+AC4 / AC5 — The menu, evidence selection, lifecycle and history work with stored grants and no typed identifier. The common HIGH prevents FINAL for each:
+
+  J143 — Capability profile: FINAL no. Reviews an existing enabled capability, outcome, operation and version. Missing acting-school enforcement; does not activate the capability.
+
+  J144 — External resources: FINAL no. Reviews an existing approved HTTPS destination. Missing acting-school enforcement; does not authorize the destination for use.
+
+  J190 — Transfer limits: FINAL no. Reviews an existing category byte ceiling and evidence reference. Missing acting-school enforcement; storage parity and resumability are not established by this review.
+
+The version table is additive, tenant/school scoped, deny-direct and append-only by SQL inspection. No JSON columns. Both historical migrations have identical non-comment SQL.
+
+Registration judgments:
+
+  G3.3 catalogue decider — SAFE as a registration.
+  G3.3 LMS_GOVERNANCE and three operation rows — SAFE as registrations; the prover needs the dual-grant refusal case.
+  Separation-of-duty publish and two reads — SAFE classifications.
+  Release admission — No new release-list admission. All three pending-operation refusal tests passed.
+  Server-clock comparison — Inherited from dev; no finding.
+
+AC6 — Inherited reds reproduced against origin/dev source by name:
+
+  G3.3: catalogue enumeration, students.picker.list, analytics.participation_definition.publish.
+  G1.6: classification completeness, missing school.record_choices.read and transport.handover_authority.learner.list.
+  FR-010: exact reviewed navigation bindings, with the same three unrelated routes.
+
+The governance HTTP suite passed 18/18, portal page 5/5, transport 1/1, catalogue scope 10/10, FR-007 6/6, G5.5 6/6 and release-registration contract 157/157.
+
+Limits: HTTP evidence used a session stub, real authorization snapshot and governance guard, test stores and in-process factor SQL. No hosted service, Docker, database-server migration application, full backend suite or release certification. No code changed.
+
+```json
+{
+  "status": "done",
+  "summary": "VERDICT: FIX\nOne HIGH acting-school isolation failure affects J143, J144 and J190. All three FINAL no. The review is complete; no files changed.",
+  "claims": [
+    {
+      "kind": "fact",
+      "claim": "Reviewed the requested HEAD against the exact origin/dev merge base; the working tree is clean.",
+      "evidence_command": "git diff --check origin/dev...b17e8de606; git rev-parse HEAD origin/dev; git merge-base origin/dev HEAD; git status --porcelain",
+      "evidence_log_line": "HEAD=b17e8de606671586bf2fd3f1c264a93302e98dbd origin/dev=487a9945984df6a7a52b5b3b8aa426e5036eac67 merge-base=487a9945984df6a7a52b5b3b8aa426e5036eac67 porcelain-bytes=0"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH AC1/AC2/Q8: all three families admit another granted school despite the request's acting leaf, including a cached reply; an ambiguous grant-only leaf is also admitted.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -r ./test/support/api-replay-env.setup.ts -e \"$SNAP_CHECK\" | python3 -B -c (group actual probe outcomes)",
+      "evidence_log_line": "lms_capability_profile,lms_external_resource_registry,lms_transfer_limits: granted A+B; grant-only null leaf B sources=200; leaf A -> B sources=200 exactB=true post=201 writtenB=true replay=201 sameBody=true replayTx=0 history=200 Bitems=2 devDecision=SCOPE_MISMATCH"
+    },
+    {
+      "kind": "finding",
+      "claim": "An originally successful B request was replayed under leaf A without entering another transaction, using the actual request snapshot.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -r ./test/support/api-replay-env.setup.ts -e \"$SNAP_CHECK\" | python3 -B -c (group actual probe outcomes)",
+      "evidence_log_line": "requestAuthorizationSnapshot + HTTP: matching families=3 ambiguous=200 atB=201 leafA=True sourceB=True historyB=2 writeB=201 schoolB=True replayB=201 cached=True replayTx=0 actualVerdict=SCOPE_MISMATCH"
+    },
+    {
+      "kind": "fact",
+      "claim": "The scope defect originates in the query/body school selector at lms-governance.guard.ts:68.",
+      "evidence_command": "git grep -n -E 'req.method === .POST. \\?|scope: \\{ tenant_id:' HEAD -- src/lms/governance/lms-governance.guard.ts",
+      "evidence_log_line": "HEAD:src/lms/governance/lms-governance.guard.ts:68:      req.method === 'POST' ? req.body?.schoolId : req.query.schoolId;"
+    },
+    {
+      "kind": "fact",
+      "claim": "Dev has an explicit acting-school mismatch refusal and an HTTP specification for a dual-school holder.",
+      "evidence_command": "git grep -n -E 'school !== schoolId|leafSchoolId !== need.leafSchoolId|acts only on the school of the session' origin/dev -- src/auth-ceremonies/capability-decision.helper.ts src/approver-grants/approver-nominations.release.http.spec.ts src/departments/school-records/school-named-approvers.ts | cut -d: -f2- | paste -sd '|' -",
+      "evidence_log_line": "src/approver-grants/approver-nominations.release.http.spec.ts:436:    '%s acts only on the school of the session, not another the caller administers',|src/auth-ceremonies/capability-decision.helper.ts:50:  if (snapshot.leafSchoolId !== need.leafSchoolId) {|src/departments/school-records/school-named-approvers.ts:34:    if (school && school !== schoolId) return false;"
+    },
+    {
+      "kind": "finding",
+      "claim": "MEDIUM AC3: DTO validation rejection leaves an identical retry marked indeterminate.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -r ./test/support/api-replay-env.setup.ts -e \"$SNAP_CHECK\" | python3 -B -c (group actual probe outcomes)",
+      "evidence_log_line": "lms_capability_profile,lms_external_resource_registry,lms_transfer_limits: same invalid body repeat 409 IDEMPOTENCY_OUTCOME_INDETERMINATE"
+    },
+    {
+      "kind": "finding",
+      "claim": "The invalid request returned 400; correction under its original intent was refused with 409.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -r ./test/support/api-replay-env.setup.ts -e \"$SNAP_CHECK\" | python3 -B -c (group actual probe outcomes)",
+      "evidence_log_line": "lms_capability_profile,lms_external_resource_registry,lms_transfer_limits: blank reason=400 same intent corrected=409 code=IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST"
+    },
+    {
+      "kind": "finding",
+      "claim": "LOW: three registration references cite an earlier review identifier.",
+      "evidence_command": "git grep -n -E 'verifier-codex-old-governance' HEAD -- src/release-catalogue/release-catalogue-fr-007.spec.ts src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts ../apps/portal/src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts | cut -d: -f2- | paste -sd '|' -",
+      "evidence_log_line": "../apps/portal/src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts:179:      // Review: merge-receipts/verifier-codex-old-governance-a9a6d453e8.json|src/release-catalogue/release-catalogue-fr-007.spec.ts:20:  // merge-receipts/verifier-codex-old-governance-a9a6d453e8.json|src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:37:  // Review: merge-receipts/verifier-codex-old-governance-a9a6d453e8.json"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1: the ordinary grant-only reads and the negative HTTP authorization matrix passed for all three families.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -r ./test/support/api-replay-env.setup.ts -e \"$SNAP_CHECK\" | python3 -B -c (group actual probe outcomes)",
+      "evidence_log_line": "lms_capability_profile,lms_external_resource_registry,lms_transfer_limits: HTTP GET sources/GET versions/POST: no grants,label only,sibling grant,foreign tenant grant,support,missing MFA,16min MFA all 403; grants-only reads 200"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC2/AC3/Q2/Q3: all three acts refuse authority lost at the lock, retry once, recheck replay authority and enforce newest-draft and distinct-person rules in the HTTP harness.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -r ./test/support/api-replay-env.setup.ts -e \"$SNAP_CHECK\" | python3 -B -c (group actual probe outcomes)",
+      "evidence_log_line": "lms_capability_profile,lms_external_resource_registry,lms_transfer_limits: draft=201/201 publish=201/201 withdraw=201/201: grant and MFA removed separately at lock => 403/no write, same-key race one row+audit each, replay 201 then revoked/expired 403; second-session self-publish, stale draft, author withdrawal 409; history=withdrawn,published,draft,draft"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC4/Q1/Q6: real menu filtering shows the entry under each named grant, hides it without the grant and after revocation, and excludes it in production builds.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$MENU_CHECK\" | paste -sd ';' -",
+      "evidence_log_line": "lms_capability_profile /records/lms-governance user_roles=0 staff-only=0 granted=Online learning reviews revoked=0 productionBuild=false;lms_external_resource_registry /records/lms-governance user_roles=0 staff-only=0 granted=Online learning reviews revoked=0 productionBuild=false;lms_transfer_limits /records/lms-governance user_roles=0 staff-only=0 granted=Online learning reviews revoked=0 productionBuild=false"
+    },
+    {
+      "kind": "fact",
+      "claim": "Q5: sources provide structured profile, destination and byte-ceiling evidence, not merely user-entered text.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -r ./test/support/api-replay-env.setup.ts -e \"$SNAP_CHECK\" | python3 -B -c (group actual probe outcomes)",
+      "evidence_log_line": "sourceLabel: lms_capability_profile=materials · learning · materials.read · one · v1; lms_external_resource_registry=https://school.example/ · one · v1; lms_transfer_limits=document · 100 B · measurement · one · v1"
+    },
+    {
+      "kind": "fact",
+      "claim": "The screen records reviews and explicitly disclaims activation.",
+      "evidence_command": "git grep -n -E '^(##.*AC)|[Cc]ontent|Review|[Pp]ublishing' HEAD -- ../apps/portal/src/pages/record-screens/lmsGovernanceStrings.ts",
+      "evidence_log_line": "HEAD:../apps/portal/src/pages/record-screens/lmsGovernanceStrings.ts:10:    'Publishing records this school’s review. It does not enable a feature, approve a link for use or change storage limits.',"
+    },
+    {
+      "kind": "fact",
+      "claim": "Q4: static SQL inspection confirms required scope columns, composite FK, unique version and intent constraints, deny-direct RLS, immutable mutation triggers and zero JSON columns.",
+      "evidence_command": "node -e (git show migration SQL inspection and non-comment comparison)",
+      "evidence_log_line": "lms_governance_versions SQL: tenant_id uuid NOT NULL; organization_id uuid NOT NULL; FOREIGN KEY (tenant_id, organization_id); UNIQUE (tenant_id, organization_id, family, version_no); UNIQUE (tenant_id, organization_id, intent_id); ENABLE ROW LEVEL SECURITY; USING (false) WITH CHECK (false); REVOKE ALL ON public.lms_governance_versions FROM anon, authenticated; GRANT SELECT, INSERT ON public.lms_governance_versions TO service_role; BEFORE UPDATE OR DELETE; BEFORE TRUNCATE JSON columns=0"
+    },
+    {
+      "kind": "pass",
+      "claim": "Neither historical migration changes executable SQL.",
+      "evidence_command": "node -e (git show migration SQL inspection and non-comment comparison)",
+      "evidence_log_line": "20261110124334_lms_content_publication_capability.sql non-comment SQL equal=true; 20261110124430_69_lms_offline_experience.sql non-comment SQL equal=true"
+    },
+    {
+      "kind": "fact",
+      "claim": "Q7: G3.3 registers the actual decider and all three operation rows. The existing sibling case does not cover a holder granted at both schools.",
+      "evidence_command": "git grep -n -E 'GOVERNANCE: proveLmsGovernance|guards.includes\\(LmsGovernanceGuard\\)|lms.governance.record\\.|put\\(.siblingSchool.|new LmsGovernanceGuard\\(' HEAD -- src/common/tenancy/G3.3.catalogue-scope-census.spec-helper.ts src/common/tenancy/G3.3.first-half-operations.spec.ts src/common/tenancy/G3.3.governance-rows.spec-helper.ts | cut -d: -f3- | paste -sd '|' -",
+      "evidence_log_line": "202:  if (guards.includes(LmsGovernanceGuard)) return 'LmsGovernanceGuard';|261:  LMS_GOVERNANCE: proveLmsGovernance,|725:    'lms.governance.record.sources',|726:    'lms.governance.record.history',|727:    'lms.governance.record.publish',|71:        await new LmsGovernanceGuard(db as never).canActivate(|96:    put('siblingSchool', await decide(held, SIBLING), REFUSED);"
+    },
+    {
+      "kind": "fact",
+      "claim": "Q7: separation-of-duty registration names the publish proof and both reads.",
+      "evidence_command": "git grep -n -E 'lms\\.governance\\.record|lms-governance.route.spec' HEAD -- src/common/separation-of-duty.census.spec.ts | cut -d: -f3- | paste -sd '|' -",
+      "evidence_log_line": "381:    id: 'lms.governance.record.publish',|382:    proofs: ['src/lms/governance/lms-governance.route.spec.ts'],|874:  'lms.governance.record.sources',|875:  'lms.governance.record.history',"
+    },
+    {
+      "kind": "fact",
+      "claim": "Q9: the server clock is inherited from the existing dev school capability reader used by other guards.",
+      "evidence_command": "git grep -n -E 'new Date\\(\\),|requireSchoolCapability\\(' origin/dev -- src/auth/role-grants/school-capability-holding.helper.ts src/institution-model/institution-model-capability.guard.ts src/billing/subject-catalogue.guards.ts | cut -d: -f3- | paste -sd '|' -",
+      "evidence_log_line": "341:export async function requireSchoolCapability(|354:    new Date(),|78:    await requireSchoolCapability(|148:        new Date(),|95:    await requireSchoolCapability("
+    },
+    {
+      "kind": "pass",
+      "claim": "Governance HTTP specification.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/lms/governance/lms-governance.route.spec.ts --verbose",
+      "evidence_log_line": "Tests:       18 passed, 18 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Portal lifecycle, evidence choices, double-send, school isolation and stale-draft tests.",
+      "evidence_command": "nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache --no-coverage src/pages/record-screens/LmsGovernancePage.test.tsx --reporter=verbose",
+      "evidence_log_line": "      Tests  5 passed (5)"
+    },
+    {
+      "kind": "pass",
+      "claim": "Portal transport and same-intent step-up retry.",
+      "evidence_command": "nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache --no-coverage src/pages/record-screens/LmsGovernanceTransport.test.tsx --reporter=verbose",
+      "evidence_log_line": "      Tests  1 passed (1)"
+    },
+    {
+      "kind": "pass",
+      "claim": "G3.3 catalogue-scope census passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/common/tenancy/G3.3.catalogue-scope-census.spec.ts",
+      "evidence_log_line": "Tests:       10 passed, 10 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "FR-007 catalogue specification passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/release-catalogue/release-catalogue-fr-007.spec.ts",
+      "evidence_log_line": "Tests:       6 passed, 6 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "G5.5 release-disabled census passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
+      "evidence_log_line": "Tests:       6 passed, 6 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Release-registration repository contract passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" -c jest.repo-contract.config.js --runTestsByPath src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts --silent",
+      "evidence_log_line": "Tests:       157 passed, 157 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q6: all three LMS operations passed the restricted-runtime refusal cases with nothing admitted.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" -c jest.repo-contract.config.js --runTestsByPath src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts -t 'lms.governance.record' --silent",
+      "evidence_log_line": "Tests:       154 skipped, 3 passed, 157 total"
+    },
+    {
+      "kind": "fail",
+      "claim": "AC6: candidate G3.3 first-half census had three failures.",
+      "evidence_command": "node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/common/tenancy/G3.3.first-half-operations.spec.ts",
+      "evidence_log_line": "Tests:       3 failed, 398 passed, 401 total"
+    },
+    {
+      "kind": "fail",
+      "claim": "INHERITED: the same three G3.3 failures reproduced with origin/dev source overlaid in memory: catalogue enumeration, students.picker.list and analytics.participation_definition.publish.",
+      "evidence_command": "env NODE_OPTIONS=\"--import=$DEV_VIEW\" nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --no-cache --runTestsByPath src/common/tenancy/G3.3.first-half-operations.spec.ts -t 'every catalogue entry has a row|students.picker.list|analytics.participation_definition.publish'",
+      "evidence_log_line": "Tests:       3 failed, 395 skipped, 398 total"
+    },
+    {
+      "kind": "fail",
+      "claim": "INHERITED: separation-of-duty classification completeness failed on both candidate and dev source.",
+      "evidence_command": "node_modules/.bin/jest --maxWorkers=2 --runTestsByPath src/common/separation-of-duty.census.spec.ts; repeated with env NODE_OPTIONS=\"--import=$DEV_VIEW\" and --no-cache",
+      "evidence_log_line": "  ● PREFLIGHT G1.6 separation-of-duty census › classifies every catalogue entry exactly once"
+    },
+    {
+      "kind": "fail",
+      "claim": "INHERITED: the reviewed-navigation binding assertion failed on both candidate and dev source.",
+      "evidence_command": "node_modules/.bin/vitest run --maxWorkers=2 --no-cache --no-coverage src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts; repeated with env NODE_OPTIONS=\"--import=$DEV_VIEW\"",
+      "evidence_log_line": " FAIL  src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts > FR-010 prototype modules stay absent > ships exactly the reviewed list A bindings, so no unbound portal entry is admitted"
+    }
+  ],
+  "changed_files": [],
+  "commits": [],
+  "open_questions": []
+}
+```

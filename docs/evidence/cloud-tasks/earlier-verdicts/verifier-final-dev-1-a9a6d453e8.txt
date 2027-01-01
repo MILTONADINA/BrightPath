@@ -1,0 +1,225 @@
+VERDICT: FIX
+
+HIGH — Organisation grants and J102 have authorization gaps at the write boundary. Organisation mutations also check authority too late to protect cached responses after revocation.
+
+J057 FINAL no — The rule read works over HTTP, but its unit picker remains role-gated and there is no grant-only menu entry.
+
+J058 FINAL no — The attempt read works over HTTP, but the learner ID is typed, the unit picker is inaccessible, and the query cache omits the unit version.
+
+J060 FINAL no — The decision read works over HTTP, but learner and programme IDs are typed and a separate eligibility refusal hides the history.
+
+J102 FINAL no — The menu and learner picker are wired. Issue and revocation still rely on the guard’s earlier school list rather than rechecking authority inside the transaction.
+
+Organisation grants FINAL no — The named-grant routes exist, but replay, transaction authorization, self-assignment and portal access need repair.
+
+169 backend tests passed across 10 individual files. Portal execution was blocked by the Vitest configuration loader. Release-list absence was not counted against any item.
+
+```json
+{
+  "status": "done",
+  "summary": "VERDICT: FIX\nHIGH: Organisation replay can bypass current authority checks. Organisation and J102 writes lack transactional grant rechecks. J057 FINAL no; J058 FINAL no; J060 FINAL no; J102 FINAL no; organisation grants FINAL no. Read-only review of a9a6d453e8. Backend route and service tests passed; portal execution and real database races remain unverified.",
+  "claims": [
+    {
+      "kind": "finding",
+      "claim": "HIGH — Organisation mutations: the global idempotency interceptor returns completed responses before the handler, while the controllers skip role checks and resolve authority inside the handler. A matching replay can therefore bypass a withdrawn named grant, changed assignment or lost second factor. See backend/src/app.module.ts:565, common/interceptors/idempotency.interceptor.ts:233-235,314-320,454-466 and organization/organization-staff-assignments.controller.ts:47-48,82. Move current authorization ahead of reservation/replay, or supply an authorization-aware replay view.",
+      "evidence_command": "git grep -nE 'replay\\(context|: of\\(stored\\)|isProvenNoEffect\\(err\\)|markIndeterminate\\(' HEAD -- src/common/interceptors/idempotency.interceptor.ts",
+      "evidence_log_line": "HEAD:src/common/interceptors/idempotency.interceptor.ts:235:          return this.replay(context, tenantId, res.response);"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH — Organisation assignment, composition and merchant transitions authorize before opening their write transactions. A revocation between authorization and the effect is not rechecked. See organization-staff-assignments-transitions.helper.ts:72,99,168,182; organization-communication-compositions.helper.ts:66,88; organization-merchant-bindings-transitions.helper.ts:125,159. Recheck the exact named grant, applicable assignment and actor inside each writing transaction.",
+      "evidence_command": "git grep -n 'assertLeafAuthority\\|\\$transaction' HEAD -- src/organization/organization-*transitions.helper.ts src/organization/organization-communication-compositions.helper.ts",
+      "evidence_log_line": "HEAD:src/organization/organization-staff-assignments-transitions.helper.ts:72:    await assertLeafAuthority(prisma, actor, leaf, OPS.STAFF_ASSIGNMENT_CREATE);"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH — Organisation staff assignment creation checks the target by tenant and user only, with no actor-versus-subject refusal before creation. See organization-staff-assignments-transitions.helper.ts:89-97,118-128. Refuse self-appointment and validate current target eligibility for the intended leaf within the transaction.",
+      "evidence_command": "git grep -n 'staff_user_id\\|actor.userId' HEAD -- src/organization/organization-staff-assignments-transitions.helper.ts",
+      "evidence_log_line": "HEAD:src/organization/organization-staff-assignments-transitions.helper.ts:90:      where: { tenant_id: actor.tenantId, user_id: dto.staff_user_id },"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH — J102 FINAL no. SupabaseGuard then RolesGuard/AdmitsSchoolGrant checks the authenticated session, stored school grant and session factor. However, transport-handover-authorities.controller.ts:86,103 passes that school snapshot into issue/revoke. Service lines 45-103 and 113-137 never reread the grant in the serializable transaction. Recheck the holder at the resolved school before returning a prior issue or changing an authority.",
+      "evidence_command": "git grep -n 'this.service.issue\\|this.service.revoke' HEAD -- src/transport/transport-handover-authorities.controller.ts",
+      "evidence_log_line": "HEAD:src/transport/transport-handover-authorities.controller.ts:86:    return this.service.issue(transportActorOf(req), schoolsOf(req), dto);"
+    },
+    {
+      "kind": "finding",
+      "claim": "Before-write refusals are not proven no-effect on the reviewed organisation handlers or transport domain conflicts. For a keyed request, the interceptor keeps an indeterminate reservation unless the error carries the marker. See idempotency.interceptor.ts:371-377 and transport-handover-authorities.service.ts:67,86. Release only demonstrably uncommitted refusals, then test reuse of the same request ID through the interceptor.",
+      "evidence_command": "git grep -n 'of(stored)\\|isProvenNoEffect(err)' HEAD -- src/common/interceptors/idempotency.interceptor.ts",
+      "evidence_log_line": "HEAD:src/common/interceptors/idempotency.interceptor.ts:372:      isProvenNoEffect(err) &&"
+    },
+    {
+      "kind": "finding",
+      "claim": "J102 sends issue and revocation without Idempotency-Key. The shared portal client automatically resends only reads and keyed writes after second-factor verification. See handover-authorities.ts:54,59 and backend-api-client.ts:190-209. Bind each write to one stable key, prevent a duplicate submission and keep one retry owner.",
+      "evidence_command": "git grep -n 'backendApi.post\\|backendApi.get' HEAD -- ../apps/portal/src/lib/api/transport/handover-authorities.ts",
+      "evidence_log_line": "HEAD:../apps/portal/src/lib/api/transport/handover-authorities.ts:54:  const { data } = await backendApi.post<HandoverAuthority>(BASE, body);"
+    },
+    {
+      "kind": "finding",
+      "claim": "J057 FINAL no. CompetencyAssessmentDialog.tsx:74-76 obtains the rule ID from GET /tvet/competency-unit-versions, but that picker requires RolesGuard and TVET_COMPETENCY_ROUTE_ROLES; its service also checks the empty TVET competency grant map. Supply an approved-rule or unit-version picker scoped to the named read grant, and bind it to the menu.",
+      "evidence_command": "git grep -n 'COMPETENCY_ROUTE_ROLES' HEAD -- src/tvet/tvet-competency-units.controller.ts",
+      "evidence_log_line": "HEAD:src/tvet/tvet-competency-units.controller.ts:122:  @Roles(...TVET_COMPETENCY_ROUTE_ROLES)"
+    },
+    {
+      "kind": "finding",
+      "claim": "J058 FINAL no. The attempts screen requires a typed learner UUID and the same unavailable unit picker. Supply scoped learner and unit-version choices to the attempt reader and add grant-only navigation.",
+      "evidence_command": "git grep -n 'Learner ID\\|Programme ID\\|!eligibilityDenied\\|useCompetencyRuleVersion(' HEAD -- '../apps/portal/src/pages/tvet/*Dialog.tsx' '../apps/portal/src/pages/tvet/competency-awards/CompetencyAwardsPage.tsx'",
+      "evidence_log_line": "HEAD:../apps/portal/src/pages/tvet/CompetencyAssessmentDialog.tsx:141:              label=\"Learner ID\""
+    },
+    {
+      "kind": "finding",
+      "claim": "J058 query identity omits unitVersionId although the HTTP request includes it. Different versions of one unit share the same cache entry. Include the version in both the query key and invalidation, and expose subsequent cursor pages. See competencyAttempts.ts:29-30,82-90,139.",
+      "evidence_command": "git grep -n 'queryKey: COMPETENCY_ATTEMPT_KEYS.attempts\\|unit_version_id: unitVersionId' HEAD -- ../apps/portal/src/hooks/useTvet/competencyAttempts.ts",
+      "evidence_log_line": "HEAD:../apps/portal/src/hooks/useTvet/competencyAttempts.ts:82:    queryKey: COMPETENCY_ATTEMPT_KEYS.attempts(organizationId, studentId, unitKey),"
+    },
+    {
+      "kind": "finding",
+      "claim": "J060 FINAL no. CompetencyAwardsPage.tsx:99,107 requests typed learner and programme IDs, and line 146 suppresses decision history if the independently authorized eligibility route refuses. Bind decision-read navigation, supply scoped learner/programme choices, render history independently and follow its cursor.",
+      "evidence_command": "git grep -n 'Learner ID\\|Programme ID\\|!eligibilityDenied\\|useCompetencyRuleVersion(' HEAD -- '../apps/portal/src/pages/tvet/*Dialog.tsx' '../apps/portal/src/pages/tvet/competency-awards/CompetencyAwardsPage.tsx'",
+      "evidence_log_line": "HEAD:../apps/portal/src/pages/tvet/competency-awards/CompetencyAwardsPage.tsx:146:          {!eligibilityDenied && ("
+    },
+    {
+      "kind": "finding",
+      "claim": "TVET row producers require separate authority. Unit creation, attempts, outcomes and award decisions write through tvet-competency-unit-write.helper.ts:29, tvet-competency-attempt-write.helper.ts:30,80 and tvet-competency-awards.helper.ts:95, but their common grant table is empty. This is distinct from release-list absence. Connect governed producer grants rather than relying on seeded rows.",
+      "evidence_command": "git grep -n 'Object.freeze({})' HEAD -- src/common/capabilities/tvet-competency.capabilities.ts",
+      "evidence_log_line": "HEAD:src/common/capabilities/tvet-competency.capabilities.ts:28:> = Object.freeze({});"
+    },
+    {
+      "kind": "fact",
+      "claim": "J057's rule writer is tvet-rule-publication.helper.ts:134 under the tvet.competency_rules approver family. The governed HTTP adapter at tvet-governed-records-controller.helper.ts:17-20 accepts assessor qualifications and placement records, not competency-rule publication. A product publication path was not established.",
+      "evidence_command": "git grep -n 'competency_assessor_qualifications.*placement_records' HEAD -- src/tvet/competency/tvet-governed-records-controller.helper.ts",
+      "evidence_log_line": "HEAD:src/tvet/competency/tvet-governed-records-controller.helper.ts:19:  'competency_assessor_qualifications' | 'placement_records'"
+    },
+    {
+      "kind": "fact",
+      "claim": "The three new TVET GETs use SupabaseGuard then TvetCompetencyReadGuard, which resolves the real actor and schoolsWhereCapabilityHeld. Their individual grant declarations are at tvet-competency-reads.controller.ts:64,78,96. The HTTP spec uses the real module, stored access_grants and only the authentication guard override; its shared refusal matrix includes sibling-school and other-tenant grants. These GETs have no write or maker-checker step.",
+      "evidence_command": "git grep -nE ' @UseGuards\\(SupabaseGuard|^@UseGuards\\(SupabaseGuard|^@SkipRoles|@RequiresTvetCompetencyRead|@AdmitsSchoolGrant' HEAD -- src/tvet/tvet-competency-reads.controller.ts src/transport/transport-handover-authorities.controller.ts src/organization/organization-{communication-compositions,staff-assignments,network-reports,merchant-bindings}.controller.ts",
+      "evidence_log_line": "HEAD:src/tvet/tvet-competency-reads.controller.ts:59:@UseGuards(SupabaseGuard, TvetCompetencyReadGuard)"
+    },
+    {
+      "kind": "finding",
+      "claim": "Grant-only navigation is present for J102 but not the three TVET readers or organisation network operations. The relevant menu/binding search returned the handover page only. Add explicit per-operation grant bindings and entries rather than relying on role-based route registration.",
+      "evidence_command": "git grep -nE 'tvet|institution-model|/organization|handover-authorities' HEAD -- ../apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts",
+      "evidence_log_line": "HEAD:../apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:177:  '/transport/handover-authorities': 'transport.handover_authority.manage',"
+    },
+    {
+      "kind": "fact",
+      "claim": "J102's learner picker reads GET /transport/handover-authorities/learners, scoped by tenant and granted schools at transport-handover-learners.service.ts:29-33,65. Student creation is POST /students by an administrator or teacher, students.controller.ts:60-69 and students-mutations.service.ts:113. The named handover holder writes authorities at transport-handover-authorities.service.ts:87 and revokes at line 124.",
+      "evidence_command": "git grep -n 'organization_id: { in: schools }\\|await this.prisma.students.findMany' HEAD -- src/transport/transport-handover-learners.service.ts",
+      "evidence_log_line": "HEAD:src/transport/transport-handover-learners.service.ts:65:    const rows = await this.prisma.students.findMany({"
+    },
+    {
+      "kind": "fact",
+      "claim": "The programme source is POST /academic/programs, administrator-only at academic-programs-courses.controller.ts:39-52, writing through academic/programs.service.ts:41. The existing list is separately role-gated, not a grant-only J060 picker.",
+      "evidence_command": "git grep -nE 'ACCESS|@Controller|@Post|@UseGuards|@Roles' HEAD -- src/school-capability-grants/school-capability-grants.controller.ts src/students/students.controller.ts src/academic-programs-courses.controller.ts",
+      "evidence_log_line": "HEAD:src/academic-programs-courses.controller.ts:44:  @Roles(UserRole.ADMIN)"
+    },
+    {
+      "kind": "finding",
+      "claim": "Organisation grants FINAL no. The portal staff/merchant screens use a typed school identifier. networkAuthorityApi.ts:93-128 exposes reports, assignment list/revoke and merchant operations, but not assignment creation or communication composition/dispatch. Supply authorized school/staff choices and the missing grant-bound actions.",
+      "evidence_command": "git grep -n 'School (organization id)' HEAD -- ../apps/portal/src/pages/organization/network",
+      "evidence_log_line": "HEAD:../apps/portal/src/pages/organization/network/AuthorityStates.tsx:62:      label=\"School (organization id)\""
+    },
+    {
+      "kind": "fact",
+      "claim": "Organisation operations use SupabaseGuard then RolesGuard with SkipRoles, followed by authorityActorOf and service-level named-grant checks. Communication also checks the current assignment and the author's own grant. The access grant issuer is the school administrator through POST /access/schools/:organizationId/capabilities, with ApproverPathSchoolGuard and RecentReauthGuard. The issuer refuses self-grants.",
+      "evidence_command": "git grep -n 'named_capability.role\\|CAPABILITY_GRANT_SELF' HEAD -- src/school-capability-grants/school-capability-grants.authority.helper.ts",
+      "evidence_log_line": "HEAD:src/school-capability-grants/school-capability-grants.authority.helper.ts:137:  if (personId === actor.principalId) refuseGrant('CAPABILITY_GRANT_SELF');"
+    },
+    {
+      "kind": "fact",
+      "claim": "Organisation list sources: finance obligation issuance creates invoices for network reporting; staff assignment creation and merchant proposals create their respective rows; the institution consent recorder supplies consent, and composition creates audience snapshots. See finance-obligation-issue.helper.ts:188, institution-model-consent.service.ts:50, organization-staff-assignments-transitions.helper.ts:118, organization-merchant-bindings-transitions.helper.ts:82 and organization-communication-compositions.helper.ts:95,107.",
+      "evidence_command": "git grep -nE '(\\.invoices|\\.institution_message_consents|\\.merchant_bindings|\\.staff_leaf_assignments|\\.communication_compositions|\\.communication_audience_snapshots)\\.create' HEAD -- src/finance-collection/obligations/finance-obligation-issue.helper.ts src/institution-model/institution-model-consent.service.ts src/organization/organization-*helper.ts",
+      "evidence_log_line": "HEAD:src/organization/organization-communication-compositions.helper.ts:107:        await tx.communication_audience_snapshots.createMany({"
+    },
+    {
+      "kind": "finding",
+      "claim": "Organisation HTTP proof is incomplete: several admitted cases intentionally expect 404 or 422, the test module does not mount the global idempotency interceptor, and the separate maker-checker/service tests are not HTTP admission proof. Add successful stored-grant-only transitions, label-only and cross-tenant refusals, expired proof, replay after revocation, same-key recovery and interleaved writes through the production interceptor chain.",
+      "evidence_command": "git grep -n 'imports: \\[OrganizationAuthorityModule\\]\\|answer 404\\|roleRows:' HEAD -- src/organization/organization-authority-named-grants.route.spec.ts",
+      "evidence_log_line": "HEAD:src/organization/organization-authority-named-grants.route.spec.ts:100: * answer 404, and a merchant proposal 422 (no provider operation is admitted):"
+    },
+    {
+      "kind": "pass",
+      "claim": "TVET HTTP: 44 passed. Last line: Ran all test suites within paths \"src/tvet/tvet-competency-reads.http.spec.ts\".",
+      "evidence_command": "cd backend && nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/tvet/tvet-competency-reads.http.spec.ts",
+      "evidence_log_line": "Tests:       44 passed, 44 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Transport HTTP: 18 passed, including sequential issue/replay/list/revoke and missing second factor. Last line: Ran all test suites within paths \"src/transport/transport-handover-authorities.http.spec.ts\".",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/transport/transport-handover-authorities.http.spec.ts",
+      "evidence_log_line": "Tests:       18 passed, 18 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Organisation named-grant HTTP: 64 passed. Last line: Ran all test suites within paths \"src/organization/organization-authority-named-grants.route.spec.ts\".",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/organization/organization-authority-named-grants.route.spec.ts",
+      "evidence_log_line": "Tests:       64 passed, 64 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "FR-009: 5 passed. Last line: Ran all test suites within paths \"src/organization/organization-authority-fr-009.spec.ts\".",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/organization/organization-authority-fr-009.spec.ts",
+      "evidence_log_line": "Tests:       5 passed, 5 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "FR-010: 9 passed. Last line: Ran all test suites within paths \"src/organization/organization-authority-fr-010.spec.ts\".",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/organization/organization-authority-fr-010.spec.ts",
+      "evidence_log_line": "Tests:       9 passed, 9 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "FR-011: 8 passed. Last line: Ran all test suites within paths \"src/organization/organization-authority-fr-011.spec.ts\".",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/organization/organization-authority-fr-011.spec.ts",
+      "evidence_log_line": "Tests:       8 passed, 8 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "FR-013: 6 passed, including the direct-service maker self-approval refusal. Last line: Ran all test suites within paths \"src/organization/organization-authority-fr-013.spec.ts\".",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/organization/organization-authority-fr-013.spec.ts",
+      "evidence_log_line": "Tests:       6 passed, 6 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "FR-014: 6 passed. Last line: Ran all test suites within paths \"src/organization/organization-authority-fr-014.spec.ts\".",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/organization/organization-authority-fr-014.spec.ts",
+      "evidence_log_line": "Tests:       6 passed, 6 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Organisation authority rows: 5 passed. Last line: Ran all test suites within paths \"src/organization/organization-authority-rows-009-014.spec.ts\".",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/organization/organization-authority-rows-009-014.spec.ts",
+      "evidence_log_line": "Tests:       5 passed, 5 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "US-62.5: 4 passed. Last line: Ran all test suites within paths \"src/organization/organization-authority-us-62.5.spec.ts\".",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/organization/organization-authority-us-62.5.spec.ts",
+      "evidence_log_line": "Tests:       4 passed, 4 total"
+    },
+    {
+      "kind": "fail",
+      "claim": "Portal test execution was not established. The read-only runner loader failed before tests started; the native-loader retry also failed. No portal test is claimed passing.",
+      "evidence_command": "(cd ../apps/portal && nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache --configLoader native --no-color src/pages/transport/TransportHandoverAuthorities.test.tsx)",
+      "evidence_log_line": "ReferenceError: __dirname is not defined in ES module scope"
+    },
+    {
+      "kind": "fact",
+      "claim": "Reviewed detached HEAD equal to origin/dev at a9a6d453e8, the #1209 merge carrying #1208.",
+      "evidence_command": "git rev-parse HEAD origin/dev",
+      "evidence_log_line": "a9a6d453e86d25b2a33c22c7a0ef2b7bcf315da9"
+    },
+    {
+      "kind": "fact",
+      "claim": "Final worktree status was clean and detached.",
+      "evidence_command": "git --no-optional-locks status --short --branch",
+      "evidence_log_line": "## HEAD (no branch)"
+    }
+  ],
+  "changed_files": [],
+  "commits": [],
+  "open_questions": []
+}
+```

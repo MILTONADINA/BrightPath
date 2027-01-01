@@ -27,6 +27,7 @@ function prismaWith(
       findFirst: jest.fn(async () => pick('school', { id: 'o1' })),
     },
     user_roles: { findFirst: jest.fn(async () => pick('role', { id: 'r1' })) },
+    tenant_trials: { findFirst: jest.fn(async () => null) },
     tenant_subscription: {
       findUnique: jest.fn(async () =>
         pick('sub', { status: 'active', current_period_end: null }),

@@ -167,6 +167,8 @@ const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   // J109/J110: school grant routes; BM-242.
   // No receipt for the completion yet. Earlier check: verifier-procurement-87db51c28f.json.
+  // Review: merge-receipts/verifier-b0101-procurement-2.json
+  // supervisor ruling 2026-12-23, owner confirms before main
   {
     id: 'finance.supplier.change',
     proofs: ['src/purchases/purchases.spec.ts'],

@@ -411,6 +411,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   SCHOOL: [
     // J109/J110: school grant routes; BM-242.
     // No receipt for the completion yet. Earlier check: verifier-procurement-87db51c28f.json.
+    // Review: merge-receipts/verifier-b0101-procurement-2.json
+    // supervisor ruling 2026-12-23, owner confirms before main
     'finance.supplier.list',
     'finance.supplier.change',
     'finance.purchase_currency.change',

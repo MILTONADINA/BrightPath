@@ -57,6 +57,29 @@ export async function purchaseBoard(
       take: limit + 1,
     }),
   ]);
+  const shown = proposals.slice(0, limit);
+  // The newest proposal of each currency shown; an older one is not offered.
+  const newest = new Set(
+    shown.length
+      ? (
+          await db.procurement_currencies.findMany({
+            where: {
+              ...scope,
+              proposal_id: null,
+              currency: { in: [...new Set(shown.map((p) => p.currency))] },
+            },
+            orderBy: [
+              { currency: 'asc' },
+              { created_at: 'desc' },
+              { id: 'desc' },
+            ],
+            distinct: ['currency'],
+            select: { id: true },
+            take: shown.length,
+          })
+        ).map((p) => p.id)
+      : [],
+  );
   const records = rows.slice(0, limit);
   const lines = await loadLines(records.map((row) => row.id));
   if (lines.length > limit * 50)
@@ -70,14 +93,13 @@ export async function purchaseBoard(
     suppliers: suppliers.slice(0, limit),
     currencies: [...new Set(available.map((row) => row.currency))].sort(),
     currencyOptions: SUPPORTED_ISO_4217_CURRENCIES,
-    proposals: proposals
-      .slice(0, limit)
-      .map(({ id, currency, reason, actor_id }) => ({
-        id,
-        currency,
-        reason,
-        canPublish: actor.approver && actor.principal !== actor_id,
-      })),
+    proposals: shown.map(({ id, currency, reason, actor_id }) => ({
+      id,
+      currency,
+      reason,
+      canPublish:
+        actor.approver && actor.principal !== actor_id && newest.has(id),
+    })),
     requests: records.map((row) => {
       const items = lines.filter((line) => line.request_id === row.id);
       const { actions, status, reason } = stage(row, actor);

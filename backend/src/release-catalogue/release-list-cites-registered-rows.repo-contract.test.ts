@@ -35,6 +35,8 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
 const PENDING_REGISTRATION = [
   // J109/J110 have no registered procurement row; BM-242, pending review
   // No receipt for the completion yet. Earlier check: verifier-procurement-87db51c28f.json.
+  // Review: merge-receipts/verifier-b0101-procurement-2.json
+  // supervisor ruling 2026-12-23, owner confirms before main
   {
     operation: 'finance.supplier.list',
     requirement: 'BP-PROCUREMENT-SUPPLIER-001',

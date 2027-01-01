@@ -1,4 +1,8 @@
-import { type ExecutionContext, type INestApplication } from '@nestjs/common';
+import {
+  type ExecutionContext,
+  HttpException,
+  type INestApplication,
+} from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { Prisma } from '@prisma/client';
@@ -23,6 +27,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { FinanceProcurementController } from '../finance/finance-procurement.controller';
 import { FinanceProcurementService } from '../finance/finance-procurement.service';
 import { ErrorCode } from '../common/errors/error-codes';
+import { PurchasesController } from './purchases.controller';
 import { PurchasesModule } from './purchases.module';
 
 const url = '/finance/purchases';
@@ -115,6 +120,10 @@ describe('J109/J110', () => {
     $queryRaw: jest.fn(async (query: Prisma.Sql | TemplateStringsArray) => {
       const sql = 'sql' in query ? query.sql : query.join('');
       if (sql.includes('access_duty_')) return [];
+      if (sql.includes('auth_mfa_elevations'))
+        return elevated
+          ? [{ factor_id: 'f', elevated_at: new Date(), principal_epoch: 1 }]
+          : [];
       return [{ epoch_ms: Date.now(), isolation: 'read committed' }];
     }),
     user_roles: { findFirst: jest.fn().mockResolvedValue(null) },
@@ -156,6 +165,9 @@ describe('J109/J110', () => {
     },
   };
   let proven = false;
+  // The live elevation row, read again inside the writing transaction.
+  let elevated = true;
+  let acting: string | null = SCHOOL_A;
   let user = { sub: STAFF, tenant_id: TENANT_A, actorSub: '' };
   beforeAll(async () => {
     for (const principal_id of [STAFF, ADMIN])
@@ -180,11 +192,11 @@ describe('J109/J110', () => {
       .useValue({
         canActivate(ctx: ExecutionContext) {
           const req = ctx.switchToHttp().getRequest<{ user: typeof user }>();
-          req.user = user;
+          req.user = Object.assign(user, { sessionId: 'session-1' });
           attachSnapshot(req, {
             subjectId: user.sub,
             tenantId: user.tenant_id,
-            leafSchoolId: SCHOOL_A,
+            leafSchoolId: acting,
             userActive: true,
             tenantActive: true,
             subscriptionActive: true,
@@ -204,6 +216,8 @@ describe('J109/J110', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     user = { sub: STAFF, tenant_id: TENANT_A, actorSub: '' };
+    elevated = true;
+    acting = SCHOOL_A;
     find.mockResolvedValue(stored);
     create.mockResolvedValue(stored);
     record.mockResolvedValue({ request_id });
@@ -478,8 +492,167 @@ describe('J109/J110', () => {
       role: 'finance_preparer',
       organization_id: SCHOOL_A2,
     });
+    // Two schools: the acting school narrows; with none chosen it is refused.
+    await send('').expect(200);
+    expect(list).toHaveBeenLastCalledWith(
+      expect.objectContaining({ where: expect.objectContaining(scope) }),
+    );
+    acting = null;
     await send('').expect(403);
     expect(record).not.toHaveBeenCalled();
+  });
+
+  it('AC2 never uses a grant outside the acting school', async () => {
+    acting = SCHOOL_A2;
+    find.mockResolvedValue(null);
+    await send('').expect(403);
+    await send('', draft).expect(403);
+    await send('/suppliers', supplier).expect(403);
+    await send('/currencies', currencyDraft).expect(403);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('AC-B reads the session proof again after the lock, not the request snapshot', async () => {
+    const grant = grants.access_grants.rows.find(
+      (g) => g.principal_id === STAFF,
+    )!;
+    const refusal = jest.spyOn(HttpException.prototype, 'getResponse');
+    grant.mfa_condition = 'REQUIRED';
+    proven = true;
+    elevated = false;
+    try {
+      find.mockResolvedValue(null);
+      const response = await send('', draft).expect(403);
+      expect(response.body).toBeDefined();
+      expect(refusal.mock.contexts).toContainEqual(
+        expect.objectContaining({ provenNoEffect: true }),
+      );
+      expect(find).not.toHaveBeenCalled();
+      expect(create).not.toHaveBeenCalled();
+    } finally {
+      proven = false;
+      grant.mfa_condition = 'NONE';
+      refusal.mockRestore();
+    }
+  });
+
+  it('AC-B marks every refusal before the first write as without effect', async () => {
+    const refusal = jest.spyOn(HttpException.prototype, 'getResponse');
+    try {
+      for (const [status, path, body, header] of [
+        [400, '', draft, 'other-key'],
+        [400, '', { ...draft, lines: [{ ...line, amount: '1.234' }] }],
+        [409, '/decisions', { ...decision, reviewed_lines: 2 }],
+        [403, '/decisions', { ...decision, action: 'WITHDRAW' }],
+      ] as const) {
+        user.sub = status === 409 ? STAFF_2 : status === 403 ? ADMIN : STAFF;
+        refusal.mockClear();
+        await send(path, body, header).expect(status);
+        expect(refusal.mock.contexts).toContainEqual(
+          expect.objectContaining({ provenNoEffect: true }),
+        );
+      }
+    } finally {
+      refusal.mockRestore();
+    }
+    expect(record).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['submit', draft, 'procurement_requests', STAFF],
+    ['decide', decision, 'procurement_decisions', STAFF_2],
+    ['supplier', supplier, 'procurement_supplier_events', STAFF],
+    ['currency', currencyDraft, 'procurement_currencies', STAFF],
+  ] as const)(
+    'AC-B a stored answer of %s passes the live read again',
+    async (handler, body, table, sub) => {
+      const view = Reflect.getMetadata(
+        'idempotency:replay-view',
+        PurchasesController.prototype[handler],
+      ) as (...args: unknown[]) => Promise<unknown>;
+      expect(view).toBeDefined();
+      const grant = grants.access_grants.rows.find(
+        (g) => g.principal_id === sub && g.role !== null,
+      )!;
+      const repeat = () => {
+        const req = {
+          body,
+          user: { sub, tenant_id: TENANT_A, sessionId: 'session-1' },
+          schoolCapabilityGrants: [
+            {
+              organizationId: SCHOOL_A,
+              role: grant.role,
+              requiresFactor: true,
+            },
+          ],
+        };
+        attachSnapshot(req, {
+          subjectId: sub,
+          tenantId: TENANT_A,
+          leafSchoolId: SCHOOL_A,
+          userActive: true,
+          tenantActive: true,
+          subscriptionActive: true,
+          assurance: 'aal2',
+          revoked: false,
+          capabilities: new Set<string>(),
+          takenAt: new Date().toISOString(),
+        });
+        return view(db, TENANT_A, { id: 'cached' }, req);
+      };
+      const finder = jest.fn().mockResolvedValue({ id: request_id });
+      const original = (db[table] as { findFirst?: jest.Mock }).findFirst;
+      Object.assign(db[table], { findFirst: finder });
+      grant.mfa_condition = 'REQUIRED';
+      try {
+        await expect(repeat()).resolves.toEqual({ id: 'cached' });
+        expect(finder).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            where: expect.objectContaining({ ...scope, intent_id }),
+          }),
+        );
+        finder.mockResolvedValueOnce(null);
+        await expect(repeat()).rejects.toThrow();
+        elevated = false;
+        await expect(repeat()).rejects.toThrow();
+      } finally {
+        grant.mfa_condition = 'NONE';
+        Object.assign(db[table], { findFirst: original });
+      }
+    },
+  );
+
+  it('AC3 publishes and offers only the newest proposal of a currency', async () => {
+    const older = {
+      ...currencyDraft,
+      actor_id: STAFF,
+      created_at: new Date(0),
+    };
+    const versions = db.procurement_currencies;
+    user.sub = STAFF_2;
+    versions.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ ...older, id: request_id })
+      .mockResolvedValueOnce({ id: order_id });
+    await send('/currencies', {
+      action: 'PUBLISH',
+      proposal_id: request_id,
+      reason: 'Reviewed',
+      intent_id,
+    }).expect(409);
+    expect(versions.create).not.toHaveBeenCalled();
+    versions.findMany
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { ...older, id: supplier_id },
+        { ...older, id: order_id },
+      ])
+      .mockResolvedValueOnce([{ id: order_id }]);
+    const board = (await send('').expect(200)).body;
+    expect(board.proposals).toMatchObject([
+      { id: supplier_id, canPublish: false },
+      { id: order_id, canPublish: true },
+    ]);
   });
 
   it('AC1 refuses offset paging and invalid bounds, preserves zeros and fails closed on incomplete projections', async () => {
@@ -807,7 +980,8 @@ describe('J109/J110', () => {
       .mockResolvedValueOnce([
         { ...currencyDraft, id: supplier_id, actor_id: ADMIN },
         { ...currencyDraft, id: order_id, actor_id: STAFF },
-      ]);
+      ])
+      .mockResolvedValueOnce([{ id: supplier_id }]);
     user.sub = STAFF_2;
     const first = (await send('').query({ limit: 1 }).expect(200)).body;
     expect(first.proposals).toEqual([

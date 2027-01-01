@@ -7,8 +7,6 @@ import SuppliersPage from './SuppliersPage';
 import { PurchaseNomination } from '../../admin/role-grants/PurchaseNomination';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
-const requestStepUp = vi.hoisted(() => vi.fn());
-vi.mock('@/components/web-session/useStepUp', () => ({ useStepUp: () => ({ requestStepUp }) }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
 const change = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const click = async (name: string) => fireEvent.click(await screen.findByRole('button', { name }));
@@ -59,20 +57,19 @@ describe('FR-031.a', () => {
     await click(label);
     await sent('/finance/purchases/decisions', { request_id: 'r', reviewed_lines: 2, ...ref, action, reason: 'Checked' });
   });
-  it('AC-B retries the reviewed approval once with the same intent after step-up', async () => {
-    api.get.mockResolvedValue({ data: { ...board, preparer: false, requests: [{ request_id: 'r', reviewed_lines: 3, actions: ['APPROVE'], lines: [], total: '1.234', currency: 'KWD' }] } });
-    api.post.mockRejectedValueOnce({ response: { status: 403, data: { code: 'SECURITY.STEP_UP.REQUIRED' } } });
-    requestStepUp.mockResolvedValueOnce(true);
-    render(<PurchasesPage />);
-    await screen.findByLabelText('Reason and evidence');
-    change('Reason and evidence', 'Checked');
-    const button = screen.getByRole('button', { name: 'Approve request' });
-    fireEvent.click(button);
-    fireEvent.click(button);
+  it('AC-B keeps one intent for one content through a refusal and an undone edit', async () => {
+    api.post.mockRejectedValueOnce({ response: { status: 409, data: { code: 'CONFLICT' } } });
+    render(<SuppliersPage />);
+    await screen.findByLabelText('Supplier name');
+    change('Supplier name', 'Shop');
+    change('Reason and evidence', 'Quotation');
+    await click('Create supplier');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Create supplier' })).toBeEnabled());
+    change('Supplier name', 'Other');
+    change('Supplier name', 'Shop');
+    await click('Create supplier');
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
-    expect(requestStepUp).toHaveBeenCalledTimes(1);
-    expect(api.post.mock.calls[1]).toEqual(api.post.mock.calls[0]);
-    await sent('/finance/purchases/decisions', { request_id: 'r', reviewed_lines: 3, action: 'APPROVE', reason: 'Checked' });
+    expect(api.post.mock.calls[1][1].intent_id).toBe(api.post.mock.calls[0][1].intent_id);
   });
   it('AC1 proposes and publishes a school currency without typing a record reference', async () => {
     const page = render(<PurchasesPage />);

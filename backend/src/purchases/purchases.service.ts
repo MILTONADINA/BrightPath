@@ -7,7 +7,11 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { currencyMinorUnits } from '../staff/payroll/payroll-money';
-import { authorize, type PurchaseActor } from './purchase-access.helper';
+import {
+  authorize,
+  refusedWhole,
+  type PurchaseActor,
+} from './purchase-access.helper';
 import { purchaseBoard } from './purchase-board.helper';
 import { changeCurrency, policies } from './purchase-currency.helper';
 import { decidePurchase, exactTotal } from './purchase-stages.helper';
@@ -46,18 +50,22 @@ export class PurchasesService {
   }
 
   supplier(actor: PurchaseActor, dto: SupplierChangeDto) {
-    return this.db.$transaction((tx) =>
-      changeSupplier(tx, this.named, actor, dto),
+    return refusedWhole(() =>
+      this.db.$transaction((tx) => changeSupplier(tx, this.named, actor, dto)),
     );
   }
 
   currency(actor: PurchaseActor, dto: CurrencyChangeDto) {
-    return this.db.$transaction((tx) =>
-      changeCurrency(tx, this.named, actor, dto),
+    return refusedWhole(() =>
+      this.db.$transaction((tx) => changeCurrency(tx, this.named, actor, dto)),
     );
   }
 
   submit(actor: PurchaseActor, dto: PurchaseSubmitDto) {
+    return refusedWhole(async () => this.draft(actor, dto));
+  }
+
+  private draft(actor: PurchaseActor, dto: PurchaseSubmitDto) {
     const { scope, principal } = actor;
     const { currency, intent_id } = dto;
     const digits = currencyMinorUnits(currency);
@@ -146,6 +154,10 @@ export class PurchasesService {
     actor: PurchaseActor,
     dto: PurchaseDecisionDto,
   ): Promise<PurchaseDecisionResultDto> {
+    return refusedWhole(() => this.decided(actor, dto));
+  }
+
+  private decided(actor: PurchaseActor, dto: PurchaseDecisionDto) {
     return this.db.$transaction(async (tx) => {
       const result = await decidePurchase(tx, this.named, actor, dto);
       if (dto.action !== 'ISSUE') return result;

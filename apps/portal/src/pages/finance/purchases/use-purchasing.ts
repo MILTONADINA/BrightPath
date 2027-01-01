@@ -1,36 +1,28 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useStepUp } from '@/components/web-session/useStepUp';
+import { useEffect, useRef, useState } from 'react';
 import { classifyCollectionFailure } from '../collection/collection-online-only';
 import { readPage, sendAct } from './purchase-wire';
 
-function useSchoolFactor() {
-  const { requestStepUp } = useStepUp();
-  return useCallback(async function verified<T>(run: () => Promise<T>, mutation: boolean) {
-    try {
-      return await run();
-    } catch (cause) {
-      const failure = classifyCollectionFailure(cause, { mutation });
-      if (failure.code !== 'SECURITY.STEP_UP.REQUIRED' || !(await requestStepUp('ROLE_GRANT'))) throw cause;
-      return run();
-    }
-  }, [requestStepUp]);
-}
-
 export function usePurchasingWrite<T extends object>(afterSave: (input: T) => void) {
-  const verified = useSchoolFactor();
+  // One content, one intent, until the server records it: a refusal, a step-up or
+  // an edit that is undone sends the same intent again.
+  const intents = useRef(new Map<string, string>());
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
   const [retry, setRetry] = useState<{ path: string; input: T; intent: string }>();
-  async function save(path: string, input: T, intent: string = crypto.randomUUID()) {
+  async function save(path: string, input: T, resent?: string) {
+    const content = JSON.stringify([path, input]);
+    const intent = resent ?? intents.current.get(content) ?? crypto.randomUUID();
     if (sending.current || (retry && retry.intent !== intent)) return;
+    intents.current.set(content, intent);
     sending.current = true;
     setBusy(true);
     setError('');
     setSaved(false);
     try {
-      await verified(() => sendAct(path, input, intent), true);
+      await sendAct(path, input, intent);
+      intents.current.delete(content);
       setSaved(true);
       setRetry(undefined);
       afterSave(input);
@@ -49,7 +41,6 @@ export function usePurchasingWrite<T extends object>(afterSave: (input: T) => vo
 }
 
 export function usePurchasingPage<T>(path: string, cursor?: string, supplierCursor?: string, policyCursor?: string) {
-  const verified = useSchoolFactor();
   const [data, setData] = useState<T>();
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
@@ -57,7 +48,7 @@ export function usePurchasingPage<T>(path: string, cursor?: string, supplierCurs
     let current = true;
     setData(undefined);
     setError('');
-    verified(() => readPage<T>(path, { cursor, supplierCursor, policyCursor }), false).then(page => {
+    readPage<T>(path, { cursor, supplierCursor, policyCursor }).then(page => {
       if (current) setData(page);
     }, cause => {
       const failure = classifyCollectionFailure(cause, { mutation: false });
@@ -65,7 +56,7 @@ export function usePurchasingPage<T>(path: string, cursor?: string, supplierCurs
         : ['denied', 'offline'].includes(failure.kind) ? failure.message : 'Could not load. Try again.');
     });
     return () => { current = false; };
-  }, [path, cursor, supplierCursor, policyCursor, reload, verified]);
+  }, [path, cursor, supplierCursor, policyCursor, reload]);
   return { data, error, refresh: () => setReload(n => n + 1) };
 }
 

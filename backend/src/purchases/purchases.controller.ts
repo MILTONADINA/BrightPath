@@ -21,7 +21,14 @@ import {
   SchoolCapabilityGuard,
   type SchoolCapabilityRequest,
 } from '../auth/role-grants/school-capability.guard';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
 import { actor, checkIntent } from './purchase-access.helper';
+import {
+  currencyReplay,
+  decisionReplay,
+  submitReplay,
+  supplierReplay,
+} from './purchase-replay.helper';
 import {
   CurrencyChangeDto,
   CurrencyResultDto,
@@ -63,6 +70,7 @@ export class PurchasesController {
   }
 
   @Post('purchases')
+  @ReplayedThrough(submitReplay)
   @SchoolCapability('finance.purchase.prepare')
   @ApiOperation({ summary: 'Submit an immutable purchase request' })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
@@ -77,6 +85,7 @@ export class PurchasesController {
   }
 
   @Post('purchases/decisions')
+  @ReplayedThrough(decisionReplay)
   @SchoolCapability('finance.purchase.prepare', 'finance.purchase.approve')
   @ApiOperation({
     summary: 'Decide, withdraw, issue, receive or cancel a purchase',
@@ -101,6 +110,7 @@ export class PurchasesController {
   }
 
   @Post('suppliers')
+  @ReplayedThrough(supplierReplay)
   @SchoolCapability('finance.supplier.prepare', 'finance.supplier.approve')
   @ApiOperation({
     summary: 'Propose, approve, correct or end a school supplier',
@@ -117,6 +127,7 @@ export class PurchasesController {
   }
 
   @Post('purchases/currencies')
+  @ReplayedThrough(currencyReplay)
   @SchoolCapability(
     'finance.purchase_currency.prepare',
     'finance.purchase_currency.approve',

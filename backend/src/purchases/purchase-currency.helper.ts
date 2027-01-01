@@ -100,6 +100,20 @@ export async function changeCurrency(
       [proposal.actor_id],
       tx,
     );
+    // Only the newest proposal of a currency is published (same school lock).
+    const newer = await tx.procurement_currencies.findFirst({
+      where: {
+        ...scope,
+        currency: proposal.currency,
+        proposal_id: null,
+        OR: [
+          { created_at: { gt: proposal.created_at } },
+          { created_at: proposal.created_at, id: { gt: proposal.id } },
+        ],
+      },
+      select: { id: true },
+    });
+    if (newer) throw new ConflictException('A newer proposal exists');
     currency = proposal.currency;
   }
   if (!currency) throw new BadRequestException();

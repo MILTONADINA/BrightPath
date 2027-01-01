@@ -18,6 +18,8 @@ import {
 import { ProjectedResponse } from '../common/validation/response-projection';
 import { OptionDutyGuard, OptionPublisherGuard } from './option-duty.guard';
 import { OptionLearnerGuard } from './option-learner.guard';
+import { selectionReplayView } from './option-replay.helper';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
 import { OptionPageDto, OptionAnswerDto } from './options-page.dto';
 import { OptionsService } from './options.service';
 import {
@@ -63,6 +65,7 @@ export class OptionsController {
   @Post('select')
   @ProjectedResponse(OptionAnswerDto, { created: true })
   @DurableMutation('academic.options.select')
+  @ReplayedThrough(selectionReplayView)
   @UseGuards(SchoolCapabilityGuard, OptionDutyGuard)
   @SchoolCapability('BP-ENROLMENT-CREATE-001')
   @ApiOperation({ summary: 'Register confirmed subject choices' })
@@ -72,6 +75,7 @@ export class OptionsController {
   @Post('confirm')
   @ProjectedResponse(OptionAnswerDto, { created: true })
   @DurableMutation('academic.options.confirm')
+  @ReplayedThrough(selectionReplayView)
   @UseGuards(SchoolCapabilityGuard, OptionDutyGuard)
   @SchoolCapability('BP-ENROLMENT-CREATE-001')
   @ApiOperation({ summary: 'Confirm learner proposal' })
@@ -98,6 +102,7 @@ export class OptionsController {
   @UseGuards(OptionLearnerGuard)
   @ProjectedResponse(OptionAnswerDto, { created: true })
   @DurableMutation('academic.options.propose')
+  @ReplayedThrough(selectionReplayView)
   @ApiOperation({ summary: 'Propose choices for the linked learner' })
   propose(@Req() req: SchoolCapabilityRequest, @Body() d: SelectOption) {
     return this.options.select(req, d, true);

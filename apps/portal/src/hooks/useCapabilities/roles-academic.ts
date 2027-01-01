@@ -147,7 +147,6 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
   },
   student: {
     routes: [
-      '/student/subject-options',
       '/dashboard',
       '/student/home',
       '/student/grades',

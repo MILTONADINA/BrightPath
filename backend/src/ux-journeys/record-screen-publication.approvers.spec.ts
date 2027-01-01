@@ -36,6 +36,8 @@ interface Caller {
   grants?: Row[];
   revoked?: boolean;
   actingAt?: string;
+  /** No role row, no grant: nothing names the session's school. */
+  labelFree?: boolean;
   user?: Row;
 }
 
@@ -44,6 +46,7 @@ function database({
   grants = [],
   revoked,
   actingAt = SCHOOL,
+  labelFree,
 }: Caller) {
   const seeded = world();
   const held = grants.map((grant) =>
@@ -57,12 +60,13 @@ function database({
         grant_id: row.id,
         revoked_at: new Date(Date.now() - 1000),
       });
-  seeded.seed({
-    role: 'teacher',
-    principal_id: PERSON,
-    organization_id: actingAt,
-    operations: [],
-  });
+  if (!labelFree)
+    seeded.seed({
+      role: 'teacher',
+      principal_id: PERSON,
+      organization_id: actingAt,
+      operations: [],
+    });
   seeded.db.user_roles.rows.splice(0);
   const none = {
     findMany: () => Promise.resolve([]),
@@ -106,7 +110,9 @@ async function menu(caller: Caller): Promise<string[]> {
           policySnapshotFor({
             id: PERSON,
             tenantId: TENANT,
-            schoolId: caller.actingAt ?? SCHOOL,
+            schoolId: caller.labelFree
+              ? (null as unknown as string)
+              : (caller.actingAt ?? SCHOOL),
           }),
         );
         context.switchToHttp().getRequest<{ user: object }>().user = {
@@ -160,6 +166,32 @@ it('J081 publishes mine only to an active linked learner in their own session', 
       user: { impersonationSessionId: 'support' },
     }),
   ).not.toContain(mine);
+});
+
+it('J081 AC1 publishes mine to a linked learner with no role label and no grant', async () => {
+  const link = {
+    id: PERSON,
+    profile_id: PERSON,
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+    current_status: 'active',
+    deleted_at: null,
+  };
+  const mine = 'academic.options.mine';
+  const own = (students: Row[], user?: Row) =>
+    menu({ labelFree: true, students, user });
+  await expect(own([link])).resolves.toContain(mine);
+  for (const students of [
+    [],
+    [{ ...link, profile_id: 'other' }],
+    [{ ...link, tenant_id: 'foreign' }],
+    [{ ...link, current_status: 'withdrawn' }],
+    [{ ...link, deleted_at: new Date() }],
+  ])
+    await expect(own(students)).resolves.not.toContain(mine);
+  await expect(
+    own([link], { impersonationSessionId: 'support' }),
+  ).resolves.not.toContain(mine);
 });
 
 const day = 86_400_000;

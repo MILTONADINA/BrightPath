@@ -24,6 +24,7 @@ export function intake(tenantId: string, actor: string, proof: () => string) {
         userId,
         sub: userId,
         tenant_id: tenantId,
+        sessionId: userId,
         ...identity,
       })),
     } as never,

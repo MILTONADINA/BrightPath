@@ -18,6 +18,19 @@ import { grantMayLand, grantMayOpen } from './teacherEntries';
 
 type Bindings = Readonly<Record<string, string>>;
 
+/**
+ * J081 AC1: a page a person's own record opens, not a grant or a label. The
+ * server answers the id only for a live learner link, never in a
+ * release-restricted runtime. Kept out of NAV_OPERATION_BINDINGS: the address
+ * is ABSENT from the release profile and no binding may name one (G5.5).
+ */
+export const OWN_RECORD_BINDINGS: Bindings = Object.freeze({
+  '/student/subject-options': 'academic.options.mine',
+});
+
+/** Grant pages first, so a holder of a grant still lands on it. */
+const ROUTE_OPENERS: Bindings = Object.freeze({ ...NAV_OPERATION_BINDINGS, ...OWN_RECORD_BINDINGS });
+
 function admittedSet(projection: CapabilityProjection, nowMs: number): ReadonlySet<string> | null {
   if (projection.status !== 'ready' || isProjectionStale(projection, nowMs)) return null;
   return projection.admitted;
@@ -38,7 +51,7 @@ export function projectionHasGrantedOperations(
  */
 export function grantHomeRoute(
   projection: CapabilityProjection,
-  bindings: Bindings = NAV_OPERATION_BINDINGS,
+  bindings: Bindings = ROUTE_OPENERS,
   nowMs: number = Date.now(),
 ): string | null {
   const admitted = admittedSet(projection, nowMs);
@@ -77,6 +90,8 @@ const GRANT_ONLY_ROUTES: readonly string[] = [
   '/transport/handover-authorities',
   '/platform-admin/tenants/provisioning/schema-variants',
   '/settings/locale-policy/schema-variants',
+  // J081 AC1: the linked learner record opens it, never a label.
+  '/student/subject-options',
 ];
 
 export function isGrantOnlyRoute(path: string): boolean {
@@ -96,7 +111,7 @@ export function operatorPageAdmittedByGrant(path: string, projection: Capability
 export function routeAdmittedByGrant(
   path: string,
   projection: CapabilityProjection,
-  bindings: Bindings = NAV_OPERATION_BINDINGS,
+  bindings: Bindings = ROUTE_OPENERS,
   nowMs: number = Date.now(),
 ): boolean {
   const admitted = admittedSet(projection, nowMs);

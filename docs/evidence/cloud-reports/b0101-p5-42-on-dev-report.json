@@ -115,8 +115,9 @@
     "typecheck": "backend tsc exit 0; portal ratchet PASS, 0 errors",
     "lint": "0 errors on changed files",
     "portal_full_branch": "'Test Files 14 failed | 3520 passed (3534)' / 'Tests 41 failed | 31104 passed (31145)'",
-    "portal_full_dev": "PENDING when this report was written",
-    "gates": "census-pins --check PASS (no REFUSED); gitleaks origin/dev..HEAD: no leaks"
+    "portal_full_dev": "'Test Files 14 failed | 3516 passed (3530)' / 'Tests 41 failed | 31093 passed (31134)'; the 41 failing names are identical on branch and dev",
+    "gates": "census-pins --check PASS (no REFUSED); gitleaks origin/dev..HEAD: no leaks",
+    "portal_after_last_fix": "the branch full run started before the quiz proof intent fix; the four LMS page test files were rerun after it: 'Tests 8 passed (8)'"
   },
   "reds": {
     "new_against_dev": [
@@ -230,7 +231,8 @@
       "FAIL  src/tests/version-actions/portal-version-actions.test.tsx > J049 > freezes indeterminate entries and retries the identical intent and payload",
       "FAIL  src/tests/version-actions/portal-version-actions.test.tsx > J049 > sends the DTO shape; stale refusal keeps the draft, success shows new and original versions",
       "FAIL  src/tests/wave-e/attendance-wrappers.openapi.test.ts > attendance wrappers against the published contract > covers every backend-calling export of the two wrapper modules"
-    ]
+    ],
+    "portal_names_branch_equal_dev": true
   },
   "not_run": [
     "canonical Docker verification (no Docker daemon here), so /verify was not completed",

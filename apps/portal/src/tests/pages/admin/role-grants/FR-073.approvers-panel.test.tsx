@@ -268,6 +268,17 @@ describe('the school approvers panel', () => {
     );
   });
 
+  it('FR-073 (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): a nominee the server reports as not active is shown as such and can be withdrawn', async () => {
+    mocks.items = [nomination({ state: 'NOT_ACTIVE' })];
+    mount('/admin/role-grants');
+    await openApprovers();
+    const row = await familyRow('Security · round assignments');
+    expect(within(row).getByText('Not active')).toBeInTheDocument();
+    expect(within(row).queryByText('Nobody is named')).toBeNull();
+    expect(within(row).getByRole('button', { name: 'Withdraw Pat Nominee' })).toBeEnabled();
+    expect((await axe(document.body)).violations).toEqual([]);
+  });
+
   it('FR-073 (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): the families come from the server list, whatever it holds', async () => {
     mocks.families = ['boarding.welfare_assignments'];
     mount('/admin/role-grants');

@@ -1,4 +1,4 @@
-import { applyDecorators, UseGuards } from '@nestjs/common';
+import { applyDecorators, type CanActivate, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -6,9 +6,20 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { requestGrantPrincipalId } from '../common/request-identity';
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import { LocalePolicyAdmissionGuard } from './locale-policy-admission.guard';
 import { LocalePolicyNotFoundDoc } from './locale-policy-route.decorators';
+
+// SV-2: reject support and tenant sessions before looking up a platform grant.
+const operatorSession: CanActivate = {
+  canActivate(context) {
+    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    requestGrantPrincipalId(request);
+    return request.user.tenant_id == null;
+  },
+};
 
 /**
  * Class-level stack of the control-plane lifecycle controllers: admission first
@@ -31,6 +42,7 @@ export const LocalePolicyControlRoutes = () =>
     UseGuards(
       LocalePolicyAdmissionGuard,
       SupabaseGuard,
+      operatorSession,
       PlatformOperatorGrantGuard,
     ),
   );

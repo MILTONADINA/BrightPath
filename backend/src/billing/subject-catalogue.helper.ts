@@ -12,7 +12,50 @@ export interface CatalogueActor {
   tenantId: string;
 }
 
+export interface CatalogueDrafter extends CatalogueActor {
+  authorize: (tx: Prisma.TransactionClient) => Promise<void>;
+}
+
+export async function checkChoice(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  dto: { organization_id: string; subject_code: string },
+) {
+  const school = await tx.organizations.findFirst({
+    where: { id: dto.organization_id, tenant_id: tenantId, type: 'school' },
+    select: { id: true },
+  });
+  if (!school) beforeAppend(refusals.schoolNotFound());
+  const choices = await tx.subjects.findMany({
+    where: subjectScope(tenantId, dto.organization_id),
+    select: { code: true },
+    take: 101,
+  });
+  if (choices.length > 100) beforeAppend(refusals.overflow());
+  if (!choices.some(({ code }) => code === dto.subject_code))
+    beforeAppend(refusals.subjectUnknown());
+}
+
+export function subjectScope(tenant_id: string, school: string) {
+  return {
+    tenant_id,
+    is_active: true,
+    OR: [{ source_organization_id: null }, { source_organization_id: school }],
+  };
+}
+
+export function beforeAppend(error: unknown): never {
+  if (error instanceof Error)
+    Object.defineProperty(error, 'provenNoEffect', { value: true });
+  throw error;
+}
+
 export const refusals = {
+  overflow: () =>
+    new UnprocessableEntityException({
+      code: 'SUBJECT_CATALOGUE_TOO_MANY_CHOICES',
+      message: 'More than 100 active subjects are available.',
+    }),
   schoolNotFound: () =>
     new NotFoundException({
       code: 'SUBJECT_CATALOGUE_SCHOOL_NOT_FOUND',

@@ -23,7 +23,7 @@
 --   20261223215300_30_access_write_fences, 20261229210600_admission_policy_publication,
 --   20261229211000_conduct_grant_withdrawal_and_transitions,
 --   20261229211100_conduct_named_approver_event_guard, 20261230030800_plan_entitlement_versions,
---   20261230030900_subscription_plan_instances, 20261230031048_research_governance_decisions).
+--   20261230030900_subscription_plan_instances, 20261230031154_research_governance_decisions).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

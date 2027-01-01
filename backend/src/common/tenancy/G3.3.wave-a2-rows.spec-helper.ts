@@ -400,6 +400,8 @@ async function runProgramme(route: CompiledRoute, call: Call) {
  * rows, the acting school, and (publish) the school-named approver. The draft
  * list and list keep the capability guard, whose shipped source grants nothing:
  * their positive answers come through a test source bound to its port.
+ * Draft and publish moved to the grant door (J084): no accepted review on
+ * file; ledger BM-402.
  */
 export const proveWaveProgramme: Prover = async (route) => {
   requireHandler(route, AcademicProgrammeController, ...PROGRAMME_METHODS);

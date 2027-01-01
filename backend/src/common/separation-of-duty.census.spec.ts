@@ -690,6 +690,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'notification.inbox.mark-read',
   // Supporting read of a screen: read-only; no second actor.
   // J084 programme drafter choice reads: read-only; no second actor.
+  // no accepted review on file; ledger BM-402.
   'university.programme.draft_choices.department_list',
   'university.programme.draft_choices.programme_list',
   // Class form supporting reads: read-only; no second actor.

@@ -30,6 +30,7 @@ import { UniversityModule } from './university.module';
 jest.mock('../audit/integrity/audit-legacy-with-fact.helper', () => ({
   writeAuditWithFact: jest.fn().mockResolvedValue({}),
 }));
+import { loadCapstoneRule } from './university-research-capstone.helper';
 
 const ROOT = '/university/governance/research-policies';
 const DRAFT = 'university.research_policy.draft';
@@ -149,8 +150,16 @@ describe.each(FAMILIES)('the policy family %s', (family) => {
         family,
         new Date('2030-02-02T00:00:00Z'),
       );
+    // J093: the capstone gate's own rule loader is the consumer.
+    const ruleUsed = () =>
+      loadCapstoneRule(
+        built.db as never,
+        scope as never,
+        new Date('2030-02-02T00:00:00Z'),
+      );
     const draft = await draftOf(built, family);
     expect(await inForce()).toBeNull();
+    if (family === 'capstone_rules') expect(await ruleUsed()).toBeNull();
     const published = await call(
       built,
       `${family}/publications`,
@@ -159,6 +168,8 @@ describe.each(FAMILIES)('the policy family %s', (family) => {
     );
     expect(published.status).toBe(200);
     expect((await inForce())?.id).toBe((published.body as { id: string }).id);
+    if (family === 'capstone_rules')
+      expect((await ruleUsed())?.rule).toMatchObject({ version: '1' });
     expect(built.rows(family).map((row) => row.id)).toEqual([
       (published.body as { id: string }).id,
     ]);

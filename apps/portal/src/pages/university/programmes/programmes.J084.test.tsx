@@ -93,3 +93,64 @@ it('offers only the newest unpublished draft, and never your own', async () => {
   await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
   expect(api.post.mock.calls[0][0]).toBe('/university/programmes/drafts/new/publish');
 });
+
+const waiting = (code: string) => ({
+  id: code,
+  programme_id: code,
+  department_id: 'd',
+  code,
+  name: code,
+  program_type: 'degree',
+  duration_years: '3.0',
+  total_credits: 1,
+  is_offered: true,
+  effective_from: 'x',
+  base_version: 0,
+  reason: 'r',
+  drafted_by: 'x',
+  created_at: '2030-01-01',
+  published_version_no: null,
+});
+
+it('sends one intent again after a lost answer', async () => {
+  api.get.mockResolvedValue(page([waiting('AGR')]));
+  api.post.mockRejectedValueOnce(new Error('network lost'));
+  render(
+    <QueryClientProvider client={client()}>
+      <ProgrammePublishingPage />
+    </QueryClientProvider>
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Publish AGR' }));
+  const send = () =>
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Publish' }));
+  send();
+  await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+  await waitFor(() =>
+    expect(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Publish' })
+    ).toBeEnabled()
+  );
+  send();
+  await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
+  const key = (call: number) => api.post.mock.calls[call][2].headers['Idempotency-Key'];
+  expect(key(1)).toBe(key(0));
+});
+
+it('never shows a draft of another school after a switch', async () => {
+  api.get.mockImplementation(async (_url: string, options: { params: Record<string, string> }) =>
+    page([waiting(options.params.organization_id === 'school-a' ? 'AAA' : 'BBB')])
+  );
+  const queries = client();
+  const view = () => (
+    <QueryClientProvider client={queries}>
+      <ProgrammePublishingPage />
+    </QueryClientProvider>
+  );
+  const shown = render(view());
+  await screen.findByRole('button', { name: 'Publish AAA' });
+  school.id = 'school-b';
+  shown.rerender(view());
+  expect(screen.queryByRole('button', { name: 'Publish AAA' })).toBeNull();
+  await screen.findByRole('button', { name: 'Publish BBB' });
+  school.id = 'school-a';
+});

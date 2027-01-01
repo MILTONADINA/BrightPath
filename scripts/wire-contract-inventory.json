@@ -6,7 +6,7 @@
     "mappedFields": 45,
     "mappings": 50,
     "unmapped": 448,
-    "handlersWithResponseDto": 1065
+    "handlersWithResponseDto": 1093
   },
   "mapped": [
     {
@@ -17,7 +17,7 @@
       "property": "duration_years",
       "dtoFile": "backend/src/institution-rules/dto/academic-programme-response.dto.ts",
       "projected": true,
-      "handler": "backend/src/institution-rules/academic-programme.controller.ts:77",
+      "handler": "backend/src/institution-rules/academic-programme.controller.ts:71",
       "decimalScale": 1
     },
     {
@@ -560,7 +560,7 @@
       "table": "academic_departments",
       "field": "established_date",
       "kind": "Date",
-      "serializer": "backend/src/institution-rules/academic-programme.helper.ts:123"
+      "serializer": "backend/src/institution-rules/academic-programme-choices.controller.ts:51"
     },
     {
       "model": "academic_level_structures",
@@ -581,7 +581,7 @@
       "table": "academic_programs",
       "field": "duration_years",
       "kind": "Decimal",
-      "serializer": "backend/src/institution-rules/academic-programme-publish.helper.ts:100"
+      "serializer": "backend/src/institution-rules/academic-programme-publish.helper.ts:114"
     },
     {
       "model": "academic_resource_versions",

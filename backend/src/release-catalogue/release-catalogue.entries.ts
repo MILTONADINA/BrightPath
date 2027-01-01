@@ -2134,6 +2134,7 @@ const MODERATION_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
 
 // J084: the same literals as fragments/academic-programme-choices.entries.ts.
 // PENDING REGISTRATION: each its own id, on no release list.
+// no accepted review on file; ledger BM-402.
 function programmeChoiceEntry(
   kind: 'department' | 'programme',
   words: Pick<CatalogueEntry, 'purpose' | 'projection'>,

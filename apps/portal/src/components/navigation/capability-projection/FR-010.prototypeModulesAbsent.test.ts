@@ -207,9 +207,6 @@ describe('FR-010 prototype modules stay absent', () => {
       // Reviewed (feature 77 FR-030): ResearchPoliciesPage reads
       // GET /university/governance/research-policies/*, admitted by the stored
       // school grant the three read controllers declare.
-      // Feature 02 STRUCT-PROG-006 (J084).
-      ['/university/programme-drafting', 'academic.programme.draft'],
-      ['/university/programme-publishing', 'academic.programme.publish'],
       ['/university/governance/research', 'university.research_policy.read'],
       // Reviewed (feature 77 FR-035): ResearchDecisionsPage reads
       // GET /university/governance/research-decisions under the same-named

@@ -326,6 +326,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   SCHOOL_GRANT_DOOR: [
     // J084: the programme drafter's choice lists, under the drafting grant.
+    // no accepted review on file; ledger BM-402.
     'university.programme.draft_choices.department_list',
     'university.programme.draft_choices.programme_list',
     'university.research_thesis.dvc_list',

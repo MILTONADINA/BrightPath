@@ -551,7 +551,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables boarding_handovers, boarding_handover_disputes, boarding_recipient_authorizations.",
-        "Revert first the later migrations that mention these objects (20261230031106_guardian_person_bar, 20261230031104_guardian_review_proposals, 20261126235000_scoped_access_path_indexes, 20261110124110_boarding_recipient_status_no_revoked).",
+        "Revert first the later migrations that mention these objects (20261230031152_guardian_person_bar, 20261230031150_guardian_review_proposals, 20261126235000_scoped_access_path_indexes, 20261110124110_boarding_recipient_status_no_revoked).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2181,7 +2181,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables identity_invitations, learner_relationship_outbox, learner_relationship_versions, learner_relationships, then the function bp_learner_relationship_append_only_guard().",
-        "Revert first the later migrations that mention these objects (20261110124554_21_identity_round2_backfill_contact_changes, 20261124203000_21_guardian_invitation_purpose, 20261126235000_scoped_access_path_indexes, 20261128170000_identity_invitations_revoke_intent_unique, 20261129140000_aid_award_sponsorships, 20261213090000_invitation_setup_claim_lineage, 20261230031104_guardian_review_proposals, 20261230031106_guardian_person_bar).",
+        "Revert first the later migrations that mention these objects (20261110124554_21_identity_round2_backfill_contact_changes, 20261124203000_21_guardian_invitation_purpose, 20261126235000_scoped_access_path_indexes, 20261128170000_identity_invitations_revoke_intent_unique, 20261129140000_aid_award_sponsorships, 20261213090000_invitation_setup_claim_lineage, 20261230031150_guardian_review_proposals, 20261230031152_guardian_person_bar).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },

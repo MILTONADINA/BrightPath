@@ -21075,6 +21075,32 @@ knows are listed by name);
 and `supabase/migrations/tests/session_elevations_school_duty.test.mjs` (the
 purpose).
 
+### INV-AUTHZ-616 — A record held by relationship MUST be opened by the live relationship alone, by one resolver for the route and the menu
+
+**Applies to:** every route that answers a person their own record or a linked
+learner's record without a grant, and every capability id published for it.
+
+**Normative:** The route MUST admit only a relationship that is live at the
+request: the account bound to an active, not deleted learner row, or a live,
+undisputed guardian relationship with such a learner in that learner's school.
+A role label MUST NOT admit and its absence MUST NOT refuse. An impersonated
+session MUST be refused. The capability projection MUST publish the id of such a
+route only through the same resolver. A learner who is no longer active MUST NOT
+be answered through any learner self branch of a read.
+
+**Falsified by:** a withdrawn, graduated or deleted learner, an ended or
+disputed guardian, a person of another school or tenant, or a support session
+that is answered a record or shown its menu entry; or a person holding the live
+relationship and no role row who is refused.
+
+**Why:** a label outlives the relationship it stood for, so a departed learner
+and a former guardian kept reading.
+
+**Enforced by:** `backend/src/own-records/own-records.INV-AUTHZ-616.http.spec.ts`,
+`backend/src/common/guards/departed-learner-self.INV-AUTHZ-616.spec.ts`,
+discovered by backend Jest, and
+`apps/portal/src/tests/capability-ids/relationship-held-ids.INV-AUTHZ-616.test.ts`.
+
 ### INV-VERIFY-240 — The G5.5 and G3.3 census pins MUST live in their pin files, equal the measured values, and move only by the writer under a named pin
 
 **Applies to:** the compiled and typed binding counts of the G5.5 census

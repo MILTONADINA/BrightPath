@@ -52,6 +52,7 @@ const STUDENT_ROWS: Row[] = [
     organization_id: LEAF_A,
     profile_id: USER,
     deleted_at: null,
+    current_status: 'active',
     organizations: { tenant_id: TENANT_A },
     profiles: { tenant_id: TENANT_A },
   },
@@ -184,7 +185,13 @@ describe('P3 S-01/S-02 learner self reads: the learner comes from the principal 
 
     // The identity decision is the server's own predicate: id + profile_id + the session tenant.
     expect(studentsFindFirst).toHaveBeenCalledWith({
-      where: { id: LEARNER_SELF, profile_id: USER, tenant_id: TENANT_A },
+      where: {
+        id: LEARNER_SELF,
+        profile_id: USER,
+        tenant_id: TENANT_A,
+        deleted_at: null,
+        current_status: 'active',
+      },
       select: { id: true },
     });
     // A self read is never a guardian read: the legacy link is not consulted at all.
@@ -234,6 +241,8 @@ describe('P3 S-01/S-02 learner self reads: the learner comes from the principal 
         id: LEARNER_OTHER_TENANT,
         profile_id: USER,
         tenant_id: TENANT_A,
+        deleted_at: null,
+        current_status: 'active',
       },
       select: { id: true },
     });

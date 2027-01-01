@@ -263,6 +263,21 @@ Who may act: the school administrator of the school, through a live grant holdin
 - **AS-SD4**: A second, different level for A is refused as a conflict and the stored level is unchanged.
 - **AS-SD5**: A release-restricted runtime refuses both routes with nothing admitted.
 
+### A learner's own fee reads (FR-098, PROVISIONAL)
+
+PROVISIONAL (owner confirms before main): no requirement names learner self-access (Q-07 open).
+
+- **FR-098 (own record, live learner)**: A learner's own fee reads (`GET /finance/students/:studentId/summary` and `/invoices`, `GET /finance/payments/by-invoices`) MUST answer the own record only to a LIVE learner identity of the session's tenant: the learner row bound to the account, `current_status` active and not soft-deleted. A departed learner is refused (403) on the per-learner reads and is answered none of their own payments on the by-invoice read. The role label alone admits nothing. Staff and guardian reads are unchanged.
+
+### Own records held by relationship (FR-100 to FR-103, PROVISIONAL)
+
+Ruled 2026-12-31 under the owner's delegation; the owner may change it before main. The pending ids are `BP-LEARNER-OWN-FEES-READ-001` and `BP-GUARDIAN-CHILD-FEES-READ-001`: both stay disabled and on no release list, and every `/student/*` and `/parent/*` route stays ABSENT from the release build.
+
+- **FR-100 (relationship alone)**: `GET /own-records/fees/invoices` and `/fees/payments` MUST admit only the account bound to a learner row of the session's tenant whose `current_status` is `active` and which is not soft-deleted. `GET /own-records/children`, `/children/{studentId}/invoices` and `/payments` MUST admit only a guardian-purpose relationship that is live (active or narrowed, inside its interval, not disputed) with an active learner, filed in that learner's school. No role label and no school grant is read. With `identity.relationships` off no relationship is live, so the guardian routes refuse. An impersonated (support) session is refused. The session's acting school, when it has one, narrows every read. A caller names no learner except a child id taken from the children list, which is checked again.
+- **FR-101 (what is shown)**: an invoice answers its number, dates, status, currency and typed amounts, and a draft or deleted invoice is not answered; a payment answers its receipt number, date, method, status, currency and amount. Lists are at most 100 rows a page. Nothing is written, and no payment is started.
+- **FR-102 (publication)**: `GET /me/capabilities` MUST publish a relationship-held id (the closed list `relationship-held-operations.catalogue.ts`) only to the caller's own session, on the portal surface, while the resolver of FR-100 finds a live relationship now, and never in a release-restricted runtime. The menu entry is bound to that id, so an ended, disputed or held relationship shows no entry.
+- **FR-103 (departed learner)**: the learner self branch of `ParentChildGuard`, of the relationship read decision and of the by-profile reads MUST refuse a learner who is not live (FR-098). Payment initiation and status are unchanged.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

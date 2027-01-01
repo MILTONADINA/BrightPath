@@ -89,6 +89,7 @@ import { AdmissionsLeadModule } from './admissions/admissions-lead.module';
 import { AdmissionsExpiryModule } from './admissions/admissions-expiry.module';
 import { TransportModule } from './transport/transport.module';
 import { UxJourneysModule } from './ux-journeys/ux-journeys.module';
+import { OwnRecordsModule } from './own-records/own-records.module';
 import { InstitutionModelModule } from './institution-model/institution-model.module';
 import { InstitutionRulesModule } from './institution-rules/institution-rules.module';
 import { OrganizationAuthorityModule } from './organization/organization-authority.module';
@@ -323,6 +324,7 @@ import { PlatformPricingModule } from './platform-pricing/platform-pricing.modul
     AdmissionsExpiryModule,
     TransportModule,
     UxJourneysModule,
+    OwnRecordsModule,
     InstitutionModelModule,
     InstitutionRulesModule,
     ProviderMoneyMessagesIdentityModule,

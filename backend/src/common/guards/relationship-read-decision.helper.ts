@@ -6,6 +6,7 @@ import {
   learnerPathAllowed,
 } from '../../identity/learner-relationship-path-narrowing.helper';
 import { identityRelationshipsEnabled } from '../../identity/learner-relationship-live-set.helper';
+import { isLiveLearner } from './live-learner';
 import { parentPayerObligationView } from '../../parents/parents-live-learners.helper';
 import type {
   RelationshipReadAudience,
@@ -26,7 +27,7 @@ import type {
  *   emergency-contact relationship never satisfies `payer` and vice versa
  *   (PURPOSE_PROJECTIONS).
  *
- * A learner reading their own record keeps the self branch. Anything else,
+ * A LIVE learner reading their own record keeps the self branch (FR-103). Anything else,
  * including a learner in another tenant or another school leaf, is refused.
  */
 
@@ -75,13 +76,22 @@ export async function decideRelationshipRead(
   // tenant's id answer identically (no cross-tenant oracle, FR-001).
   const student = await reader.students.findFirst({
     where: { id: input.studentId, tenant_id: input.tenantId },
-    select: { id: true, organization_id: true, profile_id: true },
+    select: {
+      id: true,
+      organization_id: true,
+      profile_id: true,
+      deleted_at: true,
+      current_status: true,
+    },
   });
   if (!student) return DENIED;
 
   const organizationId = student.organization_id;
   if (student.profile_id === input.userId) {
-    return { audience: 'self', organizationId };
+    // FR-103: a departed learner is refused, not re-decided as a guardian.
+    return isLiveLearner(student)
+      ? { audience: 'self', organizationId }
+      : DENIED;
   }
 
   if (!identityRelationshipsEnabled(env)) {

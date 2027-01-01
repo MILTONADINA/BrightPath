@@ -492,6 +492,8 @@ describe('ParentChildGuard', () => {
         id: 'student-self-1',
         profile_id: 'student-auth-1',
         tenant_id: 'tenant-1',
+        deleted_at: null,
+        current_status: 'active',
       },
       select: { id: true },
     });

@@ -13,7 +13,8 @@ jest.mock('../common/guards/student-read-relationship', () => ({
   studentReadRelationshipHolds: jest.fn(),
 }));
 
-const prisma = asPrisma({});
+// FR-103 asks whether the student is the caller's own departed record.
+const prisma = asPrisma({ students: { findFirst: async () => null } });
 const student = { id: 'stu-1', organization_id: 's-1' };
 
 beforeEach(() => jest.clearAllMocks());

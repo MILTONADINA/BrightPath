@@ -8,6 +8,7 @@ import type {
 import { isLearnerOnly } from '../grades/grades-learner-visibility.helper';
 import { studentReadRelationshipHolds } from '../common/guards/student-read-relationship';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
+import { isLiveLearner } from '../common/guards/live-learner';
 import { studentReadScopeWhere } from '../common/guards/school-scoped-resource.guards';
 
 /**
@@ -91,9 +92,14 @@ async function learnerHoldsStudent(
       caller.roles,
       tenantId,
     );
-    return true;
   } catch (error) {
     if (error instanceof ForbiddenException) return false;
     throw error;
   }
+  // FR-103: a departed learner's own record answers like a missing one.
+  const own = await prisma.students.findFirst({
+    where: { id: studentId, tenant_id: tenantId, profile_id: caller.userId },
+    select: { current_status: true, deleted_at: true },
+  });
+  return !own || isLiveLearner(own);
 }

@@ -20,6 +20,10 @@ import {
   stagingDutiesOf,
   stagingDutyVocabulary,
 } from './route-admission-publication.helper';
+import {
+  relationshipHeldPublishedTo,
+  relationshipHeldVocabulary,
+} from './relationship-held-publication.helper';
 import { platformScopeOperations } from './platform-operator-operations.helper';
 import {
   NO_OPERATOR_SCREENS,
@@ -66,6 +70,7 @@ export class StagingUxReleaseCatalogue implements UxReleaseCataloguePort {
       ...Object.keys(SCHOOL_CAPABILITIES),
       ...pendingVocabulary(), // FR-009d
       ...recordScreenVocabulary(),
+      ...relationshipHeldVocabulary(), // feature 30 FR-102
       ...TENANT_OWNER_OPERATION_IDS,
       ...stagingDutyVocabulary(), // FR-009e
     ]);
@@ -154,6 +159,14 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
           actorUserId,
         )
       : [];
+    const related = ownSession
+      ? await relationshipHeldPublishedTo(
+          this.prisma as PrismaService,
+          tenantId,
+          actingSchoolId,
+          actorUserId,
+        )
+      : [];
     const owned = ownSession
       ? await tenantOwnerOperations(this.owners, this.prisma, {
           tenantId,
@@ -173,6 +186,7 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
       ...pending,
       ...records,
       ...linked,
+      ...related,
       ...owned,
       ...duties,
     ]);

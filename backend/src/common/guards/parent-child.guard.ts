@@ -11,6 +11,7 @@ import { studentIdsOf, zeroRoleStaffProof } from './zero-role-staff-proof';
 import { PrismaService } from '../../prisma/prisma.service';
 import { type AppRole } from '../../auth/app-roles';
 import { LEARNER_ROLES } from '../../auth/role-sets';
+import { LIVE_LEARNER_WHERE } from './live-learner';
 import {
   GUARDIAN_PATH_PROJECTION,
   learnerPathAllowed,
@@ -311,6 +312,8 @@ export class ParentChildGuard implements CanActivate {
         id: studentId,
         profile_id: userId,
         tenant_id: tenantId,
+        // FR-103: a departed learner is not its own reader.
+        ...LIVE_LEARNER_WHERE,
       },
       select: { id: true },
     });

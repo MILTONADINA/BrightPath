@@ -13,6 +13,7 @@ import {
   decideRelationshipRead,
   payerDelegatedInvoiceIds,
 } from '../common/guards/relationship-read-decision.helper';
+import { isLiveLearner } from '../common/guards/live-learner';
 import { financeForbidden } from './finance-refusal';
 
 export const FINANCE_STUDENT_RECORD_ROLES = [
@@ -52,7 +53,13 @@ export class FinanceStudentRecordGuard implements CanActivate {
         id: studentId,
         ...studentOrganizationWhere(undefined, tenantId),
       },
-      select: { id: true, organization_id: true, profile_id: true },
+      select: {
+        id: true,
+        organization_id: true,
+        profile_id: true,
+        deleted_at: true,
+        current_status: true,
+      },
     });
     if (!student) throw this.denied();
 
@@ -67,7 +74,11 @@ export class FinanceStudentRecordGuard implements CanActivate {
     const hasStudentRole = targetRows.some(
       (row) => normalizeRole(row.role) === APP_ROLES.STUDENT,
     );
-    if (hasStudentRole && student.profile_id === userId) {
+    if (
+      hasStudentRole &&
+      student.profile_id === userId &&
+      isLiveLearner(student)
+    ) {
       this.narrowScope(request, student.organization_id);
       return true;
     }

@@ -79,14 +79,17 @@ describe('StudentsProfileService — parent-child access (audit #19)', () => {
     it('allows a STUDENT reading their OWN record without a guardian link', async () => {
       // Both the service lookup and the self-check resolve the same student row
       // owned by this auth user (profile_id == userId) -> self access allowed.
-      prisma.students.findFirst.mockResolvedValue({ id: 'student-1' });
+      prisma.students.findFirst.mockResolvedValue({
+        id: 'student-1',
+        current_status: 'active',
+      });
       const studentCaller = { userId: 'student-auth-1', roles: ['student'] };
       const result = await service.getByProfile(
         'student-auth-1',
         tenant,
         studentCaller,
       );
-      expect(result).toEqual({ id: 'student-1' });
+      expect(result).toMatchObject({ id: 'student-1' });
       // Self-ownership short-circuits before any guardian-link lookup.
       expect(prisma.guardians.findFirst).not.toHaveBeenCalled();
     });
@@ -161,14 +164,17 @@ describe('StudentsProfileService — parent-child access (audit #19)', () => {
     });
 
     it('allows a STUDENT reading their OWN record (self) without a guardian link', async () => {
-      prisma.students.findFirst.mockResolvedValue({ id: 'student-1' });
+      prisma.students.findFirst.mockResolvedValue({
+        id: 'student-1',
+        current_status: 'active',
+      });
       const studentCaller = { userId: 'student-auth-1', roles: ['student'] };
       const result = await service.getByProfileWithEnrollments(
         'student-auth-1',
         tenant,
         studentCaller,
       );
-      expect(result).toEqual({ id: 'student-1' });
+      expect(result).toMatchObject({ id: 'student-1' });
       expect(prisma.guardians.findFirst).not.toHaveBeenCalled();
     });
 

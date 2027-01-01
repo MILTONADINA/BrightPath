@@ -28685,6 +28685,40 @@ model tertiary_programme_offerings {
   @@schema("public")
 }
 
+model tertiary_publication_drafts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  subject         String
+  subject_key     String
+  version_no      Int
+  content         Json
+  author_id       String   @db.Uuid
+  intent_id       String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_publication_drafts_scope_key")
+  @@unique([tenant_id, organization_id, subject, subject_key, version_no], map: "tertiary_publication_drafts_version_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_publication_drafts_intent_key")
+  @@schema("public")
+}
+
+model tertiary_publication_acts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  act             String
+  draft_id        String?  @db.Uuid
+  result_id       String   @db.Uuid
+  actor_id        String   @db.Uuid
+  intent_id       String
+  content         Json
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "tertiary_publication_acts_intent_key")
+  @@schema("public")
+}
+
 model tertiary_admission_cases {
   id                         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                  String   @db.Uuid

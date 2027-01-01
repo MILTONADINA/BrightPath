@@ -127,4 +127,24 @@ export const TERTIARY_MEMORY_UNIQUES: Record<string, MemoryUnique[]> = {
   ],
   tertiary_certificate_events: [{ cols: ['tenant_id', 'intent_id'] }],
   tertiary_alumni_invitations: [{ cols: ['tenant_id', 'intent_id'] }],
+  // 20261230031205_tertiary_admission_drafts.sql
+  tertiary_publication_drafts: [
+    { cols: ['tenant_id', 'intent_id'] },
+    {
+      cols: [
+        'tenant_id',
+        'organization_id',
+        'subject',
+        'subject_key',
+        'version_no',
+      ],
+    },
+  ],
+  tertiary_publication_acts: [
+    { cols: ['tenant_id', 'intent_id'] },
+    {
+      cols: ['tenant_id', 'organization_id', 'draft_id'],
+      when: { col: 'act', value: 'publish' },
+    },
+  ],
 };

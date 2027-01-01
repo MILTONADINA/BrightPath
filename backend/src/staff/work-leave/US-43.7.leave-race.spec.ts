@@ -5,6 +5,7 @@ import type { WorkLeaveDepsProvider } from './work-leave-deps.provider';
 import { decideLeave } from './work-leave-leave-decision.helper';
 import { ledgerBalance } from '../../common/graph-work-and-leave-policy-helper';
 import {
+  actingRequest,
   actor,
   fakeDeps,
   ORG,
@@ -136,9 +137,10 @@ describe('US-43.7 leave decisions keep one state, one balance and confidentialit
     const ctl = new LeaveController({
       deps: f.deps,
     } as unknown as WorkLeaveDepsProvider);
-    const managerReq = {
-      user: { tenant_id: TENANT, sub: actor.actorUserId },
-    } as unknown as Request;
+    const managerReq = actingRequest({
+      tenant_id: TENANT,
+      sub: actor.actorUserId,
+    });
     const ownerReq = {
       user: { tenant_id: TENANT, sub: SUBJECT_USER },
     } as unknown as Request;
@@ -185,9 +187,7 @@ describe('US-43.7 leave decisions keep one state, one balance and confidentialit
     const ctl = new LeaveController({
       deps: f.deps,
     } as unknown as WorkLeaveDepsProvider);
-    const page = await ctl.findAll({ scope: 'managed' }, {
-      user: { tenant_id: TENANT, sub: actor.actorUserId },
-    } as unknown as Request);
+    const page = await ctl.findAll({ scope: 'managed' }, actingRequest());
     expect(JSON.stringify(page)).not.toMatch(
       /funeral|evidence|supporting_document_url/,
     );

@@ -33,9 +33,11 @@ interface Props {
   submitLabel: string;
   fields: readonly Field[];
   onClose: () => void;
-  /** `intentId` stays the same for retries of one open dialog. */
+  /** `intentId` stays the same for one content: retries and undone edits. */
   onSubmit: (values: FieldValues, intentId: string) => Promise<unknown>;
   invalidate: readonly unknown[];
+  /** A screen's own map: one intent per content, also after a closed form. */
+  intents?: Map<string, string>;
 }
 
 export function FieldsDialog({
@@ -46,17 +48,30 @@ export function FieldsDialog({
   onSubmit,
   invalidate,
   summary,
+  intents: screenIntents,
 }: Props) {
   const sending = useRef(false);
   const client = useQueryClient();
-  const [intentId] = useState(() => crypto.randomUUID());
+  const ownIntents = useRef(new Map<string, string>());
   const [values, setValues] = useState<FieldValues>({});
   const save = useMutation({
     retry: false,
     onError: () => {
       sending.current = false;
     },
-    mutationFn: () => onSubmit(values, intentId),
+    mutationFn: () => {
+      const intents = screenIntents ?? ownIntents.current;
+      const body = Object.fromEntries(
+        fields.map(({ name, type }) => [
+          name,
+          values[name]?.trim() || (type === 'check' ? 'false' : ''),
+        ])
+      );
+      const content = JSON.stringify([invalidate, body]);
+      const kept = intents.get(content) ?? crypto.randomUUID();
+      intents.set(content, kept);
+      return onSubmit(body, kept);
+    },
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: invalidate });
       onClose();

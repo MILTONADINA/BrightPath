@@ -14,6 +14,7 @@ import { WorkLeaveLeaveRequestsController } from '../work-leave/work-leave-leave
 import type { WorkLeaveDepsProvider } from '../work-leave/work-leave-deps.provider';
 import {
   ACTOR,
+  actingRequest,
   fakeDeps,
   ORG,
   STAFF_ID,
@@ -30,9 +31,7 @@ import {
  * actor taken from the principal only.
  */
 
-const req = (
-  user: Record<string, unknown> = { tenant_id: TENANT, sub: ACTOR },
-) => ({ user }) as unknown as Request;
+const req = actingRequest;
 
 function controllerWith(granted = true) {
   const f = fakeDeps({

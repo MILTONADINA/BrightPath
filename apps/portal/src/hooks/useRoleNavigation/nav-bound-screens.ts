@@ -106,6 +106,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Research Policies", href: "/university/governance/research", icon: GavelIcon },
   { label: "Research Decisions", href: "/university/governance/research-decisions", icon: GavelIcon },
   { label: "Research Supervisors", href: "/university/governance/research-supervisors", icon: GavelIcon },
+  { label: "Placement records", href: "/tvet/governed-records", icon: FactCheckIcon },
   // operator claims and signals
   { label: "Tenant claims", href: "/platform-admin/tenant-claims", icon: ManageSearchIcon },
   { label: "Check claims", href: "/platform-admin/check-claims", icon: FactCheckIcon },

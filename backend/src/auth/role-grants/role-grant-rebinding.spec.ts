@@ -78,6 +78,10 @@ const NAMED_GRANT_BOUND: Record<
   string,
   { adapter: string; modules: string[] }
 > = {
+  DENY_ALL_WORK_LEAVE_GRANTS: {
+    adapter: 'StoredWorkLeaveGrantSource',
+    modules: ['staff/work-leave/work-leave.module.ts'],
+  },
   DEPARTMENT_CAPABILITY_GRANTS: {
     adapter: 'StoredDepartmentCapabilityGrants',
     modules: ['departments/departments.module.ts'],

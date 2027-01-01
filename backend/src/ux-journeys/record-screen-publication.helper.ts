@@ -46,6 +46,7 @@ export const RECORD_SCREEN_APPROVER_LISTS: Readonly<
   'lms.discussion_holds': 'lms.governed.record.list',
   'lms.discussion_retention': 'lms.governed.record.list',
   'lms.offline_quiz_proofs': 'lms.governed.record.list',
+  placement_records: 'tvet.placement_record_request.list',
 });
 
 const restricted = () => isReleaseRestrictedRuntime(process.env);

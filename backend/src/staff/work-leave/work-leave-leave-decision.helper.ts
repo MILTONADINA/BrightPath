@@ -7,6 +7,7 @@ import { leaveDecisionAllowed } from '../../common/graph-work-and-leave-policy-h
 import {
   assertRecordInScope,
   assertSameDigest,
+  assertStillGranted,
   auditRefusal,
   isUniqueViolation,
   notFound,
@@ -54,8 +55,22 @@ export async function decideLeave(
   if (prior) {
     // Lost response: the replay returns the committed decision (no second debit).
     assertSameDigest(prior.request_digest, digest);
+    // The intent is the decider's own: another person's is not answered.
+    assertSameDigest(prior.decided_by, actor.actorUserId);
     return projectDecision(prior);
   }
+  // Nobody decides their own leave, whoever filed it.
+  const subject = await deps.prisma.staff.findFirst({
+    where: { id: request.staff_id, tenant_id: actor.tenantId },
+    select: { user_id: true },
+  });
+  if (!subject || subject.user_id === actor.actorUserId)
+    return refuse(
+      deps,
+      actor,
+      'leave.decide',
+      ErrorCode.WORK_LEAVE_SEPARATION_OF_DUTIES,
+    );
   // A LEGACY-provenance request has no signed policy version: nothing debits
   // the ledger until the school publishes one (O-43-1(a)).
   if (request.policy_version_id === null)
@@ -103,6 +118,13 @@ export async function decideLeave(
         actor.tenantId,
         request.staff_id,
         request.leave_type_code,
+      );
+      await assertStillGranted(
+        deps,
+        actor,
+        CAP.LEAVE_DECIDE,
+        request.organization_id,
+        tx,
       );
       const priorDebit = appealOf
         ? new Prisma.Decimal(appealOf.approved_days)

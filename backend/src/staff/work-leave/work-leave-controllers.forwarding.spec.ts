@@ -134,6 +134,8 @@ describe('work-and-leave controllers forward the authenticated actor', () => {
         expect(call[1]).toEqual({
           tenantId: 'tenant-1',
           actorUserId: 'user-1',
+          // No snapshot on this bare request: no acting school, no grant.
+          actingSchoolId: null,
         });
         for (const a of args.filter((x) => x !== req))
           expect(call).toContain(a);

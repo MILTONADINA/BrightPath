@@ -295,6 +295,7 @@ export const SURFACE_BINDINGS: Readonly<Record<string, string>> = Object.freeze(
   '/settings/country': 'settings.country_profile.select',
   '/settings/locale': 'settings.labels.manage',
   '/platform-admin/country-profiles': 'platform.country_profile.publish',
+  '/tvet/governed-records': 'tvet.placement_record_request.list',
 });
 
 /**

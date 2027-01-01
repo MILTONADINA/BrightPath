@@ -10,6 +10,7 @@ import type { AuthenticatedRequest } from '../../auth/authenticated-request.inte
 import { requireRequestSnapshot } from '../../auth/request-authorization-snapshot.helper';
 import { loadSessionAssurance } from '../../auth/mfa-session-proof.helper';
 import { holdsCapability } from '../../auth/role-grants/school-capability-holding.helper';
+import type { ReplayView } from '../../common/interceptors/idempotency.interceptor';
 import { releaseOnStepUp } from '../../common/errors/step-up-refusal.exception';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -41,6 +42,22 @@ function actingSchool(req: AuthenticatedRequest): string | null {
     return null;
   }
 }
+
+/** A stored answer passes the same live read before it is repeated. */
+export const commExportReplayView: ReplayView = async (
+  prisma,
+  _tenantId,
+  cached,
+  request,
+) => {
+  const req = request as unknown as AuthenticatedRequest;
+  await requireLiveExportGrant(
+    prisma,
+    commExportActor(req),
+    (req.body as { organization_id: string }).organization_id,
+  );
+  return cached;
+};
 
 /** The stored export grant at this school; no role name opens anything. */
 @Injectable()

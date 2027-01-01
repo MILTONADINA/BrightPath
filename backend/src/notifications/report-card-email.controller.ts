@@ -17,6 +17,8 @@ import {
   ReportCardEmailService,
   SendReportCardResult,
 } from './report-card-email.service';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { reportCardReplayView } from './report-card-email-replay-view.helper';
 import { SendReportCardDto } from './dto/send-report-card.dto';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import {
@@ -42,6 +44,7 @@ export class ReportCardEmailController {
 
   @Post('send-report-card')
   @HttpCode(HttpStatus.OK)
+  @ReplayedThrough(reportCardReplayView)
   // Each call renders a PDF AND sends an email (CPU + send cost): cap to 5/min
   // per caller on top of the global limit. Keyed to the configured 'long'
   // throttler ('default' would be inert since it is not configured).

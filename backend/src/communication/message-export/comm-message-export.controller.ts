@@ -23,8 +23,10 @@ import { SupabaseGuard } from '../../auth/supabase.guard';
 import { ReleaseOperation } from '../../common/decorators/release-operation.decorator';
 import {
   commExportActor,
+  commExportReplayView,
   CommMessageExportGuard,
 } from './comm-message-export-authority.helper';
+import { ReplayedThrough } from '../../common/interceptors/idempotency.interceptor';
 import { CommMessageExportApprovalService } from './comm-message-export-approval.service';
 import { CommMessageExportContentService } from './comm-message-export-content.service';
 import {
@@ -79,6 +81,7 @@ export class CommMessageExportController {
   @ApiOperation({ summary: 'Ask for a message export, with a reason' })
   @ApiOkResponse({ type: CommExportDto })
   @HttpCode(200)
+  @ReplayedThrough(commExportReplayView)
   request(@Req() req: AuthenticatedRequest, @Body() dto: RequestCommExportDto) {
     return this.exports.request(commExportActor(req), dto);
   }
@@ -88,6 +91,7 @@ export class CommMessageExportController {
   @ApiOperation({ summary: "Approve another person's export request" })
   @ApiOkResponse({ type: CommExportDto })
   @HttpCode(200)
+  @ReplayedThrough(commExportReplayView)
   approve(
     @Req() req: AuthenticatedRequest,
     @Param('id', ParseUUIDPipe) id: string,

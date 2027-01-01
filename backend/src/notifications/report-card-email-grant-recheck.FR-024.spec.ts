@@ -38,4 +38,29 @@ describe('FR-024 report-card send grant after the lock', () => {
     ).rejects.toThrow('COMM_CAPABILITY_NOT_GRANTED');
     expect(w.rows('report_card_email_log')).toEqual([]);
   });
+
+  it('queues nothing when the factor ran out, and releases the key', async () => {
+    const w = grantWorld({ report_card_email_log: [] });
+    w.named('communication.message.send', { mfa_condition: 'REQUIRED' });
+    await expect(
+      reserveReportCardEmail(
+        w.db as never,
+        {
+          tenantId: TENANT,
+          studentId: 's',
+          termId: 't',
+          recipientEmail: 'guardian@example.org',
+          recipientName: 'Guardian',
+          sentBy: PERSON,
+        },
+        (tx) =>
+          assertSendGrantStillHeld(tx, TENANT, PERSON, {
+            schoolId: SCHOOL,
+            byNamedGrant: true,
+            sessionId: 'session-1',
+          }),
+      ),
+    ).rejects.toMatchObject({ provenNoEffect: true });
+    expect(w.rows('report_card_email_log')).toEqual([]);
+  });
 });

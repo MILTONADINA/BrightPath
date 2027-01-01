@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { beforeWrite } from '../common/errors/before-write.helper';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -23,7 +24,7 @@ export function reserveReportCardEmail(
     'report-card-email',
     [input.tenantId, input.studentId, input.termId, input.recipientEmail],
     async (tx: Prisma.TransactionClient) => {
-      await stillAllowed(tx);
+      await beforeWrite(() => stillAllowed(tx));
       const prior = await tx.report_card_email_log.findFirst({
         where: {
           tenant_id: input.tenantId,

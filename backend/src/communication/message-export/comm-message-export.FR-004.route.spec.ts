@@ -19,6 +19,7 @@ import {
 } from '../../auth/role-grants/named-grant-route.spec-helper';
 import { ROLE_CAPABILITIES } from '../../auth/role-grants/first-school-role.catalogue';
 import * as secondFactor from '../../auth/role-grants/session-second-factor';
+import { commExportReplayView } from './comm-message-export-authority.helper';
 import { CommMessageExportModule } from './comm-message-export.module';
 import { CommMessageExportPolicy } from './comm-message-export.policy';
 
@@ -245,5 +246,22 @@ describe('P5-38 message export (feature 52 FR-004)', () => {
     w.revoke(grant);
     expect((await ask(w)).status).toBe(403);
     expect(w.rows('comm_message_exports')).toHaveLength(1);
+  });
+
+  it('repeats a stored answer only after the same live read', async () => {
+    const w = world();
+    const grant = holder(w);
+    const req = {
+      user: { sub: PERSON, tenant_id: TENANT, sessionId: 'session-1' },
+      body: { organization_id: SCHOOL },
+    } as never;
+    const replay = () =>
+      commExportReplayView(w.db as never, TENANT, { id: 'x' }, req);
+    await expect(replay()).resolves.toEqual({ id: 'x' });
+    w.elevated = false;
+    await expect(replay()).rejects.toThrow();
+    w.elevated = true;
+    w.revoke(grant);
+    await expect(replay()).rejects.toThrow('COMM_CAPABILITY_NOT_GRANTED');
   });
 });

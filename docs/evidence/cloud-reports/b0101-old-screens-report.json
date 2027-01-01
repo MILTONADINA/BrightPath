@@ -3,7 +3,7 @@
  "verdict": "PARTIAL",
  "base": "origin/feature/base-old-screens-20261231 at c0051bc2c9, then origin/dev dddcf09693 merged once, first (3822ee6840).",
  "branch": "feature/cloud-b0101-old-screens",
- "head": "04483b72a3a177588dc9cef25ecce3d608e2adfc (last code commit; the report commit follows it)",
+ "head": "711a19a7677ebeedd91c540b027f2b690bff8d1d (last code commit; report commits follow it)",
  "items": [
   {
    "item": "J085 TVET placement record screen",
@@ -55,14 +55,24 @@
   "portal_full_suite": "Test Files  15 failed | 3514 passed (3529); Tests  42 failed | 31072 passed (31114) (before the last fix commit)",
   "portal_red_files_rerun": "branch 42 failed, 116 passed; origin/dev 41 failed, 117 passed. The one branch-only red (release-navigation.G5.5) is fixed in 04483b72a3",
   "portal_after_the_fix": "tvet, capability ids, G5.5, navigation, receipts: Tests  5 failed | 457 passed (462), all named below; the three capability id failures now have the same content as on dev",
-  "portal_typecheck": "0 errors"
+  "portal_typecheck": "0 errors",
+  "backend_at_head_release_catalogue_validation_errors_and_marker_specs": "Test Suites: 6 failed, 120 passed, 126 total; Tests: 8 failed, 2888 passed, 2896 total; all 8 names also red on origin/dev",
+  "portal_tvet_at_head": "Tests 155 passed in src/pages/tvet, then the menu test moved its imports and passed again"
  },
  "provisional": [
   "dev has no apps/portal/src/components/governed, so the four files of the base were kept",
   "placement_records added to the named approver publication list; only the approver is shown the menu entry",
   "only the two leave ids are opened; an acting school narrows every read and decision; no policy snapshot means refused",
   "no offer to draft until the server emits an id that admits it",
-  "the separation census stays red rather than being weakened"
+  "the separation census stays red rather than being weakened",
+  "held specs edited, for the owner to rule on: backend/src/auth/role-grants/role-grant-rebinding.spec.ts:81 (DENY_ALL_WORK_LEAVE_GRANTS added to NAMED_GRANT_BOUND)",
+  "held spec edited: backend/src/staff/fr-012-hr-payroll-separation.spec.ts:326 (work-leave pin is now StoredWorkLeaveGrantSource; payroll stays deny-all)",
+  "held spec edited: backend/src/ux-journeys/record-screen-publication.approvers.spec.ts:189 (placement_records row)",
+  "held spec edited: apps/portal/src/tests/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx:100 (NOT_IN_RELEASE_BUILD, as the rules direct)",
+  "J097: both leave capabilities are catalogued with no second factor, so there is no step-up, no second-factor re-read under the lock and no missing-step-up test",
+  "J097: cancel and appeal have no @ReplayedThrough, so their stored answers pass no live read",
+  "J097: work-leave-no-effect.helper.ts is a new wrapper, wider than dev's beforeWrite: it marks typed refusals from the whole writer because each rolls back in one transaction; a failed audit commit is left unmarked",
+  "J085: the /tvet/governed-records binding was moved to the end of NAV_OPERATION_BINDINGS because G5.5 takes the first binding and expects an admin, academic or support menu entry"
  ],
  "hand_written_lines": "1648 added, 40 removed in 39 files against origin/dev, generated files left out; more than half are tests",
  "reds_by_name": {
@@ -95,7 +105,9 @@
    "FR-009e the approve duty of a named approver › FR-009e: they are not answered it while they hold a duty the school forbids beside it",
    "FR-009e the approve duty of a named approver › FR-009e: the drafter the school did not name is not answered it",
    "FR-009e the approve duty of a named approver › FR-009e: the school administrator is not answered it",
-   "PREFLIGHT G1.6 separation-of-duty census › classifies every catalogue entry exactly once"
+   "PREFLIGHT G1.6 separation-of-duty census › classifies every catalogue entry exactly once",
+   "BP-ERROR-CONTRACT-001 FR-002: every registry entry binds status, namespaced code, key, details, retryability, reconciliation, transition and disclosure",
+   "BP-ERROR-CONTRACT-001 US-25.1: every registered class decodes in the client, and out-of-scope and missing ids are indistinguishable"
   ],
   "portal_red_on_branch": [
    "src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts > FR-010 prototype modules stay absent > ships exactly the reviewed list A bindings, so no unbound portal entry is admitted",

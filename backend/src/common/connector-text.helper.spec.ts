@@ -13,8 +13,6 @@ describe('connector text', () => {
     'contract 2026/17',
     'v12.4 build 77',
     'shortcode 600000',
-    'release 2026-12-31 build 77',
-    'INV-2026-000123, page 12',
   ])('%s is an ordinary reference', (text) => {
     expect(holdsAccountNumber(text)).toBe(false);
     expect(() => requireConnectorText(text)).not.toThrow();
@@ -39,6 +37,16 @@ describe('connector text', () => {
     'period 2026-02-30',
     '4111-2026-123456',
     '2026-12-31--4455',
+    'release 2026-12-31 build 77',
+    'INV-2026-000123, page 12',
+    '2026-12-31\u2f0099',
+    '2026-12-31\u319299',
+    '2026-12-31\u216b99',
+    '2026-12-31\u316499',
+    '2026-12-31a9',
+    '\u216b-2026-000123',
+    '\u3164\u3164-2026-000123',
+    '\uff12\uff10\uff12\uff16-12-31',
     '4111  2026-12-31',
     '4111_2026-12-31',
     '4111\u00a0\u20132026-12-31',
@@ -67,6 +75,13 @@ describe('connector text', () => {
       '\u2013',
       '\u3000',
       ' - ',
+      'a',
+      ' build ',
+      '\u2f00',
+      '\u216b',
+      '\u3164',
+      '\u200b',
+      '\u0301',
     ];
     for (const digits of [
       '202612314455',

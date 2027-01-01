@@ -4,14 +4,14 @@ export const PROTECTED_REFERENCE = 'Protected reference';
 
 /** FR-033: grouping, punctuation and alternate decimal scripts do not
  * turn an account number into a reference. Eight digits or more are an account
- * number, unless the text holds one calendar date (2026-12-31) or one document
- * number (INV-2026-000123) that stands alone. */
-const DATE = /((?:19|20)[0-9]{2})-([0-9]{2})-([0-9]{2})/gu;
-const NUMBERED = /\p{L}{2,12}[-/](?:19|20)[0-9]{2}[-/][0-9]{1,6}/gu;
-/** Other digits that may stand beside the reference (a build, a page). */
-const BESIDE = 3;
+ * number, unless ALL digits of the text belong to one calendar date
+ * (2026-12-31) or one document number (INV-2026-000123). */
+const DATE = /((?:19|20)[0-9]{2})-([0-9]{2})-([0-9]{2})/u;
+const NUMBERED =
+  /(?:(?!\p{Default_Ignorable_Code_Point})\p{L}){2,12}[-/](?:19|20)[0-9]{2}[-/][0-9]{1,6}/u;
 
-const digits = (text: string): number => (text.match(/\p{Nd}/gu) ?? []).length;
+const digits = (text: string): number =>
+  (text.normalize('NFKC').match(/\p{Nd}/gu) ?? []).length;
 
 function realDate(text: string): boolean {
   const date = new Date(`${text}T00:00:00Z`);
@@ -20,28 +20,15 @@ function realDate(text: string): boolean {
   );
 }
 
-/** A reference stands alone when a letter separates it from every other digit. */
-function standsAlone(before: string, after: string): boolean {
-  return (
-    !/\p{Nd}[^\p{L}]*$/u.test(before) &&
-    !/^[^\p{L}]*\p{Nd}/u.test(after) &&
-    digits(before + after) <= BESIDE
-  );
-}
-
+/** Read as typed, never normalized: no symbol can become a letter or a digit. */
 function isReference(text: string): boolean {
-  const dates = [...text.matchAll(DATE)].filter(([day]) => realDate(day));
-  return [...dates, ...text.matchAll(NUMBERED)].some((found) =>
-    standsAlone(
-      text.slice(0, found.index),
-      text.slice(found.index + found[0].length),
-    ),
-  );
+  const date = DATE.exec(text)?.[0];
+  const found = date && realDate(date) ? date : NUMBERED.exec(text)?.[0];
+  return found !== undefined && digits(text) === digits(found);
 }
 
 export function holdsAccountNumber(value: string): boolean {
-  const text = value.normalize('NFKC');
-  return digits(text) >= 8 && !isReference(text);
+  return digits(value) >= 8 && !isReference(value);
 }
 
 /** New text only: refuses before a write and never echoes the value. */

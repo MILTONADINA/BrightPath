@@ -36,7 +36,8 @@
   "missing_step_up": "ruled: no second factor for the two school reads; the platform duty declares none",
   "same_person_both_halves": "reads only, no two-person act",
   "four_faults": "no write by a person, no stored answer, no form with an intent id; the retention is a system job",
-  "other_school_and_tenant_for_J056": "platform scope: a school account is refused instead"
+  "other_school_and_tenant_for_J056": "platform scope: a school account is refused instead",
+  "decider_registration": "The two performance rows are CONTROL_PLANE (release-catalogue.entries.ts:9812, 9840), so deciderOf does not see them; PlatformPerformanceDutyGuard is held by PLATFORM_DUTY_ROUTES and the OPERATOR_DUTY_READ driven row. J076/J082 routes count as SchoolGrantDoor (4 to 8)."
  },
  "tests": {
   "red_before_code": [
@@ -49,7 +50,7 @@
   "menu": "FR-010.everyBoundScreenEntry: Tests 129 passed",
   "shared": "Tests 25 passed (25)",
   "types_and_lint": "backend tsc 0 errors; portal typecheck 0 errors; eslint clean on changed files",
-  "backend_touched_folders": "Tests: 65 failed, 31893 passed, 31958 total; dev in the same folders: 63 failed. The two extra (admission census, G5.5 order) were fixed afterwards and re-run green. Same-named failures show no added diff lines against dev.",
+  "backend_touched_folders": "Tests: 65 failed, 31893 passed, 31958 total; dev in the same folders: 63 failed. The two extra names (admission census, G5.5 order) were fixed afterwards and re-run green; the other 63 names are dev's. A search of both head logs for this item's ids hits only the admission census output fixed above.",
   "backend_repo_contract": "Tests: 35 failed, 887 passed, 922 total; dev 34 failed, 899 total. The one extra name is the flaky cohort-membership suite below.",
   "portal_whole": "Tests 39 failed | 31064 passed (31103); every failing name also fails in a dev checkout. One test file was edited after this run (everyBoundScreenEntry, 129 passed)."
  },
@@ -140,7 +141,7 @@
   "Duty name ops.platform_performance.read; requests without a tenant are not recorded; percentiles not computed; current transition = latest effective date not after today in the tenant's time zone; no second factor for the two school reads (all ruled).",
   "Roster order: dev records the installed roster's order when a process starts (feature 30 FR-099), so 'refuses until the mark is recorded' now means until a start or an operator write. Reads themselves record nothing. The page sentence and AC-J056-8 say so.",
   "Commit e87ad5e72c (FR-095, a read records the order) is in dev's history but its change is not in dev's tree; dev's tree was followed.",
-  "The 90-day removal runs in the job drain but is not counted in the drain's declared scheduler bound (1240 work items, release-authority unchanged). It can delete up to 25000 rows a run on top. The owner decides whether to declare it.",
+  "The 90-day removal runs in the job drain but is not counted in the drain's declared bound (1240, release-authority/scheduled-control-plane.catalogue.ts:7; the bounds spec doubles the purge at scheduled-control-plane-bounds.spec.ts:70). It can delete up to 25000 rows a run on top. release-authority source is unchanged; the owner decides whether to declare it.",
   "The removal depends on the drain running; the cron in vercel.json is daily, so at most 25000 rows a day leave."
  ],
  "changed_assertions": [
@@ -151,7 +152,7 @@
   "migration renamed to 20270101000100 (number moves at landing)",
   "G3.4 preflight table count not updated"
  ],
- "openapi_export_note": "The freshness script's own build fails on dev (TS2304 jest in common/testing/app-module-routes.spec-helper.ts, pulled in by auth/role-grants/guardian-routes.census.ts). openapi.json was written by a scratch copy of the script that also excludes that census file; the copy's comparison then matched.",
+ "openapi_export_note": "The freshness script's own build fails on dev (TS2304 jest in common/testing/app-module-routes.spec-helper.ts, pulled in by auth/role-grants/guardian-routes.census.ts). openapi.json was written by a scratch copy of the script that also excludes that census file, then checked by the copy with the comparison restored: PASS. The four writers run again changed nothing, and census-pins --check passed.",
  "owner_must_add": [
   "BP-PAYMENT-STATUSLIST-001",
   "BP-PAYMENT-STATUSREAD-001",
@@ -160,5 +161,5 @@
   "BP-PLATFORM-PERFORMANCEREAD-001",
   "BP-PLATFORM-DATABASESIZEREAD-001"
  ],
- "hand_written_lines": "about 4000 added against dev without generated files"
+ "hand_written_lines": 4010
 }

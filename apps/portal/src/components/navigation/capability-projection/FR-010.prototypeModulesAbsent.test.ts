@@ -196,6 +196,22 @@ describe('FR-010 prototype modules stay absent', () => {
       // Reviewed (feature 33 AC-MENU-IR): SecurityIncidentReview lists through
       // GET /security-ops/incidents, @RequireSecurityCapability('security.incident.review').
       ['/security/incidents', 'security.incident.review'],
+      // Feature 32, PROVISIONAL (owner confirms): the staff recruitment screens, each
+      // bound to the stored named school grant its act needs. Named grants only; no
+      // release runtime answers them.
+      ['/portal/staff/recruitment/requisitions', 'recruitment.requisition.publish'],
+      ['/portal/staff/recruitment/applications', 'recruitment.application.review'],
+      ['/portal/staff/recruitment/interviews', 'recruitment.interview.score'],
+      ['/portal/staff/recruitment/decisions', 'recruitment.decision.record'],
+      ['/portal/staff/recruitment/offers', 'recruitment.offer.issue'],
+      ['/portal/staff/recruitment/conversion', 'recruitment.conversion.complete'],
+      // Feature 09 J009/J010, PROVISIONAL (owner confirms): the audience and
+      // quiet-hours screens, bound to the drafter's stored named school grant.
+      ['/communication/audiences', 'communication.dispatch'],
+      ['/communication/quiet-hours', 'communication.dispatch'],
+      // J009: RecipientLinksPage calls only /communication/recipient-links routes,
+      // which admit the stored communication.dispatch grant.
+      ['/communication/recipient-links', 'communication.dispatch'],
       // Reviewed J041-J043 (tenant owner menu). DomainPage calls only the
       // /platform/tenants/:tenantId/domain-claims routes, which assert the
       // tenant.domain.claim grant (domain-claim.controller.ts).

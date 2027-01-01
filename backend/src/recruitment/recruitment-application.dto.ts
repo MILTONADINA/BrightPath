@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsInt, IsObject, IsUUID, Max, Min } from 'class-validator';
+import { IsApplicationFieldMap } from './recruitment-field-shape.validators';
 
 /**
  * Submit one application against a PUBLISHED requisition (FR-011, FR-012).
@@ -21,6 +22,7 @@ export class SubmitRecruitmentApplicationDto {
       'Allowlisted application fields only (full_name, contact_email, contact_phone, employment_history, qualifications, availability, cv_file_ref).',
   })
   @IsObject()
+  @IsApplicationFieldMap()
   fields!: Record<string, unknown>;
 }
 
@@ -55,6 +57,7 @@ export class CorrectRecruitmentApplicationDto {
     description: 'The complete allowlisted fields of the corrected version.',
   })
   @IsObject()
+  @IsApplicationFieldMap()
   fields!: Record<string, unknown>;
 }
 

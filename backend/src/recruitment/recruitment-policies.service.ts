@@ -157,6 +157,10 @@ export class RecruitmentPoliciesService {
       this.prisma.recruitment_policy_versions.count({ where }),
     ]);
     const page = toCursorPage(rows, limit, total);
-    return { data: page.data.map(projectPolicy), meta: page.meta };
+    return {
+      pagination: 'LIVE_KEYSET' as const,
+      data: page.data.map(projectPolicy),
+      meta: page.meta,
+    };
   }
 }

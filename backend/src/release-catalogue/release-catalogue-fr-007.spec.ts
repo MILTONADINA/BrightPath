@@ -791,6 +791,83 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/communication/quiet-hours-policies/drafts',
   'communication.quiet_hours.list':
     'GET /api/v1/communication/quiet-hours-policies',
+  // Feature 09 J009 (ledger BM-242, PENDING REGISTRATION).
+  'communication.audience.candidates.list':
+    'GET /api/v1/communication/audiences/member-candidates',
+  'communication.recipient_link.establish':
+    'POST /api/v1/communication/recipient-links',
+  'communication.recipient_link.change':
+    'PATCH /api/v1/communication/recipient-links/:id',
+  'communication.recipient_link.check':
+    'GET /api/v1/communication/recipient-links/dispatchable',
+  'communication.recipient_link.learner_candidates':
+    'GET /api/v1/communication/recipient-links/learner-candidates',
+  'communication.recipient_link.guardian_candidates':
+    'GET /api/v1/communication/recipient-links/guardian-candidates',
+  // Staff recruitment (feature 32, ledger BM-242, PENDING REGISTRATION).
+  'recruitment.staff.policy.draft': 'POST /api/v1/recruitment/policies',
+  'recruitment.staff.policy.publish':
+    'POST /api/v1/recruitment/policies/:id/publish',
+  'recruitment.staff.requisition.draft':
+    'POST /api/v1/recruitment/requisitions',
+  'recruitment.staff.requisition.edit':
+    'PATCH /api/v1/recruitment/requisitions/:id',
+  'recruitment.staff.requisition.publish':
+    'POST /api/v1/recruitment/requisitions/:id/publish',
+  'recruitment.staff.requisition.supersede':
+    'POST /api/v1/recruitment/requisitions/:id/supersede',
+  'recruitment.staff.requisition.checklist':
+    'GET /api/v1/recruitment/requisitions/:id/checklist',
+  'recruitment.staff.requisition.review_status':
+    'GET /api/v1/recruitment/requisitions/:id/review-status',
+  'recruitment.staff.application.submit':
+    'POST /api/v1/recruitment/requisitions/:id/applications',
+  'recruitment.staff.application.correct':
+    'POST /api/v1/recruitment/applications/:id/corrections',
+  'recruitment.staff.application.withdraw':
+    'POST /api/v1/recruitment/applications/:id/withdrawals',
+  'recruitment.staff.application.packet':
+    'GET /api/v1/recruitment/applications/:id/packet',
+  'recruitment.staff.application.completeness':
+    'GET /api/v1/recruitment/applications/:id/completeness',
+  'recruitment.staff.assessment.record':
+    'POST /api/v1/recruitment/applications/:id/assessments',
+  'recruitment.staff.accommodation.record':
+    'POST /api/v1/recruitment/applications/:id/accommodations',
+  'recruitment.staff.check.record':
+    'POST /api/v1/recruitment/applications/:id/checks',
+  'recruitment.staff.check.dispute':
+    'POST /api/v1/recruitment/applications/:id/checks/:checkId/disputes',
+  'recruitment.staff.check.dispute_resolve':
+    'POST /api/v1/recruitment/applications/:id/checks/:checkId/dispute-resolutions',
+  'recruitment.staff.decision.record':
+    'POST /api/v1/recruitment/applications/:id/decisions',
+  'recruitment.staff.appeal.record':
+    'POST /api/v1/recruitment/decisions/:id/appeals',
+  'recruitment.staff.offer.issue': 'POST /api/v1/recruitment/offers',
+  'recruitment.staff.offer.accept':
+    'POST /api/v1/recruitment/offers/:id/accept',
+  'recruitment.staff.offer.reject':
+    'POST /api/v1/recruitment/offers/:id/reject',
+  'recruitment.staff.offer.withdraw':
+    'POST /api/v1/recruitment/offers/:id/withdraw',
+  'recruitment.staff.offer.intent_read':
+    'GET /api/v1/recruitment/offers/intents/:intentId',
+  'recruitment.staff.offer.deliver':
+    'POST /api/v1/recruitment/offers/:id/deliveries',
+  'recruitment.staff.conversion.complete':
+    'POST /api/v1/recruitment/offers/:id/conversion',
+  'recruitment.staff.conversion.abandon':
+    'POST /api/v1/recruitment/offers/:id/conversion/abandon',
+  'recruitment.staff.policy.list': 'GET /api/v1/recruitment/policies',
+  'recruitment.staff.requisition.list': 'GET /api/v1/recruitment/requisitions',
+  'recruitment.staff.application.inbox':
+    'GET /api/v1/recruitment/requisitions/:id/applications',
+  'recruitment.staff.check.list':
+    'GET /api/v1/recruitment/applications/:id/checks',
+  'recruitment.staff.appeal.list':
+    'GET /api/v1/recruitment/decisions/:id/appeals',
+  'recruitment.staff.offer.list': 'GET /api/v1/recruitment/offers',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

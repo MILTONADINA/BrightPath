@@ -19,6 +19,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { RecipientLinkService } from './recipient-link.service';
 import {
   ChangeRecipientLinkDto,
@@ -33,7 +34,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 
-const LINK_ROLES = [
+export const LINK_ROLES = [
   UserRole.ADMIN,
   UserRole.SCHOOL_ADMIN,
   UserRole.PRINCIPAL,
@@ -55,6 +56,7 @@ export class RecipientLinkController {
 
   @Post()
   @Roles(...LINK_ROLES)
+  @AdmitsSchoolGrant('communication.dispatch')
   @ApiOperation({
     summary: 'Establish a purpose-specific recipient relationship',
   })
@@ -73,6 +75,7 @@ export class RecipientLinkController {
 
   @Patch(':id')
   @Roles(...LINK_ROLES)
+  @AdmitsSchoolGrant('communication.dispatch')
   @ApiOperation({
     summary: 'Dispute, narrow or revoke a recipient relationship',
   })
@@ -114,7 +117,7 @@ export class RecipientLinkController {
   }
 }
 
-function scopeOf(req: RoleScopedRequest) {
+export function scopeOf(req: RoleScopedRequest) {
   if (!req.organizationScope) {
     throw new ForbiddenException('Recipient relationship scope is unavailable');
   }

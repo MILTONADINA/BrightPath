@@ -181,6 +181,20 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Feature 33 AC-MENU-IR: SecurityIncidentReview lists incidents through
   // GET /security-ops/incidents, @RequireSecurityCapability('security.incident.review').
   '/security/incidents': 'security.incident.review',
+  // Feature 32 (PROVISIONAL): the staff recruitment screens, each bound to the
+  // stored school capability its act needs. GET /me/capabilities answers these
+  // ids only on a non-restricted stack. Appended last: no grant home moves.
+  '/portal/staff/recruitment/requisitions': 'recruitment.requisition.publish',
+  '/portal/staff/recruitment/applications': 'recruitment.application.review',
+  '/portal/staff/recruitment/interviews': 'recruitment.interview.score',
+  '/portal/staff/recruitment/decisions': 'recruitment.decision.record',
+  '/portal/staff/recruitment/offers': 'recruitment.offer.issue',
+  '/portal/staff/recruitment/conversion': 'recruitment.conversion.complete',
+  // Feature 09 J009/J010 (PROVISIONAL): the drafter of audiences and quiet
+  // hours holds the stored grant; the named signer's entry is NAV_ALSO_ADMITS.
+  '/communication/audiences': 'communication.dispatch',
+  '/communication/quiet-hours': 'communication.dispatch',
+  '/communication/recipient-links': 'communication.dispatch',
   '/owner/settings/custom-domain': TENANT_OWNER_OPERATIONS['tenant.domain.claim'],
   '/owner/settings/lifecycle': TENANT_OWNER_OPERATIONS['tenant.lifecycle.read'],
   '/owner/settings/cancellation': TENANT_OWNER_OPERATIONS['tenant.cancel'],
@@ -224,6 +238,8 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]
     'staffing.subject_assignment.version.list',
     'institution.milestone_definition.version.list',
   ],
+  '/communication/audiences': 'BP-COMMS-AUDIENCE-PUBLISH-001',
+  '/communication/quiet-hours': 'BP-COMMS-QUIET-HOURS-SIGN-001',
 });
 
 /** Does `admitted` open `route`, whose binding is `bound`? */

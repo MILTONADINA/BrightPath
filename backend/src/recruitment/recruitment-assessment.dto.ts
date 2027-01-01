@@ -9,6 +9,7 @@ import {
   Max,
   Min,
 } from 'class-validator';
+import { IsScoreMap } from './recruitment-field-shape.validators';
 
 /**
  * Record one interviewer's scorecard against the approved criterion revision
@@ -39,6 +40,7 @@ export class RecordRecruitmentAssessmentDto {
     description: 'One numeric score per essential criterion.',
   })
   @IsObject()
+  @IsScoreMap()
   scores!: Record<string, number>;
 
   @ApiProperty({

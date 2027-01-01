@@ -140,7 +140,7 @@ export class RolesGuard implements CanActivate {
       return await this.admitByRole(context);
     } catch (error) {
       // FR-072c: only a route that declares a capability has a second door.
-      const capability = this.reflector.getAllAndOverride<string>(
+      const capability = this.reflector.getAllAndOverride<string | string[]>(
         SCHOOL_GRANT_DOOR_KEY,
         [context.getHandler(), context.getClass()],
       );
@@ -152,7 +152,7 @@ export class RolesGuard implements CanActivate {
 
   private async admitByGrant(
     context: ExecutionContext,
-    capability: string,
+    capability: string | readonly string[],
   ): Promise<boolean> {
     const request = context.switchToHttp().getRequest<RoleScopedRequest>();
     const userId = request.user?.sub ?? request.user?.userId;

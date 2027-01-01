@@ -1,0 +1,68 @@
+import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
+import { Roles } from '../auth/roles.decorator';
+import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { requireTenantId } from '../common/require-tenant-id';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import {
+  RecipientGuardianCandidateListDto,
+  RecipientGuardianCandidateQueryDto,
+  RecipientLearnerCandidatePageDto,
+  RecipientLearnerCandidateQueryDto,
+} from './dto/comm-recipient-link-candidate.dto';
+import { RecipientLinkCandidatesService } from './recipient-link-candidates.service';
+import { LINK_ROLES, scopeOf } from './recipient-link.controller';
+
+/** features/feature-09 FR-015 (J009): the pickers of the recipient link screen. */
+@ApiTags('Communication')
+@ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
+@Controller('communication/recipient-links')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class RecipientLinkCandidatesController {
+  constructor(private readonly candidates: RecipientLinkCandidatesService) {}
+
+  @Get('learner-candidates')
+  @Roles(...LINK_ROLES)
+  @AdmitsSchoolGrant('communication.dispatch')
+  @ProjectedResponse(RecipientLearnerCandidatePageDto)
+  @ApiOperation({ summary: 'List the learners a link may be made for' })
+  @ApiOkResponse({ type: RecipientLearnerCandidatePageDto })
+  learners(
+    @Query() query: RecipientLearnerCandidateQueryDto,
+    @Req() req: RoleScopedRequest,
+  ): Promise<RecipientLearnerCandidatePageDto> {
+    return this.candidates.learners(
+      requireTenantId(req.user?.tenant_id),
+      scopeOf(req),
+      query,
+    );
+  }
+
+  @Get('guardian-candidates')
+  @Roles(...LINK_ROLES)
+  @AdmitsSchoolGrant('communication.dispatch')
+  @ProjectedResponse(RecipientGuardianCandidateListDto)
+  @ApiOperation({ summary: "List one learner's guardians to link" })
+  @ApiOkResponse({ type: RecipientGuardianCandidateListDto })
+  guardians(
+    @Query() query: RecipientGuardianCandidateQueryDto,
+    @Req() req: RoleScopedRequest,
+  ): Promise<RecipientGuardianCandidateListDto> {
+    return this.candidates.guardians(
+      requireTenantId(req.user?.tenant_id),
+      scopeOf(req),
+      query.learner_ref,
+    );
+  }
+}

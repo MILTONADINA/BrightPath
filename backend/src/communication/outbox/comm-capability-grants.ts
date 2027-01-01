@@ -23,6 +23,8 @@ export interface CommCapabilityRequest {
   resourceRef?: string;
   purpose?: string;
   channel?: string;
+  /** True only when this session proved a second factor; never a client value. */
+  secondFactorVerified?: boolean;
 }
 
 export interface CommCapabilityGrantSource {

@@ -4,6 +4,7 @@ import {
 } from './restricted-fund-write.helper';
 import { Injectable } from '@nestjs/common';
 import { Prisma, type restricted_funds } from '@prisma/client';
+import { fundView as view } from './restricted-fund-view.helper';
 import { AlumniOecAudit } from '../alumni/alumni-onboarding-events-contribution.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -17,7 +18,6 @@ import type {
   RestrictedFundDraftDto,
   RestrictedFundListQueryDto,
   RestrictedFundUpdateDto,
-  RestrictedFundView,
 } from './dto/restricted-fund.dto';
 
 type Capability = 'finance.fund.allocate' | 'finance.fund.correct';
@@ -26,19 +26,6 @@ const READERS: Capability[] = ['finance.fund.allocate', 'finance.fund.correct'];
 const scopeOf = (actor: AlumniOecActor) => ({
   tenant_id: actor.tenantId,
   organization_id: actor.organizationId,
-});
-
-const view = (row: restricted_funds): RestrictedFundView => ({
-  id: row.id,
-  name: row.name ?? row.purpose_ref,
-  purpose_ref: row.purpose_ref,
-  currency: row.currency,
-  status: row.status,
-  version: row.version,
-  created_by: row.created_by,
-  approved_by: row.approved_by,
-  approved_at: row.approved_at?.toISOString() ?? null,
-  closed_at: row.closed_at?.toISOString() ?? null,
 });
 
 /** J175: draft, edit, approve (second person), close and read a restricted fund. */

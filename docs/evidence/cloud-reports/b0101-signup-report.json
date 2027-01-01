@@ -1,0 +1,108 @@
+{
+  "brief": "lead-b0101-signup",
+  "branch": "feature/cloud-b0101-signup",
+  "base": "origin/dev dddcf09693 plus a merge of origin/feature/cloud-b0101-price-list fd726cb55b",
+  "head": "075a52a2e20cc17c6fcdb5647e09914c5878b018",
+  "verdict": "PARTIAL",
+  "not_merged": "origin/dev moved 17 commits to c0a36773e2 during the work; not merged.",
+  "was_there_on_base": "dev had signup_intents and the mail port; the sign-up pages, routes and other tables were not on dev and were ported from origin/feature/cloud-b1231-8ac4-rest 6e37fd9184 (copy only, never merged).",
+  "verdict_findings": {
+    "H1": "CLOSED: price list authority is the signed operator roster plus the live grant; published-then-signup.test.mjs passes with the operator grant exactly as bootstrap writes it. Step-up is STOOD IN there (booted-app.mjs stepUp override); step-up itself is covered by the platform-pricing repo-contract suite. The verdict had no MEDIUM."
+  },
+  "items": [
+    {
+      "id": "P8-59",
+      "final": false,
+      "done": "page /practice/signup is mounted in every build behind disabled catalogue rows",
+      "missing": [
+        "apps/portal/src/pages/Auth.tsx:282 the sign-in link is still DEV only",
+        "backend/src/signup-integration/signup-person-bff.runtime.ts:69,148 codes go only to the practice mailbox",
+        "backend/src/auth/self-signup/signup-mail.helper.ts:7 SignupSystemMail is not wired to the mail port",
+        "no 'no mail account' refusal or page message"
+      ]
+    },
+    {
+      "id": "P8-61",
+      "final": false,
+      "done": "published price and currency are shown before the school exists and on School Plan; the offer stores the trial-terms and price-list version ids",
+      "missing": [
+        "display of tax and term was not verified by a test of its own"
+      ]
+    },
+    {
+      "id": "P8-63 / P1-57",
+      "final": false,
+      "done": "activation opens the school with its trial and founding grants; read-only guard and write census ported",
+      "missing": [
+        "trial length follows published trial_terms.length_days (the test publishes 21); nothing fixes 30",
+        "apps/portal/src/components/layout/RoleBasedLayout.tsx:32 the banner is DEV only",
+        "the read-only banner text shows no date",
+        "no real-route test of read-only after expiry together with the banner"
+      ]
+    },
+    {
+      "id": "P8-64",
+      "final": false,
+      "done": "backend/src/signup-integration/signup-reaper.schedule.ts runs every 15 minutes and marks abandoned registrations expired",
+      "missing": [
+        "backend/src/signup-safeguards/signup-reaper.service.ts:9 expiry is non-destructive; nothing is deleted, self_signup_registrations keeps the plaintext email",
+        "an expired mailbox cannot register again",
+        "deletion was not built: the provider user would remain and strand the mailbox",
+        "the lifetime comes from the versioned safeguard policy; the spec names no number"
+      ]
+    },
+    {
+      "id": "P8-65 / P8-73",
+      "final": true,
+      "done": "two schools sign up at the same time from an empty database in published-then-signup.test.mjs (PG_POOL_MAX 1); session isolation of school reads is covered by the served journey"
+    }
+  ],
+  "acceptance": {
+    "AC1": "partial: the whole way is walked in published-then-signup and served-journey tests with step-up stood in",
+    "AC2": "NOT MET: the four-fault tests for the sign-up writes were not added"
+  },
+  "tests": [
+    "backend tsc --noEmit: 0 errors",
+    "portal typecheck: 'portal typecheck: 0 errors (baseline 0, syntax-class 0)' PASS",
+    "eslint on changed backend and portal files: no errors",
+    "repo-contract release-list-cites + signup-tables: 'Tests: 162 passed, 162 total'",
+    "backend jest release-authority, release-control, domain-persistence, identity, gdpr, communication, attendance, finance-adjustments, admissions, common/validation: 20 failed, the same number on the dev worktree",
+    "node practice tests published-then-signup + served-journey + trial-terms-seed: 'pass 20 fail 0'",
+    "portal full suite in 4 shards: 41 failed tests in 14 files; the same test names fail on dev. Assertion text differed only in FR-010 and INV-SEC-047, fixed afterwards for this branch's entries (rerun: only dev's 7 offenders; FR-010 still red on dev's entries)"
+  ],
+  "reds_new_against_dev": [
+    "backend G2.5 public surface: 4 tests (public-surface allowlist, census, callers, enumeration json); the new public routes are on no allowlist, which this lane may not edit",
+    "backend G5.5: 3 pin counts (compiled 3477 to 3484, typed 446 to 453)",
+    "census-pins --check: stale census pins (no REFUSED line)",
+    "check-migration-rls: 12 sign-up tables unclassified (allowlist not edited); the 6 price tables are already on dev"
+  ],
+  "reds_also_on_dev": [
+    "FR-009e, G1.6, G3.3 enumeration, report-cards OpenAPI nullable, G3.6 commercial-offers",
+    "portal: FR-010 list, INV-SEC-047 (7 test files), env-projection, portal-csv-guard, census and receipt suites"
+  ],
+  "not_run": [
+    "canonical Docker backend battery (no Docker daemon)",
+    "semgrep (not installed)",
+    "scripts/ci-local-gates.sh",
+    "backend jest full suite in one run"
+  ],
+  "not_done_or_dropped": [
+    "commercial policies and platform billing not ported",
+    "journey.test.mjs and provider simulators (payment lane)",
+    "billing-trial-payment.spec.ts",
+    "signup-json-extensions.spec.ts",
+    "Dart clients not regenerated"
+  ],
+  "provisional": [
+    "INV-AUTHZ-558: entitlement is skipped for @SchoolDataExport in every runtime",
+    "SubscriptionGuard is skipped for an admitted trial school",
+    "two edits in price-list files: optional connection argument on approved-price.reader, exported PricingConnection type",
+    "signup-price-list-terms.helper.ts reads platform_pricing_publications directly",
+    "SignupIntegrationModule provides its own ApprovedPriceReader instance",
+    "sign-up operations cite pending id BP-TENANT-SELF-SIGNUP-001",
+    "School Plan menu entry is bound to BP-INVITATION-ISSUE-001 and listed in NOT_IN_RELEASE_BUILD"
+  ],
+  "generated": "openapi.json was written by a scratch copy of check-openapi-freshness.mjs, because the repository script fails to type-check on dev (TS2304 jest in common/testing/app-module-routes.spec-helper.ts)",
+  "hand_written_lines": "most of the diff is ported or generated; hand edits are guard/module hunks, tests, spec clauses and fixtures (not counted line by line)",
+  "gitleaks": "gitleaks 8.30.0 --log-opts=origin/dev..HEAD: no leaks found"
+}

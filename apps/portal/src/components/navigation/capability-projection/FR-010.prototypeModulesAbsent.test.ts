@@ -320,6 +320,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // grants the backend checks again on every call (StoredCommCapabilityGrants).
       ['/communication/moderation', 'communication.moderation.triage'],
       ['/communication/emergency', 'communication.emergency.initiate'],
+      // J174 (b0101 nw-12): calls only /alumni/cost-owner-approvals; not a
+      // prototype module and no release list changes.
+      ['/records/alumni-cost-approvals', 'alumni.cost_owner.request'],
       // Reviewed (b0101): PaymentsReceipts reads only GET /finance/payments,
       // admitted by the named school grant finance.report.view.
       ['/finance/payments', 'finance.report.view'],

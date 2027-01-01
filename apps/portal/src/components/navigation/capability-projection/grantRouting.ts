@@ -92,6 +92,8 @@ function routeOwns(root: string, path: string): boolean {
 /** Pages no role label opens: only a live grant's own operation does (INV-AUTHZ-343). */
 const GRANT_ONLY_ROUTES: readonly string[] = [
   '/platform-admin/administrator-invitations',
+  // J174: only the stored grant opens it.
+  '/records/alumni-cost-approvals',
   '/platform-admin/feature-catalogue',
   // Feature 38 FR-015: no role label admits the named grant.
   '/transport/handover-authorities',

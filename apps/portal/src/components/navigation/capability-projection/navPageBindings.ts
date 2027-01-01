@@ -274,4 +274,6 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // opens for any emergency duty (NAV_ALSO_ADMITS). Appended last.
   '/communication/moderation': 'communication.moderation.triage',
   '/communication/emergency': 'communication.emergency.initiate',
+  // J174: the cost-owner approval screen. Appended last: no grant home moves.
+  '/records/alumni-cost-approvals': 'alumni.cost_owner.request',
 });

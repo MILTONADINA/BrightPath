@@ -34,6 +34,15 @@ export function apiError(code: string, status = 403) {
   });
 }
 
+/** One complete page of GET /me/capabilities admitting `ids`. */
+export function projectionBody(ids: string[]) {
+  return {
+    release_state: 'ADMITTED', reason_code: 'admitted', surface: 'portal',
+    items: ids.map((operation_id) => ({ operation_id, release_state: 'ADMITTED', reason_code: 'admitted' })),
+    meta: { limit: 100, has_more: false, next_cursor: null, complete: true },
+  };
+}
+
 /**
  * Builds a backendApi.get implementation: the capability projection answers
  * with `capabilities`; other paths answer from `routes` (value or Error).
@@ -41,6 +50,8 @@ export function apiError(code: string, status = 403) {
 export function getStub(capabilities: string[], routes: Record<string, unknown> = {}) {
   return async (path: string) => {
     if (path === '/communication/capabilities') return { data: { capabilities } };
+    // FR-024.a: the named school grants are read from the capability projection.
+    if (path === '/me/capabilities') return { data: projectionBody(capabilities) };
     for (const [prefix, value] of Object.entries(routes)) {
       if (path === prefix || path.startsWith(`${prefix}?`)) {
         if (value instanceof Error) throw value;

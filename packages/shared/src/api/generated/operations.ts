@@ -3915,6 +3915,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/communication/moderation/decisions/{decisionId}/restrictions',
     tags: ['Communication'],
   },
+  CommModerationRemedyTargetsController_list: {
+    method: 'GET',
+    path: '/api/v1/communication/moderation/decisions/{decisionId}/remedy-targets',
+    tags: ['Communication'],
+  },
   CommOutboxController_enqueue: {
     method: 'POST',
     path: '/api/v1/communication/outbox',

@@ -131,6 +131,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/settings/locale-policy/subjects': 'BP-ACADEMIC-SUBJECT-001',
   '/academic/cohort-versions': 'BP-ACADEMIC-COHORT-001',
   '/academic/options': 'BP-ACADEMIC-SUBJECT-001',
+  // Feature 31 US-31.8: pending operations, reached by the school grant only.
+  '/grades/report-card-release': 'record-boundaries.report-card.release',
   '/academic/selections': 'BP-ENROLMENT-CREATE-001',
   '/academic/staff-assignments': 'BP-ACADEMIC-ASSIGNMENT-001',
   // List A teacher entry: ConfiguredSessionMark -> useConfiguredMarking ->

@@ -12932,6 +12932,31 @@ export const API_OPERATIONS = {
     path: '/api/v1/notifications/send-report-card',
     tags: ['Notifications'],
   },
+  ReportCardReleaseController_draft: {
+    method: 'POST',
+    path: '/api/v1/report-cards/releases/drafts',
+    tags: ['Report card release'],
+  },
+  ReportCardReleaseController_outcomes: {
+    method: 'GET',
+    path: '/api/v1/report-cards/releases/{id}/outcomes',
+    tags: ['Report card release'],
+  },
+  ReportCardReleaseController_recipients: {
+    method: 'GET',
+    path: '/api/v1/report-cards/releases/recipients',
+    tags: ['Report card release'],
+  },
+  ReportCardReleaseController_release: {
+    method: 'POST',
+    path: '/api/v1/report-cards/releases/drafts/{id}/release',
+    tags: ['Report card release'],
+  },
+  ReportCardReleaseController_runs: {
+    method: 'GET',
+    path: '/api/v1/report-cards/releases/runs',
+    tags: ['Report card release'],
+  },
   ReportCardsController_generateBulkReportCards: {
     method: 'GET',
     path: '/api/v1/report-cards/class/{classId}/bulk',

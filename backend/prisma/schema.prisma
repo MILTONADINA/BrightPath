@@ -31413,3 +31413,41 @@ model provider_operation_decision_drafts {
   @@index([tenant_id, organization_id, id], map: "idx_provider_operation_decision_drafts_scope")
   @@schema("public")
 }
+
+model report_card_releases {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  organization_id   String    @db.Uuid
+  term_id           String    @db.Uuid
+  class_section_id  String    @db.Uuid
+  version           String    @db.Char(64)
+  state             String    @default("DRAFT")
+  drafted_by        String    @db.Uuid
+  drafted_at        DateTime  @default(now()) @db.Timestamptz(6)
+  released_by       String?   @db.Uuid
+  released_at       DateTime? @db.Timestamptz(6)
+  draft_intent_id   String    @db.Uuid
+  draft_digest      String    @db.Char(64)
+  release_intent_id String?   @db.Uuid
+  release_digest    String?   @db.Char(64)
+
+  @@unique([tenant_id, organization_id, draft_intent_id])
+  @@unique([tenant_id, organization_id, release_intent_id])
+  @@unique([tenant_id, organization_id, id])
+  @@index([tenant_id, organization_id, term_id, class_section_id, drafted_at], map: "idx_report_card_releases_run")
+  @@schema("public")
+}
+
+model report_card_release_outcomes {
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  release_id      String   @db.Uuid
+  student_id      String   @db.Uuid
+  issue_id        String   @db.Uuid
+  outcome         String
+  reason          String?
+  guardian_ids    String[] @default([]) @db.Uuid
+
+  @@id([release_id, student_id])
+  @@schema("public")
+}

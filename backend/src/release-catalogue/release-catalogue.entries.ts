@@ -1828,6 +1828,82 @@ const OPERATOR_EVIDENCE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
 ];
 
+// Feature 31 US-31.8 (J169), PENDING REGISTRATION (PROVISIONAL): the
+// two-person report card release. Listing is not admission: nothing is enabled.
+const REPORT_CARD_RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = (
+  [
+    [
+      'reportcard.release.run_list',
+      'GET /api/v1/report-cards/releases/runs',
+      'list issued runs of the held schools',
+      'run ids and names, one page',
+      false,
+    ],
+    [
+      'reportcard.release.recipient_list',
+      'GET /api/v1/report-cards/releases/recipients',
+      'read who of a run may receive it and why not',
+      'learners and guardians of one page',
+      false,
+    ],
+    [
+      'reportcard.release.outcome_list',
+      'GET /api/v1/report-cards/releases/:id/outcomes',
+      'read the outcome per learner of a released run',
+      'one page of outcomes',
+      false,
+    ],
+    [
+      'reportcard.release.draft',
+      'POST /api/v1/report-cards/releases/drafts',
+      'draft the release of one run',
+      'the draft id, state and version',
+      true,
+    ],
+    [
+      'reportcard.release.publish',
+      'POST /api/v1/report-cards/releases/drafts/:id/release',
+      'release a draft made by another person',
+      'the release id, state and time',
+      true,
+    ],
+  ] as const
+).map(([id, binding, purpose, projection, writes]) => ({
+  catalogue_operation_id: id,
+  operation_class: 'BUSINESS_HTTP',
+  artifact_member: BACKEND_ARTIFACT_MEMBER,
+  binding,
+  client_versions: [],
+  requirement_id: 'BP-REPORT-CARD-RELEASE-001',
+  acceptance_ids: ['BP-REPORT-CARD-RELEASE-AC-001'],
+  scope_kind: 'TENANT_SCHOOL_RESOURCE',
+  authentication_class: 'USER',
+  dependencies: [],
+  data_class: 'TENANT_ACADEMIC_RECORD',
+  effect_class: writes ? 'ZERO_OR_ONE' : 'NONE',
+  idempotency: writes ? 'INTENT_ID' : 'NONE',
+  gates: [
+    'supabase-session',
+    'school-capability',
+    'tenant-school-predicate',
+    writes ? 'intent-idempotency' : 'read-only',
+    'manifest-admission',
+  ],
+  audit_policy: 'denial-audited-no-payload',
+  signals: [DENIAL_SIGNAL],
+  recovery_path: writes
+    ? 'repeat the same intent; a changed run answers a conflict'
+    : 'repeat the read',
+  purpose,
+  resource_scope:
+    'one run inside the caller tenant, at a school the stored grant holds',
+  duty_separation: 'the author of a draft never releases it',
+  projection,
+  effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+  deny_only: true,
+  semantic_digest: `sem.v1:${id}`,
+}));
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...[
     'list',
@@ -10381,6 +10457,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...tenantLifecycleEntries(),
   ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,
   ...OPERATOR_EVIDENCE_CATALOGUE_ENTRIES,
+  ...REPORT_CARD_RELEASE_CATALOGUE_ENTRIES,
   ...thesisCatalogueEntries(),
 ];
 

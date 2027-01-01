@@ -134,6 +134,13 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'release.manifest.read',
       // Ledger BM-242, order O97; no verifier has run.
       'release.manifest.transition',
+      // Feature 31 US-31.8, pending registration; supervisor ruling 2026-12-23,
+      // owner confirms before main; merge-receipts/verifier-b0101-evidence-reportcards.json.
+      'reportcard.release.draft',
+      'reportcard.release.outcome_list',
+      'reportcard.release.publish',
+      'reportcard.release.recipient_list',
+      'reportcard.release.run_list',
       // Ledger BM-242, order O97; no verifier has run.
       'saas.cancellation_terms.draft',
       'saas.cancellation_terms.list',

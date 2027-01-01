@@ -123,6 +123,7 @@ import { proveOperatorChoices } from './G3.3.operator-choices-rows.spec-helper';
 import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
 import { proveAssignmentApprover } from './G3.3.assignment-rows.spec-helper';
 import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
+import { proveReportCardRelease } from './G3.3.report-card-release-rows.spec-helper';
 import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import { proveLinkedOption } from './G3.3.option-rows.spec-helper';
@@ -266,6 +267,7 @@ const PROVERS = {
   EVIDENCE_COLLECTOR: proveEvidenceCollector,
   SECURITY_CAPABILITY: proveSecurityCapability,
   REPORT_CARD_DELIVERY: proveReportCardDelivery,
+  REPORT_CARD_RELEASE: proveReportCardRelease,
   BOUNDARY_PUBLICATION_REFUSAL: proveBoundaryPublicationRefusal,
   RETAINED_REPORT_REFUSAL: proveRetainedReportRefusal,
   ADMISSIONS_POLICY: proveAdmissionsPolicy,
@@ -781,6 +783,15 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'facility.workorder_type.read',
     'facility.workorder.safety.record',
     'facility.workorder.safety.read',
+  ],
+  // Review file: merge-receipts/verifier-b0101-evidence-reportcards.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  REPORT_CARD_RELEASE: [
+    'reportcard.release.run_list',
+    'reportcard.release.recipient_list',
+    'reportcard.release.outcome_list',
+    'reportcard.release.draft',
+    'reportcard.release.publish',
   ],
   REPORT_CARD_DELIVERY: [
     'reportcard.delivery.policy.draft.create',

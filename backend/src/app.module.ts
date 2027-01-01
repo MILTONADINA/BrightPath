@@ -47,6 +47,7 @@ import { AcademicVersionsModule } from './academic-versions/academic-versions.mo
 import { RecordBoundariesAttendanceExportsModule } from './record-boundaries/attendance-exports/attendance-exports.module';
 import { RecordBoundariesAttendanceProjectionsModule } from './record-boundaries/attendance-projections/attendance-projections.module';
 import { RecordBoundariesReportCardIssuesModule } from './record-boundaries/report-cards/report-card-issues.module';
+import { ReportCardReleaseModule } from './record-boundaries/report-cards/release/report-card-release.module';
 import { RecordBoundariesTransfersModule } from './record-boundaries/transfers/transfers.module';
 import { RecordBoundariesFinanceModule } from './record-boundaries/finance/record-boundaries-finance.module';
 import { RecordBoundariesMessagesModule } from './record-boundaries/messages/record-boundaries-messages.module';
@@ -290,6 +291,7 @@ import { PlatformPricingModule } from './platform-pricing/platform-pricing.modul
     RecordBoundariesReportCardIssuesModule,
     RecordBoundariesAttendanceExportsModule,
     RecordBoundariesAttendanceProjectionsModule,
+    ReportCardReleaseModule,
     WorkflowContractModule,
     AnalyticsModule,
     GuardiansModule,

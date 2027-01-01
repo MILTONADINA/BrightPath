@@ -176,6 +176,15 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/profile/operator-choices/profiles',
   'GET /api/v1/profile/operator-choices/schools',
   'GET /api/v1/release-control/receipts',
+  // Feature 31 US-31.8, pending registration (ledger BM-242); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/report-cards/releases/:id/outcomes',
+  // Feature 31 US-31.8, pending registration (ledger BM-242); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/report-cards/releases/recipients',
+  // Feature 31 US-31.8, pending registration (ledger BM-242); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/report-cards/releases/runs',
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft).
   'POST /api/v1/access/duty-rules/platform/drafts',
@@ -254,6 +263,12 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/release-control/admissions',
   'POST /api/v1/release-control/emergency-disable',
   'POST /api/v1/release-control/rollbacks',
+  // Feature 31 US-31.8, pending registration (ledger BM-242); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'POST /api/v1/report-cards/releases/drafts',
+  // Feature 31 US-31.8, pending registration (ledger BM-242); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'POST /api/v1/report-cards/releases/drafts/:id/release',
   // Control-plane row without an execution definition: refused in release
   // runtimes (security.release_evidence.record).
   'POST /api/v1/security/release-evidence',

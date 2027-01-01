@@ -33,6 +33,39 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: the report card release routes (feature 31 US-31.8).
+  // Ledger BM-242. Review: merge-receipts/verifier-b0101-evidence-reportcards.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'reportcard.release.run_list',
+    requirement: 'BP-REPORT-CARD-RELEASE-001',
+    binding: 'GET /api/v1/report-cards/releases/runs',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'reportcard.release.recipient_list',
+    requirement: 'BP-REPORT-CARD-RELEASE-001',
+    binding: 'GET /api/v1/report-cards/releases/recipients',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'reportcard.release.outcome_list',
+    requirement: 'BP-REPORT-CARD-RELEASE-001',
+    binding: 'GET /api/v1/report-cards/releases/:id/outcomes',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'reportcard.release.draft',
+    requirement: 'BP-REPORT-CARD-RELEASE-001',
+    binding: 'POST /api/v1/report-cards/releases/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'reportcard.release.publish',
+    requirement: 'BP-REPORT-CARD-RELEASE-001',
+    binding: 'POST /api/v1/report-cards/releases/drafts/:id/release',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the operator's operation-evidence routes (feature 55
   // US-55.5). Ledger BM-242. Review: merge-receipts/verifier-b0101-evidence-reportcards.json
   // supervisor ruling 2026-12-23, owner confirms before main

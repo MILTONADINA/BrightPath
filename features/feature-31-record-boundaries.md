@@ -88,6 +88,18 @@
 
 ---
 
+### US-31.8: Released report cards go only to guardians who may receive them (J169, PROVISIONAL)
+
+A run is a term and class section's current published issues. One person drafts
+its delivery and another releases it. Sending stays off behind configuration.
+
+- **AC-31.8-1** **Given** a person whose stored school grant holds report card release, with a second factor, **When** they open a run, **Then** they see, one page at a time, each learner, the guardians who would receive it, and for the others why not.
+- **AC-31.8-2** **Given** a guardian with no live relationship, a disputed one, no account, or no granted `report_card_delivery` consent (never answered counts as no), **When** the run is released, **Then** nothing is addressed to them.
+- **AC-31.8-3** **Given** a draft, **When** its author, or a guardian of a learner in the run, releases it, **Then** it is refused; **When** the run changed since the draft, or a newer draft exists, **Then** release answers 409.
+- **AC-31.8-4** **Given** a link is disputed or consent withdrawn between draft and release, **When** the release runs, **Then** it reads both again and addresses nothing to that guardian.
+- **AC-31.8-5** **Given** no grant, a role label only, another school or tenant, a support session or a missing second factor, **When** any release route is called, **Then** it is refused.
+- **AC-31.8-6** **Given** a released run, **Then** each learner has one stored outcome: held because sending is off, or not sent with the reason.
+
 ## Requirements
 
 ### Functional Requirements

@@ -64838,6 +64838,440 @@
         ]
       }
     },
+    "/api/v1/report-cards/releases/runs": {
+      "get": {
+        "operationId": "ReportCardReleaseController_runs",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportCardReleaseRunPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "OPERATION.NOT_PERMITTED or step-up"
+          },
+          "404": {
+            "description": "REPORT_CARD_RUN_NOT_FOUND"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Issued runs of the schools held, one page",
+        "tags": [
+          "Report card release"
+        ]
+      }
+    },
+    "/api/v1/report-cards/releases/recipients": {
+      "get": {
+        "operationId": "ReportCardReleaseController_recipients",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "term_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "class_section_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportCardReleaseRecipientsDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "OPERATION.NOT_PERMITTED or step-up"
+          },
+          "404": {
+            "description": "REPORT_CARD_RUN_NOT_FOUND"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Who of a run receives it, and why not the rest",
+        "tags": [
+          "Report card release"
+        ]
+      }
+    },
+    "/api/v1/report-cards/releases/{id}/outcomes": {
+      "get": {
+        "operationId": "ReportCardReleaseController_outcomes",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportCardReleaseOutcomePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "OPERATION.NOT_PERMITTED or step-up"
+          },
+          "404": {
+            "description": "REPORT_CARD_RUN_NOT_FOUND"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The outcome per learner of a released run",
+        "tags": [
+          "Report card release"
+        ]
+      }
+    },
+    "/api/v1/report-cards/releases/drafts": {
+      "post": {
+        "operationId": "ReportCardReleaseController_draft",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportCardReleaseDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportCardReleaseView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "OPERATION.NOT_PERMITTED or step-up"
+          },
+          "404": {
+            "description": "REPORT_CARD_RUN_NOT_FOUND"
+          },
+          "409": {
+            "description": "REPORT_CARD_RELEASE_STALE_OR_REUSED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft the release of a run",
+        "tags": [
+          "Report card release"
+        ]
+      }
+    },
+    "/api/v1/report-cards/releases/drafts/{id}/release": {
+      "post": {
+        "operationId": "ReportCardReleaseController_release",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportCardReleaseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportCardReleaseView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "OPERATION.NOT_PERMITTED or step-up"
+          },
+          "404": {
+            "description": "REPORT_CARD_RUN_NOT_FOUND"
+          },
+          "409": {
+            "description": "REPORT_CARD_RELEASE_STALE_OR_REUSED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Release a draft made by another person",
+        "tags": [
+          "Report card release"
+        ]
+      }
+    },
     "/api/v1/workflow-contract/admissions": {
       "post": {
         "operationId": "WorkflowAdmissionController_evaluate",
@@ -273765,6 +274199,314 @@
           "timezone",
           "policy_version",
           "decision_use"
+        ]
+      },
+      "ReportCardReleaseRunView": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string"
+          },
+          "term_id": {
+            "type": "string"
+          },
+          "class_section_id": {
+            "type": "string"
+          },
+          "term_name": {
+            "type": "string"
+          },
+          "class_section_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "organization_id",
+          "term_id",
+          "class_section_id",
+          "term_name",
+          "class_section_name"
+        ]
+      },
+      "ReportCardReleaseRunPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportCardReleaseRunView"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor",
+          "pagination"
+        ]
+      },
+      "ReportCardReleaseGuardianView": {
+        "type": "object",
+        "properties": {
+          "guardian_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "receives": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "guardian_id",
+          "name",
+          "receives",
+          "reason"
+        ]
+      },
+      "ReportCardReleaseLearnerView": {
+        "type": "object",
+        "properties": {
+          "student_id": {
+            "type": "string"
+          },
+          "issue_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "admission_number": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "guardians": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportCardReleaseGuardianView"
+            }
+          }
+        },
+        "required": [
+          "student_id",
+          "issue_id",
+          "name",
+          "admission_number",
+          "reason",
+          "guardians"
+        ]
+      },
+      "ReportCardReleaseDraftStateView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "drafted_by_you": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "version",
+          "drafted_by_you"
+        ]
+      },
+      "ReportCardReleaseRecipientsDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "learner_count": {
+            "type": "number"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportCardReleaseLearnerView"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "draft": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportCardReleaseDraftStateView"
+              }
+            ]
+          }
+        },
+        "required": [
+          "version",
+          "learner_count",
+          "data",
+          "next_cursor",
+          "pagination",
+          "draft"
+        ]
+      },
+      "ReportCardReleaseOutcomeView": {
+        "type": "object",
+        "properties": {
+          "student_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "guardian_count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "student_id",
+          "name",
+          "outcome",
+          "reason",
+          "guardian_count"
+        ]
+      },
+      "ReportCardReleaseOutcomePageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportCardReleaseOutcomeView"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor",
+          "pagination"
+        ]
+      },
+      "ReportCardReleaseDraftDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string",
+            "description": "The version of the run that was read"
+          },
+          "term_id": {
+            "type": "string"
+          },
+          "class_section_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "version",
+          "term_id",
+          "class_section_id"
+        ]
+      },
+      "ReportCardReleaseView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "released_at": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "version",
+          "released_at"
+        ]
+      },
+      "ReportCardReleaseDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string",
+            "description": "The version of the run that was read"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "version"
         ]
       },
       "WorkflowOutcomeDeclarationDto": {

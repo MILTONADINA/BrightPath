@@ -879,6 +879,12 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'audit.operation_evidence.read',
   // J140: a rostered operator records a digest; one appended fact, no second half.
   'audit.operation_evidence.list',
+  'reportcard.release.run_list',
+  'reportcard.release.recipient_list',
+  'reportcard.release.outcome_list',
+  // US-31.8: the draft is one half; publish refuses its author (http spec).
+  'reportcard.release.draft',
+  'reportcard.release.publish',
   'audit.operation_evidence.catalogue_list',
   'audit.operation_evidence.operation_read',
   'audit.operation_evidence.record',

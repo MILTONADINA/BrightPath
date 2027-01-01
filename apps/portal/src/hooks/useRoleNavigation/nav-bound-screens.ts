@@ -45,6 +45,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Classes", href: "/admin/classes", icon: GroupsIcon },
   { label: "Classes and Cohorts", href: "/academic/cohort-versions", icon: GroupsIcon },
   { label: "Subject option groups", href: "/academic/options", icon: GroupsIcon },
+  { label: "Report card release", href: "/grades/report-card-release", icon: GroupsIcon },
   { label: "Learner subject choices", href: "/academic/selections", icon: GroupsIcon },
   { label: "My subject choices", href: "/student/subject-options", icon: GroupsIcon, operationId: "academic.options.mine" },
   { label: "Teaching Assignments", href: "/academic/staff-assignments", icon: AssignmentIndIcon },

@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { BffMfaCustody } from './bff-mfa-custody.helper';
 import {
   pendingElevation,
@@ -145,8 +146,11 @@ export function createWebCeremoniesRuntime(
   const origin = env.BFF_PORTAL_ORIGIN ?? '';
   const sessions = new BffSessionStore(prisma, crypto);
   const signals = new LoggerCeremonySignalSink();
-  const platformOperator = (userId: string, nowMs: number) =>
-    holdsLivePlatformOperator(prisma, userId, new Date(nowMs));
+  const platformOperator = (
+    userId: string,
+    nowMs: number,
+    tx?: Prisma.TransactionClient,
+  ) => holdsLivePlatformOperator(tx ?? prisma, userId, new Date(nowMs));
   // ADR-007 Amendment 4: PLATFORM_RELEASE_CONTROL also needs a live release-owner grant.
   const releaseOwner = async (userId: string, nowMs: number) =>
     (

@@ -45,7 +45,14 @@ import {
  * planted admission of the same route, so a route that stopped being refused
  * would fail here.
  */
-const ROUTES = ['draft', 'approve', 'list', 'read'] as const;
+const ROUTES = [
+  'ProgressionPoliciesController.draft',
+  'ProgressionPoliciesController.approve',
+  'ProgressionPoliciesController.list',
+  'ProgressionPoliciesController.read',
+  'ProgressionPolicyReferencesController.add',
+  'ProgressionPolicyReferencesController.list',
+] as const;
 const fragmentPath = join(
   __dirname,
   '../release-catalogue/fragments/wave-n.entries',
@@ -68,11 +75,14 @@ afterAll(() => {
 });
 
 function route(name: string) {
-  const [controller] = moduleControllers(ProgressionPolicyModule);
-  expect(controller).toBeDefined();
+  const [owner, method] = name.split('.');
+  const controller = moduleControllers(ProgressionPolicyModule).find(
+    (one) => one.name === owner,
+  );
+  if (!controller) throw new Error(`no controller ${owner}`);
   const handler: unknown = Object.getOwnPropertyDescriptor(
     controller.prototype,
-    name,
+    method,
   )?.value;
   if (typeof handler !== 'function') throw new Error(`no handler ${name}`);
   const binding = requestBinding(controller, handler, undefined);
@@ -124,14 +134,15 @@ const disabled = { code: ErrorCode.RELEASE_OPERATION_DISABLED };
 const admissionGuard = () => new ReleaseAdmissionGuard(new Reflector());
 
 describe('progression policy routes stay refused in a release runtime', () => {
-  it('has exactly these four routes', () => {
-    const [controller] = moduleControllers(ProgressionPolicyModule);
+  it('has exactly these six routes', () => {
     expect(
-      controller
-        ? Object.getOwnPropertyNames(controller.prototype)
+      moduleControllers(ProgressionPolicyModule)
+        .flatMap((controller) =>
+          Object.getOwnPropertyNames(controller.prototype)
             .filter((name) => name !== 'constructor')
-            .sort()
-        : [],
+            .map((name) => `${controller.name}.${name}`),
+        )
+        .sort(),
     ).toEqual([...ROUTES].sort());
   });
 
@@ -230,6 +241,8 @@ describe('the built module refuses every policy route with the compiled set', ()
     ['post', `/progression/policy-versions/${id}/approve`],
     ['get', '/progression/policy-versions'],
     ['get', `/progression/policy-versions/${id}`],
+    ['post', '/progression/policy-references'],
+    ['get', '/progression/policy-references'],
   ] as const)('answers disabled to %s %s', async (method, path) => {
     const response = await request(app.getHttpServer())
       [method](path)

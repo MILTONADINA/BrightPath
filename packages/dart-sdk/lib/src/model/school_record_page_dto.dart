@@ -4,7 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:brightpath_api/src/model/school_record_version_dto.dart';
+import 'package:brightpath_api/src/model/school_record_list_item_dto.dart';
 import 'package:brightpath_api/src/model/school_record_page_meta_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -21,7 +21,7 @@ part 'school_record_page_dto.g.dart';
 abstract class SchoolRecordPageDto
     implements Built<SchoolRecordPageDto, SchoolRecordPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
-  BuiltList<SchoolRecordVersionDto> get data;
+  BuiltList<SchoolRecordListItemDto> get data;
 
   @BuiltValueField(wireName: r'meta')
   SchoolRecordPageMetaDto get meta;
@@ -63,7 +63,7 @@ class _$SchoolRecordPageDtoSerializer
     yield serializers.serialize(
       object.data,
       specifiedType:
-          const FullType(BuiltList, [FullType(SchoolRecordVersionDto)]),
+          const FullType(BuiltList, [FullType(SchoolRecordListItemDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -104,8 +104,8 @@ class _$SchoolRecordPageDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType:
-                const FullType(BuiltList, [FullType(SchoolRecordVersionDto)]),
-          ) as BuiltList<SchoolRecordVersionDto>;
+                const FullType(BuiltList, [FullType(SchoolRecordListItemDto)]),
+          ) as BuiltList<SchoolRecordListItemDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':

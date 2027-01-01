@@ -3,13 +3,15 @@
  * every holder here has access_grants rows only.
  */
 import { randomUUID } from 'node:crypto';
-import { HttpException } from '@nestjs/common';
+import { HttpException, type Type } from '@nestjs/common';
 import { ContextIdFactory } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { NamedApproverService } from '../../approver-grants/named-approver.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { attachSnapshot } from '../../auth-ceremonies/authorization-snapshot.helper';
 import { policyActor } from '../../learner-membership/progression-policy-actor.helper';
+import { ProgressionPolicyReferencesController } from '../../learner-membership/progression-policy-references.controller';
+import { ProgressionPolicyReferencesService } from '../../learner-membership/progression-policy-references.service';
 import { ProgressionPolicyVersionsService } from '../../learner-membership/progression-policy-versions.service';
 import {
   buildProgressionPolicyWorld,
@@ -30,15 +32,17 @@ const record = {
   evidence_ref: 'school/recorded-evidence-1',
   provenance_ref: 'school/evidence-source-1',
 };
-const draftInput = () => ({
-  ...record,
+const draftInput = (mark = '') => ({
+  reason_ref: `${mark}${record.reason_ref}`,
+  evidence_ref: `${mark}${record.evidence_ref}`,
+  provenance_ref: `${mark}${record.provenance_ref}`,
   intent_id: randomUUID(),
   effective_from: '2027-01-01',
   effective_to: null,
-  rule_ref: 'school/progression/rules-v1',
-  required_evidence: ['final_results'],
-  notice_ref: 'school/notice-v1',
-  appeal_ref: 'school/appeal-v1',
+  rule_ref: `${mark}school/progression/rules-v1`,
+  required_evidence: [`${mark}final_results`],
+  notice_ref: `${mark}school/notice-v1`,
+  appeal_ref: `${mark}school/appeal-v1`,
 });
 
 /** '<status>[ <code>]' of a refusal; anything else fails the test. */
@@ -64,6 +68,8 @@ async function policyCall(method: string, caller: Caller): Promise<string> {
     otherSchool: policy.otherTenantSchool,
   };
   prisma.tables.progression_policy_versions = [];
+  policy.citeIn(ids.tenant, ids.sibling, 'sibling:');
+  policy.citeIn(policy.otherTenant, otherSchool, 'foreign:');
   const people: Record<Caller['who'], PolicyPerson> = {
     drafter: policy.person(),
     approver: policy.person(),
@@ -77,18 +83,21 @@ async function policyCall(method: string, caller: Caller): Promise<string> {
   const moduleRef = await Test.createTestingModule({
     providers: [
       ProgressionPolicyVersionsService,
+      ProgressionPolicyReferencesService,
       NamedApproverService,
       { provide: PrismaService, useValue: prisma },
     ],
   }).compile();
-  const resolve = async (tenantId: string) => {
+  const within = <T>(tenantId: string, service: Type<T>) => {
     const context = ContextIdFactory.create();
     moduleRef.registerRequestByContextId(
       { user: { tenant_id: tenantId } },
       context,
     );
-    return moduleRef.resolve(ProgressionPolicyVersionsService, context);
+    return moduleRef.resolve(service, context);
   };
+  const resolve = (tenantId: string) =>
+    within(tenantId, ProgressionPolicyVersionsService);
   const actorOf = (who: PolicyPerson, impersonated = false) => {
     const request = {
       user: Object.assign(
@@ -115,9 +124,40 @@ async function policyCall(method: string, caller: Caller): Promise<string> {
     const actor = actorOf(who, caller.impersonated);
     const { id } = stored;
     if (typeof id !== 'string') throw new Error('the stored draft has no id');
+    if (method === 'reference.add' || method === 'reference.list') {
+      const references = await within(
+        who.tenantId,
+        ProgressionPolicyReferencesService,
+      );
+      if (method === 'reference.add') {
+        const made = await references.add(actor, {
+          intent_id: randomUUID(),
+          kind: 'rule',
+          title: 'Progression rules',
+          body: 'Kept in the school office',
+        });
+        const row = prisma
+          .rows('progression_policy_references')
+          .find((reference) => reference.id === made.id);
+        if (
+          row?.tenant_id !== who.tenantId ||
+          row.organization_id !== who.schoolId
+        )
+          throw new HttpException({ code: 'WRITTEN_OUTSIDE_OWN_SCHOOL' }, 500);
+        return made;
+      }
+      const page = await references.list(actor, { limit: 100 });
+      if (!page.data.some((row) => row.code === 'school/notice-v1'))
+        throw new HttpException({ code: 'NOT_LISTED' }, 404);
+      return page;
+    }
     if (method === 'draft') {
       // A draft is written to the caller's own school, never to a named one.
-      const made = await service.draft(actor, draftInput());
+      const mark =
+        caller.who === 'sibling' || caller.who === 'foreign'
+          ? `${caller.who}:`
+          : '';
+      const made = await service.draft(actor, draftInput(mark));
       const row = prisma
         .rows('progression_policy_versions')
         .find((version) => version.id === made.id);
@@ -148,7 +188,10 @@ async function policyCall(method: string, caller: Caller): Promise<string> {
 
 export const proveProgressionPolicy: Prover = async (route) => {
   requireGuard(route, SupabaseGuard);
-  const method = route.handler.name;
+  const references = route.controller === ProgressionPolicyReferencesController;
+  const method = references
+    ? `reference.${route.handler.name}`
+    : route.handler.name;
   const allowed: Caller = { who: 'approver' };
   const callers: Record<string, Caller> = {
     positive: allowed,
@@ -167,9 +210,9 @@ export const proveProgressionPolicy: Prover = async (route) => {
   // Another school's caller acts in their own school: a draft lands there, the
   // list shows none of this school's versions and a version id is not found.
   const outside =
-    method === 'draft'
+    method === 'draft' || method === 'reference.add'
       ? 'ADMIT'
-      : method === 'list'
+      : method === 'list' || method === 'reference.list'
         ? '404 NOT_LISTED'
         : '404 PROGRESSION.RESOURCE.NOT_FOUND';
   return {

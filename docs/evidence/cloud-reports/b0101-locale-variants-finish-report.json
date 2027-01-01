@@ -2,7 +2,7 @@
   "brief": "b0101-locale-variants-finish",
   "verdict": "PARTIAL",
   "base": "origin/feature/cloud-b0101-locale-variants with origin/dev c0a36773e2 merged once (d98ef8bf36)",
-  "head": "de7512b20c (code head; this report is the one commit after it)",
+  "head": "de7512b20c (code head; only report commits after it)",
   "items": {
     "J126": {
       "final": true,
@@ -12,8 +12,8 @@
       ],
       "missing": [],
       "notes": [
-        "No red-before for the base's is_newest mark, provenNoEffect and replay tests.",
-        "Its two /platform/institution-schema-variants route groups are unlisted in the INV-AUTHZ-350 and G2.5 lists, which are red on dev for them too."
+        "The base's is_newest mark, provenNoEffect and replay tests had no red-before; each is now mutation-proved on locale-policy-variant-fence (one failure each, then restored). The provenNoEffect test fails only when both markers are removed (locale-policy-lifecycle.refusal.ts:63 and locale-policy-lifecycle.helper.ts:44).",
+        "Its /platform/institution-schema-variants routes are unlisted for INV-AUTHZ-350 (backend/src/auth/platform-routes-outside-roles-guard.spec-helper.ts:123) and G2.5; both are red on dev for them too."
       ]
     },
     "J127": {
@@ -25,10 +25,10 @@
         "Menu walk."
       ],
       "missing": [
-        "Owner's signature: every cell of BP-JURISDICTION-PROFILE-PUBLISH-001 (backend/src/locale-policy/locale-policy-operations.catalogue.ts).",
+        "Owner's signature: every cell of BP-JURISDICTION-PROFILE-PUBLISH-001 (backend/src/locale-policy/locale-policy-operations.catalogue.ts:246).",
         "Requirement registration: its five operations are not in PENDING_REGISTRATION (backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:35), an exception list.",
-        "The five routes are not in the closed platform-route list (backend/src/auth/platform-routes-outside-roles-guard.spec-helper.ts, INV-AUTHZ-350) or public-surface-enumeration.json (G2.5); both lists need a review or ledger entry that does not exist.",
-        "pages/platform/jurisdiction-profiles/jurisdictionApi.ts is not in apps/portal/src/tests/receipts/intentless-writers.json (INV-VERIFY-217).",
+        "The five routes are not in the closed platform-route list (backend/src/auth/platform-routes-outside-roles-guard.spec-helper.ts:123, INV-AUTHZ-350) or backend/src/auth/public-surface-enumeration.json (G2.5); both need a review or ledger entry that does not exist.",
+        "apps/portal/src/pages/platform/jurisdiction-profiles/jurisdictionApi.ts:62 is not in apps/portal/src/tests/receipts/intentless-writers.json (INV-VERIFY-217).",
         "No dedicated provenNoEffect assertion per refusal; the free key after a refusal is proved by retrying it (locale-policy-jurisdiction-fence.repo-contract.test.ts:198).",
         "No red-before: the routes were new on the base."
       ]
@@ -44,11 +44,11 @@
         "Menu walk."
       ],
       "missing": [
-        "Owner's signature: every cell of BP-PRIVACY-LEGAL-HOLD-001.",
+        "Owner's signature: every cell of BP-PRIVACY-LEGAL-HOLD-001 (backend/src/locale-policy/locale-policy-operations.catalogue.ts:247).",
         "Requirement registration: its six operations are not in PENDING_REGISTRATION (release-list-cites-registered-rows.repo-contract.test.ts:35).",
-        "LocalePolicyHoldPeopleQueryDto.organization_id (backend/src/locale-policy/dto/locale-policy-legal-hold-people.dto.ts) is not in the FR-004 authority-field list.",
+        "LocalePolicyHoldPeopleQueryDto.organization_id (backend/src/locale-policy/dto/locale-policy-legal-hold-people.dto.ts:8) is not in the FR-004 authority-field list.",
         "The routes are not in public-surface-enumeration.json (G2.5).",
-        "pages/settings/legal-holds/legalHoldsApi.ts is not in intentless-writers.json (INV-VERIFY-217).",
+        "apps/portal/src/pages/settings/legal-holds/legalHoldsApi.ts:83 is not in intentless-writers.json (INV-VERIFY-217).",
         "A successful replay of a stored answer under the same Idempotency-Key cannot be driven in the PGlite harness (connection drops on the duplicate key); only the refusal after losing nomination or proof is tested.",
         "No dedicated provenNoEffect assertion per refusal."
       ]
@@ -58,11 +58,14 @@
       "done": [
         "Create and archive re-read proof and role grant in the writing transaction, as supersede does (feature-24 LC-009a).",
         "HTTP tests with the real guard chain, interceptor and fence: run-out proof (same key then works), ended grant, no grant, label only, sibling school, other tenant, support session, domain replay, other content, replay without proof (backend/src/locale-policy/locale-policy-subject-writes.repo-contract.test.ts).",
-        "Subject supersede keeps one intent id through a step-up, a lost answer and an undone edit."
+        "Subject supersede keeps one intent id through a step-up, a lost answer and an undone edit.",
+        "Mutation-proved: removing the re-read from the supersede call fails 2 tests, from the archive call 3."
       ],
       "missing": [
-        "Owner's signature: BP-GLOBAL-AC-005 and AC-006 cells of BP-ACADEMIC-SUBJECT-001 stay PENDING, so the routes stay refused.",
-        "pages/settings/locale-policy/LocaleTransitionActions.tsx now mints an intent, so INV-VERIFY-217 asks for an entry in apps/portal/src/tests/receipts/receipt-census.json with a G5.2 receipt suite. Neither is added. This red is new from this session."
+        "Owner's signature: BP-GLOBAL-AC-005 and AC-006 cells of BP-ACADEMIC-SUBJECT-001 stay PENDING (backend/src/locale-policy/locale-policy-operations.catalogue.ts:243), so the routes stay refused.",
+        "apps/portal/src/pages/settings/locale-policy/LocaleTransitionActions.tsx:79 now mints an intent, so INV-VERIFY-217 asks for an entry in apps/portal/src/tests/receipts/receipt-census.json with a G5.2 receipt suite. Neither is added. This red is new from this session.",
+        "No tests added per applicability cell beyond those on dev.",
+        "A stored success replayed under the same Idempotency-Key, and other content under the same header key, are not driven (the harness drops its connection); only the headerless path is (backend/src/locale-policy/locale-policy-subject-writes.repo-contract.test.ts)."
       ]
     }
   },
@@ -89,9 +92,12 @@
     ],
     "mutation proofs": [
       "portal intent, hidden draft and operator links broken: 8 failed, then restored",
-      "archive call without the re-read: 3 failed, then restored"
+      "archive call without the re-read: 3 failed, then restored",
+      "J126 is_newest always true, both provenNoEffect markers off, operator grant guard bypassed: 1 failed each, then restored",
+      "supersede call without the re-read: 2 failed, then restored"
     ],
-    "not run": "scripts/ci-local-gates.sh and the canonical Docker verification"
+    "not run": "scripts/ci-local-gates.sh, the canonical Docker verification, and repo-contract suites outside src/common, src/release-authority, src/auth, src/approver-grants, src/release-catalogue and src/locale-policy",
+    "repo-contract src/common, src/release-authority, src/auth, src/approver-grants": "Tests: 32 failed, 469 passed, 501 total (7 suites); the same 7 suites on dev c0a36773e2: 32 failed, same names"
   },
   "reds_by_name": [
     "New, not a pin: INV-AUTHZ-566 'every catalogue entry cites a register row' (11 unregistered operations).",
@@ -100,13 +106,13 @@
     "Pins only, no REFUSED line from scripts/census-pins.mjs: compiledBindings 3478->3489, typedCatalogueBindings 455->466 (G5.5), cataloguedTenantRoutes 255->261, deciderCounts.LocalePolicyHoldAuthorityGuard 0->6 (G3.3).",
     "scripts/check-wire-contract-roundtrip.mjs: the inventory was rewritten; its floor and baseline messages are the same on dev and were not updated.",
     "scripts/check-openapi-freshness.mjs stops on dev's missing jest types; exported with the types added in a scratch copy.",
-    "Every other backend and portal failure has the same test name on dev. SEC-F18 'ICT reference secret check' is a timing assertion."
+    "Every other failure in the suites that were run has the same test name on dev. SEC-F18 'ICT reference secret check' is a timing assertion."
   ],
   "provisional": [
     "The 11 catalogue rows are deny_only, cite BP-JURISDICTION-PROFILE-PUBLISH-001 or BP-PRIVACY-LEGAL-HOLD-001, and are on no release list; hold rows are TENANT_SCHOOL_RESOURCE.",
     "Subject create and archive now demand a second factor and the live role grant in the transaction.",
     "The refusal of a disabled operation is dev's byte-identical body. The guard refuses before any intent is reserved, so the key stays free.",
-    "Tests supply signed cells as a fixture for their own run (locale-policy-signed-cells.spec-helper.ts); the shipped table is unchanged by it.",
+    "Tests supply signed cells as a fixture for their own run (locale-policy-signed-cells.spec-helper.ts), for the two control ids and, in the J050 subject test only, for BP-ACADEMIC-SUBJECT-001, which the brief did not name. The shipped table is unchanged by it.",
     "Hold people's names are resolved by the server from the school's records.",
     "J127 and J128 choices of the base report still stand (duties, hold operations under BP-PRIVACY-LEGAL-HOLD-001, stored nomination privacy.legal_hold, newest-draft scope)."
   ],

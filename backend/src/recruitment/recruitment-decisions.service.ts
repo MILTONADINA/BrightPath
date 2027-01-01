@@ -14,6 +14,7 @@ import {
   type DecisionRow,
 } from './recruitment-decision-model.helper';
 import { checksForDecision } from './recruitment-check-model.helper';
+import { storedDecision } from './recruitment-decision-replay.helper';
 import { reloadApplication } from './recruitment-application-write.helper';
 import {
   assertRecruitmentGrantNow,
@@ -86,28 +87,14 @@ export class RecruitmentDecisionsService {
     dto: RecordRecruitmentDecisionDto,
     digest: string,
   ): Promise<DecisionRow> {
-    const prior = await tx.recruitment_decisions.findFirst({
-      where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
-    });
-    if (prior) {
-      if (
-        prior.digest === digest &&
-        prior.application_id === applicationId &&
-        prior.reviewer_user_id === actor.userId
-      ) {
-        await assertRecruitmentGrantNow(
-          tx,
-          actor,
-          prior.organization_id,
-          'recruitment.decision.record',
-        );
-        return prior;
-      }
-      throw new DomainException(
-        ErrorCode.RECRUITMENT_INTENT_CONFLICT,
-        'This intent was already used for a different decision',
-      );
-    }
+    const prior = await storedDecision(
+      tx,
+      actor,
+      applicationId,
+      dto.intent_id,
+      digest,
+    );
+    if (prior) return prior;
 
     const application = await reloadApplication(tx, actor, applicationId);
     await assertRecruitmentGrantNow(

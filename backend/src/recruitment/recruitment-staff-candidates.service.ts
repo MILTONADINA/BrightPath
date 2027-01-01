@@ -42,7 +42,7 @@ export class RecruitmentStaffCandidatesService {
       orderBy: { principal_id: 'asc' },
       take: limit + 1,
     });
-    const page = rows.slice(0, limit).map((row) => row.principal_id as string);
+    const page = rows.slice(0, limit).map((row) => row.principal_id);
     const people = await this.prisma.profiles.findMany({
       where: { tenant_id: actor.tenantId, id: { in: page } },
       select: { id: true, full_name: true },

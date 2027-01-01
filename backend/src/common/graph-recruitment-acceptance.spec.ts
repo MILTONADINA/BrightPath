@@ -55,6 +55,7 @@ import { recruitmentActorOf } from '../recruitment/recruitment-actor.helper';
 jest.mock('../recruitment/recruitment-live-grant.helper', () => ({
   assertRecruitmentGrantNow: jest.fn(),
   refuseOwnRecord: jest.fn(),
+  refuseOwnRequisition: jest.fn(),
   refuseOwnCase: jest.fn(),
 }));
 

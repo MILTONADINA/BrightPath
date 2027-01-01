@@ -17,6 +17,7 @@ import type { RecordRecruitmentDecisionDto } from './recruitment-decision.dto';
 jest.mock('./recruitment-live-grant.helper', () => ({
   assertRecruitmentGrantNow: jest.fn(),
   refuseOwnRecord: jest.fn(),
+  refuseOwnRequisition: jest.fn(),
   refuseOwnCase: jest.fn(),
 }));
 

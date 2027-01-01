@@ -12,6 +12,7 @@ import type { RequisitionActor } from './recruitment-requisition-model.helper';
 jest.mock('./recruitment-live-grant.helper', () => ({
   assertRecruitmentGrantNow: jest.fn(),
   refuseOwnRecord: jest.fn(),
+  refuseOwnRequisition: jest.fn(),
 }));
 
 // Spec: features/feature-32-recruitment.md FR-007 (complete, current requisition),

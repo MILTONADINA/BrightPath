@@ -12,18 +12,16 @@ import {
   approvedPolicyVersion,
   createDraftRow,
   editDraftRow,
-  markPublished,
   reloadScoped,
-  requirePublishable,
 } from './recruitment-requisition-write.helper';
 import {
   auditRecruitmentRow,
   runRecruitmentIntent,
 } from './recruitment-intent.helper';
 import {
-  assertRecruitmentGrantNow,
-  refuseOwnRecord,
-} from './recruitment-live-grant.helper';
+  publishReviewed,
+  publisherNow,
+} from './recruitment-requisition-publish.helper';
 import { supersedePublishedRow } from './recruitment-supersession.helper';
 import type {
   CreateRecruitmentRequisitionDto,
@@ -129,53 +127,9 @@ export class RecruitmentRequisitionsService {
         operation: 'requisition.publish',
         payload: { reviewed_revision },
         requisitionId: id,
-        beforeReplay: (tx, stored) =>
-          assertRecruitmentGrantNow(
-            tx,
-            actor,
-            stored.organization_id,
-            'recruitment.requisition.publish',
-          ),
+        beforeReplay: (tx, stored) => publisherNow(tx, actor, stored),
       },
-      async (tx) => {
-        const current = await reloadScoped(tx, actor, id);
-        await assertRecruitmentGrantNow(
-          tx,
-          actor,
-          current.organization_id,
-          'recruitment.requisition.publish',
-        );
-        const authored = await tx.recruitment_operation_intents.findFirst({
-          where: {
-            tenant_id: actor.tenantId,
-            requisition_id: id,
-            actor_user_id: actor.userId,
-            operation: { in: ['requisition.create', 'requisition.edit'] },
-          },
-          select: { requisition_id: true },
-        });
-        refuseOwnRecord(authored !== null);
-        const policy = await approvedPolicyVersion(
-          tx,
-          actor.tenantId,
-          current.organization_id,
-        );
-        const approved = requirePublishable(
-          actor,
-          current,
-          reviewed_revision,
-          policy,
-        );
-        const published = await markPublished(
-          tx,
-          actor,
-          current,
-          reviewed_revision,
-          approved,
-        );
-        await auditRecruitmentRow(this.audit, tx, actor, 'UPDATE', published);
-        return published;
-      },
+      (tx) => publishReviewed(this.audit, tx, actor, id, reviewed_revision),
     );
     return projectRequisition(row);
   }

@@ -12,6 +12,7 @@ import { RecruitmentRequisitionsService } from '../../recruitment/recruitment-re
 jest.mock('../../recruitment/recruitment-live-grant.helper', () => ({
   assertRecruitmentGrantNow: jest.fn(),
   refuseOwnRecord: jest.fn(),
+  refuseOwnRequisition: jest.fn(),
   refuseOwnCase: jest.fn(),
 }));
 

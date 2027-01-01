@@ -44,6 +44,24 @@ export function refuseOwnRecord(isOwn: boolean): void {
   if (isOwn) throw refused('RECRUITMENT_SECOND_PERSON_REQUIRED');
 }
 
+/** The publisher neither drafted nor edited the requisition. */
+export async function refuseOwnRequisition(
+  tx: Prisma.TransactionClient,
+  actor: RequisitionActor,
+  requisitionId: string,
+): Promise<void> {
+  const authored = await tx.recruitment_operation_intents.findFirst({
+    where: {
+      tenant_id: actor.tenantId,
+      requisition_id: requisitionId,
+      actor_user_id: actor.userId,
+      operation: { in: ['requisition.create', 'requisition.edit'] },
+    },
+    select: { requisition_id: true },
+  });
+  refuseOwnRecord(authored !== null);
+}
+
 /** A decision is not by who entered or scored the application, nor the applicant. */
 export async function refuseOwnCase(
   tx: Prisma.TransactionClient,

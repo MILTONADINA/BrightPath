@@ -12,6 +12,7 @@ import { RecruitmentRequisitionsService } from './recruitment-requisitions.servi
 jest.mock('./recruitment-live-grant.helper', () => ({
   assertRecruitmentGrantNow: jest.fn(),
   refuseOwnRecord: jest.fn(),
+  refuseOwnRequisition: jest.fn(),
 }));
 
 // Spec: features/feature-32-recruitment.md (FR-007..FR-009; BP-RECRUITMENT-CRITERIA-AC-001/002).

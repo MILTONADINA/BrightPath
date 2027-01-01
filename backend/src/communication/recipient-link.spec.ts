@@ -4,7 +4,7 @@ import {
   nextIntent,
 } from './comm-mutation-intent.spec-helper';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
-import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { ROLES_KEY } from '../auth/roles.decorator';
 import { RecipientLinkService } from './recipient-link.service';
 import { nextRecipientLinkState } from './recipient-link-rules.helper';
 import { RecipientLinkController } from './recipient-link.controller';

@@ -9,7 +9,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { InitializeOrgDto, SetupType } from './dto/initialize-org.dto';
 import { OrganizationOnboardingService } from './organization-onboarding.service';
 import { applyPostRpcConfiguration } from './organization-init.steps';
-import { recordFoundingClassification } from './organization-institution-founding.helper';
 import { resolveInitializationScope } from './organization-init-authz.guard';
 import { lockAndAssertNotPlatformAccount } from '../auth/role-grants/platform-account-refusal.helper';
 
@@ -124,15 +123,8 @@ export class OrganizationInitService {
           fullName,
           userEmail,
           dto,
+          createdNow: !initData,
         });
-        // Feature 62 IS-AC8: only the transaction that made a standalone school.
-        if (!initData && dto.setupType !== SetupType.GROUP) {
-          await recordFoundingClassification(tx, {
-            ...ids,
-            userId,
-            schoolType: dto.schoolType ?? 'secondary',
-          });
-        }
         return ids;
       },
       { timeout: 15_000 }, // the lock wait and the sign-up share it

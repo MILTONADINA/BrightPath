@@ -138,7 +138,7 @@ export function addAcademicNavItems(addItem: AddItemFn, canAccessRoute: CanAcces
       href: "/parent/child-attendance",
       icon: AssignmentTurnedInIcon,
     });
-    addItem({ label: "Fees", href: "/parent/child-fees", icon: AttachMoneyIcon });
+    addItem({ label: "Fees", href: "/parent/child-fees", icon: AttachMoneyIcon, operationId: "BP-GUARDIAN-CHILD-FEES-READ-001" });
     addItem({
       label: "Messages",
       href: "/parent/messages",
@@ -170,7 +170,7 @@ export function addAcademicNavItems(addItem: AddItemFn, canAccessRoute: CanAcces
       href: "/student/materials",
       icon: FolderKanban,
     });
-    addItem({ label: "Fees", href: "/student/fees", icon: AttachMoneyIcon });
+    addItem({ label: "Fees", href: "/student/fees", icon: AttachMoneyIcon, operationId: "BP-LEARNER-OWN-FEES-READ-001" });
     addItem({
       label: "Announcements",
       href: "/student/announcements",

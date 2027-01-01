@@ -18,6 +18,17 @@ import { grantMayLand, grantMayOpen } from './teacherEntries';
 
 type Bindings = Readonly<Record<string, string>>;
 
+/**
+ * Feature 30 FR-100: screens a live relationship opens. Kept out of
+ * NAV_OPERATION_BINDINGS, which names no route the release profile marks ABSENT.
+ */
+export const RELATIONSHIP_BINDINGS: Bindings = Object.freeze({
+  '/student/fees': 'BP-LEARNER-OWN-FEES-READ-001',
+  '/parent/child-fees': 'BP-GUARDIAN-CHILD-FEES-READ-001',
+});
+
+const GRANT_BINDINGS: Bindings = Object.freeze({ ...NAV_OPERATION_BINDINGS, ...RELATIONSHIP_BINDINGS });
+
 function admittedSet(projection: CapabilityProjection, nowMs: number): ReadonlySet<string> | null {
   if (projection.status !== 'ready' || isProjectionStale(projection, nowMs)) return null;
   return projection.admitted;
@@ -38,7 +49,7 @@ export function projectionHasGrantedOperations(
  */
 export function grantHomeRoute(
   projection: CapabilityProjection,
-  bindings: Bindings = NAV_OPERATION_BINDINGS,
+  bindings: Bindings = GRANT_BINDINGS,
   nowMs: number = Date.now(),
 ): string | null {
   const admitted = admittedSet(projection, nowMs);
@@ -99,7 +110,7 @@ export function operatorPageAdmittedByGrant(path: string, projection: Capability
 export function routeAdmittedByGrant(
   path: string,
   projection: CapabilityProjection,
-  bindings: Bindings = NAV_OPERATION_BINDINGS,
+  bindings: Bindings = GRANT_BINDINGS,
   nowMs: number = Date.now(),
 ): boolean {
   const admitted = admittedSet(projection, nowMs);

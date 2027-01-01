@@ -59,7 +59,7 @@
       "sources": [
         {
           "file": "apps/flutter/lib/features/dashboard/screens/home_screen.dart",
-          "line": 13,
+          "line": 14,
           "feature": "dashboard",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -117,7 +117,7 @@
         },
         {
           "file": "apps/flutter/lib/features/attendance/data/attendance_configured_session.dart",
-          "line": 143,
+          "line": 144,
           "feature": "attendance",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -158,14 +158,14 @@
         },
         {
           "file": "apps/flutter/lib/features/attendance/data/attendance_configured_session.dart",
-          "line": 94,
+          "line": 95,
           "feature": "attendance",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
         },
         {
           "file": "apps/flutter/lib/features/attendance/screens/attendance_session_gate.dart",
-          "line": 32,
+          "line": 39,
           "feature": "attendance",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -1133,7 +1133,7 @@
         },
         {
           "file": "apps/flutter/lib/features/attendance/data/attendance_configured_session.dart",
-          "line": 114,
+          "line": 115,
           "feature": "attendance",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -1157,14 +1157,14 @@
         },
         {
           "file": "apps/flutter/lib/features/attendance/data/attendance_configured_aggregate_commit.dart",
-          "line": 99,
+          "line": 101,
           "feature": "attendance",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
         },
         {
           "file": "apps/flutter/lib/features/attendance/data/attendance_configured_commit.dart",
-          "line": 121,
+          "line": 124,
           "feature": "attendance",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -1900,12 +1900,12 @@
     },
     {
       "file": "apps/flutter/lib/features/attendance/screens/attendance_online_save.dart",
-      "line": 13,
+      "line": 12,
       "expression": "get(path)"
     },
     {
       "file": "apps/flutter/lib/features/attendance/screens/attendance_online_save.dart",
-      "line": 17,
+      "line": 16,
       "expression": "post(path)"
     },
     {

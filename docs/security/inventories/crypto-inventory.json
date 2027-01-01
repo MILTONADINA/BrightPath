@@ -19,7 +19,7 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 710,
+    "files": 711,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
@@ -27,7 +27,7 @@
       "kdf": 9,
       "key-storage": 3,
       "mac": 27,
-      "random": 527,
+      "random": 528,
       "signature": 17,
       "webcrypto": 50
     },
@@ -12389,7 +12389,7 @@
           "algorithm": "UUIDV5+SHA1",
           "count": 1,
           "lines": [
-            32
+            33
           ]
         }
       ],
@@ -12405,7 +12405,23 @@
           "algorithm": "UUIDV5+SHA1",
           "count": 1,
           "lines": [
-            81
+            82
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/flutter/lib/features/attendance/screens/attendance_intent_register.dart",
+      "surface": "flutter",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "uuid-v4",
+          "algorithm": "UUIDV4",
+          "count": 1,
+          "lines": [
+            52
           ]
         }
       ],
@@ -12421,7 +12437,7 @@
           "algorithm": "UUIDV4",
           "count": 1,
           "lines": [
-            86
+            88
           ]
         }
       ],
@@ -12437,7 +12453,7 @@
           "algorithm": "UUIDV4",
           "count": 1,
           "lines": [
-            18
+            19
           ]
         }
       ],

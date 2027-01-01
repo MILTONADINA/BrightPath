@@ -280,6 +280,26 @@ export const WAVE_F_ENTRIES: readonly CatalogueEntry[] = [
       'draft a discussion retention plan',
     ],
   ]),
+  // P5-42 BM-242: governance drafts and their return have no registered
+  // requirement; disabled. merge-receipts/verifier-b0101-p5-42-part2.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  ...rows({ ...governance, ...pending('BP-LMS-GOVERNANCE-DRAFT') }, [
+    [
+      'lms.governance.drafts.list',
+      'GET lms/governance/:family/drafts',
+      "list one's own drafts or the draft waiting for the named approver",
+    ],
+    [
+      'lms.governance.drafts.create',
+      'POST lms/governance/:family/drafts',
+      'store one governance draft',
+    ],
+    [
+      'lms.governance.drafts.return',
+      'POST lms/governance/:family/drafts/:draftId/return',
+      'return one governance draft with a reason',
+    ],
+  ]),
   // P5-42 BM-242: pending review queue has no registered requirement; disabled.
   // merge-receipts/verifier-p5-42-0211749f9c.json
   // supervisor ruling 2026-12-23, owner confirms before main

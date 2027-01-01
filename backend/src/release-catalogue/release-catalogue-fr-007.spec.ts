@@ -829,6 +829,12 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/lms/evidence/discussion-policies/versions/:version',
   'lms.discussion.retention_plan.draft':
     'POST /api/v1/lms/governed/discussion-retention/drafts',
+  'lms.governance.drafts.list':
+    'GET /api/v1/lms/governance/:family/drafts',
+  'lms.governance.drafts.create':
+    'POST /api/v1/lms/governance/:family/drafts',
+  'lms.governance.drafts.return':
+    'POST /api/v1/lms/governance/:family/drafts/:draftId/return',
   'lms.governance.record.history.read':
     'GET /api/v1/lms/governance/:family/versions',
   'lms.governance.record.publish':

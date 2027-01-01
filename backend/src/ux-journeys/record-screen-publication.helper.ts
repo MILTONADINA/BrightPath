@@ -10,7 +10,9 @@ import {
   type ApproverFamily,
 } from '../approver-grants/approver-families';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
+import { liveSchoolRoleGrants } from '../auth/role-grants/role-grant.resolver';
 import { linkedLearner } from '../billing/option-learner.guard';
+import { LmsNominationAdmission } from '../lms/governance/drafts/lms-governance-bindings';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 import type { PrismaService } from '../prisma/prisma.service';
 
@@ -35,16 +37,45 @@ export const RECORD_SCREEN_APPROVER_LISTS: Readonly<
   'institution.programme': 'university.programme.draft_list',
   'lms.offline_quiz_proofs': 'lms.governed.offline_quiz_proofs.pending',
   'academic.subject_catalogue': 'academic.subject_catalogue.draft_list',
+  'lms.external_resources': 'lms.governance.drafts.list',
+  'lms.transfer_limits': 'lms.governance.drafts.list',
 });
 
 const restricted = () => isReleaseRestrictedRuntime(process.env);
 const MINE = 'academic.options.mine';
+/** FR-009.d: what a teacher's stored grant opens (the draft route asks again). */
+const LMS_DRAFTING = 'lms.governance.drafts.create';
+
+async function teachesHere(
+  prisma: PrismaService,
+  tenantId: string,
+  organizationId: string,
+  principalId: string,
+): Promise<string[]> {
+  const held = await liveSchoolRoleGrants(prisma, {
+    tenantId,
+    principalId,
+    organizationId,
+    roles: ['teacher'],
+    now: new Date(),
+  });
+  // Only where somebody is named to approve what would be drafted.
+  if (!held.length) return [];
+  const approval = new LmsNominationAdmission(prisma);
+  return (await approval.current(tenantId, organizationId))
+    ? [LMS_DRAFTING]
+    : [];
+}
 
 /** The ids this table can publish; none in a release-restricted runtime. */
 export function recordScreenVocabulary(): string[] {
   return restricted()
     ? []
-    : [MINE, ...new Set(Object.values(RECORD_SCREEN_APPROVER_LISTS))];
+    : [
+        MINE,
+        LMS_DRAFTING,
+        ...new Set(Object.values(RECORD_SCREEN_APPROVER_LISTS)),
+      ];
 }
 
 /** Development/test only. The same live link as the own-record route. */
@@ -97,7 +128,9 @@ export async function recordScreensPublishedTo(
     const named = new NamedApproverService(prisma, {
       user: { tenant_id: tenantId },
     });
-    const ids = new Set<string>();
+    const ids = new Set<string>(
+      await teachesHere(prisma, tenantId, actingSchoolId, actorId),
+    );
     for (const family of families) {
       if (!held.has(approverOperation(family))) continue;
       if (await named.isNamedApprover(actingSchoolId, family, actorId))

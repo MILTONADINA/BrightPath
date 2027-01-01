@@ -1137,6 +1137,27 @@ const PENDING_REGISTRATION = [
   // P5-42 BM-242: pending review queue has no registered requirement; disabled.
   // merge-receipts/verifier-p5-42-0211749f9c.json
   // supervisor ruling 2026-12-23, owner confirms before main
+  // PENDING REGISTRATION: LMS governance drafts (P5-42). Ledger BM-242.
+  // merge-receipts/verifier-b0101-p5-42-part2.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'lms.governance.drafts.list',
+    requirement: 'BP-LMS-GOVERNANCE-DRAFT-001',
+    binding: 'GET /api/v1/lms/governance/:family/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.governance.drafts.create',
+    requirement: 'BP-LMS-GOVERNANCE-DRAFT-001',
+    binding: 'POST /api/v1/lms/governance/:family/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.governance.drafts.return',
+    requirement: 'BP-LMS-GOVERNANCE-DRAFT-001',
+    binding: 'POST /api/v1/lms/governance/:family/drafts/:draftId/return',
+    ledger: 'BM-242',
+  },
   {
     operation: 'lms.governed.offline_quiz_proofs.pending',
     requirement: 'BP-LMS-QUIZ-PROOF-PENDING-001',

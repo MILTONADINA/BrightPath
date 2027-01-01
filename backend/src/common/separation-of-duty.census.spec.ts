@@ -767,6 +767,17 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
       'src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts',
     ],
   },
+  // Feature 60 FR-028: the drafter and the subject never approve.
+  // no accepted review on file; ledger BM-402.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'conduct.assignment_draft.create',
+    proofs: ['src/disciplinary/conduct/conduct-assignment.http.spec.ts'],
+  },
+  {
+    id: 'conduct.assignment_draft.approve',
+    proofs: ['src/disciplinary/conduct/conduct-assignment.http.spec.ts'],
+  },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
@@ -818,6 +829,23 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'communication.moderation.case.appeal',
   'communication.moderation.decision.remedy_targets',
   'communication.moderation.decision.restore',
+  // Feature 60: reads, one-person ends and FR-022 ceremonies.
+  // no accepted review on file; ledger BM-402.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'conduct.assignment_draft.list',
+  'conduct.safety_measure.list',
+  'conduct.measure_responsibility.list',
+  'conduct.measure_responsibility.end',
+  'conduct.measure_responsibility.own_list',
+  'conduct.authority_candidate.list',
+  'conduct.policy.publish',
+  'conduct.purpose_grant.list',
+  'conduct.purpose_grant.issue',
+  'conduct.purpose_grant.renew',
+  'conduct.purpose_grant.withdraw',
+  'conduct.safety_assignment.appoint',
+  'conduct.safety_assignment.revoke',
+  'conduct.safety_assignment.reinstate',
   // Feature 91 reads: they record and decide nothing.
   'tvet.competency.rule_version.read',
   'tvet.competency.attempt.list',

@@ -15,6 +15,10 @@ import {
   schoolMember,
 } from '../../approver-grants/approver-grants-read.helper';
 import type { NamedApproverService } from '../../approver-grants/named-approver.service';
+import {
+  assertSecondFactor,
+  type ConductActor,
+} from './conduct-live-approver.helper';
 import type {
   ConductAuthorityCeremonyDto,
   ConductAuthorityReceiptDto,
@@ -68,7 +72,7 @@ const APPROVER_FAMILY: Record<ConductCeremonyKind, ApproverFamily> = {
 export async function authorizeConductCeremony(
   approver: Pick<NamedApproverService, 'requireNamedApprover'>,
   tx: ConductAuthorityTx,
-  actor: PrincipalActor,
+  actor: ConductActor,
   dto: ConductAuthorityCeremonyDto,
   kind: ConductCeremonyKind,
   now: Date,
@@ -104,12 +108,8 @@ export async function authorizeConductCeremony(
   });
   const pinned = dto.authority_grant_id.toLowerCase();
   const grant = own.find((row) => row.id === pinned);
-  if (
-    !grant ||
-    grant.granted_by === actor.principalId ||
-    (grant.mfa_condition === 'REQUIRED' && !actor.mfaVerified)
-  )
-    authorityDenied();
+  if (!grant || grant.granted_by === actor.principalId) authorityDenied();
+  await assertSecondFactor(tx, actor, grant);
   if (grant.version !== dto.expected_authority_version) versionConflict();
   const policy = await tx.conduct_policy_versions.findFirst({
     where: {

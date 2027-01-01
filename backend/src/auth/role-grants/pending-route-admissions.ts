@@ -95,4 +95,16 @@ export const APPROVER_DUTY_FAMILIES = {
     id: 'BP-ENROLMENT-SECTION-LINK-001',
     operation: 'enrolment.cohort_section_link.publish',
   },
+  // Feature 60 FR-024 and FR-023: the conduct authority screens open for the
+  // school-named person. Reason: a list A id would enable the reads.
+  // Ledger BM-242; no verifier report yet.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'conduct.purpose_grants': {
+    id: 'BP-CONDUCT-PURPOSE-GRANT-READ-001',
+    operation: 'conduct.purpose_grant.list',
+  },
+  'conduct.safety_appointments': {
+    id: 'BP-CONDUCT-SAFETY-ASSIGNMENT-READ-001',
+    operation: 'conduct.safety_assignment.list',
+  },
 } as const;

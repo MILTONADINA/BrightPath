@@ -22,6 +22,14 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
  */
 export class CreateConductPolicyVersionDto {
   @ApiProperty({
+    description:
+      'Client intent; it identifies the version written, so a repeat writes nothing',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiProperty({
     description: 'School (organization) the policy governs',
     format: 'uuid',
   })

@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { NamedApproverService } from '../../approver-grants/named-approver.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  conductCeremonyMandate,
+  conductPersonNames,
+} from './conduct-authority-mandate.helper';
 import type { ConductSafetyAssignmentListQueryDto } from './conduct-safety-assignment-read.dto';
 
 /**
@@ -41,15 +45,33 @@ export class ConductSafetyAssignmentReadService {
         granted_by: true,
         granted_at: true,
         revoked_at: true,
+        version: true,
       },
       orderBy: { id: 'asc' },
       take: limit + 1,
     });
-    const data = rows.slice(0, limit);
+    const page = rows.slice(0, limit);
+    const names = await conductPersonNames(
+      this.prisma,
+      reader.tenantId,
+      page.map((row) => row.user_id),
+    );
+    const at = new Date();
+    const mandate = (
+      family: 'conduct.safety_appointments' | 'conduct.retention_appointments',
+    ) =>
+      conductCeremonyMandate(this.prisma, reader, organizationId, family, at);
     return {
       pagination: 'LIVE_KEYSET' as const,
-      data,
-      nextCursor: rows.length > limit ? data[data.length - 1].id : null,
+      data: page.map((row) => ({
+        ...row,
+        user_name: names.get(row.user_id) ?? null,
+      })),
+      nextCursor: rows.length > limit ? page[page.length - 1].id : null,
+      ceremonies: {
+        safety: await mandate('conduct.safety_appointments'),
+        retention: await mandate('conduct.retention_appointments'),
+      },
     };
   }
 }

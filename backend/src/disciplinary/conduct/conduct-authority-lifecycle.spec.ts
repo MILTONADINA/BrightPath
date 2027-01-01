@@ -188,16 +188,20 @@ it('rejects a nomination row carrying an unknown MFA condition', async () => {
   expect(effects(w.db)).toEqual([0, 0, 0]);
 });
 
-it('honors a verified required MFA condition and refuses impersonation', async () => {
+it('reads a required second factor in the writing transaction and refuses impersonation', async () => {
   const w = prepare('purpose.issue');
   w.db.rows('access_grants')[0].mfa_condition = 'REQUIRED';
-  await expect(w.run({ ...actor, mfaVerified: true })).resolves.toHaveProperty(
-    'version',
-    1,
-  );
-  await expect(
-    w.run({ ...actor, mfaVerified: true, impersonated: true }),
-  ).rejects.toMatchObject({ status: 403 });
+  const who = { ...actor, mfaVerified: true, sessionId: uid(55) };
+  // The request's own snapshot is not proof.
+  await expect(w.run(who)).rejects.toMatchObject({
+    status: 403,
+    response: { code: 'SECURITY.STEP_UP.REQUIRED' },
+  });
+  w.db.elevated = true;
+  await expect(w.run(who)).resolves.toHaveProperty('version', 1);
+  await expect(w.run({ ...who, impersonated: true })).rejects.toMatchObject({
+    status: 403,
+  });
 });
 
 it('reinstatement checks the new current signed-policy mandate and the active recipient again', async () => {
@@ -487,15 +491,19 @@ it('withdrawing one grant preserves an independently valid grant for the SAME pu
   ).toEqual([]);
 });
 
-it('locks the school and exact scoped mandate before evaluating current authority', async () => {
+it('locks the school, the person and the exact scoped mandate before evaluating current authority', async () => {
   const w = prepare('purpose.issue');
   await w.run();
-  expect(w.db.sqlCalls).toHaveLength(2);
+  expect(w.db.sqlCalls).toHaveLength(3);
   expect(w.db.sqlCalls[0].sql).toContain('pg_advisory_xact_lock');
-  expect(w.db.sqlCalls[1].sql).toMatch(
+  expect(w.db.sqlCalls[0].values).toEqual([
+    `access-role-grants:${TENANT}:${SCHOOL}`,
+  ]);
+  expect(w.db.sqlCalls[1].values).toEqual([`access-duty:${TENANT}:${ACTOR}`]);
+  expect(w.db.sqlCalls[2].sql).toMatch(
     /WHERE id = .*tenant_id = .*organization_id = .*FOR UPDATE/s,
   );
-  expect(w.db.sqlCalls[1].values).toEqual([MANDATE, TENANT, SCHOOL]);
+  expect(w.db.sqlCalls[2].values).toEqual([MANDATE, TENANT, SCHOOL]);
 });
 
 it('fails closed on an impossible malformed receipt rather than inventing an id', async () => {

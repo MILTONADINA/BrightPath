@@ -276,6 +276,12 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // opens for any emergency duty (NAV_ALSO_ADMITS). Appended last.
   '/communication/moderation': 'communication.moderation.triage',
   '/communication/emergency': 'communication.emergency.initiate',
+  // Feature 60 FR-023 / FR-024: the person the school named for the family is
+  // answered this duty (APPROVER_DUTY_FAMILIES); the reads ask the same rule.
+  '/admin/conduct/purpose-grants': 'BP-CONDUCT-PURPOSE-GRANT-READ-001:APPROVE',
+  '/admin/conduct/safety-assignments': 'BP-CONDUCT-SAFETY-ASSIGNMENT-READ-001:APPROVE',
+  // Feature 60 FR-025: the stored school grant that publishes a policy version.
+  '/admin/conduct/policy': 'conduct.policy.publish',
 });
 
 // J111: keep the staging-only grant out of the release vocabulary. Both the

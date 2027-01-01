@@ -152,6 +152,10 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Hiring Decisions", href: "/portal/staff/recruitment/decisions", icon: FactCheckIcon },
   { label: "Job Offers", href: "/portal/staff/recruitment/offers", icon: ForwardToInboxIcon },
   { label: "Hiring Conversion", href: "/portal/staff/recruitment/conversion", icon: PersonAddIcon },
+  // Feature 60: shown only to the person the school named for the family.
+  { label: "Conduct Access Grants", href: "/admin/conduct/purpose-grants", icon: GavelIcon },
+  { label: "Conduct Safety Authority", href: "/admin/conduct/safety-assignments", icon: GavelIcon },
+  { label: "Conduct Policy", href: "/admin/conduct/policy", icon: GavelIcon },
 ];
 
 export function addBoundScreenNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {

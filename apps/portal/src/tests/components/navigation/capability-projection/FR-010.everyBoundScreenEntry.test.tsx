@@ -132,6 +132,11 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   // Feature 09 FR-024.a: the communication screens are on no release list.
   '/communication/moderation',
   '/communication/emergency',
+  // Feature 60 FR-023 / FR-024: their reads cite ids pending registration.
+  '/admin/conduct/purpose-grants',
+  '/admin/conduct/safety-assignments',
+  // Feature 60 FR-025: a named school grant; its route is on no release list.
+  '/admin/conduct/policy',
 ];
 
 /**

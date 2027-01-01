@@ -23,6 +23,7 @@ import {
   type ConductAuthorityTx,
   type ConductCeremonyKind,
 } from './conduct-authority-ceremony.helper';
+import { provenNoEffectOnRefusal } from './conduct-live-approver.helper';
 import { assertTargetSchool } from './conduct-authority-target.helper';
 
 /** J141: issue/renew append a new grant; withdrawal appends an exact denial fact. */
@@ -165,8 +166,8 @@ export class ConductPurposeGrantService {
   ): Promise<T> {
     const digest = ceremonyDigest(actor, kind, id, dto);
     try {
-      return await this.prisma.$transaction((tx) =>
-        work(tx, digest, new Date()),
+      return await provenNoEffectOnRefusal(() =>
+        this.prisma.$transaction((tx) => work(tx, digest, new Date())),
       );
     } catch (error) {
       if (

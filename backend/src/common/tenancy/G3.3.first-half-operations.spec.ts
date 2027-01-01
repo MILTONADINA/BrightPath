@@ -205,6 +205,8 @@ import { proveAdmissionsPolicy } from './G3.3.admissions-policy-rows.spec-helper
 import { proveDietLimit } from './G3.3.diet-limit-rows.spec-helper';
 import { proveRegistrationRules } from './G3.3.registration-rules.spec-helper';
 import { proveLmsGovernance } from './G3.3.governance-rows.spec-helper';
+import { proveConductAssignment } from '../../disciplinary/conduct/conduct-assignment-g33.spec-helper';
+import { proveConductAuthority } from '../../disciplinary/conduct/conduct-authority-g33.spec-helper';
 import {
   proveEvidenceCollector,
   proveNamedApprover,
@@ -266,6 +268,8 @@ const PROVERS = {
   LEARNER_RECORD: proveLearnerRecord,
   LMS_ACCESS: proveAccess,
   RECORD_CHOICES: proveRecordChoices,
+  CONDUCT_AUTHORITY: proveConductAuthority,
+  CONDUCT_ASSIGNMENT: proveConductAssignment,
   ASSIGNMENT_APPROVER: proveAssignmentApprover,
   HIRE_EXISTING_MEMBER: proveHireExistingMember,
   EMPLOYMENT_RECORD: proveEmploymentRecord,
@@ -503,6 +507,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'finance.payment_status.read',
     'employment.exit.read',
     'employment.exit_subject.list',
+    'conduct.policy.publish',
     'transport.handover_authority.issue',
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',
@@ -842,6 +847,29 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'learner.team_membership_record.version.draft',
     'learner.record.version.publish',
     'learner.record.version.list',
+  ],
+  // Feature 60: the school-named conduct approver, proven by
+  // G3.3.conduct-rows.spec-helper.ts.
+  // supervisor ruling 2026-12-23, owner confirms before main. Review file:
+  // no accepted review on file; ledger BM-402.
+  CONDUCT_ASSIGNMENT: [
+    'conduct.assignment_draft.list',
+    'conduct.assignment_draft.create',
+    'conduct.assignment_draft.approve',
+    'conduct.safety_measure.list',
+    'conduct.measure_responsibility.list',
+    'conduct.measure_responsibility.end',
+    'conduct.measure_responsibility.own_list',
+  ],
+  CONDUCT_AUTHORITY: [
+    'conduct.purpose_grant.list',
+    'conduct.authority_candidate.list',
+    'conduct.purpose_grant.issue',
+    'conduct.purpose_grant.renew',
+    'conduct.purpose_grant.withdraw',
+    'conduct.safety_assignment.appoint',
+    'conduct.safety_assignment.revoke',
+    'conduct.safety_assignment.reinstate',
   ],
   ASSIGNMENT_APPROVER: [
     'boarding.welfare_assignments.decide',

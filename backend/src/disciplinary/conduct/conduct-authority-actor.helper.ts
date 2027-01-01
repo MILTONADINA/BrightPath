@@ -1,5 +1,5 @@
 import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
-import type { PrincipalActor } from '../../auth/principal-capabilities.guard';
+import type { ConductActor } from './conduct-live-approver.helper';
 import { findRecentSessionReauthProof } from '../../auth/session-reauth-proof.helper';
 import { requireActorId } from '../../common/require-actor-id';
 import { requireTenantId } from '../../common/require-tenant-id';
@@ -9,7 +9,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 export async function conductAuthorityActor(
   prisma: PrismaService,
   req: AuthenticatedRequest,
-): Promise<PrincipalActor> {
+): Promise<ConductActor> {
   const tenantId = requireTenantId(req.user?.tenant_id);
   const principalId = requireActorId(req.user?.sub);
   const proof = req.user.sessionId
@@ -22,6 +22,7 @@ export async function conductAuthorityActor(
   return {
     tenantId,
     principalId,
+    sessionId: req.user.sessionId ?? null,
     mfaVerified: proof !== null,
     impersonated: Boolean(req.user.actorSub || req.user.impersonationSessionId),
   };

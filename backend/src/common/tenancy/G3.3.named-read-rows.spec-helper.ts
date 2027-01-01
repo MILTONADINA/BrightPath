@@ -41,6 +41,7 @@ export const proveNamedSafetyRead: Prover = async (route) => {
     }
     let read = '';
     Object.assign(w.db, {
+      conduct_policy_versions: { findFirst: () => Promise.resolve(null) },
       conduct_safety_assignments: {
         findMany: ({ where }: { where: Record<string, string> }) => {
           read = `${where.tenant_id} ${where.organization_id}`;

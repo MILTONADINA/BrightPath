@@ -219,6 +219,7 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'communication.moderation.triage': { spec: '09:28', mfa: 'NONE' },
   'communication.moderation.view': { spec: '09:28', mfa: 'NONE' },
   'communication.outbox.read': { spec: '09:216', mfa: 'NONE' },
+  'conduct.policy.publish': { spec: '60:FR-025', mfa: 'REQUIRED' },
   'counseling.case.read': { spec: '10:571', mfa: 'REQUIRED' },
   'counseling.disclose.authorize': { spec: '10:48', mfa: 'REQUIRED' },
   'counseling.disclose.request': { spec: '10:185', mfa: 'NONE' },

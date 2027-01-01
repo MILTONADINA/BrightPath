@@ -25,6 +25,7 @@ describe('AUTHFIELD-CONDUCT-001 conduct policy version school scope', () => {
       },
       user_roles: { findMany: jest.fn(async () => roleRows) },
       conduct_policy_versions: {
+        findFirst: jest.fn(async () => null),
         create: jest.fn(
           async ({ data }: { data: Record<string, unknown> }) => ({
             id: 'policy-1',
@@ -41,6 +42,7 @@ describe('AUTHFIELD-CONDUCT-001 conduct policy version school scope', () => {
 
   const dto = (organization_id: string): CreateConductPolicyVersionDto =>
     ({
+      intent_id: '30000000-0000-4000-8000-00000000000c',
       organization_id,
       jurisdiction: 'KE',
       effective_from: '2026-01-01T00:00:00Z',

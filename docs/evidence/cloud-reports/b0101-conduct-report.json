@@ -1,0 +1,100 @@
+{
+ "brief": "b0101-conduct",
+ "verdict": "PARTIAL",
+ "branch": "feature/cloud-b0101-conduct",
+ "base": "dddcf09693",
+ "head": "610d1f2647c8e5026f4b474181b79ee82a5a6fce",
+ "already_on_base": "Conduct services and controllers in backend/src/disciplinary/conduct answering release disabled, with no screen. Lane 5 conduct commits (381d8bfd75, ba131ef63c, 1a6e627d35, bda52fcf8c, 0c15ba69db, 09439baf99) were copied by patch, not merged.",
+ "items": {
+  "J141": {
+   "FINAL": "no",
+   "built": "Draft by a named person, approval by a second, ending by either, paged pickers, MUI screen; one-step issue and renew now refuse; live approver and second factor re-read in the writing transaction.",
+   "missing": [
+    "backend/src/disciplinary/conduct/conduct-assignment-effect.helper.ts:64 the grant covers one purpose partition of the whole school, not a named conduct record",
+    "AC1: no single test walks from an empty school; approver naming and policy publish are seeded, menu reach is tested only through projection tests",
+    "backend/src/disciplinary/conduct/conduct-appeal.controller.ts:76 policy publish (brought from lane 5) is one person and has no @ReplayedThrough"
+   ]
+  },
+  "J142": {
+   "FINAL": "no",
+   "built": "Draft, approve, end and own-list API for a learner safety responsibility; screen for drafting, approving and ending.",
+   "missing": [
+    "apps/portal/src/routes/admin.routes.tsx:193 /admin/conduct/my-safety-measures has no menu entry, no grant binding and no role owner (measured: no owners), so the portal shows Access Denied to the assigned person; only the API answers. Opening it needs an edit to an allowlist (hooks/useCapabilities/capability-route-policy.ts) or to pending admissions, neither made",
+    "apps/portal/src/pages/conduct/authority/MySafetyMeasuresPage.tsx has no test",
+    "AC1: not walked from an empty school (as J141)",
+    "A learner as assignee is not checked separately; the assignee must be a staff member of the school"
+   ]
+  }
+ },
+ "faults_AC2": {
+  "1_live_read_after_lock": "Red by mutation: removing the in-transaction approver check failed 'refuses a role label only'; removing the second-factor read failed the step-up test; removing the drafter and superseded checks failed 2",
+  "2_stored_answer": "Tested on the replay view directly, not through the interceptor",
+  "3_proven_no_effect": "Red by mutation after a service-level test was added (1 of 14)",
+  "4_one_intent": "Undone edit keeps the first id (portal test, no mutation run); the school switch remount has no test"
+ },
+ "tests": {
+  "conduct-assignment.http.spec (head)": "Tests: 14 passed, 14 total",
+  "FR-024.authority.test.tsx": "Tests 10 passed (10)",
+  "backend tsc --noEmit": "0 errors",
+  "portal typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) PASS",
+  "jest src/common/validation + src/disciplinary/conduct (head)": "Tests: 7 failed, 1405 passed, 1412 total (the 7 are red on base; no new offender line names a conduct file)",
+  "jest over disciplinary, wiring, G3.3, separation, release-catalogue, validation, approver-grants (before the last commit)": "13 failing at head, 14 on base, none new by test name",
+  "portal full suite (before the last commit, which changed no portal file)": "Test Files 14 failed | 3515 passed; Tests 41 failed | 31084 passed; base has the same failing lines",
+  "eslint": "changed files clean; errors left in G3.3.named-read-rows.spec-helper.ts and G3.3.record-world.spec-helper.ts are dev's",
+  "gitleaks origin/dev..HEAD": "no leaks found",
+  "not run": "Semgrep (not installed), real PostgreSQL (no Docker; migration applied in PGlite only), coverage gate"
+ },
+ "reds_by_name": [
+  "src/approver-grants/approver-family-census.spec.ts :: census of the families asked for (FR-029) reads the production sources of backend/src and finds no failure",
+  "src/common/separation-of-duty.census.spec.ts :: PREFLIGHT G1.6 separation-of-duty census classifies every catalogue entry exactly once",
+  "src/common/tenancy/G3.3.first-half-operations.spec.ts :: PREFLIGHT G3.3 enumeration (INV-TENANCY-099) G3.3 every catalogue entry has a row, named here when it has none",
+  "src/common/tenancy/G3.3.first-half-operations.spec.ts :: PREFLIGHT G3.3 per-operation authority scenarios through the real deciding guard G3.3 analytics.participation_definition.publish [PARTICIPATION_DEFINITION]: authority scenarios through the real deciding class",
+  "src/common/tenancy/G3.3.first-half-operations.spec.ts :: PREFLIGHT G3.3 per-operation authority scenarios through the real deciding guard G3.3 students.picker.list [STUDENTS_LIST_READ]: authority scenarios through the real deciding class",
+  "src/common/tenancy/G3.3.wave-a2-routes.http.spec.ts :: wave a2 admitting case through the real route analytics.participation_definition.publish admits a holder of access_grants rows only, and no one without them",
+  "src/common/validation/G3.6.release-route-validation-census.spec.ts :: G3.6 release catalogue route census rejects a hostile nested shape in every validated field of every such DTO, naming that field",
+  "src/common/validation/api-dto-errors-fr-002.spec.ts :: FR-002 no source file replaces or weakens the global pipe (R-3) BP-BLUEPRINT-0387-001 FR-002 finds no local ValidationPipe, @UsePipes or whitelist switch in production source",
+  "src/common/validation/controller-response-schema-invariant.spec.ts :: FR-001 every route binds a request DTO and a response schema BP-BLUEPRINT-0387-001 FR-001 SC-004 introduces no new route without a request DTO or explicit response schema",
+  "src/common/validation/dto-invariants.spec.ts :: FR-003 every collection, string and integer is bounded BP-BLUEPRINT-0387-001 FR-003 introduces no new unbounded collection, string or integer",
+  "src/common/validation/dto-invariants.spec.ts :: FR-004 DTOs do not declare caller-supplied authority fields BP-BLUEPRINT-0387-001 FR-004 introduces no new DTO that accepts an authority field as input",
+  "src/common/validation/response-projection-route-wide.spec.ts :: FR-006 route-wide projection ratchet BP-BLUEPRINT-0387-001 FR-006 the unprojected route count never exceeds its shrink-only ceiling",
+  "src/disciplinary/conduct/feature60-fr020-021.row.spec.ts :: feature 60 FR-020 / FR-021 row proofs BP-BLUEPRINT-0734-001 FR-021 no export or analytics feed: conduct tables are reached by nothing outside the disciplinary module and the export projection always refuses"
+ ],
+ "portal_red_files_same_as_base": [
+  "FR-010.prototypeModulesAbsent",
+  "AssessmentsManagement.quiz-journey",
+  "AssessmentsManagement",
+  "bindings-1/operations-census",
+  "bindings-1/screen-states",
+  "bindings-1/screens-a11y",
+  "portal-capability-id-census",
+  "teacherEntries.declarations",
+  "g52-receipt-census",
+  "env-projection",
+  "no-api-service-worker-cache",
+  "portal-csv-guard",
+  "portal-version-actions",
+  "attendance-wrappers.openapi"
+ ],
+ "other_reds": [
+  "census-pins: no REFUSED; STALE compiledBindings 3477 to 3486, typedCatalogueBindings 446 to 462 (move at landing)",
+  "check-release-catalogue: 20 failures at head, 25 on base; STALE_UNMAPPED_BASELINE POST /api/v1/disciplinary/conduct-policy-versions is on base too; baseline not edited",
+  "check-domain-persistence-contract: platform_* tables only (dev)",
+  "openapi export: nest build reports 'Cannot find name jest' errors from dev's app-module-routes.spec-helper.ts; the export was written with that failure tolerated in a temporary script, so the freshness gate itself did not run green"
+ ],
+ "PROVISIONAL": [
+  "Two-person grant replaces the one-step issue and renew",
+  "Policy publish admits by the stored grant conduct.policy.publish (FR-025)",
+  "Ended by either means any current named approver of the family",
+  "The own list requires current membership of the school",
+  "Policy publish stays one person, as on lane 5",
+  "Existing school-wide safety and retention appointments stay one person (FR-022)"
+ ],
+ "owner_should_review": [
+  "backend/src/auth/role-grants/pending-route-admissions.ts: two entries brought from lane 5 let the named person open the conduct screens",
+  "FR-010.everyBoundScreenEntry.test.tsx: three conduct screens added to NOT_IN_RELEASE_BUILD; all conduct screens answer false to portalRouteInBuild in production and staging",
+  "New operations cite pending ids with no PENDING_REGISTRATION line; that test file was not edited",
+  "Existing conduct and census specs were changed to match the two-person flow; G3.3 and separation-of-duty rows cite verifier-b0101-conduct.json, which does not exist yet"
+ ],
+ "hand_written_lines": "git numstat against base without generated files: 5376 added, 158 removed (includes the copied lane 5 lines)",
+ "not_regenerated": "Dart clients"
+}

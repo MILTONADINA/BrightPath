@@ -566,6 +566,9 @@ describe('feature 60 FR-020 / FR-021 row proofs', () => {
     const registries = [
       'common/errors/error-codes.ts',
       'common/validation/authority-field-denylist.ts',
+      // The catalogued conduct authority reads (FR-023, FR-024): route strings.
+      'release-catalogue/release-catalogue.entries.ts',
+      'release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts',
     ];
     const reaching = files.filter(
       (f) =>

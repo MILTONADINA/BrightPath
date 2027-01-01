@@ -17,6 +17,7 @@ import {
 } from '@nestjs/swagger';
 import type { Request as ExpressRequest } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { SkipIdempotency } from '../common/skip-idempotency.decorator';
 import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
   EntryProcedureDraftDto,
@@ -47,6 +48,8 @@ export class SecurityEntryProceduresController {
   ) {}
 
   @Post('drafts')
+  // Replayed by the service's own intent, after the live authority read.
+  @SkipIdempotency()
   @ProjectResponseOnto(EntryProcedureDraftView)
   @ApiOperation({ summary: 'Draft a visitor entry procedure version' })
   @ApiResponse({ status: 201, type: EntryProcedureDraftView })
@@ -59,6 +62,8 @@ export class SecurityEntryProceduresController {
   }
 
   @Post('drafts/:draftId/publish')
+  // Replayed by the service's own intent, after the live authority read.
+  @SkipIdempotency()
   @UseGuards(SecurityStepUpGuard)
   @ProjectResponseOnto(GovernedPublicationView)
   @ApiOperation({ summary: 'Publish a draft as a named approver' })

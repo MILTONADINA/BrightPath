@@ -15,6 +15,7 @@ export function guardRoundSchools(
   db: CapabilityHoldingClient,
   tenantId: string,
   userId: string,
+  factorProven = sessionFactorProven(userId),
 ): Promise<string[]> {
   return schoolsHolding(
     tenantId,
@@ -22,7 +23,7 @@ export function guardRoundSchools(
     ROUND_RECORD,
     new Date(),
     db,
-    sessionFactorProven(userId),
+    factorProven,
   );
 }
 
@@ -31,8 +32,9 @@ export async function resolveRoundSchool(
   tenantId: string,
   userId: string,
   named?: string,
+  factorProven?: boolean,
 ): Promise<string> {
-  const schools = await guardRoundSchools(db, tenantId, userId);
+  const schools = await guardRoundSchools(db, tenantId, userId, factorProven);
   const school = named ?? (schools.length === 1 ? schools[0] : undefined);
   if (school && schools.includes(school)) return school;
   throw Object.assign(

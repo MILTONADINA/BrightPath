@@ -11,6 +11,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request as ExpressRequest } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { SkipIdempotency } from '../common/skip-idempotency.decorator';
 import { isImpersonatedRequest } from '../common/request-identity';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import {
@@ -42,6 +43,8 @@ export class SecurityGuardRoundsController {
   }
 
   @Post('schools/:schoolId')
+  // Replayed by the service's own intent, after the live authority read.
+  @SkipIdempotency()
   @ApiOperation({ summary: 'Record a guard round for a school' })
   @ProjectedResponse(GuardRoundRecorded, { created: true })
   record(
@@ -49,14 +52,19 @@ export class SecurityGuardRoundsController {
     @Body() dto: CreateSecurityRoundDto,
     @Request() req: ExpressRequest,
   ) {
-    const { tenantId, userId } = actor(req);
-    return this.rounds.record(tenantId, userId, path.schoolId, dto);
+    const { tenantId, userId, sessionId } = actor(req);
+    return this.rounds.record(tenantId, userId, path.schoolId, dto, sessionId);
   }
 }
 
 function actor(req: ExpressRequest) {
-  const user = req.user as { sub?: string; tenant_id?: string } | undefined;
+  const user = req.user as
+    { sub?: string; tenant_id?: string; sessionId?: string } | undefined;
   if (!user?.sub || !user.tenant_id || isImpersonatedRequest(req))
     throw new ForbiddenException({ code: 'SECURITY.SCOPE.SCHOOL_REQUIRED' });
-  return { tenantId: user.tenant_id, userId: user.sub };
+  return {
+    tenantId: user.tenant_id,
+    userId: user.sub,
+    sessionId: user.sessionId,
+  };
 }

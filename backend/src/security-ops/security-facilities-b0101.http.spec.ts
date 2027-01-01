@@ -472,6 +472,30 @@ describe('AC a guard round records its school', () => {
   });
 });
 
+describe('AC the guard list of the issue screen', () => {
+  it('offers no guard whose grant was withdrawn', async () => {
+    holds(PERSON, 'security.round.record');
+    await name('security.round_assignments', SECOND);
+    caller = SECOND;
+    const offered = async () =>
+      (
+        (await http().get(`${ISSUE}/officers`).expect(200)).body as {
+          data: { id: string }[];
+        }
+      ).data.map((row) => row.id);
+    expect(await offered()).toContain(PERSON);
+    const grant = (w.db.access_grants.rows as Record<string, unknown>[]).find(
+      (row) => row.principal_id === PERSON && row.role === null,
+    )!;
+    (w.db.access_grant_revocations.rows as Record<string, unknown>[]).push({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      grant_id: grant.id,
+    });
+    expect(await offered()).not.toContain(PERSON);
+  });
+});
+
 describe('AC a round with no school recorded is never issued on', () => {
   const OLD = '80000000-0000-4000-8000-00000000000a';
   const issue = (roundId: string) => ({

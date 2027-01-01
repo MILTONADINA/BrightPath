@@ -17,6 +17,7 @@ import {
 } from '@nestjs/swagger';
 import type { Request as ExpressRequest } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { SkipIdempotency } from '../common/skip-idempotency.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { auditRefusedAuthority } from '../audit/integrity/denied-authority-fact.helper';
 import { ProjectedResponse } from '../common/validation/response-projection';
@@ -52,6 +53,8 @@ export class SecurityWorkOrderTypeDraftsController {
   ) {}
 
   @Post()
+  // Replayed by the service's own intent, after the live authority read.
+  @SkipIdempotency()
   @RequireSecurityCapability('facility.workorder.manage')
   @ApiOperation({ summary: 'Draft a version of a work-order type' })
   @ProjectedResponse(WorkOrderTypeDraftView, { created: true })
@@ -75,6 +78,8 @@ export class SecurityWorkOrderTypeDraftsController {
   }
 
   @Post(':draftId/publish')
+  // Replayed by the service's own intent, after the live authority read.
+  @SkipIdempotency()
   @UseGuards(SecurityStepUpGuard)
   @RequireSecurityCapability('facility.workorder.manage')
   @ApiOperation({ summary: 'Publish the reviewed draft as its appointee' })

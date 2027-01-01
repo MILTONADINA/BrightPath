@@ -48,11 +48,22 @@ export class SecurityRoundPickersService {
         effective_from: { lte: now },
         OR: [{ effective_to: null }, { effective_to: { gt: now } }],
       },
-      select: { principal_id: true },
+      select: { id: true, principal_id: true },
       orderBy: { principal_id: 'asc' },
       take: GUARD_CAP,
     });
-    return [...new Set(grants.flatMap((g) => g.principal_id ?? []))];
+    // A withdrawal is its own row: a withdrawn grant offers nobody.
+    const revoked = await this.prisma.access_grant_revocations.findMany({
+      where: {
+        tenant_id: actor.tenantId,
+        grant_id: { in: grants.map((g) => g.id) },
+      },
+      select: { grant_id: true },
+      take: GUARD_CAP,
+    });
+    const gone = new Set(revoked.map((r) => r.grant_id));
+    const live = grants.filter((g) => !gone.has(g.id));
+    return [...new Set(live.flatMap((g) => g.principal_id ?? []))];
   }
 
   async officers(actor: SecurityActor) {

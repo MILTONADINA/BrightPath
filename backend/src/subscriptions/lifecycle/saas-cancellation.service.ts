@@ -10,6 +10,7 @@ import {
   validateCancellationEffectiveAt,
 } from '../../common/graph-workflow-account-release-recovery-policy-helper';
 import { TENANT_CANCELLABLE_STATUSES } from '../../entitlements/subscription-cancel.helper';
+import { assertCancellationAuthority } from './saas-cancellation-authority.helper';
 import type { SaasLifecycleCancellationDto } from './dto/saas-lifecycle.dto';
 import {
   advanceSubscription,
@@ -60,6 +61,13 @@ export class SaasCancellationService {
     return this.prisma
       .$transaction(async (tx) => {
         const sub = await loadSubscriptionForTenant(tx, tenantId);
+        // Before the stored answers too: they pass the same live read.
+        await assertCancellationAuthority(
+          tx,
+          sub.tenant_id,
+          sub.id,
+          actor.userId,
+        );
         const byIntent = await tx.subscription_cancellations.findFirst({
           where: { tenant_id: sub.tenant_id, intent_id: dto.intent_id },
         });
@@ -152,9 +160,12 @@ export class SaasCancellationService {
         return this.view(record, false);
       }, SERIALIZABLE)
       .catch((error: unknown) => {
-        // BM-287: the database's own refusal (another school's administrator)
+        // BM-287: the database's own refusal (authority lost under the lock)
         // is a 403, not an internal error.
-        if (String(error).includes('SAAS.PLAN.CANCELLATION_NOT_GRANTED'))
+        if (
+          !(error instanceof ForbiddenException) &&
+          String(error).includes('SAAS.PLAN.CANCELLATION_NOT_GRANTED')
+        )
           throw new ForbiddenException('SAAS.PLAN.CANCELLATION_NOT_GRANTED');
         throw error;
       });

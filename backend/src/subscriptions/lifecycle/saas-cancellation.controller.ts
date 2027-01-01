@@ -11,6 +11,7 @@ import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
 import { SkipSubscription } from '../../common/decorators/skip-subscription.decorator';
+import { ReplayedThrough } from '../../common/interceptors/idempotency.interceptor';
 import { requestGrantPrincipalId } from '../../common/request-identity';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -18,6 +19,7 @@ import { CatalogueOperation } from '../release/release-operation.decorator';
 import { ReleaseOperationGuard } from '../release/release-operation.guard';
 import { SaasLifecycleCancellationDto } from './dto/saas-lifecycle.dto';
 import { SaasLifecycleCancellationViewDto } from './dto/saas-lifecycle-response.dto';
+import { cancellationReplayView } from './saas-cancellation-authority.helper';
 import { lifecycleActor } from './saas-lifecycle-actor.helper';
 import { SaasCancellationService } from './saas-cancellation.service';
 
@@ -38,6 +40,7 @@ export class SaasCancellationController {
   @Post('cancellations')
   @Throttle({ long: { ttl: 60000, limit: 10 } })
   @CatalogueOperation('saas.subscription.cancel')
+  @ReplayedThrough(cancellationReplayView)
   @ApiOperation({
     summary: 'Cancel future service at an explicit effective time',
   })

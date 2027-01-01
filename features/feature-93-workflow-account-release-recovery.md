@@ -488,6 +488,13 @@ BLUEPRINT.md section 17.11 (Subscription/profile and account pending decisions) 
 *   **And** exact money is conserved to the cent and the pending provider effect stays reconcilable
 *   **And** the tenant, its users and its data are not archived or deleted
 
+Acceptance of cancellation authority (`PROVISIONAL: awaiting the owner`, P8-66; refines `BP-SAAS-CANCEL-001`):
+
+*   **Given** a tenant with two schools and an administrator of only one of them
+*   **When** that person cancels a subscription that serves the other school, with or without a contracted plan, or asks again for a stored answer
+*   **Then** it is refused with `SAAS.PLAN.CANCELLATION_NOT_GRANTED` by the service and by the database, and nothing is written
+*   **And** an admitted cancellation writes the effective time as the end of the current period, and a paid end never moves later
+
 ---
 
 ### US-93.7 — Reactivate only a still-eligible tenant under new terms

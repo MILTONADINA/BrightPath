@@ -28,7 +28,7 @@ export function makeTx(sub = makeSubscription()) {
   const intents: Record<string, unknown>[] = [];
   const state = { sub: { ...sub } };
   const tx = {
-    $queryRaw: jest.fn().mockResolvedValue([{ now: NOW }]),
+    $queryRaw: jest.fn().mockResolvedValue([{ now: NOW, allowed: true }]),
     tenant_subscription: {
       findUnique: jest.fn(async () => ({ ...state.sub })),
       findFirst: jest.fn(async ({ where }: { where: { tenant_id?: string } }) =>

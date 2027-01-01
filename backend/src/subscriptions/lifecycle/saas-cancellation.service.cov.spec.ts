@@ -50,6 +50,8 @@ const record = (over: Record<string, unknown> = {}) => ({
 
 function build(sub: Record<string, unknown> = {}) {
   const tx = {
+    // The authority predicate; the database itself is proven in the chain test.
+    $queryRaw: jest.fn().mockResolvedValue([{ allowed: true }]),
     subscription_cancellations: {
       findFirst: jest.fn().mockResolvedValue(null),
       create: jest.fn().mockResolvedValue(record()),
@@ -182,5 +184,22 @@ describe('SaasCancellationService.cancel', () => {
       }),
     );
     expect(out.replayed).toBe(false);
+  });
+});
+
+describe('SaasCancellationService authority', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('refuses before any read or write of the record, as proven no effect', async () => {
+    const { tx, svc } = build();
+    tx.$queryRaw.mockResolvedValue([{ allowed: false }]);
+
+    await expect(svc.cancel('ten-1', DTO, ACTOR)).rejects.toMatchObject({
+      status: 403,
+      provenNoEffect: true,
+    });
+    expect(tx.subscription_cancellations.findFirst).not.toHaveBeenCalled();
+    expect(tx.subscription_cancellations.create).not.toHaveBeenCalled();
+    expect(store.advanceSubscription).not.toHaveBeenCalled();
   });
 });

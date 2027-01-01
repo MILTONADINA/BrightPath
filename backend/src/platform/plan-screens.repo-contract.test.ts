@@ -8,7 +8,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { Logger, type INestApplication } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
 import request from 'supertest';
@@ -22,6 +22,7 @@ import {
 } from '../auth/role-grants/authority-source.ports';
 import { AuthoritySourceResolver } from '../auth/role-grants/authority-source.resolver';
 import { PrismaTenantOwnerRecords } from '../auth/role-grants/tenant-owner-records.store';
+import { IdempotencyInterceptor } from '../common/interceptors/idempotency.interceptor';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import {
   seedSchool,
@@ -270,6 +271,42 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
     });
   };
 
+  /** A second school in the tenant and an administrator of that school only. */
+  async function siblingAdmin(a: { tenant: string; school: SeededSchool }) {
+    const siblingId = randomUUID();
+    await prisma.$executeRaw(Prisma.sql`
+      WITH org AS (
+        INSERT INTO public.organizations (id, tenant_id, name, type)
+        VALUES (${siblingId}::uuid, ${a.tenant}::uuid, 'Sibling', 'school') RETURNING id)
+      INSERT INTO public.schools (tenant_id, organization_id, name)
+      SELECT ${a.tenant}::uuid, id, 'Sibling' FROM org`);
+    return member(a.school, 'admin', siblingId);
+  }
+
+  /** A subscription no contracted plan hangs on, paid to 120 days from now. */
+  async function uncontracted() {
+    const tenant = await seedTenant(prisma);
+    const school = await seedSchool(prisma, tenant);
+    const paidUntil = new Date(Date.now() + 120 * DAY);
+    await prisma.tenant_subscription.create({
+      data: {
+        tenant_id: tenant,
+        status: 'active',
+        current_period_start: new Date(Date.now() - DAY),
+        current_period_end: paidUntil,
+      },
+    });
+    const owner = await member(school, 'owner', null);
+    return { tenant, school, owner, paidUntil };
+  }
+
+  const subscription = (tenant: string) =>
+    prisma.tenant_subscription.findUniqueOrThrow({
+      where: { tenant_id: tenant },
+    });
+  const cancellations = (tenant: string) =>
+    prisma.subscription_cancellations.count({ where: { tenant_id: tenant } });
+
   beforeAll(async () => {
     db = await startChainDb();
     prisma = db.prisma;
@@ -350,6 +387,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         },
         { provide: PrismaService, useValue: prisma },
         { provide: APP_GUARD, useClass: MfaPolicyGuard },
+        { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
       ],
     })
       .overrideGuard(ReleaseOperationGuard)
@@ -670,6 +708,108 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
           where: { tenant_id: a.tenant },
         }),
       ).toBe(0);
+    });
+
+    it('refuses a sibling administrator without a contracted plan', async () => {
+      const a = await uncontracted();
+      as(await siblingAdmin(a), a.tenant);
+      const refused = await cancel(a.tenant);
+      expect(refused.status).toBe(403);
+      expect(JSON.stringify(refused.body)).toContain(
+        'SAAS.PLAN.CANCELLATION_NOT_GRANTED',
+      );
+      expect((await subscription(a.tenant)).status).toBe('active');
+      expect(await cancellations(a.tenant)).toBe(0);
+      // A second school in the tenant does not stop the tenant-wide owner.
+      as(a.owner, a.tenant);
+      expect((await cancel(a.tenant)).status).toBe(201);
+    });
+
+    it('writes the period end and never moves a paid end later', async () => {
+      const a = await uncontracted();
+      as(a.owner, a.tenant);
+      expect((await cancel(a.tenant, after(121 * DAY))).status).toBe(422);
+      expect((await subscription(a.tenant)).current_period_end).toEqual(
+        a.paidUntil,
+      );
+      expect(await cancellations(a.tenant)).toBe(0);
+      const earlier = after(30 * DAY);
+      expect((await cancel(a.tenant, earlier)).status).toBe(201);
+      expect((await subscription(a.tenant)).current_period_end).toEqual(
+        new Date(earlier),
+      );
+    });
+
+    it('gives a stored answer only to a person who may still cancel', async () => {
+      const a = await contracted();
+      const admin = await member(a.school, 'admin', a.school.schoolId);
+      const sibling = await siblingAdmin(a);
+      const body = {
+        intent_id: randomUUID(),
+        base_version: (await subscription(a.tenant)).version,
+        effective_at: after(30 * DAY),
+        reason: 'Leaving at the end of the term',
+      };
+      const send = (key?: string) => {
+        const call = http().post('/subscription/cancellations');
+        return (key ? call.set('X-Idempotency-Key', key) : call).send(body);
+      };
+      const key = randomUUID();
+      as(admin, a.tenant);
+      await send(key).expect(201);
+      // The same intent, and then a second cancellation, by another school.
+      as(sibling, a.tenant);
+      await send().expect(403);
+      expect((await cancel(a.tenant)).status).toBe(403);
+      // The author's own stored answer, while and after the role is held.
+      as(admin, a.tenant);
+      const again = await send(key).expect(201);
+      expect(JSON.stringify(again.body)).toContain('"replayed":true');
+      await prisma.user_roles.deleteMany({ where: { user_id: admin } });
+      await prisma.user_roles.create({
+        data: {
+          user_id: admin,
+          tenant_id: a.tenant,
+          organization_id: a.school.schoolId,
+          role: 'teacher',
+        },
+      });
+      await send(key).expect(403);
+      await send().expect(403);
+      expect(await cancellations(a.tenant)).toBe(1);
+    });
+
+    it('the database refuses every cancellation without the authority', async () => {
+      const contract = await contracted();
+      const plain = await uncontracted();
+      for (const a of [contract, plain]) {
+        const sibling = await siblingAdmin(a);
+        const sub = await subscription(a.tenant);
+        const insert = (actor: string, kind = 'school_admin') =>
+          prisma.subscription_cancellations.create({
+            data: {
+              tenant_id: a.tenant,
+              subscription_id: sub.id,
+              intent_id: randomUUID(),
+              request_digest: 'a'.repeat(64),
+              // Not the stored end: the check must not depend on it.
+              effective_at: new Date(Date.now() + 10 * DAY),
+              requested_at: new Date(),
+              reason: 'Direct write',
+              base_version: sub.version,
+              actor_user_id: actor,
+              actor_kind: kind,
+              consequences: {},
+            },
+          });
+        await expect(insert(sibling)).rejects.toThrow(
+          'SAAS.PLAN.CANCELLATION_NOT_GRANTED',
+        );
+        await expect(insert(a.owner, 'operator')).rejects.toThrow(
+          'SAAS.PLAN.CANCELLATION_NOT_GRANTED',
+        );
+        expect(await cancellations(a.tenant)).toBe(0);
+      }
     });
   });
 });

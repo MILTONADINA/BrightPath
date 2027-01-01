@@ -11,6 +11,7 @@ export { TEACHER_NAV_DECLARATIONS } from './teacherEntries';
 
 export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.freeze({
   '/admin/role-grants': 'BP-GRANT-REVOKE-001',
+  '/admin/core-subjects': 'academic.subject.write',
   // BP-UX-WORKFLOW-SURFACE-001: bound because the page header and the backend
   // handler (@SchoolCapability('BP-ATTENDANCE-POLICY-001'),
   // attendance-policy controller) name the same school-catalogue operation.
@@ -208,6 +209,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
  */
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]>> = Object.freeze({
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
+  '/admin/core-subjects': ['academic.subject.read', 'academic.subject_catalogue.draft_list'],
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
   // The other drafting grants, and the named approvers (FR-019, SR-010).
   '/records/learners': [

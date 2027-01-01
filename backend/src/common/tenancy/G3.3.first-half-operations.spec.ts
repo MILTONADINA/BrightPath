@@ -197,6 +197,7 @@ import {
   proveRetainedReportRefusal,
 } from './G3.3.delivery-wave-rows.spec-helper';
 import { proveRecordChoices } from './G3.3.choice-rows.spec-helper';
+import { proveSubjectDesignation } from './G3.3.subject-designation-rows.spec-helper';
 
 import { proveCohortHolderRead } from './G3.3.cohort-holder-rows.spec-helper';
 
@@ -212,6 +213,7 @@ const PROVERS = {
   ROLE_GRANT: proveRoleGrant,
   APPROVER_NOMINATION: proveApproverNomination,
   PROGRESSION_POLICY: proveProgressionPolicy,
+  SUBJECT_DESIGNATION: proveSubjectDesignation,
   SCHOOL_RECORD: proveSchoolRecord,
   LEARNER_RECORD: proveLearnerRecord,
   RECORD_CHOICES: proveRecordChoices,
@@ -547,6 +549,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   // supervisor ruling 2026-12-23, owner confirms before main
   DRAFTER_READ: ['publication.grade.draft.assessments.read'],
   ROLE_GRANT: ['access.role_grant.issue', 'access.role_grant.revoke'],
+  SUBJECT_DESIGNATION: [
+    'academic.subject_catalogue.draft',
+    'academic.subject_catalogue.draft_list',
+    'academic.subject_catalogue.publish',
+  ],
   PROGRESSION_POLICY: [
     'progression.policy.version.draft',
     'progression.policy.version.approve',

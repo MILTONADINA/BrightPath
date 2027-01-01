@@ -12,18 +12,15 @@ import { PagedSelect } from './PagedSelect';
 import { SchoolPage } from './SchoolPage';
 import { useSetupWrite } from './useSetupWrite';
 
-/** The duties whose holder the case page admits. */
-const CASE_DUTIES = [
-  'tertiary.application.review',
-  'tertiary.offer.respond',
-  'tertiary.enrolment.create',
-];
-
 function ApplicationForm({ organizationId }: { organizationId: string }) {
   const online = useOnlineStatus();
   const projection = useCapabilityProjection();
+  // The duties whose holder the case page admits.
   const opensCase =
-    projection.status === 'ready' && CASE_DUTIES.some((duty) => projection.admitted.has(duty));
+    projection.status === 'ready' &&
+    (projection.admitted.has('tertiary.application.review') ||
+      projection.admitted.has('tertiary.offer.respond') ||
+      projection.admitted.has('tertiary.enrolment.create'));
   const [offering, setOffering] = useState('');
   const [applicant, setApplicant] = useState('');
   const [kind, setKind] = useState('');

@@ -136,9 +136,33 @@ describe('b0101 policies', () => {
     ['a lost answer', new Error('Network Error')],
     ['a 500', { response: { status: 500, data: {} } }],
     ['a 408', { response: { status: 408, data: {} } }],
+    [
+      'an abandoned step-up',
+      { response: { status: 403, data: { code: 'SECURITY.STEP_UP.REQUIRED' } } },
+    ],
   ])('keeps the intent after %s', async (_name, failure) => {
     const [first, second] = await twice(failure, 'could not confirm');
     expect(second).toBe(first);
+  });
+
+  it('gives an undone edit its first intent back', async () => {
+    api.post.mockRejectedValue(new Error('Network Error'));
+    mount(() => <PoliciesPage />);
+    await pick('Policy kind', 'Fees');
+    type('Approving authority', 'bursary');
+    const save = async (label: string, count: number) => {
+      type('Version label', label);
+      const button = screen.getByRole('button', { name: 'Save draft' });
+      await waitFor(() => expect(button).toBeEnabled());
+      fireEvent.click(button);
+      await waitFor(() => expect(api.post).toHaveBeenCalledTimes(count));
+    };
+    await save('one', 1);
+    await save('two', 2);
+    await save('one', 3);
+    const ids = bodies().map((body) => body.intent_id);
+    expect(ids[1]).not.toBe(ids[0]);
+    expect(ids[2]).toBe(ids[0]);
   });
 
   it('ends the intent on a coded 4xx refusal', async () => {

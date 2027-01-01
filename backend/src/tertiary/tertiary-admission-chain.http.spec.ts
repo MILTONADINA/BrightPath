@@ -285,8 +285,6 @@ it('J094-AC9 an application is only for one of the school people, never the send
 interface Write {
   name: string;
   who: string;
-  /** Duties that ask no second factor cannot miss one. */
-  stepUp: boolean;
   status: number;
   prepare: () => Promise<{ path: string; body: object }>;
 }
@@ -307,7 +305,6 @@ const writes: Write[] = [
   {
     name: 'policy draft',
     who: DRAFTER,
-    stepUp: true,
     status: 201,
     prepare: async () => ({
       path: 'policy-drafts',
@@ -317,7 +314,6 @@ const writes: Write[] = [
   {
     name: 'policy publication',
     who: PUBLISHER,
-    stepUp: true,
     status: 201,
     prepare: async () => {
       const d = await draft('policy', {
@@ -333,7 +329,6 @@ const writes: Write[] = [
   {
     name: 'offering draft',
     who: DRAFTER,
-    stepUp: true,
     status: 201,
     prepare: async () => ({
       path: 'offering-drafts',
@@ -343,7 +338,6 @@ const writes: Write[] = [
   {
     name: 'offering publication',
     who: PUBLISHER,
-    stepUp: true,
     status: 201,
     prepare: async () => {
       const d = await draft('offering', OFFERING);
@@ -356,7 +350,6 @@ const writes: Write[] = [
   {
     name: 'application',
     who: CLERK,
-    stepUp: true,
     status: 201,
     prepare: async () => {
       const { offering } = await published();
@@ -366,7 +359,6 @@ const writes: Write[] = [
   {
     name: 'decision',
     who: REVIEWER_P,
-    stepUp: false,
     status: 201,
     prepare: async () => {
       const p = await published();
@@ -380,7 +372,6 @@ const writes: Write[] = [
   {
     name: 'offer answer',
     who: RESPONDER,
-    stepUp: true,
     status: 201,
     prepare: async () => {
       const { decision } = await decided();
@@ -390,7 +381,6 @@ const writes: Write[] = [
   {
     name: 'enrolment',
     who: REGISTRAR,
-    stepUp: true,
     status: 201,
     prepare: async () => {
       const { id, decision } = await decided();
@@ -411,7 +401,6 @@ type Send = (who?: string, school?: string) => request.Test;
 interface Refusal {
   name: string;
   status: number;
-  factor?: boolean;
   run: (w: Write, send: Send) => request.Test;
 }
 const OTHER_TENANT = FOREIGN_TENANT;
@@ -454,7 +443,6 @@ const refusals: Refusal[] = [
   {
     name: 'a session without the second factor',
     status: 403,
-    factor: true,
     run: (_w, send) => {
       c.state.proven = false;
       return send();
@@ -463,7 +451,6 @@ const refusals: Refusal[] = [
   {
     name: 'an expired second factor',
     status: 403,
-    factor: true,
     run: (_w, send) => {
       c.state.expired = true;
       return send();
@@ -490,7 +477,7 @@ describe.each(writes)('J094-AC10 refusals: $name', (w) => {
     return { send, held: new Map(c.state.grants) };
   };
 
-  it.each(refusals.filter((r) => w.stepUp || !r.factor))(
+  it.each(refusals)(
     'refuses $name, writes nothing and leaves the key free',
     async (r) => {
       const { send, held } = await prepared();
@@ -513,7 +500,7 @@ describe.each(writes)('J094-AC10 refusals: $name', (w) => {
 });
 
 it('J094-AC8 a person with grants at two schools reaches nothing of one from the other', async () => {
-  const { criteria, offering } = await published();
+  const { offering } = await published();
   const app = await post(CLERK, 'applications', application(offering));
   const d = await draft('policy', {
     policy_kind: 'fee',
@@ -531,16 +518,25 @@ it('J094-AC8 a person with grants at two schools reaches nothing of one from the
     intent_id: intent(),
     draft_version: d.version,
   }).expect(404);
-  const refused = await post(
-    REVIEWER_P,
-    `applications/${app.body.id}/decisions`,
-    {
-      ...decisionBody(criteria),
+  // The sibling has its own criteria, so only the case lookup can refuse.
+  const sibling: Record<string, string> = {};
+  for (const kind of ['qualification', 'programme'] as const) {
+    const made = await draft('policy', {
       ...other,
-    },
-  );
-  // The sibling has no policies, so the decision stops before it reads a case.
-  expect(refused.status).toBe(409);
+      policy_kind: kind,
+      body: SCREEN_BODIES[kind],
+    });
+    const res = await post(PUBLISHER, `policy-drafts/${made.id}/publication`, {
+      ...other,
+      intent_id: intent(),
+      draft_version: made.version,
+    }).expect(201);
+    sibling[kind] = res.body.result_id as string;
+  }
+  await post(REVIEWER_P, `applications/${app.body.id}/decisions`, {
+    ...decisionBody(sibling.programme),
+    ...other,
+  }).expect(404);
   expect(c.w.db.rows('tertiary_admission_decisions')).toHaveLength(0);
 });
 

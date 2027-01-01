@@ -86,7 +86,7 @@ export class TertiaryAdmissionDecisionService {
     });
     if (replayed)
       await this.prisma.$transaction(async (tx) => {
-        await requireTertiaryDuty(tx, ctx, 'tertiary.application.review');
+        await requireTertiaryDuty(tx, ctx, 'tertiary.application.review', true);
         await requireOtherApplicant(tx, ctx, await loadCase(tx, ctx, caseId));
       });
     return { ...decisionView(row), replayed };
@@ -108,7 +108,7 @@ export class TertiaryAdmissionDecisionService {
       offer_validity_days: number;
     };
     return this.prisma.$transaction(async (tx) => {
-      await requireTertiaryDuty(tx, ctx, 'tertiary.application.review');
+      await requireTertiaryDuty(tx, ctx, 'tertiary.application.review', true);
       const found = await tx.tertiary_admission_cases.findFirst({
         where: { id: caseId, ...scopeWhere(ctx) },
         select: CASE_SELECT,

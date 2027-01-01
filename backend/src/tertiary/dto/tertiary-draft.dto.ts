@@ -12,11 +12,24 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateBy,
 } from 'class-validator';
 import { TERTIARY_POLICY_KINDS } from '../tertiary-policy.helper';
 import { TertiaryIntentDto } from './tertiary-base.dto';
 
 export const OFFERING_AUDIENCES = ['public', 'group'] as const;
+
+/** Every field a policy body of any kind may carry. */
+const POLICY_FIELDS = new Set(
+  (
+    'authority version_label criteria_version appeal_window_days offer_validity_days ' +
+    'prerequisites priority_rule offer_expiry_minutes on_expiry calculation_version ' +
+    'outcomes support_interval_days consequences max_interval_days namespace ' +
+    'include_year sequence_pad separator kinds minimum_impact scale_version ' +
+    'rounding_version rounding_mode decimals repeat_treatment boundaries purposes ' +
+    'channels recipients invitation_validity_days'
+  ).split(' '),
+);
 
 export class TertiaryPolicyDraftDto extends TertiaryIntentDto {
   @ApiProperty({ enum: TERTIARY_POLICY_KINDS })
@@ -25,6 +38,16 @@ export class TertiaryPolicyDraftDto extends TertiaryIntentDto {
 
   @ApiProperty({ type: 'object', additionalProperties: true })
   @IsObject()
+  @ValidateBy({
+    name: 'isPolicyFields',
+    validator: {
+      validate: (value: unknown) =>
+        typeof value === 'object' &&
+        value !== null &&
+        Object.keys(value).every((key) => POLICY_FIELDS.has(key)),
+      defaultMessage: () => 'body carries a field no policy kind has',
+    },
+  })
   body!: Record<string, unknown>;
 }
 

@@ -336651,10 +336651,17 @@
                 "$ref": "#/components/schemas/SchoolContractDto"
               }
             ]
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
-          "contract"
+          "contract",
+          "pagination"
         ]
       },
       "SavePlatformSettingDto": {

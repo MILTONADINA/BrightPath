@@ -4,10 +4,14 @@ import {
 } from '../auth/role-grants/first-school-role.catalogue';
 import {
   holdsLivePlatformOperator,
-  platformOperatorAuthorityRead,
   type RoleGrantClient,
 } from '../auth/role-grants/role-grant.resolver';
 import type { PublishedOperation } from '../common/graph-ux-journeys-policy-helper';
+import {
+  OperatorGrantPriceListAuthority,
+  type PriceListCapability,
+} from '../platform-pricing/price-list-authority';
+import type { PrismaService } from '../prisma/prisma.service';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import {
   NO_OPERATOR_SCREENS,
@@ -71,28 +75,26 @@ export async function platformScopeOperations(
 }
 
 /** The stored operation a route's own check asks of the operator's grant. */
-const ROUTE_OPERATION_DUTIES: Readonly<Record<string, string>> = Object.freeze({
-  'platform.plan_entitlements.list': 'saas.catalog.manage',
-});
+const ROUTE_OPERATION_DUTIES: Readonly<Record<string, PriceListCapability>> =
+  Object.freeze({
+    'platform.plan_entitlements.list': 'saas.catalog.manage',
+  });
 
+/** The route's own rule, asked as the route asks it; any failure hides the entry. */
 async function holdsStoredDuty(
   client: RoleGrantClient,
   input: PlatformGrantQuestion,
-  duty: string,
+  duty: PriceListCapability,
 ): Promise<boolean> {
-  const live = await platformOperatorAuthorityRead(client, {
-    principalId: input.principalId,
-    now: input.now ?? new Date(),
-  });
-  const holding = await client.access_grants.findFirst({
-    where: {
-      id: { in: live.rows.map((grant) => grant.id) },
-      tenant_id: null,
-      operations: { has: duty },
-    },
-    select: { id: true },
-  });
-  return holding !== null;
+  const authority = new OperatorGrantPriceListAuthority(
+    client as unknown as PrismaService,
+  );
+  try {
+    await authority.assert(input.principalId, duty);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 interface PlatformGrantQuestion {

@@ -57,6 +57,8 @@ class SchoolContractDto {
 class OwnerContractDto {
   @ApiProperty({ type: SchoolContractDto, nullable: true })
   contract!: SchoolContractDto | null;
+  /** INV-VERIFY-202: the switch names page by key, over live rows. */
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
 }
 
 @ApiTags('Entitlements')
@@ -117,10 +119,11 @@ export class OwnerContractController {
         AND l.offer_id = o.id AND l.price_list_version_id = i.price_list_version_id
       WHERE i.tenant_id = ${tenantId}::uuid AND i.subscription_id IS NOT NULL
       ORDER BY in_force DESC, i.started_at DESC, i.id DESC LIMIT 1`;
-    if (!contract) return { contract: null };
+    if (!contract) return { contract: null, pagination: 'LIVE_KEYSET' };
     const more = contract.features.length > FEATURE_PAGE;
     const features = contract.features.slice(0, FEATURE_PAGE);
     return {
+      pagination: 'LIVE_KEYSET',
       contract: {
         ...contract,
         features,

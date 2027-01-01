@@ -1698,7 +1698,10 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       });
       as(owner, tenant);
       const none = await contract().expect(200);
-      expect(none.body).toEqual({ contract: null });
+      expect(none.body).toEqual({
+        contract: null,
+        pagination: 'LIVE_KEYSET',
+      });
     });
 
     it('cancels for the owner and stays in force until the effective time', async () => {

@@ -230,6 +230,11 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/finance/payment-status', 'finance.payment_status.read'],
       // Reviewed J082: CurrentTransitionPage, @AdmitsSchoolGrant('employment.exit.read').
       ['/employment/current-transition', 'employment.exit.read'],
+      // Reviewed (feature 09 FR-024.a): the moderation list is opened by triage and
+      // EmergencyConsolePage opens for any emergency duty; both are named school
+      // grants the backend checks again on every call (StoredCommCapabilityGrants).
+      ['/communication/moderation', 'communication.moderation.triage'],
+      ['/communication/emergency', 'communication.emergency.initiate'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

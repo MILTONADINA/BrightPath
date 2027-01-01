@@ -65,8 +65,15 @@ async function build() {
   };
 }
 
+/** FR-024.b: held at any school; the operation then checks the case's. */
+const atAnySchool = (capability: string) =>
+  capability.startsWith('communication.moderation.');
+
 const scopeOf = (capability: (typeof ALL)[number]) =>
-  TENANT_WIDE.some((tenantWide) => tenantWide === capability) ? null : SCHOOL;
+  !atAnySchool(capability) &&
+  TENANT_WIDE.some((tenantWide) => tenantWide === capability)
+    ? null
+    : SCHOOL;
 
 /** No school capability was asked, and nothing was asked at a school. */
 function expectOnlyTenantWideAsked(grants: FakeGrants): void {
@@ -75,6 +82,7 @@ function expectOnlyTenantWideAsked(grants: FakeGrants): void {
   );
   expect([...new Set(grants.asked.map((r) => r.organizationId))]).toEqual([
     null,
+    undefined,
   ]);
 }
 
@@ -97,7 +105,7 @@ describe('FR-027 communication safety capability projection', () => {
         const { service, grants } = await build();
         const scope = scopeOf(capability);
         grants.grant(capability, scope === null ? SCHOOL : null);
-        grants.grant(capability, SECOND_SCHOOL);
+        if (!atAnySchool(capability)) grants.grant(capability, SECOND_SCHOOL);
         grants.grant(capability, scope, { tenantId: OTHER_TENANT });
         grants.grant(capability, scope, { actorId: OTHER_ACTOR });
         await expect(service.read(TENANT, ACTOR, SCHOOL)).resolves.toEqual({
@@ -113,7 +121,9 @@ describe('FR-027 communication safety capability projection', () => {
       expect(grants.asked).toEqual(
         ALL.map((capability) => ({
           tenantId: TENANT,
-          organizationId: scopeOf(capability),
+          ...(atAnySchool(capability)
+            ? {}
+            : { organizationId: scopeOf(capability) }),
           actorId: ACTOR,
           capability,
         })),
@@ -129,6 +139,37 @@ describe('FR-027 communication safety capability projection', () => {
       undetermined: [],
     });
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  describe('FR-024.b moderation is asked as its operations ask it', () => {
+    const DECIDE = 'communication.moderation.decide';
+
+    it('needs the proven second factor: undetermined without, held with it', async () => {
+      const { service, grants } = await build();
+      grants.stepUp.add(DECIDE);
+      grants.grant(DECIDE, SCHOOL);
+      await expect(service.read(TENANT, ACTOR, SCHOOL)).resolves.toEqual({
+        capabilities: [],
+        undetermined: [DECIDE],
+      });
+      await expect(
+        service.read(TENANT, ACTOR, SCHOOL, {
+          support: false,
+          secondFactorVerified: true,
+        }),
+      ).resolves.toEqual({ capabilities: [DECIDE], undetermined: [] });
+    });
+
+    it('a support session holds no moderation capability', async () => {
+      const { service, grants } = await build();
+      grants.grant(DECIDE, SCHOOL);
+      await expect(
+        service.read(TENANT, ACTOR, SCHOOL, {
+          support: true,
+          secondFactorVerified: true,
+        }),
+      ).resolves.toEqual({ capabilities: [], undetermined: [] });
+    });
   });
 
   describe('AC4 stale or revoked grants', () => {
@@ -356,9 +397,11 @@ describe('FR-027 communication safety capability projection', () => {
 
     it('FR-027 AC5 a source that throws before returning a promise is undetermined too', async () => {
       const { service, grants } = await build();
-      jest.spyOn(grants, 'isGranted').mockImplementation(() => {
+      const unavailable = () => {
         throw new Error('grant source unavailable');
-      });
+      };
+      jest.spyOn(grants, 'isGranted').mockImplementation(unavailable);
+      jest.spyOn(grants, 'schoolsGranted').mockImplementation(unavailable);
       await expect(service.read(TENANT, ACTOR, SCHOOL)).resolves.toEqual({
         capabilities: [],
         undetermined: ALL,

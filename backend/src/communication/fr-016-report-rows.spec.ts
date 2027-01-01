@@ -38,6 +38,10 @@ import {
   buildFake,
 } from './outbox/comm-outbox-fake.spec-helper';
 import { ACCOUNT } from './provider-callback/comm-provider-status-fake.spec-helper';
+import {
+  atCaseSchool,
+  withCaseSchool,
+} from './moderation/comm-moderation-school.spec-helper';
 
 /**
  * features/feature-09 FR-016 (BP-COMMS-REPORT-001 and its acceptance criteria), proved
@@ -211,6 +215,7 @@ function build(grantTo: (req: CommCapabilityRequest) => boolean) {
     },
     audit_logs: table([], 'audit'),
   };
+  prisma.$queryRaw = jest.fn(async () => []);
   prisma.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) =>
     fn(prisma),
   );
@@ -226,7 +231,10 @@ function build(grantTo: (req: CommCapabilityRequest) => boolean) {
     snapshots: t('comm_evidence_snapshots'),
     versions: t('message_versions'),
     report: new MessageReportService(prisma as never, grants),
-    moderation: new CommModerationService(prisma as never, grants),
+    moderation: new CommModerationService(
+      withCaseSchool(prisma) as never,
+      atCaseSchool(grants),
+    ),
     evidence: new EvidenceHoldService(prisma as never, grants),
     versionsService: new MessageVersionsService(prisma as never),
   };

@@ -165,6 +165,16 @@ const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
 
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  // Feature 09 FR-024.d. no accepted review on file;
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  {
+    id: 'communication.moderation.case.appeal_outcome',
+    proofs: ['src/communication/moderation/fr-024b-case-school.spec.ts'],
+  },
+  {
+    id: 'communication.moderation.decision.restrict',
+    proofs: ['src/communication/moderation/fr-024b-case-school.spec.ts'],
+  },
   ...['draft', 'publish', 'propose', 'confirm', 'select', 'withdraw'].map(
     (act) => ({
       id: `academic.options.${act}`,
@@ -516,6 +526,16 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // Feature 09: parties are refused; the text names no second actor.
+  // no accepted review on file; supervisor ruling
+  // 2026-12-23, owner confirms before main.
+  'communication.moderation.case.list',
+  'communication.moderation.case.read',
+  'communication.moderation.case.triage',
+  'communication.moderation.case.decision',
+  'communication.moderation.case.appeal',
+  'communication.moderation.decision.remedy_targets',
+  'communication.moderation.decision.restore',
   // Feature 91 reads: they record and decide nothing.
   'tvet.competency.rule_version.read',
   'tvet.competency.attempt.list',

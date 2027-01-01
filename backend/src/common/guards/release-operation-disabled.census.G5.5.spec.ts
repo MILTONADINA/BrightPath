@@ -125,6 +125,12 @@ const DENY_ONLY_BINDINGS = [
   // Review file: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'GET /api/v1/analytics/performance/metrics',
+  // Feature 09 moderation row (ledger BM-242, default 19).
+  'GET /api/v1/communication/moderation/cases',
+  // Feature 09 moderation row (ledger BM-242, default 19).
+  'GET /api/v1/communication/moderation/cases/:reportId',
+  // Feature 09 moderation row (ledger BM-242, default 19).
+  'GET /api/v1/communication/moderation/decisions/:decisionId/remedy-targets',
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.draft_list).
   'GET /api/v1/control/cohort-memberships/drafts',
@@ -200,6 +206,18 @@ const DENY_ONLY_BINDINGS = [
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.publish).
   'POST /api/v1/access/duty-rules/platform/drafts/:id/publications',
+  // Feature 09 moderation row (ledger BM-242, default 19).
+  'POST /api/v1/communication/moderation/cases/:reportId/appeal',
+  // Feature 09 moderation row (ledger BM-242, default 19).
+  'POST /api/v1/communication/moderation/cases/:reportId/appeal-outcome',
+  // Feature 09 moderation row (ledger BM-242, default 19).
+  'POST /api/v1/communication/moderation/cases/:reportId/decision',
+  // Feature 09 moderation row (ledger BM-242, default 19).
+  'POST /api/v1/communication/moderation/cases/:reportId/triage',
+  // Feature 09 moderation row (ledger BM-242, default 19).
+  'POST /api/v1/communication/moderation/decisions/:decisionId/restorations',
+  // Feature 09 moderation row (ledger BM-242, default 19).
+  'POST /api/v1/communication/moderation/decisions/:decisionId/restrictions',
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.draft).
   'POST /api/v1/control/cohort-memberships/drafts',

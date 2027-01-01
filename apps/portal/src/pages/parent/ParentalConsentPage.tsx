@@ -23,6 +23,8 @@ import {
 } from "@/hooks/useParentalConsent";
 import { ConsentHistoryCard } from "./ConsentHistoryCard";
 import { ConsentDialog } from "./ConsentDialog";
+import { ReportCardDeliveryConsent } from "./ReportCardDeliveryConsent";
+import { REPORT_CARD_CONSENT_TYPE } from "./reportCardConsentType";
 
 const CONSENT_TYPES = [
   { key: "data_processing", title: "Data Processing", description: "Allow the school to process your child's personal and academic data for educational purposes.", required: true },
@@ -110,12 +112,13 @@ export default function ParentalConsentPage() {
                   );
                 })}
               </Box>
+              <ReportCardDeliveryConsent student={student} consents={consents ?? []} />
             </CardContent>
           </Card>
         );
       })}
 
-      <ConsentHistoryCard consents={consents} isLoading={isLoading} consentTypes={CONSENT_TYPES} />
+      <ConsentHistoryCard consents={consents} isLoading={isLoading} consentTypes={[...CONSENT_TYPES, REPORT_CARD_CONSENT_TYPE]} />
 
       <ConsentDialog
         open={showConsentDialog}

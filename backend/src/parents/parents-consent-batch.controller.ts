@@ -26,11 +26,13 @@ import { ParentConsentPageQueryDto } from './dto/parent-consent-page-query.dto';
 import { ParentsConsentsService } from './parents-consents.service';
 import { resolveParentReadOrganizationIds } from './parents-access-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
+import { GuardianOwnReportCardConsent } from './report-card-consent-owner.interceptor';
 
 @ApiTags('Parents')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
+@GuardianOwnReportCardConsent()
 @Controller('parents')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ParentsConsentBatchController {

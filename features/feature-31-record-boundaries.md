@@ -99,6 +99,10 @@ its delivery and another releases it. Sending stays off behind configuration.
 - **AC-31.8-4** **Given** a link is disputed or consent withdrawn between draft and release, **When** the release runs, **Then** it reads both again and addresses nothing to that guardian.
 - **AC-31.8-5** **Given** no grant, a role label only, another school or tenant, a support session or a missing second factor, **When** any release route is called, **Then** it is refused.
 - **AC-31.8-6** **Given** a released run, **Then** each learner has one stored outcome: held because sending is off, or not sent with the reason.
+- **AC-31.8-7** (PROVISIONAL) **Given** a guardian on the parental consent page, **Then** `report_card_delivery` is offered per child with one sentence of what is sent and to whom, never pre-selected; never answered counts as no; the same page withdraws it, and a release after the withdrawal addresses nothing to that guardian.
+- **AC-31.8-8** (PROVISIONAL) **Given** anyone but the guardian themself (a school administrator or a support session), **When** they write `report_card_delivery` consent for that guardian through any parent consent route, **Then** it is refused and nothing is written.
+- **AC-31.8-9** (PROVISIONAL) **Given** grants at two schools, **Then** every release read and write reaches only the acting school (the school header, else the session's single school); with no single acting school it is refused.
+- **AC-31.8-10** (PROVISIONAL) **Given** a release intent already used by another draft, **Then** it is refused. A link recorded at another school receives nothing; the release screen says so without naming anyone from that link.
 
 ## Requirements
 

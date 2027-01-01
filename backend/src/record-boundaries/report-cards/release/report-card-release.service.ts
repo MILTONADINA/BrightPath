@@ -132,6 +132,16 @@ export class ReportCardReleaseService {
           return { done: row };
         }
         if (row.state !== 'DRAFT' || row.version !== dto.version) throw stale();
+        // AC-31.8-10: one intent, one act. The unique index holds the race.
+        const used = await tx.report_card_releases.findFirst({
+          where: {
+            tenant_id: scope.tenantId,
+            organization_id: scope.organizationId,
+            release_intent_id: dto.intent_id,
+          },
+          select: { id: true },
+        });
+        if (used) throw stale();
         const newest = await tx.report_card_releases.findFirst({
           where: {
             tenant_id: scope.tenantId,

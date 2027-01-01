@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import { isUUID } from 'class-validator';
 import { loadSessionElevation } from '../../../auth/mfa-session-proof.helper';
+import { requestAuthorizationSnapshot } from '../../../auth/request-authorization-snapshot.helper';
 import { schoolsHolding } from '../../../auth/role-grants/school-capability-schools.helper';
 import {
   requestGrantPrincipalId,
@@ -24,6 +25,7 @@ export const REPORT_CARD_RELEASE_CAPABILITY =
   'record-boundaries.report-card.release';
 
 export interface ReleaseRequest {
+  headers?: Record<string, string | string[] | undefined>;
   user?: { sub?: string | null; sessionId?: string | null };
   params?: { id?: string };
   body?: { term_id?: unknown; class_section_id?: unknown };
@@ -51,7 +53,7 @@ export class ReportCardReleaseGuard implements CanActivate {
       const tenantId = requestTenantId(request);
       const sessionId = request.user?.sessionId ?? null;
       const proof = await loadSessionElevation(this.prisma, actorId, sessionId);
-      const schools = await schoolsHolding(
+      const held = await schoolsHolding(
         tenantId,
         actorId,
         REPORT_CARD_RELEASE_CAPABILITY,
@@ -59,6 +61,7 @@ export class ReportCardReleaseGuard implements CanActivate {
         this.prisma,
         proof !== null,
       );
+      const schools = await this.acting(request, held);
       if (schools.length === 0)
         throw new ForbiddenException({ code: 'OPERATION.NOT_PERMITTED' });
       const organizationId = await this.schoolOf(request, tenantId, schools);
@@ -75,6 +78,24 @@ export class ReportCardReleaseGuard implements CanActivate {
         Object.assign(error, { provenNoEffect: true });
       throw error;
     }
+  }
+
+  /**
+   * AC-31.8-9: the school header, which only narrows the held schools; else the
+   * only held school; else the session's single school. None of these: none.
+   */
+  private async acting(
+    request: ReleaseRequest,
+    held: string[],
+  ): Promise<string[]> {
+    const named =
+      request.headers?.['x-organization-id'] ??
+      request.headers?.['x-school-id'];
+    if (named === undefined && held.length < 2) return held;
+    const school =
+      named ??
+      (await requestAuthorizationSnapshot(this.prisma, request))?.leafSchoolId;
+    return held.filter((id) => id === school);
   }
 
   /** No school is taken from the request: the record decides it. */

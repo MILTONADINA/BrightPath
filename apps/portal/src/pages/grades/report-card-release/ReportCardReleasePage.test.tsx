@@ -59,6 +59,34 @@ describe('US-31.8 ReportCardReleasePage', () => {
     expect(second.intent_id).toBe(first.intent_id);
   });
 
+  it('says why each guardian who receives nothing does not', async () => {
+    serve(null);
+    const served = get.getMockImplementation()!;
+    get.mockImplementation((url: string) =>
+      url.endsWith('/recipients')
+        ? Promise.resolve({
+            data: {
+              version: 'v', learner_count: 1, next_cursor: null, draft: null,
+              data: [{
+                student_id: 's', name: 'Amina', reason: null,
+                guardians: [
+                  { guardian_id: 'g', name: 'Grace', receives: true, reason: null },
+                  { guardian_id: 'n', name: 'Noel', receives: false, reason: 'no_consent' },
+                  { guardian_id: 'd', name: 'Dina', receives: false, reason: 'link_disputed' },
+                ],
+              }],
+            },
+          })
+        : served(url),
+    );
+    render(<ReportCardReleasePage />);
+    fireEvent.click(await screen.findByText('4A, Term 1'));
+    expect(
+      await screen.findByText('Grace: receives it. Noel: No consent recorded. Dina: The link is disputed'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/A guardian link recorded at another school receives nothing/)).toBeInTheDocument();
+  });
+
   it('offers no release to the author', async () => {
     serve({ id: 'd', state: 'DRAFT', version: 'v', drafted_by_you: true });
     await choose();

@@ -119,6 +119,9 @@ export default function ReportCardReleasePage() {
       {run && page && (
         <>
           <Typography variant="h6" component="h2">{`${page.learner_count} learners`}</Typography>
+          <Typography variant="body2" color="text.secondary">
+            Only guardians linked to the learner at this school are listed. A guardian link recorded at another school receives nothing.
+          </Typography>
           <List aria-label="Learners">
             {page.data.map((learner) => (
               <ListItemText

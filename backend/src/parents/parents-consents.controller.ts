@@ -29,14 +29,14 @@ import {
   resolveParentReadOrganizationIds,
 } from './parents-access-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
+import { GuardianOwnReportCardConsent } from './report-card-consent-owner.interceptor';
 import { requireActorId } from '../common/require-actor-id';
-/**
- * Parents Consents Controller (split from ParentsController)
- */
+/** Parents Consents Controller (split from ParentsController) */
 @ApiTags('Parents')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
+@GuardianOwnReportCardConsent()
 @Controller('parents')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ParentsConsentsController {
@@ -101,7 +101,6 @@ export class ParentsConsentsController {
       organizationIds,
     );
   }
-
   @Get(':parentId/consent-records')
   @ApiOperation({ summary: 'Get consent records for a parent' })
   @Roles(UserRole.PARENT, UserRole.ADMIN)
@@ -122,7 +121,6 @@ export class ParentsConsentsController {
       organizationIds,
     );
   }
-
   @Post(':parentId/consents/grant')
   @ApiOperation({ summary: 'Grant consent for a child' })
   @Roles(UserRole.PARENT, UserRole.ADMIN)

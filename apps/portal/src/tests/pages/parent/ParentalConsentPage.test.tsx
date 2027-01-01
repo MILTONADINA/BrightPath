@@ -19,6 +19,7 @@ vi.mock('@/hooks/useParentalConsent', () => ({
   useParentStudents: () => ({ data: [{ id: 's1', first_name: 'Ada', last_name: 'L' }], isLoading: false, error: studentsError, refetch: vi.fn() }),
   useConsentRecords: () => ({ data: consentError ? undefined : [], isLoading: false, error: consentError, refetch: vi.fn() }),
   useSubmitConsents: () => ({ mutate: vi.fn(), isPending: false }),
+  useGrantConsent: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ error }: any) => <div data-testid="errorstate">{error.message}</div> }));
 

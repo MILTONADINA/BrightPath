@@ -21075,6 +21075,22 @@ knows are listed by name);
 and `supabase/migrations/tests/session_elevations_school_duty.test.mjs` (the
 purpose).
 
+### INV-AUTHZ-615 — A grade level MUST be created only on a stored grant at its school, read again after the school's grant lock, with the intent stored in the same transaction
+
+**Applies to:** `POST /academic/grade-levels` and any later route that creates a
+grade level for the academic set-up screen.
+
+**Normative:** The route MUST admit only a current stored school grant holding
+`BP-ACADEMIC-LEVEL-001` at the active leaf school the request names; a role label
+MUST admit nobody. The writing transaction MUST take that school's grant lock,
+read the live grant again, and store one intent carrying person, school, act and
+content beside the row. A repeat MUST answer the stored result only after that
+same read; the same intent with another person, school or content MUST be refused
+and write nothing, with or without an `Idempotency-Key`. A refusal before the
+first write MUST carry `provenNoEffect: true`.
+
+**Enforced by:** `backend/src/academic/grade-level-create-grant.INV-AUTHZ-615.spec.ts`.
+
 ### INV-VERIFY-240 — The G5.5 and G3.3 census pins MUST live in their pin files, equal the measured values, and move only by the writer under a named pin
 
 **Applies to:** the compiled and typed binding counts of the G5.5 census

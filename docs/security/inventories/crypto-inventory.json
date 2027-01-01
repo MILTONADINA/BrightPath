@@ -19,15 +19,15 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 713,
+    "files": 717,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
-      "hash": 275,
+      "hash": 276,
       "kdf": 9,
       "key-storage": 3,
       "mac": 27,
-      "random": 530,
+      "random": 533,
       "signature": 17,
       "webcrypto": 50
     },
@@ -7172,6 +7172,22 @@
       "key_sources": []
     },
     {
+      "file": "backend/src/tenancy-lifecycle/price-catalogue.service.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            40
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "backend/src/tenancy-lifecycle/subscription-activation.service.ts",
       "surface": "backend",
       "uses": [
@@ -10282,6 +10298,22 @@
       "key_sources": []
     },
     {
+      "file": "apps/portal/src/lib/api/price-catalogue.ts",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            48
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "apps/portal/src/lib/api/realtime.ts",
       "surface": "portal",
       "uses": [
@@ -11523,6 +11555,38 @@
           "count": 1,
           "lines": [
             144
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/pages/platform/price-catalogue/PriceCataloguePage.tsx",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            41
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/pages/platform/price-catalogue/PriceDraftForm.tsx",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            13
           ]
         }
       ],

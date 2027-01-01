@@ -214,6 +214,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
 export const SURFACE_BINDINGS: Readonly<Record<string, string>> = Object.freeze({
   ...NAV_OPERATION_BINDINGS,
   '/platform-admin/feature-catalogue': 'platform.feature_catalogue.list',
+  '/platform-admin/price-catalogue': 'platform.price_catalogue.list',
 });
 
 /**

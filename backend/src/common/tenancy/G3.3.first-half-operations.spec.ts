@@ -183,6 +183,7 @@ import { proveTvetCompetencyRead } from './G3.3.tvet-competency-read-rows.spec-h
 import { proveTenantOwnerLifecycle } from './G3.3.tenant-owner-rows.spec-helper';
 import { proveOwnerContractRead } from './G3.3.owner-contract-rows.spec-helper';
 import { proveFeatureCatalogue } from './G3.3.feature-catalogue-rows.spec-helper';
+import { provePriceCatalogue } from './G3.3.price-catalogue-rows.spec-helper';
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
 import { proveAdmissionsPolicy } from './G3.3.admissions-policy-rows.spec-helper';
 import { proveDietLimit } from './G3.3.diet-limit-rows.spec-helper';
@@ -277,6 +278,8 @@ const PROVERS = {
   TENANT_OWNER_LIFECYCLE: proveTenantOwnerLifecycle,
   OWNER_CONTRACT: proveOwnerContractRead,
   FEATURE_CATALOGUE: proveFeatureCatalogue,
+  // No accepted review on file (ledger BM-402).
+  PRICE_CATALOGUE: provePriceCatalogue,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -649,6 +652,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'platform.feature_catalogue.list',
     'platform.feature_catalogue.draft',
     'platform.feature_catalogue.publish',
+  ],
+  PRICE_CATALOGUE: [
+    'platform.price_catalogue.list',
+    'platform.price_catalogue.draft',
+    'platform.price_catalogue.publish',
   ],
   SCHOOL_CAPABILITY_GRANT: [
     'access.school_capability.issue',

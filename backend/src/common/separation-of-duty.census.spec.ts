@@ -205,6 +205,11 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: ['src/platform-pricing/price-list.service.spec.ts'],
   },
   {
+    id: 'platform.price_catalogue.publish',
+    // No accepted review on file (ledger BM-402).
+    proofs: ['src/tenancy-lifecycle/price-catalogue.service.spec.ts'],
+  },
+  {
     id: 'platform.feature_catalogue.publish',
     proofs: ['src/tenancy-lifecycle/feature-catalogue.service.spec.ts'],
   },
@@ -932,6 +937,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'platform.pricing.version.draft',
   'platform.pricing.school_offer.draft',
   // Plan features: one operator drafts or reads; publishing is above.
+  // No accepted review on file (ledger BM-402).
+  'platform.price_catalogue.list',
+  'platform.price_catalogue.draft',
   'platform.feature_catalogue.list',
   'platform.feature_catalogue.draft',
   'platform.plan_entitlements.list',

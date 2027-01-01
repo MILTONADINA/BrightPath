@@ -11885,6 +11885,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/preprimary/students/{studentId}/daily-report/send',
     tags: ['Institution'],
   },
+  PriceCatalogueController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/price-catalogue',
+    tags: ['Tenancy Lifecycle'],
+  },
+  PriceCatalogueController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/price-catalogue',
+    tags: ['Tenancy Lifecycle'],
+  },
+  PriceCatalogueController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/price-catalogue/{id}/publications',
+    tags: ['Tenancy Lifecycle'],
+  },
   PriceListController_approve: {
     method: 'POST',
     path: '/api/v1/platform/pricing/versions/{draftId}/approve',

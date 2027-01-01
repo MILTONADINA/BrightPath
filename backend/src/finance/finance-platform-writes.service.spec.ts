@@ -33,12 +33,6 @@ describe('FinancePlatformWritesService', () => {
       },
       audit_logs: { create: jest.fn().mockResolvedValue({ id: 'al-1' }) },
       fee_profiles: { create: jest.fn().mockResolvedValue({ id: 'fp-1' }) },
-      subscription_plans: {
-        findUnique: jest
-          .fn()
-          .mockResolvedValue({ id: 'p-1', tenant_id: T, name: 'Pro' }),
-        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
-      },
       subscription_invoices: {
         create: jest.fn().mockResolvedValue({ id: 'si-1' }),
         findFirst: jest.fn().mockResolvedValue({
@@ -103,48 +97,16 @@ describe('FinancePlatformWritesService', () => {
     ).rejects.toThrow(ForbiddenException);
   });
 
-  it('deleteSubscriptionPlan deletes + audits, 404s when absent', async () => {
-    expect(
-      await service.deleteSubscriptionPlan('admin-1', 't-1', 'p-1'),
-    ).toEqual({
-      success: true,
-    });
-    expect(prisma.subscription_plans.deleteMany).toHaveBeenCalledWith({
-      where: { id: 'p-1' },
-    });
-    // audit_logs.tenant_id is NOT NULL: the row is attributed to the acting
-    // admin's tenant, never null or a fabricated '' tenant. INV-SEC-010: the row
-    // is written on the same transaction as the delete.
-    expect(prisma.audit_logs.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        tenant_id: 't-1',
-        user_id: 'admin-1',
-        resource_type: 'SubscriptionPlan',
-        resource_id: 'p-1',
-      }),
-    });
-    prisma.subscription_plans.findUnique.mockResolvedValueOnce(null);
-    await expect(
-      service.deleteSubscriptionPlan('admin-1', 't-1', 'p-x'),
-    ).rejects.toThrow(NotFoundException);
-  });
-
-  it('fails the plan delete when its audit row cannot be written (INV-SEC-010)', async () => {
-    prisma.audit_logs.create.mockRejectedValueOnce(new Error('audit down'));
-    await expect(
-      service.deleteSubscriptionPlan('admin-1', 't-1', 'p-1'),
-    ).rejects.toThrow('audit down');
-  });
-
-  it('deletes a global plan without fabricating tenant audit attribution', async () => {
-    await expect(
-      service.deleteSubscriptionPlan('admin-1', undefined, 'p-1'),
-    ).resolves.toEqual({ success: true });
-    expect(prisma.subscription_plans.deleteMany).toHaveBeenCalledWith({
-      where: { id: 'p-1' },
-    });
-    expect(prisma.audit_logs.create).not.toHaveBeenCalled();
-  });
+  it.each([['t-1'], [undefined]])(
+    'deleteSubscriptionPlan refuses and writes nothing (tenant %p)',
+    async (tenantId) => {
+      await expect(
+        service.deleteSubscriptionPlan('admin-1', tenantId, 'p-1'),
+      ).rejects.toMatchObject({ code: 'OPERATION.NOT_PERMITTED' });
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(prisma.audit_logs.create).not.toHaveBeenCalled();
+    },
+  );
 
   it('createTenantInvoice builds a subscription invoice for the tenant', async () => {
     const res = await service.createTenantInvoice(

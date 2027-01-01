@@ -21,6 +21,8 @@ export const TENANCY_LIFECYCLE_CAPABILITIES = [
   // J111 feature catalogue: draft, and publish by another person.
   'saas.feature_catalog.draft',
   'saas.feature_catalog.publish',
+  'saas.price_catalog.draft',
+  'saas.price_catalog.publish',
   // FR-004 retained paths and FR-005 custody exceptions (deny-all ports by default).
   'revocation.retained.reconciliation',
   'revocation.retained.containment',

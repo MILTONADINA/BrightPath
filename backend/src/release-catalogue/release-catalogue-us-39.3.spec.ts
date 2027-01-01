@@ -94,6 +94,9 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'platform.feature_catalogue.draft',
       'platform.feature_catalogue.list',
       'platform.feature_catalogue.publish',
+      'platform.price_catalogue.draft',
+      'platform.price_catalogue.list',
+      'platform.price_catalogue.publish',
       // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
       // owner confirms before main).
       'platform.pricing.school_offer.approve',

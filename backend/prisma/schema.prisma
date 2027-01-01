@@ -31445,3 +31445,44 @@ model provider_operation_decision_drafts {
   @@index([tenant_id, organization_id, id], map: "idx_provider_operation_decision_drafts_scope")
   @@schema("public")
 }
+
+model plan_catalogue_versions {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind           String
+  item_key       String
+  version        Int
+  state          String
+  action         String
+  name           String
+  description    String?
+  unit           String?
+  price          Decimal?  @db.Decimal(15, 2)
+  currency       String?
+  reason         String
+  drafted_by     String    @db.Uuid
+  drafted_at     DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  published_by   String?   @db.Uuid
+  published_at   DateTime? @db.Timestamptz(6)
+  intent_id      String    @unique @db.VarChar(128)
+  request_digest String
+
+  lines plan_catalogue_version_lines[]
+
+  @@unique([kind, item_key, version, state])
+  @@schema("public")
+}
+
+model plan_catalogue_version_lines {
+  version_id String   @db.Uuid
+  position   Int
+  label      String?
+  min_units  Int?
+  max_units  Int?
+  amount     Decimal? @db.Decimal(15, 2)
+  rate       Decimal? @db.Decimal(9, 4)
+
+  plan_catalogue_versions plan_catalogue_versions @relation(fields: [version_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([version_id, position])
+  @@schema("public")
+}

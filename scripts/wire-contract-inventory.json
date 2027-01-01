@@ -1,12 +1,12 @@
 {
   "totals": {
-    "fields": 493,
-    "decimal": 201,
+    "fields": 496,
+    "decimal": 204,
     "date": 292,
     "mappedFields": 45,
     "mappings": 50,
-    "unmapped": 448,
-    "handlersWithResponseDto": 1069
+    "unmapped": 451,
+    "handlersWithResponseDto": 1072
   },
   "mapped": [
     {
@@ -2593,6 +2593,27 @@
       "serializer": "backend/src/billing/billing-catalog.service.ts:56"
     },
     {
+      "model": "plan_catalogue_version_lines",
+      "table": "plan_catalogue_version_lines",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "NONE"
+    },
+    {
+      "model": "plan_catalogue_version_lines",
+      "table": "plan_catalogue_version_lines",
+      "field": "rate",
+      "kind": "Decimal",
+      "serializer": "NONE"
+    },
+    {
+      "model": "plan_catalogue_versions",
+      "table": "plan_catalogue_versions",
+      "field": "price",
+      "kind": "Decimal",
+      "serializer": "NONE"
+    },
+    {
       "model": "plan_definitions",
       "table": "plan_definitions",
       "field": "monthly_price",
@@ -3199,7 +3220,7 @@
       "table": "subscription_addons",
       "field": "price_monthly",
       "kind": "Decimal",
-      "serializer": "backend/src/finance/finance-subscription-catalog.service.ts:56"
+      "serializer": "backend/src/finance/finance-subscription-catalog.service.ts:29"
     },
     {
       "model": "subscription_invoices",
@@ -3248,21 +3269,21 @@
       "table": "subscription_payments",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance/finance-platform-writes.service.ts:172"
+      "serializer": "backend/src/finance/finance-platform-writes.service.ts:170"
     },
     {
       "model": "subscription_plans",
       "table": "subscription_plans",
       "field": "price_annually",
       "kind": "Decimal",
-      "serializer": "backend/src/finance/finance-platform-writes.service.ts:65"
+      "serializer": "NONE"
     },
     {
       "model": "subscription_plans",
       "table": "subscription_plans",
       "field": "price_monthly",
       "kind": "Decimal",
-      "serializer": "backend/src/finance/finance-platform-writes.service.ts:65"
+      "serializer": "NONE"
     },
     {
       "model": "subscription_terms",

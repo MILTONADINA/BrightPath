@@ -83,6 +83,8 @@ const LIFECYCLE: Row[] = [
   ['saas.trial.start', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
   ['saas.feature_catalog.draft', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
   ['saas.feature_catalog.publish', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  ['saas.price_catalog.draft', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  ['saas.price_catalog.publish', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
 ];
 
 const COMMERCIAL: Row[] = [

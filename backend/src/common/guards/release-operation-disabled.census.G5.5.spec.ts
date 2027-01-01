@@ -148,6 +148,7 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/platform/commercial-offers',
   // J111 feature catalogue (ledger BM-346): disabled until admitted.
   'GET /api/v1/platform/feature-catalogue',
+  'GET /api/v1/platform/price-catalogue',
   // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
   // owner confirms before main).
   'GET /api/v1/platform/pricing/versions',
@@ -227,6 +228,8 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/platform/commercial-offers/:offerId/approve',
   'POST /api/v1/platform/feature-catalogue',
   'POST /api/v1/platform/feature-catalogue/:id/publications',
+  'POST /api/v1/platform/price-catalogue',
+  'POST /api/v1/platform/price-catalogue/:id/publications',
   // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
   // owner confirms before main).
   'POST /api/v1/platform/pricing/school-offers/:offerId/approve',

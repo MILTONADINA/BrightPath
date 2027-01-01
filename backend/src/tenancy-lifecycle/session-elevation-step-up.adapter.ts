@@ -48,6 +48,8 @@ export const TENANCY_LIFECYCLE_ELEVATION_PURPOSES: Readonly<
   'saas.suspend': 'PLATFORM_TENANT_LIFECYCLE',
   'saas.feature_catalog.draft': 'PLATFORM_TENANT_LIFECYCLE',
   'saas.feature_catalog.publish': 'PLATFORM_TENANT_LIFECYCLE',
+  'saas.price_catalog.draft': 'PLATFORM_TENANT_LIFECYCLE',
+  'saas.price_catalog.publish': 'PLATFORM_TENANT_LIFECYCLE',
   'saas.trial.start': 'PLATFORM_TENANT_LIFECYCLE',
   'saas.catalog.manage': 'PLATFORM_TENANT_LIFECYCLE',
   'saas.catalog.approve': 'PLATFORM_TENANT_LIFECYCLE',

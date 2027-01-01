@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:fdf936d75f3833667488ccbaab379934a2c32aa734eff4c8d9e287075d23d219",
-  "count": 3566,
+  "digest": "sha256:19d328556e9272dcbf01fd50cce96cba8ef9a2b73125406ac237269d3be4f0f6",
+  "count": 3569,
   "unclassified_count": 67,
   "operations": [
     {
@@ -16400,6 +16400,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/platform-policies.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/price-catalogue",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/price-catalogue",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/price-catalogue.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/pricing/versions",
@@ -40746,6 +40760,36 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/platform-policies.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/price-catalogue",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/price-catalogue",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "PriceCatalogueWriteGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/price-catalogue.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/price-catalogue/:id/publications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/price-catalogue/:id/publications",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "PriceCatalogueWriteGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/price-catalogue.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/platform/pricing/school-offers/:offerId/approve",

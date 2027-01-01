@@ -33,6 +33,30 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: the price catalogue (feature 36 J112 J113 J114).
+  // Ledger BM-402, no accepted review on file; on no release list.
+  {
+    operation: 'platform.price_catalogue.list',
+    requirement: 'platform.price_catalogue.list',
+    binding: 'GET /api/v1/platform/price-catalogue',
+    ledger: 'BM-402',
+  },
+  // PENDING REGISTRATION: the price catalogue (feature 36 J112 J113 J114).
+  // Ledger BM-402, no accepted review on file; on no release list.
+  {
+    operation: 'platform.price_catalogue.draft',
+    requirement: 'platform.price_catalogue.draft',
+    binding: 'POST /api/v1/platform/price-catalogue',
+    ledger: 'BM-402',
+  },
+  // PENDING REGISTRATION: the price catalogue (feature 36 J112 J113 J114).
+  // Ledger BM-402, no accepted review on file; on no release list.
+  {
+    operation: 'platform.price_catalogue.publish',
+    requirement: 'platform.price_catalogue.publish',
+    binding: 'POST /api/v1/platform/price-catalogue/:id/publications',
+    ledger: 'BM-402',
+  },
   // PENDING REGISTRATION: the feature catalogue (feature 36 J111). Ledger
   // BM-346. Reason: no registered row names these operations; on no release list.
   {

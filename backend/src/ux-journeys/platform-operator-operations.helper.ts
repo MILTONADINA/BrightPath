@@ -107,6 +107,7 @@ export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'release.cohort_membership.draft_list',
   // Feature 36 J111: the feature catalogue, answered per person by its duty.
   'platform.feature_catalogue.list',
+  'platform.price_catalogue.list',
 ]);
 
 /**

@@ -74,6 +74,7 @@ function routeOwns(root: string, path: string): boolean {
 const GRANT_ONLY_ROUTES: readonly string[] = [
   '/platform-admin/administrator-invitations',
   '/platform-admin/feature-catalogue',
+  '/platform-admin/price-catalogue',
   // Feature 38 FR-015: no role label admits the named grant.
   '/transport/handover-authorities',
   '/platform-admin/tenants/provisioning/schema-variants',

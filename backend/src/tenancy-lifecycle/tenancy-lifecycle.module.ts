@@ -20,6 +20,11 @@ import { CommercialOfferController } from './commercial-offer.controller';
 import { CommercialOfferService } from './commercial-offer.service';
 import { FeatureCatalogueController } from './feature-catalogue.controller';
 import { FeatureCatalogueService } from './feature-catalogue.service';
+import {
+  PriceCatalogueController,
+  PriceCatalogueWriteGuard,
+} from './price-catalogue.controller';
+import { PriceCatalogueService } from './price-catalogue.service';
 import { CancellationTermsController } from './cancellation-terms.controller';
 import { CancellationTermsService } from './cancellation-terms.service';
 import { TenantOffersController } from './tenant-offers.controller';
@@ -80,6 +85,7 @@ import { StaffTransferService } from './staff-transfer.service';
     TenantRestrictionController,
     CommercialOfferController,
     FeatureCatalogueController,
+    PriceCatalogueController,
     CancellationTermsController,
     TenantOffersController,
     TenantSubscriptionTermsController,
@@ -109,6 +115,9 @@ import { StaffTransferService } from './staff-transfer.service';
     TenantRestrictionService,
     CommercialOfferService,
     FeatureCatalogueService,
+    PriceCatalogueService,
+    PriceCatalogueWriteGuard,
+    SessionElevationTenancyLifecycleStepUp,
     CancellationTermsService,
     SubscriptionActivationService,
     // Clears SubscriptionGuard's per-tenant snapshot after an activation.

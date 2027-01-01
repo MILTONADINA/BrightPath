@@ -22,7 +22,9 @@ export type OperatorScreenCapability =
   | 'release.cohort_membership.draft'
   | 'release.cohort_membership.publish'
   | 'saas.feature_catalog.draft'
-  | 'saas.feature_catalog.publish';
+  | 'saas.feature_catalog.publish'
+  | 'saas.price_catalog.draft'
+  | 'saas.price_catalog.publish';
 
 export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   Partial<Record<string, OperatorScreenCapability>>
@@ -38,6 +40,7 @@ export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   'release.cohort_membership.draft_list': 'release.cohort_membership.draft',
   // J111: either duty reads the feature catalogue.
   'platform.feature_catalogue.list': 'saas.feature_catalog.draft',
+  'platform.price_catalogue.list': 'saas.price_catalog.draft',
 });
 
 /** A second duty that works on the same screen. */
@@ -47,12 +50,15 @@ export const OPERATOR_SCREEN_ALSO: Readonly<
   // FR-011: the publisher works on the screen the drafter drafts on.
   'release.cohort_membership.draft_list': 'release.cohort_membership.publish',
   'platform.feature_catalogue.list': 'saas.feature_catalog.publish',
+  'platform.price_catalogue.list': 'saas.price_catalog.publish',
 });
 
 /** J111: this screen's list is judged as its holder's write would be. */
 const READ_AS_WRITE: ReadonlySet<string> = new Set([
   'saas.feature_catalog.draft',
   'saas.feature_catalog.publish',
+  'saas.price_catalog.draft',
+  'saas.price_catalog.publish',
 ]);
 
 export interface OperatorScreenAdmission {

@@ -39,6 +39,7 @@ import { buildProjectionAdmission } from '../release-authority/staging-projectio
 import { PrincipalSessionRevokeController } from '../security/principal-session-revoke.controller';
 import { TenancyLifecycleAuthority } from '../tenancy-lifecycle/tenancy-lifecycle-authority.port';
 import { TenantRestrictionController } from '../tenancy-lifecycle/tenant-restriction.controller';
+import { PriceCatalogueService } from '../tenancy-lifecycle/price-catalogue.service';
 import { FeatureCatalogueService } from '../tenancy-lifecycle/feature-catalogue.service';
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import { StagingUxReleaseCatalogue } from './staging-release-catalogue.adapter';
@@ -110,6 +111,8 @@ const BOOTSTRAP_OPERATOR = [
   'ops.signal_inventory.draft',
   // J111: rostered for either catalogue duty, with a live grant.
   'platform.feature_catalogue.list',
+  // J112 J113 J114: either price catalogue duty, with a live grant.
+  'platform.price_catalogue.list',
   'profile.budget.record',
   'profile.claims.check',
   'profile.claims.tenant_read',
@@ -534,6 +537,24 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
             marks,
           ),
         ).list(who.sub, {});
+      }),
+    'platform.price_catalogue.list': (who, world) =>
+      admits(async () => {
+        await new PlatformOperatorGrantGuard(prisma(world)).canActivate(
+          context(who),
+        );
+        await new PriceCatalogueService(
+          prisma(world) as never,
+          new AuthoritySourceResolver(
+            prisma(world),
+            undefined,
+            undefined,
+            undefined,
+            { current: () => Promise.resolve(roster) },
+            marks,
+          ),
+          {} as never,
+        ).requireReader(who.sub, prisma(world) as never);
       }),
     // FR-011: this screen's own check, the roster drafter or approver.
     'release.cohort_membership.draft_list': (who, world) =>

@@ -16,6 +16,10 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  'platform.price_catalogue.list': 'GET /api/v1/platform/price-catalogue',
+  'platform.price_catalogue.draft': 'POST /api/v1/platform/price-catalogue',
+  'platform.price_catalogue.publish':
+    'POST /api/v1/platform/price-catalogue/:id/publications',
   'platform.feature_catalogue.list': 'GET /api/v1/platform/feature-catalogue',
   'platform.feature_catalogue.draft': 'POST /api/v1/platform/feature-catalogue',
   'platform.feature_catalogue.publish':

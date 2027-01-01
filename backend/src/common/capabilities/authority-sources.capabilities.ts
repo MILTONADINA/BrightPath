@@ -147,6 +147,15 @@ export const AUTHORITY_SOURCES: Readonly<
     scope: 'PLATFORM',
     approves: true,
   },
+  'saas.price_catalog.draft': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+  },
+  'saas.price_catalog.publish': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+    approves: true,
+  },
   'saas.trial.start': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
   'saas.catalog.manage': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
   'saas.catalog.approve': {

@@ -174,6 +174,11 @@ describe('FR-010 prototype modules stay absent', () => {
       // three record screens call only their record routes and the record
       // choices; no role admits, each route asks the grant or nomination.
       ['/records/learners', 'activity.result.record'],
+      // J143/J144/J190 BM-242: LMS school reviews only; each family is guarded
+      // by its own named school grant and factor. No release list changes.
+      // Review: merge-receipts/verifier-codex-old-governance-a9a6d453e8.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/records/lms-governance', 'lms.governance.lms_capability_profile.manage'],
       ['/records/staff', 'department.manage'],
       ['/records/participation-indicators', 'analytics.participation_definition.version_list'],
       // Reviewed FR-009e (CTO ruling 2026-12-23): the tenant owner's screens.

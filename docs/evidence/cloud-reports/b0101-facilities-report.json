@@ -1,7 +1,7 @@
 {
   "brief": "b0101-facilities",
-  "verdict": "DONE",
-  "head": "87bf6a07cfdbe5e55bf9c05de8b0e1968215cad9",
+  "verdict": "PARTIAL",
+  "head": "8c096314759b26909db9b35eaacae79ea05e2381",
   "head_note": "Last commit before the commit that adds this report.",
   "base": "origin/dev 487a9945984df6a7a52b5b3b8aa426e5036eac67",
   "items": {
@@ -43,23 +43,23 @@
       ]
     },
     "J133": {
-      "final": "yes",
-      "missing": "none in scope; screen and backend carried from the earlier lane",
+      "final": "no",
+      "missing": "No test withdraws the appointee's naming between the entry check and the lock, or replays a decision after withdrawal, or refuses another tenant: backend/src/security-ops/security-appointments.J132-J133.http.spec.ts (describe 'J133 a safety decision by the school-named appointee'). Screen and backend are carried from the earlier lane and its specs pass.",
       "tests": [
         "backend/src/security-ops/security-appointments.J132-J133.http.spec.ts",
         "apps/portal/src/pages/support/security-ops/SecuritySiteSafety.J133.test.tsx"
       ]
     }
   },
-  "step_up_and_replay": "Publishing an entry procedure, retention policy or work-order type asks a fresh step-up, read again in the writing transaction. The security record writes skip the shared idempotency cache (@SkipIdempotency, not @ReplayedThrough) and replay from their own stored intent after the live authority reads.",
+  "step_up_and_replay": "Publishing an entry procedure, retention policy or work-order type asks a fresh step-up, read again in the writing transaction. The security record writes skip the shared idempotency cache and replay from their own stored intent after the live authority reads (SECURITY_SPEC 1.5).",
   "tests": {
     "backend_touched_folders": {
       "command": "jest src/common src/approver-grants src/release-authority src/security-ops src/sync src/release-catalogue src/audit",
       "head_last_line": "Tests:       106 failed, 16973 passed, 17079 total",
       "dev_last_line": "Tests:       105 failed, 16847 passed, 16952 total",
-      "note": "Run before the last test-only additions to security-facilities-b0101.http.spec.ts, which were then run alone."
+      "note": "Both full runs predate the final commits. Afterwards validation, api-replay, security-ops, G3.3, release-catalogue, G5.5, unguarded-route and swagger specs ran again on head: Tests 17 failed, 2254 passed, 2271 total; head-only names are the six pin-count tests."
     },
-    "b0101_http_spec": "Tests:       24 passed, 24 total",
+    "b0101_http_spec": "Tests:       27 passed, 27 total",
     "portal_full_suite_in_six_shards": {
       "last_lines": [
         "21 failed | 4993 passed (5014)",
@@ -72,11 +72,13 @@
       "note": "41 failures, the same names as dev on the failing files. The failing files, receipts and security suites were run again after the later portal fixes: same names as dev."
     },
     "portal_security_ops_and_receipts": "Tests  2 failed | 150 passed (152) - both failures are dev's",
-    "types_and_lint": "backend tsc 0 errors; portal typecheck 0 errors; eslint clean on changed files",
+    "types_and_lint": "backend tsc 0 errors; portal typecheck 0 errors (PASS); eslint on changed backend files: 2 errors in auth/role-grants/named-grant-route.spec-helper.ts on lines this lane did not change, and security-governed-lifecycle.pglite-runner.cjs is outside the lint project",
     "gitleaks": "no leaks found over origin/dev..HEAD before each push",
-    "mutation_note": "The step-up and round-school backend code was written before its tests. Afterwards, removing the entry guard, the in-transaction factor read, the round-school check and the newest-draft check made 4 tests fail."
+    "mutation_note": "The step-up and round-school backend code was written before its tests. Afterwards, removing the entry guard, the in-transaction factor read, the round-school check and the newest-draft check made 4 tests fail. Removing every @SkipIdempotency on the security controllers made 5 withdrawn-authority tests fail.",
+    "sync_and_edit_refusal": "backend/src/sync/sync-security-round.runner.ts fills organization_id from the officer's grant; backend/src/sync/sync-delete-authz.service.spec.ts and sync-security-round-capability.FR-007.spec.ts cover the sync side."
   },
   "provisional": [
+    "Security record writes carry @SkipIdempotency instead of the ruled @ReplayedThrough: a replay view has no actor to read a live grant for. Recorded in SECURITY_SPEC 1.5.",
     "Publishing an entry procedure or retention policy asks a fresh step-up; type publication uses the session's second factor, not the earlier re-authentication proof.",
     "A guard round records its school; a round without one is listed as 'no school recorded', cannot be edited (sync edit and delete are refused for all rounds) and no assignment is issued on it. Observations on assignments already issued on old rounds are still accepted.",
     "The school is a path parameter: POST /security-ops/guard-rounds/schools/:schoolId. The older POST /security-ops/guard-rounds derives the school only when the guard holds the grant at exactly one.",

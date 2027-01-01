@@ -17598,6 +17598,21 @@ model tertiary_attendance_capability_grants {
   revoked_at      DateTime? @db.Timestamptz(6)
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
 
+  section_id         String? @db.Uuid
+  proposed_by        String? @db.Uuid
+  approval_intent_id String? @db.Uuid
+  approval_digest    String?
+  reason             String?
+  intent_id          String? @db.Uuid
+  request_digest     String?
+  revoked_by         String? @db.Uuid
+  revocation_reason  String?
+  revoke_intent_id   String? @db.Uuid
+  revoke_digest      String?
+
+  @@unique([tenant_id, intent_id], map: "tertiary_att_grants_intent_key")
+  @@unique([tenant_id, approval_intent_id], map: "tertiary_att_grants_approval_intent_key")
+  @@unique([tenant_id, revoke_intent_id], map: "tertiary_att_grants_revoke_intent_key")
   @@index([tenant_id, organization_id, user_id, capability], map: "idx_tertiary_att_grants_lookup")
   @@schema("public")
 }
@@ -17617,6 +17632,15 @@ model tertiary_attendance_policy_rules {
   effective_to    DateTime? @db.Timestamptz(6)
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
 
+  drafted_by        String? @db.Uuid
+  draft_intent_id   String? @db.Uuid
+  draft_digest      String?
+  publish_intent_id String? @db.Uuid
+  publish_reason    String?
+  publish_digest    String?
+
+  @@unique([tenant_id, draft_intent_id], map: "tertiary_att_rules_draft_intent_key")
+  @@unique([tenant_id, publish_intent_id], map: "tertiary_att_rules_publish_intent_key")
   @@unique([tenant_id, organization_id, id], map: "tertiary_att_policy_rules_scope_key")
   @@unique([tenant_id, organization_id, kind, scope_ref, version_no], map: "tertiary_att_policy_rules_version_key")
   @@schema("public")

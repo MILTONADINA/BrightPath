@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:968ab0a00cd34d5738ab03633573d460746c3690cc84cd3f4cb58cd189dadbb4",
-  "count": 3714,
+  "digest": "sha256:e5b8a94453076bd8611345f353f062779933fa2412d6382c66088a8c14b3dc64",
+  "count": 3716,
   "unclassified_count": 67,
   "operations": [
     {
@@ -18175,6 +18175,21 @@
       "source": "backend/src/recruitment/recruitment-application-versions.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/recruitment/applications/:id/decisions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/recruitment/applications/:id/decisions",
+      "owning_module": "recruitment",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RecruitmentCapabilityGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/recruitment/recruitment-evidence-reads.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/recruitment/applications/:id/packet",
       "surface": "backend-http",
       "method": "GET",
@@ -18218,6 +18233,21 @@
       ],
       "public_marker": false,
       "source": "backend/src/recruitment/recruitment-offer-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/recruitment/offers/:id/acceptance-evidence",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/recruitment/offers/:id/acceptance-evidence",
+      "owning_module": "recruitment",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RecruitmentCapabilityGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/recruitment/recruitment-evidence-reads.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/recruitment/offers/intents/:intentId",

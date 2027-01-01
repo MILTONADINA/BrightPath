@@ -625,6 +625,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   // Feature 36 J108 (G3.3.owner-contract-rows.spec-helper.ts).
   OWNER_CONTRACT: ['owner.billing.contract_read'],
+  // J111 (ledger BM-346). Review file: merge-receipts/verifier-b0101-j111-round2.json
+  // supervisor ruling 2026-12-23, owner confirms before main
   FEATURE_CATALOGUE: [
     'platform.feature_catalogue.list',
     'platform.feature_catalogue.draft',

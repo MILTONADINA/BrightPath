@@ -662,3 +662,7 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
 - **Live grant under the lock.** Given a grant revoked after the request was admitted, reconciliation writes nothing and the refusal releases the intent.
 - **One intent, one content.** Given an intent already recorded, another person, receipt, outcome or reason under it is refused; the screen keeps one intent per school and content, also after an undone edit.
 - **Callback history.** The guarded receipt transitions that reconciliation performs hold on the in-process database carrying the migration chain.
+
+## PROVISIONAL 2027-01-01: the operation signals screen
+
+Pending the owner. The portal offers "Operation signals" in the platform menu only to a person the route would admit: a signed roster entry naming `ops.signals.read` and a live `platform_operator` grant (feature 30 FR-094). It shows the snapshot the route answers: counts and timings with owner and runbook, no principal, tenant or address. A role label, the grant without the entry and a support session are refused. It adds no operation, is on no release list and names no new invariant clause.

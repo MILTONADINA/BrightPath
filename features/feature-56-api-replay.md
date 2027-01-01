@@ -707,3 +707,7 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
 ### PROVISIONAL acceptance scenarios (no clause id is issued; the owner confirms before main)
 
 - **Indeterminate list.** `GET /api-replay/effects/indeterminate` has its own catalogue row, states its paging mode (`LIVE_KEYSET`), answers at most 100 items and reaches only the school the holder acts in. With no single acting school the read and the reconciliation are refused.
+
+## PROVISIONAL 2027-01-01: reconcile carries an intent and reads the grant again
+
+Pending the owner. It names no new invariant clause. `POST /api-replay/effects/:effectId/reconcile` takes a body `intent_id`. In the writing transaction it locks that intent, reads the session's second factor and the caller's named school grants again, and stores the intent with person, school and effect in the audit log. The same intent from another person, for another school or for another effect answers 409. A grant or proof that ended while the request waited writes nothing and leaves the intent free. No replay screen is added.

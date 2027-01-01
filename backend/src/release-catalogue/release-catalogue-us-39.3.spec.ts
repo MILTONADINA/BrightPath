@@ -77,6 +77,10 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'access.duty_rules.platform.publish',
       // Feature 49 evidence routes (ledger BM-242): pending requirement ids on
       // no release list; supervisor ruling 2026-12-23, owner confirms before main.
+      'alumni.evidence_receipt.enter',
+      'alumni.evidence_receipt.list',
+      'alumni.evidence_receipt.measures',
+      'alumni.evidence_receipt.verify',
       'alumni.geography_evidence.list',
       'alumni.geography_evidence.publish',
       'alumni.geography_evidence.read',

@@ -236,6 +236,30 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-242',
   },
   {
+    operation: 'alumni.evidence_receipt.measures',
+    requirement: 'BP-ALUMNI-EVIDENCE-RECEIPT-001',
+    binding: 'GET /api/v1/alumni/outcomes/receipts/measures',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.evidence_receipt.list',
+    requirement: 'BP-ALUMNI-EVIDENCE-RECEIPT-001',
+    binding: 'GET /api/v1/alumni/outcomes/receipts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.evidence_receipt.enter',
+    requirement: 'BP-ALUMNI-EVIDENCE-RECEIPT-001',
+    binding: 'POST /api/v1/alumni/outcomes/receipts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.evidence_receipt.verify',
+    requirement: 'BP-ALUMNI-EVIDENCE-RECEIPT-001',
+    binding: 'POST /api/v1/alumni/outcomes/receipts/:id/verify',
+    ledger: 'BM-242',
+  },
+  {
     operation: 'alumni.journey_evidence.submit',
     requirement: 'BP-ALUMNI-JOURNEY-EVIDENCE-001',
     binding: 'POST /api/v1/alumni/outcomes/evidence/journeys',

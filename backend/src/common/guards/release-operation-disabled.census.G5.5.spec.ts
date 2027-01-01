@@ -129,6 +129,8 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/alumni/outcomes/evidence/journeys/:subjectKey',
   'GET /api/v1/alumni/outcomes/evidence/metric-values',
   'GET /api/v1/alumni/outcomes/evidence/metric-values/:subjectKey',
+  'GET /api/v1/alumni/outcomes/receipts',
+  'GET /api/v1/alumni/outcomes/receipts/measures',
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.draft_list).
   'GET /api/v1/control/cohort-memberships/drafts',
@@ -192,6 +194,8 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/alumni/outcomes/evidence/journeys/:id/publish',
   'POST /api/v1/alumni/outcomes/evidence/metric-values',
   'POST /api/v1/alumni/outcomes/evidence/metric-values/:id/publish',
+  'POST /api/v1/alumni/outcomes/receipts',
+  'POST /api/v1/alumni/outcomes/receipts/:id/verify',
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.draft).
   'POST /api/v1/control/cohort-memberships/drafts',

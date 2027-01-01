@@ -323,6 +323,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'alumni.journey_evidence.publish',
     'alumni.journey_evidence.list',
     'alumni.journey_evidence.read',
+    'alumni.evidence_receipt.measures',
+    'alumni.evidence_receipt.list',
+    'alumni.evidence_receipt.enter',
+    'alumni.evidence_receipt.verify',
   ],
   SCHOOL_GRANT_DOOR: [
     'university.research_thesis.dvc_list',

@@ -7,6 +7,7 @@
  * (alumni-outcomes-stored-holder.repo-contract.test.ts).
  * supervisor ruling 2026-12-23, owner confirms before main
  */
+import { AlumniEvidenceReceiptsController } from '../../alumni-outcomes/receipts/alumni-evidence-receipts.controller';
 import { AlumniGeographyEvidenceController } from '../../alumni-outcomes/alumni-geography-evidence.controller';
 import { AlumniJourneyEvidenceController } from '../../alumni-outcomes/alumni-journey-evidence.controller';
 import { AlumniMetricValuesEvidenceController } from '../../alumni-outcomes/alumni-metric-values-evidence.controller';
@@ -75,7 +76,8 @@ export const proveAlumniEvidence: Prover = async (route) => {
   requireGuard(route, SupabaseGuard);
   requireGuard(route, AlumniOutcomesActivationGuard);
   requireGuard(route, StoredSchoolCapabilityGuard);
-  const read = ['list', 'read'].includes(route.handler.name);
+  const receipts = route.controller === AlumniEvidenceReceiptsController;
+  const read = !receipts && ['list', 'read'].includes(route.handler.name);
   let holding = WRITE;
   if (read && route.controller === AlumniMetricValuesEvidenceController)
     holding = METRIC_READ;
@@ -83,7 +85,16 @@ export const proveAlumniEvidence: Prover = async (route) => {
     holding = JOURNEY_READ;
   if (read && route.controller === AlumniGeographyEvidenceController)
     holding = RETIRED_GEOGRAPHY_READ;
-  if (route.controller === AlumniGeographyEvidenceController)
+  if (receipts)
+    requireHandler(
+      route,
+      AlumniEvidenceReceiptsController,
+      'measures',
+      'list',
+      'enter',
+      'verify',
+    );
+  else if (route.controller === AlumniGeographyEvidenceController)
     requireHandler(route, AlumniGeographyEvidenceController, ...ACTS);
   else if (route.controller === AlumniJourneyEvidenceController)
     requireHandler(route, AlumniJourneyEvidenceController, ...ACTS);

@@ -126,16 +126,22 @@ const WIRE_PREREQUISITE_PROOF =
 const EVIDENCE_PROOF =
   'src/alumni-outcomes/governed-evidence/evidence-lifecycle.spec.ts';
 /** Feature 49 evidence routes (ledger BM-242). */
+// FR-019 receipts. merge-receipts/verifier-b0101-alumni-outcomes.json;
+// supervisor ruling 2026-12-23, owner confirms before main
 const ALUMNI_EVIDENCE_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
-  'metric_values',
-  'geography',
-  'journey',
-].flatMap((family) =>
-  ['submit', 'publish'].map((act) => ({
-    id: `alumni.${family}_evidence.${act}`,
-    proofs: [EVIDENCE_PROOF],
+  ...['enter', 'verify'].map((act) => ({
+    id: `alumni.evidence_receipt.${act}`,
+    proofs: [
+      'src/alumni-outcomes/alumni-outcomes-stored-holder.repo-contract.test.ts',
+    ],
   })),
-);
+  ...['metric_values', 'geography', 'journey'].flatMap((family) =>
+    ['submit', 'publish'].map((act) => ({
+      id: `alumni.${family}_evidence.${act}`,
+      proofs: [EVIDENCE_PROOF],
+    })),
+  ),
+];
 
 const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   {
@@ -585,6 +591,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'alumni.geography_evidence.read',
   'alumni.journey_evidence.list',
   'alumni.journey_evidence.read',
+  'alumni.evidence_receipt.measures',
+  'alumni.evidence_receipt.list',
   // FR-026 reads and authoring: the text names no second person.
   'admissions.evidence_criteria.record.list',
   'admissions.evidence_criteria.record.create',

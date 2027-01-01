@@ -29,7 +29,11 @@ export async function receiptPage(
     take: size + 1,
   });
   const { page, next_cursor } = cut(rows, size);
-  return { data: await receiptViews(db, ctx, page), next_cursor };
+  return {
+    pagination: 'LIVE_KEYSET' as const,
+    data: await receiptViews(db, ctx, page),
+    next_cursor,
+  };
 }
 
 export async function measurePage(
@@ -49,5 +53,5 @@ export async function measurePage(
     take: size + 1,
   });
   const { page, next_cursor } = cut(rows, size);
-  return { data: page, next_cursor };
+  return { pagination: 'LIVE_KEYSET' as const, data: page, next_cursor };
 }

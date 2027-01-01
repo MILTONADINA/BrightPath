@@ -745,7 +745,7 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
 
 ## Stored holders of the outcome operations (PROVISIONAL, ledger BM-242)
 
-The empty role table is retired (cloud defaults 20 and 21): a role label admits nobody. Each act below is held only through a named school grant the school's administrator issues, and is admitted only for the school of the record. PROVISIONAL: the owner confirms before main. Clause id needed.
+The empty role table is retired (cloud defaults 20 and 21): a role label admits nobody. Each act below is held only through a named school grant the school's administrator issues, and is admitted only for the school of the record. PROVISIONAL: the owner confirms before main. Clause: INV-AUTHZ-613.
 
 - `alumni.outcomes.metric.activate`: activate a metric definition, and submit or publish governed evidence; second factor.
 - `alumni.outcomes.metric.read`: read a metric and metric value evidence.
@@ -757,3 +757,15 @@ The empty role table is retired (cloud defaults 20 and 21): a role label admits 
 - `alumni.journeys.read`: read journey evidence.
 
 The employment report, the geography report and reads, and regulator submit and correct stay refused: their ids were retired (feature 30 FR-089) and are not issued again. Wire initiation, wire reconciliation and the wire prerequisite lifecycle stay refused in every runtime (FR-008, FR-018). The `BP_GLOBAL_AC` register cells stay `PENDING` (FR-016): a release-restricted runtime answers the disabled-operation response, and release admission of governed evidence stays closed there; only a runtime that is not release-restricted admits the stored holder.
+
+---
+
+## Evidence receipts from the school's own records (FR-019, PROVISIONAL)
+
+- **FR-019** (BP-BLUEPRINT-0727-001, BP-BLUEPRINT-0728-001; narrows FR-003, FR-005 and FR-011): The receipt that metric values or geography evidence is published from MUST be computed by the server from the school's own recorded outcome data, entered by one person and verified by another. A client supplies no figure.
+  1. **Entry.** A holder of `alumni.outcomes.metric.activate` for the school picks a metric definition of that school whose collection is allowed, whose purpose is `RESEARCH` and which is still in force. The server reads the cohort and stores the receipt with a digest of what it read. A cohort under the minimum size, or over 5000 people, is refused.
+  2. **Consent.** Only records the alumnus lets staff read for that purpose count: `EMPLOYER` for employment, `COUNTRY` for geography. A current job counts as employed, only ended jobs as not employed, and no record as nonresponse, never as unemployment.
+  3. **Verification.** A person other than the one who entered it, and other than the author of the definition, whom the school has named as approver for that family, verifies the newest receipt by its reviewed digest.
+  4. **Use.** Submission and publication read only a verified receipt whose data still matches its digest. The publisher is neither the enterer nor the definition's author. A snapshot older than 90 days is stale.
+  5. **Acts.** Each entry, verification, submission and publication stores one intent with the person, school, act and content in the writing transaction. The live grant and second factor are read again there, and on a replayed answer.
+  6. **Not built.** Journey evidence (FR-007) has no recorded source for its consent, privacy and recovery evidence, so no journey receipt is written and journey publication stays refused. Wire prerequisites (FR-018) and settlement are unchanged.

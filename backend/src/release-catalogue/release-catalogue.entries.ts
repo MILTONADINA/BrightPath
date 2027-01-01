@@ -1755,6 +1755,24 @@ const ALUMNI_EVIDENCE_OPERATIONS: readonly AlumniEvidenceOperation[] = [
     'BP-ALUMNI-GEOGRAPHY-EVIDENCE-001',
   ),
   ...alumniEvidence('journey', 'journeys', 'BP-ALUMNI-JOURNEY-EVIDENCE-001'),
+  // FR-019: receipts entered by one person and verified by another.
+  ...[
+    ['measures', 'GET', '/measures', 'list measures a receipt may rest on'],
+    ['list', 'GET', '', 'list the receipts of the school'],
+    ['enter', 'POST', '', "enter a receipt from the school's records"],
+    [
+      'verify',
+      'POST',
+      '/:id/verify',
+      'verify a receipt another person entered',
+    ],
+  ].map(([act, method, path, purpose]): AlumniEvidenceOperation => [
+    `alumni.evidence_receipt.${act}`,
+    method as 'GET' | 'POST',
+    `alumni/outcomes/receipts${path}`,
+    'BP-ALUMNI-EVIDENCE-RECEIPT-001',
+    purpose,
+  ]),
 ];
 
 const ALUMNI_OUTCOMES_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =

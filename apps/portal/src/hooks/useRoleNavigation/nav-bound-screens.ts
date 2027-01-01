@@ -68,6 +68,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Learner Records", href: "/records/learners", icon: AssignmentTurnedInIcon },
   { label: "Staff Records", href: "/records/staff", icon: GroupsIcon },
   { label: "Participation Indicators", href: "/records/participation-indicators", icon: AssessmentIcon },
+  { label: "Enter outcome receipts", href: "/alumni/outcomes/receipts/enter", icon: EditNoteIcon },
+  { label: "Verify outcome receipts", href: "/alumni/outcomes/receipts/verify", icon: FactCheckIcon },
   { label: "Tenant Provisioning", href: "/platform-admin/tenants/provisioning", icon: AddBusinessIcon },
   { label: "Plan features", href: "/platform-admin/plan-features", icon: ListAltIcon },
   { label: "Administrator Invitations", href: "/platform-admin/administrator-invitations", icon: ForwardToInboxIcon },

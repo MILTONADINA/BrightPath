@@ -88,6 +88,9 @@ export class AlumniReceiptDto {
 }
 
 export class AlumniReceiptPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [AlumniReceiptDto], maxItems: 100 })
   data!: AlumniReceiptDto[];
 
@@ -107,6 +110,9 @@ export class AlumniReceiptMeasureDto {
 }
 
 export class AlumniReceiptMeasurePageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [AlumniReceiptMeasureDto], maxItems: 100 })
   data!: AlumniReceiptMeasureDto[];
 

@@ -693,6 +693,12 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/alumni/outcomes/evidence/geography',
   'alumni.geography_evidence.read':
     'GET /api/v1/alumni/outcomes/evidence/geography/:subjectKey',
+  'alumni.evidence_receipt.measures':
+    'GET /api/v1/alumni/outcomes/receipts/measures',
+  'alumni.evidence_receipt.list': 'GET /api/v1/alumni/outcomes/receipts',
+  'alumni.evidence_receipt.enter': 'POST /api/v1/alumni/outcomes/receipts',
+  'alumni.evidence_receipt.verify':
+    'POST /api/v1/alumni/outcomes/receipts/:id/verify',
   'alumni.journey_evidence.submit':
     'POST /api/v1/alumni/outcomes/evidence/journeys',
   'alumni.journey_evidence.publish':

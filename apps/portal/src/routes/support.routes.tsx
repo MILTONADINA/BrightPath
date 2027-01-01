@@ -85,6 +85,8 @@ const MatronDashboard = lazyWithRetry(() => import("@/pages/support/matron/Dashb
 const WardenDashboard = lazyWithRetry(() => import("@/pages/support/warden/Dashboard"), "WardenDashboard");
 const LibrarianDashboard = lazyWithRetry(() => import("@/pages/support/librarian/Dashboard"), "LibrarianDashboard");
 const BursarDashboard = lazyWithRetry(() => import("@/pages/support/bursar/Dashboard"), "BursarDashboard");
+const EnterReceiptPage = lazyWithRetry(() => import("@/pages/alumni/outcomes-receipts/EnterReceiptPage"), "EnterReceiptPage");
+const VerifyReceiptPage = lazyWithRetry(() => import("@/pages/alumni/outcomes-receipts/VerifyReceiptPage"), "VerifyReceiptPage");
 const AlumniDashboard = lazyWithRetry(() => import("@/pages/support/alumni/Dashboard"), "AlumniDashboard");
 // Feature 45: alumni mentorship review queue and relationship detail (server-authoritative capabilities)
 const MentorshipReviewQueue = lazyWithRetry(() => import("@/pages/alumni/mentorship/MentorshipReviewQueue"), "MentorshipReviewQueue");
@@ -197,6 +199,8 @@ export const supportRoutes: RouteObject[] = [
     rbacRoute("/alumni/outcomes/employment", EmploymentOutcomesReport),
     rbacRoute("/alumni/outcomes/geography", AlumniGeographyView),
     rbacRoute("/alumni/journeys", AlumniJourneyEvidence),
+    rbacRoute("/alumni/outcomes/receipts/enter", EnterReceiptPage),
+    rbacRoute("/alumni/outcomes/receipts/verify", VerifyReceiptPage),
     rbacRoute("/alumni/international", AlumniInternationalTransfers),
   ]),
   rbacRoute("/sports/dashboard", SportsCoachDashboard),

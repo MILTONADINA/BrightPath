@@ -32,6 +32,12 @@ const KEY = /^[a-z][a-z0-9_]{0,63}$/;
 const AMOUNT = /^(0|[1-9]\d{0,12})(\.\d{1,2})?$/;
 const RATE = /^(0|[1-9]\d{0,4})(\.\d{1,4})?$/;
 
+/** Required where the condition says; checked whenever it is sent at all. */
+const requiredWhen = (required: (o: PriceCatalogueDraftDto) => boolean) =>
+  ValidateIf(
+    (o: PriceCatalogueDraftDto, value: unknown) =>
+      value !== undefined || required(o),
+  );
 const offers = (o: PriceCatalogueDraftDto) => o.action === 'OFFER';
 
 export class PriceCatalogueLineDto {
@@ -91,7 +97,7 @@ export class PriceCatalogueDraftDto extends PriceCataloguePublishDto {
   key!: string;
 
   @ApiPropertyOptional({ maxLength: 100 })
-  @ValidateIf(offers)
+  @requiredWhen(offers)
   @IsString()
   @Matches(/\S/)
   @MaxLength(100)
@@ -104,30 +110,26 @@ export class PriceCatalogueDraftDto extends PriceCataloguePublishDto {
   description?: string;
 
   @ApiPropertyOptional({ maxLength: 32, description: 'Parameters only' })
-  @ValidateIf(
-    (o: PriceCatalogueDraftDto) => offers(o) && o.kind === 'PARAMETER',
-  )
+  @requiredWhen((o) => offers(o) && o.kind === 'PARAMETER')
   @IsString()
   @Matches(/\S/)
   @MaxLength(32)
   unit?: string;
 
   @ApiPropertyOptional({ example: '250.00', description: 'Add-ons only' })
-  @ValidateIf((o: PriceCatalogueDraftDto) => offers(o) && o.kind === 'ADDON')
+  @requiredWhen((o) => offers(o) && o.kind === 'ADDON')
   @IsString()
   @Matches(AMOUNT)
   price?: string;
 
   @ApiPropertyOptional({ example: 'KES' })
-  @ValidateIf(
-    (o: PriceCatalogueDraftDto) => offers(o) && o.kind !== 'PRICING_RULE',
-  )
+  @requiredWhen((o) => offers(o) && o.kind !== 'PRICING_RULE')
   @IsISO4217CurrencyCode()
   @Matches(/^[A-Z]{3}$/)
   currency?: string;
 
   @ApiPropertyOptional({ type: [PriceCatalogueLineDto] })
-  @ValidateIf((o: PriceCatalogueDraftDto) => offers(o) && o.kind !== 'ADDON')
+  @requiredWhen((o) => offers(o) && o.kind !== 'ADDON')
   @IsArray()
   @ArrayNotEmpty()
   @ArrayMaxSize(50)

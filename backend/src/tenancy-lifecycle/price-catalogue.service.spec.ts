@@ -23,4 +23,36 @@ describe('price catalogue publication', () => {
     });
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
+
+  it('marks a draft it cannot load as proven no effect', async () => {
+    const prisma = {
+      $queryRaw: jest.fn().mockResolvedValue([]),
+      $transaction: jest.fn(),
+    };
+    const service = new PriceCatalogueService(
+      prisma as never,
+      {} as never,
+      {} as never,
+    );
+    await expect(
+      service.publish('draft', 'intent', { user: { sub: MAKER } } as Request),
+    ).rejects.toMatchObject({ provenNoEffect: true });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('marks a price its currency cannot carry as proven no effect', () => {
+    const service = new PriceCatalogueService(
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    const input = { currency: 'JPY', price: '1.50' };
+    let refused: unknown;
+    try {
+      void service.draft(input as never, { user: { sub: MAKER } } as Request);
+    } catch (error) {
+      refused = error;
+    }
+    expect(refused).toMatchObject({ provenNoEffect: true });
+  });
 });

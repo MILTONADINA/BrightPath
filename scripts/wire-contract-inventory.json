@@ -6,7 +6,7 @@
     "mappedFields": 45,
     "mappings": 50,
     "unmapped": 448,
-    "handlersWithResponseDto": 1053
+    "handlersWithResponseDto": 1056
   },
   "mapped": [
     {
@@ -2002,14 +2002,14 @@
       "table": "learner_memberships",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/learner-membership/learner-membership-transition.helper.ts:153"
+      "serializer": "backend/src/learner-membership/learner-membership-transition.helper.ts:163"
     },
     {
       "model": "learner_memberships",
       "table": "learner_memberships",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/learner-membership/learner-membership-transition.helper.ts:153"
+      "serializer": "backend/src/learner-membership/learner-membership-transition.helper.ts:163"
     },
     {
       "model": "leave_balance_ledger",

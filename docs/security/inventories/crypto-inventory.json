@@ -19,15 +19,15 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 709,
+    "files": 711,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
-      "hash": 275,
+      "hash": 277,
       "kdf": 9,
       "key-storage": 3,
       "mac": 27,
-      "random": 526,
+      "random": 530,
       "signature": 17,
       "webcrypto": 50
     },
@@ -2016,7 +2016,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            65
+            71
           ]
         }
       ],
@@ -2096,7 +2096,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            18
+            19
           ]
         }
       ],
@@ -4449,9 +4449,9 @@
           "algorithm": "SHA256",
           "count": 3,
           "lines": [
-            264,
-            850,
-            878
+            269,
+            897,
+            925
           ]
         }
       ],
@@ -4917,6 +4917,50 @@
           "count": 1,
           "lines": [
             24
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/identity/guardian-link-hold.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 2,
+          "lines": [
+            68,
+            194
+          ]
+        },
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 2,
+          "lines": [
+            53,
+            181
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/identity/guardian-review-decide.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 2,
+          "lines": [
+            235,
+            287
           ]
         }
       ],
@@ -8120,7 +8164,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            70
+            71
           ]
         }
       ],

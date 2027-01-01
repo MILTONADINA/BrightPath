@@ -99,6 +99,8 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/finance/payment-status',
   // J056 (ledger BM-242): its operation is on a pending requirement, on no release list.
   '/platform-admin/performance',
+  // J082 (ledger BM-242): its operations are on pending requirements, on no release list.
+  '/employment/current-transition',
 ];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */

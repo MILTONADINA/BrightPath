@@ -2,7 +2,7 @@
   "brief": "lead-b0101-institution-setup",
   "verdict": "PARTIAL",
   "base": "487a994598 (origin/dev at start). origin/dev has since moved to c0a36773e2; not merged. git merge-tree reports conflicts in navOperationBindings.ts, FR-010.prototypeModulesAbsent.test.ts, operation-catalogue.json, census pins, the G3.3 and G5.5 specs, US-39.3 spec and the admission census: rewrite generated files with their writers at landing.",
-  "head": "c9d76ce9823c36da8c6e0cc250426e1b39c12637",
+  "head": "fb68a33fd68e52661cfbfeb460332ee771e08258",
   "head_note": "head of the product code; this report is the one commit after it",
   "items": [
     {
@@ -48,32 +48,39 @@
       "item": "ruling 4 country profiles are a platform duty; drafter never publishes",
       "FINAL": "yes",
       "missing": []
+    },
+    {
+      "item": "bar: admission by stored grant, never a role label",
+      "FINAL": "no",
+      "missing": [
+        "school reads of the country profile also admit role rows (backend/src/settings/country-profiles.helper.ts:99-106)"
+      ]
     }
   ],
   "tests": [
     {
-      "run": "backend jest: release-catalogue common organization settings auth ux-journeys release-authority tenancy-lifecycle institution (at fbd1fb76fa)",
+      "run": "backend jest: release-catalogue common organization settings auth ux-journeys release-authority tenancy-lifecycle institution (before the last census pin edit)",
       "last_lines": [
-        "Test Suites: 32 failed, 1635 passed, 1667 total",
-        "Tests: 62 failed, 25458 passed, 25520 total"
+        "Test Suites: 31 failed, 1636 passed, 1667 total",
+        "Tests: 61 failed, 25459 passed, 25520 total"
       ],
-      "note": "one of the 62 (FR-010 exact profile-version selection) was this lane's and is fixed in c9d76ce982, rerun alone with the G3.3 country rows: 9 passed. Every other failing name also fails on origin/dev 487a994598 (dev: 63 failed)."
+      "note": "every failing name also fails on origin/dev 487a994598 (dev: 63 failed). Assertion bodies compared: one list had grown by institution.setup.create (ADR-007 envelope pin) and is now pinned."
     },
     {
-      "run": "portal: npx vitest run, full suite (before the last backend-only commits)",
+      "run": "backend repo-contract, the same folders",
+      "last_lines": [
+        "Test Suites: 8 failed, 65 passed, 73 total",
+        "Tests: 33 failed, 715 passed, 748 total"
+      ],
+      "note": "dev: 32 failed of 725. The one extra name (FR-003 quiz list, got 429 for 403) fails the same way on dev when its file runs alone."
+    },
+    {
+      "run": "portal: npx vitest run, full suite (at fbd1fb76fa)",
       "last_lines": [
         "Test Files 14 failed | 3514 passed (3528)",
         "Tests 41 failed | 31065 passed (31106)"
       ],
-      "note": "the same 41 names fail on origin/dev when the 14 files are run there"
-    },
-    {
-      "run": "backend repo-contract: release-list-cites-registered-rows, P5-44, release-catalogue rows views",
-      "last_lines": [
-        "Test Suites: 3 passed, 3 total",
-        "Tests: 185 passed, 185 total"
-      ],
-      "note": "P5-44 rerun after the founding refactor: 5 passed. Other repo-contract suites were not run."
+      "note": "after the census fixes the 14 files were rerun: 41 failed on both, with the same added and removed lines as origin/dev"
     },
     {
       "run": "@brightpath/shared test",
@@ -99,7 +106,14 @@
       "last_lines": [
         "census-pins --check PASS compiledBindings=3476 typedCatalogueBindings=459 cataloguedTenantRoutes=256, no REFUSED line",
         "shared-ts-projection --check PASS",
+        "capability ids and tenant owner operations fresh",
         "vendor-backend-jest-inputs --check PASS 24 inputs"
+      ]
+    },
+    {
+      "run": "god-files",
+      "last_lines": [
+        "PASS: 8649 source files scanned"
       ]
     },
     {
@@ -114,6 +128,9 @@
         "no leaks found"
       ]
     }
+  ],
+  "red_only_here": [
+    "scripts/check-release-catalogue.mjs: 14 STALE_UNMAPPED_BASELINE lines (failures=39, dev 25; unmapped_new=24 on both). The institution and country routes now have rows, so backend/release-catalogue-unmapped.baseline must shrink by those 14 at landing; this lane does not edit a baseline."
   ],
   "not_run": [
     "semgrep ratchet (semgrep not installed)",
@@ -135,21 +152,21 @@
     "BP-INSTITUTION-SETUP-001 and BP-COUNTRY-PROFILE-SCREEN-001 are pending ids, not in the register"
   ],
   "also_noted": [
+    "the school selection read and the contact check admit on role rows as well as grants (backend/src/settings/country-profiles.helper.ts:99-106, existing behaviour); the G3.3 row drives the grant path only, so the bar 'never a role label' is not met there",
     "PrismaOperatorRosterMark.raise opens its own transaction and ignores the passed one (pre-existing, not changed); the after-lock recheck uses the read-only holdsAsOperator instead"
   ],
   "migrations": [
     "supabase/migrations/20270101070000_62_institution_setup_drafts.sql (provisional number)"
   ],
   "hand_written_lines": {
-    "added": 5747,
+    "added": 6166,
     "removed": 910,
-    "files": 122,
+    "files": 127,
     "excludes": "generated files and this report"
   },
   "reds_by_name": {
     "backend_also_on_dev": [
       "ADR-007 TCB measurement import closure › a measured module value-imports no unmeasured module outside the allowlist",
-      "ADR-007 envelope end to end over one real catalogued business read › pins the tenant business read separately from this school-scoped read",
       "API-PAGE-AC-002: the seven reachable list routes › GET /assessments › keeps the rest of the list when the first unseen row changes state",
       "API-PAGE-AC-002: the seven reachable list routes › GET /assessments › refuses a foreign-tenant and a sibling cursor exactly as an unknown id",
       "API-PAGE-AC-002: the seven reachable list routes › GET /enrollments/batches/options › refuses foreign and sibling ids as an unknown one and continues from an own id",
@@ -209,6 +226,42 @@
       "refuses revocation and rolls back the installation receipt with the baseline",
       "validates exact baseline operations, signature and pinned digest again at database time",
       "wave a2 admitting case through the real route › analytics.participation_definition.publish admits a holder of access_grants rows only, and no one without them"
+    ],
+    "repo_contract": [
+      "AS-R3-AC2 durable roster mark › records on a write path, then admits a read of exactly that roster",
+      "AS-R3-AC2 durable roster mark › refuses an older roster after a restart",
+      "BM-147 the operation ids a release root would take › practice publication adds only the pinned step-up ids",
+      "BM-147 the operation ids a release root would take › the hosted allowlist takes exactly the pinned ids",
+      "BM-147 the operation ids a release root would take › the practice builder takes exactly the pinned ids",
+      "FR-003 the quiz list rests on the teaching assignment, on grants alone › refuses once the staff grant has ended, assignment or not",
+      "INV-TIME-001 a calendar day comes from the tenant timezone › INV-TIME-001: no backend, portal or edge module derives a day from the current clock",
+      "INV-VERIFY-078 wire-contract round trip › every mapped field serializes to its declared OpenAPI type and format; mismatches equal the shrink-only baseline",
+      "INV-VERIFY-078 wire-contract round trip › every mapped field serializes to its declared OpenAPI type and format; mismatches equal the shrink-only baseline·",
+      "INV-VERIFY-078 wire-contract round trip › repeats the whole round trip with TZ=Africa/Nairobi and gets the same mismatch set",
+      "INV-VERIFY-078 wire-contract round trip › repeats the whole round trip with TZ=America/Chicago and gets the same mismatch set",
+      "P2 gap 2: generated practice target without an owner receipt › refuses the invited administrator with the registered 503; the cohort stays DISABLED",
+      "P2 gap 2: invited administrators through the real paths (fixture facts) › each administrator holds exactly one live SCHOOL grant written by acceptance, no user_roles row and no profile school",
+      "P2 gap 2: signed TEST baseline/cohort fixtures, not generated practice state › a client-supplied tenant, school or principal is ignored",
+      "P2 gap 2: signed TEST baseline/cohort fixtures, not generated practice state › a expired profile serves nothing",
+      "P2 gap 2: signed TEST baseline/cohort fixtures, not generated practice state › a revoked grant and an expired grant resolve no leaf: refused",
+      "P2 gap 2: signed TEST baseline/cohort fixtures, not generated practice state › a sibling school of the same tenant: its assessment is refused 404 (school predicate), nothing disclosed",
+      "P2 gap 2: signed TEST baseline/cohort fixtures, not generated practice state › a tampered profile serves nothing",
+      "P2 gap 2: signed TEST baseline/cohort fixtures, not generated practice state › a unsigned profile serves nothing",
+      "P2 gap 2: signed TEST baseline/cohort fixtures, not generated practice state › a wrong-key profile serves nothing",
+      "P2 gap 2: signed TEST baseline/cohort fixtures, not generated practice state › an operation outside the signed profile (compiled, omitted) is refused",
+      "P2 gap 2: signed TEST baseline/cohort fixtures, not generated practice state › another tenant: its administrator is refused for its own and for the cohort school assessment",
+      "P2 gap 2: signed TEST baseline/cohort fixtures, not generated practice state › no session is refused before any data",
+      "P2 gap 2: signed TEST baseline/cohort fixtures, not generated practice state › serves: the administrator invited to the cohort school reads one published row of its own school",
+      "P2 gap 2: signed TEST baseline/cohort fixtures, not generated practice state › the sibling school administrator (same tenant, its own leaf) is refused: no cohort profile for its school",
+      "P2 gap 2: signed TEST baseline/cohort fixtures, not generated practice state › the veto stays: a profile school that disagrees with the granted leaf refuses",
+      "P2 gap 2: signed TEST baseline/cohort fixtures, not generated practice state › verification: a platform-revoked principal keeps no admission although its grant is live",
+      "P2 gap 2: signed TEST baseline/cohort fixtures, not generated practice state › verification: a revoked grant is refused at the execution identity (no leaf), not later",
+      "P2 gap 2: signed TEST baseline/cohort fixtures, not generated practice state › verification: live grants at two schools resolve no leaf and refuse",
+      "P2 gap 2: signed TEST baseline/cohort fixtures, not generated practice state › verification: the sibling and other-tenant administrators DO resolve a leaf and are refused by the cohort, not the identity",
+      "P2 gap 2: the same administrator on a stack that is not a marked practice stack › a staging release variable offered to the restricted runtime refuses to start",
+      "P2 gap 2: the same administrator on a stack that is not a marked practice stack › an unmarked stack installs nothing and refuses; the probe stays up",
+      "owner show produces exact baseline, school and WIDEN bytes without signing, and refuses duplicate keys and terminal resurrection",
+      "surface-repo-conformance over the real tree › FR-011 projection identities against the checked-in openapi.json digest"
     ],
     "portal_also_on_dev": [
       "/grades/class-entry declares no operation its screen does not call, and every one it does",

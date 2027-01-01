@@ -352,7 +352,7 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-348',
   },
   // PENDING REGISTRATION: the report card release routes (feature 31 US-31.8).
-  // Ledger BM-242. Review: merge-receipts/verifier-b0101-evidence-reportcards.json
+  // Ledger BM-242. Review: no accepted review on file, ledger BM-402
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     operation: 'reportcard.release.run_list',
@@ -385,7 +385,7 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-242',
   },
   // PENDING REGISTRATION: the operator's operation-evidence routes (feature 55
-  // US-55.5). Ledger BM-242. Review: merge-receipts/verifier-b0101-evidence-reportcards.json
+  // US-55.5). Ledger BM-242. Review: no accepted review on file, ledger BM-402
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     operation: 'audit.operation_evidence.list',

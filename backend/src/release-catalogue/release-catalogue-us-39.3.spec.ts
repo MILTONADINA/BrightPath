@@ -212,7 +212,7 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // P5-44, ledger BM-242: described, on no release list.
       'institution.taxonomy_version.publish',
       // Feature 55 US-55.5, pending registration; supervisor ruling 2026-12-23,
-      // owner confirms before main; merge-receipts/verifier-b0101-evidence-reportcards.json.
+      // owner confirms before main; no accepted review on file, ledger BM-402.
       'audit.operation_evidence.catalogue_list',
       'audit.operation_evidence.list',
       'audit.operation_evidence.operation_read',
@@ -295,7 +295,7 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // Ledger BM-242, order O97; no verifier has run.
       'release.manifest.transition',
       // Feature 31 US-31.8, pending registration; supervisor ruling 2026-12-23,
-      // owner confirms before main; merge-receipts/verifier-b0101-evidence-reportcards.json.
+      // owner confirms before main; no accepted review on file, ledger BM-402.
       'reportcard.release.draft',
       'reportcard.release.outcome_list',
       'reportcard.release.publish',

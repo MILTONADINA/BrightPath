@@ -199,7 +199,7 @@ type Decider =
   // one-school scope and, to publish or observe, the school-named approver.
   | 'ReportCardDeliveryRolesGuard'
   // US-31.8: the stored school grant and the session's second factor, no role.
-  // Review file: merge-receipts/verifier-b0101-evidence-reportcards.json
+  // Review file: no accepted review on file, ledger BM-402
   // supervisor ruling 2026-12-23, owner confirms before main
   | 'ReportCardReleaseGuard'
   // requireNamedApprover / the publisher's naming grant, in all three methods:

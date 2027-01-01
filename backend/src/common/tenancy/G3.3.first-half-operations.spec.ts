@@ -1098,7 +1098,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'facility.workorder.safety.record',
     'facility.workorder.safety.read',
   ],
-  // Review file: merge-receipts/verifier-b0101-evidence-reportcards.json
+  // Review file: no accepted review on file, ledger BM-402
   // supervisor ruling 2026-12-23, owner confirms before main
   OPERATOR_EVIDENCE: [
     'audit.operation_evidence.list',

@@ -554,7 +554,7 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     ],
   },
   // US-31.8: one drafts, another releases.
-  // merge-receipts/verifier-b0101-evidence-reportcards.json; supervisor ruling
+  // no accepted review on file, ledger BM-402; supervisor ruling
   // 2026-12-23, owner confirms before main.
   {
     id: 'reportcard.release.draft',
@@ -1285,10 +1285,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'security.round.assignment.read',
   'audit.operation_evidence.read',
   // J140: a rostered operator records a digest; one appended fact, no second half.
-  // merge-receipts/verifier-b0101-evidence-reportcards.json; supervisor ruling
+  // no accepted review on file, ledger BM-402; supervisor ruling
   // 2026-12-23, owner confirms before main.
   'audit.operation_evidence.list',
-  // US-31.8 reads. merge-receipts/verifier-b0101-evidence-reportcards.json;
+  // US-31.8 reads. no accepted review on file, ledger BM-402;
   // supervisor ruling 2026-12-23, owner confirms before main.
   'reportcard.release.run_list',
   'reportcard.release.recipient_list',

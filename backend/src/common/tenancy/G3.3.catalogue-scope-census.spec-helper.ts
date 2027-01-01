@@ -1,3 +1,5 @@
+import { LmsGovernedRecordsReadsController } from '../../lms/governed-records/lms-governed-records-reads.controller';
+import { LmsGovernedRecordsController } from '../../lms/governed-records/lms-governed-records.controller';
 import { TvetCompetencyReadGuard } from '../../tvet/competency/tvet-competency-read.guard';
 import { OptionsController } from '../../billing/options.controller';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
@@ -97,6 +99,11 @@ type Decider =
   // supervisor ruling 2026-12-23, owner confirms before main
   | 'HiringAdministratorGuard'
   | 'SectionLinkServiceAuthority'
+  // Governed LMS records (feature 67 FR-013, feature 69 FR-002.a): the named
+  // capability or the school-named approver, asked inside the service.
+  // Review file: merge-receipts/verifier-lead-b0101-old-records.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  | 'LmsGovernedRecordsAuthority'
   // Path school guard, then the live school_administrator grant at that school
   // re-read inside the grant transaction (capabilityIssuer).
   | 'CapabilityIssuerAuthority'
@@ -216,6 +223,13 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'SectionLinkServiceAuthority';
   if (ASSIGNMENT_CONTROLLERS.includes(r.controller))
     return 'AssignmentNamedApprover';
+  // Review file: merge-receipts/verifier-lead-b0101-old-records.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  if (
+    r.controller === LmsGovernedRecordsController ||
+    r.controller === LmsGovernedRecordsReadsController
+  )
+    return 'LmsGovernedRecordsAuthority';
   if (
     r.controller === SchoolCapabilityGrantsController &&
     guards.includes(ApproverPathSchoolGuard)

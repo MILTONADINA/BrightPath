@@ -3,7 +3,10 @@ import type { Prisma } from '@prisma/client';
 import { NamedApproverService } from '../../approver-grants/named-approver.service';
 import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import { loadSessionElevation } from '../../auth/mfa-session-proof.helper';
-import { releaseOnStepUp, StepUpRefusal } from '../../common/errors/step-up-refusal.exception';
+import {
+  releaseOnStepUp,
+  StepUpRefusal,
+} from '../../common/errors/step-up-refusal.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import {
   isImpersonatedRequest,

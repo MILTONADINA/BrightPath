@@ -370383,6 +370383,12 @@
               "$ref": "#/components/schemas/LmsGovernedRecordRowDto"
             }
           },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "nextAfter": {
             "type": "string",
             "nullable": true
@@ -370390,6 +370396,7 @@
         },
         "required": [
           "items",
+          "pagination",
           "nextAfter"
         ]
       },
@@ -370417,6 +370424,12 @@
               "$ref": "#/components/schemas/LmsContributionChoiceDto"
             }
           },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "nextAfter": {
             "type": "string",
             "nullable": true
@@ -370424,6 +370437,7 @@
         },
         "required": [
           "items",
+          "pagination",
           "nextAfter"
         ]
       },

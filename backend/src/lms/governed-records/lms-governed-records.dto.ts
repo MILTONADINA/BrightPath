@@ -30,15 +30,22 @@ export class LmsGovernedSchoolDto {
 }
 
 export class LmsGovernedRecordsQueryDto extends LmsGovernedSchoolDto {
-  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(128)
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
   chainId?: string;
 
-  @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID()
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
   after?: string;
 }
 
 export class LmsGovernedContributionsQueryDto extends LmsGovernedSchoolDto {
-  @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID()
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
   after?: string;
 }
 
@@ -132,6 +139,7 @@ export class LmsGovernedRecordRowDto extends LmsGovernedRecordViewDto {
 export class LmsGovernedRecordPageDto {
   @ApiProperty({ type: [LmsGovernedRecordRowDto] })
   items!: LmsGovernedRecordRowDto[];
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: String, nullable: true }) nextAfter!: string | null;
 }
 
@@ -143,5 +151,6 @@ export class LmsContributionChoiceDto {
 export class LmsContributionPageDto {
   @ApiProperty({ type: [LmsContributionChoiceDto] })
   items!: LmsContributionChoiceDto[];
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: String, nullable: true }) nextAfter!: string | null;
 }

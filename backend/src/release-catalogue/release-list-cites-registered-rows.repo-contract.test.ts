@@ -38,9 +38,17 @@ const PENDING_REGISTRATION = [
   ...(
     [
       ['lms.discussion.hold.draft', 'POST', 'discussion-holds/drafts'],
-      ['lms.discussion.retention_plan.draft', 'POST', 'discussion-retention/drafts'],
+      [
+        'lms.discussion.retention_plan.draft',
+        'POST',
+        'discussion-retention/drafts',
+      ],
       ['lms.offline.quiz.proof.draft', 'POST', 'offline-quiz-proofs/drafts'],
-      ['lms.governed.record.publish', 'POST', ':family/drafts/:draftId/publication'],
+      [
+        'lms.governed.record.publish',
+        'POST',
+        ':family/drafts/:draftId/publication',
+      ],
       ['lms.governed.record.list', 'GET', ':family/records'],
       ['lms.governed.record.post_options', 'GET', ':family/contributions'],
     ] as const

@@ -11633,7 +11633,8 @@ function lmsGovernedRecordEntries(): CatalogueEntry[] {
         ? 'stateless read; no effect to replay'
         : 'repeat the same intent and body; the recorded result is returned',
       purpose,
-      resource_scope: 'governed LMS records of one school of the session tenant',
+      resource_scope:
+        'governed LMS records of one school of the session tenant',
       duty_separation: duty,
       projection,
       effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],

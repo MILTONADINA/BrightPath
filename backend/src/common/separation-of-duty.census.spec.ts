@@ -165,6 +165,18 @@ const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
 
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  // Governed LMS records: the drafter never publishes.
+  // Review file: merge-receipts/verifier-lead-b0101-old-records.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  ...[
+    'lms.discussion.hold.draft',
+    'lms.discussion.retention_plan.draft',
+    'lms.offline.quiz.proof.draft',
+    'lms.governed.record.publish',
+  ].map((id) => ({
+    id,
+    proofs: ['src/lms/governed-records/lms-governed-records.http.spec.ts'],
+  })),
   ...['draft', 'publish', 'propose', 'confirm', 'select', 'withdraw'].map(
     (act) => ({
       id: `academic.options.${act}`,
@@ -509,6 +521,11 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // Governed LMS reads: they record and decide nothing.
+  // Review file: merge-receipts/verifier-lead-b0101-old-records.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'lms.governed.record.list',
+  'lms.governed.record.post_options',
   // Feature 91 reads: they record and decide nothing.
   'tvet.competency.rule_version.read',
   'tvet.competency.attempt.list',

@@ -95,9 +95,7 @@ export class LmsOfflineQuizService {
     );
     const verdict = offlineQuizVerdict(
       this.profile,
-      proofs
-        .map((p) => p.proof_kind)
-        .filter((kind) => inForce.includes(kind)),
+      proofs.map((p) => p.proof_kind).filter((kind) => inForce.includes(kind)),
     );
     if (!verdict.available) {
       this.logger.warn('quiz_offline_refused reason=proofs_missing');

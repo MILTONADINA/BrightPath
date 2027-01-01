@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   LmsGovernedAuthority,
@@ -74,6 +74,7 @@ export class LmsGovernedRecordsReads {
     );
     return {
       items,
+      pagination: 'LIVE_KEYSET' as const,
       nextAfter: found.length > GOVERNED_PAGE ? rows[rows.length - 1].id : null,
     };
   }
@@ -97,6 +98,7 @@ export class LmsGovernedRecordsReads {
     const items = rows.slice(0, GOVERNED_PAGE);
     return {
       items,
+      pagination: 'LIVE_KEYSET' as const,
       nextAfter:
         rows.length > GOVERNED_PAGE ? items[items.length - 1].id : null,
     };

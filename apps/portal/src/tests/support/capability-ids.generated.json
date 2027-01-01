@@ -502,6 +502,8 @@
     "university.curriculum_rule.version",
     "university.programme.draft_list",
     "university.research.thesis.read",
+    "university.research_data_grant.issue:APPROVE",
+    "university.research_ethics_approval.record:APPROVE",
     "webhook.configure",
     "webhook.history.read",
     "webhook.replay",
@@ -510,7 +512,9 @@
     "webhook.verify"
   ],
   "approver_duties": {
-    "cohort_section_link": "BP-ENROLMENT-SECTION-LINK-001:APPROVE"
+    "cohort_section_link": "BP-ENROLMENT-SECTION-LINK-001:APPROVE",
+    "'university.research_ethics_approval'": "university.research_ethics_approval.record:APPROVE",
+    "'university.research_data_grant_issue'": "university.research_data_grant.issue:APPROVE"
   },
   "pending_admissions": {
     "hire": {

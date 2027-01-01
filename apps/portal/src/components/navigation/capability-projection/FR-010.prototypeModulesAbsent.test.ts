@@ -218,6 +218,10 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
       ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
       ['/platform-admin/cohort-members', 'release.cohort_membership.draft_list'],
+      // Reviewed (feature 41 FR-009e, J011 and J015): the two research approval
+      // pages, offered to the person the school named. Pending registration.
+      ['/university/research/ethics', 'university.research_ethics_approval.record:APPROVE'],
+      ['/university/research/data-grants', 'university.research_data_grant.issue:APPROVE'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

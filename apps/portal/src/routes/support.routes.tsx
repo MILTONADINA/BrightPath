@@ -63,6 +63,8 @@ const RegistrarDashboard = lazyWithRetry(() => import("@/pages/university/regist
 const DepartmentChairDashboard = lazyWithRetry(() => import("@/pages/university/department-chair/Dashboard"), "DepartmentChairDashboard");
 const DVCDashboard = lazyWithRetry(() => import("@/pages/university/dvc/Dashboard"), "DVCDashboard");
 const ResearchSupervisionPage = lazyWithRetry(() => import("@/pages/university/research-supervision/ResearchSupervisionPage"), "ResearchSupervisionPage");
+const EthicsApprovalsPage = lazyWithRetry(() => import("@/pages/university/research-approvals/EthicsApprovalsPage"), "EthicsApprovalsPage");
+const DataGrantsPage = lazyWithRetry(() => import("@/pages/university/research-approvals/DataGrantsPage"), "DataGrantsPage");
 const ResearchExaminationPage = lazyWithRetry(() => import("@/pages/university/research-examination/ExaminationPage"), "ResearchExaminationPage");
 const StructureVersionsPage = lazyWithRetry(() => import("@/pages/university/structure-versions/StructureVersionsPage"), "StructureVersionsPage");
 const ProfessionalRegistrationPage = lazyWithRetry(() => import("@/pages/university/professional-registration/ProfessionalRegistrationPage"), "ProfessionalRegistrationPage");
@@ -166,6 +168,8 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/university/dvc/dashboard", DVCDashboard),
   rbacRoute("/university/research/supervision", ResearchSupervisionPage),
   rbacRoute("/university/research/examination", ResearchExaminationPage),
+  rbacRoute("/university/research/ethics", EthicsApprovalsPage),
+  rbacRoute("/university/research/data-grants", DataGrantsPage),
   rbacRoute("/university/structure-versions", StructureVersionsPage),
   rbacRoute("/university/professional-registration", ProfessionalRegistrationPage),
 

@@ -158,6 +158,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Feature 03 LearnerRecordsPage calls /learner-records; drafting is the
   // activity result, participation or certificate grant (FR-018).
   '/records/learners': 'activity.result.record',
+  '/records/lms-governance': 'lms.governance.lms_capability_profile.manage',
   // Feature 62 StaffRecordsPage calls /staffing/schools/:organizationId/... and
   // the milestone definitions; the other families are in NAV_ALSO_ADMITS.
   '/records/staff': 'department.manage',
@@ -203,6 +204,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
  * approval, FeePolicyDraftReadAuthority) and holds no preparer grant.
  */
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]>> = Object.freeze({
+  '/records/lms-governance': [
+    'lms.governance.lms_external_resource_registry.manage',
+    'lms.governance.lms_transfer_limits.manage',
+  ],
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
   // The other drafting grants, and the named approvers (FR-019, SR-010).

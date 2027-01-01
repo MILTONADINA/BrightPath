@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:cc5faa1852c61acb094b1a562b94e9c4644679b34852c2d71ea14114157bd32c",
-  "count": 3719,
+  "digest": "sha256:0410914643dd5b11c9c68e1f62aacf81998dbf56709494fb752b02cfaa5df93b",
+  "count": 3722,
   "unclassified_count": 67,
   "operations": [
     {
@@ -24177,6 +24177,51 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/university-research-supervision-read.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research/acts/:id/people",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/acts/:id/people",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSchoolScopeGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-act-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research/acts/:id/records",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/acts/:id/records",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSchoolScopeGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-act-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research/acts/projects",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/acts/projects",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSchoolScopeGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-act-reads.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/university/research/ethics/requests",

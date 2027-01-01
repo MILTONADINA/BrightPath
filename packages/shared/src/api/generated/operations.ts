@@ -210,6 +210,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic/grade-levels/{id}',
     tags: ['Academic'],
   },
+  AcademicProgrammeChoicesController_departments: {
+    method: 'GET',
+    path: '/api/v1/university/programmes/draft-choices/departments',
+    tags: ['Academic programmes'],
+  },
+  AcademicProgrammeChoicesController_programmes: {
+    method: 'GET',
+    path: '/api/v1/university/programmes/draft-choices/programmes',
+    tags: ['Academic programmes'],
+  },
   AcademicProgrammeController_draft: {
     method: 'POST',
     path: '/api/v1/university/programmes/drafts',

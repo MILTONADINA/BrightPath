@@ -79,6 +79,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   // Feature 38 FR-015.b: the named handover-authority grant.
   { label: "Handover Authorities", href: "/transport/handover-authorities", icon: EscalatorWarningIcon },
   { label: "Incident Review", href: "/security/incidents", icon: FactCheckIcon },
+  { label: "Programme Drafting", href: "/university/programme-drafting", icon: MenuBookIcon },
+  { label: "Programme Publishing", href: "/university/programme-publishing", icon: MenuBookIcon },
   { label: "Research Policies", href: "/university/governance/research", icon: GavelIcon },
   { label: "Research Decisions", href: "/university/governance/research-decisions", icon: GavelIcon },
   { label: "Research Supervisors", href: "/university/governance/research-supervisors", icon: GavelIcon },

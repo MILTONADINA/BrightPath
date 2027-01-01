@@ -2132,6 +2132,47 @@ const MODERATION_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ),
 ];
 
+// J084: the same literals as fragments/academic-programme-choices.entries.ts.
+// PENDING REGISTRATION: each its own id, on no release list.
+function programmeChoiceEntry(
+  kind: 'department' | 'programme',
+  words: Pick<CatalogueEntry, 'purpose' | 'projection'>,
+): CatalogueEntry {
+  const id = `university.programme.draft_choices.${kind}_list`;
+  const family = `BP-TERTIARY-PROGRAMME-CHOICE-${kind.toUpperCase()}-LIST`;
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: `GET /api/v1/university/programmes/draft-choices/${kind}s`,
+    client_versions: [],
+    requirement_id: `${family}-001`,
+    acceptance_ids: [`${family}-AC-001`],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'read the page again; nothing is written',
+    resource_scope:
+      'the one school where the caller holds academic.programme.draft, inside the session tenant',
+    duty_separation: 'read-only; drafting a version is a separate operation',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+    ...words,
+  };
+}
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...RESEARCH_GOVERNANCE_ENTRIES,
   ...RESEARCH_STAFF_RECORD_ENTRIES,
@@ -4788,6 +4829,15 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:academic.assessment_assignment.list_mine',
   },
+  // J084: the same literals as fragments/academic-programme-choices.entries.ts.
+  programmeChoiceEntry('department', {
+    purpose: 'offer the departments a programme draft chooses from',
+    projection: 'a keyset page of at most 100 department ids, names and codes',
+  }),
+  programmeChoiceEntry('programme', {
+    purpose: 'offer the published programmes a new version is drafted from',
+    projection: 'a keyset page of at most 100 programmes as in force',
+  }),
   // The class form reads: the same literals as fragments/class-form.entries.ts.
   classFormEntry(
     'classes.class_form.class_list',

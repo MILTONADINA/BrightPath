@@ -84,6 +84,9 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/platform-admin/plan-features',
   '/settings/billing/standing',
   // Operator claims and signals (J023-J027): no release requirement names them.
+  // Feature 02 STRUCT-PROG-006: programme drafting and publishing, on no release list.
+  '/university/programme-drafting',
+  '/university/programme-publishing',
   '/platform-admin/tenant-claims',
   '/platform-admin/check-claims',
   '/platform-admin/record-budget',

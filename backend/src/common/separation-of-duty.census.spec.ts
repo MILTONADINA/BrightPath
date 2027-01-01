@@ -689,6 +689,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'notification.inbox.unread-count',
   'notification.inbox.mark-read',
   // Supporting read of a screen: read-only; no second actor.
+  // J084 programme drafter choice reads: read-only; no second actor.
+  'university.programme.draft_choices.department_list',
+  'university.programme.draft_choices.programme_list',
   // Class form supporting reads: read-only; no second actor.
   'classes.class_form.class_list',
   'classes.class_form.grade_level_list',

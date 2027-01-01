@@ -259,23 +259,77 @@ export async function programmeDatabase(call: Call) {
     academic_programme_versions: [],
   });
   const approvers = approversOf('institution.programme', call);
+  // STRUCT-PROG-006: the stored named grants of draft and publish.
+  for (const capability of [
+    'academic.programme.draft',
+    'academic.programme.publish',
+  ]) {
+    const grant = approvers.seed({
+      principal_id: PERSON,
+      role: null,
+      operations: [capability],
+    });
+    if (call.revoked)
+      approvers.db.access_grant_revocations.rows.push({
+        grant_id: grant.id,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+      });
+  }
   const memory = memoryDb();
   return withTransaction({
     ...programmes.client,
     ...approvers.db,
     audit_facts: memory.db.audit_facts,
+    // The second factor proof; every other raw read is the world's own.
+    $queryRaw: async (...query: unknown[]) => {
+      if (JSON.stringify(query[0]).includes('mfa_factors'))
+        return [
+          {
+            factor_id: 'f',
+            elevated_at: new Date(),
+            principal_epoch: 0,
+            has_verified_factor: true,
+          },
+        ];
+      return (
+        approvers.db.$queryRaw as (...args: unknown[]) => Promise<unknown>
+      )(...query);
+    },
   });
 }
 
-/** The capability guard of draft and reads; publish carries RolesGuard. */
+/** The grant door of draft and publish; the capability guard of the reads. */
 async function programmeScope(route: CompiledRoute, call: Call, bound = true) {
   const req = keyed(call) as ReturnType<typeof keyed> & {
     institutionRulesScope?: { tenantId: string; organizationIds: string[] };
   };
-  if (route.handler.name === 'publish') {
-    // The real chain of publish: RolesGuard is skipped by @SkipRoles and reads
-    // no row, so no role label takes part.
-    const roles = await fromModule(RolesGuard, {});
+  if (['draft', 'publish'].includes(route.handler.name)) {
+    const db = await programmeDatabase(call);
+    // The rows the request snapshot reads about the caller.
+    const roles = await fromModule(RolesGuard, {
+      ...db,
+      profiles: {
+        ...(db.profiles as object),
+        findUnique: () =>
+          Promise.resolve({
+            id: PERSON,
+            tenant_id: call.principal.tenant_id,
+            organization_id:
+              call.principal.tenant_id === TENANT ? SCHOOL : FOREIGN_SCHOOL,
+            status: 'active',
+            updated_at: new Date(0),
+            must_change_password: false,
+          }),
+      },
+      tenants: {
+        findUnique: () =>
+          Promise.resolve({ status: 'active', is_active: true }),
+      },
+      tenant_security_settings: { findUnique: () => Promise.resolve(null) },
+      public_users: { findFirst: () => Promise.resolve(null) },
+      user_sessions: { findMany: () => Promise.resolve([]) },
+    });
     await roles.canActivate(routeContext(route, req));
     return req;
   }
@@ -342,68 +396,65 @@ async function runProgramme(route: CompiledRoute, call: Call) {
 }
 
 /**
- * The real capability guard (its shipped source grants nothing) with
- * rulesContextOf on draft and reads; publication asks the school-named approver.
- * The guard reads `sub` only, so impersonation drafts and reads as the target.
- * NOT ADMITTED ON DEV: no stored source grants the two capabilities, so draft,
- * draft list and list admit nobody there; their positive answers come through a
- * test source bound to the guard's port. Publish admits a named approver.
+ * Draft and publish: the real RolesGuard grant door over stored access_grants
+ * rows, the acting school, and (publish) the school-named approver. The draft
+ * list and list keep the capability guard, whose shipped source grants nothing:
+ * their positive answers come through a test source bound to its port.
  */
 export const proveWaveProgramme: Prover = async (route) => {
   requireHandler(route, AcademicProgrammeController, ...PROGRAMME_METHODS);
   const method = route.handler.name as (typeof PROGRAMME_METHODS)[number];
   const approval = method === 'publish';
-  requireGuard(route, approval ? RolesGuard : InstitutionRulesCapabilityGuard);
+  const door = approval || method === 'draft';
+  requireGuard(route, door ? RolesGuard : InstitutionRulesCapabilityGuard);
   const extra = approval
     ? APPROVAL_SCENARIOS
     : method === 'draft'
       ? RECORD_SCENARIOS
       : {};
   const actual = await scenarios(extra, (call) => runProgramme(route, call));
-  const hidden = '404';
-  if (approval) {
-    const gone = '404 ACADEMIC_PROGRAMME_DRAFT_NOT_FOUND';
-    const notNamed = '403 ACADEMIC_PROGRAMME_APPROVER_REQUIRED';
-    return {
-      actual,
-      expected: {
-        positive: 'ADMIT:version-1',
-        siblingSchool: gone,
-        foreignTenant: gone,
-        impersonated: notNamed,
-        afterRevocation: notNamed,
-        siblingRecord: gone,
-        foreignRecord: gone,
-        unnamedPerson: notNamed,
-        ownWork: '403 ACADEMIC_PROGRAMME_SELF_PUBLISH_REFUSED',
-      },
+  // The grant door answers without a code; another school is not acting.
+  const shut = '403';
+  const elsewhere = '403 ACADEMIC_PROGRAMME_NOT_ACTING_SCHOOL';
+  if (door) {
+    const gone = approval
+      ? '404 ACADEMIC_PROGRAMME_DRAFT_NOT_FOUND'
+      : '404 ACADEMIC_PROGRAMME_DEPARTMENT_NOT_FOUND';
+    const expected: Record<string, string> = {
+      positive: approval ? 'ADMIT:version-1' : 'ADMIT:own-school',
+      siblingSchool: elsewhere,
+      foreignTenant: shut,
+      impersonated: shut,
+      afterRevocation: shut,
+      siblingRecord: gone,
+      foreignRecord: gone,
     };
+    if (approval)
+      Object.assign(expected, {
+        unnamedPerson: shut,
+        ownWork: '403 ACADEMIC_PROGRAMME_SELF_PUBLISH_REFUSED',
+      });
+    return { actual, expected };
   }
   actual.productionSource = await answer(async () => {
     await programmeScope(route, BASE, false);
     return 'ADMIT';
   });
-  const own = {
-    draft: 'ADMIT:own-school',
-    drafts: 'ADMIT:mine',
-    list: 'ADMIT:mine',
-  }[method];
+  const own = { drafts: 'ADMIT:mine', list: 'ADMIT:mine' }[
+    method as 'drafts' | 'list'
+  ];
   const refused = `403 ${ErrorCode.INSTITUTION_RULES_CAPABILITY_REQUIRED}`;
-  const expected: Record<string, string> = {
-    productionSource: refused,
-    positive: own,
-    siblingSchool: hidden,
-    foreignTenant: refused,
-    impersonated: own,
-    afterRevocation: refused,
+  return {
+    actual,
+    expected: {
+      productionSource: refused,
+      positive: own,
+      siblingSchool: '404',
+      foreignTenant: refused,
+      impersonated: own,
+      afterRevocation: refused,
+    },
   };
-  // A draft naming another school's or tenant's department.
-  if (method === 'draft')
-    Object.assign(expected, {
-      siblingRecord: '404 ACADEMIC_PROGRAMME_DEPARTMENT_NOT_FOUND',
-      foreignRecord: '404 ACADEMIC_PROGRAMME_DEPARTMENT_NOT_FOUND',
-    });
-  return { actual, expected };
 };
 
 // --------------------------------------------------- participation definitions

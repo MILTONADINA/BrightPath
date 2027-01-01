@@ -183,6 +183,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Feature 33 AC-MENU-IR: SecurityIncidentReview lists incidents through
   // GET /security-ops/incidents, @RequireSecurityCapability('security.incident.review').
   '/security/incidents': 'security.incident.review',
+  // Feature 02 STRUCT-PROG-006: each page is opened by its stored grant.
+  '/university/programme-drafting': 'academic.programme.draft',
+  '/university/programme-publishing': 'academic.programme.publish',
   // Feature 77 FR-030: the policies screen reads only under the stored read grant.
   '/university/governance/research': 'university.research_policy.read',
   // Feature 77 FR-035: the decision list is read under the stored read grant.

@@ -46,6 +46,7 @@ export class AcademicProgrammeDraftPageDto {
 
 export class AcademicProgrammeItemDto extends AcademicProgrammeContentDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) department_id!: string;
   @ApiProperty({ type: Boolean, nullable: true }) is_offered!: boolean | null;
   @ApiProperty({ type: Number, nullable: true }) version_no!: number | null;
   @ApiProperty({ type: String, format: 'date-time', nullable: true })

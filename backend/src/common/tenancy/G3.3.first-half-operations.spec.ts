@@ -325,6 +325,9 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'university.research_thesis.own_project_list',
   ],
   SCHOOL_GRANT_DOOR: [
+    // J084: the programme drafter's choice lists, under the drafting grant.
+    'university.programme.draft_choices.department_list',
+    'university.programme.draft_choices.programme_list',
     'university.research_thesis.dvc_list',
     'university.research_thesis.dvc_stats',
     'university.research_thesis.dvc_pending_list',

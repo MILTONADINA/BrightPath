@@ -96097,6 +96097,180 @@
         ]
       }
     },
+    "/api/v1/university/programmes/draft-choices/departments": {
+      "get": {
+        "operationId": "AcademicProgrammeChoicesController_departments",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "next_cursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Keyset page, at most 100 rows",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AcademicProgrammeDepartmentPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the departments a programme can belong to",
+        "tags": [
+          "Academic programmes"
+        ]
+      }
+    },
+    "/api/v1/university/programmes/draft-choices/programmes": {
+      "get": {
+        "operationId": "AcademicProgrammeChoicesController_programmes",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "next_cursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Keyset page, at most 100 rows",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AcademicProgrammePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the programmes a new version can revise",
+        "tags": [
+          "Academic programmes"
+        ]
+      }
+    },
     "/api/v1/university/programmes/drafts": {
       "post": {
         "operationId": "AcademicProgrammeController_draft",
@@ -299258,6 +299432,142 @@
           "organization_id"
         ]
       },
+      "AcademicProgrammeDepartmentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "code"
+        ]
+      },
+      "AcademicProgrammeDepartmentPageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcademicProgrammeDepartmentDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pagination",
+          "items",
+          "next_cursor"
+        ]
+      },
+      "AcademicProgrammeItemDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "program_type": {
+            "type": "string"
+          },
+          "duration_years": {
+            "type": "string",
+            "example": "3"
+          },
+          "total_credits": {
+            "type": "number"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "requirements": {
+            "type": "string",
+            "nullable": true
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "department_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "is_offered": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "version_no": {
+            "type": "number",
+            "nullable": true
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "program_type",
+          "duration_years",
+          "total_credits",
+          "description",
+          "requirements",
+          "id",
+          "department_id",
+          "is_offered",
+          "version_no",
+          "effective_from"
+        ]
+      },
+      "AcademicProgrammePageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcademicProgrammeItemDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pagination",
+          "items",
+          "next_cursor"
+        ]
+      },
       "DraftAcademicProgrammeDto": {
         "type": "object",
         "properties": {
@@ -299562,91 +299872,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AcademicProgrammeDraftItemDto"
-            }
-          },
-          "next_cursor": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "pagination",
-          "items",
-          "next_cursor"
-        ]
-      },
-      "AcademicProgrammeItemDto": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "program_type": {
-            "type": "string"
-          },
-          "duration_years": {
-            "type": "string",
-            "example": "3"
-          },
-          "total_credits": {
-            "type": "number"
-          },
-          "description": {
-            "type": "string",
-            "nullable": true
-          },
-          "requirements": {
-            "type": "string",
-            "nullable": true
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "is_offered": {
-            "type": "boolean",
-            "nullable": true
-          },
-          "version_no": {
-            "type": "number",
-            "nullable": true
-          },
-          "effective_from": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          }
-        },
-        "required": [
-          "code",
-          "name",
-          "program_type",
-          "duration_years",
-          "total_credits",
-          "description",
-          "requirements",
-          "id",
-          "is_offered",
-          "version_no",
-          "effective_from"
-        ]
-      },
-      "AcademicProgrammePageDto": {
-        "type": "object",
-        "properties": {
-          "pagination": {
-            "type": "string",
-            "enum": [
-              "LIVE_KEYSET"
-            ]
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AcademicProgrammeItemDto"
             }
           },
           "next_cursor": {
@@ -346903,6 +347128,45 @@
           "next_cursor"
         ]
       },
+      "ResearchPolicyHistoryView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "publish",
+              "withdraw"
+            ]
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "action",
+          "valid_from",
+          "valid_to",
+          "reason"
+        ]
+      },
       "ScheduledResearchPublication": {
         "type": "object",
         "properties": {
@@ -346990,6 +347254,13 @@
       "ResearchPolicyDraftListView": {
         "type": "object",
         "properties": {
+          "history": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResearchPolicyHistoryView"
+            }
+          },
           "scheduled": {
             "nullable": true,
             "type": "object",
@@ -347023,6 +347294,7 @@
           }
         },
         "required": [
+          "history",
           "scheduled",
           "pagination",
           "items",

@@ -26,7 +26,6 @@ import { CommDispatchCapabilityGuard } from '../../communication/outbox/comm-dis
 import { AssetJourneyAlertsController } from '../../assets/journeys/asj-alerts.controller';
 import { AssetJourneyAdmissionGuard } from '../../assets/journeys/asj-admission.guard';
 import { AssetStockLedgerController } from '../../assets/asset-stock-ledger.controller';
-import { AcademicProgrammeController } from '../../institution-rules/academic-programme.controller';
 import { InstitutionRulesCapabilityGuard } from '../../institution-rules/institution-rules-capability.guard';
 import { ParticipationDefinitionController } from '../../analytics/participation-definition.controller';
 import { EvidenceCriteriaPublicationController } from '../../admissions-publication-http/evidence-criteria-publication.controller';
@@ -114,7 +113,6 @@ type Decider =
   | 'CapabilityIssuerAuthority'
   | 'CommDispatchCapabilityGuard' // exact per-request source, denies all until admitted
   | 'InstitutionRulesCapabilityGuard' // live capability grant; leaf checked by rulesContextOf
-  | 'NamedApproverOnWrite' // publish asks the school-named approver on its own transaction
   | 'ParticipationDefinitionApprover' // lifecycle service assertApprover in all four methods
   | 'ProgressionPolicyHandlerAdmission'
   | 'SchoolRecordPortAuthority' // in-handler drafting source or school-named approver (wave a1 records)
@@ -279,8 +277,6 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'CapabilityIssuerAuthority';
   if (guards.includes(InstitutionRulesCapabilityGuard))
     return 'InstitutionRulesCapabilityGuard';
-  if (r.handler === AcademicProgrammeController.prototype.publish)
-    return 'NamedApproverOnWrite';
   if (r.controller === ParticipationDefinitionController)
     return 'ParticipationDefinitionApprover';
   if (

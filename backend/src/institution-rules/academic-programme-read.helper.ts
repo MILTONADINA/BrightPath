@@ -100,6 +100,7 @@ export async function listProgrammes(
     const source = version ?? record;
     return {
       id: record.id,
+      department_id: record.department_id,
       code: record.code,
       name: source.name,
       program_type: source.program_type,

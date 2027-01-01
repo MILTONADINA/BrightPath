@@ -380,6 +380,10 @@ const PINNED: Record<string, string> = {
   'identity.session.principal.revoke_all':
     'POST /api/v1/security/sessions/:userId/revoke-all',
   // Feature 04 FR-026 school policy set-up, listed and on no release list.
+  'university.programme.draft_choices.department_list':
+    'GET /api/v1/university/programmes/draft-choices/departments',
+  'university.programme.draft_choices.programme_list':
+    'GET /api/v1/university/programmes/draft-choices/programmes',
   'classes.class_form.class_list': 'GET /api/v1/classes/form/classes',
   'classes.class_form.grade_level_list':
     'GET /api/v1/classes/form/grade-levels',

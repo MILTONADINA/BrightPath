@@ -35,7 +35,7 @@ const GUARDIAN = id(9);
 const SESSION = id(10);
 
 const ENVIRONMENT = {
-  DATABASE_URL: 'postgresql://test:test@127.0.0.1:1/test?connect_timeout=1',
+  DATABASE_URL: 'postgresql://127.0.0.1:1/test?connect_timeout=1',
   SUPABASE_URL: 'https://test.supabase.co',
   SUPABASE_SERVICE_ROLE_KEY: 'x'.repeat(40),
   SUPABASE_JWT_SECRET: 'x'.repeat(40),

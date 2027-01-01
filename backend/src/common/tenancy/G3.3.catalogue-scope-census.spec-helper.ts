@@ -1,5 +1,6 @@
 import { TvetCompetencyReadGuard } from '../../tvet/competency/tvet-competency-read.guard';
 import { OptionsController } from '../../billing/options.controller';
+import { OwnRecordGuard } from '../../own-records/own-record.guard';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
 import { SCHOOL_GRANT_DOOR_KEY } from '../../auth/role-grants/school-grant-door.helper';
@@ -109,6 +110,10 @@ type Decider =
   // J081 own-record option routes (ledger BM-242): no grant; the service
   // admits only the learner record linked to the caller's own profile.
   | 'LinkedLearnerHandler'
+  // Feature 30 FR-100: the live relationship alone, no role and no grant.
+  // Review file: merge-receipts/verifier-lead-b0101-own-records.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  | 'OwnRecordGuard'
   // The three guardian diet-limit routes (feature-06 FR-014):
   | 'GuardianLinkHandler' // findCurrentDietLimitGuardian in all three methods
   // Wiring wave b. Grant proofs live in the named feature specs.
@@ -191,6 +196,7 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     !Reflect.getMetadata(ROLES_KEY, r.controller)
   )
     return 'SchoolGrantDoor';
+  if (guards.includes(OwnRecordGuard)) return 'OwnRecordGuard';
   if (guards.includes(TvetCompetencyReadGuard))
     return 'TvetCompetencyReadGuard';
   if (guards.includes(FinanceCollectionCapabilityGuard))

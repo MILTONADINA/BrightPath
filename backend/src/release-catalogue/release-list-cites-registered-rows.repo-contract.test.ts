@@ -33,6 +33,39 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // Feature 30 FR-100 (b0101 own records): no registered own-record fee read.
+  // Review file: merge-receipts/verifier-lead-b0101-own-records.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'learner.own_fees.invoice_list',
+    requirement: 'BP-LEARNER-OWN-FEES-READ-001',
+    binding: 'GET /api/v1/own-records/fees/invoices',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'learner.own_fees.payment_list',
+    requirement: 'BP-LEARNER-OWN-FEES-READ-001',
+    binding: 'GET /api/v1/own-records/fees/payments',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'guardian.child.list',
+    requirement: 'BP-GUARDIAN-CHILD-FEES-READ-001',
+    binding: 'GET /api/v1/own-records/children',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'guardian.child_fees.invoice_list',
+    requirement: 'BP-GUARDIAN-CHILD-FEES-READ-001',
+    binding: 'GET /api/v1/own-records/children/:studentId/invoices',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'guardian.child_fees.payment_list',
+    requirement: 'BP-GUARDIAN-CHILD-FEES-READ-001',
+    binding: 'GET /api/v1/own-records/children/:studentId/payments',
+    ledger: 'BM-242',
+  },
   // J081 BM-242: no registered subject option operations. Do not extend a release list.
   // Review:
   // supervisor ruling 2026-12-23, owner confirms before main

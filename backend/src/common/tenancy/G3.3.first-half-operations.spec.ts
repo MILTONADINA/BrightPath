@@ -126,6 +126,7 @@ import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
 import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import { proveLinkedOption } from './G3.3.option-rows.spec-helper';
+import { proveOwnRelationship } from './G3.3.own-records-rows.spec-helper';
 import {
   proveBodySchoolGrant,
   proveSchoolGrantDoor,
@@ -204,6 +205,7 @@ import { proveCohortHolderRead } from './G3.3.cohort-holder-rows.spec-helper';
 const reflector = new Reflector();
 const PROVERS = {
   LINKED_OPTION: proveLinkedOption,
+  OWN_RELATIONSHIP: proveOwnRelationship,
   SCHOOL_TYPE_OWNER: proveSchoolTypeOwner,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,
@@ -406,6 +408,15 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   TEACHER_GRANT_READ: ['assessments.assessment.read'],
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   LINKED_OPTION: ['academic.options.mine', 'academic.options.propose'],
+  // Feature 30 FR-100. Review file: merge-receipts/verifier-lead-b0101-own-records.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  OWN_RELATIONSHIP: [
+    'learner.own_fees.invoice_list',
+    'learner.own_fees.payment_list',
+    'guardian.child.list',
+    'guardian.child_fees.invoice_list',
+    'guardian.child_fees.payment_list',
+  ],
   SCHOOL: [
     'academic.options.list',
     'academic.options.draft',

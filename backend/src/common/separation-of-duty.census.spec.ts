@@ -515,6 +515,14 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'tvet.competency.award.decision.list',
   'academic.options.list',
   'academic.options.mine',
+  // Feature 30 FR-100: the related person alone reads; nothing is decided.
+  // Review file: merge-receipts/verifier-lead-b0101-own-records.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'learner.own_fees.invoice_list',
+  'learner.own_fees.payment_list',
+  'guardian.child.list',
+  'guardian.child_fees.invoice_list',
+  'guardian.child_fees.payment_list',
   // Feature 24 SV-8: the recorded owner alone reads and sets; no second actor.
   'school.institution_type.list',
   'school.institution_type.pick',

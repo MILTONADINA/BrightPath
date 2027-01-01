@@ -19,6 +19,7 @@
  * the Nest runtime.
  */
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
+import { OWN_RECORD_ENTRIES } from './own-records.entries';
 
 function operatorChoiceRead(
   id: string,
@@ -1756,6 +1757,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     };
   }),
   ...HANDOVER_AUTHORITY_ENTRIES,
+  ...OWN_RECORD_ENTRIES, // feature 30 FR-100
   ...SCHEMA_VARIANT_ENTRIES,
   ...SCHOOL_INSTITUTION_TYPE_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.

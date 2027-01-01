@@ -13,7 +13,7 @@
  * at the fetch boundary, and the external search engine.
  *
  * Seeded rows, none of them a grant: the tenant, its billing row, its school and
- * three accounts (operator, invitee, a member with no grant). Every id is
+ * four accounts (operator, two invitees, a member with no grant). Every id is
  * generated per run; the school and draft ids on the path come from real answers.
  */
 import {
@@ -37,6 +37,7 @@ import { SCHOOL_CAPABILITY_KEY } from '../auth/role-grants/school-capability.gua
 import { AcademicPublicationPolicyController } from './academic-publication-policy.controller';
 import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import { issuePlatformAdministratorInvitation } from '../identity/platform-administrator-invitation.helper';
+import { ApproverGrantsService } from '../approver-grants/approver-grants.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { canonicalJson } from '../release-authority/staging-boot-policy.loader';
 import {
@@ -85,7 +86,8 @@ const account = (name: string) => ({
 const OPERATOR = account('operator');
 const INVITEE = account('administrator');
 const MEMBER = account('member');
-const ACCOUNTS = [INVITEE, MEMBER];
+const APPROVER = account('approver');
+const ACCOUNTS = [INVITEE, APPROVER, MEMBER];
 
 const env = () => ({
   NODE_ENV: 'test',
@@ -455,7 +457,29 @@ describe('P1 58: publication policy screen over the whole application', () => {
     const module = await Test.createTestingModule({ imports: [AppModule] })
       // The same PrismaService class over the embedded server (one connection).
       .overrideProvider(PrismaService)
-      .useValue(db.prisma)
+      .useValue(
+        // Keep the single PGlite socket usable after a duplicate reservation.
+        // PostgreSQL decides uniqueness; translate only an actual skipped
+        // insert to Prisma's unique violation, as in the interceptor fixture.
+        db.prisma.$extends({
+          query: {
+            idempotency_keys: {
+              async create({ args }) {
+                const [row] =
+                  await db.prisma.idempotency_keys.createManyAndReturn({
+                    data: args.data,
+                    skipDuplicates: true,
+                  });
+                if (!row)
+                  throw Object.assign(new Error('Duplicate reservation'), {
+                    code: 'P2002',
+                  });
+                return row;
+              },
+            },
+          },
+        }),
+      )
       .overrideProvider(SearchService)
       .useValue({})
       .compile();
@@ -518,6 +542,63 @@ describe('P1 58: publication policy screen over the whole application', () => {
       .policy;
   };
 
+  let signer: Browser;
+  let nominationId: string;
+  async function inviteAdministrator(person: typeof INVITEE) {
+    const links: string[] = [];
+    await issuePlatformAdministratorInvitation(
+      {
+        prisma: db.prisma,
+        ports: {
+          ...roleGrantInvitationPorts(db.prisma),
+          deliver: (a) => {
+            links.push(a.token);
+            return Promise.resolve('sent' as const);
+          },
+        },
+      },
+      { principalId: OPERATOR.id, impersonated: false, aal2: true },
+      TENANT,
+      {
+        intent_id: randomUUID(),
+        leaf_school_id: SCHOOL,
+        contact_email: person.email,
+      },
+    );
+
+    const administrator = browser(server);
+    expect((await administrator.login(person)).status).toBe(200);
+    expect(await capabilitiesOf(administrator)).not.toContain(POLICY);
+    const accepted = await administrator.post('identity/invitations/accept', {
+      token: links[0],
+      intent_id: randomUUID(),
+    });
+    expect(accepted.status).toBe(200);
+
+    expect(await grantsOf(person.id)).toEqual([
+      { role: 'school_administrator', organization_id: SCHOOL },
+    ]);
+    // The school requires two-step sign-in of its administrator: enrol and
+    // verify an authenticator over the product's own routes.
+    const enrolled = await administrator.post('auth/web-session/mfa/enroll', {
+      intent_id: randomUUID(),
+    });
+    expect(enrolled.status).toBe(200);
+    const { factor_ref, otpauth_uri } = data<{
+      factor_ref: string;
+      otpauth_uri: string;
+    }>(enrolled);
+    const seed = new URL(otpauth_uri).searchParams.get('secret')!;
+    const verified = await administrator.post('auth/web-session/mfa/verify', {
+      factor_ref,
+      code: totp(seed),
+    });
+    expect(verified.status).toBe(200);
+    expect(await capabilitiesOf(administrator)).toContain(POLICY);
+    expect(await schoolsOf(administrator)).toEqual([SCHOOL]);
+    return administrator;
+  }
+
   let administrator: Browser;
   let member: Browser;
   let draftId: string;
@@ -546,57 +627,25 @@ describe('P1 58: publication policy screen over the whole application', () => {
     // The product helper the operator route calls (the route itself is proven
     // in identity-invitation-accept.route.b1229.spec.ts). The operator's second
     // factor is session state, not authority.
-    const links: string[] = [];
-    await issuePlatformAdministratorInvitation(
+    administrator = await inviteAdministrator(INVITEE);
+    signer = await inviteAdministrator(APPROVER);
+    const nomination = await new ApproverGrantsService(db.prisma).issue(
       {
-        prisma: db.prisma,
-        ports: {
-          ...roleGrantInvitationPorts(db.prisma),
-          deliver: (a) => {
-            links.push(a.token);
-            return Promise.resolve('sent' as const);
-          },
-        },
+        tenantId: TENANT,
+        principalId: INVITEE.id,
+        impersonated: false,
+        mfaVerified: true,
       },
-      { principalId: OPERATOR.id, impersonated: false, aal2: true },
-      TENANT,
       {
-        intent_id: randomUUID(),
-        leaf_school_id: SCHOOL,
-        contact_email: INVITEE.email,
+        organizationId: SCHOOL,
+        family: 'academic.publication_policy',
+        personId: APPROVER.id,
+        intentId: randomUUID(),
+        reason: 'Review publication policy',
+        effectiveTo: new Date(Date.now() + 86400000),
       },
     );
-
-    administrator = browser(server);
-    expect((await administrator.login(INVITEE)).status).toBe(200);
-    expect(await capabilitiesOf(administrator)).not.toContain(POLICY);
-    const accepted = await administrator.post('identity/invitations/accept', {
-      token: links[0],
-      intent_id: randomUUID(),
-    });
-    expect(accepted.status).toBe(200);
-
-    expect(await grantsOf(INVITEE.id)).toEqual([
-      { role: 'school_administrator', organization_id: SCHOOL },
-    ]);
-    // The school requires two-step sign-in of its administrator: enrol and
-    // verify an authenticator over the product's own routes.
-    const enrolled = await administrator.post('auth/web-session/mfa/enroll', {
-      intent_id: randomUUID(),
-    });
-    expect(enrolled.status).toBe(200);
-    const { factor_ref, otpauth_uri } = data<{
-      factor_ref: string;
-      otpauth_uri: string;
-    }>(enrolled);
-    const seed = new URL(otpauth_uri).searchParams.get('secret')!;
-    const verified = await administrator.post('auth/web-session/mfa/verify', {
-      factor_ref,
-      code: totp(seed),
-    });
-    expect(verified.status).toBe(200);
-    expect(await capabilitiesOf(administrator)).toContain(POLICY);
-    expect(await schoolsOf(administrator)).toEqual([SCHOOL]);
+    nominationId = nomination.id;
   });
 
   it('BP-ASSESSMENT-POLICY-001: the screen reads answer 200 and a POSTed draft is unsigned, not current', async () => {
@@ -661,21 +710,52 @@ describe('P1 58: publication policy screen over the whole application', () => {
   });
 
   it("BP-ASSESSMENT-POLICY-001: the administrator signs the server's draft id and it becomes current", async () => {
-    const signed = await administrator.post(
+    const refused = await administrator.post(
       `${DECLARED}/drafts/${draftId}/sign`,
       {},
       { 'Idempotency-Key': randomUUID() },
     );
+    expect(refused.status).toBe(409);
+    expect((await signer.get(`${DECLARED}/drafts/open`)).status).toBe(200);
+    const headers = { 'Idempotency-Key': randomUUID() };
+    const sign = () =>
+      signer.post(`${DECLARED}/drafts/${draftId}/sign`, {}, headers);
+    const signed = await sign();
     expect(signed.status).toBe(201);
     expect(data(signed)).toMatchObject({
       id: draftId,
-      signed_by: INVITEE.id,
+      signed_by: APPROVER.id,
       superseded_at: null,
     });
     expect(data<{ signed_at: string | null }>(signed).signed_at).not.toBeNull();
     expect(await current(administrator)).toMatchObject({
       id: draftId,
-      signed_by: INVITEE.id,
+      signed_by: APPROVER.id,
     });
+    const repeated = await sign();
+    expect(answer(repeated)).toEqual(answer(signed));
+    expect(data(repeated)).toEqual(data(signed));
+    await new ApproverGrantsService(db.prisma).revoke(
+      {
+        tenantId: TENANT,
+        principalId: INVITEE.id,
+        impersonated: false,
+        mfaVerified: true,
+      },
+      {
+        organizationId: SCHOOL,
+        family: 'academic.publication_policy',
+        grantId: nominationId,
+        intentId: randomUUID(),
+        reason: 'End the review assignment',
+      },
+    );
+    const revoked = await sign();
+    expect(answer(revoked)).toEqual({
+      status: 403,
+      code: 'APPROVER_NOT_NAMED_YET',
+    });
+    expect(revoked.status).toBe(403);
+    expect(revoked.text).not.toContain('bulk_grade_draft_enabled');
   });
 });

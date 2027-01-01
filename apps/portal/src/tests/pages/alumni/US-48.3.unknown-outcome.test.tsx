@@ -1,6 +1,6 @@
 // features/feature-48 SL-8 and AO-7: an unknown allocation outcome survives the
-// picker and the dialog, so one decision is sent with one intent; a step-up
-// refusal opens the confirmation and saves nothing.
+// picker and the dialog, so one decision is sent with one intent; an
+// unconfirmed second factor saves nothing.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within, waitFor, waitForElementToBeRemoved } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -83,13 +83,14 @@ describe('SL-8 an unknown outcome is not dropped', () => {
     expect(screen.queryByText(/allocated to Library books/)).not.toBeInTheDocument();
   });
 
-  it('a step-up refusal opens the confirmation and says nothing was saved', async () => {
+  it('an unconfirmed second factor says nothing was saved and raises no second request for it', async () => {
     const asked = vi.fn();
     const stop = subscribeStepUpRequired(asked);
     post.mockRejectedValueOnce(domainError(403, 'SECURITY.STEP_UP.REQUIRED'));
     await fillAndSubmit();
     expect(await screen.findByText(/Confirm your second factor/)).toHaveTextContent('Nothing was saved.');
-    expect(asked).toHaveBeenCalledWith(expect.objectContaining({ code: 'AUTH.MFA.REQUIRED' }));
+    // The shared transport has already asked once (INV-AUTHZ-610).
+    expect(asked).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: /^allocate$/i })).toBeEnabled();
     post.mockResolvedValueOnce(recorded);
     fireEvent.click(screen.getByRole('button', { name: /^allocate$/i }));

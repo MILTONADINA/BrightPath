@@ -134,6 +134,11 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/settings/locale-policy/level-structures', 'BP-ACADEMIC-LEVEL-001'],
       ['/settings/locale-policy/subjects', 'BP-ACADEMIC-SUBJECT-001'],
       ['/academic/cohort-versions', 'BP-ACADEMIC-COHORT-001'],
+      // J081: OptionsController draft and registration grants, off release.
+      // Review: merge-receipts/verifier-j081-a5fcca4fb2.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/academic/options', 'BP-ACADEMIC-SUBJECT-001'],
+      ['/academic/selections', 'BP-ENROLMENT-CREATE-001'],
       ['/academic/staff-assignments', 'BP-ACADEMIC-ASSIGNMENT-001'],
       // Reviewed A3: ConfiguredSessionMark opens POST /attendance/configured-sessions,
       // attendance-configured-session.controller.ts:57 @SchoolCapability('BP-ATTENDANCE-SESSION-001').
@@ -169,11 +174,10 @@ describe('FR-010 prototype modules stay absent', () => {
       // choices; no role admits, each route asks the grant or nomination.
       ['/records/learners', 'activity.result.record'],
       ['/records/staff', 'department.manage'],
-      // BM-242: grant-only fund entry points in non-release builds.
+      // BM-242: the grant-only funds page in non-release builds.
       // merge-receipts/verifier-alumni-funds-7e919396be.json
       // supervisor ruling 2026-12-23, owner confirms before main
-      ['/alumni/donations', 'finance.fund.allocate'],
-      ['/alumni/funds', 'finance.fund.allocate'],
+      ['/finance/funds', 'finance.fund.allocate'],
       ['/records/participation-indicators', 'analytics.participation_definition.version_list'],
       // Reviewed FR-009e (CTO ruling 2026-12-23): the tenant owner's screens.
       // SchoolTopologySettingsPage reads /organization/school-topology and calls the
@@ -189,6 +193,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // decide again on the server.
       ['/settings/billing/standing', 'tenant.lifecycle.read'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // Reviewed (feature 38 FR-015.b): TransportHandoverAuthorities calls only
+      // /transport/handover-authorities routes, each @AdmitsSchoolGrant of this named grant.
+      ['/transport/handover-authorities', 'transport.handover_authority.manage'],
       // Reviewed (feature 33 AC-MENU-IR): SecurityIncidentReview lists through
       // GET /security-ops/incidents, @RequireSecurityCapability('security.incident.review').
       ['/security/incidents', 'security.incident.review'],
@@ -211,6 +218,7 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/admit-locale', 'profile.locale.admit'],
       ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
       ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
+      ['/platform-admin/cohort-members', 'release.cohort_membership.draft_list'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

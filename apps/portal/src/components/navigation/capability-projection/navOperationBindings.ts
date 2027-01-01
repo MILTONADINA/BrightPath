@@ -127,6 +127,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/settings/locale-policy/level-structures': 'BP-ACADEMIC-LEVEL-001',
   '/settings/locale-policy/subjects': 'BP-ACADEMIC-SUBJECT-001',
   '/academic/cohort-versions': 'BP-ACADEMIC-COHORT-001',
+  '/academic/options': 'BP-ACADEMIC-SUBJECT-001',
+  '/academic/selections': 'BP-ENROLMENT-CREATE-001',
   '/academic/staff-assignments': 'BP-ACADEMIC-ASSIGNMENT-001',
   // List A teacher entry: ConfiguredSessionMark -> useConfiguredMarking ->
   // openConfiguredSession calls POST /attendance/configured-sessions,
@@ -159,8 +161,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Feature 62 StaffRecordsPage calls /staffing/schools/:organizationId/... and
   // the milestone definitions; the other families are in NAV_ALSO_ADMITS.
   '/records/staff': 'department.manage',
-  '/alumni/donations': 'finance.fund.allocate',
-  '/alumni/funds': 'finance.fund.allocate',
+  '/finance/funds': 'finance.fund.allocate',
   // Feature 63 ParticipationDefinitionsPage calls
   // /analytics/participation/definition-drafts and definition-versions. The
   // catalogue operation; who publishes is the school-named approver.
@@ -172,6 +173,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Feature 36 J108: the owner's way to the cancel control.
   '/settings/billing/standing': TENANT_OWNER_OPERATIONS['tenant.lifecycle.read'],
   '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
+  // Feature 38 FR-015.b: the page calls only /transport/handover-authorities
+  // routes, each @AdmitsSchoolGrant of this named grant. Appended last.
+  '/transport/handover-authorities': 'transport.handover_authority.manage',
   // Feature 33 AC-MENU-IR: SecurityIncidentReview lists incidents through
   // GET /security-ops/incidents, @RequireSecurityCapability('security.incident.review').
   '/security/incidents': 'security.incident.review',
@@ -188,6 +192,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/admit-locale': 'profile.locale.admit',
   '/platform-admin/draft-inventory': 'ops.signal_inventory.draft',
   '/platform-admin/approve-inventory': 'ops.signal_inventory.approve',
+  '/platform-admin/cohort-members': 'release.cohort_membership.draft_list',
   // P1-3: ClassesManagement reads /classes/form/* and posts /classes, both under
   // the BP-ACADEMIC-COHORT-001 school grant. Appended last: no grant home moves.
   '/admin/classes': 'BP-ACADEMIC-COHORT-001',
@@ -199,7 +204,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
  * approval, FeePolicyDraftReadAuthority) and holds no preparer grant.
  */
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]>> = Object.freeze({
-  '/alumni/funds': 'finance.fund.correct',
+  '/finance/funds': 'finance.fund.correct',
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
   // The other drafting grants, and the named approvers (FR-019, SR-010).

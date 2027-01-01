@@ -16,5 +16,9 @@ ALTER TABLE public.restricted_funds DROP CONSTRAINT IF EXISTS restricted_funds_s
 ALTER TABLE public.restricted_funds ADD CONSTRAINT restricted_funds_status_check
   CHECK (status IN ('DRAFT', 'ACTIVE', 'CLOSED'));
 
+-- Nobody approves a fund they drafted, whichever path writes the row.
+ALTER TABLE public.restricted_funds ADD CONSTRAINT restricted_funds_second_person
+  CHECK (approved_by IS NULL OR approved_by <> created_by);
+
 CREATE UNIQUE INDEX IF NOT EXISTS uq_restricted_funds_draft_intent
   ON public.restricted_funds (tenant_id, organization_id, draft_intent_id);

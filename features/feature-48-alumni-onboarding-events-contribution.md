@@ -228,7 +228,7 @@ PROVISIONAL (owner confirms before main, OWNER-GRANT-001). This section adds no 
 - **AO-1 Stored named grant** PROVISIONAL: a staff member holds one of this feature's capabilities in a school only while the one shared reader (feature 30 FR-072) answers yes for that school. A role label gives nothing.
 - **AO-2 Grantable only** PROVISIONAL: `alumni.field.publication.review` is not in the closed school-capability catalogue, so nobody holds it.
 - **AO-3 Actor** PROVISIONAL: the actor is the real signed-in person; an impersonated request is refused before any grant is read.
-- **AO-4 Second factor** PROVISIONAL: a capability that needs a second factor is held only where the caller passes the one this session proved. The restricted fund routes pass it (AO-7); contribution acceptance and verification and media publication pass none, so nobody holds them.
+- **AO-4 Second factor** PROVISIONAL: The session's proven second factor is passed (INV-AUTHZ-610): a capability that needs one is held only with it (fund allocation and correction, contribution acceptance and verification, media publication).
 - **AO-7 Restricted fund routes** PROVISIONAL (b1231 finish): the settlement list, allocation, correction and fund catalogue routes admit a holder of the stored grant alone (feature 30 FR-072c door: allocate for the list, allocation, draft, edit and fund reads; correct for correction, approve and close) and pass the session's proven second factor to the grant source. A holder without the factor is asked to step up (`SECURITY.STEP_UP.REQUIRED`) by a guard, before any handler and before the idempotency record, so the retry with the same intent after the step-up runs once. No new role, grant or capability is added. Either named grant admits fund reads.
 
 ### Cross-spec API conventions (features/README.md, items 1 to 7)
@@ -842,7 +842,7 @@ Owned follow-ups and FIXED-NOT-LIVE rules:
 Supervisor ruling 2026-12-23; the owner confirms before main.
 
 - **AO-5 Door** A named stored grant admits at its school only: a feature 48 staff route refused by the role gate admits a holder of the exact capability its service checks, scoped to the schools that hold it. A sibling school, a revoked grant and no grant are refused; the release flags still apply.
-- **AO-6 No door** A route whose capability needs a second factor (contribution acceptance and verification, media draft and publication), or has no catalogued capability, gets no door. PROVISIONAL: `alumni.event.publish` and `alumni.invite` took a second factor later (feature 30); their doors stay and ask for the session's second factor, and the service's grant sources are handed the same request's proof for these ids and the AO-7 doors, so a stored holder passes after the second factor and is refused without it.
+- **AO-6 No door** A route whose capability needs a second factor (contribution acceptance and verification, media draft and publication), or has no catalogued capability, gets no door. PROVISIONAL: `alumni.event.publish` and `alumni.invite` took a second factor later (feature 30); their doors stay and refuse a holder without the session's second factor with the step-up code (INV-AUTHZ-610).
 
 ### Restricted fund catalogue lifecycle (J175)
 

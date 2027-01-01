@@ -123,7 +123,6 @@ export async function resolveStaffActor(
   req: RoleScopedRequest,
   organizationId: string,
   grants: AlumniOecGrantResolver,
-  restrictedFunds = false,
 ): Promise<AlumniOecActor> {
   const tenantId = req.user?.tenant_id;
   if (!tenantId) throw domainError(ErrorCode.AUTH_TENANT_MISMATCH);
@@ -141,7 +140,6 @@ export async function resolveStaffActor(
     userId,
     ...(verified && {
       secondFactorVerified: true,
-      ...(restrictedFunds && { restrictedFunds: true }),
     }),
   });
   return {
@@ -149,7 +147,7 @@ export async function resolveStaffActor(
     organizationId,
     userId,
     capabilities,
-    ...(restrictedFunds && { secondFactorVerified: verified }),
+    secondFactorVerified: verified,
   };
 }
 

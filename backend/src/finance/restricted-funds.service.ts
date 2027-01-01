@@ -1,4 +1,7 @@
-import { checkFundWrite } from './restricted-fund-write.helper';
+import {
+  checkFundWrite,
+  lockFundCatalogue,
+} from './restricted-fund-write.helper';
 import { Injectable } from '@nestjs/common';
 import { Prisma, type restricted_funds } from '@prisma/client';
 import { AlumniOecAudit } from '../alumni/alumni-onboarding-events-contribution.helper';
@@ -48,19 +51,20 @@ export class RestrictedFundsService {
   async draft(actor: AlumniOecActor, body: RestrictedFundDraftDto) {
     await this.require(actor, 'fund.draft', ['finance.fund.allocate']);
     const where = { ...scopeOf(actor), draft_intent_id: body.intent_id };
-    const prior = await this.prisma.restricted_funds.findFirst({ where });
-    if (prior) {
-      if (
-        prior.name !== body.name ||
-        prior.created_by !== actor.userId ||
-        prior.purpose_ref !== body.purpose_ref ||
-        prior.currency !== body.currency
-      )
-        throw domainError(ErrorCode.ALUMNI_INTENT_REUSED);
-      return view(prior);
-    }
     return this.prisma.$transaction(async (tx) => {
+      await lockFundCatalogue(tx, actor);
       await checkFundWrite(tx, actor, 'finance.fund.allocate');
+      const prior = await tx.restricted_funds.findFirst({ where });
+      if (prior) {
+        if (
+          prior.name !== body.name ||
+          prior.created_by !== actor.userId ||
+          prior.purpose_ref !== body.purpose_ref ||
+          prior.currency !== body.currency
+        )
+          throw domainError(ErrorCode.ALUMNI_INTENT_REUSED);
+        return view(prior);
+      }
       const row = await tx.restricted_funds.create({
         data: {
           ...where,
@@ -146,6 +150,7 @@ export class RestrictedFundsService {
     data: Prisma.restricted_fundsUpdateManyMutationInput,
   ) {
     return this.prisma.$transaction(async (tx) => {
+      await lockFundCatalogue(tx, actor);
       await checkFundWrite(
         tx,
         actor,

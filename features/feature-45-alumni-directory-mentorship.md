@@ -187,7 +187,7 @@ PROVISIONAL (owner confirms before main, OWNER-GRANT-001). This section adds no 
 - **AD-1 Stored named grant** PROVISIONAL: a person holds one of this feature's capabilities in a school only while the one shared reader (feature 30 FR-072) answers yes for that school. A role label gives nothing.
 - **AD-2 One school** PROVISIONAL: the request names no school, so the capability admits only when exactly one school holds it. None, or more than one, is refused.
 - **AD-3 Grantable only** PROVISIONAL: `alumni.directory.export`, `mentorship.offer`, `mentorship.request` and `mentorship.participate` are not in the closed school-capability catalogue, so nobody holds them.
-- **AD-4 Actor and factor** PROVISIONAL: an impersonated request is refused before any grant is read. No second factor is passed, so `mentorship.inventory.approve` is not held.
+- **AD-4 Actor and factor** PROVISIONAL: an impersonated request is refused before any grant is read. The session's proven second factor is passed (INV-AUTHZ-610); a holder without it is refused with the step-up code.
 
 ### Cross-spec API conventions (features/README.md, items 1 to 7)
 

@@ -9,6 +9,7 @@ import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
 import AddBusinessIcon from "@mui/icons-material/AddBusiness";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import DomainIcon from "@mui/icons-material/Domain";
+import EscalatorWarningIcon from "@mui/icons-material/EscalatorWarning";
 import AssignmentIndIcon from "@mui/icons-material/AssignmentInd";
 import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
@@ -35,14 +36,16 @@ import UndoIcon from "@mui/icons-material/Undo";
 import type { AddItemFn, CanAccessRouteFn, NavItem } from "./types";
 
 const BOUND_SCREENS: readonly NavItem[] = [
-  { label: "Funds", href: "/alumni/funds", icon: AccountBalanceIcon },
-  { label: "Donations", href: "/alumni/donations", icon: ReceiptLongIcon },
+  { label: "Funds", href: "/finance/funds", icon: AccountBalanceIcon },
   { label: "Academic Calendar", href: "/academic/calendar-versions", icon: CalendarMonthIcon },
   { label: "Class Levels", href: "/settings/locale-policy/level-structures", icon: LayersIcon },
   { label: "Subject Versions", href: "/settings/locale-policy/subjects", icon: MenuBookIcon },
   // Listed once: an administrator's dashboard block adds "Classes" first.
   { label: "Classes", href: "/admin/classes", icon: GroupsIcon },
   { label: "Classes and Cohorts", href: "/academic/cohort-versions", icon: GroupsIcon },
+  { label: "Subject option groups", href: "/academic/options", icon: GroupsIcon },
+  { label: "Learner subject choices", href: "/academic/selections", icon: GroupsIcon },
+  { label: "My subject choices", href: "/student/subject-options", icon: GroupsIcon, operationId: "academic.options.mine" },
   { label: "Teaching Assignments", href: "/academic/staff-assignments", icon: AssignmentIndIcon },
   { label: "Students", href: "/students", icon: PeopleIcon },
   { label: "Add Learner", href: "/students/onboard", icon: HowToRegIcon },
@@ -68,6 +71,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Plan features", href: "/platform-admin/plan-features", icon: ListAltIcon },
   { label: "Administrator Invitations", href: "/platform-admin/administrator-invitations", icon: ForwardToInboxIcon },
   { label: "Operator Signals", href: "/platform-admin/signals", icon: MonitorHeartIcon },
+  // Feature 38 FR-015.b: the named handover-authority grant.
+  { label: "Handover Authorities", href: "/transport/handover-authorities", icon: EscalatorWarningIcon },
   { label: "Incident Review", href: "/security/incidents", icon: FactCheckIcon },
   // operator claims and signals
   { label: "Tenant claims", href: "/platform-admin/tenant-claims", icon: ManageSearchIcon },
@@ -77,6 +82,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Admit locale", href: "/platform-admin/admit-locale", icon: FactCheckIcon },
   { label: "Draft inventory", href: "/platform-admin/draft-inventory", icon: EditNoteIcon },
   { label: "Approve inventory", href: "/platform-admin/approve-inventory", icon: FactCheckIcon },
+  { label: "Cohort members", href: "/platform-admin/cohort-members", icon: ListAltIcon },
   { label: "Cancellation terms", href: "/platform-admin/cancellation-terms", icon: RuleIcon },
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },

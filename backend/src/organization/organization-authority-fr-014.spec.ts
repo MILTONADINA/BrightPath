@@ -6,10 +6,8 @@
  * leaf/account or a revoked binding; existing indeterminate effects keep their
  * original merchant identity. Not yet run.
  */
-import {
-  INSTITUTION_AUTHORITY_OPERATIONS as OPS,
-  overrideInstitutionAuthorityForTest,
-} from '../common/capabilities/institution-model-authority.capabilities';
+import { overrideInstitutionAuthorityForTest } from './organization-authority.spec-fixture';
+import { INSTITUTION_AUTHORITY_OPERATIONS as OPS } from '../common/capabilities/institution-model-authority.capabilities';
 import { OrganizationMerchantBindingsService } from './organization-merchant-bindings.service';
 import {
   assertPaymentInitiationBinding,
@@ -28,8 +26,12 @@ import {
 const MAKER = '50000000-0000-4000-8000-000000000001';
 const APPROVER = '50000000-0000-4000-8000-000000000002';
 const OP = 'sandbox.collect';
-const maker = { tenantId: TENANT, userId: MAKER };
-const approver = { tenantId: TENANT, userId: APPROVER };
+const maker = { tenantId: TENANT, userId: MAKER, secondFactorVerified: true };
+const approver = {
+  tenantId: TENANT,
+  userId: APPROVER,
+  secondFactorVerified: true,
+};
 let seq = 0;
 const uuid = () => `50000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`;
 

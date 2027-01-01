@@ -31,6 +31,7 @@ import {
   resolveFundActor,
   RestrictedFundStepUpGuard,
 } from './restricted-fund-access.helper';
+import { freeOnRefusal } from './restricted-fund-write.helper';
 import { RestrictedFundsService } from './restricted-funds.service';
 import {
   RestrictedFundDraftDto,
@@ -64,24 +65,25 @@ export class RestrictedFundsController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Draft a restricted fund' })
   @ProjectedResponse(RestrictedFundView, { created: true })
-  async draft(
-    @Body() body: RestrictedFundDraftDto,
-    @Req() req: RoleScopedRequest,
-  ) {
-    return this.funds.draft(await this.actor(req, body.organization_id), body);
+  draft(@Body() body: RestrictedFundDraftDto, @Req() req: RoleScopedRequest) {
+    return freeOnRefusal(async () =>
+      this.funds.draft(await this.actor(req, body.organization_id), body),
+    );
   }
 
   @Patch(':id')
   @RequiresFundGrant('finance.fund.allocate')
   @ApiOperation({ summary: 'Edit my own draft' })
   @ProjectedResponse(RestrictedFundView)
-  async update(
+  update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: RestrictedFundUpdateDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const actor = await this.actor(req, body.organization_id);
-    return this.funds.update(actor, id, body);
+    return freeOnRefusal(async () => {
+      const actor = await this.actor(req, body.organization_id);
+      return this.funds.update(actor, id, body);
+    });
   }
 
   @Post(':id/approve')
@@ -89,13 +91,15 @@ export class RestrictedFundsController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Approve a draft as a second person' })
   @ProjectedResponse(RestrictedFundView)
-  async approve(
+  approve(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: RestrictedFundVersionDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const actor = await this.actor(req, body.organization_id);
-    return this.funds.approve(actor, id, body.expected_version);
+    return freeOnRefusal(async () => {
+      const actor = await this.actor(req, body.organization_id);
+      return this.funds.approve(actor, id, body.expected_version);
+    });
   }
 
   @Post(':id/close')
@@ -103,13 +107,15 @@ export class RestrictedFundsController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Close a fund to new allocations' })
   @ProjectedResponse(RestrictedFundView)
-  async close(
+  close(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: RestrictedFundVersionDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const actor = await this.actor(req, body.organization_id);
-    return this.funds.close(actor, id, body.expected_version);
+    return freeOnRefusal(async () => {
+      const actor = await this.actor(req, body.organization_id);
+      return this.funds.close(actor, id, body.expected_version);
+    });
   }
 
   @Get()

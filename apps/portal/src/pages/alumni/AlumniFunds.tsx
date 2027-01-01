@@ -6,6 +6,7 @@ import { LEDGER_MINOR_EXPONENT } from '@/lib/api/financial/finance-adjustments/m
 import { alumniErrorCode, classifyAlumniOecError, newAlumniMutationIdentity } from '@/lib/api/alumni-onboarding';
 import { listFunds, saveFund, type FundAct, type RestrictedFund } from '@/lib/api/fund-allocations';
 import { useAlumniOnboardingCapabilities } from './capabilities';
+import AllocateFundEntry from './fund-allocation/AllocateFundEntry';
 import { ReadFailure } from './fund-allocation/SettlementPicker';
 
 export default function AlumniFunds() {
@@ -22,7 +23,7 @@ type Request = { act: FundAct; identity: ReturnType<typeof newAlumniMutationIden
 
 function FundList({ school, person, draft, decide }: { school: string; person: string; draft: boolean; decide: boolean }) {
   const [pages, setPages] = useState<string[]>([]);
-  const after = pages.at(-1);
+  const after = pages[pages.length - 1];
   const query = useQuery({
     queryKey: ['restricted-funds', school, person, after],
     queryFn: () => listFunds(school, after), retry: false, gcTime: 0,
@@ -70,6 +71,7 @@ function FundList({ school, person, draft, decide }: { school: string; person: s
   const next = query.data?.next_cursor;
   return <Stack spacing={2}>
     <Typography variant="h4" component="h1">Funds</Typography>
+    <AllocateFundEntry />
     {notice && <Alert role="status" severity="success">{notice}</Alert>}
     {error && <Alert severity="error" action={retry && <Button disabled={busy} onClick={() => void send(retry)}>{retry.act.kind === 'approve' ? 'Retry approval' : 'Retry request'}</Button>}>{error}</Alert>}
     {draft && <Stack component="form" spacing={2} onSubmit={event => {

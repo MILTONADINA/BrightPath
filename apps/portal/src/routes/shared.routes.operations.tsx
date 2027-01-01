@@ -5,7 +5,7 @@ import { routesInBuild } from "./release-profile-routes";
 import {
   ActivitiesDashboard, MediaPublicationReviewPage, UsageTrackingPage, ActivityFeed,
   CalendarEventsManager,
-  TransportDashboard, TransportFleet, TransportRouteManagement, TransportCustodyOversight,
+  TransportDashboard, TransportFleet, TransportRouteManagement, TransportCustodyOversight, TransportHandoverAuthorities,
   MedicalRecordsPage, ClinicVisitsPage,
   ReportTemplatesManager,
   AlumniDonations, AlumniFunds, AlumniManager,
@@ -37,6 +37,7 @@ export const sharedRoutesOperations: RouteObject[] = [
   rbacRoute("/transport/routes", TransportRouteManagement),
   rbacRoute("/transport/fleet", TransportFleet),
   rbacRoute("/transport/custody", TransportCustodyOversight),
+  rbacRoute("/transport/handover-authorities", TransportHandoverAuthorities),
 
   // Health
   rbacRoute("/health/medical-records", MedicalRecordsPage),
@@ -63,7 +64,7 @@ export const sharedRoutesOperations: RouteObject[] = [
   // Alumni: outside FIRST_SCHOOL_PORTAL_V1, absent from a release build (features 44-50).
   ...routesInBuild([
     rbacRoute("/alumni/donations", AlumniDonations),
-    rbacRoute("/alumni/funds", AlumniFunds),
+    rbacRoute("/finance/funds", AlumniFunds),
     rbacRoute("/alumni", AlumniManager),
   ]),
 

@@ -253,6 +253,20 @@ describe('SL-3 the remainder and the fund at write time', () => {
     }
   });
 
+  it('answers a request that races itself with one allocation', async () => {
+    const built = await appOver({});
+    const post = () =>
+      server(built.app).post('/finance/fund-allocations').send(ask('70000'));
+    try {
+      const answers = await Promise.all([post(), post()]);
+      expect(answers.map((answer) => answer.status)).toEqual([201, 201]);
+      expect(answers[1].body).toEqual(answers[0].body);
+      expect(built.allocations).toHaveLength(1);
+    } finally {
+      await built.app.close();
+    }
+  });
+
   it('holds the fund under a share lock while it decides, in the tenant and school', async () => {
     const built = await appOver({});
     try {

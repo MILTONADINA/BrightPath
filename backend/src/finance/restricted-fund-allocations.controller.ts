@@ -47,6 +47,7 @@ import {
   RestrictedFundAllocationCreateDto,
   RestrictedFundAllocationIdParamDto,
 } from './dto/restricted-fund-allocation.dto';
+import { freeOnRefusal } from './restricted-fund-write.helper';
 import { RestrictedFundAllocationView } from './dto/restricted-fund-allocation-response.dto';
 
 /**
@@ -91,20 +92,22 @@ export class RestrictedFundAllocationsController {
     type: RestrictedFundAllocationView,
     description: 'Allocation appended',
   })
-  async allocate(
+  allocate(
     @Body() body: RestrictedFundAllocationCreateDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const actor = await resolveFundActor(
-      req,
-      body.organization_id,
-      this.grants,
-    );
-    return allocateToRestrictedFund(
-      { prisma: this.prisma, audit: this.audit },
-      actor,
-      body,
-    );
+    return freeOnRefusal(async () => {
+      const actor = await resolveFundActor(
+        req,
+        body.organization_id,
+        this.grants,
+      );
+      return allocateToRestrictedFund(
+        { prisma: this.prisma, audit: this.audit },
+        actor,
+        body,
+      );
+    });
   }
 
   @Post(':id/corrections')
@@ -120,21 +123,23 @@ export class RestrictedFundAllocationsController {
     type: RestrictedFundAllocationView,
     description: 'Correction appended',
   })
-  async correct(
+  correct(
     @Param() params: RestrictedFundAllocationIdParamDto,
     @Body() body: RestrictedFundAllocationCorrectionDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const actor = await resolveFundActor(
-      req,
-      body.organization_id,
-      this.grants,
-    );
-    return correctFundAllocation(
-      { prisma: this.prisma, audit: this.audit },
-      actor,
-      params.id,
-      body,
-    );
+    return freeOnRefusal(async () => {
+      const actor = await resolveFundActor(
+        req,
+        body.organization_id,
+        this.grants,
+      );
+      return correctFundAllocation(
+        { prisma: this.prisma, audit: this.audit },
+        actor,
+        params.id,
+        body,
+      );
+    });
   }
 }

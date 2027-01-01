@@ -68,9 +68,8 @@ const NO_ENTRY: Record<string, string> = {
  * Plan features (feature 36 J091) is the same: its operation is not registered.
  */
 const NOT_IN_RELEASE_BUILD: readonly string[] = [
-  // J175: no first-school alumni screens.
-  '/alumni/donations',
-  '/alumni/funds',
+  // J175: funds are not in the first-school profile.
+  '/finance/funds',
   '/owner/billing',
   '/owner/schools/topology',
   '/owner/settings/cancellation',
@@ -87,6 +86,10 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/platform-admin/admit-locale',
   '/platform-admin/draft-inventory',
   '/platform-admin/approve-inventory',
+  // Option groups (J081): their operations are on no release list.
+  '/academic/options',
+  '/academic/selections',
+  '/platform-admin/cohort-members',
   '/platform-admin/cancellation-terms',
 ];
 

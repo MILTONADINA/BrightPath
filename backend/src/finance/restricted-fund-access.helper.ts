@@ -35,7 +35,7 @@ export function resolveFundActor(
   school: string,
   grants: AlumniOecGrantResolver,
 ) {
-  return resolveStaffActor(req, school, grants, true);
+  return resolveStaffActor(req, school, grants);
 }
 
 /** AO-7: no label fallback, including on a replay before the handler runs. */

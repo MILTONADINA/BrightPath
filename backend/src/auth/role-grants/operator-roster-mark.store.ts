@@ -6,6 +6,7 @@
  * the caller refuses either way.
  */
 import { Injectable } from '@nestjs/common';
+import type { RoleGrantClient } from './role-grant.resolver';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import type {
@@ -30,9 +31,13 @@ function asMark(row: { sequence: bigint; digest: string }): RosterMark | null {
 export class PrismaOperatorRosterMark implements OperatorRosterMarkStore {
   constructor(private readonly prisma: PrismaService) {}
 
-  async read(): Promise<RosterMark | null> {
-    const row =
-      await this.prisma.platform_operator_roster_marks.findFirst(HIGHEST);
+  async read(
+    tx: RoleGrantClient &
+      Partial<
+        Pick<Prisma.TransactionClient, 'platform_operator_roster_marks'>
+      > = this.prisma,
+  ): Promise<RosterMark | null> {
+    const row = await tx.platform_operator_roster_marks?.findFirst(HIGHEST);
     return row ? asMark(row) : null;
   }
 

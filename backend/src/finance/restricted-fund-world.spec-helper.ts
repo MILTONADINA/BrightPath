@@ -335,7 +335,8 @@ export async function appOver(world: World) {
     ) => {
       const text = sql.join('?').replace(/\s+/g, ' ').trim();
       statements.push(`${text} | ${values.join(',')}`);
-      if (!text.includes('FOR UPDATE')) return [{ id: values[0] }];
+      if (!text.includes('FOR UPDATE') && !text.includes('advisory_xact_lock'))
+        return [{ id: values[0] }];
       const before = locks.get(values[0]);
       let release = () => {};
       locks.set(values[0], new Promise<void>((done) => (release = done)));
@@ -345,7 +346,7 @@ export async function appOver(world: World) {
     };
     try {
       world.atTransaction?.();
-      return await work({ ...base, $queryRaw });
+      return await work({ ...base, $queryRaw, $executeRaw: $queryRaw });
     } finally {
       held.forEach((release) => release());
     }

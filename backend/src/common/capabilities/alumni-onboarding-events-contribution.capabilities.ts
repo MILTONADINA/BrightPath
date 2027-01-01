@@ -43,7 +43,6 @@ export interface AlumniOecGrantQuery {
   userId: string;
   /** This request's proof; only the second-factor doors use it. */
   secondFactorVerified?: boolean;
-  restrictedFunds?: boolean;
 }
 
 /** Resolves the exact capabilities a principal holds in one leaf school. */

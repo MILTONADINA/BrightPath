@@ -123,6 +123,28 @@ async function lockFund(tx: Tx, actor: AlumniOecActor, fundId: string) {
   });
 }
 
+/** The row a request id already has on this settlement, if it is this request. */
+async function answeredAllocation(
+  client: Pick<Tx, 'alumni_fund_allocations'>,
+  actor: AlumniOecActor,
+  settlementId: string,
+  intentId: string,
+  digest: string,
+) {
+  const prior = await client.alumni_fund_allocations.findFirst({
+    where: {
+      tenant_id: actor.tenantId,
+      organization_id: actor.organizationId,
+      settlement_id: settlementId,
+      intent_id: intentId,
+    },
+  });
+  return replayOrConflict(
+    prior,
+    (row) => row.created_by === actor.userId && row.request_digest === digest,
+  );
+}
+
 function project(row: {
   id: string;
   fund_id: string;
@@ -165,17 +187,15 @@ export async function allocateToRestrictedFund(
     tenant_id: actor.tenantId,
     organization_id: actor.organizationId,
   };
-  const prior = await deps.prisma.alumni_fund_allocations.findFirst({
-    where: {
-      ...scope,
-      settlement_id: body.settlement_id,
-      intent_id: body.intent_id,
-    },
-  });
-  const replay = replayOrConflict(
-    prior,
-    (row) => row.created_by === actor.userId && row.request_digest === digest,
-  );
+  const answered = async (client: Pick<Tx, 'alumni_fund_allocations'>) =>
+    answeredAllocation(
+      client,
+      actor,
+      body.settlement_id,
+      body.intent_id,
+      digest,
+    );
+  const replay = await answered(deps.prisma);
   if (replay) return project(replay);
   if (!storableCurrency(body.currency)) {
     await refuse(deps, actor, 'fund.allocate', {
@@ -192,6 +212,9 @@ export async function allocateToRestrictedFund(
       body.contribution_family_id,
     );
     if (!settlement) return { refused: ErrorCode.RESOURCE_NOT_FOUND } as const;
+    // The same request may have been answered while this one waited.
+    const first = await answered(tx);
+    if (first) return { row: first } as const;
     const fund = await lockFund(tx, actor, body.fund_id);
     const verdict = allocationVerdict({
       settlement: settlement.facts,
@@ -270,17 +293,15 @@ export async function correctFundAllocation(
   });
   if (!original) throw notFound();
   const digest = requestDigest({ allocationId, ...body });
-  const prior = await deps.prisma.alumni_fund_allocations.findFirst({
-    where: {
-      ...scope,
-      settlement_id: original.settlement_id,
-      intent_id: body.intent_id,
-    },
-  });
-  const replay = replayOrConflict(
-    prior,
-    (row) => row.created_by === actor.userId && row.request_digest === digest,
-  );
+  const answered = async (client: Pick<Tx, 'alumni_fund_allocations'>) =>
+    answeredAllocation(
+      client,
+      actor,
+      original.settlement_id,
+      body.intent_id,
+      digest,
+    );
+  const replay = await answered(deps.prisma);
   if (replay) return project(replay);
   if (!storableCurrency(original.currency)) {
     await refuse(deps, actor, 'fund.correct', {
@@ -298,6 +319,8 @@ export async function correctFundAllocation(
     );
     if (!settlement || !settlement.facts.authentic)
       return { refused: ErrorCode.FINANCE_SETTLEMENT_NOT_AUTHENTIC } as const;
+    const first = await answered(tx);
+    if (first) return { row: first } as const;
     // SL-6: money is added only to an ACTIVE fund; reductions stay allowed.
     if (deltaMinor > 0n) {
       const fund = await lockFund(tx, actor, original.fund_id);

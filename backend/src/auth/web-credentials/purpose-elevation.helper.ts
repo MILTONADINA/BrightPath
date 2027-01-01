@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import {
   resolveCeremonyContext,
@@ -27,6 +28,7 @@ export interface PurposeElevationDeps {
   readonly platformOperator?: (
     userId: string,
     nowMs: number,
+    tx?: Prisma.TransactionClient,
   ) => Promise<boolean>;
   /**
    * ADR-007 Amendment 4: re-read at USE time for PLATFORM_RELEASE_CONTROL.
@@ -58,11 +60,12 @@ export class PurposeElevationVerifier {
   async isElevated(
     ctx: CeremonyContext,
     purpose: ElevationPurpose,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean> {
     if (!purposeScopeMatches(purpose, ctx.tenantId)) return false;
     if (
       PLATFORM_ELEVATION_PURPOSES.includes(purpose) &&
-      !(await this.deps.platformOperator?.(ctx.userId, this.now()))
+      !(await this.deps.platformOperator?.(ctx.userId, this.now(), tx))
     )
       return false;
     if (
@@ -70,7 +73,7 @@ export class PurposeElevationVerifier {
       !(await this.deps.releaseOwner?.(ctx.userId, this.now()))
     )
       return false;
-    const actives = await this.deps.bindings.active(ctx.userId);
+    const actives = await this.deps.bindings.active(ctx.userId, tx);
     for (const factor of actives) {
       const decision = await this.deps.elevations.decide(
         {
@@ -85,6 +88,7 @@ export class PurposeElevationVerifier {
           },
         },
         this.now(),
+        tx,
       );
       if (decision.elevated) return true;
     }

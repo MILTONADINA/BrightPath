@@ -8,8 +8,7 @@
 // decides the remaining amount again when the allocation is written.
 
 import { backendApi } from './backendApi';
-import { alumniErrorCode, type AlumniMutationIdentity } from './alumni-onboarding';
-import { emitStepUpRequired } from './step-up-signal';
+import type { AlumniMutationIdentity } from './alumni-onboarding';
 import { LEDGER_MINOR_EXPONENT } from './financial/finance-adjustments/money';
 
 /** Minor digits from the finance ledger's table; an unlisted currency has none. */
@@ -83,26 +82,13 @@ export interface RestrictedFundAllocation {
   created_at: string;
 }
 
-/**
- * Feature 48 AO-7: these routes ask for the second factor with their own code,
- * which the transport does not know; open the app's confirmation for it.
- */
-async function askingForStepUp<T>(request: Promise<T>): Promise<T> {
-  try {
-    return await request;
-  } catch (error) {
-    if (alumniErrorCode(error) === 'SECURITY.STEP_UP.REQUIRED') {
-      emitStepUpRequired({ code: 'AUTH.MFA.REQUIRED' });
-    }
-    throw error;
-  }
-}
-
+// The shared transport asks for the second factor and sends the same request
+// once more with the same key (INV-AUTHZ-610); nothing here repeats it.
 export async function allocateRestrictedFund(
   input: RestrictedFundAllocationInput,
   identity: AlumniMutationIdentity,
 ): Promise<RestrictedFundAllocation> {
-  const { data } = await askingForStepUp(backendApi.post<RestrictedFundAllocation>(
+  const { data } = await backendApi.post<RestrictedFundAllocation>(
     '/finance/fund-allocations',
     {
       intent_id: identity.intentId,
@@ -116,7 +102,7 @@ export async function allocateRestrictedFund(
       amount_minor: input.amountMinor,
     },
     { headers: { 'Idempotency-Key': identity.idempotencyKey } },
-  ));
+  );
   return data;
 }
 
@@ -132,7 +118,7 @@ export async function correctRestrictedFundAllocation(
   input: RestrictedFundCorrectionInput,
   identity: AlumniMutationIdentity,
 ): Promise<RestrictedFundAllocation> {
-  const { data } = await askingForStepUp(backendApi.post<RestrictedFundAllocation>(
+  const { data } = await backendApi.post<RestrictedFundAllocation>(
     `/finance/fund-allocations/${encodeURIComponent(input.allocationId)}/corrections`,
     {
       intent_id: identity.intentId,
@@ -141,7 +127,7 @@ export async function correctRestrictedFundAllocation(
       reason: input.reason,
     },
     { headers: { 'Idempotency-Key': identity.idempotencyKey } },
-  ));
+  );
   return data;
 }
 
@@ -159,10 +145,10 @@ export interface AllocatableSettlement {
 }
 
 export async function listAllocatableSettlements(organizationId: string, after?: string) {
-  const { data } = await askingForStepUp(backendApi.get<{ data: AllocatableSettlement[]; next_cursor: string | null }>(
+  const { data } = await backendApi.get<{ data: AllocatableSettlement[]; next_cursor: string | null }>(
     '/finance/fund-allocations/settlements',
     { params: { organization_id: organizationId, limit: 100, ...(after ? { after } : {}) } },
-  ));
+  );
   return data;
 }
 
@@ -183,10 +169,10 @@ export async function listActiveRestrictedFunds(organizationId: string): Promise
   const funds: RestrictedFund[] = [];
   let after: string | null = null;
   for (let page = 0; page < MAX_FUND_PAGES; page += 1) {
-    const { data }: { data: { data: RestrictedFund[]; next_cursor: string | null } } = await askingForStepUp(backendApi.get(
+    const { data }: { data: { data: RestrictedFund[]; next_cursor: string | null } } = await backendApi.get(
       '/finance/restricted-funds',
       { params: { organization_id: organizationId, limit: 100, ...(after ? { after } : {}) } },
-    ));
+    );
     funds.push(...data.data.filter((fund) => fund.status === 'ACTIVE'));
     after = data.next_cursor;
     if (!after) return funds;
@@ -199,9 +185,9 @@ export type FundAct =
   | { kind: 'approve' | 'close'; fund: RestrictedFund };
 
 export async function listFunds(organization_id: string, after?: string) {
-  const { data } = await askingForStepUp(backendApi.get<{ data: RestrictedFund[]; next_cursor: string | null }>(
+  const { data } = await backendApi.get<{ data: RestrictedFund[]; next_cursor: string | null }>(
     '/finance/restricted-funds', { params: { organization_id, limit: 25, ...(after && { after }) } },
-  ));
+  );
   return data;
 }
 
@@ -210,7 +196,7 @@ export function saveFund(organization_id: string, act: FundAct, identity: Alumni
   const body = act.kind === 'draft'
     ? { organization_id, intent_id: identity.intentId, name: act.name, purpose_ref: act.purpose_ref, currency: act.currency }
     : { organization_id, expected_version: act.fund.version };
-  return askingForStepUp(backendApi.post(`/finance/restricted-funds${suffix}`, body, {
+  return backendApi.post(`/finance/restricted-funds${suffix}`, body, {
     headers: { 'Idempotency-Key': identity.idempotencyKey },
-  }));
+  });
 }

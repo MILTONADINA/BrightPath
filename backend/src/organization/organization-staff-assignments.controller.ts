@@ -39,7 +39,7 @@ import {
 /**
  * FR-010 staff-to-leaf assignments. Role labels authorize nothing here
  * (@SkipRoles keeps authentication): the service resolves the exact-leaf
- * capability grant, which is deny-by-default until OWNER-GRANT-001.
+ * named school grant.
  */
 @ApiTags('Organization authority')
 @ApiBearerAuth('supabase-jwt')

@@ -136,6 +136,18 @@ describe('J175 the restricted fund lifecycle through its routes', () => {
     expect(app.funds).toHaveLength(1);
   });
 
+  it('AC3 stores one fund when the same request races itself', async () => {
+    const app = await open({ grants: ALLOCATOR, funds: [] });
+    // Two keys: the shared record cannot answer, only the stored request id can.
+    const drafts = await Promise.all([
+      app.call('post', FUNDS, draft(), 'idem-race-1'),
+      app.call('post', FUNDS, draft(), 'idem-race-2'),
+    ]);
+    expect(drafts.map((one) => one.status)).toEqual([201, 201]);
+    expect(app.funds).toHaveLength(1);
+    expect(drafts[1].body).toEqual(drafts[0].body);
+  });
+
   it('AC1 lets a correct-only holder list the draft for decision', async () => {
     const app = await open({
       grants: CORRECTOR,

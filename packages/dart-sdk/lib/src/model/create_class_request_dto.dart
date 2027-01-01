@@ -6,9 +6,9 @@
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'create_class_dto.g.dart';
+part 'create_class_request_dto.g.dart';
 
-/// CreateClassDto
+/// CreateClassRequestDto
 ///
 /// Properties:
 /// * [name] - Class name
@@ -19,9 +19,10 @@ part 'create_class_dto.g.dart';
 /// * [classTeacherId] - Class teacher identifier
 /// * [capacity] - Maximum student capacity
 /// * [roomNumber] - Room number
+/// * [intentId] - One per filled form; a retry keeps it
 @BuiltValue()
-abstract class CreateClassDto
-    implements Built<CreateClassDto, CreateClassDtoBuilder> {
+abstract class CreateClassRequestDto
+    implements Built<CreateClassRequestDto, CreateClassRequestDtoBuilder> {
   /// Class name
   @BuiltValueField(wireName: r'name')
   String get name;
@@ -54,30 +55,37 @@ abstract class CreateClassDto
   @BuiltValueField(wireName: r'room_number')
   String? get roomNumber;
 
-  CreateClassDto._();
+  /// One per filled form; a retry keeps it
+  @BuiltValueField(wireName: r'intent_id')
+  String get intentId;
 
-  factory CreateClassDto([void updates(CreateClassDtoBuilder b)]) =
-      _$CreateClassDto;
+  CreateClassRequestDto._();
+
+  factory CreateClassRequestDto(
+      [void updates(CreateClassRequestDtoBuilder b)]) = _$CreateClassRequestDto;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(CreateClassDtoBuilder b) => b;
+  static void _defaults(CreateClassRequestDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateClassDto> get serializer =>
-      _$CreateClassDtoSerializer();
+  static Serializer<CreateClassRequestDto> get serializer =>
+      _$CreateClassRequestDtoSerializer();
 }
 
-class _$CreateClassDtoSerializer
-    implements PrimitiveSerializer<CreateClassDto> {
+class _$CreateClassRequestDtoSerializer
+    implements PrimitiveSerializer<CreateClassRequestDto> {
   @override
-  final Iterable<Type> types = const [CreateClassDto, _$CreateClassDto];
+  final Iterable<Type> types = const [
+    CreateClassRequestDto,
+    _$CreateClassRequestDto
+  ];
 
   @override
-  final String wireName = r'CreateClassDto';
+  final String wireName = r'CreateClassRequestDto';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    CreateClassDto object, {
+    CreateClassRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'name';
@@ -128,12 +136,17 @@ class _$CreateClassDtoSerializer
         specifiedType: const FullType(String),
       );
     }
+    yield r'intent_id';
+    yield serializers.serialize(
+      object.intentId,
+      specifiedType: const FullType(String),
+    );
   }
 
   @override
   Object serialize(
     Serializers serializers,
-    CreateClassDto object, {
+    CreateClassRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(serializers, object,
@@ -146,7 +159,7 @@ class _$CreateClassDtoSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required CreateClassDtoBuilder result,
+    required CreateClassRequestDtoBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -209,6 +222,13 @@ class _$CreateClassDtoSerializer
           ) as String;
           result.roomNumber = valueDes;
           break;
+        case r'intent_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -218,12 +238,12 @@ class _$CreateClassDtoSerializer
   }
 
   @override
-  CreateClassDto deserialize(
+  CreateClassRequestDto deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = CreateClassDtoBuilder();
+    final result = CreateClassRequestDtoBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

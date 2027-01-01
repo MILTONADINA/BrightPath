@@ -96,8 +96,12 @@ export class ReleaseEvidenceRecordService {
       if (!lineage && !isUniqueViolation(error)) throw error;
       const winner = await this.byIntent(dto.intent_id);
       // A stored answer passes the same live read.
-      if (winner) return replayOrRefuse(winner, digest, await this.admit(req));
-      throw lineageConflict();
+      // Nothing of this request stayed written, so a refusal here proves it.
+      return beforeWrite(async () => {
+        if (winner)
+          return replayOrRefuse(winner, digest, await this.admit(req));
+        throw lineageConflict();
+      });
     }
   }
 

@@ -140,10 +140,11 @@ function evidence(change: Record<string, unknown> = {}) {
   };
 }
 
+// The key is the intent id, as the portal sends it.
 const post = (body: object) =>
   request(app.getHttpServer())
     .post(ROUTE)
-    .set('Idempotency-Key', randomUUID())
+    .set('Idempotency-Key', (body as { intent_id: string }).intent_id)
     .send(body);
 const LATEST = '?surface=backend';
 const get = (path = '') => request(app.getHttpServer()).get(`${ROUTE}${path}`);

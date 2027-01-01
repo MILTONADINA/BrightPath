@@ -25,7 +25,7 @@ function setup() {
 describe('RecipientLinkController', () => {
   it('change passes tenant, actor, scope and id to the service', async () => {
     const { links, controller, req } = setup();
-    const dto = { state: 'revoked' } as never;
+    const dto = { state: 'revoked', organization_id: 'org-1' } as never;
     await expect(controller.change('link-1', dto, req())).resolves.toEqual({
       id: 'l1',
       state: 'revoked',

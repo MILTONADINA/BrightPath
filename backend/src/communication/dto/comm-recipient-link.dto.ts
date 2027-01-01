@@ -26,6 +26,13 @@ export type RecipientLinkAction = (typeof RECIPIENT_LINK_ACTIONS)[number];
 
 export class EstablishRecipientLinkDto {
   @ApiProperty({
+    description: 'The acting school; it narrows what may be changed',
+    format: 'uuid',
+  })
+  @IsUUID()
+  organization_id!: string;
+
+  @ApiProperty({
     description: 'Idempotency key for this relationship',
     format: 'uuid',
   })
@@ -53,6 +60,13 @@ export class EstablishRecipientLinkDto {
 }
 
 export class ChangeRecipientLinkDto {
+  @ApiProperty({
+    description: 'The acting school; it narrows what may be changed',
+    format: 'uuid',
+  })
+  @IsUUID()
+  organization_id!: string;
+
   @ApiProperty({
     description: 'Idempotency key for this change (FR-026)',
     format: 'uuid',

@@ -6,6 +6,13 @@ import {
 } from '../audiences/comm-keyset.helper';
 
 export class RecipientLearnerCandidateQueryDto extends CommKeysetQueryDto {
+  @ApiProperty({
+    description: 'The acting school; it narrows what may be changed',
+    format: 'uuid',
+  })
+  @IsUUID()
+  organization_id!: string;
+
   @ApiPropertyOptional({
     description: 'Part of a first or last name, or of an admission number',
   })

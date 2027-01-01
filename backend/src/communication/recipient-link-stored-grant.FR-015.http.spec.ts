@@ -19,6 +19,7 @@ import {
   type GrantWorld,
 } from '../auth/role-grants/named-grant-route.spec-helper';
 import { CommunicationModule } from './communication.module';
+import { actingScope } from './recipient-link.controller';
 import { ChangeRecipientLinkDto } from './dto/comm-recipient-link.dto';
 
 jest.setTimeout(300_000);
@@ -27,6 +28,7 @@ const CAPABILITY = 'communication.dispatch';
 const LEARNER = '40000000-0000-4000-8000-000000000001';
 const GUARDIAN = '40000000-0000-4000-8000-000000000002';
 const BODY = {
+  organization_id: SCHOOL,
   intent_id: '40000000-0000-4000-8000-000000000003',
   learner_ref: LEARNER,
   person_ref: GUARDIAN,
@@ -229,6 +231,7 @@ describe('FR-015 dispute, narrow, revoke and the pickers by stored grant', () =>
     base_version: 1,
     action,
     reason: 'Family asked for it',
+    organization_id: SCHOOL,
     ...extra,
   });
 
@@ -245,7 +248,11 @@ describe('FR-015 dispute, narrow, revoke and the pickers by stored grant', () =>
 
   const routes: [string, string, object | undefined][] = [
     ['patch', `/communication/recipient-links/${LINK}`, change('revoke')],
-    ['get', '/communication/recipient-links/learner-candidates', undefined],
+    [
+      'get',
+      `/communication/recipient-links/learner-candidates?organization_id=${SCHOOL}`,
+      undefined,
+    ],
     [
       'get',
       `/communication/recipient-links/guardian-candidates?learner_ref=${LEARNER}`,
@@ -452,4 +459,27 @@ describe('FR-015 dispute, narrow, revoke and the pickers by stored grant', () =>
       ).toEqual(method === 'patch' ? ['established'] : []);
     },
   );
+
+  it('the acting school narrows a change for a holder at two schools', async () => {
+    const w = linkedWorld();
+    w.named(CAPABILITY);
+    w.named(CAPABILITY, { organization_id: SIBLING });
+    const http = await open(w);
+    const response = await http
+      .patch(`/communication/recipient-links/${LINK}`)
+      .send({ ...change('revoke'), organization_id: SIBLING });
+    expect([403, 404]).toContain(response.status);
+    expect(w.rows('comm_recipient_relationships')[0].state).toBe('established');
+  });
+
+  it('narrows a two-school holder to the school named, and refuses another', () => {
+    const req = {
+      organizationScope: {
+        tenantWide: false,
+        organizationIds: [SCHOOL, SIBLING],
+      },
+    } as never;
+    expect(actingScope(req, SIBLING).organizationIds).toEqual([SIBLING]);
+    expect(() => actingScope(req, TENANT)).toThrow('school refused');
+  });
 });

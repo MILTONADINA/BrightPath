@@ -20,6 +20,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
+import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import { RecipientLinkService } from './recipient-link.service';
 import {
   ChangeRecipientLinkDto,
@@ -62,7 +63,7 @@ export class RecipientLinkController {
     return this.links.establish(
       requireTenantId(req.user?.tenant_id),
       requireActorId(req.user?.sub),
-      scopeOf(req),
+      actingScope(req, dto.organization_id),
       dto,
       req.user?.sessionId ?? null,
     );
@@ -83,7 +84,7 @@ export class RecipientLinkController {
     return this.links.change(
       requireTenantId(req.user?.tenant_id),
       requireActorId(req.user?.sub),
-      scopeOf(req),
+      actingScope(req, dto.organization_id),
       id,
       dto,
       req.user?.sessionId ?? null,
@@ -112,6 +113,15 @@ export class RecipientLinkController {
     );
     return { dispatchable };
   }
+}
+
+/** The acting school: one the grant covers, and nothing outside it. */
+export function actingScope(req: RoleScopedRequest, organizationId: string) {
+  const held = scopeOf(req);
+  if (!scopeCoversOrganization(held, organizationId)) {
+    throw new ForbiddenException('Recipient relationship school refused');
+  }
+  return { tenantWide: false, organizationIds: [organizationId] };
 }
 
 export function scopeOf(req: RoleScopedRequest) {

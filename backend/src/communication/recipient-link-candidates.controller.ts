@@ -25,7 +25,7 @@ import {
 } from './dto/comm-recipient-link-list.dto';
 import { RecipientLinkCandidatesService } from './recipient-link-candidates.service';
 import { RecipientLinkListService } from './recipient-link-list.service';
-import { scopeOf } from './recipient-link.controller';
+import { actingScope, scopeOf } from './recipient-link.controller';
 
 /** features/feature-09 FR-015 (J009): the pickers of the recipient link screen. */
 @ApiTags('Communication')
@@ -69,7 +69,7 @@ export class RecipientLinkCandidatesController {
   ): Promise<RecipientLearnerCandidatePageDto> {
     return this.candidates.learners(
       requireTenantId(req.user?.tenant_id),
-      scopeOf(req),
+      actingScope(req, query.organization_id),
       query,
     );
   }

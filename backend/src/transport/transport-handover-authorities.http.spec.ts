@@ -5,6 +5,8 @@
 import { Module, ValidationPipe, type INestApplication } from '@nestjs/common';
 import { APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import type { Prisma } from '@prisma/client';
+import { auditSchoolWhere } from '../audit/audit-school-scope.helper';
+import { PrismaService } from '../prisma/prisma.service';
 import * as rules from '../auth/role-grants/role-grant-rules.helper';
 import { SessionSecondFactorModule } from '../auth/role-grants/session-second-factor';
 import {
@@ -29,6 +31,7 @@ const CAPABILITY = 'transport.handover_authority.manage';
 const STUDENT = '40000000-0000-4000-8000-000000000001';
 const AWAY = '40000000-0000-4000-8000-000000000002';
 const BASE = '/transport/handover-authorities';
+const SCHOOL_ID = '60000000-0000-4000-8000-000000000001';
 const soon = (days: number) =>
   new Date(Date.now() + days * 86_400_000).toISOString();
 const body = (overrides: object = {}) => ({
@@ -72,6 +75,7 @@ describe('FR-015 transport handover authorities', () => {
     user: Record<string, unknown> = {},
   ) {
     const world = grantWorld({
+      schools: [{ id: SCHOOL_ID, tenant_id: TENANT, organization_id: SCHOOL }],
       students: [
         { id: STUDENT, tenant_id: TENANT, organization_id: SCHOOL, deleted_at: null, first_name: 'Amani', middle_name: null, last_name: 'Otieno', admission_number: 'A-1', guardian_name: 'Not to be shown' }, // prettier-ignore
         { id: AWAY, tenant_id: TENANT, organization_id: SIBLING, deleted_at: null }, // prettier-ignore
@@ -81,6 +85,14 @@ describe('FR-015 transport handover authorities', () => {
     const store = world.db.idempotency_keys;
     if (!store) throw new Error('Missing idempotency table');
     Object.assign(store, {
+      create: async ({ data }: { data: Record<string, unknown> }) => {
+        if (keys.some((row) => row.key === data.key))
+          throw Object.assign(new Error('duplicate reservation'), {
+            code: 'P2002',
+          });
+        keys.push(data);
+        return data;
+      },
       deleteMany: async ({
         where,
       }: {
@@ -98,24 +110,167 @@ describe('FR-015 transport handover authorities', () => {
         return { count: 1 };
       },
     });
-    world.db.$queryRaw = (sql: { text?: string }) =>
-      sql.text?.includes('transaction_isolation')
+    const proof = { age: 899_000, unreadable: false };
+    world.db.$queryRaw = (sql: Prisma.Sql) => {
+      if (sql.text?.includes('auth_mfa_elevations')) {
+        if (proof.unreadable) throw new Error('proof unavailable');
+        if (
+          proof.age >= 900_000 &&
+          sql.text.includes("clock_timestamp() - interval '15 minutes'")
+        )
+          return Promise.resolve([]);
+        if (!sql.values.includes(PERSON) || !sql.values.includes('s-1'))
+          return Promise.resolve([]);
+      }
+      return sql.text?.includes('transaction_isolation')
         ? Promise.resolve([
             { epoch_ms: Date.now(), isolation: 'read committed' },
           ])
         : Promise.resolve([
             secondFactor
-          ? { factor_id: 'f', elevated_at: new Date(), principal_epoch: 0, has_verified_factor: true } // prettier-ignore
+          ? { factor_id: 'f', elevated_at: new Date(Date.now() - proof.age), principal_epoch: 0, has_verified_factor: true } // prettier-ignore
           : { factor_id: null, elevated_at: null, principal_epoch: null, has_verified_factor: true }, // prettier-ignore
           ]);
+    };
     arrange(world);
     app = await moduleOver(world, [TransportModule, Validation], {
       sessionId: 's-1',
       ...user,
     });
-    return { world, http: request(app.getHttpServer()) };
+    return { world, proof, http: request(app.getHttpServer()) };
   }
   const granted = (world: GrantWorld) => world.named(CAPABILITY);
+
+  async function keyed(act: string) {
+    jest.replaceProperty(process, 'env', {
+      ...process.env,
+      [API_REPLAY_WINDOW_ENV]: String(86_400_000),
+      [API_REPLAY_RETENTION_ENV]: String(172_800_000),
+    });
+    const { world, proof, http } = await boot(granted);
+    expect(world.rows('user_roles')).toHaveLength(0);
+    const sent = body();
+    const issue = () =>
+      http.post(BASE).set('Idempotency-Key', sent.intent_id).send(sent);
+    if (act === 'issue')
+      return { world, proof, send: issue, status: 201, prior: 0 };
+    const issued = await issue().expect(201);
+    const send = () =>
+      http
+        .post(`${BASE}/${issued.body.id}/revocation`)
+        .set('Idempotency-Key', 'idem-0002')
+        .send({ reason: 'Ended' });
+    return { world, proof, send, status: 200, prior: 1 };
+  }
+
+  describe.each(['issue', 'revocation'])('%s', (act) => {
+    it('authorizes the response interceptor envelope without changing it', async () => {
+      const { world, send, status, prior } = await keyed(act);
+      const first = await send().expect(status);
+      const envelope = { success: true, data: first.body };
+      const stored = world.rows('idempotency_keys')[prior].response;
+      if (!stored || typeof stored !== 'object')
+        throw new Error('missing answer');
+      Object.assign(stored, { response: envelope });
+      const lock = jest.spyOn(rules, 'lockSchoolGrants');
+      const replay = await send().expect(status);
+      expect(replay.body).toEqual(envelope);
+      expect(lock).toHaveBeenCalledWith(world.db, TENANT, SCHOOL);
+    });
+
+    it('retains the key on an unmarked conflict after the effect', async () => {
+      const { world, send, prior } = await keyed(act);
+      world.db.$transaction = async (
+        work: (db: GrantWorld['db']) => Promise<unknown>,
+      ) => {
+        await work(world.db);
+        throw Object.assign(new Error('outcome unknown'), { code: 'P2034' });
+      };
+      await send().expect(409);
+      expect(world.rows('idempotency_keys')).toHaveLength(prior + 1);
+      await send().expect(409);
+      expect(world.rows('audit_logs')).toHaveLength(prior + 1);
+    });
+
+    it('withholds a completed answer when the grant ends after admission', async () => {
+      const { world, send, status, prior } = await keyed(act);
+      await send().expect(status);
+      const db = app.get(PrismaService);
+      const lookup = db.idempotency_keys.findFirst;
+      jest
+        .spyOn(db.idempotency_keys, 'findFirst')
+        .mockImplementationOnce((args) => {
+          for (const grant of world.rows('access_grants'))
+            if (grant.role === null) grant.effective_to = new Date(0);
+          return lookup(args);
+        });
+      const denied = await send().expect(403);
+      expect(denied.text).not.toContain('guardian-ref-1');
+      granted(world);
+      await send().expect(status);
+      expect(world.rows('audit_logs')).toHaveLength(prior + 1);
+    });
+
+    it.each(['expired', 'unreadable', 'P2034'])(
+      'releases a pre-write key: %s',
+      async (failure) => {
+        const { world, proof, send, status, prior } = await keyed(act);
+        jest
+          .spyOn(rules, 'lockSchoolGrants')
+          .mockImplementationOnce(async () => {
+            if (failure === 'P2034')
+              throw Object.assign(new Error('deadlock'), { code: failure });
+            if (failure === 'expired') proof.age = 901_000;
+            else proof.unreadable = true;
+          });
+        await send().expect(failure === 'P2034' ? 409 : 403);
+        expect(world.rows('idempotency_keys')).toHaveLength(prior);
+        expect(world.rows('audit_logs')).toHaveLength(prior);
+        expect(world.rows('transport_handover_authorities')).toHaveLength(
+          prior,
+        );
+        expect(
+          world.rows('transport_handover_authorities')[0]?.revoked_at,
+        ).toBeFalsy();
+        proof.age = 0;
+        proof.unreadable = false;
+        await send().expect(status);
+        await send().expect(status);
+        expect(world.rows('audit_logs')).toHaveLength(prior + 1);
+      },
+    );
+
+    it('checks proof again on a completed key after waiting', async () => {
+      const { proof, send, status } = await keyed(act);
+      await send().expect(status);
+      jest.spyOn(rules, 'lockSchoolGrants').mockImplementationOnce(async () => {
+        proof.age = 901_000;
+      });
+      await send().expect(403);
+    });
+  });
+
+  it('the school audit reader finds both effects and the sibling finds neither', async () => {
+    const { send } = await keyed('revocation');
+    await send().expect(200);
+    const db = app.get(PrismaService);
+    const actions = async (school: string) => {
+      const scope = await auditSchoolWhere(db, TENANT, {
+        tenantWide: false,
+        organizationIds: [school],
+      });
+      const rows = await db.audit_logs.findMany({
+        where: { tenant_id: TENANT, ...scope },
+        take: 3,
+      });
+      return rows.map((row) => row.action);
+    };
+    expect(await actions(SCHOOL)).toEqual([
+      'transport.handover_authority.issue',
+      'transport.handover_authority.revoke',
+    ]);
+    expect(await actions(SIBLING)).toEqual([]);
+  });
 
   it('admits the named grant holder to issue, replay, list and revoke', async () => {
     const { world, http } = await boot(granted);

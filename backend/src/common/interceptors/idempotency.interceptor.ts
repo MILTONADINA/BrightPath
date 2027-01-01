@@ -11,6 +11,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { Prisma } from '@prisma/client';
 import type { Request } from 'express';
+import type { RoleScopedRequest } from '../../auth/roles.guard';
 import { Observable, from, of, throwError } from 'rxjs';
 import { catchError, concatMap, map, switchMap } from 'rxjs/operators';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -71,6 +72,7 @@ export type ReplayView = (
   prisma: PrismaService,
   tenantId: string | undefined,
   cached: unknown,
+  request?: RoleScopedRequest,
 ) => Promise<unknown>;
 
 export const ReplayedThrough = (view: ReplayView) =>
@@ -316,7 +318,14 @@ export class IdempotencyInterceptor implements NestInterceptor {
       context.getHandler(),
     );
     const readable = view
-      ? from(view(this.prisma, tenantId, stored))
+      ? from(
+          view(
+            this.prisma,
+            tenantId,
+            stored,
+            context.switchToHttp().getRequest<RoleScopedRequest>(),
+          ),
+        )
       : of(stored);
     // The handler's first result may declare replay provenance. This cache hit
     // bypasses its domain replay branch (INV-MONEY-070).

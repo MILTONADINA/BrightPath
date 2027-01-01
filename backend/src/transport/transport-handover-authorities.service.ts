@@ -13,7 +13,12 @@ import {
   intentConflict,
 } from './transport-core.helper';
 import { beforeWrite } from '../common/errors/before-write.helper';
-import { lockedAuthority } from './transport-handover-lock.helper';
+import {
+  lockedAuthority,
+  type HandoverActor,
+  authoritySchool,
+  auditSchoolId,
+} from './transport-handover-lock.helper';
 import { auditTransport } from './transport-access.helper';
 import {
   assertAuthorityWindow,
@@ -38,11 +43,7 @@ const page = <T>(data: T[], next_cursor: string | null) => ({
 export class TransportHandoverAuthoritiesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  issue(
-    ctx: TransportContext,
-    schools: string[],
-    dto: IssueHandoverAuthorityDto,
-  ) {
+  issue(ctx: HandoverActor, schools: string[], dto: IssueHandoverAuthorityDto) {
     return lockedAuthority(
       this.prisma,
       ctx,
@@ -84,7 +85,12 @@ export class TransportHandoverAuthoritiesService {
             recipient_ref: dto.recipient_ref,
           };
           await assertNoOverlap(tx, scope, from, to);
-          return { scope, from, to };
+          const schoolId = await auditSchoolId(
+            tx,
+            ctx.tenantId,
+            organization_id,
+          );
+          return { scope, from, to, schoolId };
         });
         if (prepared.prior) return authorityView(prepared.prior);
         const { scope, from, to } = prepared;
@@ -103,6 +109,7 @@ export class TransportHandoverAuthoritiesService {
           'transport.handover_authority.issue',
           { type: 'transport_handover_authority', id: row.id },
           { verification_ref: dto.verification_ref, reason: dto.reason },
+          prepared.schoolId,
         );
         return authorityView(row);
       },
@@ -110,7 +117,7 @@ export class TransportHandoverAuthoritiesService {
   }
 
   revoke(
-    ctx: TransportContext,
+    ctx: HandoverActor,
     schools: string[],
     id: string,
     dto: RevokeHandoverAuthorityDto,
@@ -118,20 +125,7 @@ export class TransportHandoverAuthoritiesService {
     return lockedAuthority(
       this.prisma,
       ctx,
-      async () => {
-        const record =
-          await this.prisma.transport_handover_authorities.findFirst({
-            where: {
-              id,
-              tenant_id: ctx.tenantId,
-              organization_id: { in: schools },
-            },
-            select: { organization_id: true },
-          });
-        if (!record)
-          throw new NotFoundException('Handover authority not found');
-        return record.organization_id;
-      },
+      () => authoritySchool(this.prisma, ctx.tenantId, schools, id),
       async (tx, organization_id, revoked_at) => {
         const where = { id, tenant_id: ctx.tenantId, organization_id };
         const row = await beforeWrite(async () => {
@@ -143,6 +137,9 @@ export class TransportHandoverAuthoritiesService {
           return current;
         });
         if (row.revoked_at) return authorityView(row);
+        const schoolId = await beforeWrite(() =>
+          auditSchoolId(tx, ctx.tenantId, organization_id),
+        );
         // The only change the append-only trigger admits.
         const changed = await tx.transport_handover_authorities.updateMany({
           where: { ...where, revoked_at: null },
@@ -155,6 +152,7 @@ export class TransportHandoverAuthoritiesService {
           'transport.handover_authority.revoke',
           { type: 'transport_handover_authority', id },
           { reason: dto.reason },
+          schoolId,
         );
         return authorityView({ ...row, revoked_at });
       },

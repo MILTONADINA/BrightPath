@@ -24623,7 +24623,8 @@
                 "decision_vocabularies",
                 "examiner_rules",
                 "supervision_rules",
-                "capstone_rules"
+                "capstone_rules",
+                "guardian_review"
               ]
             }
           },
@@ -226147,6 +226148,261 @@
         ]
       }
     },
+    "/api/v1/identity/me/guardian-access": {
+      "get": {
+        "operationId": "GuardianAccessPausedController_paused",
+        "parameters": [
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/GuardianAccessPausedDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Learners whose access is paused for the caller",
+        "tags": [
+          "Identity"
+        ]
+      }
+    },
+    "/api/v1/identity/schools/{organizationId}/guardian-reviews": {
+      "get": {
+        "operationId": "GuardianReviewController_list",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "view",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "cases",
+                "links"
+              ]
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/GuardianReviewPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Named guardian reviewer required"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Page guardian holds, or the links a reviewer can hold",
+        "tags": [
+          "Identity"
+        ]
+      },
+      "post": {
+        "operationId": "GuardianReviewController_decide",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuardianReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/GuardianReviewResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Named guardian reviewer required"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Hold a guardian link, or decide it as a second reviewer",
+        "tags": [
+          "Identity"
+        ]
+      }
+    },
     "/api/v1/identity/principal-bindings": {
       "post": {
         "operationId": "IdentityAccountController_bind",
@@ -253064,7 +253320,8 @@
                 "decision_vocabularies",
                 "examiner_rules",
                 "supervision_rules",
-                "capstone_rules"
+                "capstone_rules",
+                "guardian_review"
               ]
             }
           },
@@ -253195,7 +253452,8 @@
               "decision_vocabularies",
               "examiner_rules",
               "supervision_rules",
-              "capstone_rules"
+              "capstone_rules",
+              "guardian_review"
             ]
           },
           "person_id": {
@@ -253336,7 +253594,8 @@
               "decision_vocabularies",
               "examiner_rules",
               "supervision_rules",
-              "capstone_rules"
+              "capstone_rules",
+              "guardian_review"
             ]
           },
           "reason": {
@@ -389605,6 +389864,304 @@
         },
         "required": [
           "data"
+        ]
+      },
+      "GuardianAccessPausedItemDto": {
+        "type": "object",
+        "properties": {
+          "learner": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "learner"
+        ]
+      },
+      "GuardianAccessPausedDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuardianAccessPausedItemDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "complete",
+          "pagination"
+        ]
+      },
+      "SameContactDto": {
+        "type": "object",
+        "properties": {
+          "party_id": {
+            "type": "string"
+          },
+          "guardian": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "party_id",
+          "guardian"
+        ]
+      },
+      "GuardianSuspendedPickupDto": {
+        "type": "object",
+        "properties": {
+          "pickup_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pickup_id",
+          "name"
+        ]
+      },
+      "GuardianCompanionViewDto": {
+        "type": "object",
+        "properties": {
+          "case_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "guardian": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "case_id",
+          "version",
+          "guardian"
+        ]
+      },
+      "GuardianReviewItemDto": {
+        "type": "object",
+        "properties": {
+          "learner": {
+            "type": "string"
+          },
+          "guardian": {
+            "type": "string"
+          },
+          "case_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "state": {
+            "type": "string"
+          },
+          "learner_id": {
+            "type": "string"
+          },
+          "party_type": {
+            "type": "string"
+          },
+          "party_id": {
+            "type": "string"
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "waiting": {
+            "type": "boolean"
+          },
+          "new_person_added": {
+            "type": "boolean"
+          },
+          "same_contact": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SameContactDto"
+            }
+          },
+          "suspended_pickups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuardianSuspendedPickupDto"
+            }
+          },
+          "companions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuardianCompanionViewDto"
+            }
+          },
+          "reason": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "can_hold": {
+            "type": "boolean"
+          },
+          "can_propose": {
+            "type": "boolean"
+          },
+          "can_withdraw": {
+            "type": "boolean"
+          },
+          "can_reject": {
+            "type": "boolean"
+          },
+          "can_confirm": {
+            "type": "boolean"
+          },
+          "can_lift": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "learner",
+          "guardian"
+        ]
+      },
+      "GuardianReviewPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuardianReviewItemDto"
+            }
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "complete": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "pagination",
+          "complete"
+        ]
+      },
+      "GuardianCompanionDto": {
+        "type": "object",
+        "properties": {
+          "case_id": {
+            "type": "string"
+          },
+          "expected_version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "case_id",
+          "expected_version"
+        ]
+      },
+      "GuardianReviewDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "hold",
+              "propose_end",
+              "withdraw",
+              "reject",
+              "confirm_end",
+              "lift",
+              "release_pickup"
+            ]
+          },
+          "intent_id": {
+            "type": "string"
+          },
+          "case_id": {
+            "type": "string"
+          },
+          "expected_version": {
+            "type": "number"
+          },
+          "learner_id": {
+            "type": "string"
+          },
+          "party_type": {
+            "type": "string",
+            "enum": [
+              "guardian",
+              "principal"
+            ]
+          },
+          "party_id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "age_dispute",
+              "custody_dispute",
+              "account_restriction",
+              "withdrawal"
+            ]
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "leave_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "companions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuardianCompanionDto"
+            }
+          },
+          "pickup_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "intent_id"
+        ]
+      },
+      "GuardianReviewResultDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome"
         ]
       },
       "IdentityPrincipalBindingDto": {

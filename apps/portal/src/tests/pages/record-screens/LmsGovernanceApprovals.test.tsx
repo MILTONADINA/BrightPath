@@ -1,11 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { registerStepUpHandler } from '@/lib/web-session/step-up-broker';
 import LmsGovernanceApprovals from '@/pages/record-screens/LmsGovernanceApprovals';
 
 const { request } = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock('@/lib/backend-api', () => ({ backendApi: { request } }));
-vi.mock('@/lib/web-session/session-mode', () => ({ isBffSessionMode: () => true }));
 
 const draft = {
   id: 'draft-1', draftNo: 1, baseVersion: 0, state: 'published', status: 'waiting',

@@ -8,6 +8,7 @@ import {
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import type { EvaluateTertiaryRegistrationDto } from './dto/tertiary-registration-evaluate.dto';
 import { prepareRegistration } from './university-registration-snapshot.helper';
+import { UniversityRegistrationGrantGate } from './university-registration-grant.helper';
 
 export interface RegistrationEvaluateResult {
   status: 'evaluated';
@@ -43,7 +44,10 @@ export interface RegistrationEvaluateResult {
  */
 @Injectable()
 export class UniversityRegistrationEvaluateService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly grants: UniversityRegistrationGrantGate,
+  ) {}
 
   evaluate(
     context: UniversityAuthorizationContext,
@@ -63,6 +67,7 @@ export class UniversityRegistrationEvaluateService {
     const prepared = await prepareRegistration(tx, context, dto, {
       now: new Date(),
     });
+    await this.grants.require(tx, context, prepared.leaf.organization_id);
     const rows = prepared.snapshots.map(({ offeringId, snapshot }) => ({
       offering_id: offeringId,
       failing: evaluateRegistrationPredicates(snapshot),

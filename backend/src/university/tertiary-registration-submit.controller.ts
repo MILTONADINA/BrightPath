@@ -21,6 +21,12 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { SubmitTertiaryRegistrationDto } from './dto/tertiary-registration-submit.dto';
 import { TertiaryRegistrationCommitResponseDto } from './dto/tertiary-registration-commit.dto';
 import { UniversityRegistrationSubmitService } from './university-registration-submit.service';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
+import {
+  REGISTRATION_SUBMIT_CAPABILITY,
+  tertiaryRegistrationReplayView,
+} from './university-registration-grant.helper';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 
 const SUBMIT_ROLES = [
@@ -44,6 +50,8 @@ export class TertiaryRegistrationSubmitController {
   constructor(private readonly service: UniversityRegistrationSubmitService) {}
 
   @Post('submit')
+  @AdmitsSchoolGrant(REGISTRATION_SUBMIT_CAPABILITY)
+  @ReplayedThrough(tertiaryRegistrationReplayView)
   @Roles(...SUBMIT_ROLES)
   @HttpCode(HttpStatus.OK)
   @Throttle({ long: { limit: 10, ttl: 60_000 } })

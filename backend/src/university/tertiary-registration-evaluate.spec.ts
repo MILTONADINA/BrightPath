@@ -7,6 +7,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { TertiaryRegistrationEvaluateController } from './tertiary-registration-evaluate.controller';
 import { UniversityRegistrationEvaluateService } from './university-registration-evaluate.service';
+import { UniversityRegistrationGrantGate } from './university-registration-grant.helper';
 import { EvaluateTertiaryRegistrationDto } from './dto/tertiary-registration-evaluate.dto';
 import {
   buildTertiaryPrisma,
@@ -170,6 +171,11 @@ async function setup() {
     providers: [
       UniversityRegistrationEvaluateService,
       { provide: PrismaService, useValue: buildTertiaryPrisma(tables) },
+      // J071: the grant gate has its own route spec (submit.grant.http).
+      {
+        provide: UniversityRegistrationGrantGate,
+        useValue: { require: () => Promise.resolve() },
+      },
     ],
   })
     .overrideGuard(SupabaseGuard)

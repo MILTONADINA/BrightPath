@@ -13,6 +13,8 @@ import {
   registrationRefusal,
 } from './university-registration-snapshot.helper';
 import { consumeAccommodations } from './university-registration-accommodation.helper';
+import { UniversityRegistrationGrantGate } from './university-registration-grant.helper';
+import { beforeWrite } from '../common/errors/before-write.helper';
 
 /**
  * UniversityRegistrationSubmitService — FR-003 / FR-004 / FR-005 / BP-BLUEPRINT-0505-001.
@@ -32,6 +34,7 @@ export class UniversityRegistrationSubmitService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly commits: UniversityTertiaryRegistrationService,
+    private readonly grants: UniversityRegistrationGrantGate,
   ) {}
 
   async submit(
@@ -40,7 +43,8 @@ export class UniversityRegistrationSubmitService {
   ): Promise<RegistrationCommitResult> {
     try {
       return await this.prisma.$transaction(
-        (tx) => this.submitIn(tx, context, dto),
+        // Every throw inside rolls the transaction back: nothing was written.
+        (tx) => beforeWrite(() => this.submitIn(tx, context, dto)),
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
     } catch (error) {
@@ -66,9 +70,18 @@ export class UniversityRegistrationSubmitService {
     const requested = [...dto.offering_ids].sort();
     const prior = await tx.tertiary_registration_aggregates.findFirst({
       where: { tenant_id: tenantId, intent_id: dto.intent_id },
-      select: { id: true },
+      select: { id: true, organization_id: true, created_by: true },
     });
-    if (prior) return this.commits.commitInTransaction(tx, context, dto);
+    if (prior) {
+      await this.grants.require(tx, context, prior.organization_id);
+      if (prior.created_by !== context.userId) {
+        throw new ConflictException({
+          code: 'REGISTRATION_INTENT_REUSED',
+          message: 'This registration intent belongs to another request',
+        });
+      }
+      return this.commits.commitInTransaction(tx, context, dto);
+    }
 
     await tx.$queryRaw`SELECT id FROM public.course_offerings WHERE tenant_id = ${tenantId}::uuid AND id = ANY(${requested}::uuid[]) ORDER BY id FOR UPDATE`;
     const now = new Date();
@@ -77,6 +90,8 @@ export class UniversityRegistrationSubmitService {
       validated: { ...dto.validated_versions, membership: dto.base_version },
     });
     const { leaf, live, offerings } = prepared;
+    // After the lock, before any verdict: the live grant and second factor.
+    await this.grants.require(tx, context, leaf.organization_id);
     const heldCount = await tx.tertiary_course_reservations.groupBy({
       by: ['offering_id'],
       where: { ...leaf, offering_id: { in: requested }, outcome: 'reserved' },

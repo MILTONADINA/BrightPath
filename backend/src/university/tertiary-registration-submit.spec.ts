@@ -1,3 +1,4 @@
+import { UniversityRegistrationGrantGate } from './university-registration-grant.helper';
 import { Test } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
@@ -187,6 +188,11 @@ async function setup() {
       UniversityTertiaryRegistrationService,
       UniversityRegistrationEvaluateService,
       { provide: PrismaService, useValue: prisma },
+      // J071: the grant gate has its own route spec (submit.grant.http).
+      {
+        provide: UniversityRegistrationGrantGate,
+        useValue: { require: () => Promise.resolve() },
+      },
     ],
   })
     .overrideGuard(SupabaseGuard)

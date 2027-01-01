@@ -164,6 +164,7 @@ import {
 } from './G3.3.self-rows.spec-helper';
 import { proveNamedSafetyRead } from './G3.3.named-read-rows.spec-helper';
 import { proveNotificationInbox } from './G3.3.notification-rows.spec-helper';
+import { proveDispatchDesk } from './G3.3.dispatch-desk-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
 import {
   proveAssessmentListRead,
@@ -246,6 +247,7 @@ const PROVERS = {
   SELF_ROLES: proveSelfRoles,
   SELF_PASSWORD: proveSelfPasswordStatus,
   NOTIFICATION_INBOX: proveNotificationInbox,
+  DISPATCH_DESK: proveDispatchDesk,
   SELF_PROFILE: proveSelfProfile,
   SELF_CAPABILITIES: proveSelfCapabilities,
   PROVIDER_CALLBACK: proveProviderCallback,
@@ -372,6 +374,14 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'aid.appeal.decide',
   ],
   DISPATCH: ['communication.dispatch.accept'],
+  // merge-receipts/verifier-b0101-messaging.json; supervisor ruling 2026-12-23,
+  // owner confirms before main.
+  DISPATCH_DESK: [
+    'communication.dispatch.desk.audience_list',
+    'communication.dispatch.desk.message_list',
+    'communication.dispatch.desk.preview',
+    'communication.dispatch.desk.sent_list',
+  ],
   LEGACY_REFUND: ['finance.refund.request'],
   SCHEDULER: [
     'scheduler.jobs.drain',

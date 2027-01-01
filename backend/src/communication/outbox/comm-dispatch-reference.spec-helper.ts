@@ -1,6 +1,8 @@
 import { Test } from '@nestjs/testing';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CommDispatchAcceptService } from './comm-dispatch-accept.service';
+import { reviewedDispatchDigest } from './comm-dispatch-digest.helper';
+import { CommDispatchLiveAuthority } from './comm-dispatch-live-authority';
 import {
   COMM_CAPABILITY_GRANTS,
   type CommCapabilityGrantSource,
@@ -31,6 +33,11 @@ export const REQUEST = {
   message_ref: MESSAGE_REF,
   audience_ref: AUDIENCE_REF,
   channels: ['sms'] as ['sms'],
+  reviewed_digest: reviewedDispatchDigest(
+    MESSAGE_REF,
+    AUDIENCE_REF,
+    'Meeting tomorrow',
+  ),
   intent_id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
 };
 
@@ -219,6 +226,17 @@ export async function referenceFixture() {
   const moduleRef = await Test.createTestingModule({
     providers: [
       CommDispatchAcceptService,
+      // The live re-read follows the same switch as the grant source here; the
+      // real reader is exercised by the route specs.
+      {
+        provide: CommDispatchLiveAuthority,
+        useValue: {
+          require: () =>
+            authority.allowed
+              ? Promise.resolve()
+              : Promise.reject(new Error('This operation is not permitted.')),
+        },
+      },
       { provide: PrismaService, useValue: fake.prisma },
       { provide: COMM_CAPABILITY_GRANTS, useValue: grants },
     ],

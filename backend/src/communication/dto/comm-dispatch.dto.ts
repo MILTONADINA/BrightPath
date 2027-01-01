@@ -6,6 +6,7 @@ import {
   IsArray,
   IsIn,
   IsUUID,
+  Matches,
 } from 'class-validator';
 import { CommOutboxAudienceDto } from './comm-outbox.dto';
 
@@ -44,6 +45,14 @@ export class CommDispatchDto {
   })
   @IsUUID()
   audience_ref!: string;
+
+  @ApiProperty({
+    description:
+      'The digest the preview of this message and audience answered; a changed message is refused',
+    pattern: '^[0-9a-f]{64}$',
+  })
+  @Matches(/^[0-9a-f]{64}$/)
+  reviewed_digest!: string;
 
   @ApiProperty({
     enum: COMM_DISPATCH_CHANNELS,

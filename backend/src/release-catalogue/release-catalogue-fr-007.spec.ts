@@ -165,6 +165,14 @@ const PINNED: Record<string, string> = {
   'communication.capability.self.read':
     'GET /api/v1/communication/capabilities',
   'communication.dispatch.accept': 'POST /api/v1/communication/dispatches',
+  'communication.dispatch.desk.audience_list':
+    'GET /api/v1/communication/dispatch-desk/audiences',
+  'communication.dispatch.desk.message_list':
+    'GET /api/v1/communication/dispatch-desk/messages',
+  'communication.dispatch.desk.preview':
+    'GET /api/v1/communication/dispatch-desk/preview',
+  'communication.dispatch.desk.sent_list':
+    'GET /api/v1/communication/dispatch-desk/sent',
   'conduct.safety_assignment.list':
     'GET /api/v1/disciplinary/conduct/schools/:organizationId/safety-assignments',
   'enrolment.existing_batch.validate': 'POST /api/v1/enrolment-batches',

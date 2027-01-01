@@ -23,6 +23,18 @@ export interface DispatchRecipients {
   estimated: number;
   excluded: number;
   recipients: DispatchRecipient[];
+  /** Why the excluded members get nothing, as counts only: no person is named. */
+  reasons: DispatchExclusions;
+}
+
+export interface DispatchExclusions {
+  link_not_current: number;
+  no_account: number;
+  no_sms_consent: number;
+  not_in_conversation: number;
+  blocked: number;
+  opted_out: number;
+  same_person: number;
 }
 
 export type DispatchAudience = CommOutboxAudienceDto;
@@ -105,6 +117,15 @@ export async function resolveDispatchAudience(
     throw new UnprocessableEntityException(OUTBOX_AUDIENCE_TOO_LARGE);
   }
   const byPerson = new Map<string, string>();
+  const reasons: DispatchExclusions = {
+    link_not_current: members.length - links.length,
+    no_account: 0,
+    no_sms_consent: 0,
+    not_in_conversation: 0,
+    blocked: 0,
+    opted_out: 0,
+    same_person: 0,
+  };
   for (const link of links) {
     const learner = await tx.students.findFirst({
       where: {
@@ -120,7 +141,14 @@ export async function resolveDispatchAudience(
       where: { id: link.person_ref, tenant_id: tenantId },
       select: { user_id: true, sms_opt_in: true },
     });
-    if (!guardian?.user_id || !guardian.sms_opt_in) continue;
+    if (!guardian?.user_id) {
+      reasons.no_account += 1;
+      continue;
+    }
+    if (!guardian.sms_opt_in) {
+      reasons.no_sms_consent += 1;
+      continue;
+    }
     const participant = await tx.conversation_participants.findFirst({
       where: {
         tenant_id: tenantId,
@@ -130,14 +158,20 @@ export async function resolveDispatchAudience(
       },
       select: { id: true },
     });
-    if (!participant) continue;
+    if (!participant) {
+      reasons.not_in_conversation += 1;
+      continue;
+    }
     const blocked = await findBlockedRecipientIds(
       tx,
       tenantId,
       definition.sender_principal_id,
       [guardian.user_id],
     );
-    if (blocked.has(guardian.user_id)) continue;
+    if (blocked.has(guardian.user_id)) {
+      reasons.blocked += 1;
+      continue;
+    }
     const preference = await findCurrentPreference(
       tx,
       tenantId,
@@ -146,13 +180,17 @@ export async function resolveDispatchAudience(
       'sms',
       now,
     );
-    if (preference?.state === 'opted_out') continue;
-    if (!byPerson.has(guardian.user_id))
-      byPerson.set(guardian.user_id, link.id);
+    if (preference?.state === 'opted_out') {
+      reasons.opted_out += 1;
+      continue;
+    }
+    if (byPerson.has(guardian.user_id)) reasons.same_person += 1;
+    else byPerson.set(guardian.user_id, link.id);
   }
   return {
     estimated: members.length,
     excluded: members.length - byPerson.size,
+    reasons,
     recipients: [...byPerson.entries()].map(
       ([principalId, relationshipId]) => ({
         principalId,

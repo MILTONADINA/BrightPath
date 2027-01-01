@@ -1705,6 +1705,75 @@ const ACADEMIC_SCREEN_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
     }),
   );
 
+/**
+ * Feature 09 FR-023, send screen reads. All DISABLED: no manifest, profile or
+ * list names these ids and their requirement ids are pending registration.
+ */
+function dispatchDeskEntry(
+  id: string,
+  path: string,
+  purpose: string,
+  projection: string,
+): CatalogueEntry {
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: `GET /api/v1/communication/dispatch-desk/${path}`,
+    client_versions: [],
+    requirement_id: id,
+    acceptance_ids: [`${id}.acceptance`],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_COMMUNICATION_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'communication.dispatch',
+      'read-only',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose,
+    resource_scope: 'one leaf school of the session tenant, pages of at most 100',
+    duty_separation: 'read only; the drafter never sends their own content',
+    projection,
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
+const DISPATCH_DESK_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  dispatchDeskEntry(
+    'communication.dispatch.desk.audience_list',
+    'audiences',
+    'choose a published audience to send to',
+    'audience id, purpose, language, version, conversation title and member count',
+  ),
+  dispatchDeskEntry(
+    'communication.dispatch.desk.message_list',
+    'messages',
+    "choose one of the drafter's unsent messages",
+    'message id, short excerpt and time',
+  ),
+  dispatchDeskEntry(
+    'communication.dispatch.desk.preview',
+    'preview',
+    'read the words and who will not receive them before sending',
+    'the words to be sent and counts by reason; no recipient identity',
+  ),
+  dispatchDeskEntry(
+    'communication.dispatch.desk.sent_list',
+    'sent',
+    'follow the sends of one school',
+    'dispatch reference, purpose, time and recipient counts by state',
+  ),
+];
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...[
     'list',
@@ -9748,6 +9817,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...ACADEMIC_SCREEN_CATALOGUE_ENTRIES,
   ...waveBEntries(),
   ...NOTIFICATION_INBOX_CATALOGUE_ENTRIES,
+  ...DISPATCH_DESK_CATALOGUE_ENTRIES,
   ...waveDEntries(),
   // Feature 08 FR-013: list reads of the operator screens; on no release list.
   operatorChoiceRead(

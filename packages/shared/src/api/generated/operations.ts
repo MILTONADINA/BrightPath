@@ -3835,6 +3835,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/communication/dispatches',
     tags: ['Communication'],
   },
+  CommDispatchDeskController_audiences: {
+    method: 'GET',
+    path: '/api/v1/communication/dispatch-desk/audiences',
+    tags: ['Communication'],
+  },
+  CommDispatchDeskController_messages: {
+    method: 'GET',
+    path: '/api/v1/communication/dispatch-desk/messages',
+    tags: ['Communication'],
+  },
+  CommDispatchDeskController_preview: {
+    method: 'GET',
+    path: '/api/v1/communication/dispatch-desk/preview',
+    tags: ['Communication'],
+  },
+  CommDispatchDeskController_sent: {
+    method: 'GET',
+    path: '/api/v1/communication/dispatch-desk/sent',
+    tags: ['Communication'],
+  },
   CommDispatchStateController_read: {
     method: 'GET',
     path: '/api/v1/communication/dispatches/{id}',

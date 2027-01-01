@@ -42,7 +42,7 @@ export async function resolveDispatchContext(
   tx: DispatchContextClient,
   tenantId: string,
   actorId: string,
-  dto: CommDispatchDto,
+  dto: Pick<CommDispatchDto, 'message_ref' | 'audience_ref'>,
 ) {
   const audience = await tx.comm_dispatch_audiences.findFirst({
     where: { id: dto.audience_ref, tenant_id: tenantId },

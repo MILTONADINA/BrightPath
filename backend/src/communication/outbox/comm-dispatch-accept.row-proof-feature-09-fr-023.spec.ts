@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CommDispatchAcceptService } from './comm-dispatch-accept.service';
+import { reviewedDispatchDigest } from './comm-dispatch-digest.helper';
+import { CommDispatchLiveAuthority } from './comm-dispatch-live-authority';
 import {
   COMM_CAPABILITY_GRANTS,
   DenyAllCommCapabilityGrants,
@@ -63,6 +65,7 @@ function dto(overrides: Partial<CommDispatchDto> = {}): CommDispatchDto {
     message_ref: MESSAGE,
     audience_ref: AUDIENCE,
     channels: ['sms'],
+    reviewed_digest: reviewedDispatchDigest(MESSAGE, AUDIENCE, SOURCE.content),
     ...overrides,
   };
 }
@@ -159,6 +162,10 @@ async function service(
   const moduleRef = await Test.createTestingModule({
     providers: [
       CommDispatchAcceptService,
+      {
+        provide: CommDispatchLiveAuthority,
+        useValue: { require: () => Promise.resolve() },
+      },
       { provide: PrismaService, useValue: prisma },
       { provide: COMM_CAPABILITY_GRANTS, useValue: grants },
     ],

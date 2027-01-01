@@ -1091,6 +1091,34 @@ const PENDING_REGISTRATION = [
       'GET /api/v1/control/cohort-memberships/drafts/:draftId/signed-changes',
     ledger: 'BM-296',
   },
+  // PENDING REGISTRATION: the send screen's reads (feature 09 FR-023). Reason:
+  // no register row names them. Review:
+  // merge-receipts/verifier-b0101-messaging.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'communication.dispatch.desk.audience_list',
+    requirement: 'communication.dispatch.desk.audience_list',
+    binding: 'GET /api/v1/communication/dispatch-desk/audiences',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.dispatch.desk.message_list',
+    requirement: 'communication.dispatch.desk.message_list',
+    binding: 'GET /api/v1/communication/dispatch-desk/messages',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.dispatch.desk.preview',
+    requirement: 'communication.dispatch.desk.preview',
+    binding: 'GET /api/v1/communication/dispatch-desk/preview',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.dispatch.desk.sent_list',
+    requirement: 'communication.dispatch.desk.sent_list',
+    binding: 'GET /api/v1/communication/dispatch-desk/sent',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

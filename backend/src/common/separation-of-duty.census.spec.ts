@@ -696,6 +696,13 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'auth.oauth.provider_callback',
   'communication.capability.self.read',
   'communication.dispatch.accept',
+  // Send screen reads (feature 09 FR-023): read-only, no second actor.
+  // merge-receipts/verifier-b0101-messaging.json; supervisor ruling 2026-12-23,
+  // owner confirms before main.
+  'communication.dispatch.desk.audience_list',
+  'communication.dispatch.desk.message_list',
+  'communication.dispatch.desk.preview',
+  'communication.dispatch.desk.sent_list',
   'release.control.activate_manifest',
   'release.control.rollback_manifest',
   'release.control.emergency_disable',

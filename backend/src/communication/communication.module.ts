@@ -83,6 +83,10 @@ import { StoredCommCapabilityGrants } from './outbox/comm-stored-grants';
 import { CommDispatchStateService } from './outbox/comm-dispatch-state.service';
 import { CommDispatchStateController } from './outbox/comm-dispatch-state.controller';
 import { CommDispatchAcceptService } from './outbox/comm-dispatch-accept.service';
+import { CommDispatchLiveAuthority } from './outbox/comm-dispatch-live-authority';
+import { CommDispatchDeskController } from './dispatch-desk/comm-dispatch-desk.controller';
+import { CommDispatchDeskGuard } from './dispatch-desk/comm-dispatch-desk-access.helper';
+import { CommDispatchDeskService } from './dispatch-desk/comm-dispatch-desk.service';
 import { CommDispatchAcceptController } from './outbox/comm-dispatch-accept.controller';
 import { CommDispatchCapabilityGuard } from './outbox/comm-dispatch-capability.guard';
 import { CommProviderCallbackService } from './provider-callback/comm-provider-callback.service';
@@ -150,6 +154,9 @@ import { CommSafetyCapabilitiesService } from './safety-capabilities/comm-safety
     },
     CommDispatchStateService,
     CommDispatchAcceptService,
+    CommDispatchLiveAuthority,
+    CommDispatchDeskService,
+    CommDispatchDeskGuard,
     CommDispatchCapabilityGuard,
     CommProviderCallbackService,
     // OWNER-PROVIDER-001: no provider is enabled, so no callback can be verified.
@@ -203,6 +210,7 @@ import { CommSafetyCapabilitiesService } from './safety-capabilities/comm-safety
     CommEmergencyController,
     CommDispatchStateController,
     CommDispatchAcceptController,
+    CommDispatchDeskController,
     CommProviderCallbackController,
     CommSignalsController,
     CommSafetyCapabilitiesController,

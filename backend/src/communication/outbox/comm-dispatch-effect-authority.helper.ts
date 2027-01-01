@@ -96,8 +96,6 @@ export async function currentDispatchAuthority(
       {
         message_ref: accepted.id,
         audience_ref: accepted.audience_ref,
-        channels: ['sms'],
-        intent_id: accepted.intent_id,
       },
     );
     if (

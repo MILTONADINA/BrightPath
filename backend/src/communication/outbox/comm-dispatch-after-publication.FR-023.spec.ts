@@ -9,6 +9,7 @@ import { COMM_CAPABILITY_GRANTS } from './comm-capability-grants';
 import { CommDispatchAcceptController } from './comm-dispatch-accept.controller';
 import { CommDispatchAcceptService } from './comm-dispatch-accept.service';
 import { CommDispatchCapabilityGuard } from './comm-dispatch-capability.guard';
+import { CommDispatchLiveAuthority } from './comm-dispatch-live-authority';
 import { currentDispatchAuthority } from './comm-dispatch-effect-authority.helper';
 import { StoredCommCapabilityGrants } from './comm-stored-grants';
 import {
@@ -106,6 +107,7 @@ async function app(f: Fixture, user: Row): Promise<INestApplication<App>> {
     providers: [
       CommDispatchAcceptService,
       CommDispatchCapabilityGuard,
+      CommDispatchLiveAuthority,
       { provide: PrismaService, useValue: f.prisma },
       { provide: COMM_CAPABILITY_GRANTS, useClass: StoredCommCapabilityGrants },
     ],

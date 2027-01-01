@@ -53506,6 +53506,365 @@
         ]
       }
     },
+    "/api/v1/communication/dispatch-desk/audiences": {
+      "get": {
+        "operationId": "CommDispatchDeskController_audiences",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommDeskAudiencePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "COMM_CAPABILITY_NOT_GRANTED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the published audiences that can be sent to",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/dispatch-desk/messages": {
+      "get": {
+        "operationId": "CommDispatchDeskController_messages",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "audience_ref",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommDeskMessagePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "COMM_CAPABILITY_NOT_GRANTED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List one audience drafter's unsent messages",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/dispatch-desk/preview": {
+      "get": {
+        "operationId": "CommDispatchDeskController_preview",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "audience_ref",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "message_ref",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommDeskPreviewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "COMM_CAPABILITY_NOT_GRANTED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read who would not receive one message and why, before sending",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/dispatch-desk/sent": {
+      "get": {
+        "operationId": "CommDispatchDeskController_sent",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommDeskSentPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "COMM_CAPABILITY_NOT_GRANTED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the school's sent messages with their state",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
     "/api/v1/communication/capabilities": {
       "get": {
         "operationId": "CommSafetyCapabilitiesController_read",
@@ -266412,6 +266771,11 @@
             "format": "uuid",
             "description": "Backend-held audience; school, purpose, locale and relationships are server-resolved"
           },
+          "reviewed_digest": {
+            "type": "string",
+            "description": "The digest the preview of this message and audience answered; a changed message is refused",
+            "pattern": "^[0-9a-f]{64}$"
+          },
           "channels": {
             "type": "array",
             "description": "Channels to dispatch on; each is admitted separately",
@@ -266427,6 +266791,7 @@
           "intent_id",
           "message_ref",
           "audience_ref",
+          "reviewed_digest",
           "channels"
         ]
       },
@@ -266463,6 +266828,288 @@
           "replayed",
           "audience",
           "operation_refs"
+        ]
+      },
+      "CommDeskAudienceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "conversation_title": {
+            "type": "string",
+            "nullable": true
+          },
+          "member_count": {
+            "type": "number"
+          },
+          "published_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "purpose",
+          "locale",
+          "version",
+          "conversation_title",
+          "member_count",
+          "published_at"
+        ]
+      },
+      "CommDeskAudiencePageDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommDeskAudienceDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "next_cursor",
+          "pagination",
+          "items"
+        ]
+      },
+      "CommDeskMessageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "written_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "excerpt",
+          "written_at"
+        ]
+      },
+      "CommDeskMessagePageDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommDeskMessageDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "next_cursor",
+          "pagination",
+          "items"
+        ]
+      },
+      "CommDeskExclusionsDto": {
+        "type": "object",
+        "properties": {
+          "link_not_current": {
+            "type": "number"
+          },
+          "no_account": {
+            "type": "number"
+          },
+          "no_sms_consent": {
+            "type": "number"
+          },
+          "not_in_conversation": {
+            "type": "number"
+          },
+          "blocked": {
+            "type": "number"
+          },
+          "opted_out": {
+            "type": "number"
+          },
+          "same_person": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "link_not_current",
+          "no_account",
+          "no_sms_consent",
+          "not_in_conversation",
+          "blocked",
+          "opted_out",
+          "same_person"
+        ]
+      },
+      "CommDeskPreviewDto": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "description": "The words the send would carry"
+          },
+          "reviewed_digest": {
+            "type": "string"
+          },
+          "members": {
+            "type": "number"
+          },
+          "will_receive": {
+            "type": "number"
+          },
+          "will_not_receive": {
+            "type": "number"
+          },
+          "reasons": {
+            "$ref": "#/components/schemas/CommDeskExclusionsDto"
+          }
+        },
+        "required": [
+          "body",
+          "reviewed_digest",
+          "members",
+          "will_receive",
+          "will_not_receive",
+          "reasons"
+        ]
+      },
+      "CommDeskStateCountsDto": {
+        "type": "object",
+        "properties": {
+          "pending": {
+            "type": "number"
+          },
+          "accepted": {
+            "type": "number"
+          },
+          "failed": {
+            "type": "number"
+          },
+          "suppressed": {
+            "type": "number"
+          },
+          "indeterminate": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "pending",
+          "accepted",
+          "failed",
+          "suppressed",
+          "indeterminate"
+        ]
+      },
+      "CommDeskSentDto": {
+        "type": "object",
+        "properties": {
+          "dispatch_ref": {
+            "type": "string",
+            "description": "The reference the delivery status page takes"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "sent_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "recipients": {
+            "$ref": "#/components/schemas/CommDeskStateCountsDto"
+          }
+        },
+        "required": [
+          "dispatch_ref",
+          "purpose",
+          "sent_at",
+          "recipients"
+        ]
+      },
+      "CommDeskSentPageDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommDeskSentDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "next_cursor",
+          "pagination",
+          "items"
         ]
       },
       "CommSafetyCapabilitiesResponseDto": {

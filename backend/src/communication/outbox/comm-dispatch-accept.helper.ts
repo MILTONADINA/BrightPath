@@ -6,6 +6,10 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { Prisma as PrismaSql } from '@prisma/client';
+import { beforeWrite } from '../../common/errors/before-write.helper';
+import { ProvenNoEffectConflict } from '../../common/errors/proven-no-effect-conflict.exception';
+import { reviewedDispatchDigest } from './comm-dispatch-digest.helper';
+import type { CommDispatchLiveAuthority } from './comm-dispatch-live-authority';
 import {
   requireCommCapability,
   type CommCapabilityGrantSource,
@@ -40,9 +44,14 @@ export const DISPATCH_BODY_EMPTY = 'COMM_DISPATCH_BODY_EMPTY';
 export const DISPATCH_BODY_TOO_LONG = 'COMM_DISPATCH_BODY_TOO_LONG';
 export const DISPATCH_MIXED_SCHOOLS = 'COMM_DISPATCH_MIXED_SCHOOLS';
 
+export const DISPATCH_CONTENT_CHANGED = 'COMM_DISPATCH_CONTENT_CHANGED';
+
 export interface DispatchAcceptArgs {
   tenantId: string;
   actorId: string;
+  /** The provider session whose second factor is read again after the locks. */
+  sessionId: string | null;
+  authority: CommDispatchLiveAuthority;
   dto: CommDispatchDto;
   grants: CommCapabilityGrantSource;
   now: Date;
@@ -98,10 +107,11 @@ export function acceptDispatchTx(
   return prisma.$transaction((tx) => acceptDispatchIn(tx, args));
 }
 
-export async function acceptDispatchIn(
+/** Every check and read of an acceptance: whatever it refuses wrote nothing. */
+async function planDispatch(
   tx: Prisma.TransactionClient,
   args: DispatchAcceptArgs,
-): Promise<CommDispatchResponseDto> {
+) {
   const { tenantId, actorId, dto, now } = args;
   if (dto.channels.length !== 1 || dto.channels[0] !== 'sms') refuseDispatch();
   const { audience: definition, body } = await resolveDispatchContext(
@@ -130,6 +140,13 @@ export async function acceptDispatchIn(
     PrismaSql.sql`SELECT pg_advisory_xact_lock(hashtextextended(${tenantId + ':' + dto.intent_id}, 0))`,
   );
   const digest = dispatchDigest(organizationId, dto, body);
+  const requireLive = () =>
+    args.authority.require(tx, {
+      tenantId,
+      organizationId,
+      actorId,
+      sessionId: args.sessionId,
+    });
   const prior = await tx.comm_messages.findFirst({
     where: {
       tenant_id: tenantId,
@@ -151,8 +168,9 @@ export async function acceptDispatchIn(
     if (prior.request_digest !== digest) {
       throw new ConflictException(DISPATCH_INTENT_REUSED);
     }
+    await requireLive();
     const operationRefs = prior.recipient_operations.map((op) => op.id);
-    return respond(
+    const replay = respond(
       prior.id,
       dto,
       true,
@@ -166,6 +184,7 @@ export async function acceptDispatchIn(
       ),
       operationRefs,
     );
+    return { replay };
   }
   // The same intent already names an SMS batch: refuse rather than collide on the
   // outbox batch key.
@@ -184,6 +203,18 @@ export async function acceptDispatchIn(
   });
   if (alreadyDispatched) throw new ConflictException(DISPATCH_INTENT_REUSED);
   const policy = await lockActiveSmsBudget(tx, tenantId, now);
+  // The budget lock is the longest wait: the grant, the factor and the words the
+  // sender was shown are decided after it.
+  await requireLive();
+  if (
+    dto.reviewed_digest !==
+    reviewedDispatchDigest(dto.message_ref, dto.audience_ref, body)
+  ) {
+    throw new ProvenNoEffectConflict(
+      DISPATCH_CONTENT_CHANGED,
+      DISPATCH_CONTENT_CHANGED,
+    );
+  }
 
   const audience = await resolveDispatchAudience(
     tx,
@@ -203,6 +234,18 @@ export async function acceptDispatchIn(
     body,
     audience.recipients.length,
   );
+  return { definition, body, digest, policy, audience, segments };
+}
+
+export async function acceptDispatchIn(
+  tx: Prisma.TransactionClient,
+  args: DispatchAcceptArgs,
+): Promise<CommDispatchResponseDto> {
+  const { tenantId, actorId, dto } = args;
+  const plan = await beforeWrite(() => planDispatch(tx, args));
+  if (plan.replay) return plan.replay;
+  const { definition, body, digest, policy, audience, segments } = plan;
+  const organizationId = definition.organization_id;
 
   const messageId = dto.message_ref;
   await tx.comm_messages.create({

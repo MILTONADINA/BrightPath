@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:db500c7b53c95d449900db686ab59e3b1cd8f6757585c92204201047fd4ba67e",
-  "count": 3562,
+  "digest": "sha256:9bfc72ed4ee7fa90cf8bde146ad993dc629c6c8feb598ae5fc51e5cba49d17b1",
+  "count": 3566,
   "unclassified_count": 67,
   "operations": [
     {
@@ -6604,6 +6604,62 @@
       ],
       "public_marker": false,
       "source": "backend/src/communication/communication-delivery-extended.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/communication/dispatch-desk/audiences",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/communication/dispatch-desk/audiences",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "CommDispatchDeskGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/dispatch-desk/comm-dispatch-desk.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/communication/dispatch-desk/messages",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/communication/dispatch-desk/messages",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "CommDispatchDeskGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/dispatch-desk/comm-dispatch-desk.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/communication/dispatch-desk/preview",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/communication/dispatch-desk/preview",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "CommDispatchDeskGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/dispatch-desk/comm-dispatch-desk.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/communication/dispatch-desk/sent",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/communication/dispatch-desk/sent",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "CommDispatchDeskGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/dispatch-desk/comm-dispatch-desk.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/communication/dispatches/:id",

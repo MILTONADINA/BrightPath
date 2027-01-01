@@ -64,8 +64,6 @@ export class CommDispatchCapabilityGuard implements CanActivate {
     await resolveDispatchContext(this.prisma, tenantId, actorId, {
       message_ref: body.message_ref,
       audience_ref: body.audience_ref,
-      channels: ['sms'],
-      intent_id: typeof body.intent_id === 'string' ? body.intent_id : '',
     });
     return true;
   }

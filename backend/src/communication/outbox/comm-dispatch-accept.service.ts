@@ -5,6 +5,7 @@ import {
   type CommCapabilityGrantSource,
 } from './comm-capability-grants';
 import { acceptDispatchTx } from './comm-dispatch-accept.helper';
+import { CommDispatchLiveAuthority } from './comm-dispatch-live-authority';
 import {
   type CommDispatchDto,
   type CommDispatchResponseDto,
@@ -23,18 +24,22 @@ export class CommDispatchAcceptService {
     private readonly prisma: PrismaService,
     @Inject(COMM_CAPABILITY_GRANTS)
     private readonly grants: CommCapabilityGrantSource,
+    private readonly authority: CommDispatchLiveAuthority,
   ) {}
 
   async accept(
     tenantId: string,
     actorId: string,
     dto: CommDispatchDto,
+    sessionId: string | null = null,
   ): Promise<CommDispatchResponseDto> {
     return acceptDispatchTx(this.prisma, {
       tenantId,
       actorId,
       dto,
       grants: this.grants,
+      authority: this.authority,
+      sessionId,
       now: new Date(),
     });
   }

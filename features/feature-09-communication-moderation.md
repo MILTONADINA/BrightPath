@@ -1671,3 +1671,30 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 - Product owner: schedule the communication profile after FIRST_SCHOOL_PORTAL_V1; until then no communication success path is claimed.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+### FR-023 send screen and reviewed content 2027-01-01
+
+A person holding the stored `communication.dispatch` grant sends a published
+message from the menu. Admission is that grant alone, at the named school, with a
+proven second factor; a role name, a grant at another school or tenant and a
+support session are refused. The screen reads `GET
+/communication/dispatch-desk/{audiences,messages,preview,sent}`, each paged at
+100 at most:
+
+- The audience and the message are picked from lists; nothing is typed. Only the
+  drafter's own unsent messages of the chosen audience's conversation are listed.
+- Before sending, the screen MUST show the words to be sent, the number who will
+  receive them and the number who will not, with the count for each reason. No
+  recipient identity is shown.
+- The send carries `reviewed_digest`, the digest of the previewed message,
+  audience and words. Words that changed after the preview are refused `409
+  COMM_DISPATCH_CONTENT_CHANGED` with nothing written. PROVISIONAL: the field is
+  required.
+- After the budget lock, in the writing transaction, the live grant and the
+  session's second factor are read again, also before a stored answer is
+  returned. A proof or grant that ended during the wait writes nothing and leaves
+  the intent free.
+- PROVISIONAL: an unknown, other-school or other-drafter reference is answered
+  alike; a request with no acting school is served only to a person who holds the
+  grant at exactly one school.
+- The sent list shows each send's purpose, time and recipient counts by state.

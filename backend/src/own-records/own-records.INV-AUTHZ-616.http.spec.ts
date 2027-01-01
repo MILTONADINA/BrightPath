@@ -8,12 +8,10 @@
 import type { ExecutionContext, INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
-import { Prisma } from '@prisma/client';
 import { sign } from 'jsonwebtoken';
 import request from 'supertest';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { loadAppModule } from '../common/testing/app-module-routes.spec-helper';
-import { matches } from '../identity/identity-relationship-store.spec-helper';
 import { IDENTITY_RELATIONSHIPS_FLAG_ENV } from '../identity/learner-relationship-live-set.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { RoleCapability } from '../auth/role-grants/first-school-role.catalogue';
@@ -21,195 +19,22 @@ import { relationshipHeldPublishedTo } from '../ux-journeys/relationship-held-pu
 import { StagingUxOperationGrants } from '../ux-journeys/staging-release-catalogue.adapter';
 import { SearchService } from '../search/search.service';
 
-const id = (n: number) =>
-  `${String(n).padStart(8, '0')}-0000-4000-8000-000000000000`;
-const TENANT = id(1);
-const OTHER_TENANT = id(2);
-const SCHOOL = id(3);
-const OTHER_SCHOOL = id(4);
-const PERSON = id(5);
-const LEARNER = id(6);
-const CHILD = id(7);
-const STRANGER = id(8);
-const GUARDIAN = id(9);
-const SESSION = id(10);
-
-const ENVIRONMENT = {
-  DATABASE_URL: 'postgresql://127.0.0.1:1/test?connect_timeout=1',
-  SUPABASE_URL: 'https://test.supabase.co',
-  SUPABASE_SERVICE_ROLE_KEY: 'x'.repeat(40),
-  SUPABASE_JWT_SECRET: 'x'.repeat(40),
-  ENCRYPTION_KEY: 'x'.repeat(40),
-  EVENT_FEED_CURSOR_SECRET: 'x'.repeat(40),
-  FRONTEND_URL: 'http://localhost:8080',
-  AUTH_JWKS_VALIDATION: 'dual',
-  [IDENTITY_RELATIONSHIPS_FLAG_ENV]: 'on',
-};
-
-type Row = Record<string, unknown>;
-
-interface World {
-  profileSchool: string;
-  roles: Row[];
-  students: Row[];
-  relationships: Row[];
-  actingAs: Row;
-}
-
-const student = (over: Row): Row => ({
-  tenant_id: TENANT,
-  organization_id: SCHOOL,
-  profile_id: null,
-  current_status: 'active',
-  deleted_at: null,
-  first_name: 'Given',
-  last_name: 'Family',
-  admission_number: 'A1',
-  ...over,
-});
-
-const relationship = (over: Row = {}): Row => ({
-  id: id(20),
-  tenant_id: TENANT,
-  organization_id: SCHOOL,
-  learner_id: CHILD,
-  party_type: 'guardian',
-  party_id: GUARDIAN,
-  purpose: 'guardian',
-  state: 'active',
-  effective_from: new Date('2026-01-01T00:00:00Z'),
-  effective_to: null,
-  ...over,
-});
-
-const world = (): World => ({
-  profileSchool: SCHOOL,
-  roles: [],
-  students: [
-    student({ id: LEARNER, profile_id: PERSON }),
-    student({ id: CHILD }),
-    student({ id: STRANGER }),
-  ],
-  relationships: [relationship()],
-  actingAs: {},
-});
-
-const invoice = (n: number, studentId: string, over: Row = {}): Row => ({
-  id: id(100 + n),
-  tenant_id: TENANT,
-  student_id: studentId,
-  deleted_at: null,
-  status: 'pending',
-  invoice_number: `INV-${n}`,
-  issue_date: new Date('2026-09-01T00:00:00Z'),
-  due_date: new Date('2026-10-01T00:00:00Z'),
-  currency: 'KES',
-  total_amount: new Prisma.Decimal('100.50'),
-  amount_paid: new Prisma.Decimal('0'),
-  ...over,
-});
-
-const INVOICES = [
-  invoice(1, LEARNER),
-  invoice(2, CHILD),
-  invoice(3, STRANGER),
-  invoice(4, LEARNER, { status: 'draft' }),
-  invoice(5, LEARNER, { tenant_id: OTHER_TENANT }),
-];
-
-const PAYMENTS = [LEARNER, CHILD, STRANGER].map((studentId, n) => ({
-  id: id(200 + n),
-  tenant_id: TENANT,
-  student_id: studentId,
-  deleted_at: null,
-  receipt_number: `R-${n}`,
-  payment_date: new Date('2026-09-02T00:00:00Z'),
-  payment_method: 'cash',
-  status: 'completed',
-  currency: 'KES',
-  amount: new Prisma.Decimal('10'),
-}));
-
-/** The shared fake does not model `not`; only `status` uses it here. */
-const where = (row: Row, clause?: Row) => {
-  const banned = (clause?.status as { not?: string } | undefined)?.not;
-  if (banned === undefined) return matches(row, clause);
-  const { status: _status, ...rest } = clause!;
-  return row.status !== banned && matches(row, rest);
-};
-
-const reader = (rows: () => Row[]) => ({
-  findMany: async (args: { where?: Row; take?: number }) =>
-    rows()
-      .filter((row) => where(row, args.where))
-      .sort((a, b) => String(a.id).localeCompare(String(b.id)))
-      .slice(0, args.take ?? 1000),
-  findFirst: async (args: { where?: Row }) =>
-    rows().find((row) => matches(row, args.where)) ?? null,
-  findUnique: async () => null,
-  count: async () => 0,
-});
-
-let current = world();
-
-const one = (row: () => object) => ({
-  findUnique: async () => row(),
-  findFirst: async () => row(),
-  findMany: async () => [row()],
-});
-
-const tables: Record<string, object> = {
-  students: reader(() => current.students),
-  learner_relationships: reader(() => current.relationships),
-  guardians: reader(() => [
-    { id: GUARDIAN, tenant_id: TENANT, user_id: PERSON },
-  ]),
-  invoices: reader(() => INVOICES),
-  payments: reader(() => PAYMENTS),
-  profiles: one(() => ({
-    id: PERSON,
-    tenant_id: TENANT,
-    organization_id: current.profileSchool,
-    status: 'active',
-    updated_at: new Date(0),
-    must_change_password: false,
-  })),
-  organizations: reader(() =>
-    [SCHOOL, OTHER_SCHOOL].map((school) => ({
-      id: school,
-      tenant_id: TENANT,
-      type: 'school',
-      parent_id: null,
-      is_active: true,
-      deleted_at: null,
-    })),
-  ),
-  tenants: one(() => ({
-    status: 'active',
-    is_active: true,
-    subscription_status: 'active',
-  })),
-  tenant_subscription: one(() => ({
-    status: 'active',
-    current_period_end: new Date('2099-01-01T00:00:00Z'),
-  })),
-};
-
-tables.user_roles = reader(() => current.roles);
-
-const empty = reader(() => []);
-
-const prisma: unknown = new Proxy(
-  {},
-  {
-    get: (_target, name: string) =>
-      name === 'then'
-        ? undefined
-        : name === '$queryRaw'
-          ? async () => [{ epoch_ms: Date.now(), isolation: 'read committed' }]
-          : (tables[name] ?? empty),
-  },
-);
+import {
+  id,
+  TENANT,
+  OTHER_TENANT,
+  SCHOOL,
+  OTHER_SCHOOL,
+  PERSON,
+  CHILD,
+  STRANGER,
+  SESSION,
+  ENVIRONMENT,
+  current,
+  prisma,
+  type Row,
+  resetWorld,
+} from './own-records.world.spec-helper';
 
 let app: INestApplication;
 const saved = { ...process.env };
@@ -251,7 +76,7 @@ afterAll(async () => {
 });
 
 beforeEach(() => {
-  current = world();
+  resetWorld();
 });
 
 const token = () =>

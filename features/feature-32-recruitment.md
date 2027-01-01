@@ -742,4 +742,23 @@ Scenario: Reviewers and declared conflicts are picked
   Given I hold recruitment.requisition.publish at a school
   When I list staff candidates of that school
   Then I get names and ids of its live staff, at most 100 a page
+Scenario: A decision is picked for its appeals, never typed
+  Given I hold recruitment.application.review at the school
+  When I list the decisions of one application
+  Then I get that application's recorded decisions, at most 100 a page
+  And no screen asks me to type a decision reference
+
+Scenario: Acceptance evidence is a stored delivery of that offer
+  Given an issued offer with a delivery recorded as delivered with its receipt
+  When the acceptance is recorded naming that delivery
+  Then the offer is accepted and keeps that delivery as its evidence
+  And a typed text, a failed delivery, or a delivery of another offer, school or tenant is refused and the offer stays issued
+  And with no delivered delivery the acceptance cannot be recorded
+
+Scenario: Every application, assessment, offer and conversion write reads the live grant under the school lock
+  Given my grant or second factor ends while the write waits for the school's grant lock
+  Then it is refused with no row, no intent and a free key
+  And a stored answer, also one answered from the idempotency store, is given only to its own author while the same read passes
+  And an intent used by another person is refused
+  But a recorded conversion is reconciled by any current holder of the conversion grant (FR-001)
 ```

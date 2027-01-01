@@ -95,29 +95,74 @@
   "Both new portal addresses added to NOT_IN_RELEASE_BUILD in FR-010.everyBoundScreenEntry.test.tsx"
  ],
  "tests": {
-  "repo_contract_platform_payment": "103 passed (before the last two commits)",
+  "repo_contract_platform_payment": "5 suites, 103 passed (current)",
   "platform_payment_http_spec": "30 passed",
   "G3.3.first-half": "3 failed (dev red), 400 passed",
-  "backend_broad_jest": "src/common auth release-catalogue release-authority finance platform platform-payment cohort-profiles ux-journeys tenancy-lifecycle. Branch: 41 suites / 77 tests failed, 31181 passed. Dev base: 33 / 64 failed, 30699 passed. Run before the MFA list, US-39.3, PPR-AC4 and label fixes; not rerun whole. One worker was killed (SIGKILL, memory).",
+  "backend_broad_jest": "src/common auth release-catalogue release-authority finance platform platform-payment cohort-profiles ux-journeys tenancy-lifecycle. Branch: 41 suites / 77 tests failed, 31181 passed. Dev base: 33 / 64 failed, 30699 passed. Run before the MFA list, US-39.3, PPR-AC4 and label fixes; not rerun whole. One worker was killed (SIGKILL, memory). OLDER than the current numbers above.",
   "backend_tsc": "clean",
   "portal_typecheck": "0 errors",
-  "portal_vitest": "whole portal suite run: 12336 passed, 1 failed (operatorPageAdmission operator vocabulary list, fixed after; that file and FR-010 rerun). prototypeModulesAbsent list A is red on dev base in the earlier run",
-  "gitleaks": "no leaks found"
+  "portal_vitest": "src/tests/{components,hooks,routes,pages/finance,pages/platform} and src/pages/finance: 12336 passed, 1 failed (operatorPageAdmission, fixed, rerun with FR-010: 138 passed). src/components/navigation and src/pages/platform: 138 passed, 1 failed (prototypeModulesAbsent, red on dev base). Not every portal folder was selected by name.",
+  "gitleaks": "no leaks found",
+  "current_backend_touched": "src/platform-payment* release-catalogue auth/role-grants ux-journeys and controller-contract-invariants: 6 suites / 14 tests failed, 3632 passed; controller-contract-invariants passes alone (12/12), the other 14 are the same 14 names on dev base",
+  "eslint_portal_changed": "clean"
  },
  "reds": {
   "this_branch": [
    "egress inventory: 1 unlisted outbound file (platform-payment-transport.ts)",
    "G2.5 generated operation census; G2.5 public allow-list (two tests): the two new public callback routes",
    "INV-AUTHZ-167 production-mode admission census matrix",
-   "census pins, no REFUSED line: cataloguedTenantRoutes 246->251, SchoolGrantDoor 4->9 (G3.3 catalogue scope census, two tests, and every BUSINESS_HTTP entry); compiledBindings 3477->3488, typedCatalogueBindings 446->457 (G5.5, three tests)",
-   "src/common/controller-contract-invariants.spec.ts failed in the broad run; not checked whether dev fails it the same way"
+   "census pins, no REFUSED line: cataloguedTenantRoutes 246->251, SchoolGrantDoor 4->9 (G3.3 catalogue scope census, two tests, and every BUSINESS_HTTP entry); compiledBindings 3477->3488, typedCatalogueBindings 446->457 (G5.5, three tests)"
   ],
   "already_red_on_dev": [
    "FR-009e (9 tests)",
    "G1.6 separation-of-duty classifies every catalogue entry",
    "G3.3 every catalogue entry has a row; analytics.participation_definition.publish (2); students.picker.list",
-   "portal FR-010.prototypeModulesAbsent list A bindings"
+   "portal FR-010.prototypeModulesAbsent list A bindings",
+   "scripts/check-openapi-freshness.mjs: nest build fails on src/common/testing/app-module-routes.spec-helper.ts (Cannot find name jest), same on dev base; openapi.json was exported from a normal build instead"
   ]
  },
- "hand_written_lines": "about 20500 added across 156 changed files, nearly all carried; generated openapi, shared projection, inventories and catalogue excluded"
+ "hand_written_lines": "about 20500 added across 156 changed files, nearly all carried; generated openapi, shared projection, inventories and catalogue excluded",
+ "pinned_lists_edited_by_hand_PROVISIONAL": [
+  {
+   "file": "backend/src/release-catalogue/release-catalogue-us-39.3.spec.ts",
+   "entry": "+4 operator ids retained deny-only",
+   "why": "rows are deny_only"
+  },
+  {
+   "file": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts",
+   "entry": "+4 MFA_PROOF",
+   "why": "routes carry RequireMfaProof"
+  },
+  {
+   "file": "backend/src/common/separation-of-duty.census.spec.ts",
+   "entry": "held_draft, held_approve and platform payment operation rows",
+   "why": "two-person acts"
+  },
+  {
+   "file": "backend/src/common/capabilities/authority-source.capabilities.spec.ts",
+   "entry": "payment rows in the closed map",
+   "why": "three new operator duties"
+  },
+  {
+   "file": "backend/src/ux-journeys/staging-operator-projection.INV-AUTHZ-045.spec.ts",
+   "entry": "BOOTSTRAP_OPERATOR + review_list",
+   "why": "operator route published"
+  },
+  {
+   "file": "apps/portal/src/tests/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx",
+   "entry": "+2 NOT_IN_RELEASE_BUILD",
+   "why": "brief rule"
+  },
+  {
+   "file": "apps/portal/src/tests/components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.operatorPageAdmission.test.tsx",
+   "entry": "+1 publication vocabulary",
+   "why": "new operator page"
+  },
+  {
+   "file": "apps/portal/src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts",
+   "entry": "+2 list A rows (carried)",
+   "why": "two new bindings"
+  }
+ ],
+ "own_guard": "PlatformPaymentOperatorGuard: driven MFA rows and separation-of-duty entries present; no decider registration in G3.3.catalogue-scope-census.spec-helper.ts (the census counts tenant routes and asked for none)"
 }

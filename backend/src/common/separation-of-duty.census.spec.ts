@@ -199,6 +199,7 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: ['src/platform/plan-entitlement.service.spec.ts'],
   },
   // Feature 93 H-5, PPR-AC13: one operator drafts a held exit, another approves.
+  // merge-receipts/verifier-lead-b0101-platform-payments.json; supervisor ruling 2026-12-23, owner confirms before main.
   {
     id: 'platform.payment.held_draft',
     proofs: [

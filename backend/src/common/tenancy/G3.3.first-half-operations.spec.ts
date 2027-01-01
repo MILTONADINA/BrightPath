@@ -831,6 +831,7 @@ const MFA_PROOF: readonly string[] = [
   'platform.plan_entitlements.draft',
   'platform.plan_entitlements.publish',
   // Feature 93 R-7, H-5: the platform payment operator routes.
+  // merge-receipts/verifier-lead-b0101-platform-payments.json; supervisor ruling 2026-12-23, owner confirms before main.
   'platform.payment.held_approve',
   'platform.payment.held_draft',
   'platform.payment.held_return',

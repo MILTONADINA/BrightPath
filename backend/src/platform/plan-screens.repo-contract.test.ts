@@ -45,6 +45,12 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SaasCancellationController } from '../subscriptions/lifecycle/saas-cancellation.controller';
 import { SaasCancellationService } from '../subscriptions/lifecycle/saas-cancellation.service';
 import { SubscriptionActivationService } from '../tenancy-lifecycle/subscription-activation.service';
+import { RecentReauthGuard } from '../auth/recent-reauth.guard';
+import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
+import { CommercialOfferController } from '../tenancy-lifecycle/commercial-offer.controller';
+import { TenantSubscriptionTermsController } from '../tenancy-lifecycle/tenant-subscription-terms.controller';
+import { TenantTrialService } from '../tenancy-lifecycle/tenant-trial.service';
+import { COLLECTION_EVIDENCE } from '../tenancy-lifecycle/collection-evidence.port';
 import { RolesGuard } from '../auth/roles.guard';
 import { BillingCatalogController } from '../billing/billing-catalog.controller';
 import { BillingCatalogService } from '../billing/billing-catalog.service';
@@ -365,7 +371,13 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
           person_id,
           capabilities: dutyless.has(person_id)
             ? ['saas.trial.start']
-            : ['saas.feature_catalog.draft', 'saas.feature_catalog.publish'],
+            : [
+                'saas.feature_catalog.draft',
+                'saas.feature_catalog.publish',
+                'saas.catalog.manage',
+                'saas.catalog.approve',
+                'saas.activate',
+              ],
           effective_from: new Date(Date.now() - DAY / 2).toISOString(),
           expires_at: new Date(Date.now() + DAY / 2).toISOString(),
           revoked: false,
@@ -384,6 +396,8 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         SaasCancellationController,
         BillingCatalogController,
         PlanTemplatesController,
+        CommercialOfferController,
+        TenantSubscriptionTermsController,
       ],
       providers: [
         {
@@ -421,6 +435,21 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         PlanEntitlementWriteGuard,
         BillingCatalogService,
         PlanTemplatesService,
+        CommercialOfferService,
+        ActivationOffersService,
+        SubscriptionActivationService,
+        {
+          provide: COLLECTION_EVIDENCE,
+          useValue: {
+            verify: () => Promise.resolve('indeterminate'),
+            expectedMerchantRef: () => 'MERCHANT',
+          },
+        },
+        { provide: TenantTrialService, useValue: {} },
+        {
+          provide: SubscriptionCacheService,
+          useValue: { invalidateTenantCache: () => Promise.resolve() },
+        },
         RolesGuard,
         TenancyLifecycleAuthority,
         ...planScreensGrants,
@@ -475,6 +504,9 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       ],
     })
       .overrideGuard(ReleaseOperationGuard)
+      .useValue({ canActivate: () => true })
+      // The identity provider's recent sign-in is faked like the other proofs.
+      .overrideGuard(RecentReauthGuard)
       .useValue({ canActivate: () => true })
       .compile();
     app = module.createNestApplication();
@@ -1289,6 +1321,112 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         }),
       ).toBe('ignored');
     });
+
+    it.each([
+      ['KES', 'KE', '150050', '1500.50'],
+      ['TND', 'TN', '2250765', '2250.765'],
+    ])(
+      'takes a %s feature to a plan, an offer and an active contract through product routes',
+      async (code, country, minor, amount) => {
+        const key = `journey.${code.toLowerCase()}`;
+        for (const id of [maker, checker]) {
+          await prisma.user_roles.deleteMany({ where: { user_id: id } });
+          await prisma.user_roles.create({
+            data: { user_id: id, role: 'platform_admin' },
+          });
+        }
+        await prisma.access_grants.updateMany({
+          where: { principal_id: checker, tenant_id: null },
+          data: {
+            operations: [
+              'saas.catalog.manage',
+              'saas.catalog.approve',
+              'saas.activate',
+            ],
+          },
+        });
+        const tenant = await seedTenant(prisma);
+        await prisma.tenants.update({
+          where: { id: tenant },
+          data: { currency: code, country_code: country, status: 'active' },
+        });
+        const keyed = (path: string, body: object & { intent_id: string }) =>
+          http().post(path).set('Idempotency-Key', body.intent_id).send(body);
+
+        await publishFeature(key, minor, code);
+        as(maker);
+        const plan = await keyed('/platform/plan-entitlements', {
+          plan_tier: 'screens',
+          feature_key: key,
+          is_enabled: true,
+          effective_at: after(6 * DAY),
+          reason: 'Journey',
+          intent_id: randomUUID(),
+        }).expect(201);
+        const offer = await keyed('/platform/commercial-offers', {
+          ...offerOf(tenant, { [key]: true }),
+          country_code: country,
+          currency: code,
+          billing_period: 'year',
+          price_amount: amount,
+        }).expect(201);
+        as(checker);
+        await keyed(
+          `/platform/plan-entitlements/${plan.body.id as string}/publish`,
+          { intent_id: randomUUID() },
+        ).expect(201);
+        await keyed(
+          `/platform/commercial-offers/${offer.body.id as string}/approve`,
+          { intent_id: randomUUID() },
+        ).expect(201);
+        const choices = await http()
+          .get(`/platform/tenants/${tenant}/activation-offers`)
+          .expect(200);
+        const choice = (
+          choices.body.items as {
+            id: string;
+            version: number;
+            terms_digest: string;
+          }[]
+        ).find((item) => item.id === offer.body.id)!;
+        const pending = await keyed(
+          `/platform/tenants/${tenant}/subscriptions`,
+          {
+            offer_id: choice.id,
+            offer_version: choice.version,
+            terms_digest: choice.terms_digest,
+            evidence_ref: `RECEIPT-${code}`,
+            intent_id: randomUUID(),
+          },
+        ).expect(201);
+        expect(pending.body.state).toBe('pending_evidence');
+        await expect(
+          paid(tenant, pending.body.effect_id as string),
+        ).resolves.toBe('activated');
+        const stored = await rows<{
+          state: string;
+          currency: string;
+          price: string;
+        }>(
+          Prisma.sql`SELECT t.state, o.currency, o.price_amount::text AS price
+            FROM public.tenant_subscription_terms t
+            JOIN public.commercial_offers o ON o.id = t.offer_id
+            WHERE t.tenant_id = ${tenant}::uuid`,
+        );
+        expect(stored).toEqual([
+          {
+            state: 'active',
+            currency: code,
+            price: expect.stringContaining(amount),
+          },
+        ]);
+        expect(
+          await prisma.tenant_subscription.count({
+            where: { tenant_id: tenant },
+          }),
+        ).toBe(1);
+      },
+    );
 
     it('refuses a price its currency cannot carry', async () => {
       as(maker);

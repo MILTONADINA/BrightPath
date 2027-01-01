@@ -19,6 +19,13 @@ import {
   signedReleaseGate,
 } from './release-gate.spec-helper';
 
+// The decision's own second factor is proven on the real route
+// (assignment-routes.repo-contract.test.ts, AC13); here it is live.
+jest.mock('../auth/mfa-session-proof.helper', () => ({
+  ...jest.requireActual<object>('../auth/mfa-session-proof.helper'),
+  loadSessionElevation: () => Promise.resolve({ factorId: 'factor' }),
+}));
+
 // The BFF cookie intake is outside this spec: one test header stands in for it.
 jest.mock('../auth/bff-request-intake.guard', () => ({
   hasValidatedBffPrincipal: (request: {

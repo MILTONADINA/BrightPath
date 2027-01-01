@@ -133,6 +133,18 @@ export const STAFF_GRANT_ROUTES: Readonly<
     checkedBy: 'membership',
     refuse: schoolNotFound,
   },
+  'GET /api/v1/boarding/schools/:schoolId/welfare-assignments/options': {
+    checkedBy: 'membership',
+    refuse: schoolNotFound,
+  },
+  'GET /api/v1/boarding/schools/:schoolId/placement-assignments/options': {
+    checkedBy: 'membership',
+    refuse: schoolNotFound,
+  },
+  'GET /api/v1/staff/schools/:schoolId/hr-assignments/options': {
+    checkedBy: 'membership',
+    refuse: schoolNotFound,
+  },
 };
 
 /**

@@ -4,6 +4,7 @@ import {
   assignmentProvider,
 } from '../boarding/boarding-assignments.module';
 import { PrismaModule } from '../prisma/prisma.module';
+import { HrAssignmentOptionsController } from './hr-assignment-options.controller';
 import { HrStaffAssignmentsController } from './hr-staff-assignments.controller';
 import { HrStaffAssignmentsService } from './hr-staff-assignments.service';
 
@@ -13,7 +14,7 @@ import { HrStaffAssignmentsService } from './hr-staff-assignments.service';
  */
 @Module({
   imports: [PrismaModule, BoardingAssignmentsModule],
-  controllers: [HrStaffAssignmentsController],
+  controllers: [HrStaffAssignmentsController, HrAssignmentOptionsController],
   providers: [assignmentProvider(HrStaffAssignmentsService)],
   exports: [HrStaffAssignmentsService],
 })

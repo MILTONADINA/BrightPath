@@ -10,6 +10,9 @@ import {
 } from './assignment-approver.port';
 import type { AssignmentContext } from './assignment-lifecycle.helper';
 import type { DutyAssignmentListQueryDto } from './dto/assignment-decision.dto';
+import type { AssignmentOptionsQueryDto } from './dto/assignment-options.dto';
+import { namedHistory } from './assignment-history-names.helper';
+import { assignmentOptions } from './assignment-options.helper';
 
 /** A purpose-limited decision history, never a general staff/welfare profile. */
 @Injectable()
@@ -24,21 +27,7 @@ export class AssignmentHistoryService {
     family: AssignmentFamily,
     query: DutyAssignmentListQueryDto,
   ) {
-    if (!scopeCoversOrganization(context.scope, context.schoolId)) {
-      throw new NotFoundException('Assignment target not found');
-    }
-    // A tenant-wide scope covers any id: the school must be this tenant's.
-    const school = await this.prisma.organizations.findFirst({
-      where: { id: context.schoolId, tenant_id: context.tenantId },
-      select: { id: true },
-    });
-    if (!school) throw new NotFoundException('Assignment target not found');
-    await requireNamedAssignmentApprover(
-      this.approvers,
-      context.schoolId,
-      family,
-      context.actorId,
-    );
+    await this.admit(context, family);
     const args = {
       where: {
         tenant_id: context.tenantId,
@@ -119,6 +108,40 @@ export class AssignmentHistoryService {
           }),
     }));
     // INV-VERIFY-202: the probe row decides `hasMore`; the mode is declared.
-    return pageOf(items, query.limit, (item) => item.id);
+    const page = pageOf(items, query.limit, (item) => item.id);
+    return {
+      ...page,
+      data: await namedHistory(this.prisma, context, page.data),
+    };
+  }
+
+  /** The lists a decision picks from; the same door as the history. */
+  async options(
+    context: AssignmentContext,
+    family: AssignmentFamily,
+    query: AssignmentOptionsQueryDto,
+  ) {
+    await this.admit(context, family);
+    const area =
+      family === 'employment.assignments' ? 'employment' : 'dormitory';
+    return assignmentOptions(this.prisma, context, area, query);
+  }
+
+  private async admit(context: AssignmentContext, family: AssignmentFamily) {
+    if (!scopeCoversOrganization(context.scope, context.schoolId)) {
+      throw new NotFoundException('Assignment target not found');
+    }
+    // A tenant-wide scope covers any id: the school must be this tenant's.
+    const school = await this.prisma.organizations.findFirst({
+      where: { id: context.schoolId, tenant_id: context.tenantId },
+      select: { id: true },
+    });
+    if (!school) throw new NotFoundException('Assignment target not found');
+    await requireNamedAssignmentApprover(
+      this.approvers,
+      context.schoolId,
+      family,
+      context.actorId,
+    );
   }
 }

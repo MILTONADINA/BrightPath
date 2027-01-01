@@ -14,6 +14,7 @@ import request from 'supertest';
 import { ApproverGrantsService } from '../approver-grants/approver-grants.service';
 import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalogue';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { IdempotencyInterceptor } from '../common/interceptors/idempotency.interceptor';
 import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { PrismaService } from '../prisma/prisma.service';
@@ -103,6 +104,9 @@ let server: ChildProcess;
 let prisma: PrismaService;
 let app: INestApplication;
 let caller = named;
+/** The provider session the request carries; its elevation is the step-up. */
+const ELEVATED = 'assignment-session';
+let session = ELEVATED;
 
 /** A live school role grant: how an invited staff member holds a school. */
 function roleGrant(
@@ -156,11 +160,15 @@ async function seed(): Promise<void> {
     await prisma.$executeRaw`INSERT INTO auth.users(id) VALUES (${id}::uuid)`;
     await prisma.$executeRaw`INSERT INTO public.users(id, tenant_id, email, first_name, last_name)
       VALUES (${id}::uuid, ${tenant}::uuid, ${email}, 'Synthetic', 'Proof')`;
-    await prisma.$executeRaw`INSERT INTO public.profiles(id, tenant_id, organization_id, status)
-      VALUES (${id}::uuid, ${tenant}::uuid, ${school}::uuid, 'active')
-      ON CONFLICT (id) DO UPDATE SET status = 'active', tenant_id = EXCLUDED.tenant_id, organization_id = EXCLUDED.organization_id`;
+    await prisma.$executeRaw`INSERT INTO public.profiles(id, tenant_id, organization_id, status, full_name)
+      VALUES (${id}::uuid, ${tenant}::uuid, ${school}::uuid, 'active', 'Synthetic Proof')
+      ON CONFLICT (id) DO UPDATE SET full_name = EXCLUDED.full_name, status = 'active', tenant_id = EXCLUDED.tenant_id, organization_id = EXCLUDED.organization_id`;
     await roleGrant(id, 'teacher', ROLE_CAPABILITIES.teacher);
   }
+  // The named approver, and the assignee who tries to decide for themselves,
+  // passed a second factor in this session.
+  await elevate(named);
+  await elevate(subject);
   // The issuer may name approvers on a grant of its own.
   await roleGrant(issuer, 'school_administrator', ['BP-GRANT-ISSUE-001']);
   await prisma.$executeRaw`INSERT INTO public.staff
@@ -177,6 +185,15 @@ async function seed(): Promise<void> {
     VALUES (${tenant}::uuid, ${staff}::uuid, ${department}::uuid, '2026-01-01')`;
 }
 
+async function elevate(person: string): Promise<void> {
+  await prisma.$executeRaw`INSERT INTO public.bff_session_principals(user_id, epoch)
+    VALUES (${person}::uuid, 0) ON CONFLICT (user_id) DO NOTHING`;
+  await prisma.$executeRaw`INSERT INTO public.auth_mfa_elevations
+    (subject_user_id, provider_session_id, factor_id, principal_epoch)
+    SELECT ${person}::uuid, ${ELEVATED}, 'factor-1', epoch
+      FROM public.bff_session_principals WHERE user_id = ${person}::uuid`;
+}
+
 async function application(): Promise<INestApplication> {
   // The session only: who signed in, for which tenant.
   const signedIn: CanActivate = {
@@ -184,6 +201,7 @@ async function application(): Promise<INestApplication> {
       context.switchToHttp().getRequest<{ user?: object }>().user = {
         sub: caller,
         tenant_id: tenant,
+        sessionId: session,
       };
       return true;
     },
@@ -199,7 +217,10 @@ async function application(): Promise<INestApplication> {
   const nest = module.createNestApplication({ logger: ['error'] });
   nest.setGlobalPrefix('api/v1');
   nest.useGlobalPipes(new BrightPathValidationPipe());
-  nest.useGlobalInterceptors(new ResponseInterceptor());
+  nest.useGlobalInterceptors(
+    new IdempotencyInterceptor(prisma),
+    new ResponseInterceptor(),
+  );
   await nest.init();
   return nest;
 }
@@ -294,6 +315,23 @@ function assignmentCases(entry: (typeof items)[number]): void {
       })) as { organization_id: string }[]
     ).map((row) => row.organization_id);
 
+  // The decision asks this session's own second factor, read in the writing
+  // transaction; the refusal wrote nothing and frees the key.
+  it(`${entry.ac}-AC13: a decision without a live second factor asks for step-up and writes nothing`, async () => {
+    caller = named;
+    session = 'never-elevated';
+    try {
+      const refused = await decide(school);
+      expect(refused.status).toBe(403);
+      expect(refused.body).toMatchObject({
+        error: { code: 'SECURITY.STEP_UP.REQUIRED' },
+      });
+    } finally {
+      session = ELEVATED;
+    }
+    await expect(stored()).resolves.toEqual([]);
+  });
+
   it(`${entry.ac}-AC2: refuses a person the school did not name, and writes nothing`, async () => {
     caller = unnamed;
     const refused = await decide(school);
@@ -366,6 +404,55 @@ function assignmentCases(entry: (typeof items)[number]): void {
       (issued.body as { data: { id: string } }).data.id,
     );
     await expect(stored()).resolves.toEqual([school]);
+  });
+
+  it(`${entry.ac}-AC14: the named person picks every reference from a list of this school and reads names in the history`, async () => {
+    caller = named;
+    const list = async (query: string) => {
+      const res = await request(app.getHttpServer()).get(
+        `${url(school)}/options?${query}`,
+      );
+      expect({ status: res.status, body: res.body }).toMatchObject({
+        status: 200,
+      });
+      return (
+        res.body as { data: { data: { value: string; label: string }[] } }
+      ).data.data;
+    };
+    const ids = (rows: { value: string }[]) => rows.map((row) => row.value);
+    if (entry.name === 'staff') {
+      expect(ids(await list('kind=employment'))).toEqual([employment]);
+      expect(
+        ids(await list(`kind=department&employment_id=${employment}`)),
+      ).toEqual([department]);
+    } else {
+      expect(ids(await list('kind=staff'))).toContain(subject);
+      expect(ids(await list('kind=dormitory'))).toEqual([dormitory]);
+    }
+    const history = await read(school);
+    expect(history.body).toMatchObject({
+      data: {
+        data: [
+          {
+            who_name: 'Synthetic Proof',
+            where_name:
+              entry.name === 'staff' ? 'Proof department' : 'Proof dormitory',
+          },
+        ],
+      },
+    });
+    for (const person of [unnamed, subject]) {
+      caller = person;
+      const refused = await request(app.getHttpServer()).get(
+        `${url(school)}/options?kind=${entry.name === 'staff' ? 'employment' : 'staff'}`,
+      );
+      expect(refused.status).toBe(403);
+    }
+    caller = named;
+    const elsewhere = await request(app.getHttpServer()).get(
+      `${url(sibling)}/options?kind=${entry.name === 'staff' ? 'employment' : 'staff'}`,
+    );
+    expect(elsewhere.status).toBe(404);
   });
 
   it(`${entry.ac}-AC5: a revocation today brings forward an ending scheduled for next month`, async () => {
@@ -670,6 +757,38 @@ function assignmentCases(entry: (typeof items)[number]): void {
 
     caller = named;
     await expect(written()).resolves.toEqual(before);
+  });
+
+  it(`${entry.ac}-AC15: a refusal before the first write frees the Idempotency-Key`, async () => {
+    caller = named;
+    const rows = (
+      (await read(school)).body as {
+        data: { data: { id: string; ending_at: string | null }[] };
+      }
+    ).data.data;
+    const live = rows.find((row) => row.ending_at === null);
+    const key = randomUUID();
+    const payload = {
+      ...body(),
+      action: 'REVOKE',
+      prior_id: live?.id,
+      effective_from: new Date().toISOString().slice(0, 10),
+    };
+    const send = () =>
+      request(app.getHttpServer())
+        .post(`${url(school)}/decisions`)
+        .set('X-Idempotency-Key', key)
+        .send(payload);
+    session = 'never-elevated';
+    try {
+      expect((await send()).status).toBe(403);
+    } finally {
+      session = ELEVATED;
+    }
+    const saved = await send();
+    expect({ status: saved.status, body: saved.body }).toMatchObject({
+      status: 201,
+    });
   });
 }
 

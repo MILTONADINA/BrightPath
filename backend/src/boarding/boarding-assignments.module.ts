@@ -9,6 +9,7 @@ import {
 } from './assignment-approver.port';
 import { AssignmentHistoryService } from './assignment-history.service';
 import { AssignmentNamedApprover } from './assignment-named-approver.adapter';
+import { BoardingAssignmentOptionsController } from './boarding-assignment-options.controller';
 import { BoardingPlacementAssignmentsController } from './boarding-placement-assignments.controller';
 import { BoardingPlacementAssignmentsService } from './boarding-placement-assignments.service';
 import { BoardingWelfareAssignmentsController } from './boarding-welfare-assignments.controller';
@@ -32,6 +33,7 @@ export const BOARDING_ASSIGNMENT_CONTROLLERS = familyControllersInBuild(
   [
     BoardingWelfareAssignmentsController,
     BoardingPlacementAssignmentsController,
+    BoardingAssignmentOptionsController,
   ],
 );
 

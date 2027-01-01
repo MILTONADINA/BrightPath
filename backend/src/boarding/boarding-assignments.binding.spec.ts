@@ -27,6 +27,13 @@ import { BoardingAssignmentsModule } from './boarding-assignments.module';
 import { BoardingPlacementAssignmentsService } from './boarding-placement-assignments.service';
 import { BoardingWelfareAssignmentsService } from './boarding-welfare-assignments.service';
 
+// The decision's own second factor is proven on the real route
+// (assignment-routes.repo-contract.test.ts, AC13); here it is live.
+jest.mock('../auth/mfa-session-proof.helper', () => ({
+  ...jest.requireActual<object>('../auth/mfa-session-proof.helper'),
+  loadSessionElevation: () => Promise.resolve({ factorId: 'factor' }),
+}));
+
 // JOIN: employment.assignments is listed by approver-grants round 4. Delete this
 // mock when that list is on the branch.
 jest.mock('../approver-grants/approver-families', () => {

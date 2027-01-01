@@ -186,6 +186,9 @@ const TABLE = Object.entries({
   'institution.programme': 'university.programme.draft_list',
   'progression.policy': 'progression.policy.versions.list',
   'academic.subject_catalogue': 'academic.subject_catalogue.draft_list',
+  'boarding.welfare_assignments': 'boarding.welfare_assignments.history',
+  'boarding.placement_assignments': 'boarding.placement_assignments.history',
+  'employment.assignments': 'staff.hr_assignments.history',
 });
 
 beforeAll(() => {

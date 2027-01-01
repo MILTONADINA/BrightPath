@@ -11,6 +11,7 @@ import {
 } from '../approver-grants/approver-families';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { linkedLearner } from '../billing/option-learner.guard';
+import { dietLimitLearnersPage } from '../boarding/boarding-diet-learners.helper';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 import type { PrismaService } from '../prisma/prisma.service';
 import { POLICY_APPROVE } from '../learner-membership/progression-policy-contract';
@@ -37,16 +38,20 @@ export const RECORD_SCREEN_APPROVER_LISTS: Readonly<
   'institution.programme': 'university.programme.draft_list',
   'progression.policy': 'progression.policy.versions.list',
   'academic.subject_catalogue': 'academic.subject_catalogue.draft_list',
+  'boarding.welfare_assignments': 'boarding.welfare_assignments.history',
+  'boarding.placement_assignments': 'boarding.placement_assignments.history',
+  'employment.assignments': 'staff.hr_assignments.history',
 });
 
 const restricted = () => isReleaseRestrictedRuntime(process.env);
 const MINE = 'academic.options.mine';
+const DIET = 'boarding.diet_limit.list';
 
 /** The ids this table can publish; none in a release-restricted runtime. */
 export function recordScreenVocabulary(): string[] {
   return restricted()
     ? []
-    : [MINE, ...new Set(Object.values(RECORD_SCREEN_APPROVER_LISTS))];
+    : [MINE, DIET, ...new Set(Object.values(RECORD_SCREEN_APPROVER_LISTS))];
 }
 
 /** Development/test only. The same live link as the own-record route. */
@@ -63,6 +68,22 @@ export async function ownOptionScreen(
       select: { id: true },
     });
     return learner ? [MINE] : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Feature 06 FR-014: a current guardian of a learner at the acting school. */
+export async function ownDietScreen(
+  prisma: PrismaService,
+  tenant: string,
+  school: string | null,
+  actor: string,
+) {
+  if (restricted() || !tenant || !school || !actor) return [];
+  try {
+    const page = await dietLimitLearnersPage(prisma, tenant, actor, {}, school);
+    return page.data.length > 0 ? [DIET] : [];
   } catch {
     return [];
   }

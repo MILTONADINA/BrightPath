@@ -111,3 +111,52 @@ export class DietLimitPageView {
   })
   next_cursor!: string | null;
 }
+
+/** Query for the guardian's own learners, a keyset page. */
+export class ListDietLearnersQueryDto {
+  @ApiPropertyOptional({ minimum: 1, maximum: 25, default: 25 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(25)
+  limit?: number;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  after?: string;
+}
+
+export class DietLearnerView {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty()
+  name!: string;
+}
+
+export class DietLearnerPageMetaView {
+  @ApiProperty()
+  limit!: number;
+
+  @ApiProperty()
+  hasMore!: boolean;
+
+  @ApiProperty({ nullable: true, type: String, format: 'uuid' })
+  nextCursor!: string | null;
+}
+
+export class DietLearnerPageView {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  paging_mode!: 'LIVE_KEYSET';
+
+  @ApiProperty({ type: [DietLearnerView] })
+  data!: DietLearnerView[];
+
+  @ApiProperty({ type: DietLearnerPageMetaView })
+  meta!: DietLearnerPageMetaView;
+}

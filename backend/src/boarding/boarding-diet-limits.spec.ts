@@ -10,6 +10,9 @@ import {
   listDietLimits,
   withdrawDietLimit,
 } from './boarding-diet-limit.helper';
+import { dietLimitLearnersPage } from './boarding-diet-learners.helper';
+import { ownDietScreen } from '../ux-journeys/record-screen-publication.helper';
+import { dietLimitReplayView } from './boarding-diet-limit-replay.helper';
 import {
   dietDb,
   type DietDb,
@@ -299,5 +302,100 @@ describe('FR-014 DL-4 guardian read', () => {
     await expect(list(db, STAFF)).rejects.toStrictEqual(
       new NotFoundException('Learner not found'),
     );
+  });
+});
+
+describe('FR-014 the writing transaction decides', () => {
+  it('reads the guardian link again after the learner lock on a withdrawal', async () => {
+    const db = dietDb();
+    const view = await declare(db);
+    // The link is removed while the request waits for the learner row.
+    const prisma = db.prisma as unknown as {
+      $queryRaw: () => Promise<unknown>;
+    };
+    prisma.$queryRaw = () => {
+      db.links.splice(0);
+      return Promise.resolve([{ id: LEARNER }]);
+    };
+
+    await expect(
+      withdrawDietLimit(db.prisma, TENANT, MOTHER, view.id, intent(2)),
+    ).rejects.toThrow(NotFoundException);
+    expect(db.limits[0].withdrawn_at).toBeNull();
+  });
+
+  it.each([
+    ['a stranger declaring', (db: DietDb) => declare(db, STAFF)],
+    [
+      'a stranger withdrawing',
+      (db: DietDb) =>
+        withdrawDietLimit(db.prisma, TENANT, STAFF, UNKNOWN, intent(3)),
+    ],
+    [
+      'an intent reused for other content',
+      async (db: DietDb) => {
+        await declare(db);
+        return declare(db, MOTHER, 'No nuts');
+      },
+    ],
+  ])('marks %s as a refusal before any effect', async (_name, act) => {
+    await expect(act(dietDb())).rejects.toMatchObject({
+      provenNoEffect: true,
+    });
+  });
+});
+
+describe('FR-014 a stored answer and the learner picker pass the guardian link', () => {
+  const request = { user: { sub: MOTHER } } as never;
+
+  it('answers a repeat only while the guardian link is current', async () => {
+    const db = dietDb();
+    const view = await declare(db);
+    await expect(
+      dietLimitReplayView(db.prisma, TENANT, view, request),
+    ).resolves.toEqual(view);
+    db.links.splice(0);
+    await expect(
+      dietLimitReplayView(db.prisma, TENANT, view, request),
+    ).rejects.toThrow(NotFoundException);
+  });
+
+  it('lists only learners the declare route would accept', async () => {
+    const db = dietDb();
+    const findMany = jest.fn(() =>
+      Promise.resolve([
+        { id: LEARNER, first_name: 'Ada', last_name: 'One' },
+        { id: SIBLING, first_name: 'Not', last_name: 'Mine' },
+      ]),
+    );
+    Object.assign(db.prisma.students, { findMany });
+    const page = await dietLimitLearnersPage(db.prisma, TENANT, MOTHER, {});
+    expect(page.data).toEqual([{ id: LEARNER, name: 'Ada One' }]);
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 26 }),
+    );
+  });
+});
+
+describe('FR-014 the menu entry of the diet limits (J090)', () => {
+  const ID = 'boarding.diet_limit.list';
+
+  it('is published to a current guardian of a learner at the acting school only', async () => {
+    const db = dietDb();
+    // The picker's one query: learners of the asked school.
+    Object.assign(db.prisma.students, {
+      findMany: ({ where }: { where: { organization_id?: string } }) =>
+        Promise.resolve(
+          where.organization_id === SCHOOL
+            ? [{ id: LEARNER, first_name: 'Ada', last_name: 'One' }]
+            : [],
+        ),
+    });
+    const screen = (actor: string, school = SCHOOL) =>
+      ownDietScreen(db.prisma, TENANT, school, actor);
+    await expect(screen(MOTHER)).resolves.toEqual([ID]);
+    await expect(screen(STAFF)).resolves.toEqual([]);
+    await expect(screen(NO_CUSTODY)).resolves.toEqual([]);
+    await expect(screen(MOTHER, OTHER_SCHOOL)).resolves.toEqual([]);
   });
 });

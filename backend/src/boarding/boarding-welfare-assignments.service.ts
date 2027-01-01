@@ -23,6 +23,10 @@ import {
 import { decisionColumns, welfareReplay } from './assignment-replay.helper';
 import { auditBoardingAssignment } from './assignment-audit.helper';
 import { cancelWelfareReplacements } from './assignment-cancellation.helper';
+import {
+  provenBeforeEffect,
+  requireAssignmentSecondFactor,
+} from './assignment-write-checks.helper';
 
 export interface WelfareAssignmentInput extends AssignmentDecisionInput {
   dormitory_id: string;
@@ -60,6 +64,11 @@ export class BoardingWelfareAssignmentsService {
           'boarding.welfare.assignments',
           context.actorId,
           tx,
+        );
+        await requireAssignmentSecondFactor(
+          tx,
+          context.actorId,
+          context.sessionId,
         );
         // Serialize all decisions on this resource, including independent intents.
         const locked = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
@@ -165,6 +174,6 @@ export class BoardingWelfareAssignmentsService {
       // be seen (FR-026). The locks above serialize the decisions.
       { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );
-    return write.catch(assignmentLockWait);
+    return write.catch(assignmentLockWait).catch(provenBeforeEffect);
   }
 }

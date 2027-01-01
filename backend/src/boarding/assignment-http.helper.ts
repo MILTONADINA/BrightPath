@@ -23,6 +23,7 @@ export function assignmentHttpContext(req: BoardingRequest, schoolId: string) {
     actorId: requireActorId(req.user?.sub),
     schoolId,
     scope: boardingRequestScope(req),
+    sessionId: req.user?.sessionId ?? null,
   };
   if (!scopeCoversOrganization(context.scope, schoolId)) {
     throw new NotFoundException('Assignment target not found');

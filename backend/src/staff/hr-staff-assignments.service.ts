@@ -31,6 +31,10 @@ import {
   assertHrAssignmentTarget,
   validateHrAssignmentDates,
 } from './hr-staff-assignment-target.helper';
+import {
+  provenBeforeEffect,
+  requireAssignmentSecondFactor,
+} from '../boarding/assignment-write-checks.helper';
 
 /** J164: links to authoritative relationships, never an application/academic grant. */
 export class HrStaffAssignmentsService {
@@ -60,6 +64,11 @@ export class HrStaffAssignmentsService {
           'employment.assignments',
           context.actorId,
           tx,
+        );
+        await requireAssignmentSecondFactor(
+          tx,
+          context.actorId,
+          context.sessionId,
         );
         const locked = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
         SELECT id FROM public.hr_employments
@@ -180,6 +189,6 @@ export class HrStaffAssignmentsService {
       // be seen (FR-026). The locks above serialize the decisions.
       { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );
-    return write.catch(assignmentLockWait);
+    return write.catch(assignmentLockWait).catch(provenBeforeEffect);
   }
 }

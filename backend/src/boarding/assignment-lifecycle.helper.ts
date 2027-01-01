@@ -7,6 +7,8 @@ export interface AssignmentContext {
   schoolId: string;
   actorId: string;
   scope: ActorOrganizationScope;
+  /** The provider session, whose second factor a decision reads. */
+  sessionId?: string | null;
 }
 
 export interface AssignmentDecisionInput {

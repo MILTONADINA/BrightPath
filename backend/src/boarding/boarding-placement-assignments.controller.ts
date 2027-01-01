@@ -33,6 +33,8 @@ import {
 } from './dto/assignment-response.dto';
 import { PlacementAssignmentDecisionDto } from './dto/assignment-decision.dto';
 import { BoardingPlacementAssignmentsService } from './boarding-placement-assignments.service';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { assignmentReplayView } from './assignment-write-checks.helper';
 
 /** A2: roles resolve scope only; current school nomination decides authority. */
 @BoardingApiController()
@@ -58,6 +60,7 @@ export class BoardingPlacementAssignmentsController {
   ) {}
 
   @Post('decisions')
+  @ReplayedThrough(assignmentReplayView('boarding.placement_assignments'))
   @AdmitsStaffByGrant(pathSchool('schoolId'), schoolNotFound)
   @Throttle({ long: { ttl: 60000, limit: 10 } })
   @ApiOperation({

@@ -33,6 +33,8 @@ import {
 } from '../boarding/dto/assignment-response.dto';
 import { HrAssignmentDecisionDto } from './dto/hr-assignment-decision.dto';
 import { HrStaffAssignmentsService } from './hr-staff-assignments.service';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { assignmentReplayView } from '../boarding/assignment-write-checks.helper';
 
 /** A2: roles resolve scope only; current school nomination decides authority. */
 @BoardingApiController()
@@ -58,6 +60,7 @@ export class HrStaffAssignmentsController {
   ) {}
 
   @Post('decisions')
+  @ReplayedThrough(assignmentReplayView('employment.assignments'))
   @AdmitsStaffByGrant(pathSchool('schoolId'), schoolNotFound)
   @Throttle({ long: { ttl: 60000, limit: 10 } })
   @ApiOperation({

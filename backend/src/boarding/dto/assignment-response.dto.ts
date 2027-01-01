@@ -72,6 +72,16 @@ export class AssignmentListItemDto extends AssignmentReceiptDto {
 
   @ApiPropertyOptional({ format: 'uuid' })
   target_id?: string;
+
+  @ApiProperty({ nullable: true, type: String, description: 'The person' })
+  who_name!: string | null;
+
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: 'The dormitory or the post',
+  })
+  where_name!: string | null;
 }
 
 export class DutyAssignmentPageMetaDto {

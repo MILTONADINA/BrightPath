@@ -48,17 +48,31 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import { isSecretShaped } from './check-provider-key-custody.mjs';
 import { looksSecret, PUBLIC_PREFIXES } from './check-public-secret-prefix.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const MIN_CANARY_LENGTH = 16;
 export const MIN_SECRET_NAMES = 8;
 export const MIN_FILES_PER_TARGET = 1;
-/** Committed env examples that name (never hold) the server secrets. */
-export const SECRET_NAME_SOURCES = ['backend/.env.example', '.env.example', '.env.vercel.example'];
+/** Every committed env example: they name (never hold) the server secrets. */
+export const SECRET_NAME_SOURCES = [
+  '.env.example',
+  '.env.payment.example',
+  '.env.vercel.example',
+  'apps/portal/.env.example',
+  'backend/.env.example',
+  'backend/.env.production.example',
+  'deploy/selfhost/.env.example',
+  'deploy/selfhost/backup/walg.env.example',
+  'load-tests/.env.example',
+];
 /** URL- or passkey-shaped secrets that the generic word list does not catch. */
 const EXTRA_SECRET = /(^|_)DATABASE_URL$|^DIRECT_URL$|PASSKEY$/;
-const NAME_LINE = /^[ \t]*(?:export[ \t]+)?([A-Z][A-Z0-9_]*)[ \t]*=/gm;
+/** Keys a provider publishes to clients by contract. */
+const PUBLIC_KEY = /(^|_)(ANON|PUBLISHABLE|PUBLIC)_KEY$/;
+/** A commented-out assignment still names the variable. */
+const NAME_LINE = /^[ \t]*(?:#[ \t]*)?(?:export[ \t]+)?([A-Z][A-Z0-9_]*)[ \t]*=/gm;
 
 /**
  * Client surfaces built with canaries. `artifact` is the deployable output that
@@ -182,8 +196,8 @@ export function secretNamesIn(text) {
   const names = new Set();
   for (const m of text.matchAll(NAME_LINE)) {
     const name = m[1];
-    if (PUBLIC_PREFIXES.some((p) => name.startsWith(p))) continue;
-    if (looksSecret(name) || EXTRA_SECRET.test(name)) names.add(name);
+    if (PUBLIC_PREFIXES.some((p) => name.startsWith(p)) || PUBLIC_KEY.test(name)) continue;
+    if (looksSecret(name) || EXTRA_SECRET.test(name) || isSecretShaped(name)) names.add(name);
   }
   return names;
 }

@@ -18,6 +18,7 @@ import {
   makeCanaries,
   MIN_CANARY_LENGTH,
   scanSamples,
+  SECRET_NAME_SOURCES,
   secretNamesIn,
   serverSecretNames,
 } from './secret-canary-scan.mjs';
@@ -116,4 +117,45 @@ test('FR-010 a large file is scanned in overlapping chunks; a canary on a seam i
   assert.equal(samples.at(-1).content.endsWith('y'), true);
   assert.equal(scanSamples(samples, [CANARY]).pass, false);
   assert.deepEqual(chunkSamples('small.js', 3, () => 'abc'), [{ source: 'small.js', content: 'abc' }]);
+});
+
+// INV-SEC-066 says "the committed env examples", not a chosen few of them.
+const ENV_EXAMPLE = /(^|\/)(\.env(\.[\w-]+)*\.example|[\w-]+\.env\.example)$/;
+const REPO = path.resolve(path.dirname(SCRIPT), '..');
+
+test('INV-SEC-066 every committed env example is a secret-name source', () => {
+  const listed = spawnSync('git', ['ls-files', '-z'], { cwd: REPO, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  assert.equal(listed.status, 0);
+  const committed = listed.stdout.split('\0').filter((f) => ENV_EXAMPLE.test(f));
+  assert.ok(committed.length >= 3);
+  assert.deepEqual([...SECRET_NAME_SOURCES].sort(), committed.sort());
+});
+
+test('INV-SEC-066 a name an env example carries only in a comment is still canaried', () => {
+  const names = secretNamesIn('# BFF_SESSION_KEYS=\n#   STRIPE_SECRET_KEY=sk\n# Set the KEY= below\n');
+  assert.deepEqual([...names].sort(), ['BFF_SESSION_KEYS', 'STRIPE_SECRET_KEY']);
+});
+
+test('INV-SEC-066 names the key custody rule calls secret are canaried', () => {
+  const names = secretNamesIn(
+    'SMTP_PASS=\nSENTRY_DSN=\nAWS_ACCESS_KEY_ID=\nSTRIPE_PUBLISHABLE_KEY=\nANON_KEY=\nSMTP_PORT=\n',
+  );
+  assert.deepEqual([...names].sort(), ['AWS_ACCESS_KEY_ID', 'SENTRY_DSN', 'SMTP_PASS']);
+});
+
+test('INV-SEC-066 the committed examples yield canaries for backend and self-host secrets', () => {
+  const { names, missing } = serverSecretNames();
+  assert.deepEqual(missing, []);
+  for (const name of ['ENCRYPTION_KEY', 'CRON_SECRET', 'BFF_SESSION_KEYS', 'SMTP_PASS', 'AWS_SECRET_ACCESS_KEY'])
+    assert.ok(names.includes(name), name);
+});
+
+test('INV-SEC-066 the names come from examples only: nine sources, no real env file, no value', () => {
+  assert.equal(SECRET_NAME_SOURCES.length, 9);
+  for (const rel of SECRET_NAME_SOURCES) assert.match(rel, /\.example$/, rel);
+  const root = mkdtempSync(path.join(tmpdir(), 'canary-names-'));
+  writeFileSync(path.join(root, '.env'), 'ONLY_IN_THE_REAL_FILE_SECRET=x\n');
+  writeFileSync(path.join(root, 'a.env.example'), 'CRON_SECRET=synthetic-not-a-value\n');
+  const { names } = serverSecretNames(root, ['a.env.example']);
+  assert.deepEqual(names, ['CRON_SECRET']);
 });

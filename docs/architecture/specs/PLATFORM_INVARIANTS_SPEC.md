@@ -12411,7 +12411,9 @@ nothing could fail on a key that a build had already shipped.
 iOS when a native profile is enabled) (Feature 80 FR-010, US-80.2)
 
 **Normative:** Each client surface MUST be built with a fresh random canary in
-every server-secret variable named by the committed env examples, and its
+every server-secret variable named by the committed env examples (every
+committed one, a commented-out assignment included; names only, never a real
+`.env` file), and its
 deployable artifact and build log MUST be scanned for each canary raw, base64,
 hex and URL-encoded; every file is read, a large one in overlapping chunks,
 none skipped for size. Any occurrence MUST fail. A failed build, a missing or

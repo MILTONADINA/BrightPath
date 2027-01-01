@@ -38,6 +38,8 @@ const SIGNED_CELLS = Object.fromEntries(
     ),
   ]),
 );
+/** A person who carries finance labels in the session and holds no grant. */
+const LABEL_ONLY = { 'x-label': 'finance_preparer' };
 const LISTS: ReadonlyArray<[string, string, string]> = [
   ['academic-years', 'academic_years', ''],
   ['terms', 'terms', `&academic_year_id=${YEAR}`],
@@ -87,6 +89,12 @@ describe('INV-AUTHZ-614 fee form pick lists', () => {
             sub: req.headers['x-actor'],
             tenant_id: req.headers['x-tenant'] ?? TENANT_A,
             ...(req.headers['x-support'] ? { actorSub: OUTSIDER } : {}),
+            ...(req.headers['x-label']
+              ? {
+                  role: req.headers['x-label'],
+                  roles: [req.headers['x-label']],
+                }
+              : {}),
           };
           return true;
         },
@@ -114,6 +122,7 @@ describe('INV-AUTHZ-614 fee form pick lists', () => {
       read.mockClear();
       for (const refused of [
         await get(url, OUTSIDER),
+        await get(url, OUTSIDER, LABEL_ONLY),
         await get(url, STAFF, { 'x-tenant': SCHOOL_B }),
         await get(url, STAFF, { 'x-support': '1' }),
         await get(`${list}?organization_id=${SCHOOL_B}${extra}`, STAFF),
@@ -136,6 +145,15 @@ describe('INV-AUTHZ-614 fee form pick lists', () => {
       expect(args.select).toEqual({ id: true, name: true });
     },
   );
+
+  it('lists only the schools the grant names, and none to a label', async () => {
+    expect((await get('schools', OUTSIDER, LABEL_ONLY)).status).toBe(403);
+    expect((await get('schools', OUTSIDER)).status).toBe(403);
+    const admitted = await get('schools', STAFF);
+    expect(admitted.status).toBe(200);
+    const { data } = admitted.body as { data: { id: string }[] };
+    expect(data.map((school) => school.id)).toEqual([SCHOOL_A]);
+  });
 
   it('refuses more than 100 a page and an unknown field', async () => {
     const url = `grade-levels?organization_id=${SCHOOL_A}`;

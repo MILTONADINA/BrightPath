@@ -5,10 +5,8 @@ import { ReportCardsModule } from '../academic/report-cards/report-cards.module'
 import { ReportCardEmailService } from './report-card-email.service';
 import { ReportCardEmailController } from './report-card-email.controller';
 import { CommCapabilityRouteGuard } from '../communication/comm-send-permission.guard';
-import {
-  COMM_CAPABILITY_GRANTS,
-  DenyAllCommCapabilityGrants,
-} from '../communication/outbox/comm-capability-grants';
+import { COMM_CAPABILITY_GRANTS } from '../communication/outbox/comm-capability-grants';
+import { StoredCommCapabilityGrants } from '../communication/outbox/comm-stored-grants';
 
 /**
  * POST /notifications/send-report-card — render + email a report-card PDF.
@@ -19,8 +17,8 @@ import {
   providers: [
     ReportCardEmailService,
     CommCapabilityRouteGuard,
-    // FR-024 / OWNER-GRANT-001: no grant source is decided, so deny.
-    { provide: COMM_CAPABILITY_GRANTS, useClass: DenyAllCommCapabilityGrants },
+    // FR-024, feature 30 FR-073: the stored named school grant decides.
+    { provide: COMM_CAPABILITY_GRANTS, useClass: StoredCommCapabilityGrants },
   ],
   controllers: [ReportCardEmailController],
   exports: [ReportCardEmailService],

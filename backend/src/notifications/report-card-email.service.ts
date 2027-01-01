@@ -12,6 +12,8 @@ import type { AppRole } from '../auth/app-roles';
 import {
   assertReportCardRecipient,
   assertReportCardStudentAccess,
+  assertSendGrantStillHeld,
+  type ReportCardSendAuthority,
 } from './report-card-email-authz.helper';
 import { reserveReportCardEmail } from './report-card-email-reservation.helper';
 import { assertLearnerGradesPublished } from '../academic-publication/learner-grade-publication.helper';
@@ -52,11 +54,21 @@ export class ReportCardEmailService {
     userId: string,
     dto: SendReportCardDto,
     roles: AppRole[],
+    authority: ReportCardSendAuthority,
   ): Promise<SendReportCardResult> {
     const tenantId = await this.resolveTenant(userId);
+    const { schoolId, byNamedGrant } = authority;
+    // No one school was decided: nothing to scope the learner to.
+    if (!schoolId) throw new NotFoundException('Student not found');
 
     const student = await this.prisma.students.findFirst({
-      where: { id: dto.studentId, tenant_id: tenantId, deleted_at: null },
+      where: {
+        id: dto.studentId,
+        tenant_id: tenantId,
+        // A grant at one school never sends another school's report card.
+        organization_id: schoolId,
+        deleted_at: null,
+      },
       select: {
         id: true,
         first_name: true,
@@ -72,13 +84,17 @@ export class ReportCardEmailService {
       student,
       dto.recipientEmail,
     );
-    await assertReportCardStudentAccess(
-      this.prisma,
-      tenantId,
-      student.id,
-      userId,
-      roles,
-    );
+    // The stored grant is the whole authority at its school (feature 30
+    // FR-073); a label-admitted caller keeps the assignment rule.
+    if (!byNamedGrant) {
+      await assertReportCardStudentAccess(
+        this.prisma,
+        tenantId,
+        student.id,
+        userId,
+        roles,
+      );
+    }
 
     const term = await this.prisma.terms.findFirst({
       where: { id: dto.termId, tenant_id: tenantId },
@@ -97,14 +113,22 @@ export class ReportCardEmailService {
 
     // The database serializes this time-windowed read/create decision. Sending
     // remains outside the transaction, after the queued claim is committed.
-    const reservation = await reserveReportCardEmail(this.prisma, {
-      tenantId,
-      studentId: dto.studentId,
-      termId: dto.termId,
-      recipientEmail: dto.recipientEmail,
-      recipientName,
-      sentBy: userId,
-    });
+    const reservation = await reserveReportCardEmail(
+      this.prisma,
+      {
+        tenantId,
+        studentId: dto.studentId,
+        termId: dto.termId,
+        recipientEmail: dto.recipientEmail,
+        recipientName,
+        sentBy: userId,
+      },
+      (tx) =>
+        assertSendGrantStillHeld(tx, tenantId, userId, {
+          ...authority,
+          schoolId,
+        }),
+    );
     const log = reservation.log;
     if (!reservation.reserved) {
       return { success: true, logId: log.id, status: log.status };

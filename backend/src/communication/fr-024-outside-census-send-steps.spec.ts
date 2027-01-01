@@ -26,6 +26,8 @@ import {
   type CommCapabilityRequest,
 } from './outbox/comm-capability-grants';
 
+import { StoredCommCapabilityGrants } from './outbox/comm-stored-grants';
+
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const OTHER_TENANT = '99999999-9999-4999-8999-999999999999';
 const ACTOR = '22222222-2222-4222-8222-222222222222';
@@ -125,12 +127,12 @@ describe(`feature-09 FR-024 send steps outside the census need a capability ${NO
     },
   );
 
-  it(`FR-024 the report card module binds the deny-by-default grant source ${NO_ID}`, () => {
+  it(`FR-024 the report card module binds the stored grant source ${NO_ID}`, () => {
     expect(
       metadataList(MODULE_METADATA.PROVIDERS, ReportCardEmailModule),
     ).toContainEqual({
       provide: COMM_CAPABILITY_GRANTS,
-      useClass: DenyAllCommCapabilityGrants,
+      useClass: StoredCommCapabilityGrants,
     });
   });
 });

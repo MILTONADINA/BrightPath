@@ -18,8 +18,14 @@ import {
   SendReportCardResult,
 } from './report-card-email.service';
 import { SendReportCardDto } from './dto/send-report-card.dto';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import {
+  AdmitsSchoolGrant,
+  isAdmittedBySchoolGrant,
+} from '../auth/role-grants/school-grant-door.helper';
 import {
   CommCapabilityRouteGuard,
+  commGrantOrganizationId,
   RequireCommCapability,
 } from '../communication/comm-send-permission.guard';
 
@@ -50,14 +56,20 @@ export class ReportCardEmailController {
   // FR-024: emailing a report card is a send step; a role label is not enough.
   @UseGuards(CommCapabilityRouteGuard)
   @RequireCommCapability('communication.message.send')
+  @AdmitsSchoolGrant('communication.message.send')
   send(
     @Body() dto: SendReportCardDto,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: AuthenticatedRequest & RoleScopedRequest,
   ): Promise<SendReportCardResult> {
     return this.service.send(
       req.user.sub,
       dto,
       req.authorizedRoles ?? req.userRoles ?? [],
+      {
+        schoolId: commGrantOrganizationId(req.organizationScope),
+        byNamedGrant: isAdmittedBySchoolGrant(req),
+        sessionId: req.user.sessionId ?? null,
+      },
     );
   }
 }

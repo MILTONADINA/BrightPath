@@ -90,6 +90,7 @@ const NAMED_GRANT_BOUND: Record<
       'hod/hod.module.ts',
       'messages/messages.module.ts',
       'notifications/notification.module.ts',
+      'notifications/report-card-email.module.ts',
     ],
   },
 };

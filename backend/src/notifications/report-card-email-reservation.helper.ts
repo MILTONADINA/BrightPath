@@ -15,12 +15,15 @@ type Reservation = {
 export function reserveReportCardEmail(
   prisma: PrismaService,
   input: Reservation,
+  /** Runs after the lock, before anything is read or written. */
+  stillAllowed: (tx: Prisma.TransactionClient) => Promise<void>,
 ) {
   return withNaturalKeyLock(
     prisma,
     'report-card-email',
     [input.tenantId, input.studentId, input.termId, input.recipientEmail],
     async (tx: Prisma.TransactionClient) => {
+      await stillAllowed(tx);
       const prior = await tx.report_card_email_log.findFirst({
         where: {
           tenant_id: input.tenantId,

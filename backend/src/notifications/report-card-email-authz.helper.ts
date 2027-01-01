@@ -1,4 +1,8 @@
 import { ForbiddenException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import { holdsCapability } from '../auth/role-grants/school-capability-holding.helper';
+import { loadSessionAssurance } from '../auth/mfa-session-proof.helper';
+import { releaseOnStepUp } from '../common/errors/step-up-refusal.exception';
 import { APP_ROLES, type AppRole } from '../auth/app-roles';
 import { identityRelationshipsEnabled } from '../identity/learner-relationship-live-set.helper';
 import {
@@ -15,6 +19,33 @@ const REPORT_CARD_TENANT_ROLES = new Set<AppRole>([
   APP_ROLES.SCHOOL_ADMIN,
   APP_ROLES.PRINCIPAL,
 ]);
+
+/** The one school the send grant was checked at, and how the caller got in. */
+export interface ReportCardSendAuthority {
+  schoolId: string | null;
+  byNamedGrant: boolean;
+  sessionId: string | null;
+}
+
+/** Read again in the writing transaction: the live grant and its factor. */
+export async function assertSendGrantStillHeld(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  userId: string,
+  authority: ReportCardSendAuthority & { schoolId: string },
+): Promise<void> {
+  const proof = await loadSessionAssurance(tx, userId, authority.sessionId);
+  const held = await holdsCapability(
+    tenantId,
+    authority.schoolId,
+    'communication.message.send',
+    userId,
+    new Date(),
+    tx,
+    proof.elevation !== null,
+  ).catch(releaseOnStepUp);
+  if (!held) throw new ForbiddenException('COMM_CAPABILITY_NOT_GRANTED');
+}
 
 interface RecipientStudent {
   id: string;

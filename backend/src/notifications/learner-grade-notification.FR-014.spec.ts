@@ -328,6 +328,7 @@ describe('FR-014 / FR-009 POST /notifications/send-report-card: no report card o
             recipientEmail: 'parent@example.com',
           },
           roles as never,
+          { schoolId: 'school-1', byNamedGrant: false, sessionId: null },
         )
         .catch((error: unknown) => error);
     return { prisma, email, reportCards, send };

@@ -197,6 +197,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/draft-inventory': 'ops.signal_inventory.draft',
   '/platform-admin/approve-inventory': 'ops.signal_inventory.approve',
   '/platform-admin/cohort-members': 'release.cohort_membership.draft_list',
+  // P8-60: the price list, answered to an operator the roster names for a price
+  // duty (feature 30 FR-094). Appended last: no grant home moves.
+  '/platform-admin/price-list': 'platform.pricing.version.list',
   // P1-3: ClassesManagement reads /classes/form/* and posts /classes, both under
   // the BP-ACADEMIC-COHORT-001 school grant. Appended last: no grant home moves.
   '/admin/classes': 'BP-ACADEMIC-COHORT-001',

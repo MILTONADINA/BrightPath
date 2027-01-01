@@ -1,0 +1,279 @@
+VERDICT: FIX
+
+J022 — FINAL no. Head d81a228033 has two HIGH admission defects. The focused tests passed, but independent HTTP probes demonstrated both defects.
+
+HIGH
+
+1. Same-person activation is possible. backend/src/university/research-catalogue/research-catalogue-write.helper.ts:98–110 accepts the submitted version directly. There is no stored draft-author lookup or requireNamedApproverForWork check. A named approver activated a version without a draft, then activated another using a second session.
+
+   Repair: resolve the newest unchanged draft and its authors inside the writing transaction. Refuse unknown authorship and the same person, irrespective of session. Feature 30 FR-028 supplies the existing check.
+
+2. Missing and stale step-up are admitted. research-catalogue.controller.ts:79–122 has no freshness guard; all three handlers have null elevation purposes. The independent HTTP probe returned 201 without step-up and 200/201/201 with a 24-hour-old factor and no fresh step-up. General tenant MFA is not equivalent to this requirement.
+
+   Repair: enforce the required fresh proof before admission and cached replay, and connect the portal to the corresponding challenge and same-intent retry.
+
+MEDIUM
+
+3. research-catalogue-write.helper.ts:61,127 reads replay rows by tenant and intent without the school predicate. The subsequent comparison rejects a school mismatch; no cross-school disclosure was demonstrated. Include organization_id in both queries and preserve conflict handling.
+
+4. common/interceptors/idempotency.interceptor.ts:267–285,371–378 retains a failed validation reservation as indeterminate. A blank reason returned 400; correcting it with the same key returned 409. Validate before reserving or release a demonstrably pre-effect validation failure.
+
+5. apps/portal/src/pages/university/research-catalogue/catalogue.ts:5 hard-codes the family choices. ResearchCatalogue.tsx:16–18 derives version suggestions from activation history, not an authoritative draft directory. Supply the eligible choices through a scoped product route.
+
+LOW
+
+6. ResearchCatalogue.tsx:60 and catalogue.ts:53–59 retain intent identity only for the mounted page. A remount produces a new intent for identical content. Preserve unresolved intents across remounts using the approved custody mechanism.
+
+AC1–AC6 and questions
+
+AC1 — FAIL. Admitting cases: real route, access_grants only: yes, with the session stubbed. research-catalogue.named.http.spec.ts:82–94 admits the holder. Lines 137–165 exercise missing, ended, sibling-school, foreign-tenant, role-only and support refusals on all three routes. Missing and old step-up fail the independent check.
+
+Guard order: SupabaseGuard authenticates; RolesGuard encounters SkipRoles on all three routes. GET checks the nomination in the service. Both POST routes additionally run CatalogueWriteGuard against the current nomination before replay. The writing transaction rechecks the nomination after its school and person locks.
+
+AC2 — FAIL. Both replay predicates and the absent draft-author separation need repair. The existing self-nomination refusal is not an own-work refusal.
+
+AC3 — PARTIAL. A version conflict followed by withdrawal allowed the same intent to succeed once. Cached replay after grant expiry was refused before reading the cache. Two concurrent submissions against the serialized test store produced 201/409, one live activation and one audit call. Validation-key recovery failed.
+
+AC4 — FINAL no. The grant-only menu entry works outside release. No identifier needs typing; a new version name may be entered. The missing authoritative choices, distinct-author check and fresh step-up prevent FINAL.
+
+AC5 — Q1 no; Q2 partial; Q3 yes for the tested route refusals; Q4 partial; Q5 menu yes, FINAL no. History is written by activateFamily and revokeActivation and read through GET /university/research-catalogue/:organizationId/activations. The portal accepted 5,000 rows and refused 5,001 without presenting a partial result. School nominations are issued through POST /access/schools/:organizationId/approvers.
+
+AC6 — 85 focused tests passed across seven selections. The approver-family and portal capability censuses remain red. Their failing cases were reproduced against origin/dev source inputs; neither is the reason for FIX.
+
+Limits: no live database or hosted service. The concurrency probe used the serialized test store and audit spy, not independent PostgreSQL connections. The backend related selector selected 338 specs, above the brief’s limit. The broader portal selection was not executed. No full-suite, build or release-readiness claim.
+
+Working tree clean.
+
+```json
+{
+  "status": "done",
+  "summary": "VERDICT: FIX\nJ022 FINAL no. Two HIGH admission defects: no authoritative distinct-drafter check and no required fresh step-up. The scoped menu and tested nomination refusals work. Replay predicates, validation-key recovery and product-sourced choices need repair. Independent read-only verdict complete; no merge performed.",
+  "claims": [
+    {
+      "kind": "fact",
+      "claim": "Reviewed the requested head against its origin/dev merge base; final working tree clean.",
+      "evidence_command": "nice -n 10 git diff --check origin/dev...d81a228033 && printf 'HEAD=%s merge-base=%s origin/dev=%s porcelain-bytes=%d\\n' \"$(nice -n 10 git rev-parse HEAD)\" \"$(nice -n 10 git merge-base origin/dev HEAD)\" \"$(nice -n 10 git rev-parse origin/dev)\" \"$(nice -n 10 git status --porcelain | wc -c)\"",
+      "evidence_log_line": "HEAD=d81a2280335ce4a37760884f1cddfa0719cc1ce8 merge-base=a9a6d453e86d25b2a33c22c7a0ef2b7bcf315da9 origin/dev=a9a6d453e86d25b2a33c22c7a0ef2b7bcf315da9 porcelain-bytes=0"
+    },
+    {
+      "kind": "fact",
+      "claim": "The reviewed delta changes 21 files.",
+      "evidence_command": "nice -n 10 git diff --shortstat origin/dev...d81a228033",
+      "evidence_log_line": "21 files changed, 616 insertions(+), 34 deletions(-)"
+    },
+    {
+      "kind": "pass",
+      "claim": "No migration changes; diff whitespace check passed.",
+      "evidence_command": "nice -n 10 git diff --exit-code origin/dev...HEAD -- supabase/migrations && nice -n 10 git diff --check origin/dev...HEAD && printf 'origin/dev...HEAD migrations unchanged; diff --check exit=%s\\n' \"$?\"",
+      "evidence_log_line": "origin/dev...HEAD migrations unchanged; diff --check exit=0"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH AC2/Q1: research-catalogue-write.helper.ts:98–110 accepts the submitted version with no draft or author check. Resolve the stored latest draft and call requireNamedApproverForWork inside the transaction.",
+      "evidence_command": "nice -n 10 node -e '/* J022-source */ ...' (production catalogue source inspection via git ls-tree and git show)",
+      "evidence_log_line": "J022-source production TS=7 draft references=0 authorIds=0 requireNamedApproverForWork=0 profile_version: dto.profile_version, activated_by: userId,"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH AC1/Q1: grant-only activation without a draft or fresh step-up returned 201. Repetition read the stored answer once; expired nomination returned 403 before any additional cache read. The transaction trace records grant rereads after two locks.",
+      "evidence_command": "cd backend && NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only -e '/* J022-HTTP */ ...'",
+      "evidence_log_line": "J022-HTTP BFF grant-only user_roles=0 missing step-up no draft POST=201 actorIsCaller=true trace=grant/grant/tx/lock/lock/grant/grant/lock/insert/audit repeat=201 cacheReads=1 expiredGrant=403 extraCacheReads=0 rows=1 auditCalls=1"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH AC1/AC2: the same person in a second session with a 24-hour-old factor and no fresh step-up was admitted. The version-conflict retry itself recovered with one new activation.",
+      "evidence_command": "cd backend && NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only -e '/* J022-HTTP */ ...'",
+      "evidence_log_line": "J022-HTTP GET missing=200 same person second session 24h-old factor no fresh step-up GET=200 revoke=201 activate=201 same-key sequence=409/201/201 rows=2 revocations=1 auditCalls=3"
+    },
+    {
+      "kind": "fact",
+      "claim": "All catalogue handlers lack a mapped elevation purpose. The two write routes add CatalogueWriteGuard to the controller guard chain.",
+      "evidence_command": "cd backend && nice -n 10 node -r ts-node/register/transpile-only -e 'require(\"reflect-metadata\"); const C=require(\"./src/university/research-catalogue/research-catalogue.controller\").ResearchCatalogueController; ...' (guard metadata and elevationPurposeFor inspection)",
+      "evidence_log_line": "list:SupabaseGuard,RolesGuard purpose=null; activate:SupabaseGuard,RolesGuard,CatalogueWriteGuard purpose=null; revoke:SupabaseGuard,RolesGuard,CatalogueWriteGuard purpose=null"
+    },
+    {
+      "kind": "pass",
+      "claim": "The global tenant MFA requirement still refuses a cached POST lacking proof; this is distinct from route-specific freshness.",
+      "evidence_command": "cd backend && NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only -e '/* J022-HTTP */ ...'",
+      "evidence_log_line": "J022-HTTP tenant MFA required without proof cached POST=403 code=MFA_REQUIRED"
+    },
+    {
+      "kind": "finding",
+      "claim": "MEDIUM AC2: both replay reads omit organization_id and compare it only after retrieval. Add the school predicate to both reads.",
+      "evidence_command": "nice -n 10 node -e '/* J022-source */ ...' (production catalogue source inspection via git ls-tree and git show)",
+      "evidence_log_line": "J022-source replay 61:where: { tenant_id: tenantId, intent_id: intentId }, 66:replayed.organization_id === organizationId && 127:where: { tenant_id: tenantId, intent_id: intentId }, 132:replayed.organization_id === organizationId &&"
+    },
+    {
+      "kind": "finding",
+      "claim": "MEDIUM AC3/Q2: validation before a business write left the reservation indeterminate. Corrected content using the same key was rejected. Validate before reservation or explicitly release proven pre-effect validation failures.",
+      "evidence_command": "cd backend && NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only -e '/* J022-HTTP */ ...'",
+      "evidence_log_line": "J022-HTTP blank reason=400 indeterminate=1 same key corrected=409 code=IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC3/Q2: two concurrent HTTP submissions against the serialized in-memory transaction store left one live activation and one new audit call. This is not a live PostgreSQL concurrency receipt.",
+      "evidence_command": "cd backend && NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only -e '/* J022-HTTP */ ...'",
+      "evidence_log_line": "J022-HTTP serialized test store two racing activations=201/409 live=1 newAuditCalls=1"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC1/Q3: research-catalogue.named.http.spec.ts:43–78,137–165 removes user_roles, overrides only SupabaseGuard and checks 403 for all three routes for each listed denial.",
+      "evidence_command": "nice -n 10 node -e '/* J022-source */ ...' (production catalogue source inspection via git ls-tree and git show)",
+      "evidence_log_line": "J022-source routes @UseGuards(SupabaseGuard, RolesGuard) @Get() @SkipRoles() @Post() @UseGuards(CatalogueWriteGuard) @SkipRoles() @Post(':activationId/revoke') @UseGuards(CatalogueWriteGuard) @SkipRoles(); named HTTP: w.db.user_roles.rows.splice(0); .overrideGuard(SupabaseGuard) await activate().expect(403); await activate().expect(403); await activate().expect(403); it.each(['missing', 'ended', 'school', 'tenant', 'role only', 'support'])( await http().get(path).expect(403); await activate().expect(403); .expect(403);"
+    },
+    {
+      "kind": "finding",
+      "claim": "MEDIUM AC4/Q4: catalogue.ts:5 stores family choices locally instead of loading them through a product route.",
+      "evidence_command": "nice -n 10 git blame -s -L 5,5 -L 25,25 -L 41,44 -L 56,57 -L 69,69 apps/portal/src/pages/university/research-catalogue/catalogue.ts",
+      "evidence_log_line": "ca31162b180  5) export const families = ['BP-RESEARCH-001', 'BP-TVET-COMPETENCY-001'] as const;"
+    },
+    {
+      "kind": "fact",
+      "claim": "Q4: version suggestions come from previously activated catalogue versions, excluding ones already used for the selected family.",
+      "evidence_command": "nice -n 10 git blame -s -L 16,18 -L 27,27 -L 43,43 -L 68,69 apps/portal/src/pages/university/research-catalogue/ResearchCatalogue.tsx",
+      "evidence_log_line": "ca31162b180 18)   const versions = [...new Set(rows.map(row => row.profile_version))].filter(id => !used.has(id));"
+    },
+    {
+      "kind": "fact",
+      "claim": "Q4: the school nomination route is the existing product issuer, separate from the catalogue activation writer.",
+      "evidence_command": "nice -n 10 git blame -s -L 37,38 -L 53,54 -L 64,64 -L 67,68 backend/src/approver-grants/approver-nominations.controller.ts",
+      "evidence_log_line": "2c51fbeb9c0 37) @Controller('access/schools/:organizationId/approvers')"
+    },
+    {
+      "kind": "finding",
+      "claim": "LOW Q4: intent identity is stable across equivalent edits and differs by content and school, but recreating the page's intent map loses it.",
+      "evidence_command": "cd apps/portal && nice -n 10 node -e '/* J022-page */ ...'",
+      "evidence_log_line": "J022-page sameTrimmedAfterEdit=true differentContent=true differentSchool=true newMountKeepsIntent=false"
+    },
+    {
+      "kind": "pass",
+      "claim": "The history reader returned all 5,000 rows at its ceiling.",
+      "evidence_command": "cd apps/portal && nice -n 10 node -e '/* J022-page */ ...'",
+      "evidence_log_line": "J022-page history=5000 rows=5000 calls=50"
+    },
+    {
+      "kind": "pass",
+      "claim": "The history reader refused 5,001 rows instead of silently truncating.",
+      "evidence_command": "cd apps/portal && nice -n 10 node -e '/* J022-page */ ...'",
+      "evidence_log_line": "J022-page history=5001 calls=51 error=The catalogue history is too long to show"
+    },
+    {
+      "kind": "pass",
+      "claim": "Named-approver HTTP admission, refusal and transaction-recheck tests.",
+      "evidence_command": "cd backend && nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --verbose --runTestsByPath src/university/research-catalogue/research-catalogue.named.http.spec.ts",
+      "evidence_log_line": "Tests:       10 passed, 10 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Catalogue HTTP validation, impersonation and production-release refusal tests.",
+      "evidence_command": "cd backend && nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/university/research-catalogue/research-catalogue.http.spec.ts",
+      "evidence_log_line": "Tests:       11 passed, 11 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Catalogue service lifecycle and isolation tests.",
+      "evidence_command": "cd backend && nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/university/research-catalogue/research-catalogue.spec.ts",
+      "evidence_log_line": "Tests:       20 passed, 20 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Catalogue PGlite storage contract against the migration chain.",
+      "evidence_command": "cd backend && nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" -c jest.repo-contract.config.js --runTestsByPath src/university/research-catalogue/research-catalogue.pglite.repo-contract.test.ts",
+      "evidence_log_line": "Tests:       10 passed, 10 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Grant-based screen publication tests, including the catalogue.",
+      "evidence_command": "cd backend && nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/ux-journeys/record-screen-publication.approvers.spec.ts",
+      "evidence_log_line": "Tests:       27 passed, 27 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Portal catalogue menu, double-send prevention, refusal and retry tests.",
+      "evidence_command": "cd apps/portal && nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache --reporter=verbose src/pages/university/research-catalogue/ResearchCatalogue.test.tsx",
+      "evidence_log_line": "      Tests  4 passed (4)"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q5: selected navigation cases for grant-holder, non-holder and production exclusion.",
+      "evidence_command": "cd apps/portal && nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache --silent --reporter=verbose src/tests/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx -t 'research-catalogue|offers no named-grant screen' --hideSkippedTests",
+      "evidence_log_line": "      Tests  3 passed | 116 skipped (119)"
+    },
+    {
+      "kind": "pass",
+      "claim": "Supplementary shared approver refusal tests, including own work and unknown authorship.",
+      "evidence_command": "cd backend && nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/approver-grants/approver-grants-refusals.spec.ts",
+      "evidence_log_line": "Tests:       23 passed, 23 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Supplementary approver family tests.",
+      "evidence_command": "cd backend && nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/approver-grants/approver-grants-families.spec.ts",
+      "evidence_log_line": "Tests:       76 passed, 76 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Supplementary grant-only membership and self-nomination refusal HTTP tests.",
+      "evidence_command": "cd backend && nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/approver-grants/approver-nominations.grant-member.http.spec.ts",
+      "evidence_log_line": "Tests:       8 passed, 8 total"
+    },
+    {
+      "kind": "fail",
+      "claim": "AC6 INHERITED: approver-family census production-source assertion failed.",
+      "evidence_command": "cd backend && nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/approver-grants/approver-family-census.spec.ts",
+      "evidence_log_line": "Tests:       1 failed, 7 passed, 8 total"
+    },
+    {
+      "kind": "fact",
+      "claim": "The census helper evaluated against origin/dev production source inputs reproduced all four HEAD diagnostics, with no new diagnosis.",
+      "evidence_command": "cd backend && nice -n 10 node -r ts-node/register/transpile-only -e '/* FR-029-delta */ ...'",
+      "evidence_log_line": "FR-029 reads the production sources of backend/src and finds no failure: origin/dev=5 HEAD=4 new=0 common=audit/operation-evidence-collectors.helper.ts:39 cannot be resolved; security-ops/security-approver-bindings.helper.ts:26 cannot be resolved; security-ops/security-approver-bindings.helper.ts:46 cannot be resolved; security-ops/security-governed-lifecycle.helper.ts:86 cannot be resolved"
+    },
+    {
+      "kind": "fail",
+      "claim": "AC6 INHERITED: portal FR-009 emission, publication and passed-through-id assertions failed.",
+      "evidence_command": "cd apps/portal && nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache src/tests/capability-ids/portal-capability-id-census.test.ts",
+      "evidence_log_line": "      Tests  3 failed | 4 passed (7)"
+    },
+    {
+      "kind": "fact",
+      "claim": "The origin/dev portal census inputs reproduced witnesses for the same three named assertions.",
+      "evidence_command": "nice -n 10 node -e '/* FR-009-delta */ ...'",
+      "evidence_log_line": "origin/dev FR-009 witnesses: every id asked for is one the server can emit | every id asked for is published on a non-restricted stack to a role that uses the screen | every ask is read, and every passed-in id is accounted for; academic.options.mine; navOperationBindings.ts TENANT_OWNER_OPERATIONS['tenant.cancel']; navOperationBindings.ts TENANT_OWNER_OPERATIONS['tenant.domain.claim']; useListAdmission.ts capability; CommittedRegister.tsx capability"
+    },
+    {
+      "kind": "fact",
+      "claim": "HEAD has the same portal failure witnesses as origin/dev.",
+      "evidence_command": "nice -n 10 node -e '/* FR-009-delta */ ...'",
+      "evidence_log_line": "HEAD FR-009 witnesses: every id asked for is one the server can emit | every id asked for is published on a non-restricted stack to a role that uses the screen | every ask is read, and every passed-in id is accounted for; academic.options.mine; navOperationBindings.ts TENANT_OWNER_OPERATIONS['tenant.cancel']; navOperationBindings.ts TENANT_OWNER_OPERATIONS['tenant.domain.claim']; useListAdmission.ts capability; CommittedRegister.tsx capability"
+    },
+    {
+      "kind": "fact",
+      "claim": "The failing census specs and supporting audit/security-ops sites were not modified.",
+      "evidence_command": "nice -n 10 git diff --exit-code origin/dev...HEAD -- backend/src/approver-grants/approver-family-census.spec.ts backend/src/approver-grants/approver-family-census.spec-helper.ts backend/src/audit/operation-evidence-collectors.helper.ts backend/src/security-ops/security-approver-bindings.helper.ts backend/src/security-ops/security-governed-lifecycle.helper.ts apps/portal/src/tests/capability-ids/portal-capability-id-census.test.ts apps/portal/src/tests/support/capability-stand-in.ts scripts/portal-capability-id-census.mjs apps/portal/src/pages/academic/enrolment-memberships/useListAdmission.ts apps/portal/src/pages/attendance/configured/CommittedRegister.tsx",
+      "evidence_log_line": "FR-029 and FR-009 specs, helpers, audit/security-ops sites, useListAdmission and CommittedRegister: diff exit=0"
+    },
+    {
+      "kind": "fact",
+      "claim": "The portal failure-specific source expressions were not changed.",
+      "evidence_command": "nice -n 10 git diff --exit-code origin/dev...HEAD -G 'academic\\.options\\.mine|tenant\\.cancel|tenant\\.domain\\.claim|useListAdmission|CommittedRegister' -- apps/portal/src && printf 'portal red source lines changed: git diff exit=%s\\n' \"$?\"",
+      "evidence_log_line": "portal red source lines changed: git diff exit=0"
+    },
+    {
+      "kind": "fact",
+      "claim": "The backend related selector exceeded the 300-file limit and was not run as a suite.",
+      "evidence_command": "cd backend && nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --listTests --findRelatedTests $(git diff --relative --name-only origin/dev...HEAD -- src | perl -ne 'print unless /spec\\.ts$/') (counted by folder)",
+      "evidence_log_line": "backend related 338 auth:53 staff:37 gdpr:19 users:19 approver-grants:17 common:17 wiring:12 university:9"
+    },
+    {
+      "kind": "fact",
+      "claim": "The portal changed-selector inventory was listed, not executed as a broad suite.",
+      "evidence_command": "cd apps/portal && nice -n 10 node_modules/.bin/vitest list --changed origin/dev --maxWorkers=2 --no-cache --filesOnly (counted by folder)",
+      "evidence_log_line": "portal changed 265 tests/pages:115 tests/components:36 tests/routes:24 tests/release:9 tests/wave-e:7 pages/academic:7 tests/hooks:6 tests/a11y:5 tests/portal-navigation:4 components/navigation:4"
+    }
+  ],
+  "changed_files": [],
+  "commits": [],
+  "open_questions": []
+}
+```

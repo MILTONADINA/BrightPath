@@ -1,11 +1,13 @@
 import { type ExecutionContext } from '@nestjs/common';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
+import { attachSnapshot } from '../../auth-ceremonies/authorization-snapshot.helper';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { SchoolDutyRulesController } from './duty-rules-school.controller';
 import { SchoolDutyRuleStandingGuard } from './duty-rules-standing.guard';
 import {
   APPROVER,
   DRAFTER,
+  dutySnapshot,
   SCHOOL,
   serviceHarness,
   STRANGER,
@@ -24,8 +26,11 @@ function requestFor(
   person: string,
   body: object = { organization_id: SCHOOL },
 ): ExecutionContext {
+  const sessionId = 'session-1';
+  const req = { user: { sub: person, tenant_id: TENANT, sessionId }, body };
+  attachSnapshot(req, dutySnapshot(person, sessionId));
   return new ExecutionContextHost(
-    [{ user: { sub: person, tenant_id: TENANT }, body }],
+    [req],
     SchoolDutyRulesController,
     SchoolDutyRulesController.prototype[step],
   );

@@ -21,6 +21,17 @@ import type { ElevationPurpose } from './session-elevation.policy';
 export const ELEVATION_PURPOSE_ROUTES: Readonly<
   Record<string, Readonly<Record<string, ElevationPurpose>>>
 > = Object.freeze({
+  PlatformDutyRulesController: Object.freeze({
+    draft: 'PLATFORM_ROLE_GRANT',
+    approve: 'PLATFORM_ROLE_GRANT',
+    publish: 'PLATFORM_ROLE_GRANT',
+  }),
+  // Feature 82 FR-015: a school's own duty rules, by people of that school.
+  SchoolDutyRulesController: Object.freeze({
+    draft: 'SCHOOL_DUTY',
+    approve: 'SCHOOL_DUTY',
+    publish: 'SCHOOL_DUTY',
+  }),
   RoleGrantsController: Object.freeze({
     issue: 'ROLE_GRANT',
     revoke: 'ROLE_GRANT',

@@ -28,6 +28,7 @@ import { CohortProfilesAccessService } from '../cohort-profiles/cohort-profiles-
 import { TenantProvisioningOperatorGuard } from '../domain-persistence/tenant-provisioning-operator.guard';
 import { immutableSet } from '../identity/identity-requirement-gate';
 import { PlatformInvitationGate } from '../identity/platform-administrator-invitations.controller';
+import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
 import { ReleaseAuthorityProfileReader } from '../release-authority/release-authority-profile-read.service';
@@ -102,6 +103,8 @@ const BOOTSTRAP_OPERATOR = [
   'BP-OPS-SIGNAL-001',
   'BP-SAAS-ACTIVATE-001',
   'BP-TENANT-PROVISION-001',
+  // J168: the operator's own duty rules.
+  'access.duty_rules.platform.draft_list',
   INVITE,
   // operator claims and signals: J023–J027, rostered operator with a live grant.
   'ops.signal_inventory.approve',
@@ -530,6 +533,10 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
           'release.cohort_membership',
           who.sub,
         ),
+      ),
+    'access.duty_rules.platform.draft_list': (who, world) =>
+      admits(() =>
+        new PlatformOperatorGrantGuard(prisma(world)).canActivate(context(who)),
       ),
     'BP-TENANT-PROVISION-001': (who, world) =>
       admits(() =>

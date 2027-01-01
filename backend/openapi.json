@@ -391703,6 +391703,26 @@
           "trial_terms_version_id"
         ]
       },
+      "DutyChoiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The duty (operation id) a pair names"
+          },
+          "label": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "group"
+        ]
+      },
       "DutyPairDto": {
         "type": "object",
         "properties": {
@@ -391842,6 +391862,20 @@
       "DutyRuleDraftPageDto": {
         "type": "object",
         "properties": {
+          "duties": {
+            "description": "Every duty a school can grant by name, for the picker",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DutyChoiceDto"
+            }
+          },
+          "historical_duties": {
+            "description": "Display only: labels for retired duties in prior versions",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DutyChoiceDto"
+            }
+          },
           "current_version": {
             "type": "number",
             "description": "The newest published version of this scope"
@@ -391865,6 +391899,8 @@
           }
         },
         "required": [
+          "duties",
+          "historical_duties",
           "current_version",
           "items",
           "next_cursor",

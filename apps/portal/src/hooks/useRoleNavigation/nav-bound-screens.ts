@@ -73,6 +73,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Participation Indicators", href: "/records/participation-indicators", icon: AssessmentIcon },
   { label: "Tenant Provisioning", href: "/platform-admin/tenants/provisioning", icon: AddBusinessIcon },
   { label: "Plan features", href: "/platform-admin/plan-features", icon: ListAltIcon },
+  { label: "Duty rules", href: "/platform-admin/duty-rules", icon: RuleIcon },
+  { label: "Duty rules", href: "/admin/duty-rules", icon: RuleIcon },
   { label: "Administrator Invitations", href: "/platform-admin/administrator-invitations", icon: ForwardToInboxIcon },
   { label: "Operator Signals", href: "/platform-admin/signals", icon: MonitorHeartIcon },
   // Feature 38 FR-015.b: the named handover-authority grant.

@@ -3,6 +3,11 @@ import { REAUTH_PROOF_CLOCK_SKEW_SECONDS } from './auth-reauth-proof.helper';
 import { isMissingRelationError } from './applied-schema-fallback.helper';
 import { findSessionReauthOnUserSession } from './session-reauth-session-store.helper';
 
+type ProofReader = Pick<
+  PrismaService,
+  'session_reauth_proofs' | 'user_sessions'
+>;
+
 /** Matches the established portal step-up window. */
 export const REAUTH_FRESHNESS_WINDOW_MS = 15 * 60 * 1000;
 
@@ -28,7 +33,7 @@ export interface RecentSessionReauthProof {
  * `user_sessions.device_info` store; anything else still propagates.
  */
 export async function findRecentSessionReauthProof(
-  prisma: PrismaService,
+  prisma: ProofReader,
   scope: SessionReauthScope,
   nowMs = Date.now(),
 ): Promise<RecentSessionReauthProof | null> {
@@ -44,7 +49,7 @@ export async function findRecentSessionReauthProof(
 }
 
 async function readSessionReauthProof(
-  prisma: PrismaService,
+  prisma: ProofReader,
   scope: SessionReauthScope,
 ): Promise<RecentSessionReauthProof | null> {
   try {

@@ -1722,6 +1722,36 @@
   ],
   "native_step_up_unavailable": [
     {
+      "handler": "PlatformDutyRulesController.draft",
+      "purpose": "PLATFORM_ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "PlatformDutyRulesController.approve",
+      "purpose": "PLATFORM_ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "PlatformDutyRulesController.publish",
+      "purpose": "PLATFORM_ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "SchoolDutyRulesController.draft",
+      "purpose": "SCHOOL_DUTY",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "SchoolDutyRulesController.approve",
+      "purpose": "SCHOOL_DUTY",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "SchoolDutyRulesController.publish",
+      "purpose": "SCHOOL_DUTY",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
       "handler": "RoleGrantsController.issue",
       "purpose": "ROLE_GRANT",
       "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"

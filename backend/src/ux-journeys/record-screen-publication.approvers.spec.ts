@@ -184,6 +184,7 @@ const TABLE = Object.entries({
   'institution.programme': 'university.programme.draft_list',
   'university.research_catalogue':
     'university.research_catalogue.activation_list',
+  'access.duty_conflicts': 'access.duty_rules.school.draft_list',
   'academic.subject_catalogue': 'academic.subject_catalogue.draft_list',
 });
 

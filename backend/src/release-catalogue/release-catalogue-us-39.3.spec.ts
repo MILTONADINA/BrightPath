@@ -248,6 +248,11 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // never enabled by a restricted runtime.
       'platform.tenant.cancel',
       'platform.tenant.delete',
+      // b0101 operator screen reads: pending, ledger BM-402.
+      'platform.tenant.choices.read',
+      'platform.tenant.subscription.read',
+      'saas.suspend.list',
+      'saas.trial.offer_list',
       // Ledger BM-242, order O97; no verifier has run.
       'profile.budget.record',
       'profile.cells.draft',
@@ -359,6 +364,10 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // b0101 operator actions: pending, deny-only. no accepted review on file; ledger BM-402.
       'saas.suspend.apply',
       'saas.suspend.lift',
+      // Operator release screen read (BM-242, J032/J034); no verifier has run.
+      'saas.suspend.list',
+      // Operator release screen read (BM-242, J032/J034); no verifier has run.
+      'saas.trial.offer_list',
       'saas.trial.start',
     ]);
     for (const entry of retained) {

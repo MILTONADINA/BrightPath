@@ -21,6 +21,7 @@ import {
   resolveMappedOperations,
   type EntitlementSuspensionRow,
 } from './entitlement-suspension.helper';
+import { inForceSuspensions } from './entitlement-suspension-choices.helper';
 import { liftSuspensionInTx } from './entitlement-suspension-lift.helper';
 
 /**
@@ -35,6 +36,15 @@ import { liftSuspensionInTx } from './entitlement-suspension-lift.helper';
 @Injectable()
 export class EntitlementSuspensionService {
   constructor(private readonly prisma: PrismaService) {}
+
+  inForce(tenantId: string, subscriptionId: string, actorUserId: string) {
+    return inForceSuspensions(
+      this.prisma,
+      tenantId,
+      subscriptionId,
+      actorUserId,
+    );
+  }
 
   async suspend(
     tenantId: string,

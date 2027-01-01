@@ -68,6 +68,14 @@ import {
   OPERATOR_ROSTER_MARK,
   OPERATOR_ROSTER_SOURCE,
 } from './authority-source.ports';
+import { PlatformService } from '../../platform/platform.service';
+import { PlatformSubscriptionsController } from '../../platform/platform-subscriptions.controller';
+import { TenantChoicesController } from '../../tenancy-lifecycle/tenant-choices.controller';
+import { PlatformTenantsController } from '../../platform/platform-tenants.controller';
+import { PlatformTenantsService } from '../../platform/platform-tenants.service';
+import { PlatformTenantPrincipalService } from '../../platform/platform-tenant-principal.service';
+import { PlatformTenantAnalyticsService } from '../../platform/platform-tenant-analytics.service';
+import { TrialOffersController } from '../../tenancy-lifecycle/trial-offers.controller';
 import { sign } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -232,6 +240,10 @@ const tables = {
   },
   entitlement_suspensions: {
     findFirst: match,
+    findMany: async ({ where }: { where: Record<string, unknown> }) =>
+      records.filter((r) =>
+        Object.entries(where).every(([k, v]) => r[k] === v),
+      ),
     create: async ({ data }: Data) => {
       const row = { ...data, id: suspension };
       records.push(row);
@@ -277,6 +289,10 @@ const tables = {
     create: async ({ data }: Data) => ({ ...data, id: AUTHOR }),
   },
   cohort_members: { findMany: async () => [] },
+  tenants: {
+    ...db.tx.tenants,
+    findMany: async () => [{ id: TENANT_A, name: 'School A', domain: null }],
+  },
   control_plane_audit_facts: {
     ...db.tx.control_plane_audit_facts,
     findMany: async () => [],
@@ -362,6 +378,10 @@ beforeAll(async () => {
   const mod = await Test.createTestingModule({
     controllers: [
       TenantSubscriptionTermsController,
+      TrialOffersController,
+      TenantChoicesController,
+      PlatformTenantsController,
+      PlatformSubscriptionsController,
       EntitlementSuspensionController,
       CommercialOfferController,
       OperatorDraftsController,
@@ -371,6 +391,16 @@ beforeAll(async () => {
       TenantTrialService,
       EntitlementSuspensionService,
       ActivationOffersService,
+      {
+        provide: PlatformService,
+        useValue: {
+          getTenants: async () => [],
+          getTenantSubscription: async () => null,
+        },
+      },
+      { provide: PlatformTenantsService, useValue: {} },
+      { provide: PlatformTenantPrincipalService, useValue: {} },
+      { provide: PlatformTenantAnalyticsService, useValue: {} },
       { provide: SubscriptionActivationService, useValue: {} },
       { provide: SubscriptionCacheService, useValue: {} },
       { provide: PrismaService, useValue: prisma },
@@ -554,9 +584,48 @@ it('reports an uninstalled roster without disclosing roster entries', async () =
 it('uses the approved trial and the scoped subscription for suspension and lift', async () => {
   await call(trials, presented(trialOffer)).expect(201);
   await call(suspend, suspendBody).expect(201);
+  // FR-008b AC2: the operator who suspended cannot lift, and nothing moves.
+  await call(lift, liftBody).expect(403);
+  expect(events.map((e) => e.transition)).toEqual(['suspend']);
+  // FR-008b AC1: another operator reads the list and lifts what it names.
+  userId = APPROVER;
+  const listed = await call(suspend).expect(200);
+  expect(listed.body.items).toEqual([
+    expect.objectContaining({ id: suspension, lift_allowed: true }),
+  ]);
+  userId = AUTHOR;
+  expect((await call(suspend).expect(200)).body.items[0].lift_allowed).toBe(
+    false,
+  );
+  userId = APPROVER;
   await call(lift, liftBody).expect(201);
+  expect((await call(suspend).expect(200)).body.items).toEqual([]);
   expect(events.map((e) => e.transition)).toEqual(['suspend', 'lift']);
   expect(db.trials).toHaveLength(1);
+});
+it.each([
+  ['/platform/tenant-choices'],
+  [`/platform/tenants/${TENANT_A}/subscription`],
+  [suspend],
+  [`/platform/tenants/${TENANT_A}/trial-offers`],
+])('admits the operator read and refuses the rest: %s', async (path) => {
+  await call(path).expect(200);
+  support = true;
+  await call(path).expect(403);
+  support = false;
+  tenant = TENANT_A;
+  await call(path).expect(403);
+  tenant = null;
+  granted = false;
+  await call(path).expect(403);
+});
+it('offers a trial-only choice: approved, current offers of this tenant with trial terms', async () => {
+  const res = await call(`/platform/tenants/${TENANT_A}/trial-offers`).expect(
+    200,
+  );
+  expect(res.body.items.map((o: { id: string }) => o.id)).toEqual([
+    trialOffer.id,
+  ]);
 });
 it('admits a grant-only operator through the installed roster and rejects self admission', async () => {
   await call(draft, manifest).expect(201);

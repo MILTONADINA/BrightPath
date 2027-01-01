@@ -124,7 +124,6 @@ const LIST_A_LABEL_GATED_ALLOWLIST = [
   'onboarding/invitation-reissue.controller.ts',
   'onboarding/invitation-revoke.controller.ts',
   'tenancy-lifecycle/tenant-restriction.controller.ts',
-  'tenancy-lifecycle/tenant-subscription-terms.controller.ts',
 ];
 
 /**
@@ -223,9 +222,9 @@ describe('OWNER-GRANT-001 DenyAll grant-source rebinding', () => {
     '%s gives way to the stored named grants in exactly its bound modules',
     (name, spec) => {
       const binds = new RegExp(`useClass: ${spec.adapter}\\b`);
-      expect(
-        files.filter((f) => binds.test(f.text)).map((f) => f.rel),
-      ).toEqual([...spec.modules].sort());
+      expect(files.filter((f) => binds.test(f.text)).map((f) => f.rel)).toEqual(
+        [...spec.modules].sort(),
+      );
       expect(
         files
           .filter((f) => new RegExp(`useClass: ${name}\\b`).test(f.text))

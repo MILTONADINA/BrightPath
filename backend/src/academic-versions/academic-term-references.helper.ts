@@ -32,6 +32,8 @@ export const TERM_REFERENCES = [
   ['report_card_issues', 'term_id'],
   ['collection_intents', 'term_id'],
   ['subscription_reactivations', 'new_term_id'],
+  ['admission_publication_authorships', 'period_id'],
+  ['learner_achievement_details', 'term_id'],
 ] as const;
 
 type Finder = {

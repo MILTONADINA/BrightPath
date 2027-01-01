@@ -73,6 +73,9 @@ export const OPERATOR_SCREEN_ALSO: Readonly<
 
 /** J111: this screen's list is judged as its holder's write would be. */
 const READ_AS_WRITE: ReadonlySet<string> = new Set([
+  // b0101: write-only acts; their authority entries do not say they write.
+  'saas.trial.start',
+  'saas.suspend',
   'saas.feature_catalog.draft',
   'saas.feature_catalog.publish',
 ]);

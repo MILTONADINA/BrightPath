@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Max, Min } from 'class-validator';
 import { OFFER_BILLING_PERIODS } from './commercial-offer.dto';
@@ -116,4 +116,20 @@ export class TenancyLifecycleActivationOffersDto {
     description: 'True when more approved versions exist than one read returns',
   })
   truncated!: boolean;
+}
+
+/** One offer a trial may start from: the entitlement end may be absent. */
+export class TenancyLifecycleTrialOfferDto extends OmitType(
+  TenancyLifecycleActivationOfferDto,
+  ['entitlement_ends_at'] as const,
+) {
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  entitlement_ends_at!: string | null;
+}
+
+export class TenancyLifecycleTrialOffersDto {
+  @ApiProperty({ enum: ['STATIC_BOUNDED'] }) pagination!: 'STATIC_BOUNDED';
+  @ApiProperty({ type: [TenancyLifecycleTrialOfferDto] })
+  items!: TenancyLifecycleTrialOfferDto[];
+  @ApiProperty() truncated!: boolean;
 }

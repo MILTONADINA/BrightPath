@@ -90,6 +90,7 @@ describe('INV-AUTHZ-343 operator page grant admission', () => {
       'access.duty_rules.platform.draft_list', // feature 82 J168
       'profile.claims.tenant_read', 'profile.claims.check', 'profile.budget.record',
       'profile.locale.evidence_submit', 'profile.locale.admit',
+<<<<<<< ours
       'ops.signal_inventory.draft',
       'ops.webhook_retention.manage', 'ops.job_retention.manage', // J198, J202
       'ops.signal_inventory.approve',
@@ -98,6 +99,14 @@ describe('INV-AUTHZ-343 operator page grant admission', () => {
       'platform.performance.read',
       'platform.feature_catalogue.list', // feature 36 J111
       'platform.country_profile.publish', // P5-44
+=======
+      'ops.signal_inventory.draft', 'ops.signal_inventory.approve',
+      // operator release control: published only to a rostered grant holder.
+      'release.manifest.read', 'release.cohort.read', 'release.manifest.draft',
+      'release.manifest.admit', 'release.manifest.transition',
+      'saas.catalog.offer_list', 'saas.catalog.offer_draft', 'saas.catalog.offer_approve',
+      'saas.trial.start', 'saas.suspend.apply', 'saas.suspend.lift',
+>>>>>>> theirs
     ]);
     expect(NAV_OPERATION_BINDINGS[INVITE_PAGE]).toBe(INVITE_OPERATION);
   });

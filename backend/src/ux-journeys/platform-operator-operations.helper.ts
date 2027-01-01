@@ -17,6 +17,7 @@ import {
   NO_OPERATOR_SCREENS,
   OPERATOR_SCREEN_ALSO,
   OPERATOR_SCREEN_CAPABILITIES,
+  operatorScreenWrites,
   type OperatorScreenAdmission,
 } from './operator-screen-admission';
 

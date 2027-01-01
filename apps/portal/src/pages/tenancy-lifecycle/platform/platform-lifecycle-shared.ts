@@ -257,3 +257,14 @@ export async function fetchActivationOffers(tenantId: string): Promise<{ offers:
   );
   return { offers: response.data.items, truncated: response.data.truncated === true };
 }
+
+/** The approved offers a trial may start from (admitted by saas.trial.start). */
+export async function fetchTrialOffers(tenantId: string): Promise<{ offers: CommercialOffer[]; truncated: boolean }> {
+  const response = await backendApi.get<{ items: CommercialOffer[]; truncated: boolean }>(
+    `/platform/tenants/${tenantId}/trial-offers`,
+    { params: { limit: ACTIVATION_OFFER_LIMIT } },
+  );
+  return { offers: response.data.items, truncated: response.data.truncated === true };
+}
+
+export const suspensionsKey = (tenantId: string) => ['platform', 'operator-suspensions', tenantId];

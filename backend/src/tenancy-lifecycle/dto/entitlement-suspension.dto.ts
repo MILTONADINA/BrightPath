@@ -101,3 +101,20 @@ export class TenancyLifecycleSuspensionResponseDto {
   @ApiProperty() version!: number;
   @ApiProperty({ format: 'date-time' }) created_at!: Date;
 }
+
+/** One suspension in force, as the lift control offers it (FR-008b AC1). */
+export class TenancyLifecycleSuspensionChoiceDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ type: [String] }) entitlement_keys!: string[];
+  @ApiProperty({ format: 'date-time' }) effective_at!: Date;
+  @ApiProperty() reason!: string;
+  @ApiProperty({ description: 'False for the operator who suspended' })
+  lift_allowed!: boolean;
+}
+
+export class TenancyLifecycleSuspensionChoicesDto {
+  @ApiProperty({ enum: ['STATIC_BOUNDED'] }) pagination!: 'STATIC_BOUNDED';
+  @ApiProperty({ type: [TenancyLifecycleSuspensionChoiceDto] })
+  items!: TenancyLifecycleSuspensionChoiceDto[];
+  @ApiProperty() truncated!: boolean;
+}

@@ -11,9 +11,13 @@ import { stayInDialog } from './dialog-round2-helper';
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/backend-api', () => ({ backendApi: api }));
 vi.mock('@/components/web-session/useStepUp', () => ({
-  useStepUp: () => ({ runWithStepUp: (_purpose: string, action: () => Promise<unknown>) => action() }),
+  useStepUp: () => ({
+    runWithStepUp: (_purpose: string, action: () => Promise<unknown>) => action(),
+    requestStepUp: async () => true,
+  }),
 }));
 const subscription = '33333333-3333-4333-8333-333333333333';
+const tenant = '44444444-4444-4444-8444-444444444444';
 const offer = {
   id: 'offer-1', offer_key: 'test-offer', version: 1, plan_code: 'school', eligible_tenant_id: 'tenant-1',
   cohort: null, country_code: 'KE', currency: 'KES', price_amount: '10', billing_period: 'month',
@@ -23,14 +27,19 @@ const offer = {
 };
 beforeEach(() => {
   vi.stubGlobal('crypto', webcrypto);
-  api.get.mockReset().mockResolvedValue({ data: { items: [offer], next_cursor: null } });
+  api.get.mockReset().mockImplementation(async (path: string) =>
+    path.endsWith('/subscription')
+      ? { data: { id: subscription, tenant_id: tenant, status: 'active' } }
+      : { data: { items: [offer], next_cursor: null, truncated: false } });
   api.post.mockReset().mockRejectedValueOnce(new Error('Refused')).mockResolvedValueOnce({ data: { id: 'receipt-1', state: 'active' } });
 });
 afterEach(() => { vi.unstubAllGlobals(); });
 for (const family of ['activation', 'trial', 'suspend', 'lift', 'cancel'] as const) {
   it(`${family}: refusal keeps fields and intercepts every leave, confirmed receipt releases`, async () => {
     const close = vi.fn(); const done = vi.fn();
-    const props = { open: true, tenantId: 'tenant-1', tenantName: 'Test school', onClose: close, onDone: done };
+    // The suspend and lift dialogs read the subscription of a tenant id (a uuid).
+    const tenantId = family === 'suspend' || family === 'lift' ? tenant : 'tenant-1';
+    const props = { open: true, tenantId, tenantName: 'Test school', onClose: close, onDone: done };
     const element = family === 'activation' ? <SubscriptionActivationDialog {...props} />
       : family === 'trial' ? <TrialStartDialog {...props} />
         : family === 'cancel' ? <TenantCancellationDialog {...props} />
@@ -42,7 +51,13 @@ for (const family of ['activation', 'trial', 'suspend', 'lift', 'cancel'] as con
       fireEvent.click(await screen.findByRole('option', { name: /test-offer v1/ }));
       if (family === 'activation') fireEvent.change(screen.getByLabelText(/Collection evidence reference/), { target: { value: 'receipt-ref-1' } });
     } else {
-      fireEvent.change(screen.getByLabelText(/^Subscription id/), { target: { value: subscription } });
+      if (family === 'cancel') {
+        fireEvent.change(screen.getByLabelText(/^Subscription id/), { target: { value: subscription } });
+      } else {
+        // Chosen from the tenant's own subscription, never typed.
+        await screen.findByRole('option', { name: 'Test school · active' });
+        fireEvent.change(screen.getByRole('combobox', { name: /Subscription/ }), { target: { value: subscription } });
+      }
       fireEvent.change(screen.getByLabelText(/^Reason/), { target: { value: 'Keep this reason' } });
       if (family === 'suspend') {
         fireEvent.change(screen.getByLabelText(/^Entitlement keys/), { target: { value: 'school.test' } });

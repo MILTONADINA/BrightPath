@@ -2,6 +2,7 @@ import { requestGrantPrincipalId } from '../common/request-identity';
 import {
   Body,
   Controller,
+  Get,
   Param,
   ParseUUIDPipe,
   Post,
@@ -20,11 +21,13 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import {
   TenancyLifecycleLiftSuspensionDto,
   TenancyLifecycleSuspendEntitlementsDto,
+  TenancyLifecycleSuspensionChoicesDto,
   TenancyLifecycleSuspensionResponseDto,
 } from './dto/entitlement-suspension.dto';
 import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
@@ -55,6 +58,21 @@ export class EntitlementSuspensionController {
     private readonly authority: TenancyLifecycleAuthority,
     private readonly suspensions: EntitlementSuspensionService,
   ) {}
+
+  @Get()
+  @ApiOperation({ summary: 'Suspensions in force, for the lift control' })
+  @ApiParam({ name: 'tenantId', format: 'uuid' })
+  @ApiParam({ name: 'subscriptionId', format: 'uuid' })
+  @ProjectedResponse(TenancyLifecycleSuspensionChoicesDto)
+  async inForce(
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+    @Param('subscriptionId', ParseUUIDPipe) subscriptionId: string,
+    @Req() req: Request,
+  ) {
+    const actor = requestGrantPrincipalId(req);
+    await this.authority.assertGranted(actor, 'saas.suspend');
+    return this.suspensions.inForce(tenantId, subscriptionId, actor);
+  }
 
   @Post()
   @ApiOperation({

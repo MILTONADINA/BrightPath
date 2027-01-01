@@ -145,6 +145,15 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
         'platform.feature_catalogue.list',
         // P5-44: the country profile catalogue screen.
         'platform.country_profile.publish',
+        // Operator release control (J028-J034): vocabulary, answered per person.
+        'release.manifest.read',
+        'release.cohort.read',
+        'release.manifest.draft',
+        'release.manifest.admit',
+        'release.manifest.transition',
+        'saas.trial.start',
+        'saas.suspend.apply',
+        'saas.suspend.lift',
       ].map((operationId) => ({ operationId, surfaces: ['portal'] })),
     );
   });

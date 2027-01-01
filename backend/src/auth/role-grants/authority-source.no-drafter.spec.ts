@@ -38,6 +38,7 @@ import {
   testModule,
   unused,
 } from './authority-source.di.spec-helper';
+import { PrismaService } from '../../prisma/prisma.service';
 import { AuthoritySourceResolver } from './authority-source.resolver';
 import { ManifestTransitionAuthority } from './manifest-transition-authority';
 import { RoleGrantResolver } from './role-grant.resolver';
@@ -124,6 +125,8 @@ describe('AS-R4-AC3 approval routes and the stored drafter', () => {
       },
       { provide: COHORT_PROFILE_STEP_UP, useValue: steppedUp },
       { provide: AuthoritySourceResolver, useValue: world.resolver },
+      // The routes' live platform grant guard runs for real over the world.
+      { provide: PrismaService, useValue: world.prisma },
       unused(RoleGrantResolver),
       unused(ProfileBudgetsService),
       unused(ReleaseManifestTransitionService),

@@ -17,6 +17,9 @@ export async function acceptableOffers(
   rows: CommercialOfferRow[],
   tenant: { id: string; country_code: string; currency: string },
   now: Date,
+  /** What the act needs beyond the shared rule; activation's by default. */
+  keep: (offer: CommercialOfferRow, now: Date) => boolean = (offer, at) =>
+    activationEntitlementEnd(offer, at).ok,
 ): Promise<CommercialOfferRow[]> {
   const accepted: CommercialOfferRow[] = [];
   for (const [index, offer] of rows.entries()) {
@@ -34,7 +37,7 @@ export async function acceptableOffers(
     });
     if (
       verdict.ok &&
-      activationEntitlementEnd(offer, now).ok &&
+      keep(offer, now) &&
       !(await mixesCurrencies(db, offer))
     )
       accepted.push(offer);

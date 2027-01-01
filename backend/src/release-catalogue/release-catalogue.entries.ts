@@ -19,6 +19,7 @@
  * the Nest runtime.
  */
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
+import { operatorActionEntries } from './operator-action.entries';
 
 function operatorChoiceRead(
   id: string,
@@ -13577,112 +13578,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   ...ALUMNI_OUTCOMES_CATALOGUE_ENTRIES,
   ...observabilityReplayEntries(),
-  // b0101 operator actions: pending requirements, deny-only, on no release list.
-  // no accepted review on file; ledger BM-402.
-  {
-    catalogue_operation_id: 'saas.trial.start',
-    operation_class: 'BUSINESS_HTTP',
-    artifact_member: BACKEND_ARTIFACT_MEMBER,
-    binding: 'POST /api/v1/platform/tenants/:tenantId/trials',
-    client_versions: [],
-    requirement_id: 'BP-OPERATOR-START-TRIAL-001',
-    acceptance_ids: ['BP-OPERATOR-START-TRIAL-AC-001'],
-    scope_kind: 'PUBLICATION',
-    authentication_class: 'CONTROL_PLANE',
-    dependencies: [],
-    data_class: 'CONTROL_PLANE',
-    effect_class: 'ZERO_OR_ONE',
-    idempotency: 'INTENT_ID',
-    gates: [
-      'bff-intake',
-      'platform-operator-grant',
-      'operator-roster',
-      'platform-step-up',
-      'intent-idempotency',
-      'manifest-admission',
-    ],
-    audit_policy: 'atomic-lifecycle-effect-and-audit',
-    signals: [DENIAL_SIGNAL],
-    recovery_path: 'retry unchanged with the same intent after checking state',
-    purpose: 'start a trial from approved terms',
-    resource_scope: 'one target tenant and its verified commercial records',
-    duty_separation:
-      'live saas.trial.start operator roster entry; no support session',
-    projection: 'the recorded lifecycle result',
-    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
-    deny_only: true,
-    semantic_digest: 'sem.v1:saas.trial.start',
-  },
-  {
-    catalogue_operation_id: 'saas.suspend.apply',
-    operation_class: 'BUSINESS_HTTP',
-    artifact_member: BACKEND_ARTIFACT_MEMBER,
-    binding:
-      'POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions',
-    client_versions: [],
-    requirement_id: 'BP-OPERATOR-SUSPEND-TERMS-001',
-    acceptance_ids: ['BP-OPERATOR-SUSPEND-TERMS-AC-001'],
-    scope_kind: 'PUBLICATION',
-    authentication_class: 'CONTROL_PLANE',
-    dependencies: [],
-    data_class: 'CONTROL_PLANE',
-    effect_class: 'ZERO_OR_ONE',
-    idempotency: 'INTENT_ID',
-    gates: [
-      'bff-intake',
-      'platform-operator-grant',
-      'operator-roster',
-      'platform-step-up',
-      'intent-idempotency',
-      'manifest-admission',
-    ],
-    audit_policy: 'atomic-lifecycle-effect-and-audit',
-    signals: [DENIAL_SIGNAL],
-    recovery_path: 'retry unchanged with the same intent after checking state',
-    purpose: 'suspend mapped subscription entitlements',
-    resource_scope: 'one target tenant and its verified commercial records',
-    duty_separation:
-      'live saas.suspend operator roster entry; no support session',
-    projection: 'the recorded lifecycle result',
-    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
-    deny_only: true,
-    semantic_digest: 'sem.v1:saas.suspend.apply',
-  },
-  {
-    catalogue_operation_id: 'saas.suspend.lift',
-    operation_class: 'BUSINESS_HTTP',
-    artifact_member: BACKEND_ARTIFACT_MEMBER,
-    binding:
-      'POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions/:suspensionId/lift',
-    client_versions: [],
-    requirement_id: 'BP-OPERATOR-LIFT-TERMS-001',
-    acceptance_ids: ['BP-OPERATOR-LIFT-TERMS-AC-001'],
-    scope_kind: 'PUBLICATION',
-    authentication_class: 'CONTROL_PLANE',
-    dependencies: [],
-    data_class: 'CONTROL_PLANE',
-    effect_class: 'ZERO_OR_ONE',
-    idempotency: 'INTENT_ID',
-    gates: [
-      'bff-intake',
-      'platform-operator-grant',
-      'operator-roster',
-      'platform-step-up',
-      'intent-idempotency',
-      'manifest-admission',
-    ],
-    audit_policy: 'atomic-lifecycle-effect-and-audit',
-    signals: [DENIAL_SIGNAL],
-    recovery_path: 'retry unchanged with the same intent after checking state',
-    purpose: 'lift a recorded suspension',
-    resource_scope: 'one target tenant and its verified commercial records',
-    duty_separation:
-      'live saas.suspend operator roster entry; no support session',
-    projection: 'the recorded lifecycle result',
-    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
-    deny_only: true,
-    semantic_digest: 'sem.v1:saas.suspend.lift',
-  },
+  ...operatorActionEntries(DENIAL_SIGNAL),
 ];
 
 // J115, BM-242: DISABLED, pending a requirement for subject designation.

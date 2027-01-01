@@ -31,6 +31,8 @@ import {
 import { RecentReauthGuard } from './recent-reauth.guard';
 import type { RequestAuthorizationSnapshot } from './request-authorization-snapshot.helper';
 import { RolesGuard } from './roles.guard';
+import { SKIP_ROLES_KEY } from './skip-roles.decorator';
+import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import { SupabaseGuard } from './supabase.guard';
 
 export type Admission =
@@ -57,7 +59,12 @@ export type Admission =
    * session, holding a live platform operator grant. The named guard on the
    * route is release admission only and decides nothing about the caller.
    */
-  | { operatorGrantInService: Type<CanActivate> };
+  | { operatorGrantInService: Type<CanActivate> }
+  /**
+   * Behind RolesGuard with @SkipRoles, so no role label is read: the named
+   * guard admits by the live stored operator grant.
+   */
+  | { skipRolesGuard: Type<CanActivate> };
 
 export interface OutsideRolesGuardGroup {
   name: string;
@@ -137,11 +144,53 @@ export const PLATFORM_DUTY_ROUTES: OutsideRolesGuardGroup = {
   },
 };
 
+export const OPERATOR_RELEASE_PLATFORM_ROUTES: OutsideRolesGuardGroup = {
+  name: 'OPERATOR_RELEASE_PLATFORM_ROUTES',
+  reason:
+    'The operator release screens (BM-242, J032/J034) are admitted by the live stored platform operator grant (INV-AUTHZ-044), never by a role label; the handler then asks its roster-and-grant authority.',
+  ledger: 'Ledger BM-242',
+  review: 'merge-receipts/verifier-operator-release-192eb45455.json',
+  ruling: 'supervisor ruling 2026-12-23, owner confirms before main',
+  routes: {
+    'GET /api/v1/platform/commercial-offers': {
+      guard: PlatformOperatorGrantGuard,
+    },
+    'POST /api/v1/platform/commercial-offers': {
+      guard: PlatformOperatorGrantGuard,
+    },
+    'POST /api/v1/platform/commercial-offers/:offerId/approve': {
+      guard: PlatformOperatorGrantGuard,
+    },
+    'POST /api/v1/platform/tenants/:tenantId/trials': {
+      guard: PlatformOperatorGrantGuard,
+    },
+    'GET /api/v1/platform/tenants/:tenantId/trial-offers': {
+      guard: PlatformOperatorGrantGuard,
+    },
+    'GET /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions':
+      { guard: PlatformOperatorGrantGuard },
+    'POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions':
+      { guard: PlatformOperatorGrantGuard },
+    'POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions/:suspensionId/lift':
+      { guard: PlatformOperatorGrantGuard },
+    'GET /api/v1/platform/tenant-choices': {
+      guard: PlatformOperatorGrantGuard,
+    },
+    'GET /api/v1/platform/tenants': {
+      skipRolesGuard: PlatformOperatorGrantGuard,
+    },
+    'GET /api/v1/platform/tenants/:tenantId/subscription': {
+      skipRolesGuard: PlatformOperatorGrantGuard,
+    },
+  },
+};
+
 export const PLATFORM_ROUTES_OUTSIDE_ROLES_GUARD: readonly OutsideRolesGuardGroup[] =
   [
     OWNER_ADMITTED_PLATFORM_ROUTES,
     SELF_GATED_PLATFORM_ROUTES,
     PLATFORM_DUTY_ROUTES,
+    OPERATOR_RELEASE_PLATFORM_ROUTES,
   ];
 
 export const LISTED_PLATFORM_ROUTES: Readonly<Record<string, Admission>> =
@@ -364,6 +413,13 @@ const signedIn = (user: () => object): CanActivate => ({
 export async function proveListedRoute(route: CompiledRoute): Promise<void> {
   const admission = LISTED_PLATFORM_ROUTES[route.binding];
   const guards = routeGuards(route);
+  if ('skipRolesGuard' in admission) {
+    expect(guards).toEqual(
+      expect.arrayContaining([RolesGuard, admission.skipRolesGuard]),
+    );
+    expect(Reflect.getMetadata(SKIP_ROLES_KEY, route.handler)).toBe(true);
+    return;
+  }
   expect(guards).not.toContain(RolesGuard);
   if ('guard' in admission) {
     expect(guards).toContain(admission.guard);

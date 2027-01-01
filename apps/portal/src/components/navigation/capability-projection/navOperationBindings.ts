@@ -385,7 +385,7 @@ export function opensByLink(admitted: ReadonlySet<string>, owns: (route: string)
 export function opensRoute(route: string, bound: string, admitted: ReadonlySet<string>): boolean {
   const also = Object.prototype.hasOwnProperty.call(NAV_ALSO_ADMITS, route) ? NAV_ALSO_ADMITS[route] : undefined;
   const alternatives = additionalOperatorDuties(route);
-  return [bound, also, ...alternatives].some((id) => id !== undefined && admitted.has(id));
+  return [bound, also ?? [], ...alternatives].flat().some((id) => admitted.has(id));
 }
 
 // operator release control: only the corresponding panel opens inside a shared page.

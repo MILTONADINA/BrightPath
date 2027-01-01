@@ -158,7 +158,7 @@ export default function EntitlementSuspensionDialog({
             <DialogContentText>{consequence}</DialogContentText>
             {error && <Alert severity="error" role="alert">{error}</Alert>}
             {mode === 'lift' && !suspensionId && (
-              <Alert severity="info">Open this from the suspension you want to lift in the lifecycle timeline.</Alert>
+              <Alert severity="info">Open this from the suspension you want to lift in the list of suspensions.</Alert>
             )}
             {subscription.isLoading ? <Alert severity="info">Loading subscription…</Alert> : subscription.isError ? (
               <Alert severity="error" action={<Button onClick={() => void subscription.refetch()}>Retry</Button>}>

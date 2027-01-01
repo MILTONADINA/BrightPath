@@ -2737,6 +2737,55 @@ const PENDING_REGISTRATION = [
       'POST /api/v1/tvet/certification-rule-drafts/:draftId/publications',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION (ledger BM-402): the operator screen acts and reads. Reason: no registered id names these reads alone.
+  // no accepted review on file.
+  {
+    operation: 'platform.tenant.choices.read',
+    requirement: 'BP-OPERATOR-LIST-TENANTS-001',
+    binding: 'GET /api/v1/platform/tenant-choices',
+    ledger: 'BM-402',
+  },
+  {
+    operation: 'platform.tenant.subscription.read',
+    requirement: 'BP-OPERATOR-READ-SUBSCRIPTION-001',
+    binding: 'GET /api/v1/platform/tenants/:tenantId/subscription',
+    ledger: 'BM-402',
+  },
+  {
+    operation: 'saas.suspend.list',
+    requirement: 'BP-OPERATOR-LIST-SUSPENSIONS-001',
+    binding:
+      'GET /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions',
+    ledger: 'BM-402',
+  },
+  {
+    operation: 'saas.trial.offer_list',
+    requirement: 'BP-OPERATOR-LIST-TRIAL-OFFERS-001',
+    binding: 'GET /api/v1/platform/tenants/:tenantId/trial-offers',
+    ledger: 'BM-402',
+  },
+  {
+    operation: 'saas.trial.start',
+    requirement: 'BP-OPERATOR-START-TRIAL-001',
+    binding: 'POST /api/v1/platform/tenants/:tenantId/trials',
+    ledger: 'BM-402',
+  },
+  {
+    operation: 'saas.suspend.apply',
+    requirement: 'BP-OPERATOR-SUSPEND-TERMS-001',
+    binding: 'POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions',
+    ledger: 'BM-402',
+  },
+  {
+    operation: 'saas.suspend.lift',
+    requirement: 'BP-OPERATOR-LIFT-TERMS-001',
+    binding: 'POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions/:suspensionId/lift',
+    ledger: 'BM-402',
+  },
+  // Feature 38 FR-015: the producer of handover authorities had no row. Ledger
+  // BM-242; no verifier report yet (built-not-verified.tsv,
+  // feature/build-campus-services-20261229); supervisor ruling 2026-12-23,
+  // owner confirms before main.
   {
     operation: 'tvet.certification_rule_draft.end',
     requirement: 'BP-TVET-AUTHORITY-DATA-001',

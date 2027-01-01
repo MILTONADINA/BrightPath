@@ -24,6 +24,7 @@ import { AssignmentSubmissionsController } from '../assignments/assignment-submi
 import { AuditController } from '../audit/audit.controller';
 import { AuditSearchSnapshotController } from '../audit/audit-search-snapshot.controller';
 import { AuditSearchAuthorityGuard } from '../audit/audit-search-authority.guard';
+import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import { AuthImpersonationController } from '../auth/auth-impersonation.controller';
 import { BillingCatalogController } from '../billing/billing-catalog.controller';
 import { BillingCurrencyRatesController } from '../billing/billing-currency-rates.controller';
@@ -226,6 +227,12 @@ describe('FR-002 operator is denied every school-content operation', () => {
         handlerGuards.includes(PlatformPerformanceDutyGuard)
       )
         return;
+      // BM-242: an operator picker admits by the live platform operator grant.
+      const own = Reflect.getMetadata(
+        '__guards__',
+        handlerOf(d.controller, d.handler).fn,
+      ) as unknown[] | undefined;
+      if (own?.includes(PlatformOperatorGrantGuard)) return;
       expect(routeRoles(d.controller, d.handler)).toContain(
         UserRole.PLATFORM_ADMIN,
       );

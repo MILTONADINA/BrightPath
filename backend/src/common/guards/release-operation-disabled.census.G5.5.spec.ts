@@ -309,6 +309,11 @@ const DENY_ONLY_BINDINGS = [
   // Control-plane row without an execution definition: refused in release
   // runtimes (profile.cells.publication_list).
   'GET /api/v1/profile/cells/publications',
+  // b0101 operator screen reads: pending, no accepted review on file; ledger BM-402.
+  'GET /api/v1/platform/tenant-choices',
+  'GET /api/v1/platform/tenants/:tenantId/subscription',
+  'GET /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions',
+  'GET /api/v1/platform/tenants/:tenantId/trial-offers',
   // The operator's named-tenant claims read (FR-052), refused in release
   // runtimes like the query form it replaces (uncatalogued); ledger BM-237;
   // supervisor ruling 2026-12-23, owner confirms before main; review

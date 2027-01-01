@@ -24,6 +24,8 @@ import { CancellationTermsController } from './cancellation-terms.controller';
 import { CancellationTermsService } from './cancellation-terms.service';
 import { TenantOffersController } from './tenant-offers.controller';
 import { TenantSubscriptionTermsController } from './tenant-subscription-terms.controller';
+import { TrialOffersController } from './trial-offers.controller';
+import { TenantChoicesController } from './tenant-choices.controller';
 import { SubscriptionActivationService } from './subscription-activation.service';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 import { ActivationOffersService } from './activation-offers.service';
@@ -84,6 +86,8 @@ import { StaffTransferService } from './staff-transfer.service';
     CancellationTermsController,
     TenantOffersController,
     TenantSubscriptionTermsController,
+    TrialOffersController,
+    TenantChoicesController,
     SchoolRenameController,
     SchoolInstitutionTypeController,
     SchoolCreateController,

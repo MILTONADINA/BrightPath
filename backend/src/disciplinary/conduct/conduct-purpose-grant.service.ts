@@ -120,6 +120,7 @@ export class ConductPurposeGrantService {
           grant.version,
           digest,
           now,
+          grant.behavior_incident_id,
         );
       },
     );

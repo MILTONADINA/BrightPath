@@ -28,6 +28,7 @@ import {
 export const MAX_GRANT_ROWS = 100;
 
 const GRANT_SELECT = {
+  behavior_incident_id: true,
   partition: true,
   principal_id: true,
   tenant_id: true,
@@ -38,6 +39,7 @@ const GRANT_SELECT = {
 const KNOWN_PARTITIONS = new Set<string>(CONDUCT_PARTITIONS);
 
 interface GrantRow {
+  behavior_incident_id: string | null;
   partition: string;
   principal_id: string;
   tenant_id: string;
@@ -50,6 +52,7 @@ function toPurposeGrant(row: GrantRow): PurposeGrant | null {
   if (!KNOWN_PARTITIONS.has(row.partition)) return null;
   return {
     partition: row.partition as ConductPartition,
+    incidentId: row.behavior_incident_id,
     principalId: row.principal_id,
     tenantId: row.tenant_id,
     organizationId: row.organization_id,
@@ -95,8 +98,10 @@ export function decidePartitions(
   tenantId: string,
   organizationId: string,
   at: Date,
+  incidentId?: string,
 ): PartitionDecision {
   return resolvePartitionAccess({
+    incidentId,
     principalId,
     tenantId,
     organizationId,
@@ -126,6 +131,7 @@ export function grantedSchoolLeaves(
       tenantId,
       grant.organizationId,
       at,
+      grant.incidentId ?? undefined,
     );
     if (decision.granted.length === 0) continue;
     if (

@@ -7,6 +7,9 @@ import { DisciplinaryCounselingController } from './disciplinary-counseling.cont
 import { ConductIntakeController } from './conduct/conduct-intake.controller';
 import { ConductIntakeService } from './conduct/conduct-intake.service';
 import { ConductAuthorityController } from './conduct/conduct-authority.controller';
+import { ConductReviewController } from './conduct/conduct-review.controller';
+import { ConductReviewService } from './conduct/conduct-review.service';
+import { ConductReviewListService } from './conduct/conduct-review-list.service';
 import { ConductSafetyAssignmentController } from './conduct/conduct-safety-assignment.controller';
 import { ConductPurposeGrantService } from './conduct/conduct-purpose-grant.service';
 import { ConductSafetyAssignmentService } from './conduct/conduct-safety-assignment.service';
@@ -83,6 +86,7 @@ export const DISCIPLINARY_COUNSELING_CONTROLLERS = familyControllersInBuild(
     ...DISCIPLINARY_COUNSELING_CONTROLLERS,
     ConductIntakeController,
     ConductAuthorityController,
+    ConductReviewController,
     ConductSafetyAssignmentController,
     ConductHearingReceiptController,
     ConductCaseFactController,
@@ -111,6 +115,8 @@ export const DISCIPLINARY_COUNSELING_CONTROLLERS = familyControllersInBuild(
     DisciplinaryStatsService,
     ConductIntakeService,
     ConductPurposeGrantService,
+    ConductReviewService,
+    ConductReviewListService,
     ConductSafetyAssignmentService,
     ConductHearingReceiptService,
     ConductCaseFactService,

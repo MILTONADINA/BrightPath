@@ -107,6 +107,7 @@ function matches(row: Row, where: Row = {}): boolean {
         : cond.every((w) => matches(row, record(w)));
     }
     if (name === 'NOT') return !matches(row, record(cond));
+    if (name === 'students') return matches(record(row[name]), record(cond));
     return condition(row[name], cond);
   });
 }
@@ -120,6 +121,8 @@ interface Args {
 
 /** Predicate-sensitive diagnostic double. Actual SQL is separately replayed in PGlite. */
 export class ConductAuthorityDb {
+  sessionLive = false;
+  afterLock?: () => void;
   tables: Record<string, Row[]> = {};
   sequence = 1000;
   failAudit = false;
@@ -196,6 +199,12 @@ export class ConductAuthorityDb {
         if (table === 'conduct_authority_events' && this.failEvent)
           throw new Error('event unavailable');
         const data = args.data ?? {};
+        if (table === 'conduct_record_reviews' && data.previous_id) {
+          const parent = this.rows(table).find(
+            (row) => row.id === data.previous_id,
+          );
+          if (parent) parent.next = { id: data.id };
+        }
         if (
           table === 'conduct_safety_assignments' &&
           this.rows(table).some((r) =>
@@ -234,9 +243,25 @@ export class ConductAuthorityDb {
           get: (_obj, p) => {
             // The database clock the named-approver check reads after its lock.
             if (p === '$queryRaw')
-              return (query?: readonly string[] | Prisma.Sql) =>
+              return (query?: readonly string[] | Prisma.Sql) => {
+                if (
+                  query &&
+                  'sql' in query &&
+                  query.sql.includes('auth_mfa_elevations')
+                )
+                  return Promise.resolve(
+                    this.sessionLive
+                      ? [
+                          {
+                            factor_id: uid(70),
+                            elevated_at: new Date(),
+                            principal_epoch: 1,
+                          },
+                        ]
+                      : [],
+                  );
                 // The published duty rules (feature 82): this world has none.
-                Promise.resolve(
+                return Promise.resolve(
                   (query && 'sql' in query
                     ? query.sql
                     : query?.join('')
@@ -244,9 +269,11 @@ export class ConductAuthorityDb {
                     ? []
                     : [{ epoch_ms: Date.now(), isolation: this.isolation }],
                 );
+              };
             if (p === '$executeRaw')
               return (query: Prisma.Sql) => {
                 this.sqlCalls.push(query);
+                this.afterLock?.();
                 return Promise.resolve(0);
               };
             if (p === '$transaction')
@@ -278,12 +305,14 @@ export class ConductAuthorityDb {
     );
 }
 
-export function world() {
+export function world(grantOnly = false) {
   const db = new ConductAuthorityDb();
   db.seed('organizations', {
     id: SCHOOL,
     tenant_id: TENANT,
     type: 'school',
+    schools: { tenant_id: TENANT, is_active: true },
+    parent_organization_id: null,
     is_active: true,
     archived_at: null,
   });
@@ -301,7 +330,20 @@ export function world() {
     effective_until: null,
   });
   for (const id of [ACTOR, RECIPIENT]) {
-    db.seed('profiles', { id, tenant_id: TENANT, status: 'active' });
+    db.seed('profiles', {
+      id,
+      tenant_id: TENANT,
+      status: 'active',
+      archived_at: null,
+    });
+    if (grantOnly) {
+      seedNomination(db, 'conduct.purpose_grants', {
+        principal_id: id,
+        role: 'teacher',
+        operations: [],
+      });
+      continue;
+    }
     db.seed('user_roles', {
       tenant_id: TENANT,
       organization_id: SCHOOL,

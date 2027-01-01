@@ -17,6 +17,7 @@ import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import GavelOutlinedIcon from '@mui/icons-material/GavelOutlined';
+import ConductReviews from './ConductReviews';
 import {
   CONDUCT_DEFAULT_PAGE,
   fetchConductCases,
@@ -149,6 +150,7 @@ export default function ConductCaseList() {
         </Box>
         <Typography color="text.secondary">{COPY.listIntro}</Typography>
       </Box>
+      {import.meta.env.DEV && <ConductReviews />}
       {body}
     </Box>
   );

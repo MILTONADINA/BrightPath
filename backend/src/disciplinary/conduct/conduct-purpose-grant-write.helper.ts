@@ -43,6 +43,7 @@ export async function appendPurposeGrant(
   previousVersion: number,
   digest: string,
   now: Date,
+  incidentId: string | null = null,
 ) {
   const expiresAt = new Date(dto.expires_at);
   if (!Number.isFinite(expiresAt.getTime()) || expiresAt <= now) {
@@ -55,6 +56,7 @@ export async function appendPurposeGrant(
       tenant_id: actor.tenantId,
       organization_id: dto.organization_id,
       principal_id: principalId,
+      behavior_incident_id: incidentId,
       partition,
       reason_code: dto.reason_code,
       granted_by: actor.principalId,

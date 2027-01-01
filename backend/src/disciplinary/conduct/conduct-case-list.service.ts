@@ -72,6 +72,16 @@ export class ConductCaseListService {
       where: {
         tenant_id: tenantId,
         deleted_at: null,
+        AND: [
+          {
+            OR: grants
+              .filter((grant) => leaves.includes(grant.organizationId))
+              .map((grant) => ({
+                students: { organization_id: grant.organizationId },
+                ...(grant.incidentId == null ? {} : { id: grant.incidentId }),
+              })),
+          },
+        ],
         students: {
           tenant_id: tenantId,
           deleted_at: null,
@@ -105,6 +115,7 @@ export class ConductCaseListService {
         tenantId,
         row.students.organization_id,
         now,
+        row.id,
       );
       const allegation = row.conduct_allegations[0] ?? null;
       return {

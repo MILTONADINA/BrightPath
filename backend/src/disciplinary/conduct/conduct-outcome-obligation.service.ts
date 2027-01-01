@@ -94,7 +94,14 @@ export class ConductOutcomeObligationService {
       now,
     );
     requirePurposeGrant(
-      decidePartitions(grants, actorId, tenantId, schoolId, now),
+      decidePartitions(
+        grants,
+        actorId,
+        tenantId,
+        schoolId,
+        now,
+        outcome.incident_id,
+      ),
       'outcome',
       OBLIGATION_OPERATION_ID,
       outcome.incident_id,

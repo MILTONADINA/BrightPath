@@ -74,6 +74,7 @@ export class ConductWitnessStatementService {
       tenantId,
       conductCase.organizationId,
       now,
+      conductCase.id,
     );
     requirePurposeGrant(decision, 'witness', OPERATION_ID, conductCase.id);
 

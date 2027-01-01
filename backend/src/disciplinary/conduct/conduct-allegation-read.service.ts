@@ -50,6 +50,7 @@ export class ConductAllegationReadService {
       select: {
         id: true,
         student_id: true,
+        behavior_incident_id: true,
         organization_id: true,
         learner_status: true,
         narrative: true,
@@ -79,6 +80,7 @@ export class ConductAllegationReadService {
       principalId,
       tenantId,
       organizationId: allegation.organization_id,
+      incidentId: allegation.behavior_incident_id,
       requested: [...CONDUCT_PARTITIONS],
       grants,
       at: new Date(),

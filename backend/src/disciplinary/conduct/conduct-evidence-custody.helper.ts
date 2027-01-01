@@ -143,7 +143,7 @@ export async function loadScopedEvidenceItem(
       tenant_id: tenantId,
       ...requiredOrganizationRecordScopeWhere(scope),
     },
-    select: { id: true, organization_id: true },
+    select: { id: true, organization_id: true, behavior_incident_id: true },
   });
   if (!item) throw new NotFoundException(EVIDENCE_NOT_FOUND_MESSAGE);
   return item;

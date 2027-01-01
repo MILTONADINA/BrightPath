@@ -61,6 +61,7 @@ export class ConductEvidenceDisclosureService {
       principalId,
       tenantId,
       organizationId: item.organization_id,
+      incidentId: item.behavior_incident_id,
       requested: [...CONDUCT_PARTITIONS] as ConductPartition[],
       grants,
       at: now,

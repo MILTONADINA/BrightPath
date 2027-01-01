@@ -7,6 +7,7 @@ import type { ConductPartition } from './conduct-disclosure.policy';
  * principal, tenant and school. Ungranted partitions are not returned.
  */
 export interface PurposeGrant {
+  incidentId?: string | null;
   partition: ConductPartition;
   principalId: string;
   tenantId: string;
@@ -15,6 +16,7 @@ export interface PurposeGrant {
 }
 
 export interface PartitionRequest {
+  incidentId?: string;
   principalId: string;
   tenantId: string;
   organizationId: string;
@@ -35,6 +37,7 @@ function isCurrentGrant(
 ): boolean {
   return (
     grant.partition === partition &&
+    (grant.incidentId == null || grant.incidentId === request.incidentId) &&
     grant.principalId === request.principalId &&
     grant.tenantId === request.tenantId &&
     grant.organizationId === request.organizationId &&

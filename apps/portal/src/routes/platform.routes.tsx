@@ -97,6 +97,8 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/cohort-members", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/MembershipChanges"), "MembershipChanges")),
   rbacRoute("/platform-admin/draft-inventory", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "DraftInventory")),
   rbacRoute("/platform-admin/approve-inventory", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "ApproveInventory")),
+  // Feature 80 FR-023.c: the posture page at the operator address a duty alone opens (INV-AUTHZ-343).
+  rbacRoute("/platform-admin/release-evidence", PlatformSecurityPosture),
   rbacRoute("/platform-admin", PlatformAdminDashboard),
   rbacRoute("/platform-admin/dashboard", PlatformAdminDashboard),
   rbacRoute("/platform-admin/tenants", Tenants),

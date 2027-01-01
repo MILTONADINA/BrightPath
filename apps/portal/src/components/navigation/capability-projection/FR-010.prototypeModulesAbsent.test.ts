@@ -224,7 +224,7 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
       ['/platform-admin/cohort-members', 'release.cohort_membership.draft_list'],
       // Feature 80 FR-023.c: a holder of either release evidence duty is answered this id.
-      ['/platform/security-posture', 'security.release_evidence.read'],
+      ['/platform-admin/release-evidence', 'security.release_evidence.read'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

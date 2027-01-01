@@ -55,6 +55,7 @@ import AdministratorInvitationPage from '@/pages/identity/AdministratorInvitatio
 import IdentityInvitationsPage from '@/pages/identity/IdentityInvitationsPage';
 import ProvisioningStatusPage from '@/pages/platform/tenant-lifecycle/ProvisioningStatusPage';
 import OperatorEvidence from '@/pages/platform/cohort-profiles/OperatorEvidence';
+import PlatformSecurityPosture from '@/pages/platform/security-posture/PlatformSecurityPosture';
 import { platformRoutes } from '@/routes/platform.routes';
 import { EMITTABLE_CAPABILITY_IDS, emittable, stagingFor } from '@/tests/support/capability-stand-in';
 import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
@@ -129,15 +130,17 @@ function Shell() {
   return (<><AppSidebar /><Outlet /></>);
 }
 
-function open(start: string) {
+function open(start: string, extra: Entry[] = []) {
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[start]}>
         <Routes>
           <Route element={<ProtectedRoute />}>
             <Route element={<Shell />}>
-              <Route path={start} element={<RBACRoute path={start}><p>start page</p></RBACRoute>} />
-              {[...ENTRIES, ...evidenceEntries].map((entry) => (
+              {!extra.some((entry) => entry.href === start) && (
+                <Route path={start} element={<RBACRoute path={start}><p>start page</p></RBACRoute>} />
+              )}
+              {[...ENTRIES, ...evidenceEntries, ...extra].map((entry) => (
                 <Route key={entry.href} path={entry.href}
                   element={<RBACRoute path={entry.href}>{entry.page()}</RBACRoute>} />
               ))}
@@ -253,5 +256,37 @@ describe('FR-010.a each entry is shown exactly when its binding admits the perso
   it('keeps all four in a production build', () => {
     const hrefs = buildNavigationItems(() => true, 'production').map((item) => item.href);
     expect(hrefs).toEqual(expect.arrayContaining(ENTRIES.map((entry) => entry.href)));
+  });
+});
+
+describe('feature 80 FR-023.c a person who holds only a release evidence duty', () => {
+  const EVIDENCE: Entry = {
+    href: '/platform-admin/release-evidence', label: 'Release evidence',
+    id: 'security.release_evidence.read', heading: 'Release evidence', page: () => <PlatformSecurityPosture />,
+  };
+
+  it('follows the menu to the evidence, with no role label and no key capability', async () => {
+    serves([EVIDENCE.id]);
+    const answer = state.get.getMockImplementation()!;
+    state.get.mockImplementation(async (url: string) => {
+      if (url === '/security/keys')
+        throw { response: { status: 403, headers: {}, data: { error: { code: 'SECURITY.CAPABILITY.DENIED' } } } };
+      if (url === '/security/release-evidence')
+        throw { response: { status: 503, headers: {}, data: { error: { code: 'SECURITY.EVIDENCE.MISSING' } } } };
+      return answer(url);
+    });
+    expect(platformRoutes.filter(route => route.path === EVIDENCE.href)).toHaveLength(1);
+    // Only this grant, so the screen is also where the person lands.
+    open(EVIDENCE.href, [EVIDENCE]);
+    await follow(EVIDENCE);
+    expect(await screen.findByRole('heading', { level: 2, name: 'Evidence records' })).toBeInTheDocument();
+  }, 15000);
+
+  it('offers no entry to a role label', async () => {
+    state.roles = [{ role: 'super_admin' }];
+    serves([PROVISIONING.id]);
+    menu();
+    await screen.findByRole('link', { name: PROVISIONING.label });
+    expect(link(EVIDENCE)).not.toBeInTheDocument();
   });
 });

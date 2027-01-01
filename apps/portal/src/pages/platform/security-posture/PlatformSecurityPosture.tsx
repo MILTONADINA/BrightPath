@@ -64,7 +64,7 @@ export default function PlatformSecurityPosture() {
         <SecretInventoryPanel rows={null} />
         <ReleaseEvidencePanel />
         {/* After the keys answer: a denial swaps the page, which must not drop a half-filled form. */}
-        {keys.isSuccess && <EvidenceWorkbench online={online} />}
+        {!keys.isPending && <EvidenceWorkbench online={online} />}
       </Stack>
     </Box>
   );

@@ -2,16 +2,16 @@
   "brief": "lead-b0101-old-records",
   "verdict": "PARTIAL",
   "branch": "feature/cloud-b0101-old-records",
-  "head": "eacf926f46e67961c437b46389d6fb6d45879261",
+  "head": "a4286fdc842fcc846c0240a3d8302cbbfeafa997",
   "base": "487a9945984df6a7a52b5b3b8aa426e5036eac67",
-  "base_note": "origin/dev moved during the work; not rebased or merged",
+  "base_note": "origin/dev moved during the work (487a994598 to dddcf09693); not rebased or merged. 20261231090000 still sorts after its newest migration (20261230031207) and no catalogue id of this job is found in its backend/src. git log --merges origin/dev..HEAD is empty",
   "items": {
     "J184 discussion holds": {
       "final": "no",
       "detail": [
         "DONE: stored-grant admission over the real guard chain, record screen, draft, publish, withdraw or release, history, one whole-way test, refusals without grant, sibling school, other tenant, support session, self-publication",
-        "OPEN: backend/src/lms/governed-records/lms-governed-records.dto.ts (LmsGovernedSchoolDto.schoolId) is a new entry in the FR-004 authority-field ratchet. The school is checked on the server against tenant and grant. The exception list was not edited",
-        "OPEN: apps/portal/src/pages/lms/governed/DraftForm.tsx and RecordsTable.tsx are new lines in the INV-VERIFY-217 save-unit census (apps/portal/src/tests/receipts/g52-receipt-census.test.ts). Its list was not edited",
+        "OPEN: backend/src/lms/governed-records/lms-governed-records.dto.ts:29 (LmsGovernedSchoolDto.schoolId) is a new entry in the FR-004 authority-field ratchet. The school is checked on the server against tenant and grant. The exception list was not edited",
+        "OPEN: apps/portal/src/pages/lms/governed/DraftForm.tsx:72 and RecordsTable.tsx:48 are new lines in the INV-VERIFY-217 save-unit census (apps/portal/src/tests/receipts/g52-receipt-census.test.ts). Its list was not edited",
         "OPEN: census pins are stale by six (names below); they move at landing",
         "OPEN: merge-receipts/verifier-lead-b0101-old-records.json is cited by the decider and two-person entries and does not exist yet; a verifier writes it"
       ]
@@ -20,22 +20,22 @@
       "final": "no",
       "detail": [
         "DONE: stored-grant admission over the real guard chain, record screen, draft, publish, withdraw or release, history, one whole-way test, refusals without grant, sibling school, other tenant, support session, self-publication",
-        "OPEN: backend/src/lms/governed-records/lms-governed-records.dto.ts (LmsGovernedSchoolDto.schoolId) is a new entry in the FR-004 authority-field ratchet. The school is checked on the server against tenant and grant. The exception list was not edited",
-        "OPEN: apps/portal/src/pages/lms/governed/DraftForm.tsx and RecordsTable.tsx are new lines in the INV-VERIFY-217 save-unit census (apps/portal/src/tests/receipts/g52-receipt-census.test.ts). Its list was not edited",
+        "OPEN: backend/src/lms/governed-records/lms-governed-records.dto.ts:29 (LmsGovernedSchoolDto.schoolId) is a new entry in the FR-004 authority-field ratchet. The school is checked on the server against tenant and grant. The exception list was not edited",
+        "OPEN: apps/portal/src/pages/lms/governed/DraftForm.tsx:72 and RecordsTable.tsx:48 are new lines in the INV-VERIFY-217 save-unit census (apps/portal/src/tests/receipts/g52-receipt-census.test.ts). Its list was not edited",
         "OPEN: census pins are stale by six (names below); they move at landing",
         "OPEN: merge-receipts/verifier-lead-b0101-old-records.json is cited by the decider and two-person entries and does not exist yet; a verifier writes it",
-        "OPEN: one citation is typed, not picked from a list (apps/portal/src/pages/lms/governed/DraftForm.tsx, policy title); no stored list of it exists"
+        "OPEN: one citation is typed, not picked from a list (apps/portal/src/pages/lms/governed/DraftForm.tsx:107, policy title); no stored list of it exists"
       ]
     },
     "J187 offline quiz proofs": {
       "final": "no",
       "detail": [
         "DONE: stored-grant admission over the real guard chain, record screen, draft, publish, withdraw or release, history, one whole-way test, refusals without grant, sibling school, other tenant, support session, self-publication",
-        "OPEN: backend/src/lms/governed-records/lms-governed-records.dto.ts (LmsGovernedSchoolDto.schoolId) is a new entry in the FR-004 authority-field ratchet. The school is checked on the server against tenant and grant. The exception list was not edited",
-        "OPEN: apps/portal/src/pages/lms/governed/DraftForm.tsx and RecordsTable.tsx are new lines in the INV-VERIFY-217 save-unit census (apps/portal/src/tests/receipts/g52-receipt-census.test.ts). Its list was not edited",
+        "OPEN: backend/src/lms/governed-records/lms-governed-records.dto.ts:29 (LmsGovernedSchoolDto.schoolId) is a new entry in the FR-004 authority-field ratchet. The school is checked on the server against tenant and grant. The exception list was not edited",
+        "OPEN: apps/portal/src/pages/lms/governed/DraftForm.tsx:72 and RecordsTable.tsx:48 are new lines in the INV-VERIFY-217 save-unit census (apps/portal/src/tests/receipts/g52-receipt-census.test.ts). Its list was not edited",
         "OPEN: census pins are stale by six (names below); they move at landing",
         "OPEN: merge-receipts/verifier-lead-b0101-old-records.json is cited by the decider and two-person entries and does not exist yet; a verifier writes it",
-        "OPEN: one citation is typed, not picked from a list (apps/portal/src/pages/lms/governed/DraftForm.tsx, where the evidence is kept); no stored list of it exists",
+        "OPEN: one citation is typed, not picked from a list (apps/portal/src/pages/lms/governed/DraftForm.tsx:124, where the evidence is kept); no stored list of it exists",
         "Offline quiz admission stays dormant, as the brief says"
       ]
     }
@@ -43,8 +43,8 @@
   "ac_d": {
     "1 live grant and second factor after the lock": [
       "lms-governed-records.http.spec.ts: a grant that ended while the request waited writes nothing",
-      "lms-governed-records.http.spec.ts: refuses without a second factor, then runs the same intent",
-      "G3.3 lms.governed.record.publish afterRevocation"
+      "lms-governed-records.http.spec.ts: a second factor that ends during the lock wait writes no draft",
+      "lms-governed-records.http.spec.ts: publication writes nothing when the second factor ends / the nomination is withdrawn during the lock wait"
     ],
     "2 replay passes the same live read": [
       "lms-governed-records.http.spec.ts: a stored answer needs the same live authority"
@@ -53,9 +53,9 @@
       "lms-governed-refusal.spec.ts"
     ],
     "4 one intent for one content": [
-      "FR-013.governedRecords.test.tsx: keeps one intent through a lost answer and an undone edit",
+      "FR-013.governedRecords.test.tsx: keeps one intent and one body through a lost answer, a trimmed space and an undone edit",
       "FR-013.governedRecords.test.tsx: gives other content its own intent",
-      "school change: each school has its own query key and form instance (GovernedRecordsPage.tsx); no dedicated test"
+      "FR-013.governedRecords.test.tsx: reads again under the other school and shows none of the first school"
     ]
   },
   "tests": {
@@ -67,16 +67,18 @@
     "production-mode admission census --ci": "Tests: 3 passed, 3 total",
     "portal vitest full suite": "Tests 41 failed | 31053 passed (31094); the same 41 names fail on dev (run on those 14 files)",
     "portal vitest capability-ids, navigation, governed (after the menu fix)": "Tests 9 failed | 127 passed (136); no name dev lacks",
-    "portal typecheck ratchet": "0 errors",
+    "portal typecheck ratchet": "0 errors, run after the last product change",
     "unbounded-queries and god-files": "PASS",
-    "check-domain-persistence-contract and check-migration-rls": "no line names the new tables"
+    "check-domain-persistence-contract and check-migration-rls": "no line names the new tables",
+    "backend jest src/lms/governed-records (final)": "Tests: 68 passed, 68 total",
+    "portal vitest FR-013.governedRecords (final)": "Tests 7 passed (7)"
   },
   "reds_dev_lacks_by_name": [
-    "PREFLIGHT G3.3 ... G3.3 each catalogued tenant operation is decided by a current-grant guard, partition pinned",
-    "PREFLIGHT G3.3 ... G3.3 every BUSINESS_HTTP TENANT_SCHOOL_RESOURCE entry resolves to exactly one compiled handler",
-    "PREFLIGHT G5.5 ... the census covers the whole compiled route graph and the global guard order",
-    "PREFLIGHT G5.5 ... typed catalogue bindings defer except retained deny-only receipts; probes pass",
-    "PREFLIGHT G5.5 ... while the emergency disable is in force every non-exempt binding answers 503, catalogued or not"
+    "PREFLIGHT G3.3 catalogue scope census: each catalogued tenant operation has a pinned authority decider › G3.3 each catalogued tenant operation is decided by a current-grant guard, partition pinned",
+    "PREFLIGHT G3.3 catalogue scope census: each catalogued tenant operation has a pinned authority decider › G3.3 every BUSINESS_HTTP TENANT_SCHOOL_RESOURCE entry resolves to exactly one compiled handler",
+    "PREFLIGHT G5.5 every compiled binding is refused server-side unless it is a typed catalogue entry › G5.5 the census covers the whole compiled route graph and the global guard order",
+    "PREFLIGHT G5.5 every compiled binding is refused server-side unless it is a typed catalogue entry › G5.5 typed catalogue bindings defer except retained deny-only receipts; probes pass",
+    "PREFLIGHT G5.5 every compiled binding is refused server-side unless it is a typed catalogue entry › G5.5 while the emergency disable is in force every non-exempt binding answers 503, catalogued or not"
   ],
   "reds_note": "All five are pin counts (+6 routes). census-pins --check prints STALE lines and no REFUSED line.",
   "own_lines_inside_reds_dev_already_has": [
@@ -99,11 +101,13 @@
   "not_run": [
     "scripts/ci-local-gates.sh",
     "canonical backend verification",
-    "operation catalogue and shared projection gates beyond running their writers"
+    "the backend suite as a whole"
   ],
   "notes": [
     "scripts/check-openapi-freshness.mjs fails the same way on dev (jest global in app-module-routes.spec-helper.ts); openapi.json was exported with the environment that script uses",
-    "The first push was made before gitleaks was installed here (the pre-commit secret scan had passed). Later pushes: gitleaks detect --log-opts=origin/dev..HEAD (installed version has no 'git' command), exit 0"
+    "The first push was made before gitleaks was installed here (the pre-commit secret scan had passed). Later pushes: gitleaks detect --log-opts=origin/dev..HEAD (installed version has no 'git' command), exit 0",
+    "scripts/check-wire-contract-roundtrip.mjs: inventory rewritten by --write; its check also reports floor and baseline lines that were not updated"
   ],
-  "hand_written_lines": "61 files, 3381 added, 33 removed (generated files, openapi, catalogue and census outputs excluded)"
+  "hand_written_lines": "61 files, 3446 added, 33 removed (generated files, openapi, catalogue, census, wire inventory and this report excluded)",
+  "head_note": "head is the code head; the report commit sits on top of it"
 }

@@ -508,6 +508,7 @@ const DENY_ONLY_BINDINGS = [
   // default 19, 2026-12-31, owner confirms before main).
   'POST /api/v1/platform/redirect-allowlist/drafts',
   'POST /api/v1/platform/redirect-allowlist/drafts/:draftId/publish',
+  'POST /api/v1/platform/redirect-allowlist/endings',
   'POST /api/v1/platform/tenants/:tenantId/cancellations',
   'POST /api/v1/platform/tenants/:tenantId/deletion-plans',
   'POST /api/v1/platform/tenants/:tenantId/domain-claims',

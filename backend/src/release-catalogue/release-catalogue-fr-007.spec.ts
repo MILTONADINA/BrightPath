@@ -519,6 +519,8 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/platform/redirect-allowlist/drafts',
   'platform.redirect_allowlist.publish':
     'POST /api/v1/platform/redirect-allowlist/drafts/:draftId/publish',
+  'platform.redirect_allowlist.end':
+    'POST /api/v1/platform/redirect-allowlist/endings',
   'platform.redirect_allowlist.draft.read':
     'GET /api/v1/platform/redirect-allowlist/drafts',
   'platform.redirect_allowlist.version.read':

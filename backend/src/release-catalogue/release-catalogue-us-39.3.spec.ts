@@ -248,6 +248,7 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // owner confirms before main.
       'platform.redirect_allowlist.draft.create',
       'platform.redirect_allowlist.draft.read',
+      'platform.redirect_allowlist.end',
       'platform.redirect_allowlist.in_force.read',
       'platform.redirect_allowlist.publish',
       'platform.redirect_allowlist.version.read',

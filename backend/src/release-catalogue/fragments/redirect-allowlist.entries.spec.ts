@@ -32,6 +32,7 @@ describe('the redirect allowlist catalogue rows (PENDING REGISTRATION)', () => {
     expect(rows.map((row) => row.binding)).toEqual([
       'POST /api/v1/platform/redirect-allowlist/drafts',
       'POST /api/v1/platform/redirect-allowlist/drafts/:draftId/publish',
+      'POST /api/v1/platform/redirect-allowlist/endings',
       'GET /api/v1/platform/redirect-allowlist/drafts',
       'GET /api/v1/platform/redirect-allowlist/versions',
       'GET /api/v1/platform/redirect-allowlist/in-force',
@@ -86,6 +87,7 @@ describe('the redirect allowlist catalogue rows (PENDING REGISTRATION)', () => {
     it.each<['get' | 'post', string]>([
       ['post', `${BASE}/drafts`],
       ['post', `${BASE}/drafts/${ID}/publish`],
+      ['post', `${BASE}/endings`],
       ['get', `${BASE}/drafts?surface=portal`],
       ['get', `${BASE}/versions?surface=portal`],
       ['get', `${BASE}/in-force?surface=portal`],

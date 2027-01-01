@@ -41,6 +41,7 @@ const UNIQUE: Record<string, string[][]> = {
   security_profile_versions: [['profile_id', 'version']],
   security_profile_version_drafts: [['intent_id']],
   security_profile_version_publications: [['intent_id'], ['draft_id']],
+  redirect_allowlist_origin_endings: [['intent_id']],
   redirect_allowlist_version_drafts: [['intent_id']],
   redirect_allowlist_version_publications: [
     ['intent_id'],

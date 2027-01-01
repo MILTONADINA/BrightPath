@@ -32,8 +32,17 @@ export const REFUSING_SCHOOL_APPROVERS: SchoolApproverPort = {
 
 /** Which platform operator may draft, and which may approve, a family. */
 export interface PlatformOperatorPort {
-  mayDraft(family: PlatformRecordFamily, personId: string): Promise<boolean>;
-  mayApprove(family: PlatformRecordFamily, personId: string): Promise<boolean>;
+  /** A writer passes its transaction, so a revocation in flight is seen. */
+  mayDraft(
+    family: PlatformRecordFamily,
+    personId: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<boolean>;
+  mayApprove(
+    family: PlatformRecordFamily,
+    personId: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<boolean>;
   /** Reading only; without it a reader must be able to draft or approve. */
   mayRead?(family: PlatformRecordFamily, personId: string): Promise<boolean>;
 }
@@ -106,12 +115,13 @@ export async function requirePlatformOperator(
   step: 'draft' | 'approve',
   family: PlatformRecordFamily,
   personId: string | undefined,
+  tx?: Prisma.TransactionClient,
 ): Promise<string> {
   const allowed =
     !!personId &&
     (step === 'draft'
-      ? await operators.mayDraft(family, personId)
-      : await operators.mayApprove(family, personId));
+      ? await operators.mayDraft(family, personId, tx)
+      : await operators.mayApprove(family, personId, tx));
   if (personId && allowed) return personId;
   throw versionRefusal(
     'OPERATOR_REQUIRED',

@@ -13,6 +13,8 @@ import { SecurityContentModule } from './security-content.module';
 
 const intent = (n: number) =>
   `60000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+/** A signed-in person with a provider session the fake elevates. */
+const as = (personId: string) => ({ personId, sessionId: 'session-1' });
 const NOW = () => new Date(Date.now() + 1000);
 const operators: PlatformOperatorPort = {
   mayDraft: (_f, person) => Promise.resolve(person === 'drafter'),
@@ -41,12 +43,18 @@ function build(port: PlatformOperatorPort = operators) {
   );
   const service = new RedirectAllowlistLifecycleService(db.client, port);
   const approve = (n: number, id: string) =>
-    service.publish('approver', id, {
+    service.publish(as('approver'), id, {
       intent_id: intent(n),
       reason: 'approved',
+      base_version: (db
+        .rows('redirect_allowlist_version_drafts')
+        .find((row) => row.id === id)?.base_version ?? 0) as number,
     });
   const publish = async (n: number, origins: string[], surface?: string) => {
-    const draft = await service.draft('drafter', content(n, origins, surface));
+    const draft = await service.draft(
+      as('drafter'),
+      content(n, origins, surface),
+    );
     return approve(n + 500, draft.id);
   };
   const allowed = (target: string, surface: 'portal' | 'api' = 'portal') =>
@@ -67,7 +75,7 @@ describe('feature 33 FR-032redirect allowlist lifecycle', () => {
       false,
     );
     // A draft changes nothing.
-    await service.draft('drafter', content(1, ['https://new.example.org']));
+    await service.draft(as('drafter'), content(1, ['https://new.example.org']));
     expect(await allowed('https://new.example.org/reset')).toBe(false);
     expect(await allowed('https://legacy.example.org/reset')).toBe(true);
     expect(await service.inForce('approver', 'portal')).toEqual({
@@ -85,7 +93,7 @@ describe('feature 33 FR-032redirect allowlist lifecycle', () => {
     expect(await allowed('https://a.example.org:8443/reset')).toBe(false);
     expect(await allowed('https://sub.a.example.org/reset')).toBe(false);
     await publish(2, ['https://b.example.org']);
-    await service.draft('drafter', content(3, ['https://c.example.org']));
+    await service.draft(as('drafter'), content(3, ['https://c.example.org']));
     expect(await allowed('https://b.example.org/x')).toBe(true);
     expect(await allowed('https://a.example.org/x')).toBe(false);
     expect(await allowed('https://c.example.org/x')).toBe(false);
@@ -136,7 +144,7 @@ describe('feature 33 FR-032redirect allowlist lifecycle', () => {
   ])('refuses the origin %s', async (origin) => {
     const { db, service } = build();
     expect(
-      await refusalOf(service.draft('drafter', content(1, [origin]))),
+      await refusalOf(service.draft(as('drafter'), content(1, [origin]))),
     ).toMatchObject({ code: 'SECURITY.VERSION.INVALID', status: 422 });
     expect(db.rows('redirect_allowlist_version_drafts')).toHaveLength(0);
   });
@@ -151,20 +159,20 @@ describe('feature 33 FR-032redirect allowlist lifecycle', () => {
   it('AC2 refuses the drafter and people no port names', async () => {
     const { db, service } = build();
     const draft = await service.draft(
-      'drafter',
+      as('drafter'),
       content(1, ['https://a.example.org']),
     );
-    const body = { intent_id: intent(2), reason: 'self' };
+    const body = { intent_id: intent(2), reason: 'self', base_version: 0 };
     expect(
-      await refusalOf(service.publish('drafter', draft.id, body)),
+      await refusalOf(service.publish(as('drafter'), draft.id, body)),
     ).toMatchObject({ code: 'SECURITY.VERSION.SELF_APPROVAL' });
     expect(
-      await refusalOf(service.publish('stranger', draft.id, body)),
+      await refusalOf(service.publish(as('stranger'), draft.id, body)),
     ).toMatchObject({ code: 'SECURITY.VERSION.OPERATOR_REQUIRED' });
     expect(db.rows('redirect_allowlist_version_publications')).toHaveLength(0);
     const closed = build(REFUSING_PLATFORM_OPERATORS);
     for (const work of [
-      () => closed.service.draft('drafter', content(1, [])),
+      () => closed.service.draft(as('drafter'), content(1, [])),
       () => closed.approve(2, intent(9)),
       () => closed.service.listDrafts('approver', 'portal', {}),
       () => closed.service.listVersions('approver', 'portal', {}),
@@ -178,9 +186,11 @@ describe('feature 33 FR-032redirect allowlist lifecycle', () => {
 
   it('refuses stale, repeated and unknown publications; a replay applies once', async () => {
     const { db, service, approve } = build();
-    const older = await service.draft('drafter', content(1, []));
-    const newer = await service.draft('drafter', content(2, []));
-    expect((await service.draft('drafter', content(2, []))).id).toBe(newer.id);
+    const older = await service.draft(as('drafter'), content(1, []));
+    const newer = await service.draft(as('drafter'), content(2, []));
+    expect((await service.draft(as('drafter'), content(2, []))).id).toBe(
+      newer.id,
+    );
     const first = await approve(3, newer.id);
     expect(await approve(3, newer.id)).toEqual(first);
     for (const [n, id, code] of [

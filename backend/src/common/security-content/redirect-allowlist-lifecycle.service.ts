@@ -2,18 +2,24 @@ import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   PLATFORM_OPERATORS,
-  applyOnce,
+  REFUSING_PLATFORM_OPERATORS,
   auditPlatformRecord,
-  intentConflict,
   intentDigest,
   pageByField,
-  REFUSING_PLATFORM_OPERATORS,
   requirePlatformOperator,
   versionRefusal,
   type PageQuery,
   type PlatformOperatorPort,
 } from './governed-record.helper';
-import { publishRedirectVersion } from './redirect-allowlist-publish.helper';
+import { actOnRedirect, type Acting } from './redirect-allowlist-act.helper';
+import {
+  endRedirectOrigin,
+  type RedirectEndingInput,
+} from './redirect-allowlist-ending.helper';
+import {
+  publishRedirectVersion,
+  type RedirectPublicationInput,
+} from './redirect-allowlist-publish.helper';
 import { PublishedRedirectVersions } from './redirect-allowlist-published.service';
 import {
   isWellFormedAllowlistEntry,
@@ -29,6 +35,20 @@ export interface RedirectVersionDraftInput {
   origins: string[];
 }
 
+/** Exact scheme, host and port only: a pattern, path or prefix is refused. */
+function requireExactOrigins(surface: RedirectSurface, origins: string[]) {
+  const inexact = origins.filter(
+    (origin) =>
+      !isWellFormedAllowlistEntry({ surface, origin, pathPrefix: '/' }),
+  );
+  if (inexact.length > 0) {
+    throw versionRefusal('INVALID', 'Every entry must be an exact origin', {
+      field: 'origins',
+      count: inexact.length,
+    });
+  }
+}
+
 /**
  * Feature 33 FR-032: the lifecycle of the redirect allowlist versions
  * (platform control-plane, no tenant). Only an approved publication adds an
@@ -42,85 +62,62 @@ export class RedirectAllowlistLifecycleService {
     private readonly operators: PlatformOperatorPort,
   ) {}
 
-  async draft(personId: string | undefined, input: RedirectVersionDraftInput) {
-    const drafter = await requirePlatformOperator(
-      this.operators,
-      'draft',
-      FAMILY,
-      personId,
-    );
+  draft(acting: Acting, input: RedirectVersionDraftInput) {
     const { surface } = input;
     const origins = [...new Set(input.origins)].sort();
-    // Exact scheme, host and port only: a pattern, path or prefix is refused.
-    const inexact = origins.filter(
-      (origin) =>
-        !isWellFormedAllowlistEntry({ surface, origin, pathPrefix: '/' }),
-    );
-    if (inexact.length > 0) {
-      throw versionRefusal('INVALID', 'Every entry must be an exact origin', {
-        field: 'origins',
-        count: inexact.length,
-      });
-    }
     const content = { surface, origins, reason: input.reason };
     const digest = intentDigest('redirect-allowlist.draft', {
-      actor: drafter,
+      actor: acting.personId,
       content,
     });
-    return applyOnce({
+    return actOnRedirect(this.prisma, this.operators, acting, {
+      duty: 'draft',
       digest,
-      find: () =>
-        this.prisma.redirect_allowlist_version_drafts.findFirst({
+      find: (tx) =>
+        tx.redirect_allowlist_version_drafts.findFirst({
           where: { intent_id: input.intent_id },
         }),
-      collided: intentConflict,
-      effect: () =>
-        this.prisma.$transaction(async (tx) => {
-          const latest =
-            await tx.redirect_allowlist_version_publications.findFirst({
-              where: { surface },
-              orderBy: { version: 'desc' },
-            });
-          const draft = await tx.redirect_allowlist_version_drafts.create({
-            data: {
-              ...content,
-              base_version: latest?.version ?? 0,
-              drafted_by: drafter,
-              intent_id: input.intent_id,
-              request_digest: digest,
-              created_at: new Date(),
-            },
+      run: async (tx, drafter, refusable) => {
+        await refusable(async () => requireExactOrigins(surface, origins));
+        const latest =
+          await tx.redirect_allowlist_version_publications.findFirst({
+            where: { surface },
+            orderBy: { version: 'desc' },
           });
-          await auditPlatformRecord(
-            tx,
-            drafter,
-            'redirect_allowlist.drafted',
-            'RedirectAllowlistVersionDraft',
-            draft.id,
-          );
-          return draft;
-        }),
+        const draft = await tx.redirect_allowlist_version_drafts.create({
+          data: {
+            ...content,
+            base_version: latest?.version ?? 0,
+            drafted_by: drafter,
+            intent_id: input.intent_id,
+            request_digest: digest,
+            created_at: new Date(),
+          },
+        });
+        await auditPlatformRecord(
+          tx,
+          drafter,
+          'redirect_allowlist.drafted',
+          'RedirectAllowlistVersionDraft',
+          draft.id,
+        );
+        return draft;
+      },
     });
   }
 
-  async publish(
-    personId: string | undefined,
-    draftId: string,
-    body: { intent_id: string; reason: string },
-  ) {
-    const approver = await requirePlatformOperator(
-      this.operators,
-      'approve',
-      FAMILY,
-      personId,
-    );
+  publish(acting: Acting, draftId: string, body: RedirectPublicationInput) {
     return publishRedirectVersion(
       this.prisma,
-      approver,
+      this.operators,
+      acting,
       draftId,
       body,
-      new Date(),
     );
+  }
+
+  end(acting: Acting, input: RedirectEndingInput) {
+    return endRedirectOrigin(this.prisma, this.operators, acting, input);
   }
 
   async listDrafts(

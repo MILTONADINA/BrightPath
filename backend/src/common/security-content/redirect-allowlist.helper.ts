@@ -10,6 +10,8 @@
  * managed) or a test fixture; this module never reads a database.
  */
 
+import { isExplicitDevelopmentOrTest } from '../runtime-environment';
+
 export type RedirectSurface = 'portal' | 'marketing' | 'api' | 'native';
 
 export interface RedirectAllowlistEntry {
@@ -104,7 +106,9 @@ export function matchRedirectTarget(
 export function isWellFormedAllowlistEntry(e: RedirectAllowlistEntry): boolean {
   try {
     const u = new URL(e.origin);
-    const local = u.hostname === 'localhost' || u.hostname === '127.0.0.1';
+    const local =
+      isExplicitDevelopmentOrTest() &&
+      (u.hostname === 'localhost' || u.hostname === '127.0.0.1');
     return (
       u.origin === e.origin &&
       // Current WHATWG URL parsers accept `*` in a host, so a wildcard origin

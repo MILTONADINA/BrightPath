@@ -28,12 +28,15 @@ import {
 
 export const proveRedirectAllowlistOperator: Prover = async (route) => {
   requireGuard(route, SupabaseGuard);
+  // The writes also pass RedirectOperatorDutyGuard (roster duty; no accepted
+  // review on file, ledger BM-402); the live grant below refuses first.
   requireGuard(route, PlatformOperatorGrantGuard);
   requireHandler(
     route,
     RedirectAllowlistLifecycleController,
     'draft',
     'publish',
+    'end',
     'drafts',
     'versions',
     'inForce',

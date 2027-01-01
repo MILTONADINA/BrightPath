@@ -10,6 +10,7 @@ import { PLATFORM_OPERATORS } from './governed-record.helper';
 import { RedirectAllowlistLifecycleController } from './redirect-allowlist-lifecycle.controller';
 import { RedirectAllowlistLifecycleService } from './redirect-allowlist-lifecycle.service';
 import { OperatorGrantPlatformOperators } from './redirect-allowlist-operators';
+import { RedirectOperatorDutyGuard } from './redirect-allowlist-duty.guard';
 
 /**
  * Feature 33 FR-032: the platform operator port is the signed roster duty plus
@@ -26,6 +27,7 @@ import { OperatorGrantPlatformOperators } from './redirect-allowlist-operators';
     },
     { provide: OPERATOR_ROSTER_MARK, useClass: PrismaOperatorRosterMark },
     { provide: PLATFORM_OPERATORS, useClass: OperatorGrantPlatformOperators },
+    RedirectOperatorDutyGuard,
     RedirectAllowlistLifecycleService,
   ],
 })

@@ -1,6 +1,11 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
-import { PublishedRedirectVersions } from './redirect-allowlist-published.service';
+import {
+  PublishedRedirectVersions,
+  legacyRows,
+  ownOrigin,
+} from './redirect-allowlist-published.service';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import {
@@ -10,9 +15,6 @@ import {
   matchRedirectTarget,
 } from './redirect-allowlist.helper';
 import { SECURITY_CONTENT_SIGNALS } from './security-content.signals';
-
-/** Upper bound on allowlist rows read per surface (control-plane, small). */
-const MAX_ENTRIES = 100;
 
 /**
  * Feature 79 FR-008 - redirect/return-target admission.
@@ -29,39 +31,46 @@ export class RedirectAllowlistService {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly published?: PublishedRedirectVersions,
+    @Optional() private readonly config?: ConfigService,
   ) {}
 
   /**
-   * With a published version in force for the surface, its exact origins and
-   * nothing else (feature 33 FR-032); with none, the operator rows as before.
+   * With a published version in force for the surface, its exact origins less
+   * the ended ones (feature 33 FR-032); with none, the operator rows less the
+   * ended ones. With nothing admitted, the product's own origin alone; a
+   * publication whose draft cannot be read admits nothing.
    */
   async entriesFor(
     surface: RedirectSurface,
     now: Date,
   ): Promise<RedirectAllowlistEntry[]> {
-    const origins = await this.published?.originsInForce(surface, now);
-    if (origins) {
-      return origins
-        .map((origin) => ({ surface, origin, pathPrefix: '/' }))
-        .filter(isWellFormedAllowlistEntry);
-    }
-    const rows = await this.prisma.redirect_allowlist.findMany({
-      where: {
-        surface,
-        valid_from: { lte: now },
-        OR: [{ valid_to: null }, { valid_to: { gt: now } }],
-      },
-      select: { surface: true, origin: true, path_prefix: true },
-      orderBy: [{ origin: 'asc' }, { path_prefix: 'asc' }],
-      take: MAX_ENTRIES,
-    });
+    const version = await this.published?.inForce(surface, now);
+    if (version && !version.readable) return [];
+    const listed = version
+      ? version.origins.map((origin) => ({ surface, origin, pathPrefix: '/' }))
+      : await this.olderEntries(surface, now);
+    const entries = listed.filter(isWellFormedAllowlistEntry);
+    if (entries.length > 0) return entries;
+    const own = ownOrigin(surface, this.config?.get<string>('FRONTEND_URL'));
+    return own ? [{ surface, origin: own, pathPrefix: '/' }] : [];
+  }
+
+  private async olderEntries(
+    surface: RedirectSurface,
+    now: Date,
+  ): Promise<RedirectAllowlistEntry[]> {
+    const rows = await legacyRows(this.prisma, surface, now);
+    if (rows.length === 0) return [];
+    // Endings are the version store's: with no store bound there are none.
+    const ended =
+      (await this.published?.endedSince(surface, null)) ?? new Set();
     return rows
+      .filter((r) => !ended.has(r.origin))
       .map((r) => ({
         surface: r.surface as RedirectSurface,
         origin: r.origin,
         pathPrefix: r.path_prefix,
-      }))
-      .filter(isWellFormedAllowlistEntry);
+      }));
   }
 
   /** Return the admitted URL or throw REDIRECT_NOT_ALLOWED (400). */

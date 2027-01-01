@@ -15368,6 +15368,21 @@ model redirect_allowlist_version_publications {
   @@schema("public")
 }
 
+/// Feature 33 FR-032: append-only endings of one origin (control-plane).
+model redirect_allowlist_origin_endings {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  surface        String   @db.VarChar(20)
+  origin         String   @db.VarChar(255)
+  reason         String   @db.VarChar(500)
+  ended_by       String   @db.Uuid
+  intent_id      String   @unique(map: "redirect_allowlist_origin_endings_intent_key") @db.Uuid
+  request_digest String   @db.VarChar(64)
+  ended_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([surface, ended_at(sort: Desc)], map: "idx_redirect_allowlist_origin_endings_surface")
+  @@schema("public")
+}
+
 model security_visitor_entries {
   id                        String    @id @db.Uuid
   tenant_id                 String    @db.Uuid

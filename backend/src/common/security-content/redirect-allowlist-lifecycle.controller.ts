@@ -15,14 +15,17 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import type { Request } from 'express';
+import type { AuthenticatedRequest as Request } from '../../auth/authenticated-request.interface';
 import { RecentReauthGuard } from '../../auth/recent-reauth.guard';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { PlatformOperatorGrantGuard } from '../../platform/platform-operator-grant.guard';
 import { requestGrantPrincipalId } from '../request-identity';
+import { ReplayedThrough } from '../interceptors/idempotency.interceptor';
 import { ProjectResponseOnto } from '../validation/response-projection';
 import {
   RedirectDraftPage,
+  RedirectEndingDto,
+  RedirectEndingView,
   RedirectDraftView,
   RedirectInForceView,
   RedirectPageQueryDto,
@@ -33,11 +36,20 @@ import {
   RedirectVersionView,
 } from './redirect-allowlist-lifecycle.dto';
 import { RedirectAllowlistLifecycleService } from './redirect-allowlist-lifecycle.service';
+import { RedirectOperatorDutyGuard } from './redirect-allowlist-duty.guard';
+import { redirectReplayedWhileProven } from './redirect-allowlist-replay.view';
+import type { Acting } from './redirect-allowlist-act.helper';
+
+/** Who acts and the provider session their second factor belongs to. */
+const actingOf = (req: Request): Acting => ({
+  personId: requestGrantPrincipalId(req),
+  sessionId: req.user?.sessionId ?? null,
+});
 
 /**
  * Platform control-plane routes (feature 33 FR-032): a live platform-operator
  * grant on every route, never while impersonating, and a fresh step-up on the
- * two writes.
+ * three writes.
  */
 @ApiTags('PlatformRedirectAllowlist')
 @ApiBearerAuth('supabase-jwt')
@@ -47,17 +59,19 @@ export class RedirectAllowlistLifecycleController {
   constructor(private readonly allowlist: RedirectAllowlistLifecycleService) {}
 
   @Post('drafts')
-  @UseGuards(RecentReauthGuard)
+  @UseGuards(RecentReauthGuard, RedirectOperatorDutyGuard)
+  @ReplayedThrough(redirectReplayedWhileProven)
   @ProjectResponseOnto(RedirectDraftView)
   @ApiOperation({ summary: 'Draft the list of exact origins of a surface' })
   @ApiResponse({ status: 201, type: RedirectDraftView })
   @ApiResponse({ status: 403, description: 'Not an operator, or no step-up' })
   draft(@Body() dto: RedirectVersionDraftDto, @Req() req: Request) {
-    return this.allowlist.draft(requestGrantPrincipalId(req), dto);
+    return this.allowlist.draft(actingOf(req), dto);
   }
 
   @Post('drafts/:draftId/publish')
-  @UseGuards(RecentReauthGuard)
+  @UseGuards(RecentReauthGuard, RedirectOperatorDutyGuard)
+  @ReplayedThrough(redirectReplayedWhileProven)
   @ProjectResponseOnto(RedirectVersionView)
   @ApiOperation({ summary: 'Approve a draft as a different operator' })
   @ApiResponse({ status: 201, type: RedirectVersionView })
@@ -68,7 +82,19 @@ export class RedirectAllowlistLifecycleController {
     @Body() dto: RedirectPublicationDto,
     @Req() req: Request,
   ) {
-    return this.allowlist.publish(requestGrantPrincipalId(req), draftId, dto);
+    return this.allowlist.publish(actingOf(req), draftId, dto);
+  }
+
+  @Post('endings')
+  @UseGuards(RecentReauthGuard, RedirectOperatorDutyGuard)
+  @ReplayedThrough(redirectReplayedWhileProven)
+  @ProjectResponseOnto(RedirectEndingView)
+  @ApiOperation({ summary: 'End one origin of a surface' })
+  @ApiResponse({ status: 201, type: RedirectEndingView })
+  @ApiResponse({ status: 403, description: 'Not an operator, or no step-up' })
+  @ApiResponse({ status: 422, description: 'Not admitted, or the own origin' })
+  end(@Body() dto: RedirectEndingDto, @Req() req: Request) {
+    return this.allowlist.end(actingOf(req), dto);
   }
 
   @Get('drafts')

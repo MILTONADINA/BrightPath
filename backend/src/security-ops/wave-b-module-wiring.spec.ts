@@ -115,14 +115,15 @@ describe('AC3 a port with no owner stays refusing', () => {
     ).toBeInstanceOf(StoredSecurityCapabilityGrants);
   });
 
-  it.each([
-    ['security profile operator', SecurityProfileLifecycleModule],
-  ])('keeps the refusing %s', async (_name, module) => {
-    const testing = await compile(module);
-    expect(testing.get(PLATFORM_OPERATORS, { strict: false })).toBe(
-      REFUSING_PLATFORM_OPERATORS,
-    );
-  });
+  it.each([['security profile operator', SecurityProfileLifecycleModule]])(
+    'keeps the refusing %s',
+    async (_name, module) => {
+      const testing = await compile(module);
+      expect(testing.get(PLATFORM_OPERATORS, { strict: false })).toBe(
+        REFUSING_PLATFORM_OPERATORS,
+      );
+    },
+  );
 
   it('binds the redirect allowlist operator to the live operator grant', async () => {
     const testing = await compile(RedirectAllowlistLifecycleModule);
@@ -221,7 +222,7 @@ describe('AC2 every wave route is refused in a release runtime', () => {
 
   it('answers RELEASE_AUTHORITY_UNAVAILABLE on all of them', async () => {
     const routes = controllers.flatMap(routesOf);
-    expect(routes).toHaveLength(31);
+    expect(routes).toHaveLength(32);
     const previous = process.env.NODE_ENV;
     process.env.NODE_ENV = 'production';
     try {

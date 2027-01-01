@@ -28,6 +28,7 @@ import { PurposeElevationVerifier } from '../../auth/web-credentials/purpose-ele
 import { WEB_CEREMONIES_RUNTIME } from '../../auth/web-ceremonies/web-ceremonies.runtime';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SearchService } from '../../search/search.service';
+import { RedirectAllowlistService } from './redirect-allowlist.service';
 
 jest.mock('../../auth/bff-request-intake.guard', () => ({
   ...jest.requireActual<object>('../../auth/bff-request-intake.guard'),
@@ -66,6 +67,20 @@ let drafter = '';
 let approver = '';
 let signedIn = '';
 let fresh = false;
+const sessions = new Map<string, string>();
+
+/** A live provider elevation of one session, the row the writer reads again. */
+async function stepUp(person: string): Promise<void> {
+  const session = randomUUID();
+  await db.prisma
+    .$executeRaw`INSERT INTO public.bff_session_principals (user_id, epoch)
+    VALUES (${person}::uuid, 0) ON CONFLICT DO NOTHING`;
+  await db.prisma.$executeRaw`INSERT INTO public.auth_mfa_elevations
+    (subject_user_id, provider_session_id, factor_id, principal_epoch)
+    SELECT user_id, ${session}, ${randomUUID()}, epoch
+      FROM public.bff_session_principals WHERE user_id = ${person}::uuid`;
+  sessions.set(person, session);
+}
 
 async function operator(): Promise<string> {
   const { prisma } = db;
@@ -96,6 +111,8 @@ beforeAll(async () => {
   db = await startWholeChain();
   drafter = await operator();
   approver = await operator();
+  await stepUp(drafter);
+  await stepUp(approver);
   const from = new Date(Date.now() - 60_000);
   const to = new Date(Date.now() + 3_600_000);
   const roster = rosterFixture({
@@ -147,6 +164,7 @@ beforeAll(async () => {
           id: signedIn,
           userId: signedIn,
           tenant_id: null,
+          sessionId: sessions.get(signedIn),
         };
         return true;
       },
@@ -201,7 +219,32 @@ it('FR-032 draft and publish: refused, stepped up, retried under the same key, d
   signedIn = approver;
   await refusedThenDoneOnce(
     `drafts/${draft.id}/publish`,
-    { intent_id: randomUUID(), reason: 'approved' },
+    { intent_id: randomUUID(), reason: 'approved', base_version: 0 },
     () => db.prisma.redirect_allowlist_version_publications.count(),
   );
+});
+
+it('FR-032 ending: one operator ends and the next read refuses', async () => {
+  signedIn = drafter;
+  fresh = true;
+  const reader = app.get(RedirectAllowlistService, { strict: false });
+  const admitted = () =>
+    reader
+      .assertRedirectAllowed('https://a.example.org/x', 'portal', new Date())
+      .then(
+        () => true,
+        () => false,
+      );
+  expect(await admitted()).toBe(true);
+  await refusedThenDoneOnce(
+    'endings',
+    {
+      intent_id: randomUUID(),
+      reason: 'domain retired',
+      surface: 'portal',
+      origin: 'https://a.example.org',
+    },
+    () => db.prisma.redirect_allowlist_origin_endings.count(),
+  );
+  expect(await admitted()).toBe(false);
 });

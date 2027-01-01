@@ -958,6 +958,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   REDIRECT_OPERATOR: [
     'platform.redirect_allowlist.draft.create',
     'platform.redirect_allowlist.publish',
+    'platform.redirect_allowlist.end',
     'platform.redirect_allowlist.draft.read',
     'platform.redirect_allowlist.version.read',
     'platform.redirect_allowlist.in_force.read',
@@ -1118,6 +1119,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
 /** Routes that declare RecentReauthGuard: their step-up is proven too. */
 const STEP_UP: readonly string[] = [
   'platform.redirect_allowlist.draft.create',
+  'platform.redirect_allowlist.end',
   'platform.redirect_allowlist.publish',
   'platform.tenant.subscription_activate',
   'platform.tenant.activation_offers_read',

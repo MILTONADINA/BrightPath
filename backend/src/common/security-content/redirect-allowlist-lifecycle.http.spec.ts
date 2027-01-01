@@ -35,7 +35,9 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { HttpExceptionFilter } from '../filters/http-exception.filter';
 import { ReleaseAdmissionGuard } from '../guards/release-admission.guard';
 import { BrightPathValidationPipe } from '../validation/brightpath-validation.pipe';
+import { IdempotencyInterceptor } from '../interceptors/idempotency.interceptor';
 import { GovernedFakeDb } from './governed-fake-db.spec-helper';
+import { idempotencyStore } from './redirect-allowlist-keys.spec-helper';
 import { RedirectAllowlistLifecycleModule } from './redirect-allowlist-lifecycle.module';
 
 jest.mock('../../auth/bff-request-intake.guard', () => ({
@@ -62,7 +64,11 @@ const body = {
   surface: 'portal',
   origins: ['https://a.example.org'],
 };
-const publication = { intent_id: INTENT, reason: 'approved' };
+const publication = {
+  intent_id: INTENT,
+  reason: 'approved',
+  base_version: 0,
+};
 const DRAFT_DUTY = 'platform.redirect_allowlist.draft.create';
 const PUBLISH_DUTY = 'platform.redirect_allowlist.publish';
 
@@ -113,16 +119,25 @@ describe('feature 33 FR-032 redirect allowlist operator binding', () => {
       [NOBODY]: [DRAFT_DUTY, PUBLISH_DUTY],
     });
     const stored: object = asRoot(grants);
-    const prisma = new Proxy(db.client, {
+    const keys = idempotencyStore();
+    const prisma: typeof db.client = new Proxy(db.client, {
       get: (target, key: string) =>
-        Reflect.get(
-          ['access_grants', 'platform_grant_revocations', 'profiles'].includes(
-            key,
-          )
-            ? stored
-            : target,
-          key,
-        ),
+        // The writing transaction reads the same grant rows.
+        key === '$transaction'
+          ? (work: (tx: unknown) => Promise<unknown>) =>
+              target.$transaction(() => work(prisma))
+          : key === 'idempotency_keys'
+            ? keys
+            : Reflect.get(
+                [
+                  'access_grants',
+                  'platform_grant_revocations',
+                  'profiles',
+                ].includes(key)
+                  ? stored
+                  : target,
+                key,
+              ),
     });
     const elevations = {
       decide: () => Promise.resolve({ elevated: session.steppedUp }),
@@ -163,13 +178,18 @@ describe('feature 33 FR-032 redirect allowlist operator binding', () => {
             user: object;
             __bff: boolean;
           }>();
-          req.user = { sub: session.user, actorSub: session.actor };
+          req.user = {
+            sub: session.user,
+            actorSub: session.actor,
+            sessionId: 'session-1',
+          };
           req.__bff = session.bff;
           return true;
         },
       })
       .compile();
     app = module.createNestApplication({ logger: false });
+    app.useGlobalInterceptors(new IdempotencyInterceptor(prisma));
     app.useGlobalPipes(new BrightPathValidationPipe());
     app.useGlobalFilters(new HttpExceptionFilter());
     await app.init();
@@ -319,6 +339,73 @@ describe('feature 33 FR-032 redirect allowlist operator binding', () => {
     session.bff = false;
     await http().post(`${BASE}/drafts`).send(body).expect(401);
     expect(writes()).toEqual([]);
+  });
+
+  const END = {
+    intent_id: '70000000-0000-4000-8000-00000000000b',
+    reason: 'domain retired',
+    surface: 'portal',
+    origin: 'https://a.example.org',
+  };
+  const publishedOnce = async (): Promise<void> => {
+    const url = await draftOnce();
+    session.user = APPROVER;
+    await http().post(url).send(publication).expect(201);
+    session.user = DRAFTER;
+  };
+  const end = (key = 'end-key') =>
+    http().post(`${BASE}/endings`).set('Idempotency-Key', key).send(END);
+
+  it('b0101 either operator ends an origin; it leaves the list in force', async () => {
+    await publishedOnce();
+    session.user = APPROVER;
+    await end().expect(201);
+    const current = await http()
+      .get(`${BASE}/in-force?surface=portal`)
+      .expect(200);
+    expect(current.body).toEqual({ available: true, origins: [] });
+  });
+
+  it.each<[string, () => void]>([
+    ['an account with no grant', () => (session.user = NOBODY)],
+    [
+      'a school-bound account holding a grant row',
+      () => {
+        const profile = grants.profiles.rows.find((p) => p.id === DRAFTER);
+        Object.assign(profile as object, { tenant_id: 'tenant-1' });
+      },
+    ],
+    ['an impersonated session', () => (session.actor = APPROVER)],
+    ['a session with no step-up', () => (session.steppedUp = false)],
+    ['a proof the writer cannot read again', () => (db.elevated = false)],
+  ])('b0101 refuses an ending by %s', async (_name, arrange) => {
+    await publishedOnce();
+    const before = writes().length;
+    arrange();
+    await end().expect(403);
+    expect(writes()).toHaveLength(before);
+  });
+
+  it.each<[string, () => void]>([
+    ['the second factor is gone', () => (db.elevated = false)],
+    ['the roster no longer names the person', () => (roster = null)],
+    [
+      'the grant ended',
+      () => {
+        const profile = grants.profiles.rows.find((p) => p.id === DRAFTER);
+        Object.assign(profile as object, { tenant_id: 'tenant-1' });
+      },
+    ],
+  ])('b0101 withholds a stored ending once %s', async (_name, lose) => {
+    await publishedOnce();
+    const first = await end().expect(201);
+    const before = writes().length;
+    const again = await end().expect(201);
+    expect(again.body).toEqual(first.body);
+    lose();
+    const refused = await end().expect(403);
+    expect(refused.body).not.toHaveProperty('origin');
+    expect(writes()).toHaveLength(before);
   });
 
   it.each([

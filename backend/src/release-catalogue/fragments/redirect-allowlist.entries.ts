@@ -1,5 +1,5 @@
 /**
- * Catalogue rows of the five redirect allowlist routes (feature 33 FR-032,
+ * Catalogue rows of the six redirect allowlist routes (feature 33 FR-032,
  * J199). The requirement id is PENDING REGISTRATION (ledger BM-242); the
  * register is the owner's. release-catalogue.entries.ts carries the same
  * function, because the build checks evaluate that file alone; the spec beside
@@ -77,6 +77,14 @@ function redirectAllowlistEntries(): CatalogueEntry[] {
       'drafts/:draftId/publish',
       'approve one redirect allowlist draft as a second operator',
     ),
+    {
+      ...write(
+        'platform.redirect_allowlist.end',
+        'endings',
+        'end one admitted origin of a surface',
+      ),
+      duty_separation: 'one operator; an ending only narrows the list',
+    },
     read(
       'platform.redirect_allowlist.draft.read',
       'drafts',

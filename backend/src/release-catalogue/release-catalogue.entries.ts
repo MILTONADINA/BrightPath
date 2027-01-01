@@ -14765,6 +14765,14 @@ function redirectAllowlistEntries(): CatalogueEntry[] {
       'drafts/:draftId/publish',
       'approve one redirect allowlist draft as a second operator',
     ),
+    {
+      ...write(
+        'platform.redirect_allowlist.end',
+        'endings',
+        'end one admitted origin of a surface',
+      ),
+      duty_separation: 'one operator; an ending only narrows the list',
+    },
     read(
       'platform.redirect_allowlist.draft.read',
       'drafts',

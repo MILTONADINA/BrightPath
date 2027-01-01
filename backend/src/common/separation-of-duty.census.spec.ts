@@ -1012,6 +1012,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'auth.bff.web_session_mfa_replace',
   'platform.tenant.provision',
   // FR-032: the three allowlist reads write nothing; no second actor.
+  // One operator ends alone: an ending only narrows (FR-032).
+  'platform.redirect_allowlist.end',
   'platform.redirect_allowlist.draft.read',
   'platform.redirect_allowlist.version.read',
   'platform.redirect_allowlist.in_force.read',

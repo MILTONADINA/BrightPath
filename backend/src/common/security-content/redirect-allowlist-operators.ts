@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import {
   OPERATOR_ROSTER_MARK,
   OPERATOR_ROSTER_SOURCE,
@@ -36,15 +37,20 @@ export class OperatorGrantPlatformOperators implements PlatformOperatorPort {
     private readonly marks: OperatorRosterMarkStore,
   ) {}
 
-  mayDraft(_family: PlatformRecordFamily, personId: string): Promise<boolean> {
-    return this.rostered(personId, REDIRECT_DRAFT_DUTY);
+  mayDraft(
+    _family: PlatformRecordFamily,
+    personId: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<boolean> {
+    return this.rostered(personId, REDIRECT_DRAFT_DUTY, tx);
   }
 
   mayApprove(
     _family: PlatformRecordFamily,
     personId: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean> {
-    return this.rostered(personId, REDIRECT_PUBLISH_DUTY);
+    return this.rostered(personId, REDIRECT_PUBLISH_DUTY, tx);
   }
 
   /**
@@ -62,25 +68,45 @@ export class OperatorGrantPlatformOperators implements PlatformOperatorPort {
     return false;
   }
 
-  /** Asked only by the two writes, so it records the roster order. */
-  private async rostered(personId: string, duty: string): Promise<boolean> {
-    const refusal = await operatorRefusal(
-      { roster: this.roster, marks: this.marks },
-      {
-        personId,
-        capability: duty,
-        now: new Date(),
-        tx: this.prisma,
-        records: true,
-      },
-    );
-    return refusal === null;
+  /** The answer a write would get, recording nothing (the guard's question). */
+  async previews(
+    personId: string,
+    duties: readonly string[],
+  ): Promise<boolean> {
+    for (const duty of duties) {
+      if (await this.asks(personId, duty, this.prisma, false, true))
+        return true;
+    }
+    return false;
+  }
+
+  /**
+   * Asked only by the writes. Before the writing transaction it records the
+   * roster order (the mark has its own transaction, which must not nest);
+   * inside it, the same question is read against the recorded mark.
+   */
+  private rostered(
+    personId: string,
+    duty: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<boolean> {
+    return this.asks(personId, duty, tx ?? this.prisma, !tx, false);
   }
 
   /** A read asks the same question without recording the roster order. */
-  private async rosteredWithoutRecording(
+  private rosteredWithoutRecording(
     personId: string,
     duty: string,
+  ): Promise<boolean> {
+    return this.asks(personId, duty, this.prisma, false, false);
+  }
+
+  private async asks(
+    personId: string,
+    duty: string,
+    tx: Prisma.TransactionClient | PrismaService,
+    records: boolean,
+    previews: boolean,
   ): Promise<boolean> {
     const refusal = await operatorRefusal(
       { roster: this.roster, marks: this.marks },
@@ -88,8 +114,9 @@ export class OperatorGrantPlatformOperators implements PlatformOperatorPort {
         personId,
         capability: duty,
         now: new Date(),
-        tx: this.prisma,
-        records: false,
+        tx,
+        records,
+        previews,
       },
     );
     return refusal === null;

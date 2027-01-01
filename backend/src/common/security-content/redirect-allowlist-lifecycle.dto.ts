@@ -17,7 +17,7 @@ import type { RedirectSurface } from './redirect-allowlist.helper';
 
 const SURFACES: RedirectSurface[] = ['portal', 'marketing', 'api', 'native'];
 
-export class RedirectPublicationDto {
+class RedirectIntentDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   intent_id!: string;
@@ -29,7 +29,17 @@ export class RedirectPublicationDto {
   reason!: string;
 }
 
-export class RedirectVersionDraftDto extends RedirectPublicationDto {
+export class RedirectPublicationDto extends RedirectIntentDto {
+  @ApiProperty({
+    minimum: 0,
+    description: 'The version in force the approver reviewed the draft against',
+  })
+  @IsInt()
+  @Min(0)
+  base_version!: number;
+}
+
+export class RedirectVersionDraftDto extends RedirectIntentDto {
   @ApiProperty({ enum: SURFACES })
   @IsIn(SURFACES)
   surface!: RedirectSurface;
@@ -43,6 +53,27 @@ export class RedirectVersionDraftDto extends RedirectPublicationDto {
   @IsString({ each: true })
   @MaxLength(255, { each: true })
   origins!: string[];
+}
+
+export class RedirectEndingDto extends RedirectIntentDto {
+  @ApiProperty({ enum: SURFACES })
+  @IsIn(SURFACES)
+  surface!: RedirectSurface;
+
+  @ApiProperty({ maxLength: 255, description: 'The exact origin to end' })
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(255)
+  origin!: string;
+}
+
+export class RedirectEndingView {
+  @ApiProperty() id!: string;
+  @ApiProperty() surface!: string;
+  @ApiProperty() origin!: string;
+  @ApiProperty() reason!: string;
+  @ApiProperty() ended_by!: string;
+  @ApiProperty() ended_at!: Date;
 }
 
 export class RedirectSurfaceQueryDto {

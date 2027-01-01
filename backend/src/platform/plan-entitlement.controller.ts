@@ -78,7 +78,11 @@ export class PlanEntitlementController {
   })
   @ProjectedResponse(PlanEntitlementVersionDto, { created: true })
   draft(@Req() req: Request, @Body() input: PlanEntitlementDraftDto) {
-    return this.service.draft(requestGrantPrincipalId(req), input);
+    return this.service.draft(
+      requestGrantPrincipalId(req),
+      input,
+      (req.user as { sessionId?: string } | undefined)?.sessionId,
+    );
   }
 
   @Post(':id/publish')
@@ -97,6 +101,7 @@ export class PlanEntitlementController {
       requestGrantPrincipalId(req),
       id,
       input.intent_id,
+      (req.user as { sessionId?: string } | undefined)?.sessionId,
     );
   }
 }

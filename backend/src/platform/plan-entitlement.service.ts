@@ -6,6 +6,14 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { beforeAnyWrite } from '../common/errors/no-effect.helper';
+import {
+  releaseOnRefusal,
+  RuleRefusal,
+} from '../common/errors/rolled-back-refusal.helper';
+import {
+  requireStillAdmitted,
+  type PlanWriter,
+} from './plan-entitlement-admission.helper';
 import { OperatorGrantPriceListAuthority } from '../platform-pricing/price-list-authority';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
@@ -82,9 +90,14 @@ export class PlanEntitlementService {
     return this.load(this.prisma, id);
   }
 
-  async draft(actor: string, input: PlanEntitlementDraftDto) {
+  async draft(
+    actor: string,
+    input: PlanEntitlementDraftDto,
+    sessionId?: string | null,
+  ) {
     await this.authority.assert(actor, 'saas.catalog.manage');
     return this.write(
+      { actor, sessionId, capability: 'saas.catalog.manage' },
       input.feature_key,
       Prisma.sql`SELECT public.plan_entitlement_draft(
       ${actor}::uuid, ${input.intent_id}, ${input.plan_tier}, ${input.feature_key},
@@ -93,7 +106,12 @@ export class PlanEntitlementService {
     );
   }
 
-  async publish(actor: string, id: string, intent: string) {
+  async publish(
+    actor: string,
+    id: string,
+    intent: string,
+    sessionId?: string | null,
+  ) {
     await this.authority.assert(actor, 'saas.catalog.approve');
     const draft = await this.load(this.prisma, id);
     if (draft.drafted_by === actor.toLowerCase()) {
@@ -102,6 +120,7 @@ export class PlanEntitlementService {
       );
     }
     return this.write(
+      { actor, sessionId, capability: 'saas.catalog.approve' },
       draft.feature_key,
       Prisma.sql`SELECT public.plan_entitlement_publish(
       ${actor}::uuid, ${intent}, ${id}::uuid) AS id`,
@@ -143,13 +162,17 @@ export class PlanEntitlementService {
     );
   }
 
-  private write(key: string, statement: Prisma.Sql) {
-    return this.prisma.$transaction(async (tx) => {
+  private write(by: PlanWriter, key: string, statement: Prisma.Sql) {
+    const work = this.prisma.$transaction(async (tx) => {
       await this.requirePriced(tx, key);
       const [result] = await tx.$queryRaw<{ id: string | null }[]>(statement);
-      if (!result?.id) throw new ConflictException('SAAS.ENTITLEMENT.CONFLICT');
+      if (!result?.id) throw new RuleRefusal('SAAS.ENTITLEMENT.CONFLICT');
+      // The function waits on its locks: the grant and this session's second
+      // factor are read again after them, and a refusal rolls the row back.
+      await requireStillAdmitted(tx, this.authority, by);
       return this.load(tx, result.id);
     });
+    return releaseOnRefusal(work, 'SAAS.ENTITLEMENT.CONFLICT');
   }
 
   private async load(

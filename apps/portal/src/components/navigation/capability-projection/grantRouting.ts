@@ -26,7 +26,7 @@ function admittedSet(projection: CapabilityProjection, nowMs: number): ReadonlyS
 /** Does a ready projection admit at least one operation? */
 export function projectionHasGrantedOperations(
   projection: CapabilityProjection,
-  nowMs: number = Date.now(),
+  nowMs: number = Date.now()
 ): boolean {
   const admitted = admittedSet(projection, nowMs);
   return admitted !== null && admitted.size > 0;
@@ -39,13 +39,19 @@ export function projectionHasGrantedOperations(
 export function grantHomeRoute(
   projection: CapabilityProjection,
   bindings: Bindings = SURFACE_BINDINGS,
-  nowMs: number = Date.now(),
+  nowMs: number = Date.now()
 ): string | null {
   const admitted = admittedSet(projection, nowMs);
   if (!admitted) return null;
   for (const [route, operationId] of Object.entries(bindings)) {
     // A page about one record (a `:param` binding) is never a landing page.
-    if (portalRouteInBuild(route) && opensRoute(route, operationId, admitted) && grantMayLand(route, admitted) && !isPattern(route)) return route;
+    if (
+      portalRouteInBuild(route) &&
+      opensRoute(route, operationId, admitted) &&
+      grantMayLand(route, admitted) &&
+      !isPattern(route)
+    )
+      return route;
   }
   return null;
 }
@@ -73,6 +79,7 @@ function routeOwns(root: string, path: string): boolean {
 /** Pages no role label opens: only a live grant's own operation does (INV-AUTHZ-343). */
 const GRANT_ONLY_ROUTES: readonly string[] = [
   '/platform-admin/administrator-invitations',
+  '/platform-admin/feature-catalogue',
   // Feature 38 FR-015: no role label admits the named grant.
   '/transport/handover-authorities',
   '/platform-admin/tenants/provisioning/schema-variants',
@@ -88,7 +95,10 @@ export function isGrantOnlyRoute(path: string): boolean {
  * under that prefix names an operation only a platform operator can hold
  * (INV-AUTHZ-343), so this is the operator's authority where it has no tenant.
  */
-export function operatorPageAdmittedByGrant(path: string, projection: CapabilityProjection): boolean {
+export function operatorPageAdmittedByGrant(
+  path: string,
+  projection: CapabilityProjection
+): boolean {
   return path.startsWith('/platform-admin/') && routeAdmittedByGrant(path, projection);
 }
 
@@ -97,13 +107,16 @@ export function routeAdmittedByGrant(
   path: string,
   projection: CapabilityProjection,
   bindings: Bindings = SURFACE_BINDINGS,
-  nowMs: number = Date.now(),
+  nowMs: number = Date.now()
 ): boolean {
   const admitted = admittedSet(projection, nowMs);
   if (!admitted) return false;
   if (!portalRouteInBuild(path)) return false;
   return Object.entries(bindings).some(
     // P1-56: a withheld teaching route is not opened by its address either.
-    ([route, operationId]) => opensRoute(route, operationId, admitted) && routeOwns(route, path) && grantMayOpen(route, admitted),
+    ([route, operationId]) =>
+      opensRoute(route, operationId, admitted) &&
+      routeOwns(route, path) &&
+      grantMayOpen(route, admitted)
   );
 }

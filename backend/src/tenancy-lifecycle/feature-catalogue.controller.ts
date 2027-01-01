@@ -96,7 +96,7 @@ export class FeatureCatalogueController {
   async draft(@Body() input: FeatureDraftDto, @Req() req: Request) {
     const actor = requestGrantPrincipalId(req);
     await this.authority.assert(actor, 'saas.feature_catalog.draft', req);
-    return this.features.draft(actor, input);
+    return this.features.draft(actor, input, req);
   }
 
   @Post(':id/publications')
@@ -112,6 +112,6 @@ export class FeatureCatalogueController {
   ) {
     const actor = requestGrantPrincipalId(req);
     await this.authority.assert(actor, 'saas.feature_catalog.publish', req);
-    return this.features.publish(actor, id, input.intent_id);
+    return this.features.publish(actor, id, input.intent_id, req);
   }
 }

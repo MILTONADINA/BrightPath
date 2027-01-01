@@ -1,12 +1,23 @@
 import {
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { AuthoritySourceResolver } from '../auth/role-grants/authority-source.resolver';
 import { Prisma } from '@prisma/client';
 import { beforeAnyWrite } from '../common/errors/no-effect.helper';
+import {
+  releaseOnRefusal,
+  RuleRefusal,
+} from '../common/errors/rolled-back-refusal.helper';
+import { elevationRequired } from '../auth/web-ceremonies/ceremony-errors.helper';
+import type { Request } from 'express';
+import {
+  TENANCY_LIFECYCLE_STEP_UP,
+  type TenancyLifecycleStepUpPort,
+} from './tenancy-lifecycle-authority.port';
 import { toMinorUnits } from '../finance-adjustments/finance-adjustments-money.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
@@ -39,6 +50,8 @@ export class FeatureCatalogueService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly sources: AuthoritySourceResolver,
+    @Inject(TENANCY_LIFECYCLE_STEP_UP)
+    private readonly elevation: TenancyLifecycleStepUpPort,
   ) {}
 
   async list(
@@ -73,12 +86,12 @@ export class FeatureCatalogueService {
     throw new ForbiddenException('LIFECYCLE.OPERATION.NOT_GRANTED');
   }
 
-  async draft(actor: string, input: FeatureDraftDto) {
+  async draft(actor: string, input: FeatureDraftDto, request?: Request) {
     // A price its currency cannot carry would break every later sum.
     if (input.base_price != null && input.currency)
       toMinorUnits(input.base_price, input.currency);
     return this.write(
-      actor,
+      { actor, request },
       Prisma.sql`SELECT public.plan_feature_draft(
       ${actor}::uuid, ${input.intent_id}, ${input.action}, ${input.key},
       ${input.name ?? null}, ${input.description ?? null},
@@ -86,7 +99,12 @@ export class FeatureCatalogueService {
     );
   }
 
-  async publish(actor: string, draftId: string, intent: string) {
+  async publish(
+    actor: string,
+    draftId: string,
+    intent: string,
+    request?: Request,
+  ) {
     const draft = await this.load(this.prisma, draftId);
     if (draft.drafted_by === actor.toLowerCase()) {
       throw beforeAnyWrite(
@@ -102,7 +120,7 @@ export class FeatureCatalogueService {
       );
     }
     return this.write(
-      actor,
+      { actor, request },
       Prisma.sql`SELECT public.plan_feature_publish(
         ${actor}::uuid, ${intent}, ${draftId}::uuid) AS id`,
       draftId,
@@ -110,26 +128,52 @@ export class FeatureCatalogueService {
   }
 
   /** A draft answers with its own row; a publication with the draft it names. */
-  private write(actor: string, statement: Prisma.Sql, draftId?: string) {
-    return this.prisma.$transaction(async (tx) => {
-      const decision = await this.sources.decide({
-        capability: draftId
-          ? 'saas.feature_catalog.publish'
-          : 'saas.feature_catalog.draft',
-        personId: actor,
-        tx,
-        // The guard already raised the mark. Require that exact roster in
-        // the writing transaction; never start a nested mark transaction.
-        records: false,
-      });
-      if (!decision.granted)
-        throw beforeAnyWrite(
-          new ForbiddenException('LIFECYCLE.OPERATION.NOT_GRANTED'),
-        );
+  private write(
+    by: { actor: string; request?: Request },
+    statement: Prisma.Sql,
+    draftId?: string,
+  ) {
+    const duty = draftId
+      ? 'saas.feature_catalog.publish'
+      : 'saas.feature_catalog.draft';
+    const work = this.prisma.$transaction(async (tx) => {
+      await this.requireStillAdmitted(tx, by.actor, duty);
       const [result] = await tx.$queryRaw<{ id: string | null }[]>(statement);
-      if (!result?.id) throw new ConflictException('SAAS.FEATURE.CONFLICT');
+      if (!result?.id) throw new RuleRefusal('SAAS.FEATURE.CONFLICT');
+      // The function waits on the feature's lock: what was proven before the
+      // wait does not count, so both are read again before the commit.
+      await this.requireStillAdmitted(tx, by.actor, duty);
+      if (
+        !(await this.elevation.hasFreshElevation(
+          by.actor,
+          duty,
+          by.request,
+          tx,
+        ))
+      )
+        throw beforeAnyWrite(elevationRequired());
       return this.load(tx, draftId ?? result.id);
     });
+    return releaseOnRefusal(work, 'SAAS.FEATURE.CONFLICT');
+  }
+
+  private async requireStillAdmitted(
+    tx: Prisma.TransactionClient,
+    actor: string,
+    capability: (typeof FEATURE_CATALOGUE_DUTIES)[number],
+  ) {
+    const decision = await this.sources.decide({
+      capability,
+      personId: actor,
+      tx,
+      // The guard already raised the mark. Require that exact roster in
+      // the writing transaction; never start a nested mark transaction.
+      records: false,
+    });
+    if (!decision.granted)
+      throw beforeAnyWrite(
+        new ForbiddenException('LIFECYCLE.OPERATION.NOT_GRANTED'),
+      );
   }
 
   private async load(

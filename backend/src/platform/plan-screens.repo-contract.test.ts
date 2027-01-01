@@ -403,10 +403,10 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
               crypto: { digestHandle: () => 'test' },
             },
             purposeElevation: {
-              isElevated: (_ctx: object, purpose: string) =>
+              isElevated: (_ctx: object, purpose: string, _tx?: unknown) =>
                 Promise.resolve(
                   purpose === 'PLATFORM_TENANT_LIFECYCLE' &&
-                    proof === 'fresh' &&
+                    (proof === 'fresh' || (proof === 'lapses' && !_tx)) &&
                     caller.sessionId === 'stepped-up',
                 ),
             },
@@ -1069,6 +1069,90 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         service.draft(maker, { ...feature(), key: 'freed' } as never),
       ).rejects.toMatchObject({ provenNoEffect: true });
       spy.mockRestore();
+    });
+
+    const keyedPost = (path: string, body: { intent_id: string }) =>
+      http().post(path).set('Idempotency-Key', body.intent_id).send(body);
+    const tier = (status: string) =>
+      prisma.plan_definitions.updateMany({
+        where: { tier: 'screens' },
+        data: { status },
+      });
+
+    it('frees the key of a database rule refusal that was rolled back', async () => {
+      await publishFeature('tier.wait', '10.00', 'KES');
+      const url = '/platform/plan-entitlements';
+      const body = {
+        feature_key: 'tier.wait',
+        plan_tier: 'screens',
+        is_enabled: true,
+        effective_at: after(4 * DAY),
+        reason: 'Waits for the tier',
+        intent_id: randomUUID(),
+      };
+      as(maker);
+      await tier('inactive');
+      await keyedPost(url, body).expect(409);
+      await tier('active');
+      const drafted = await keyedPost(url, body).expect(201);
+      as(checker);
+      const path = `${url}/${drafted.body.id as string}/publish`;
+      const approval = { intent_id: randomUUID() };
+      await tier('inactive');
+      await keyedPost(path, approval).expect(409);
+      await tier('active');
+      await keyedPost(path, approval).expect(201);
+
+      // A retirement asked before the first publication writes nothing either.
+      const catalogue = '/platform/feature-catalogue';
+      const retire = {
+        action: 'RETIRE',
+        key: 'wait.publish',
+        reason: 'Withdrawn',
+        intent_id: randomUUID(),
+      };
+      as(maker);
+      await keyedPost(catalogue, retire).expect(409);
+      await publishFeature('wait.publish', '1.00', 'KES');
+      as(maker);
+      await keyedPost(catalogue, retire).expect(201);
+    });
+
+    it('refuses a proof that ended during the wait, with no row and a free key', async () => {
+      as(maker);
+      const body = { ...feature(), key: 'proof.lapses' };
+      proof = 'lapses';
+      await keyedPost('/platform/feature-catalogue', body).expect(403);
+      proof = 'fresh';
+      expect(
+        await rows(Prisma.sql`SELECT 1 FROM public.plan_feature_versions
+          WHERE feature_key = 'proof.lapses'`),
+      ).toEqual([]);
+      await keyedPost('/platform/feature-catalogue', body).expect(201);
+    });
+
+    it('keeps the key of an outcome it cannot know', async () => {
+      as(maker);
+      const body = { ...feature(), key: 'unknown.outcome' };
+      // The commit's answer is lost after the work ran.
+      const holder = prisma as unknown as Record<string, unknown>;
+      const real = prisma.$transaction.bind(prisma) as (
+        work: unknown,
+      ) => Promise<unknown>;
+      holder.$transaction = async (work: unknown) => {
+        const done = await real(work);
+        // Only the writing transaction, which answers the feature's row.
+        if ((done as { drafted_by?: string } | undefined)?.drafted_by)
+          throw new Error('Connection terminated unexpectedly');
+        return done;
+      };
+      await keyedPost('/platform/feature-catalogue', body).expect(500);
+      holder.$transaction = real;
+      const refused = await keyedPost('/platform/feature-catalogue', body);
+      expect(refused.status).toBe(409);
+      expect(JSON.stringify(refused.body)).toContain(
+        'did not record an outcome',
+      );
     });
 
     it('lists every true switch of the accepted offer, the old ones too, page by page', async () => {

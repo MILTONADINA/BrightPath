@@ -30,7 +30,16 @@ export class SubjectCataloguePageMetaDto {
   @ApiProperty({ type: String, nullable: true }) nextCursor!: string | null;
 }
 
+export class SubjectCatalogueChoiceDto {
+  @ApiProperty() code!: string;
+  @ApiProperty() name!: string;
+}
+
 export class SubjectCataloguePageDto {
+  @ApiProperty({ type: [SubjectCatalogueChoiceDto] })
+  subjects!: SubjectCatalogueChoiceDto[];
+
+  @ApiProperty() subjectsOverflow!: boolean;
   @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
 
   @ApiProperty({ type: [SubjectCatalogueListItemDto] })

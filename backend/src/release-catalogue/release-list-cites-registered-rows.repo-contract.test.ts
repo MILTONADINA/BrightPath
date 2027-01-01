@@ -498,6 +498,27 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/learner-records/sports-team-membership/versions',
     ledger: 'BM-236',
   },
+  // J115 / BM-242: no registered subject designation requirement yet; disabled.
+  // merge-receipts/verifier-j115-1fa4b67a9b.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'academic.subject_catalogue.draft',
+    requirement: 'BP-SUBJECT-DESIGNATION-001',
+    binding: 'POST /api/v1/subject-catalogue/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.subject_catalogue.publish',
+    requirement: 'BP-SUBJECT-DESIGNATION-001',
+    binding: 'POST /api/v1/subject-catalogue/drafts/:draftId/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.subject_catalogue.draft_list',
+    requirement: 'BP-SUBJECT-DESIGNATION-001',
+    binding: 'GET /api/v1/subject-catalogue/drafts',
+    ledger: 'BM-242',
+  },
   {
     operation: 'school.record_choices.read',
     requirement: 'school.record_choices.read',

@@ -19,9 +19,12 @@ export interface PolicyPerson {
   /** The server-resolved leaf school of this person's requests. */
   schoolId: string | null;
   impersonatedBy?: string;
+  session?: string;
+  proofUntil?: number | null;
 }
 
 interface Membership {
+  role?: string;
   id: string;
   tenant_id: string;
   organization_id: string;
@@ -95,6 +98,7 @@ export function buildProgressionPolicyWorld(
     tenantId: string = ids.tenant,
     schoolId: string = ids.school,
     id: string = randomUUID(),
+    labelOnly = false,
   ): PolicyPerson => {
     prisma.seed('profiles', {
       id,
@@ -103,10 +107,11 @@ export function buildProgressionPolicyWorld(
       status: 'active',
       archived_at: null,
     });
-    if (options.grantOnly)
+    if (options.grantOnly && !labelOnly)
       grantRow({ id, tenantId, schoolId }, schoolId, { role: 'teacher' });
     else
       memberships.push({
+        role: 'school_administrator',
         id: randomUUID(),
         tenant_id: tenantId,
         organization_id: schoolId,
@@ -183,6 +188,7 @@ export function buildProgressionPolicyWorld(
     otherTenant,
     otherTenantSchool,
     person,
+    labelOnly: () => person(ids.tenant, ids.school, randomUUID(), true),
     name,
     grantDrafting,
     grantRow,
@@ -204,7 +210,7 @@ export function policySnapshotFor(
     revoked: false,
     capabilities: new Set<string>(),
     takenAt: new Date().toISOString(),
-    sessionId: 'session-1',
+    sessionId: who.session ?? 'session-1',
     profile: {
       found: true,
       status: 'active',
@@ -223,7 +229,7 @@ export function policySnapshotFor(
     roleRows: [],
     mfa: {
       requireMfa: false,
-      sessionProven: false,
+      sessionProven: (who.proofUntil ?? 0) > Date.now(),
       hasVerifiedFactor: false,
       factor: null,
     },
@@ -234,6 +240,7 @@ export function policySnapshotFor(
 /** Stands in for SupabaseGuard: the header picks which verified session calls. */
 export function sessionGuard(
   people: ReadonlyMap<string, PolicyPerson>,
+  defaultProofUntil = 0,
 ): CanActivate {
   return {
     canActivate(context: ExecutionContext): boolean {
@@ -246,7 +253,9 @@ export function sessionGuard(
         tenant_id: who.tenantId,
         ...(who.impersonatedBy ? { actorSub: who.impersonatedBy } : {}),
       };
-      attachSnapshot(request, policySnapshotFor(who));
+      const proofUntil =
+        who.proofUntil === undefined ? defaultProofUntil : who.proofUntil;
+      attachSnapshot(request, policySnapshotFor({ ...who, proofUntil }));
       return true;
     },
   };

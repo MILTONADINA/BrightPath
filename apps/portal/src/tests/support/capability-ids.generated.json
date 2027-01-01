@@ -112,6 +112,7 @@
     "academic.assessment_policy.supersede",
     "academic.level.read",
     "academic.level.write",
+    "academic.options.mine",
     "academic.structure.manage",
     "academic.subject.read",
     "academic.subject.write",
@@ -1035,6 +1036,7 @@
       "webhook.verify"
     ],
     "school_named_approver": [
+      "academic.options.mine",
       "academic.subject_catalogue.draft_list",
       "analytics.participation_definition.version_list",
       "institution.milestone_definition.version.list",
@@ -1556,6 +1558,7 @@
       "webhook.verify"
     ],
     "school_named_approver": [
+      "academic.options.mine",
       "academic.subject_catalogue.draft_list",
       "analytics.participation_definition.version_list",
       "institution.milestone_definition.version.list",

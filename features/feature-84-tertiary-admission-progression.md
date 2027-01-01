@@ -251,6 +251,7 @@ Portal (MUI v7) staff screens under `/portal/tertiary/admissions`, `/progression
 | Reviewer packet | Only permitted fields; criteria version shown; decision form with reason (required), outcome, notice preview; offline disabled; conflict banner blocks the form. |
 | Offer / waitlist | Offer countdown in school local time, response history, waitlist position visible to staff only. |
 | Admission number | Read-only after allocation; no edit control. |
+| Case next step (PROVISIONAL, b0101) | On the case page, for a person whose capability projection admits `tertiary.enrolment.create`: answer the current offer (accept or decline) while the case is offered and unexpired, then enrol the accepted applicant. Decision id, offer version, applicant reference and case id come from the server's reads; nothing is typed. One intent per school, case and content is kept through an unknown outcome, step-up and an undone edit; a coded refusal that saved nothing ends it. The server authorizes every call. |
 | Progression | Standing decisions with rule version, evidence summary, support interval, appeal state; deferral shows minimal state, protected reason behind a separate permission. |
 | Graduation | Award, clearance, ceremony, certificate and invitation as separate cards, never one status. |
 | Certificate verification | Public-minimum page: valid, superseded, revoked, or not found, with issuer and award date. |

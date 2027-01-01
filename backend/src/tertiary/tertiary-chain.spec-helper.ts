@@ -29,6 +29,7 @@ import { seedLearner } from './programme-enrolment.spec-helper';
 import {
   makeWorld,
   SCHOOL,
+  SIBLING_SCHOOL,
   TENANT,
   type TertiaryWorld,
 } from './tertiary.spec-helper';
@@ -52,6 +53,10 @@ export interface ChainState {
   support: boolean;
   proven: boolean;
   expired: boolean;
+  /** Every grant holder also holds the grant at the sibling school. */
+  twoSchools: boolean;
+  /** The school the session acts for. */
+  acting: string;
 }
 
 export interface Chain {
@@ -82,14 +87,25 @@ function store(w: TertiaryWorld, state: ChainState) {
     const held = state.grants.get(String(where.principal_id));
     const asked = JSON.stringify(where);
     const byCapability = asked.includes('"has"');
+    const school =
+      typeof where.organization_id === 'string'
+        ? where.organization_id
+        : SCHOOL;
     const match =
       held &&
       where.tenant_id === TENANT &&
-      (!where.organization_id || where.organization_id === SCHOOL) &&
+      (school === SCHOOL || (state.twoSchools && school === SIBLING_SCHOOL)) &&
       [...held].some((c) => !byCapability || asked.includes(`"${c}"`));
-    return match
-      ? [{ id: 'grant', organization_id: SCHOOL, mfa_condition: 'NONE' }]
-      : [];
+    if (!match) return [];
+    const schools =
+      !where.organization_id && state.twoSchools
+        ? [SCHOOL, SIBLING_SCHOOL]
+        : [school];
+    return schools.map((id) => ({
+      id: `grant-${id}`,
+      organization_id: id,
+      mfa_condition: 'NONE',
+    }));
   };
   const client = (inner: object): object =>
     new Proxy(inner, {
@@ -98,7 +114,14 @@ function store(w: TertiaryWorld, state: ChainState) {
           return { findMany: (a: { where: never }) => grantsFor(a.where) };
         if (field === 'access_grant_revocations') return { findMany: () => [] };
         if (field === 'organizations')
-          return { findFirst: () => ({ id: SCHOOL }) };
+          return {
+            findFirst: (a: { where: { id?: unknown } }) => ({
+              id:
+                state.twoSchools && a.where.id === SIBLING_SCHOOL
+                  ? SIBLING_SCHOOL
+                  : SCHOOL,
+            }),
+          };
         if (field === 'profiles')
           return {
             findFirst: () => ({ status: 'active', archived_at: null }),
@@ -144,6 +167,8 @@ export async function chain(): Promise<Chain> {
     support: false,
     proven: true,
     expired: false,
+    twoSchools: false,
+    acting: SCHOOL,
   };
   const module = await Test.createTestingModule({
     controllers: [
@@ -192,7 +217,7 @@ export async function chain(): Promise<Chain> {
           kind: 'request' as const,
           subjectId: sub,
           tenantId: state.tenant,
-          leafSchoolId: SCHOOL,
+          leafSchoolId: state.acting,
           userActive: true,
           tenantActive: true,
           subscriptionActive: true,

@@ -1,5 +1,11 @@
 import request from 'supertest';
-import { SCHOOL, SIBLING_SCHOOL, POLICY_BODIES } from './tertiary.spec-helper';
+import {
+  FOREIGN_TENANT,
+  POLICY_BODIES,
+  SCHOOL,
+  SIBLING_SCHOOL,
+  TENANT,
+} from './tertiary.spec-helper';
 import {
   chain,
   CLERK,
@@ -19,14 +25,35 @@ const OFFERING = {
   audience: 'public',
   published_from: '2026-01-01T00:00:00Z',
 };
+// Exactly what the application screen sends for a chosen file.
+const SHA = 'a'.repeat(64);
 const EVIDENCE = [
   {
-    evidence_id: 'ev-1',
+    evidence_id: `file-${SHA.slice(0, 32)}`,
     kind: 'certificate',
-    sha256: '0'.repeat(64),
+    sha256: SHA,
     fields: {},
   },
 ];
+
+// Exactly what the policy screen sends for each kind the chain needs.
+const VERSIONED = { authority: 'Senate', version_label: 'v1' };
+const SCREEN_BODIES = {
+  qualification: VERSIONED,
+  programme: {
+    criteria_version: 'criteria-v1',
+    appeal_window_days: 13,
+    offer_validity_days: 11,
+  },
+  fee: VERSIONED,
+  accommodation: VERSIONED,
+  admission_number_format: {
+    namespace: 'NUR',
+    include_year: true,
+    sequence_pad: 4,
+    separator: '/',
+  },
+};
 
 let c: Chain;
 beforeEach(async () => {
@@ -79,10 +106,10 @@ const publish = (
     key,
   );
 
-async function publishPolicy(kind: keyof typeof POLICY_BODIES) {
+async function publishPolicy(kind: keyof typeof SCREEN_BODIES) {
   const d = await draft('policy', {
     policy_kind: kind,
-    body: POLICY_BODIES[kind],
+    body: SCREEN_BODIES[kind],
   });
   return (await publish('policy', d).expect(201)).body.result_id as string;
 }
@@ -109,7 +136,7 @@ const decisionBody = (criteria: string) => ({
   outcome: 'OFFER',
   reason: 'Meets the published criteria',
   criteria_version_id: criteria,
-  reviewed_evidence_ids: ['ev-1'],
+  reviewed_evidence_ids: [EVIDENCE[0].evidence_id],
   intent_id: intent(),
 });
 const answerBody = () => ({
@@ -119,7 +146,7 @@ const answerBody = () => ({
   intent_id: intent(),
 });
 
-it('J094-AC1 stored grants alone carry an empty school to an enrolled student', async () => {
+it('J094-AC11 stored grants alone carry an empty school to an enrolled student', async () => {
   const { criteria, offering } = await published();
   const listed = await get(CLERK, 'programme-offerings').expect(200);
   expect(listed.body.data).toMatchObject([{ id: offering }]);
@@ -164,7 +191,7 @@ describe('second person', () => {
     ['policies', { policy_kind: 'fee', body: POLICY_BODIES.fee }],
     ['programme-offerings', OFFERING],
   ])(
-    'the one-person route %s refuses, writes nothing and names the new one',
+    'J094-AC9 the one-person route %s refuses, writes nothing and names the new one',
     async (path, body) => {
       const key = intent();
       const res = await post(
@@ -179,7 +206,7 @@ describe('second person', () => {
     },
   );
 
-  it('an author never publishes the own draft, also an earlier editor', async () => {
+  it('J094-AC9 an author never publishes the own draft, also an earlier editor', async () => {
     const first = await draft('policy', policy, DRAFTER);
     await publish('policy', first, DRAFTER).expect(403);
     const second = await draft('policy', policy, PUBLISHER);
@@ -188,7 +215,7 @@ describe('second person', () => {
     expect(c.w.db.rows('tertiary_policy_versions')).toHaveLength(0);
   });
 
-  it('publishes only the newest draft, in the version that was read, once', async () => {
+  it('J094-AC9 publishes only the newest draft, in the version that was read, once', async () => {
     const old = await draft('policy', policy);
     const newest = await draft('policy', policy);
     await publish('policy', old).expect(409);
@@ -242,7 +269,7 @@ describe('second person', () => {
   });
 });
 
-it('an application is only for one of the school people, never the sender', async () => {
+it('J094-AC10 an application is only for one of the school people, never the sender', async () => {
   const { offering } = await published();
   await post(CLERK, 'applications', {
     ...application(offering),
@@ -380,39 +407,139 @@ const writes: Write[] = [
   },
 ];
 
-describe.each(writes)('refusals: $name', (w) => {
-  it('refuses every caller without a live grant and leaves the key free', async () => {
-    const { path, body } = await w.prepare();
-    const rows = () =>
-      JSON.stringify([...c.w.db.tables].filter(([, list]) => list.length));
-    const before = rows();
-    const send = (who = w.who, school = SCHOOL) =>
-      post(who, path, { ...body, organization_id: school }, 'w-key');
-    const held = c.state.grants.get(w.who)!;
-    await send(STRANGER).expect(403); // labels only, no grant
-    c.state.grants.delete(w.who);
-    await send().expect(403);
-    c.state.grants.set(w.who, held);
-    await send(w.who, SIBLING_SCHOOL).expect(404);
-    c.state.tenant = SIBLING_SCHOOL;
-    await send().expect(403);
-    c.state.tenant = '11111111-1111-4111-8111-111111111111';
-    c.state.support = true;
-    await send().expect(403);
-    c.state.support = false;
-    if (w.stepUp) {
+type Send = (who?: string, school?: string) => request.Test;
+interface Refusal {
+  name: string;
+  status: number;
+  factor?: boolean;
+  run: (w: Write, send: Send) => request.Test;
+}
+const OTHER_TENANT = FOREIGN_TENANT;
+
+const refusals: Refusal[] = [
+  {
+    name: 'a caller with role labels only',
+    status: 403,
+    run: (_w, send) => send(STRANGER),
+  },
+  {
+    name: 'a person whose grant is gone',
+    status: 403,
+    run: (w, send) => {
+      c.state.grants.delete(w.who);
+      return send();
+    },
+  },
+  {
+    name: 'another school',
+    status: 404,
+    run: (w, send) => send(w.who, SIBLING_SCHOOL),
+  },
+  {
+    name: 'another tenant',
+    status: 403,
+    run: (_w, send) => {
+      c.state.tenant = OTHER_TENANT;
+      return send();
+    },
+  },
+  {
+    name: 'a support session',
+    status: 403,
+    run: (_w, send) => {
+      c.state.support = true;
+      return send();
+    },
+  },
+  {
+    name: 'a session without the second factor',
+    status: 403,
+    factor: true,
+    run: (_w, send) => {
       c.state.proven = false;
-      await send().expect(403);
-      c.state.proven = true;
+      return send();
+    },
+  },
+  {
+    name: 'an expired second factor',
+    status: 403,
+    factor: true,
+    run: (_w, send) => {
       c.state.expired = true;
-      await send().expect(403);
-      c.state.expired = false;
-    }
-    expect(rows()).toBe(before);
+      return send();
+    },
+  },
+];
+
+const tables = () =>
+  JSON.stringify([...c.w.db.tables].filter(([, list]) => list.length));
+const restore = (held: Map<string, Set<string>>) =>
+  Object.assign(c.state, {
+    grants: new Map(held),
+    tenant: TENANT,
+    support: false,
+    proven: true,
+    expired: false,
+  });
+
+describe.each(writes)('J094-AC11 refusals: $name', (w) => {
+  const prepared = async () => {
+    const { path, body } = await w.prepare();
+    const send: Send = (who = w.who, school = SCHOOL) =>
+      post(who, path, { ...body, organization_id: school }, 'w-key');
+    return { send, held: new Map(c.state.grants) };
+  };
+
+  it.each(refusals.filter((r) => w.stepUp || !r.factor))(
+    'refuses $name, writes nothing and leaves the key free',
+    async (r) => {
+      const { send, held } = await prepared();
+      const before = tables();
+      await r.run(w, send).expect(r.status);
+      expect(tables()).toBe(before);
+      restore(held);
+      await send().expect(w.status);
+    },
+  );
+
+  it('refuses a replay after the grant is withdrawn between two sends', async () => {
+    const { send, held } = await prepared();
     const first = await send().expect(w.status);
     c.state.grants.delete(w.who);
-    await send().expect(403); // withdrawn between two sends
-    c.state.grants.set(w.who, held);
+    await send().expect(403);
+    restore(held);
     expect((await send().expect(w.status)).body.id).toBe(first.body.id);
   });
+});
+
+it('J094-AC9 a person with grants at two schools reaches nothing of one from the other', async () => {
+  const { criteria, offering } = await published();
+  const app = await post(CLERK, 'applications', application(offering));
+  const d = await draft('policy', {
+    policy_kind: 'fee',
+    body: VERSIONED,
+  });
+  c.state.twoSchools = true;
+  c.state.acting = SIBLING_SCHOOL;
+  const other = { organization_id: SIBLING_SCHOOL };
+  await get(RESPONDER, `admissions/cases/${app.body.id}`, other).expect(404);
+  const drafts = await get(PUBLISHER, 'policy-drafts', other);
+  expect(drafts.status).toBe(200);
+  expect(drafts.body.data).toEqual([]);
+  await post(PUBLISHER, `policy-drafts/${d.id}/publication`, {
+    ...other,
+    intent_id: intent(),
+    draft_version: d.version,
+  }).expect(404);
+  const refused = await post(
+    REVIEWER_P,
+    `applications/${app.body.id}/decisions`,
+    {
+      ...decisionBody(criteria),
+      ...other,
+    },
+  );
+  // The sibling has no policies, so the decision stops before it reads a case.
+  expect(refused.status).toBe(409);
+  expect(c.w.db.rows('tertiary_admission_decisions')).toHaveLength(0);
 });

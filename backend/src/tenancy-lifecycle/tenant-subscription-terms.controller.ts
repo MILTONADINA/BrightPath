@@ -22,7 +22,9 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import type { Prisma } from '@prisma/client';
 import { Request } from 'express';
+import { SkipIdempotency } from '../common/skip-idempotency.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RecentReauthGuard } from '../auth/recent-reauth.guard';
 import { RequireMfaProof } from '../auth/mfa-proof.decorator';
@@ -122,6 +124,7 @@ export class TenantSubscriptionTermsController {
   }
 
   @Post('trials')
+  @SkipIdempotency()
   @UseGuards(PlatformOperatorGrantGuard)
   @ApiOperation({
     summary:
@@ -142,7 +145,9 @@ export class TenantSubscriptionTermsController {
     @Req() req: Request,
   ) {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'saas.trial.start', req);
-    return this.trials.start(tenantId, actor, dto);
+    const live = (tx?: Prisma.TransactionClient) =>
+      this.authority.assert(actor, 'saas.trial.start', req, undefined, tx);
+    await live();
+    return this.trials.start(tenantId, actor, dto, undefined, live);
   }
 }

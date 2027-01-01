@@ -26,6 +26,7 @@ import { CohortProfilesAccessService } from './cohort-profiles-access.service';
 import { ReleaseControlReadService } from './release-control-read.service';
 import { ReleaseManifestAdmissionService } from './release-manifest-admission.service';
 import { ReleaseManifestTransitionService } from './release-manifest-transition.service';
+import type { LiveAgain } from './release-recheck.helper';
 import {
   ApiManifestAdmittedCreated,
   ApiManifestTransitionCreated,
@@ -77,13 +78,11 @@ export class CohortProfileReleaseControlController {
   ) {
     const actorId = requestGrantPrincipalId(req);
     const draft = releaseManifestDraft(dto.manifest);
-    await this.access.requireApproval(
-      actorId,
-      'release.manifest.admit',
-      draft,
-      req,
-    );
-    return this.admission.admit(actorId, dto);
+    const act = 'release.manifest.admit';
+    const live: LiveAgain = (tx) =>
+      this.access.requireApproval(actorId, act, draft, req, tx);
+    await live();
+    return this.admission.admit(actorId, dto, undefined, live);
   }
 
   @Post('manifests/:id/transitions')
@@ -103,10 +102,19 @@ export class CohortProfileReleaseControlController {
     @Body() dto: CohortProfilesTransitionDto,
   ) {
     const actorId = requestGrantPrincipalId(req);
-    await this.drafters.assertTransition(actorId, params.id);
-    const capability = 'release.manifest.transition';
-    await this.access.requireStepUp(actorId, capability, req);
-    return this.transitions.transition(actorId, params.id, dto);
+    const act = 'release.manifest.transition';
+    const live: LiveAgain = async (tx) => {
+      await this.drafters.assertTransition(actorId, params.id, tx);
+      await this.access.requireStepUp(actorId, act, req, tx);
+    };
+    await live();
+    return this.transitions.transition(
+      actorId,
+      params.id,
+      dto,
+      undefined,
+      live,
+    );
   }
 
   @Get('manifests')

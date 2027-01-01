@@ -30,6 +30,7 @@ import {
   releaseErrorCode,
   releaseRefusal,
 } from './release-verification-error.helper';
+import type { LiveAgain } from './release-recheck.helper';
 import type { CohortProfilesAdmitManifestDto } from './dto/cohort-profiles-release.dto';
 import { MANIFEST_VIEW_SELECT } from './release-control-read.helper';
 
@@ -54,12 +55,16 @@ export class ReleaseManifestAdmissionService {
     actorId: string,
     dto: CohortProfilesAdmitManifestDto,
     now: Date = new Date(),
+    liveAgain?: LiveAgain,
   ) {
     return requireAppliedSchema(
       COHORT_PROFILES_FEATURE,
       COHORT_PROFILES_MIGRATION,
       async () => {
-        const digest = requestDigest('release.manifest.admit', { ...dto });
+        const digest = requestDigest('release.manifest.admit', {
+          ...dto,
+          actorId,
+        });
         const replay = replayOrConflict(
           await this.prisma.release_manifests.findUnique({
             where: { intent_id: dto.intent_id },
@@ -140,6 +145,8 @@ export class ReleaseManifestAdmissionService {
               },
               select: { id: true },
             });
+            // After the inserts, so after any wait on a competing admission.
+            await liveAgain?.(tx);
             await writeControlAudit(tx, {
               action: 'release.manifest.admitted',
               resource_type: 'release_manifest',

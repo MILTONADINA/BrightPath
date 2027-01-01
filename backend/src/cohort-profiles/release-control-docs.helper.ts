@@ -1,5 +1,6 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiResponse } from '@nestjs/swagger';
+import { SkipIdempotency } from '../common/skip-idempotency.decorator';
 import {
   ReleaseManifestTransitionView,
   ReleaseManifestView,
@@ -13,9 +14,14 @@ const VERIFY_REFUSALS =
 /** The 403 refusals of the release-control routes (FR-061 adds the step-up). */
 export const RELEASE_CONTROL_REFUSALS = `PROFILE.CAPABILITY.NOT_GRANTED, LIFECYCLE.STEP_UP.REQUIRED or ${VERIFY_REFUSALS}`;
 
-/** The responses of POST /control/manifests, out of the controller's cap. */
+/**
+ * The responses of POST /control/manifests, out of the controller's cap. Both
+ * writes skip the HTTP response cache: a repeat must pass the live grant and
+ * second factor again and replays from its own stored intent.
+ */
 export function ApiManifestAdmittedCreated() {
   return applyDecorators(
+    SkipIdempotency(),
     ApiResponse({
       status: 201,
       type: ReleaseManifestView,
@@ -34,6 +40,7 @@ export function ApiManifestAdmittedCreated() {
  */
 export function ApiManifestTransitionCreated() {
   return applyDecorators(
+    SkipIdempotency(),
     ApiResponse({
       status: 201,
       type: ReleaseManifestTransitionView,

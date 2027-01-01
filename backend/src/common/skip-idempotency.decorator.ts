@@ -29,6 +29,9 @@ export const SKIP_IDEMPOTENCY_KEY = 'skipIdempotency';
  * - feature 33 security records (entry procedures, retention policies,
  *   work-order type drafts, round assignments, guard rounds): each service
  *   replays from its own stored intent, only after the live grant and factor
- *   reads, so a stored answer never outlives the authority behind it.
+ *   reads, so a stored answer never outlives the authority behind it;
+ * - feature 36 operator trial, suspend and lift, and feature 08 manifest admit
+ *   and transition: the same rule, each replays from its own stored intent
+ *   bound to its actor, only after the live grant and second factor.
  */
 export const SkipIdempotency = () => SetMetadata(SKIP_IDEMPOTENCY_KEY, true);

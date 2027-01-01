@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
 
@@ -20,6 +21,8 @@ export interface CohortProfilesCapabilityGrantPort {
     actorUserId: string,
     capability: CohortProfileCapability,
     drafterId?: string,
+    /** The writing transaction, for the read after its lock. */
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
   /** Tenant-scope capability held by the actor inside the verified tenant. */
   tenantGranted(
@@ -52,6 +55,7 @@ export interface CohortProfilesStepUpPort {
     actorUserId: string,
     capability: CohortProfileCapability,
     request?: Request,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
 }
 

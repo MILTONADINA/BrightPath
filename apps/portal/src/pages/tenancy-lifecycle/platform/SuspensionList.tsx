@@ -33,9 +33,10 @@ export default function SuspensionList({
     retry: false,
     gcTime: 0,
     queryFn: async () => {
-      const { data: subscription } = await backendApi.get<{ id: string } | null>(
-        `/platform/tenants/${tenantId}/subscription`
+      const { data: chosen } = await backendApi.get<{ subscription: { id: string } | null }>(
+        `/platform/tenant-choices/${tenantId}/subscription`
       );
+      const subscription = chosen.subscription;
       if (!subscription) return { subscriptionId: '', items: [], truncated: false };
       const { data } = await backendApi.get<{ items: SuspensionChoice[]; truncated: boolean }>(
         `/platform/tenants/${tenantId}/subscriptions/${subscription.id}/suspensions`

@@ -311,7 +311,7 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/profile/cells/publications',
   // b0101 operator screen reads: pending, no accepted review on file; ledger BM-402.
   'GET /api/v1/platform/tenant-choices',
-  'GET /api/v1/platform/tenants/:tenantId/subscription',
+  'GET /api/v1/platform/tenant-choices/:tenantId/subscription',
   'GET /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions',
   'GET /api/v1/platform/tenants/:tenantId/trial-offers',
   // The operator's named-tenant claims read (FR-052), refused in release

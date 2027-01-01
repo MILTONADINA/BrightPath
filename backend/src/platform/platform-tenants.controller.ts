@@ -27,7 +27,6 @@ import {
   PlatformAdminApi,
   ApiDeleteTenantDocs,
   ApiTenantUpdatedOkDocs,
-  OperatorPicker,
   PlatformTenantLifecycle,
 } from './platform-tenant-lifecycle.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -55,7 +54,7 @@ export class PlatformTenantsController {
   ) {}
   @Get('tenants')
   @ApiOperation({ summary: 'List all tenants' })
-  @OperatorPicker()
+  @Roles(UserRole.PLATFORM_ADMIN)
   async getTenants(@Query() query: PlatformTenantsQueryDto) {
     return this.platformService.getTenants(
       query.limit ?? 100,

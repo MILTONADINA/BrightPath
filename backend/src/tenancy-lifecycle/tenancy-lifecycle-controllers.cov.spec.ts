@@ -82,8 +82,20 @@ describe('operator catalogue and subscription controllers', () => {
     expect(a.assert).toHaveBeenCalledWith(ACTOR, 'saas.activate', req);
     expect(activation.activate).toHaveBeenCalledWith(TENANT, ACTOR, dto);
     await c.startTrial(TENANT, dto, req);
-    expect(a.assert).toHaveBeenLastCalledWith(ACTOR, 'saas.trial.start', req);
-    expect(trials.start).toHaveBeenCalledWith(TENANT, ACTOR, dto);
+    expect(a.assert).toHaveBeenLastCalledWith(
+      ACTOR,
+      'saas.trial.start',
+      req,
+      undefined,
+      undefined,
+    );
+    expect(trials.start).toHaveBeenCalledWith(
+      TENANT,
+      ACTOR,
+      dto,
+      undefined,
+      expect.any(Function),
+    );
     a.assert.mockRejectedValue(denial);
     await expect(c.startTrial(TENANT, dto, req)).rejects.toBe(denial);
     expect(trials.start).toHaveBeenCalledTimes(1);
@@ -117,11 +129,32 @@ describe('tenant state controllers', () => {
     const s = svc('suspend', 'lift');
     const c = new EntitlementSuspensionController(a as never, s as never);
     await c.suspend(TENANT, 'sub-1', dto, req);
-    expect(s.suspend).toHaveBeenCalledWith(TENANT, 'sub-1', ACTOR, dto);
+    expect(s.suspend).toHaveBeenCalledWith(
+      TENANT,
+      'sub-1',
+      ACTOR,
+      dto,
+      undefined,
+      expect.any(Function),
+    );
     await c.lift(TENANT, 'sub-1', 'sus-1', dto, req);
-    expect(s.lift).toHaveBeenCalledWith(TENANT, 'sub-1', 'sus-1', ACTOR, dto);
+    expect(s.lift).toHaveBeenCalledWith(
+      TENANT,
+      'sub-1',
+      'sus-1',
+      ACTOR,
+      dto,
+      undefined,
+      expect.any(Function),
+    );
     expect(a.assert).toHaveBeenCalledTimes(2);
-    expect(a.assert).toHaveBeenCalledWith(ACTOR, 'saas.suspend', req);
+    expect(a.assert).toHaveBeenCalledWith(
+      ACTOR,
+      'saas.suspend',
+      req,
+      undefined,
+      undefined,
+    );
     a.assert.mockRejectedValue(denial);
     await expect(c.lift(TENANT, 'sub-1', 'sus-1', dto, req)).rejects.toBe(
       denial,

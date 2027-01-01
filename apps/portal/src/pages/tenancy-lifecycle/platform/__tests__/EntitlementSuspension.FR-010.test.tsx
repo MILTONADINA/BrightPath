@@ -11,7 +11,7 @@ const mockPost = vi.fn();
 const elevated = vi.hoisted(() => vi.fn(async () => true));
 vi.mock('@/components/web-session/useStepUp', () => ({ useStepUp: () => ({ requestStepUp: elevated }) }));
 vi.mock('@/lib/backend-api', () => ({ backendApi: {
-  get: async () => ({ data: { id: SUBSCRIPTION_ID, tenant_id: TENANT_ID, status: 'active' } }),
+  get: async () => ({ data: { subscription: { id: SUBSCRIPTION_ID, status: 'active' } } }),
   post: (...a: unknown[]) => mockPost(...a),
 } }));
 

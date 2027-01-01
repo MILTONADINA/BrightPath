@@ -18,7 +18,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import ExactLiteralConfirm from '../ExactLiteralConfirm';
-import { OFFLINE_COPY, isOnline, literalMatches, newIntentId } from '../lifecycle-screen-shared';
+import { OFFLINE_COPY, isOnline, literalMatches } from '../lifecycle-screen-shared';
 import OfferChoiceField from './OfferChoiceField';
 import {
   mutationErrorMessage,
@@ -43,11 +43,12 @@ interface TrialStartDialogProps {
 }
 
 import { useOperatorConfirmation } from './useOperatorConfirmation';
+import { useIntentPerContent } from './useIntentPerContent';
 
 export default function TrialStartDialog({ open, tenantId, tenantName, onClose, onDone }: TrialStartDialogProps) {
   const [offer, setOffer] = useState<CommercialOffer | null>(null);
   const [confirmation, setConfirmation] = useState('');
-  const [intentId, setIntentId] = useState(newIntentId);
+  const intentFor = useIntentPerContent();
   const confirmOperator = useOperatorConfirmation();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +63,6 @@ export default function TrialStartDialog({ open, tenantId, tenantName, onClose, 
     markSaved({ offer: null, confirmation: '' });
     setConfirmation('');
     setError(null);
-    setIntentId(newIntentId());
   }, [open, markSaved]);
 
   const literal = offer ? `${offer.offer_key} v${offer.version}` : '';
@@ -80,11 +80,9 @@ export default function TrialStartDialog({ open, tenantId, tenantName, onClose, 
     try {
       await confirmOperator();
       const digest = await offerTermsDigest(offer);
-      const trial = await postIntent<StartedTrial>(
-        `/platform/tenants/${tenantId}/trials`,
-        { offer_id: offer.id, offer_version: offer.version, terms_digest: digest },
-        intentId,
-      );
+      const path = `/platform/tenants/${tenantId}/trials`;
+      const body = { offer_id: offer.id, offer_version: offer.version, terms_digest: digest };
+      const trial = await postIntent<StartedTrial>(path, body, intentFor([path, body]));
       markSaved(draft);
       onDone(trial);
     } catch (err) {

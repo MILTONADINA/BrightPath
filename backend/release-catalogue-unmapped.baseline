@@ -1058,6 +1058,7 @@ GET /api/v1/platform/tenants/:id
 GET /api/v1/platform/tenants/:id/analytics
 GET /api/v1/platform/tenants/:id/principal-user
 GET /api/v1/platform/tenants/:tenantId/deletion-plans/:planId
+GET /api/v1/platform/tenants/:tenantId/subscription
 GET /api/v1/platform/tenants/analytics-comparison
 GET /api/v1/platform/tenants/counts-by-level
 GET /api/v1/platform/tenants/provision/:intentId

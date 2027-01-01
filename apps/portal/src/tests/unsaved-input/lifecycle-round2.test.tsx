@@ -29,7 +29,7 @@ beforeEach(() => {
   vi.stubGlobal('crypto', webcrypto);
   api.get.mockReset().mockImplementation(async (path: string) =>
     path.endsWith('/subscription')
-      ? { data: { id: subscription, tenant_id: tenant, status: 'active' } }
+      ? { data: { subscription: { id: subscription, status: 'active' } } }
       : { data: { items: [offer], next_cursor: null, truncated: false } });
   api.post.mockReset().mockRejectedValueOnce(new Error('Refused')).mockResolvedValueOnce({ data: { id: 'receipt-1', state: 'active' } });
 });

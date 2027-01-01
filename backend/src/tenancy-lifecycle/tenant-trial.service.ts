@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { tenant_trials } from '@prisma/client';
+import type { Prisma, tenant_trials } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -44,14 +44,18 @@ export class TenantTrialService {
     actorUserId: string,
     dto: TenancyLifecyclePresentOfferDto,
     now = new Date(),
+    /** The authority question again, after the lock (feature 36 FR-008a). */
+    liveAgain?: (tx: Prisma.TransactionClient) => Promise<void>,
   ) {
     const { intent_id, ...request } = dto;
     const digest = lifecycleRequestDigest('SAAS_TRIAL_START', {
       tenant_id: tenantId,
+      actor_id: actorUserId,
       ...request,
     });
     return this.prisma.$transaction(async (tx) => {
       await lockTenantRow(tx, tenantId);
+      await liveAgain?.(tx);
       const existing = await tx.tenant_trials.findUnique({
         where: { tenant_id: tenantId },
       });

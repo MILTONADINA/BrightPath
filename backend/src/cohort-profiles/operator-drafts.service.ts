@@ -12,6 +12,7 @@ import type {
   OperatorDraftContent,
   OperatorDrafterSource,
 } from './operator-draft.helper';
+import type { LiveAgain } from './release-recheck.helper';
 
 export const OPERATOR_DRAFTS_MIGRATION =
   '20261229203800_platform_operator_drafts.sql';
@@ -34,7 +35,12 @@ const DRAFT_SELECT = {
 export class OperatorDraftsService implements OperatorDrafterSource {
   constructor(private readonly prisma: PrismaService) {}
 
-  submit(actorId: string, draft: OperatorDraftContent, intentId: string) {
+  submit(
+    actorId: string,
+    draft: OperatorDraftContent,
+    intentId: string,
+    liveAgain?: LiveAgain,
+  ) {
     return requireAppliedSchema(
       COHORT_PROFILES_FEATURE,
       OPERATOR_DRAFTS_MIGRATION,
@@ -72,6 +78,7 @@ export class OperatorDraftsService implements OperatorDrafterSource {
                 actor_id: actorId,
                 details: { kind: draft.kind },
               });
+              await liveAgain?.(tx);
               return row;
             }),
           );

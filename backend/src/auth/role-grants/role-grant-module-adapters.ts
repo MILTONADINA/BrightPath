@@ -213,6 +213,7 @@ export class RoleGrantTenancyLifecycleGrants implements TenancyLifecycleGrantPor
           personId: actorUserId,
           capability,
           records: acting?.records,
+          tx: acting?.tx,
         })
         .then(operatorReleaseDecision);
     }
@@ -232,13 +233,20 @@ export class RoleGrantCohortProfilesGrants implements CohortProfilesCapabilityGr
     actorUserId: string,
     capability: CohortProfileCapability,
     drafterId?: string,
+    tx?: RoleGrantClient,
   ): Promise<boolean> {
     const operation = COHORT_PROFILES_LIST_A[capability];
     if (operation) return this.resolver.holdsOnPlatform(actorUserId, operation);
     if (!this.sources) return Promise.resolve(false);
     if (capability.startsWith('release.')) {
       return this.sources
-        .decide({ personId: actorUserId, capability, drafterId })
+        .decide({
+          personId: actorUserId,
+          capability,
+          drafterId,
+          tx,
+          records: !tx,
+        })
         .then(operatorReleaseDecision);
     }
     return this.sources.holdsForCaller(actorUserId, capability, { drafterId });

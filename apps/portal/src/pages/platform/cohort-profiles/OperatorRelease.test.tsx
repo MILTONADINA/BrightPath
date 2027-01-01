@@ -40,7 +40,6 @@ it.each([
   ['release.cohort.read', 'release-control'],
   ['release.manifest.draft', 'release-control'],
   ['release.manifest.admit', 'release-control'],
-  ['saas.catalog.offer_list', 'commercial-offers'],
   ['saas.trial.start', 'operator-terms'],
   ['saas.suspend.apply', 'operator-terms'],
 ])('offers the menu only for projected %s', (id, path) => {

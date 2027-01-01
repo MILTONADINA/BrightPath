@@ -276,6 +276,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // opens for any emergency duty (NAV_ALSO_ADMITS). Appended last.
   '/communication/moderation': 'communication.moderation.triage',
   '/communication/emergency': 'communication.emergency.initiate',
+  // b0101 operator actions (J028-J034): the operator pages.
+  '/platform-admin/release-control': 'release.manifest.read',
+  '/platform-admin/operator-terms': 'saas.trial.start',
 });
 
 // J111: keep the staging-only grant out of the release vocabulary. Both the
@@ -295,9 +298,6 @@ export const SURFACE_BINDINGS: Readonly<Record<string, string>> = Object.freeze(
   '/settings/country': 'settings.country_profile.select',
   '/settings/locale': 'settings.labels.manage',
   '/platform-admin/country-profiles': 'platform.country_profile.publish',
-  // operator release control
-  '/platform-admin/release-control': 'release.manifest.read',
-  '/platform-admin/operator-terms': 'saas.trial.start',
 });
 
 /**

@@ -19,7 +19,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import ExactLiteralConfirm from '../ExactLiteralConfirm';
-import { OFFLINE_COPY, isOnline, literalMatches, localInputToIso, newIntentId } from '../lifecycle-screen-shared';
+import { OFFLINE_COPY, isOnline, literalMatches, localInputToIso } from '../lifecycle-screen-shared';
 import { UUID_PATTERN, mutationErrorMessage, nowLocalInput, postIntent } from './platform-lifecycle-shared';
 import { parseEntitlementKeys } from './EntitlementSuspensionDialog.helpers';
 
@@ -48,6 +48,7 @@ interface EntitlementSuspensionDialogProps {
 import { useQuery } from '@tanstack/react-query';
 import { backendApi } from '@/lib/backend-api';
 import { useOperatorConfirmation } from './useOperatorConfirmation';
+import { useIntentPerContent } from './useIntentPerContent';
 
 export default function EntitlementSuspensionDialog({
   open,
@@ -65,7 +66,7 @@ export default function EntitlementSuspensionDialog({
   const [effective, setEffective] = useState(nowLocalInput);
   const [reason, setReason] = useState('');
   const [confirmation, setConfirmation] = useState('');
-  const [intentId, setIntentId] = useState(newIntentId);
+  const intentFor = useIntentPerContent();
   const confirmOperator = useOperatorConfirmation();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +86,6 @@ export default function EntitlementSuspensionDialog({
     setReason('');
     setConfirmation('');
     setError(null);
-    setIntentId(newIntentId());
   }, [open, mode, initialSubscription, markSaved]);
 
   const effectiveIso = localInputToIso(effective);
@@ -97,10 +97,10 @@ export default function EntitlementSuspensionDialog({
     retry: false,
     gcTime: 0,
     queryFn: async () => {
-      const { data } = await backendApi.get<{ id: string; tenant_id: string; status: string } | null>(
-        `/platform/tenants/${tenantId}/subscription`,
+      const { data } = await backendApi.get<{ subscription: { id: string; status: string } | null }>(
+        `/platform/tenant-choices/${tenantId}/subscription`,
       );
-      return data?.tenant_id === tenantId && UUID_PATTERN.test(data.id) ? data : null;
+      return data.subscription && UUID_PATTERN.test(data.subscription.id) ? data.subscription : null;
     },
   });
   const subscriptionOk = subscription.isSuccess && !subscription.isFetching && subscription.data?.id === subscriptionId;
@@ -122,18 +122,13 @@ export default function EntitlementSuspensionDialog({
     const base = `/platform/tenants/${tenantId}/subscriptions/${subscriptionId}/suspensions`;
     try {
       await confirmOperator();
-      const result =
-        mode === 'suspend'
-          ? await postIntent<SuspensionResult>(
-              base,
-              { entitlement_keys: keys, map_version: version, effective_at: effectiveIso, reason: reason.trim() },
-              intentId,
-            )
-          : await postIntent<SuspensionResult>(
-              `${base}/${suspensionId}/lift`,
-              { effective_at: effectiveIso, reason: reason.trim() },
-              intentId,
-            );
+      const path = mode === 'suspend' ? base : `${base}/${suspensionId}/lift`;
+      const body = {
+        ...(mode === 'suspend' ? { entitlement_keys: keys, map_version: version } : {}),
+        effective_at: effectiveIso,
+        reason: reason.trim(),
+      };
+      const result = await postIntent<SuspensionResult>(path, body, intentFor([path, body]));
       markSaved(draft);
       onDone(result);
     } catch (err) {

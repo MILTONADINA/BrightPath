@@ -30,6 +30,7 @@ const dto = (over: Record<string, unknown> = {}) =>
 const digest = requestDigest('release.manifest.transition', {
   ...(dto() as object),
   manifestId: 'm1',
+  actorId: 'actor',
 });
 const manifest = {
   id: 'm1',

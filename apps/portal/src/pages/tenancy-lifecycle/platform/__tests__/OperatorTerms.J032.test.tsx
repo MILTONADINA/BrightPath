@@ -87,7 +87,7 @@ it('lists every suspension in force and lifts the chosen one, without a typed id
   get.mockImplementation(async (path: string) => {
     if (path === '/platform/tenant-choices') return tenants;
     if (path.endsWith('/subscription'))
-      return { data: { id: SUBSCRIPTION, tenant_id: TENANT_ID, status: 'active' } };
+      return { data: { subscription: { id: SUBSCRIPTION, status: 'active' } } };
     return { data: { items, truncated: false } };
   });
   confirm.mockResolvedValue(true);
@@ -118,10 +118,52 @@ it('says so when nothing is suspended', async () => {
   get.mockImplementation(async (path: string) => {
     if (path === '/platform/tenant-choices') return tenants;
     if (path.endsWith('/subscription'))
-      return { data: { id: SUBSCRIPTION, tenant_id: TENANT_ID, status: 'active' } };
+      return { data: { subscription: { id: SUBSCRIPTION, status: 'active' } } };
     return { data: { items: [], truncated: false } };
   });
   renderWithClient(<OperatorTerms />);
   await chooseTenant();
   expect(await screen.findByText('No suspension is in force for this tenant.')).toBeInTheDocument();
+});
+
+it('keeps one intent through a refused step-up and a lost answer, and changes it with the content', async () => {
+  vi.stubGlobal('crypto', webcrypto);
+  admitted.add('saas.suspend.apply');
+  get.mockImplementation(async (path: string) =>
+    path === '/platform/tenant-choices'
+      ? tenants
+      : { data: { subscription: { id: SUBSCRIPTION, status: 'active' } } },
+  );
+  confirm.mockResolvedValue(true);
+  const refused = { response: { status: 403, data: { error: { code: 'LIFECYCLE.STEP_UP.REQUIRED' } } } };
+  post.mockRejectedValueOnce(refused).mockRejectedValueOnce(new Error('lost')).mockRejectedValue(refused);
+  renderWithClient(<OperatorTerms />);
+  await chooseTenant();
+  fireEvent.click(screen.getByRole('button', { name: 'Suspend entitlements' }));
+  const dialog = within(await screen.findByRole('dialog'));
+  await dialog.findByRole('option', { name: `${TENANT_NAME} · active` });
+  fireEvent.change(dialog.getByRole('combobox', { name: /Subscription/ }), { target: { value: SUBSCRIPTION } });
+  fireEvent.change(dialog.getByRole('textbox', { name: /Entitlement keys/ }), { target: { value: 'messaging' } });
+  fireEvent.change(dialog.getByRole('textbox', { name: /map version/ }), { target: { value: '1' } });
+  fireEvent.change(dialog.getByLabelText('Confirmation'), { target: { value: TENANT_NAME } });
+  const reason = (value: string) =>
+    fireEvent.change(dialog.getByRole('textbox', { name: /Reason/ }), { target: { value } });
+  const submit = async (calls: number) => {
+    const button = dialog.getByRole('button', { name: 'Suspend entitlements' });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(calls));
+  };
+  reason('Dispute');
+  await submit(1);
+  await submit(2);
+  reason('Other');
+  await submit(3);
+  reason('Dispute');
+  await submit(4);
+  const ids = post.mock.calls.map(([, body]) => body.intent_id);
+  expect(ids[1]).toBe(ids[0]);
+  expect(ids[2]).not.toBe(ids[0]);
+  expect(ids[3]).toBe(ids[0]);
+  expect(confirm).toHaveBeenCalledTimes(4);
 });

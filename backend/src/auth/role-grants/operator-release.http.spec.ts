@@ -9,6 +9,7 @@ import { SessionElevationStore } from '../web-credentials/session-elevation.stor
 import { PurposeElevationVerifier } from '../web-credentials/purpose-elevation.helper';
 import { WEB_CEREMONIES_RUNTIME } from '../web-ceremonies/web-ceremonies.token';
 import { PrismaService } from '../../prisma/prisma.service';
+import { IdempotencyInterceptor } from '../../common/interceptors/idempotency.interceptor';
 import { asPrisma } from '../../common/testing/prisma-double.spec-helper';
 import { RELEASE_AUTHORITY_BOOT } from '../../release-authority/release-authority-gate.helper';
 import {
@@ -26,8 +27,6 @@ import { SubscriptionActivationService } from '../../tenancy-lifecycle/subscript
 import { SubscriptionCacheService } from '../../subscriptions/subscription-cache.service';
 import { EntitlementSuspensionController } from '../../tenancy-lifecycle/entitlement-suspension.controller';
 import { EntitlementSuspensionService } from '../../tenancy-lifecycle/entitlement-suspension.service';
-import { CommercialOfferController } from '../../tenancy-lifecycle/commercial-offer.controller';
-import { CommercialOfferService } from '../../tenancy-lifecycle/commercial-offer.service';
 import {
   TenancyLifecycleAuthority,
   TENANCY_LIFECYCLE_GRANTS,
@@ -68,13 +67,7 @@ import {
   OPERATOR_ROSTER_MARK,
   OPERATOR_ROSTER_SOURCE,
 } from './authority-source.ports';
-import { PlatformService } from '../../platform/platform.service';
-import { PlatformSubscriptionsController } from '../../platform/platform-subscriptions.controller';
 import { TenantChoicesController } from '../../tenancy-lifecycle/tenant-choices.controller';
-import { PlatformTenantsController } from '../../platform/platform-tenants.controller';
-import { PlatformTenantsService } from '../../platform/platform-tenants.service';
-import { PlatformTenantPrincipalService } from '../../platform/platform-tenant-principal.service';
-import { PlatformTenantAnalyticsService } from '../../platform/platform-tenant-analytics.service';
 import { TrialOffersController } from '../../tenancy-lifecycle/trial-offers.controller';
 import { sign } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -159,11 +152,6 @@ const crypto = new BffSessionCrypto('test', [
 const origin = 'https://portal.test';
 const { handle } = crypto.createHandle();
 const policyHttp = new BffHttpPolicy(origin, 3600, crypto);
-const pending = offerRow({
-  state: 'draft',
-  approved_by: null,
-  approved_at: null,
-});
 const trialOffer = offerRow({
   id: '55555555-5555-4555-8555-555555555555',
   offer_key: 'trial',
@@ -172,7 +160,7 @@ const trialOffer = offerRow({
   valid_from: new Date(Date.now() - 60000),
   valid_to: new Date(Date.now() + 600000),
 });
-const db = makeOfferDb([pending, trialOffer]);
+const db = makeOfferDb([trialOffer]);
 const sub = '66666666-6666-4666-8666-666666666666';
 const suspension = '77777777-7777-4777-8777-777777777777';
 const records: Record<string, unknown>[] = [];
@@ -193,6 +181,8 @@ let userId = AUTHOR,
   elevated = false,
   granted = true;
 let tenant: string | null = null;
+/** Runs where a write waits: at the tenant lock, or at the manifest write. */
+let whileWaiting: (() => void) | undefined;
 const profile = () => ({
   id: userId,
   tenant_id: tenant,
@@ -217,7 +207,12 @@ const drafts: Record<string, string>[] = [];
 let admitted: Record<string, unknown> | undefined;
 const tables = {
   ...db.tx,
-  $queryRaw: async () => [{ generation: 1n, id: TENANT_A }],
+  $queryRaw: async (query?: unknown) => {
+    // No membership version is in force: the legacy rows answer.
+    if (JSON.stringify(query).includes('cohort_membership')) return [];
+    whileWaiting?.();
+    return [{ generation: 1n, id: TENANT_A }];
+  },
   tenant_subscription: {
     findFirst: async ({
       where,
@@ -259,6 +254,7 @@ const tables = {
   platform_operator_drafts: {
     findUnique: async () => null,
     create: async ({ data }: { data: Record<string, string> }) => {
+      whileWaiting?.();
       drafts.push(data);
       return { ...data, id: AUTHOR, created_at: new Date() };
     },
@@ -271,6 +267,7 @@ const tables = {
     findFirst: async () =>
       admitted ?? { sequence: 5, manifest_digest: 'a'.repeat(64) },
     create: async ({ data }: Data) => {
+      whileWaiting?.();
       admitted = { ...data, id: AUTHOR };
       return admitted;
     },
@@ -280,6 +277,7 @@ const tables = {
     }: Data & { where: { id: unknown; state: string } }) => {
       if (!admitted || where.id !== AUTHOR || where.state !== admitted.state)
         return { count: 0 };
+      whileWaiting?.();
       Object.assign(admitted, data);
       return { count: 1 };
     },
@@ -294,13 +292,11 @@ const tables = {
     findMany: async () => [{ id: TENANT_A, name: 'School A', domain: null }],
   },
   control_plane_audit_facts: {
-    ...db.tx.control_plane_audit_facts,
+    create: async () => ({}),
     findMany: async () => [],
   },
 };
-const prisma = asPrisma({
-  ...tables,
-  $transaction: (fn: (tx: typeof tables) => Promise<object>) => fn(tables),
+Object.assign(tables, {
   profiles: {
     findUnique: profile,
     findFirst: profile,
@@ -325,6 +321,22 @@ const prisma = asPrisma({
             revoked_at: null,
           }
         : null,
+  },
+});
+const prisma = asPrisma({
+  ...tables,
+  // A refusal inside the transaction leaves nothing behind.
+  $transaction: async (fn: (tx: typeof tables) => Promise<object>) => {
+    const lists: unknown[][] = [records, events, db.trials, drafts];
+    const held = lists.map((list) => [...list]);
+    const manifest = admitted && { ...admitted };
+    try {
+      return await fn(tables);
+    } catch (error) {
+      lists.forEach((list, i) => list.splice(0, list.length, ...held[i]));
+      admitted = manifest;
+      throw error;
+    }
   },
 });
 const runtime = {
@@ -380,10 +392,7 @@ beforeAll(async () => {
       TenantSubscriptionTermsController,
       TrialOffersController,
       TenantChoicesController,
-      PlatformTenantsController,
-      PlatformSubscriptionsController,
       EntitlementSuspensionController,
-      CommercialOfferController,
       OperatorDraftsController,
       CohortProfileReleaseControlController,
     ],
@@ -391,16 +400,6 @@ beforeAll(async () => {
       TenantTrialService,
       EntitlementSuspensionService,
       ActivationOffersService,
-      {
-        provide: PlatformService,
-        useValue: {
-          getTenants: async () => [],
-          getTenantSubscription: async () => null,
-        },
-      },
-      { provide: PlatformTenantsService, useValue: {} },
-      { provide: PlatformTenantPrincipalService, useValue: {} },
-      { provide: PlatformTenantAnalyticsService, useValue: {} },
       { provide: SubscriptionActivationService, useValue: {} },
       { provide: SubscriptionCacheService, useValue: {} },
       { provide: PrismaService, useValue: prisma },
@@ -414,7 +413,6 @@ beforeAll(async () => {
       RoleGrantResolver,
       AuthoritySourceResolver,
       TenancyLifecycleAuthority,
-      CommercialOfferService,
       {
         provide: TENANCY_LIFECYCLE_GRANTS,
         useClass: RoleGrantTenancyLifecycleGrants,
@@ -474,6 +472,7 @@ beforeAll(async () => {
       }),
     }),
   );
+  app.useGlobalInterceptors(new IdempotencyInterceptor(prisma));
   app.useGlobalPipes(
     new ValidationPipe({
       transform: true,
@@ -498,12 +497,15 @@ beforeEach(() => {
   granted = true;
   support = false;
   elevated = true;
+  whileWaiting = undefined;
   grantRead.mockClear();
 });
 function call(path: string, body?: object) {
   const agent = request(app.getHttpServer());
   const req = body ? agent.post(path).send(body) : agent.get(path);
+  const key = body && 'intent_id' in body ? String(body.intent_id) : '';
   return req.set({
+    ...(key ? { 'Idempotency-Key': key } : {}),
     Cookie: `${BFF_COOKIE}=${handle}`,
     Origin: origin,
     'sec-fetch-site': 'same-origin',
@@ -512,26 +514,8 @@ function call(path: string, body?: object) {
     'x-bp-csrf': policyHttp.csrfToken(handle),
   });
 }
-const offer = '/platform/commercial-offers';
-const approve = `${offer}/${pending.id}/approve`;
 const draft = '/control/manifest-drafts';
 const manifest = { manifest: manifestBytes(), intent_id: 'manifest-0001' };
-const terms = {
-  offer_key: 'pilot-agreement',
-  plan_code: 'pilot',
-  eligible_tenant_id: TENANT_A,
-  country_code: 'KE',
-  currency: 'KES',
-  price_amount: '1500.00',
-  billing_period: 'month',
-  tax_code: 'VAT',
-  tax_rate: '0.1600',
-  entitlements: { attendance: true },
-  terms_ref: 'OWNER-COMMERCIAL-001#agreement-2',
-  valid_from: '2026-11-01T00:00:00Z',
-  valid_to: '2027-04-30T00:00:00Z',
-  intent_id: 'draft-1',
-};
 const trials = `/platform/tenants/${TENANT_A}/trials`;
 const suspend = `/platform/tenants/${TENANT_A}/subscriptions/${sub}/suspensions`;
 const lift = `${suspend}/${suspension}/lift`;
@@ -551,8 +535,6 @@ it.each([
   [suspend, suspendBody],
   [lift, liftBody],
   [draft, manifest],
-  [offer, terms],
-  [approve, { intent_id: 'approve-1' }],
 ] as const)(
   'denies missing grant, tenant/school, support and missing step-up: %s',
   async (path, body) => {
@@ -569,7 +551,7 @@ it.each([
     elevated = false;
     const res = await call(path, body).expect(403);
     expect(res.body.code).toBe('LIFECYCLE.STEP_UP.REQUIRED');
-    expect(db.controls).toHaveLength(0);
+    expect([db.trials.length, records.length, drafts.length]).toEqual([0, 0, 0]);
   },
 );
 it('reports an uninstalled roster without disclosing roster entries', async () => {
@@ -580,6 +562,40 @@ it('reports an uninstalled roster without disclosing roster entries', async () =
   } finally {
     process.env[OPERATOR_ROSTER_FILE_ENV] = join(dir, 'test.json');
   }
+});
+const ENDINGS = [
+  ['grant', () => (granted = false)],
+  ['second factor', () => (elevated = false)],
+] as const;
+it.each(ENDINGS)(
+  'writes nothing when the %s ends while the write waits for the lock',
+  async (_name, end) => {
+    for (const [path, body] of [
+      [trials, presented(trialOffer)],
+      [suspend, suspendBody],
+    ] as const) {
+      granted = elevated = true;
+      whileWaiting = end;
+      await call(path, body).expect(403);
+    }
+    expect([db.trials.length, records.length, events.length]).toEqual([0, 0, 0]);
+  },
+);
+it.each(ENDINGS)(
+  'stores no draft when the %s ends while it is being written',
+  async (_name, end) => {
+    whileWaiting = end;
+    await call(draft, manifest).expect(403);
+    expect(drafts).toEqual([]);
+  },
+);
+it('answers 404 for a subscription under another tenant, writing nothing', async () => {
+  const other = '99999999-9999-4999-8999-999999999999';
+  await call(
+    `/platform/tenants/${other}/subscriptions/${sub}/suspensions`,
+    suspendBody,
+  ).expect(404);
+  expect(records).toEqual([]);
 });
 it('uses the approved trial and the scoped subscription for suspension and lift', async () => {
   await call(trials, presented(trialOffer)).expect(201);
@@ -603,9 +619,41 @@ it('uses the approved trial and the scoped subscription for suspension and lift'
   expect(events.map((e) => e.transition)).toEqual(['suspend', 'lift']);
   expect(db.trials).toHaveLength(1);
 });
+it('repeats a stored answer only past the live read, and only to its own person', async () => {
+  const stored = { findUnique: async () => events[0] };
+  const original = tables.entitlement_suspension_events.findUnique;
+  tables.entitlement_suspension_events.findUnique = stored.findUnique;
+  try {
+    userId = AUTHOR;
+    const first = db.trials[0];
+    const again = await call(trials, presented(trialOffer)).expect(201);
+    expect(again.body.id).toBe(first.id);
+    const held = await call(suspend, suspendBody).expect(201);
+    expect(held.body.id).toBe(suspension);
+    // The same intent from another person is refused.
+    userId = APPROVER;
+    await call(trials, presented(trialOffer)).expect(409);
+    await call(suspend, suspendBody).expect(409);
+    userId = AUTHOR;
+    for (const [path, body] of [
+      [trials, presented(trialOffer)],
+      [suspend, suspendBody],
+    ] as const) {
+      granted = false;
+      await call(path, body).expect(403);
+      granted = true;
+      elevated = false;
+      await call(path, body).expect(403);
+      elevated = true;
+    }
+    expect(events.map((e) => e.transition)).toEqual(['suspend', 'lift']);
+  } finally {
+    tables.entitlement_suspension_events.findUnique = original;
+  }
+});
 it.each([
   ['/platform/tenant-choices'],
-  [`/platform/tenants/${TENANT_A}/subscription`],
+  [`/platform/tenant-choices/${TENANT_A}/subscription`],
   [suspend],
   [`/platform/tenants/${TENANT_A}/trial-offers`],
 ])('admits the operator read and refuses the rest: %s', async (path) => {
@@ -673,6 +721,14 @@ it('refuses both drafter and admitter on transition', async () => {
     elevated = true;
   };
   await refuse('/control/manifests', admission);
+  for (const [, end] of ENDINGS) {
+    granted = elevated = true;
+    whileWaiting = end;
+    await call('/control/manifests', admission).expect(403);
+    expect(admitted).toBeUndefined();
+  }
+  granted = elevated = true;
+  whileWaiting = undefined;
   await call('/control/manifests', admission).expect(201);
   userId = promoter;
   const transition = {
@@ -687,6 +743,14 @@ it('refuses both drafter and admitter on transition', async () => {
     ],
   };
   await refuse(path, transition);
+  for (const [, end] of ENDINGS) {
+    granted = elevated = true;
+    whileWaiting = end;
+    await call(path, transition).expect(403);
+    expect(admitted?.state).toBe('ADMITTED');
+  }
+  granted = elevated = true;
+  whileWaiting = undefined;
   await call(path, transition).expect(201);
   expect(admitted?.state).toBe('ACTIVE');
   for (const actor of [AUTHOR, APPROVER]) {
@@ -698,14 +762,4 @@ it('refuses both drafter and admitter on transition', async () => {
       signatures: [],
     }).expect(403);
   }
-});
-it('drafts, refuses self approval, and replays approval only for the same approver', async () => {
-  await call(offer, terms).expect(201);
-  await call(approve, { intent_id: 'approve-1' }).expect(409);
-  userId = APPROVER;
-  await call(approve, { intent_id: 'approve-2' }).expect(201);
-  await call(approve, { intent_id: 'approve-3' }).expect(201);
-  expect(
-    db.controls.filter((f) => f.action === 'saas.catalog.offer_approve'),
-  ).toHaveLength(1);
 });

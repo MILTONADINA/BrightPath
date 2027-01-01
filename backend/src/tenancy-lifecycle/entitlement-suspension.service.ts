@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -52,6 +53,8 @@ export class EntitlementSuspensionService {
     actorUserId: string,
     dto: TenancyLifecycleSuspendEntitlementsDto,
     now = new Date(),
+    /** The authority question again, after the lock (feature 36 FR-008a). */
+    liveAgain?: (tx: Prisma.TransactionClient) => Promise<void>,
   ): Promise<EntitlementSuspensionRow> {
     const keys = [...dto.entitlement_keys].sort();
     const digest = lifecycleRequestDigest('ENTITLEMENT_SUSPEND', {
@@ -59,11 +62,13 @@ export class EntitlementSuspensionService {
       subscription_id: subscriptionId,
       entitlement_keys: keys,
       map_version: dto.map_version,
+      actor_id: actorUserId,
       effective_at: dto.effective_at,
       reason: dto.reason,
     });
     return this.prisma.$transaction(async (tx) => {
       await lockTenantRow(tx, tenantId);
+      await liveAgain?.(tx);
       const replay = replayOrRefuse(
         await tx.entitlement_suspension_events.findUnique({
           where: {
@@ -141,16 +146,20 @@ export class EntitlementSuspensionService {
     actorUserId: string,
     dto: TenancyLifecycleLiftSuspensionDto,
     now = new Date(),
+    /** The authority question again, after the lock (feature 36 FR-008a). */
+    liveAgain?: (tx: Prisma.TransactionClient) => Promise<void>,
   ): Promise<EntitlementSuspensionRow> {
     const digest = lifecycleRequestDigest('ENTITLEMENT_SUSPEND_LIFT', {
       tenant_id: tenantId,
       subscription_id: subscriptionId,
       suspension_id: suspensionId,
+      actor_id: actorUserId,
       effective_at: dto.effective_at,
       reason: dto.reason,
     });
     return this.prisma.$transaction(async (tx) => {
       await lockTenantRow(tx, tenantId);
+      await liveAgain?.(tx);
       const replay = replayOrRefuse(
         await tx.entitlement_suspension_events.findUnique({
           where: {

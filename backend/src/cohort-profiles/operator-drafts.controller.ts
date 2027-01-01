@@ -11,6 +11,8 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { SkipIdempotency } from '../common/skip-idempotency.decorator';
+import type { LiveAgain } from './release-recheck.helper';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import { CohortProfilesAccessService } from './cohort-profiles-access.service';
 import {
@@ -91,6 +93,8 @@ export class OperatorDraftsController {
   }
 
   @Post('control/manifest-drafts')
+  // Its own intent answers a retry, so the live read is never skipped.
+  @SkipIdempotency()
   @UseGuards(PlatformOperatorGrantGuard)
   @Throttle({ long: { limit: 5, ttl: 60_000 } })
   @ApiOperation({
@@ -102,12 +106,16 @@ export class OperatorDraftsController {
     @Body() dto: CohortProfilesDraftManifestDto,
   ) {
     const actorId = requestGrantPrincipalId(req);
-    await this.access.requireOperatorWrite(
-      actorId,
-      'release.manifest.draft',
-      req,
-    );
+    const live: LiveAgain = (tx) =>
+      this.access.requireOperatorWrite(
+        actorId,
+        'release.manifest.draft',
+        req,
+        undefined,
+        tx,
+      );
+    await live();
     const draft = releaseManifestDraft(dto.manifest);
-    return this.drafts.submit(actorId, draft, dto.intent_id);
+    return this.drafts.submit(actorId, draft, dto.intent_id, live);
   }
 }

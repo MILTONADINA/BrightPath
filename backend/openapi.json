@@ -9653,6 +9653,235 @@
         ]
       }
     },
+    "/api/v1/platform/tenants/{tenantId}/trial-offers": {
+      "get": {
+        "operationId": "TrialOffersController_list",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TenancyLifecycleTrialOffersDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LIFECYCLE.OPERATION.NOT_GRANTED"
+          },
+          "404": {
+            "description": "Tenant not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Approved offers this tenant may start a trial on",
+        "tags": [
+          "Tenancy Lifecycle"
+        ]
+      }
+    },
+    "/api/v1/platform/tenant-choices": {
+      "get": {
+        "operationId": "TenantChoicesController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TenancyLifecycleTenantChoicesDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "OPERATION.NOT_PERMITTED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Tenants an operator screen may choose from",
+        "tags": [
+          "Tenancy Lifecycle"
+        ]
+      }
+    },
+    "/api/v1/platform/tenant-choices/{tenantId}/subscription": {
+      "get": {
+        "operationId": "TenantChoicesController_subscription",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TenancyLifecycleChosenSubscriptionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "OPERATION.NOT_PERMITTED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The subscription a suspension may name",
+        "tags": [
+          "Tenancy Lifecycle"
+        ]
+      }
+    },
     "/api/v1/organization/schools/{id}/name-versions": {
       "post": {
         "operationId": "SchoolRenameController_rename",
@@ -10175,6 +10404,84 @@
       }
     },
     "/api/v1/platform/tenants/{tenantId}/subscriptions/{subscriptionId}/suspensions": {
+      "get": {
+        "operationId": "EntitlementSuspensionController_inForce",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "subscriptionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TenancyLifecycleSuspensionChoicesDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LIFECYCLE.OPERATION.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "404": {
+            "description": "Tenant, subscription or suspension not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Suspensions in force, for the lift control",
+        "tags": [
+          "Tenancy Lifecycle"
+        ]
+      },
       "post": {
         "operationId": "EntitlementSuspensionController_suspend",
         "parameters": [
@@ -249989,6 +250296,251 @@
           "created_at"
         ]
       },
+      "TenancyLifecycleTrialOfferDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offer_key": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "plan_code": {
+            "type": "string"
+          },
+          "eligible_tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The one addressed tenant"
+          },
+          "cohort": {
+            "type": "string",
+            "nullable": true,
+            "description": "Always null"
+          },
+          "country_code": {
+            "type": "string",
+            "example": "KE"
+          },
+          "currency": {
+            "type": "string",
+            "example": "KES"
+          },
+          "price_amount": {
+            "type": "string",
+            "description": "Exact decimal string; \"0\" is no-charge"
+          },
+          "billing_period": {
+            "type": "string",
+            "enum": [
+              "agreement",
+              "month",
+              "year"
+            ]
+          },
+          "tax_code": {
+            "type": "string"
+          },
+          "tax_rate": {
+            "type": "string",
+            "description": "Exact decimal string"
+          },
+          "entitlements": {
+            "type": "object"
+          },
+          "feature_versions": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Feature key to the published feature version it names"
+          },
+          "trial_days": {
+            "type": "number",
+            "nullable": true
+          },
+          "trial_conversion": {
+            "type": "string",
+            "nullable": true
+          },
+          "terms_ref": {
+            "type": "string",
+            "description": "Written-terms record the offer cites"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "approved"
+            ]
+          },
+          "authored_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approved_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "terms_digest": {
+            "type": "string",
+            "description": "sha256 terms digest to present unaltered on activation"
+          },
+          "entitlement_ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "offer_key",
+          "version",
+          "plan_code",
+          "eligible_tenant_id",
+          "cohort",
+          "country_code",
+          "currency",
+          "price_amount",
+          "billing_period",
+          "tax_code",
+          "tax_rate",
+          "entitlements",
+          "feature_versions",
+          "trial_days",
+          "trial_conversion",
+          "terms_ref",
+          "state",
+          "authored_by",
+          "approved_by",
+          "approved_at",
+          "valid_from",
+          "valid_to",
+          "terms_digest",
+          "entitlement_ends_at"
+        ]
+      },
+      "TenancyLifecycleTrialOffersDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "STATIC_BOUNDED"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TenancyLifecycleTrialOfferDto"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pagination",
+          "items",
+          "truncated"
+        ]
+      },
+      "TenancyLifecycleTenantChoiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "domain"
+        ]
+      },
+      "TenancyLifecycleTenantChoicesDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TenancyLifecycleTenantChoiceDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pagination",
+          "items",
+          "next_cursor"
+        ]
+      },
+      "TenancyLifecycleChosenSubscriptionRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ]
+      },
+      "TenancyLifecycleChosenSubscriptionDto": {
+        "type": "object",
+        "properties": {
+          "subscription": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TenancyLifecycleChosenSubscriptionRowDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "subscription"
+        ]
+      },
       "TenancyLifecycleRenameSchoolDto": {
         "type": "object",
         "properties": {
@@ -250457,6 +251009,64 @@
           "blocked_operations",
           "intent_id",
           "actor_id"
+        ]
+      },
+      "TenancyLifecycleSuspensionChoiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entitlement_keys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "effective_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "lift_allowed": {
+            "type": "boolean",
+            "description": "False for the operator who suspended"
+          }
+        },
+        "required": [
+          "id",
+          "entitlement_keys",
+          "effective_at",
+          "reason",
+          "lift_allowed"
+        ]
+      },
+      "TenancyLifecycleSuspensionChoicesDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "STATIC_BOUNDED"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TenancyLifecycleSuspensionChoiceDto"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pagination",
+          "items",
+          "truncated"
         ]
       },
       "TenancyLifecycleSuspendEntitlementsDto": {

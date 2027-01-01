@@ -1,4 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import {
   COHORT_PROFILE_PLATFORM_CAPABILITIES,
@@ -50,10 +51,15 @@ export class CohortProfilesAccessService {
     actorUserId: string,
     capability: CohortProfileCapability,
     drafterId?: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<void> {
+    const question: Parameters<
+      CohortProfilesCapabilityGrantPort['platformGranted']
+    > = [actorUserId, capability, drafterId];
+    if (tx) question.push(tx);
     const granted =
       COHORT_PROFILE_PLATFORM_CAPABILITIES.has(capability) &&
-      (await this.grants.platformGranted(actorUserId, capability, drafterId));
+      (await this.grants.platformGranted(...question));
     if (!granted) throw this.denied();
   }
 
@@ -63,9 +69,10 @@ export class CohortProfilesAccessService {
     capability: CohortProfileCapability,
     request: unknown,
     drafterId?: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<void> {
-    await this.requirePlatform(actorUserId, capability, drafterId);
-    await this.requireStepUp(actorUserId, capability, request);
+    await this.requirePlatform(actorUserId, capability, drafterId, tx);
+    await this.requireStepUp(actorUserId, capability, request, tx);
   }
 
   /** An approval of exactly this content, by someone who did not draft it. */
@@ -74,6 +81,7 @@ export class CohortProfilesAccessService {
     capability: CohortProfileCapability,
     content: OperatorDraftContent,
     request: unknown,
+    tx?: Prisma.TransactionClient,
   ): Promise<void> {
     const drafterId = await this.drafts?.drafterFor(actorUserId, content);
     // Held here as well, so no grant binding admits without a drafter.
@@ -83,6 +91,7 @@ export class CohortProfilesAccessService {
       capability,
       request,
       drafterId,
+      tx,
     );
   }
 
@@ -90,12 +99,15 @@ export class CohortProfilesAccessService {
     actorUserId: string,
     capability: CohortProfileCapability,
     request: unknown,
+    tx?: Prisma.TransactionClient,
   ): Promise<void> {
-    const fresh = await this.stepUp.hasFreshElevation(
+    const proof: Parameters<CohortProfilesStepUpPort['hasFreshElevation']> = [
       actorUserId,
       capability,
       isHttpRequest(request) ? request : undefined,
-    );
+    ];
+    if (tx) proof.push(tx);
+    const fresh = await this.stepUp.hasFreshElevation(...proof);
     if (fresh !== true) {
       throw new StepUpRefusal(
         ErrorCode.LIFECYCLE_STEP_UP_REQUIRED,

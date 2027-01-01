@@ -2748,7 +2748,7 @@ const PENDING_REGISTRATION = [
   {
     operation: 'platform.tenant.subscription.read',
     requirement: 'BP-OPERATOR-READ-SUBSCRIPTION-001',
-    binding: 'GET /api/v1/platform/tenants/:tenantId/subscription',
+    binding: 'GET /api/v1/platform/tenant-choices/:tenantId/subscription',
     ledger: 'BM-402',
   },
   {

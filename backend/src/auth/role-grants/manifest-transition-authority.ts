@@ -9,6 +9,7 @@ import { Injectable } from '@nestjs/common';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { PrismaService } from '../../prisma/prisma.service';
+import type { RoleGrantClient } from './role-grant.resolver';
 import { operatorReleaseDecision } from './operator-release-decision.helper';
 import { AuthoritySourceResolver } from './authority-source.resolver';
 
@@ -22,16 +23,22 @@ export class ManifestTransitionAuthority {
   async transitionGranted(
     personId: string,
     manifestId: string,
+    tx?: RoleGrantClient,
   ): Promise<boolean> {
     const drafterId = await this.drafterOf(personId, manifestId);
     const capability = 'release.manifest.transition';
-    const question = { capability, personId, drafterId };
+    const question = { capability, personId, drafterId, tx, records: !tx };
     return operatorReleaseDecision(await this.sources.decide(question));
   }
 
   /** FR-057: the route's refusal; anything but `true` is a refusal. */
-  async assertTransition(personId: string, manifestId: string): Promise<void> {
-    if ((await this.transitionGranted(personId, manifestId)) === true) return;
+  async assertTransition(
+    personId: string,
+    manifestId: string,
+    tx?: RoleGrantClient,
+  ): Promise<void> {
+    if ((await this.transitionGranted(personId, manifestId, tx)) === true)
+      return;
     throw new DomainException(
       ErrorCode.PROFILE_CAPABILITY_NOT_GRANTED,
       'This operation is not granted to the caller.',

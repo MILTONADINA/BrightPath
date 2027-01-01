@@ -25,7 +25,10 @@ const dto = {
   manifest: '{"m":1}',
   signatures: [{ signature: 's' }],
 } as never;
-const digest = requestDigest('release.manifest.admit', { ...(dto as object) });
+const digest = requestDigest('release.manifest.admit', {
+  ...(dto as object),
+  actorId: 'actor',
+});
 const unique = () =>
   new Prisma.PrismaClientKnownRequestError('dup', {
     code: 'P2002',
@@ -99,6 +102,14 @@ describe('ReleaseManifestAdmissionService.admit', () => {
       request_digest: 'other',
     });
     await expect(svc.admit('actor', dto, NOW)).rejects.toMatchObject({
+      code: expect.stringContaining('INTENT'),
+    });
+    // The same intent and content from another person is refused.
+    prisma.release_manifests.findUnique.mockResolvedValue({
+      id: 'rm1',
+      request_digest: digest,
+    });
+    await expect(svc.admit('someone-else', dto, NOW)).rejects.toMatchObject({
       code: expect.stringContaining('INTENT'),
     });
   });

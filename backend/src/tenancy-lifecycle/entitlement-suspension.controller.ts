@@ -20,7 +20,9 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import type { Prisma } from '@prisma/client';
 import { Request } from 'express';
+import { SkipIdempotency } from '../common/skip-idempotency.decorator';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
@@ -75,6 +77,7 @@ export class EntitlementSuspensionController {
   }
 
   @Post()
+  @SkipIdempotency()
   @ApiOperation({
     summary:
       'Suspend dependent entitlements at an explicit effective time (ENTITLEMENT_SUSPEND)',
@@ -96,11 +99,20 @@ export class EntitlementSuspensionController {
     @Req() req: Request,
   ) {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'saas.suspend', req);
-    return this.suspensions.suspend(tenantId, subscriptionId, actor, dto);
+    const live = this.liveSuspendAuthority(actor, req);
+    await live();
+    return this.suspensions.suspend(
+      tenantId,
+      subscriptionId,
+      actor,
+      dto,
+      undefined,
+      live,
+    );
   }
 
   @Post(':suspensionId/lift')
+  @SkipIdempotency()
   @ApiOperation({
     summary:
       'Lift a suspension at an explicit effective time (ENTITLEMENT_SUSPEND_LIFT)',
@@ -122,13 +134,22 @@ export class EntitlementSuspensionController {
     @Req() req: Request,
   ) {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'saas.suspend', req);
+    const live = this.liveSuspendAuthority(actor, req);
+    await live();
     return this.suspensions.lift(
       tenantId,
       subscriptionId,
       suspensionId,
       actor,
       dto,
+      undefined,
+      live,
     );
+  }
+
+  /** The route's question, asked before and again after the lock. */
+  private liveSuspendAuthority(actor: string, req: Request) {
+    return (tx?: Prisma.TransactionClient) =>
+      this.authority.assert(actor, 'saas.suspend', req, undefined, tx);
   }
 }

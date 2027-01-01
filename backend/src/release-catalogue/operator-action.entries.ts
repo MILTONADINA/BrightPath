@@ -21,7 +21,7 @@ const SHARED = {
 const TENANT = 'POST /api/v1/platform/tenants/:tenantId';
 const SUSPENSIONS = `${TENANT}/subscriptions/:subscriptionId/suspensions`;
 
-/** [operation, requirement stem, binding, purpose, roster duty or null] */
+/** [operation, requirement stem, binding, purpose, roster duty] */
 const ACTS = [
   ['saas.trial.start', 'START-TRIAL', `${TENANT}/trials`, 'start a trial from approved terms', 'saas.trial.start'],
   ['saas.suspend.apply', 'SUSPEND-TERMS', SUSPENSIONS, 'suspend mapped subscription entitlements', 'saas.suspend'],
@@ -30,20 +30,18 @@ const ACTS = [
 
 const GET = 'GET /api/v1/platform';
 const READS = [
-  ['platform.tenant.choices.read', 'LIST-TENANTS', `${GET}/tenant-choices`, 'list tenants for an operator picker', null],
-  ['platform.tenant.subscription.read', 'READ-SUBSCRIPTION', `${GET}/tenants/:tenantId/subscription`, 'read one tenant subscription for an operator picker', null],
+  ['platform.tenant.choices.read', 'LIST-TENANTS', `${GET}/tenant-choices`, 'list tenants for an operator picker', 'saas.trial.start or saas.suspend'],
+  ['platform.tenant.subscription.read', 'READ-SUBSCRIPTION', `${GET}/tenant-choices/:tenantId/subscription`, 'read one tenant subscription for an operator picker', 'saas.suspend'],
   ['saas.suspend.list', 'LIST-SUSPENSIONS', `${GET}/tenants/:tenantId/subscriptions/:subscriptionId/suspensions`, 'list the suspensions in force', 'saas.suspend'],
   ['saas.trial.offer_list', 'LIST-TRIAL-OFFERS', `${GET}/tenants/:tenantId/trial-offers`, 'list the approved trial offers of a tenant', 'saas.trial.start'],
 ] as const;
 
 export function operatorActionEntries(denialSignal: string): CatalogueEntry[] {
-  const identity = (operation: string, stem: string, duty: string | null) => ({
+  const identity = (operation: string, stem: string, duty: string) => ({
     catalogue_operation_id: operation,
     requirement_id: `BP-OPERATOR-${stem}-001`,
     acceptance_ids: [`BP-OPERATOR-${stem}-AC-001`],
-    duty_separation: duty
-      ? `live ${duty} operator roster entry; no support session`
-      : 'live platform operator grant; no support session',
+    duty_separation: `live ${duty} operator roster entry; no support session`,
     signals: [denialSignal],
     semantic_digest: `sem.v1:${operation}`,
   });
@@ -80,7 +78,7 @@ export function operatorActionEntries(denialSignal: string): CatalogueEntry[] {
       gates: [
         'supabase-session',
         'platform-operator-grant',
-        ...(duty ? ['operator-roster'] : []),
+        'operator-roster',
         'manifest-admission',
       ],
       audit_policy: 'denial-audited-no-payload',

@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:968ab0a00cd34d5738ab03633573d460746c3690cc84cd3f4cb58cd189dadbb4",
-  "count": 3714,
+  "digest": "sha256:59e42ca7a27f48787ef7c88c368907c3696e014d4679727cc97b1de863529d74",
+  "count": 3718,
   "unclassified_count": 67,
   "operations": [
     {
@@ -7301,6 +7301,7 @@
       "owning_module": "cohort-profiles",
       "auth_class": "supabase-session",
       "guards": [
+        "PlatformOperatorGrantGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -7314,6 +7315,7 @@
       "owning_module": "cohort-profiles",
       "auth_class": "supabase-session",
       "guards": [
+        "PlatformOperatorGrantGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -17426,6 +17428,34 @@
       "source": "backend/src/platform/platform-system.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/platform/tenant-choices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/tenant-choices",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/tenant-choices.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/tenant-choices/:tenantId/subscription",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/tenant-choices/:tenantId/subscription",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/tenant-choices.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/platform/tenants",
       "surface": "backend-http",
       "method": "GET",
@@ -17575,6 +17605,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/platform-subscriptions.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/entitlement-suspension.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/tenants/:tenantId/trial-offers",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/tenants/:tenantId/trial-offers",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/trial-offers.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/tenants/analytics-comparison",
@@ -27399,7 +27457,6 @@
       "auth_class": "supabase-session",
       "guards": [
         "PlatformOperatorGrantGuard",
-        "RecentReauthGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -27414,7 +27471,6 @@
       "auth_class": "supabase-session",
       "guards": [
         "PlatformOperatorGrantGuard",
-        "RecentReauthGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -27429,7 +27485,6 @@
       "auth_class": "supabase-session",
       "guards": [
         "PlatformOperatorGrantGuard",
-        "RecentReauthGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -32972,6 +33027,7 @@
       "owning_module": "cohort-profiles",
       "auth_class": "supabase-session",
       "guards": [
+        "PlatformOperatorGrantGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -32985,6 +33041,7 @@
       "owning_module": "cohort-profiles",
       "auth_class": "supabase-session",
       "guards": [
+        "PlatformOperatorGrantGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -32998,6 +33055,7 @@
       "owning_module": "cohort-profiles",
       "auth_class": "supabase-session",
       "guards": [
+        "PlatformOperatorGrantGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -42863,7 +42921,7 @@
       "owning_module": "tenancy-lifecycle",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "PlatformOperatorGrantGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -42877,7 +42935,7 @@
       "owning_module": "tenancy-lifecycle",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "PlatformOperatorGrantGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -42891,7 +42949,7 @@
       "owning_module": "tenancy-lifecycle",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "PlatformOperatorGrantGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,

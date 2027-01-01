@@ -30,3 +30,16 @@ export class TenancyLifecycleTenantChoicesDto {
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   next_cursor!: string | null;
 }
+
+export class TenancyLifecycleChosenSubscriptionRowDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() status!: string;
+}
+
+export class TenancyLifecycleChosenSubscriptionDto {
+  @ApiProperty({
+    type: TenancyLifecycleChosenSubscriptionRowDto,
+    nullable: true,
+  })
+  subscription!: TenancyLifecycleChosenSubscriptionRowDto | null;
+}

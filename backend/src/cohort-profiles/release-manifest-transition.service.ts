@@ -26,6 +26,7 @@ import {
   releaseErrorCode,
   releaseRefusal,
 } from './release-verification-error.helper';
+import type { LiveAgain } from './release-recheck.helper';
 import type { CohortProfilesTransitionDto } from './dto/cohort-profiles-release.dto';
 
 const TRANSITION_SELECT = {
@@ -56,14 +57,17 @@ export class ReleaseManifestTransitionService {
     manifestId: string,
     dto: CohortProfilesTransitionDto,
     now: Date = new Date(),
+    liveAgain?: LiveAgain,
   ) {
     return requireAppliedSchema(
       COHORT_PROFILES_FEATURE,
       COHORT_PROFILES_MIGRATION,
       async () => {
+        // The intent belongs to one person: another's repeat is refused.
         const digest = requestDigest('release.manifest.transition', {
           ...dto,
           manifestId,
+          actorId,
         });
         const replay = replayOrConflict(
           await this.prisma.manifest_transitions.findUnique({
@@ -133,6 +137,7 @@ export class ReleaseManifestTransitionService {
               data: { state: dto.target_state, state_changed_at: now },
             });
             if (moved.count !== 1) throw this.conflict();
+            await liveAgain?.(tx);
             if (dto.target_state === 'ACTIVE') {
               await tx.release_manifests.updateMany({
                 where: {

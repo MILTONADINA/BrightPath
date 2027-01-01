@@ -842,3 +842,23 @@ Owned follow-ups and FIXED-NOT-LIVE rules:
 ## PROVISIONAL 2026-12-23: no writer for capture settings (J172)
 
 Safest default, pending the owner: O-43-1 stands and no operation writes `capture_capabilities`; a missing row stays off. The provisional grant table (branch `docs/owner-grant-001-provisional-20261223` at `a43d35e025`, line 885) proposes `employment.capture.configure` as a named grant, MFA required, but O-43-1 still says capture is not built, the id is not in `backend/src` and the work-and-leave grant source refuses everyone. Details: `docs/evidence/cloud-screens-people-report.json`.
+
+## Governed school leave (J097, PROVISIONAL)
+
+The prototype `/staff/leave/*` routes stay contained. A school runs leave through the routes below. Every operation is pending: no release list names it. The acting school of the session narrows every read and write; with no acting school the answer is refused.
+
+| Method | Path | Capability (stored school grant) |
+|--------|------|----------------------------------|
+| `GET` | `/school-leave/policy` | `employment.leave.policy.draft` or `employment.leave.policy.publish` |
+| `POST` | `/school-leave/policy/drafts` | `employment.leave.policy.draft`, second factor |
+| `POST` | `/school-leave/policy/versions` | `employment.leave.policy.publish`, second factor |
+| `GET` | `/school-leave/mine` | `employment.leave.request`, own staff record only |
+| `POST` | `/school-leave/requests`, `/{id}/cancel`, `/{id}/appeals` | `employment.leave.request`, own requests only, second factor |
+| `GET` | `/school-leave/decisions/pending` | `employment.leave.decide` |
+| `POST` | `/school-leave/requests/{id}/decisions` | `employment.leave.decide`, second factor |
+
+- A policy version is drafted by one person and published by another. Each kind of leave has typed days per year and notice days; the version has an effective date. Nobody who drafted since the last publication may publish. Only the newest draft is published, in the revision reviewed.
+- Without a published policy in force on the first day of leave, a request is refused `WORK_LEAVE.POLICY.NOT_CONFIGURED`.
+- Days per year is the entitlement of one calendar year. Nothing is carried over, and a request that crosses a year end is refused. A request later than the notice days allow is refused.
+- Related people: nobody decides leave of a person recorded as related to them. Recorded means an employment complaint between the two (complainant and the person investigated, either way round), or both are guardians of one learner. A failed read refuses. An appeal is decided by another person than the decision appealed against.
+- Each write stores one intent (person, school, act, content) in its own transaction. The same intent with another person or content is refused.

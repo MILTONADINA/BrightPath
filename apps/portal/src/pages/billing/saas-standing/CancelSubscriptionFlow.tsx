@@ -48,7 +48,7 @@ export function CancelSubscriptionFlow({ standing, isOnline, onDenied, onConflic
   const [errors, setErrors] = useState<{ wallTime?: string; reason?: string }>({});
   const [failure, setFailure] = useState<LifecycleError | null>(null);
   const [pending, setPending] = useState<CancellationRequest | null>(null);
-  const { intentFor, reset } = useCancellationIntent();
+  const { intentFor, forget } = useCancellationIntent(standing.id);
   const termEndsAt = standing.current_term?.ends_at ?? null;
 
   const mutation = useMutation({
@@ -58,7 +58,7 @@ export function CancelSubscriptionFlow({ standing, isOnline, onDenied, onConflic
       setOpen(false);
       onCompleted(record);
     },
-    onError: (error) => {
+    onError: (error, request) => {
       const classified = classifyLifecycleError(error);
       if (classified.kind === 'denied') {
         setOpen(false);
@@ -70,7 +70,7 @@ export function CancelSubscriptionFlow({ standing, isOnline, onDenied, onConflic
         onConflict();
         return;
       }
-      if (classified.kind === 'intent_reused') reset();
+      if (classified.kind === 'intent_reused') forget(request);
       setFailure(classified);
     },
   });

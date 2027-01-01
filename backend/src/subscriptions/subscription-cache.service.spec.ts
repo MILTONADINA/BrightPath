@@ -92,7 +92,7 @@ describe('SubscriptionCacheService', () => {
     const actor = { userId: 'admin-1', kind: 'school_admin' as const };
     const before = f.state.sub;
 
-    const record = await cancellations.cancel(TENANT, dto, actor);
+    const record = await cancellations.cancel(TENANT, dto, actor, 'sess');
     expect(record.billing_consequences).toMatchObject({
       currencies: [
         {
@@ -123,10 +123,11 @@ describe('SubscriptionCacheService', () => {
       effective_at: new Date(record.effective_at),
       reason: record.reason,
       consequences: record.billing_consequences,
+      actor_user_id: create.mock.calls[0][0].data.actor_user_id,
       request_digest: create.mock.calls[0][0].data.request_digest,
     });
     await expect(
-      cancellations.cancel(TENANT, dto, actor),
+      cancellations.cancel(TENANT, dto, actor, 'sess'),
     ).resolves.toMatchObject({ id: record.id, replayed: true });
     expect(create).toHaveBeenCalledTimes(1);
 

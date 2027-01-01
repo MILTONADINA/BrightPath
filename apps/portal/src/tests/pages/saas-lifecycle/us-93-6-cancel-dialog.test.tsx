@@ -12,7 +12,7 @@ vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => online.value 
 
 import { backendApi } from '@/lib/api/backendApi';
 import SubscriptionStandingPage from '@/pages/billing/saas-standing/SubscriptionStandingPage';
-import { nextIntentSlot } from '@/pages/billing/saas-standing/cancel-intent.helper';
+import { cancellationRequestKey, intentForContent } from '@/pages/billing/saas-standing/cancel-intent.helper';
 import { validateCancelForm } from '@/pages/billing/saas-standing/cancel-form.helper';
 import { formatExactAmount } from '@/lib/api/saas-lifecycle';
 import { envelopeError, renderWithClient, standingFixture } from './saas-lifecycle-test-utils';
@@ -128,13 +128,18 @@ describe('US-93.6 cancel dialog (BP-SAAS-CANCEL-AC-001)', () => {
     expect(ok.request?.effective_at).toBe('2026-12-01T09:00:00+03:00');
   });
 
-  it('keeps the intent for the same request and mints a new one when it changes', () => {
+  it('keeps one intent per content and subscription, also after an undone edit', () => {
     let n = 0;
     const mint = () => `intent-${++n}`;
+    const minted = new Map<string, string>();
     const a = { base_version: 3, effective_at: '2026-12-01T09:00:00+03:00', reason: 'x' };
-    const first = nextIntentSlot(null, a, mint);
-    expect(nextIntentSlot(first, { ...a }, mint).intentId).toBe('intent-1');
-    expect(nextIntentSlot(first, { ...a, reason: 'y' }, mint).intentId).toBe('intent-2');
+    const intent = (subscription: string, request: typeof a) =>
+      intentForContent(minted, cancellationRequestKey(subscription, request), mint);
+    expect(intent('s1', a)).toBe('intent-1');
+    expect(intent('s1', { ...a })).toBe('intent-1');
+    expect(intent('s1', { ...a, reason: 'y' })).toBe('intent-2');
+    expect(intent('s1', a)).toBe('intent-1');
+    expect(intent('s2', a)).toBe('intent-3');
   });
 
   it('formats exact decimal strings without float rounding', () => {

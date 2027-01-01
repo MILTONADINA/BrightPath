@@ -250,7 +250,23 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         role,
       },
     });
+    await secondFactor(id);
     return id;
+  }
+
+  /** The provider's verified second factor of the 'stepped-up' session. */
+  async function secondFactor(id: string) {
+    const factor = randomUUID();
+    await prisma.$executeRaw(Prisma.sql`
+      INSERT INTO auth.mfa_factors (id, user_id, factor_type, status)
+      VALUES (${factor}::uuid, ${id}::uuid, 'totp', 'verified')`);
+    await prisma.$executeRaw(Prisma.sql`
+      INSERT INTO public.bff_session_principals (user_id, epoch)
+      VALUES (${id}::uuid, 0) ON CONFLICT DO NOTHING`);
+    await prisma.$executeRaw(Prisma.sql`
+      INSERT INTO public.auth_mfa_elevations
+        (subject_user_id, provider_session_id, factor_id, principal_epoch)
+      VALUES (${id}::uuid, 'stepped-up', ${factor}, 0)`);
   }
   const instance = async (tenant: string) =>
     (
@@ -778,6 +794,95 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       await send().expect(403);
       expect(await cancellations(a.tenant)).toBe(1);
     });
+
+    /** Runs `meanwhile` after the route's guards, before the writing transaction. */
+    const afterTheRequestBegan = (meanwhile: () => Promise<unknown>) => {
+      type Run = (...args: unknown[]) => Promise<unknown>;
+      const client = prisma as unknown as { $transaction: Run };
+      const original = client.$transaction;
+      const restore = () => {
+        client.$transaction = original;
+      };
+      client.$transaction = async (...args: unknown[]) => {
+        restore();
+        await meanwhile();
+        return original.apply(prisma, args);
+      };
+      return { mockRestore: restore };
+    };
+
+    async function cancellable() {
+      const a = await uncontracted();
+      const before = await subscription(a.tenant);
+      const key = randomUUID();
+      const body = {
+        intent_id: randomUUID(),
+        base_version: before.version,
+        effective_at: after(30 * DAY),
+        reason: 'Leaving at the end of the term',
+      };
+      const send = () =>
+        http()
+          .post('/subscription/cancellations')
+          .set('X-Idempotency-Key', key)
+          .send(body);
+      const untouched = async () => {
+        expect(await cancellations(a.tenant)).toBe(0);
+        expect((await subscription(a.tenant)).version).toBe(before.version);
+      };
+      as(a.owner, a.tenant);
+      return { ...a, send, untouched };
+    }
+
+    it('refuses when the authority ended after the request began', async () => {
+      const a = await cancellable();
+      const setRole = (role: string) =>
+        prisma.user_roles.updateMany({
+          where: { user_id: a.owner, tenant_id: a.tenant },
+          data: { role },
+        });
+      const spy = afterTheRequestBegan(() => setRole('teacher'));
+      const refused = await a.send();
+      spy.mockRestore();
+      expect(refused.status).toBe(403);
+      expect(JSON.stringify(refused.body)).toContain(
+        'SAAS.PLAN.CANCELLATION_NOT_GRANTED',
+      );
+      await a.untouched();
+      // The key and the intent stay free.
+      await setRole('owner');
+      await a.send().expect(201);
+    });
+
+    it.each([
+      ['ran out', Prisma.sql`elevated_at = now() - interval '16 minutes'`],
+      ['was revoked', Prisma.sql`revoked_at = clock_timestamp()`],
+    ])(
+      'refuses when the second factor %s after the request began',
+      async (_what, change) => {
+        const a = await cancellable();
+        const spy = afterTheRequestBegan(() =>
+          prisma.$executeRaw(Prisma.sql`
+            UPDATE public.auth_mfa_elevations SET ${change}
+            WHERE subject_user_id = ${a.owner}::uuid`),
+        );
+        const refused = await a.send();
+        spy.mockRestore();
+        expect(refused.status).toBe(403);
+        expect(JSON.stringify(refused.body)).toContain(
+          'SECURITY.STEP_UP.REQUIRED',
+        );
+        await a.untouched();
+        await prisma.$executeRaw(Prisma.sql`
+          DELETE FROM public.auth_mfa_elevations
+          WHERE subject_user_id = ${a.owner}::uuid`);
+        await secondFactor(a.owner);
+        await a.send().expect(201);
+        // The stored answer passes the same live read.
+        as(a.owner, a.tenant, { sessionId: 'another-session' });
+        await a.send().expect(403);
+      },
+    );
 
     it('the database refuses every cancellation without the authority', async () => {
       const contract = await contracted();

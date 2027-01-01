@@ -44,6 +44,7 @@ const record = (over: Record<string, unknown> = {}) => ({
   effective_at: new Date(EFFECTIVE),
   reason: 'closing',
   consequences: { currencies: [] },
+  actor_user_id: 'op',
   request_digest: DIGEST,
   ...over,
 });
@@ -51,7 +52,14 @@ const record = (over: Record<string, unknown> = {}) => ({
 function build(sub: Record<string, unknown> = {}) {
   const tx = {
     // The authority predicate; the database itself is proven in the chain test.
-    $queryRaw: jest.fn().mockResolvedValue([{ allowed: true }]),
+    $queryRaw: jest.fn().mockResolvedValue([
+      {
+        allowed: true,
+        factor_id: 'factor-1',
+        elevated_at: NOW,
+        principal_epoch: 0,
+      },
+    ]),
     subscription_cancellations: {
       findFirst: jest.fn().mockResolvedValue(null),
       create: jest.fn().mockResolvedValue(record()),
@@ -89,7 +97,7 @@ describe('SaasCancellationService.cancel', () => {
   it('replays the same intent and digest as the one record', async () => {
     const { tx, svc } = build();
     tx.subscription_cancellations.findFirst.mockResolvedValueOnce(record());
-    const out = await svc.cancel('ten-1', DTO, ACTOR);
+    const out = await svc.cancel('ten-1', DTO, ACTOR, 'sess');
     expect(tx.subscription_cancellations.findFirst).toHaveBeenCalledWith({
       where: { tenant_id: 'ten-1', intent_id: 'i1' },
     });
@@ -108,9 +116,11 @@ describe('SaasCancellationService.cancel', () => {
     tx.subscription_cancellations.findFirst.mockResolvedValueOnce(
       record({ request_digest: 'different' }),
     );
-    await expect(svc.cancel('ten-1', DTO, ACTOR)).rejects.toMatchObject({
-      code: ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
-    });
+    await expect(svc.cancel('ten-1', DTO, ACTOR, 'sess')).rejects.toMatchObject(
+      {
+        code: ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
+      },
+    );
   });
 
   it('a second cancellation with a new intent returns the first record', async () => {
@@ -118,7 +128,7 @@ describe('SaasCancellationService.cancel', () => {
     tx.subscription_cancellations.findFirst
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(record({ intent_id: 'first' }));
-    const out = await svc.cancel('ten-1', DTO, ACTOR);
+    const out = await svc.cancel('ten-1', DTO, ACTOR, 'sess');
     expect(out).toEqual(
       expect.objectContaining({ intent_id: 'first', replayed: true }),
     );
@@ -130,19 +140,21 @@ describe('SaasCancellationService.cancel', () => {
 
   it('refuses a subscription state that is not cancellable', async () => {
     const { svc } = build({ status: 'cancelled' });
-    await expect(svc.cancel('ten-1', DTO, ACTOR)).rejects.toBeDefined();
+    await expect(svc.cancel('ten-1', DTO, ACTOR, 'sess')).rejects.toBeDefined();
     expect(store.advanceSubscription).not.toHaveBeenCalled();
   });
 
   it('refuses a policy-invalid effective time and one after the service end', async () => {
     const a = build();
     m(validateCancellationEffectiveAt).mockReturnValue('IN_PAST');
-    await expect(a.svc.cancel('ten-1', DTO, ACTOR)).rejects.toMatchObject({
+    await expect(
+      a.svc.cancel('ten-1', DTO, ACTOR, 'sess'),
+    ).rejects.toMatchObject({
       code: ErrorCode.SUBSCRIPTION_EFFECTIVE_TIME_INVALID,
     });
     m(validateCancellationEffectiveAt).mockReturnValue(null);
     const b = build({ current_period_end: new Date('2026-06-05T00:00:00Z') });
-    const err = await b.svc.cancel('ten-1', DTO, ACTOR).catch((e) => e);
+    const err = await b.svc.cancel('ten-1', DTO, ACTOR, 'sess').catch((e) => e);
     expect(err.code).toBe(ErrorCode.SUBSCRIPTION_EFFECTIVE_TIME_INVALID);
     expect(JSON.stringify(err.getResponse())).toContain(
       'EFFECTIVE_AFTER_SERVICE_END',
@@ -152,7 +164,7 @@ describe('SaasCancellationService.cancel', () => {
 
   it('records a new cancellation, advancing the version and audit trail', async () => {
     const { tx, svc } = build();
-    const out = await svc.cancel('ten-1', DTO, ACTOR);
+    const out = await svc.cancel('ten-1', DTO, ACTOR, 'sess');
     expect(store.advanceSubscription).toHaveBeenCalledWith(
       tx,
       expect.anything(),
@@ -194,10 +206,12 @@ describe('SaasCancellationService authority', () => {
     const { tx, svc } = build();
     tx.$queryRaw.mockResolvedValue([{ allowed: false }]);
 
-    await expect(svc.cancel('ten-1', DTO, ACTOR)).rejects.toMatchObject({
-      status: 403,
-      provenNoEffect: true,
-    });
+    await expect(svc.cancel('ten-1', DTO, ACTOR, 'sess')).rejects.toMatchObject(
+      {
+        status: 403,
+        provenNoEffect: true,
+      },
+    );
     expect(tx.subscription_cancellations.findFirst).not.toHaveBeenCalled();
     expect(tx.subscription_cancellations.create).not.toHaveBeenCalled();
     expect(store.advanceSubscription).not.toHaveBeenCalled();

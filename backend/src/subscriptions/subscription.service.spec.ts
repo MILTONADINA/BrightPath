@@ -806,6 +806,7 @@ describe('SubscriptionService', () => {
             reason: 'Moving to another provider',
           },
           admin,
+          'sess',
         );
 
       // A renewal commits first; the cancel that read the older version loses.
@@ -861,6 +862,7 @@ describe('SubscriptionService', () => {
         effective_at: new Date(record.effective_at),
         reason: record.reason,
         consequences: record.billing_consequences,
+        actor_user_id: created.mock.calls[0][0].data.actor_user_id,
         request_digest: created.mock.calls[0][0].data.request_digest,
       });
       const replay = await cancel(4);

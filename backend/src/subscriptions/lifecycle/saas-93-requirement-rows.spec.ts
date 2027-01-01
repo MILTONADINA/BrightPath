@@ -292,16 +292,22 @@ describe('feature 93 requirement rows', () => {
     });
     const school = { userId: 'a', kind: 'school_admin' as const };
     await expect(
-      cancel.cancel('33333333-3333-4333-8333-333333333333', dto(), school),
+      cancel.cancel(
+        '33333333-3333-4333-8333-333333333333',
+        dto(),
+        school,
+        'sess',
+      ),
     ).rejects.toMatchObject({ code: 'RESOURCE.NOT_FOUND' });
     await expect(
-      cancel.cancel(TENANT, dto({ base_version: 1 }), school),
+      cancel.cancel(TENANT, dto({ base_version: 1 }), school, 'sess'),
     ).rejects.toMatchObject({ code: 'SUBSCRIPTION.STALE_VERSION' });
     await expect(
       cancel.cancel(
         TENANT,
         dto({ effective_at: '2027-01-01T00:00:00.000Z' }),
         school,
+        'sess',
       ),
     ).rejects.toBeDefined();
     expect(c.tx.subscription_cancellations.create).not.toHaveBeenCalled();
@@ -552,10 +558,15 @@ describe('feature 93 requirement rows', () => {
       effective_at: '2027-02-28T00:00:00.000Z',
       reason: 'closing',
     };
-    const r = await svc.cancel(TENANT, dto, {
-      userId: 'a',
-      kind: 'school_admin',
-    });
+    const r = await svc.cancel(
+      TENANT,
+      dto,
+      {
+        userId: 'a',
+        kind: 'school_admin',
+      },
+      'sess',
+    );
     expect(r.effective_at).toBe('2027-02-28T00:00:00.000Z');
     expect(r.tenant_retained).toBe(true);
     const kes = (
@@ -591,6 +602,7 @@ describe('feature 93 requirement rows', () => {
         reason: 'closing',
       },
       { userId: 'a', kind: 'school_admin' },
+      'sess',
     );
     const kes = (
       out.billing_consequences as {
@@ -855,7 +867,7 @@ describe('feature 93 requirement rows', () => {
       effective_at: '2027-02-28T00:00:00.000Z',
       reason: 'closing',
     };
-    const first = await svc.cancel(TENANT, dto, actor2);
+    const first = await svc.cancel(TENANT, dto, actor2, 'sess');
     const created = (f.tx.subscription_cancellations.create as jest.Mock).mock
       .calls[0][0].data;
     // The store now holds the committed record (lost response -> retry).
@@ -865,6 +877,7 @@ describe('feature 93 requirement rows', () => {
           ? {
               id: first.id,
               subscription_id: first.subscription_id,
+              actor_user_id: actor2.userId,
               intent_id: first.intent_id,
               effective_at: new Date(first.effective_at),
               reason: first.reason,
@@ -873,13 +886,13 @@ describe('feature 93 requirement rows', () => {
             }
           : null,
     );
-    const again = await svc.cancel(TENANT, dto, actor2);
+    const again = await svc.cancel(TENANT, dto, actor2, 'sess');
     expect(again).toMatchObject({ id: first.id, replayed: true });
     expect(again.billing_consequences).toEqual(first.billing_consequences);
     expect(f.tx.subscription_cancellations.create).toHaveBeenCalledTimes(1);
     // Same intent_id, different payload: refused.
     await expect(
-      svc.cancel(TENANT, { ...dto, reason: 'other' }, actor2),
+      svc.cancel(TENANT, { ...dto, reason: 'other' }, actor2, 'sess'),
     ).rejects.toMatchObject({
       code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
     });
@@ -890,12 +903,13 @@ describe('feature 93 requirement rows', () => {
       g.prisma as unknown as PrismaService,
       g.audit as unknown as AuditService,
     );
-    await svc2.cancel(TENANT, dto, actor2);
+    await svc2.cancel(TENANT, dto, actor2, 'sess');
     await expect(
       svc2.cancel(
         TENANT,
         { ...dto, intent_id: 'ffffffff-ffff-4fff-8fff-ffffffffffff' },
         actor2,
+        'sess',
       ),
     ).rejects.toMatchObject({ code: 'SUBSCRIPTION.TRANSITION_REFUSED' });
     expect(g.tx.subscription_cancellations.create).toHaveBeenCalledTimes(1);
@@ -927,7 +941,7 @@ describe('feature 93 requirement rows', () => {
     );
     await sv(a).renewals.renew(SUB_ID, raceRenew, actor);
     await expect(
-      cancelA.cancel(TENANT, cancelDto, actor2),
+      cancelA.cancel(TENANT, cancelDto, actor2, 'sess'),
     ).rejects.toMatchObject({ code: 'SUBSCRIPTION.STALE_VERSION' });
     expect(a.tx.subscription_cancellations.create).not.toHaveBeenCalled();
     expect(a.state.sub.status).toBe('active');
@@ -937,7 +951,7 @@ describe('feature 93 requirement rows', () => {
       b.prisma as unknown as PrismaService,
       b.audit as unknown as AuditService,
     );
-    await cancelB.cancel(TENANT, cancelDto, actor2);
+    await cancelB.cancel(TENANT, cancelDto, actor2, 'sess');
     await expect(
       sv(b).renewals.renew(SUB_ID, raceRenew, actor),
     ).rejects.toBeDefined();

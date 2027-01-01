@@ -164,7 +164,7 @@ describe('Graph workflow-account-release-recovery acceptance', () => {
       effective_at: '2027-02-28T00:00:00.000Z',
       reason: 'Moving to another provider',
     };
-    const first = await svc.cancel(TENANT, dto, schoolAdmin);
+    const first = await svc.cancel(TENANT, dto, schoolAdmin, 'sess');
     expect(first.tenant_retained).toBe(true);
     expect(first.billing_consequences).toMatchObject({
       currencies: [
@@ -185,10 +185,12 @@ describe('Graph workflow-account-release-recovery acceptance', () => {
       effective_at: new Date(first.effective_at),
       reason: first.reason,
       consequences: first.billing_consequences,
+      actor_user_id: (f.tx.subscription_cancellations.create as jest.Mock).mock
+        .calls[0][0].data.actor_user_id,
       request_digest: (f.tx.subscription_cancellations.create as jest.Mock).mock
         .calls[0][0].data.request_digest,
     });
-    const replay = await svc.cancel(TENANT, dto, schoolAdmin);
+    const replay = await svc.cancel(TENANT, dto, schoolAdmin, 'sess');
     expect(replay).toMatchObject({ id: first.id, replayed: true });
     expect(f.tx.subscription_cancellations.create).toHaveBeenCalledTimes(1);
     // The pending effect stays reconcilable; nothing is deleted.

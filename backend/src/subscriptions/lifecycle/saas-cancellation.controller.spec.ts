@@ -15,12 +15,17 @@ describe('SaasCancellationController', () => {
 
   it('cancels for the session tenant with the authenticated school_admin actor', async () => {
     await expect(
-      controller.cancel(dto, reqOf({ tenant_id: 't1', sub: 'u1' })),
+      controller.cancel(
+        dto,
+        reqOf({ tenant_id: 't1', sub: 'u1', sessionId: 's1' }),
+      ),
     ).resolves.toBe(view);
-    expect(service.cancel).toHaveBeenCalledWith('t1', dto, {
-      userId: 'u1',
-      kind: 'school_admin',
-    });
+    expect(service.cancel).toHaveBeenCalledWith(
+      't1',
+      dto,
+      { userId: 'u1', kind: 'school_admin' },
+      's1',
+    );
   });
 
   it('refuses without tenant context before touching the service', () => {

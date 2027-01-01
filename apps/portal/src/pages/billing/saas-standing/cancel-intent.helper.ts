@@ -2,46 +2,48 @@
  * Intent reuse for the feature 93 cancel flow (FR-011, Failure Modes
  * "Network loss during cancel").
  *
- * The same request (same effective time, reason and base version) keeps the
- * same intent_id across retries, so a lost response is reconciled by the
- * server returning the one CancellationRecord. A changed request gets a new
- * intent_id, so it is never rejected as "same key, different payload".
+ * One content for one subscription keeps one intent_id while the page is open:
+ * across a step-up resend, a lost response and an edit that is undone, so the
+ * server returns the one CancellationRecord. Other content, or another
+ * subscription, gets its own.
  */
 
 import { useCallback, useRef } from 'react';
 import { newIntentId, type CancellationRequest } from '@/lib/api/saas-lifecycle';
 
-export function cancellationRequestKey(request: CancellationRequest): string {
-  return JSON.stringify([request.base_version, request.effective_at, request.reason.trim()]);
-}
-
-export interface IntentSlot {
-  key: string;
-  intentId: string;
+export function cancellationRequestKey(subscriptionId: string, request: CancellationRequest): string {
+  return JSON.stringify([subscriptionId, request.base_version, request.effective_at, request.reason.trim()]);
 }
 
 /** Pure form of the rule, used by the hook and by tests. */
-export function nextIntentSlot(
-  current: IntentSlot | null,
-  request: CancellationRequest,
+export function intentForContent(
+  minted: Map<string, string>,
+  key: string,
   mint: () => string = newIntentId,
-): IntentSlot {
-  const key = cancellationRequestKey(request);
-  if (current && current.key === key) return current;
-  return { key, intentId: mint() };
+): string {
+  const held = minted.get(key);
+  if (held) return held;
+  const intentId = mint();
+  minted.set(key, intentId);
+  return intentId;
 }
 
-export function useCancellationIntent() {
-  const slot = useRef<IntentSlot | null>(null);
+export function useCancellationIntent(subscriptionId: string) {
+  const minted = useRef(new Map<string, string>());
 
-  const intentFor = useCallback((request: CancellationRequest): string => {
-    slot.current = nextIntentSlot(slot.current, request);
-    return slot.current.intentId;
-  }, []);
+  const intentFor = useCallback(
+    (request: CancellationRequest): string =>
+      intentForContent(minted.current, cancellationRequestKey(subscriptionId, request)),
+    [subscriptionId],
+  );
 
-  const reset = useCallback(() => {
-    slot.current = null;
-  }, []);
+  /** The server holds this intent for other content: never send it again. */
+  const forget = useCallback(
+    (request: CancellationRequest) => {
+      minted.current.delete(cancellationRequestKey(subscriptionId, request));
+    },
+    [subscriptionId],
+  );
 
-  return { intentFor, reset };
+  return { intentFor, forget };
 }

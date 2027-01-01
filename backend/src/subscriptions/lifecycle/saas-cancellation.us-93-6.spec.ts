@@ -47,7 +47,7 @@ describe('US-93.6 / FR-011 cancellation', () => {
       method: 'manual',
       disputed: false,
     });
-    const r = await f.svc.cancel(TENANT, dto(), actor);
+    const r = await f.svc.cancel(TENANT, dto(), actor, 'sess');
     expect(r.tenant_retained).toBe(true);
     expect(r.billing_consequences).toMatchObject({
       currencies: [
@@ -68,7 +68,7 @@ describe('US-93.6 / FR-011 cancellation', () => {
 
   it('US-93.6 lost response replay returns the one record', async () => {
     const f = setup();
-    const first = await f.svc.cancel(TENANT, dto(), actor);
+    const first = await f.svc.cancel(TENANT, dto(), actor, 'sess');
     (
       f.tx.subscription_cancellations.findFirst as jest.Mock
     ).mockResolvedValueOnce({
@@ -78,10 +78,11 @@ describe('US-93.6 / FR-011 cancellation', () => {
       effective_at: new Date(first.effective_at),
       reason: first.reason,
       consequences: first.billing_consequences,
+      actor_user_id: actor.userId,
       request_digest: (f.tx.subscription_cancellations.create as jest.Mock).mock
         .calls[0][0].data.request_digest,
     });
-    const replay = await f.svc.cancel(TENANT, dto(), actor);
+    const replay = await f.svc.cancel(TENANT, dto(), actor, 'sess');
     expect(replay).toMatchObject({ id: first.id, replayed: true });
     expect(f.tx.subscription_cancellations.create).toHaveBeenCalledTimes(1);
   });
@@ -89,7 +90,7 @@ describe('US-93.6 / FR-011 cancellation', () => {
   it('US-93.6 cancel and renew race: the loser gets STALE_VERSION', async () => {
     const f = setup();
     await expect(
-      f.svc.cancel(TENANT, dto({ base_version: 2 }), actor),
+      f.svc.cancel(TENANT, dto({ base_version: 2 }), actor, 'sess'),
     ).rejects.toMatchObject({
       code: 'SUBSCRIPTION.STALE_VERSION',
     });
@@ -98,7 +99,12 @@ describe('US-93.6 / FR-011 cancellation', () => {
   it('US-93.6 cancellation reads only the caller tenant', async () => {
     const f = setup();
     await expect(
-      f.svc.cancel('33333333-3333-4333-8333-333333333333', dto(), actor),
+      f.svc.cancel(
+        '33333333-3333-4333-8333-333333333333',
+        dto(),
+        actor,
+        'sess',
+      ),
     ).rejects.toMatchObject({
       code: 'RESOURCE.NOT_FOUND',
     });
@@ -111,6 +117,7 @@ describe('US-93.6 / FR-011 cancellation', () => {
         TENANT,
         dto({ effective_at: '2027-01-01T00:00:00.000Z' }),
         actor,
+        'sess',
       ),
     ).rejects.toMatchObject({
       code: 'SUBSCRIPTION.EFFECTIVE_TIME_INVALID',

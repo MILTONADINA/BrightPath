@@ -10,7 +10,7 @@ import {
   validateCancellationEffectiveAt,
 } from '../../common/graph-workflow-account-release-recovery-policy-helper';
 import { TENANT_CANCELLABLE_STATUSES } from '../../entitlements/subscription-cancel.helper';
-import { assertCancellationAuthority } from './saas-cancellation-authority.helper';
+import { lockAndAssertCancellation } from './saas-cancellation-authority.helper';
 import type { SaasLifecycleCancellationDto } from './dto/saas-lifecycle.dto';
 import {
   advanceSubscription,
@@ -53,6 +53,7 @@ export class SaasCancellationService {
     tenantId: string,
     dto: SaasLifecycleCancellationDto,
     actor: LifecycleActor,
+    sessionId: string | null,
   ) {
     const digest = semanticDigest({
       effective_at: dto.effective_at,
@@ -62,17 +63,22 @@ export class SaasCancellationService {
       .$transaction(async (tx) => {
         const sub = await loadSubscriptionForTenant(tx, tenantId);
         // Before the stored answers too: they pass the same live read.
-        await assertCancellationAuthority(
-          tx,
-          sub.tenant_id,
-          sub.id,
-          actor.userId,
-        );
+        await lockAndAssertCancellation(tx, {
+          tenantId: sub.tenant_id,
+          subscriptionId: sub.id,
+          actorUserId: actor.userId as string,
+          sessionId,
+        });
         const byIntent = await tx.subscription_cancellations.findFirst({
           where: { tenant_id: sub.tenant_id, intent_id: dto.intent_id },
         });
         if (byIntent) {
-          if (byIntent.request_digest !== digest) throw intentReuseConflict();
+          // The intent is this person's, for this content.
+          if (
+            byIntent.request_digest !== digest ||
+            byIntent.actor_user_id !== actor.userId
+          )
+            throw intentReuseConflict();
           return this.view(byIntent, true);
         }
         const prior = await tx.subscription_cancellations.findFirst({

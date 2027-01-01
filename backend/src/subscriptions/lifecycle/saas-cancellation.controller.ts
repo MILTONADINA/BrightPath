@@ -7,6 +7,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { Request } from 'express';
+import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
@@ -59,6 +60,11 @@ export class SaasCancellationController {
     const actor = lifecycleActor(req, 'school_admin');
     // A support session must not cancel as the person it impersonates.
     requestGrantPrincipalId(req);
-    return this.cancellations.cancel(tenantId, dto, actor);
+    return this.cancellations.cancel(
+      tenantId,
+      dto,
+      actor,
+      (req.user as AuthenticatedRequest['user']).sessionId ?? null,
+    );
   }
 }

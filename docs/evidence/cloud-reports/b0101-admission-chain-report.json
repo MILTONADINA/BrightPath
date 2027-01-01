@@ -3,7 +3,7 @@
   "verdict": "DONE",
   "branch": "feature/cloud-b0101-admission-chain",
   "base": "origin/feature/base-admission-chain-0101, with origin/feature/cloud-b0101-admission-screens merged",
-  "head": "cdcd0f8799b48add6259627d2e983523b341d067 (code head; this report is the commit after it)",
+  "head": "43f99ea83076e10739089ed5704d7ebe98f652cb (code head; this report is the commit after it)",
   "items": [
     {
       "item": "1 drafts and second-person publication",
@@ -34,7 +34,7 @@
     {
       "item": "AC2 refusals for every write",
       "final": "yes",
-      "where": "same file, describe.each 'J094-AC10 refusals'; the decision duty asks no second factor, so it has no second-factor rows"
+      "where": "same file, describe.each 'J094-AC10 refusals', all eight writes with all rows"
     },
     {
       "item": "AC3 type checks, lint, no new red",
@@ -43,19 +43,20 @@
     }
   ],
   "tests": {
-    "backend_chain_spec": "Tests: 75 passed, 75 total",
+    "backend_chain_spec": "in `npx jest tertiary`: Tests: 1 failed, 1837 passed, 1838 total; the one is a base red",
     "backend_compare_folders": "src/tertiary src/university src/auth/role-grants src/common src/release-catalogue src/release-authority src/ux-journeys scripts src/database src/prisma",
-    "backend_branch": "Tests:       66 failed, 20291 passed, 20357 total",
+    "backend_branch": "Tests:       66 failed, 20291 passed, 20357 total (run before the last fix commit; tertiary and G3.6 rerun after it)",
     "backend_base": "Tests:       61 failed, 20195 passed, 20256 total",
     "portal_branch_full": "Tests  41 failed | 31089 passed (31130) (run before the last two portal commits)",
     "portal_base_full": "Tests  41 failed | 31053 passed (31094)",
     "portal_after_last_commits": "src/pages/tertiary, receipts census, capability-projection: 2 failed | 407 passed (409); both are base reds",
     "tsc_and_lint": "backend tsc 0 errors, eslint 0 errors on changed files; portal typecheck ratchet PASS, eslint clean",
     "gitleaks": "no leaks found on origin/dev..HEAD before each push",
-    "forbidden_heads": "none of the four in HEAD history"
+    "forbidden_heads": "none of the four in HEAD history",
+    "portal_red_files_at_head": "the 14 red files, branch and base: 41 failed | 112 passed (153) on both; src/tests/capability-ids rerun after the last commit, same counts as base"
   },
   "not_run": [
-    "Docker canonical backend verification and its 99/99/99/81 coverage gate. Measured on the new tertiary files from tertiary specs, before the last three tests were added: 95% statements, 80% branches",
+    "Docker canonical backend verification and its 99/99/99/81 coverage gate. Tertiary specs on the new tertiary files: 232 of 235 statements; uncovered draft-publish.helper.ts:49, draft.service.ts:155, withdrawal.helper.ts:22",
     "scripts/check-openapi-freshness.mjs does not run here or on the base (TS2304 'jest' in app-module-routes.spec-helper.ts); openapi.json was exported by hand the way the script does and the other writers ran twice with no diff",
     "scripts/ci-local-gates.sh",
     "Dart clients not regenerated (per rules)"
@@ -72,7 +73,9 @@
     "Menu entries are bound to the stored duty, not the read operation id, because the capability projection emits duties",
     "tertiary.offer.respond was added to the queue read duties, so its holder can read the whole admissions queue and offers",
     "The read of an admission identifier moved to the stored tertiary.enrolment.create grant",
-    "Withdrawing an offering stays a one-person act and now stores its intent"
+    "Withdrawing an offering stays a one-person act and now stores its intent",
+    "The admission decision asks for the second factor in its write, although the capability catalogue declares tertiary.application.review mfa NONE (school-capability.catalogue.ts:504); the catalogue and the read routes are unchanged",
+    "A policy draft body may carry only field names some policy kind has"
   ],
   "hand_written_lines": {
     "added": 4267,
@@ -218,6 +221,15 @@
       "src/tests/version-actions/portal-version-actions.test.tsx > J049 > sends the DTO shape; stale refusal keeps the draft, success shows new and original versions",
       "src/tests/wave-e/attendance-wrappers.openapi.test.ts > attendance wrappers against the published contract > covers every backend-calling export of the two wrapper modules"
     ],
-    "portal_note": "FR-010.prototypeModulesAbsent is red on the base; the four new bindings are now also missing from its reviewed list, which was not edited"
-  }
+    "portal_note": "FR-010.prototypeModulesAbsent is red on the base; the four new bindings are now also missing from its reviewed list, which was not edited. Failure text of the other red files differs from the base only by those four bindings"
+  },
+  "existing_specs_rewritten": [
+    "tertiary-policy.service.spec.ts, tertiary-programme.service.spec.ts: one-person publish tests moved to the draft service or to seeded rows",
+    "tertiary-policy/programme controller delegation specs and tertiary-controllers.spec.ts: publish refuses",
+    "tertiary-prerequisites.http.spec.ts: the policy and offering are now seeded, not sent over HTTP (the chain spec covers the HTTP route)",
+    "tertiary-admission-shape.spec-helper.ts and tertiary-admission.controller.response-shape.spec.ts: the applicant is a seeded learner",
+    "G3.3.tertiary-rows.spec-helper.ts: a duty table for the new bindings",
+    "CaseNextStep.b0101.test.tsx: the split duties and the read by case id"
+  ],
+  "production_census": "synthetic all-enabled census: the 13 routes are CONFORMANT (ADMITTED 370 to 383); NOT_ENABLED and RELEASE.OPERATION.DISABLED counts unchanged. No release profile enables them"
 }

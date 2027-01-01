@@ -40,3 +40,22 @@ it('AC2a reviews a pending proof, retries once with the same intent, then hides 
     unregister();
   }
 });
+
+it('keeps one intent for a draft when the answer is lost and approval is asked again', async () => {
+  request.mockReset();
+  const row = { id: 'draft-2', action: 'record', proofKind: 'anti_replay', reason: 'Second evidence', version: 1 };
+  const page = { data: { items: [row], nextAfter: null } };
+  request.mockResolvedValueOnce(page)
+    .mockRejectedValueOnce(new Error('lost'))
+    .mockResolvedValueOnce(page)
+    .mockResolvedValueOnce({ data: { ...row, stage: 'published' } })
+    .mockResolvedValueOnce(page);
+  render(<LmsApprovals />);
+  for (const calls of [3, 5]) {
+    fireEvent.click(await screen.findByRole('button', { name: /Second evidence/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(calls));
+  }
+  const [first, second] = [request.mock.calls[1][0], request.mock.calls[3][0]];
+  expect(second).toEqual(first);
+});

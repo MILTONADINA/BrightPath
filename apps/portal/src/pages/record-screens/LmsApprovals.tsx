@@ -5,6 +5,7 @@ import { withStepUp } from '@/lib/web-session/step-up-broker';
 import { callOperation } from './recordApi';
 import LmsGovernanceApprovals from './LmsGovernanceApprovals';
 import LmsResourceDrafts from './LmsResourceDrafts';
+import { useIntent } from './lmsGovernance';
 
 interface Draft {
   id: string;
@@ -27,6 +28,7 @@ function Reviews({ schoolId }: { schoolId: string }) {
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
   const generation = useRef(0);
+  const intent = useIntent();
 
   useEffect(() => {
     let active = true;
@@ -61,7 +63,7 @@ function Reviews({ schoolId }: { schoolId: string }) {
     sending.current = true;
     setBusy(true);
     setNotice('');
-    const intentId = crypto.randomUUID();
+    const intentId = intent({ schoolId, draft: draft.id });
     try {
       await withStepUp('SCHOOL_DUTY', () => {
         if (!reload.current) throw new Error('Review closed');

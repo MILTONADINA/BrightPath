@@ -22,6 +22,7 @@ import {
   type PacketEvidence,
 } from './admissions-api';
 import { AdmissionNumberField } from './AdmissionNumberField';
+import { CaseNextStep } from './CaseNextStep';
 import {
   AdmissionStatusChip,
   ConflictBadge,
@@ -77,7 +78,7 @@ function EvidenceItem({ item }: { item: PacketEvidence }) {
 
 export default function ReviewerPacketPage() {
   const { caseId = '' } = useParams<{ caseId: string }>();
-  const [search] = useSearchParams();
+  const [search, setSearch] = useSearchParams();
   const enrolmentParam = search.get('enrolment');
   const enrolmentId = enrolmentParam && UUID.test(enrolmentParam) ? enrolmentParam : null;
   const { getCurrentOrganizationId } = useAuth();
@@ -181,6 +182,11 @@ export default function ReviewerPacketPage() {
         <Box>
           <Stack spacing={3}>
             <OfferWaitlistPanel organizationId={organizationId} caseId={caseId} />
+            <CaseNextStep
+              organizationId={organizationId}
+              caseId={caseId}
+              onEnrolled={(id) => setSearch({ enrolment: id }, { replace: true })}
+            />
             <Paper variant="outlined" sx={{ p: 2 }}>
               <AdmissionNumberField organizationId={organizationId} enrolmentId={enrolmentId} />
             </Paper>

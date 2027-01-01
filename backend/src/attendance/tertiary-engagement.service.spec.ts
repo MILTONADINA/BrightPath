@@ -66,6 +66,42 @@ describe('FR-006 / US-86.5 engagement inference is separate, approved and contes
     });
   });
 
+  it('J149 returns school counts, never rankings or withheld totals, even in the wire object', async () => {
+    approvedRule(prisma, { ENGAGEMENT_MODEL: MODEL });
+    const indicator = {
+      measured: true,
+      sessions: 0,
+      recorded_marks: 15,
+      states_withheld: false,
+      rankings: [{ learner: 'private', rank: 1 }],
+    };
+    prisma.engagement_indicators.findMany.mockResolvedValue([
+      { ...row('a', 20), indicator },
+      { ...row('b', 20), indicator: { ...indicator, states_withheld: true } },
+      { ...row('c', 20), indicator: { ...indicator, measured: false } },
+    ]);
+    const page = await service.list(actor(), { model_rule_id: RULE });
+    expect(prisma.engagement_indicators.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          tenant_id: actor().tenantId,
+          organization_id: actor().organizationId,
+          model_rule_id: RULE,
+        },
+      }),
+    );
+    expect(page.data.map((item) => item.indicator)).toEqual([
+      {
+        measured: true,
+        sessions: 0,
+        recorded_marks: 15,
+        states_withheld: false,
+      },
+      { measured: true, sessions: 0, states_withheld: true },
+      { measured: false },
+    ]);
+  });
+
   it('US-86.5 a withdrawn purpose suppresses every output', async () => {
     approvedRule(prisma, {
       ENGAGEMENT_MODEL: { ...MODEL, purpose_withdrawn: true },

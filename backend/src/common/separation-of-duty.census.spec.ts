@@ -267,6 +267,18 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: [PARTICIPATION_PROOF],
   },
   ...WAVE_C1_TWO_ACTOR_ENTRIES,
+  // Feature 89 FR-021.7, FR-021.8: drafter never publishes, mapper never confirms.
+  // merge-receipts/verifier-b0101-offerings-j086.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  ...[
+    'tertiary.course_offering.draft',
+    'tertiary.course_offering.publish',
+    'tertiary.offering_section_mapping.create',
+    'tertiary.offering_section_mapping.confirm',
+  ].map((id) => ({
+    id,
+    proofs: ['src/university/FR-021.offering-two-people.route.spec.ts'],
+  })),
   // Feature 88 FR-025: a drafter never publishes.
   ...[
     'university.course.draft',
@@ -858,13 +870,18 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'timetable.policy.create',
   'timetable.policy.current_read',
   'timetable.slot_choice_offering.list',
-  // Feature 89 FR-021 as built: one holder maps and ends. CTO default 4 asks for a
-  // separate publish grant and another person; not built (j086-finish report).
+  // Feature 89 FR-021: the lists, and ending a mapping, are one holder's act.
   'tertiary.offering_section_mapping.list',
   'tertiary.offering_section_mapping_offering.list',
   'tertiary.offering_section_mapping_section.list',
-  'tertiary.offering_section_mapping.create',
   'tertiary.offering_section_mapping.end',
+  // J086 reads. merge-receipts/verifier-b0101-offerings-j086.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'tertiary.course_offering.draft_list',
+  'tertiary.course_offering.course_list',
+  'tertiary.course_offering.year_list',
+  'tertiary.course_offering.unlinked_list',
+  'tertiary.offering_section_mapping.pending_list',
   'timetable.utilization.read',
   ...TIMETABLE_SINGLE_ACTOR_BY_DOCUMENTS,
   // A policy draft takes effect only on another person's approval; two reads.

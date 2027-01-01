@@ -336,6 +336,17 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'academic.structure.department_create',
     'academic.structure.department_rename',
     'academic.structure.department_end',
+    // feature 89 FR-021 (J086), DISABLED: PENDING REGISTRATION (ledger BM-242).
+    // merge-receipts/verifier-b0101-offerings-j086.json
+    // supervisor ruling 2026-12-23, owner confirms before main
+    'tertiary.course_offering.draft',
+    'tertiary.course_offering.draft_list',
+    'tertiary.course_offering.publish',
+    'tertiary.course_offering.course_list',
+    'tertiary.course_offering.year_list',
+    'tertiary.course_offering.unlinked_list',
+    'tertiary.offering_section_mapping.pending_list',
+    'tertiary.offering_section_mapping.confirm',
     'university.course.list',
     'university.course.draft_list',
     'university.course.department_list',

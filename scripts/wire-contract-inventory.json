@@ -6,7 +6,7 @@
     "mappedFields": 45,
     "mappings": 50,
     "unmapped": 448,
-    "handlersWithResponseDto": 1064
+    "handlersWithResponseDto": 1088
   },
   "mapped": [
     {
@@ -1204,14 +1204,14 @@
       "table": "course_enrollments",
       "field": "attendance_percentage",
       "kind": "Decimal",
-      "serializer": "backend/src/timetable/timetable-version-projection.helper.ts:18"
+      "serializer": "backend/src/timetable/timetable-version-projection.helper.ts:20"
     },
     {
       "model": "course_enrollments",
       "table": "course_enrollments",
       "field": "grade_points",
       "kind": "Decimal",
-      "serializer": "backend/src/timetable/timetable-version-projection.helper.ts:18"
+      "serializer": "backend/src/timetable/timetable-version-projection.helper.ts:20"
     },
     {
       "model": "credit_note_applications",
@@ -3451,7 +3451,7 @@
       "table": "tertiary_workload_rule_versions",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/university/university-lecturer-assignment.helper.ts:19"
+      "serializer": "backend/src/university/university-lecturer-assignment.helper.ts:23"
     },
     {
       "model": "thesis_submissions",

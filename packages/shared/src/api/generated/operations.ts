@@ -15331,9 +15331,74 @@ export const API_OPERATIONS = {
     path: '/api/v1/tertiary/offering-browse',
     tags: ['Tertiary Offerings'],
   },
+  TertiaryOfferingDraftChoicesController_courses: {
+    method: 'GET',
+    path: '/api/v1/university/course-offering-drafts/courses',
+    tags: ['Tertiary Offerings'],
+  },
+  TertiaryOfferingDraftChoicesController_pending: {
+    method: 'GET',
+    path: '/api/v1/university/course-offering-drafts/pending-mappings',
+    tags: ['Tertiary Offerings'],
+  },
+  TertiaryOfferingDraftChoicesController_unlinked: {
+    method: 'GET',
+    path: '/api/v1/university/course-offering-drafts/unlinked-offerings',
+    tags: ['Tertiary Offerings'],
+  },
+  TertiaryOfferingDraftChoicesController_years: {
+    method: 'GET',
+    path: '/api/v1/university/course-offering-drafts/academic-years',
+    tags: ['Tertiary Offerings'],
+  },
+  TertiaryOfferingDraftController_confirm: {
+    method: 'POST',
+    path: '/api/v1/university/course-offering-drafts/mappings/{id}/confirm',
+    tags: ['Tertiary Offerings'],
+  },
+  TertiaryOfferingDraftController_draft: {
+    method: 'POST',
+    path: '/api/v1/university/course-offerings',
+    tags: ['Tertiary Offerings'],
+  },
+  TertiaryOfferingDraftController_list: {
+    method: 'GET',
+    path: '/api/v1/university/course-offering-drafts',
+    tags: ['Tertiary Offerings'],
+  },
+  TertiaryOfferingDraftController_publish: {
+    method: 'POST',
+    path: '/api/v1/university/course-offering-drafts/{draftId}/publish',
+    tags: ['Tertiary Offerings'],
+  },
   TertiaryOfferingPublicationController_publish: {
     method: 'POST',
     path: '/api/v1/tertiary/offering-publications',
+    tags: ['Tertiary Offerings'],
+  },
+  TertiaryOfferingSectionMappingController_classSections: {
+    method: 'GET',
+    path: '/api/v1/tertiary/offering-section-mappings/schools/{organizationId}/class-sections',
+    tags: ['Tertiary Offerings'],
+  },
+  TertiaryOfferingSectionMappingController_create: {
+    method: 'POST',
+    path: '/api/v1/tertiary/offering-section-mappings/schools/{organizationId}',
+    tags: ['Tertiary Offerings'],
+  },
+  TertiaryOfferingSectionMappingController_end: {
+    method: 'POST',
+    path: '/api/v1/tertiary/offering-section-mappings/schools/{organizationId}/{id}/end',
+    tags: ['Tertiary Offerings'],
+  },
+  TertiaryOfferingSectionMappingController_list: {
+    method: 'GET',
+    path: '/api/v1/tertiary/offering-section-mappings/schools/{organizationId}',
+    tags: ['Tertiary Offerings'],
+  },
+  TertiaryOfferingSectionMappingController_offerings: {
+    method: 'GET',
+    path: '/api/v1/tertiary/offering-section-mappings/schools/{organizationId}/offerings',
     tags: ['Tertiary Offerings'],
   },
   TertiaryPolicyController_list: {
@@ -15615,6 +15680,11 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/timetables/{id}/activate',
     tags: ['Timetables'],
+  },
+  TimetableOfferingOptionsController_offerings: {
+    method: 'GET',
+    path: '/api/v1/timetables/options/offerings',
+    tags: ['Timetable versions'],
   },
   TimetableOptionsController_classes: {
     method: 'GET',
@@ -16721,6 +16791,46 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/vc/stats',
     tags: ['University'],
   },
+  UniversityCourseCatalogueController_createDraft: {
+    method: 'POST',
+    path: '/api/v1/university/course-catalogue/drafts',
+    tags: ['University course catalogue'],
+  },
+  UniversityCourseCatalogueController_discard: {
+    method: 'POST',
+    path: '/api/v1/university/course-catalogue/drafts/{draftId}/discard',
+    tags: ['University course catalogue'],
+  },
+  UniversityCourseCatalogueController_editDraft: {
+    method: 'PUT',
+    path: '/api/v1/university/course-catalogue/drafts/{draftId}',
+    tags: ['University course catalogue'],
+  },
+  UniversityCourseCatalogueController_publish: {
+    method: 'POST',
+    path: '/api/v1/university/course-catalogue/drafts/{draftId}/publish',
+    tags: ['University course catalogue'],
+  },
+  UniversityCourseCatalogueController_retire: {
+    method: 'POST',
+    path: '/api/v1/university/course-catalogue/courses/{courseId}/retire',
+    tags: ['University course catalogue'],
+  },
+  UniversityCourseCatalogueReadController_courses: {
+    method: 'GET',
+    path: '/api/v1/university/course-catalogue/courses',
+    tags: ['University course catalogue'],
+  },
+  UniversityCourseCatalogueReadController_departments: {
+    method: 'GET',
+    path: '/api/v1/university/course-catalogue/departments',
+    tags: ['University course catalogue'],
+  },
+  UniversityCourseCatalogueReadController_drafts: {
+    method: 'GET',
+    path: '/api/v1/university/course-catalogue/drafts',
+    tags: ['University course catalogue'],
+  },
   UniversityCoursesReadController_listCourseOfferings: {
     method: 'GET',
     path: '/api/v1/university/course-offerings',
@@ -17429,11 +17539,6 @@ export const API_OPERATIONS = {
   UniversityThesisListController_pending: {
     method: 'GET',
     path: '/api/v1/university/dvc/pending/thesis',
-    tags: ['University'],
-  },
-  UniversityWriteController_createCourseOffering: {
-    method: 'POST',
-    path: '/api/v1/university/course-offerings',
     tags: ['University'],
   },
   UniversityWriteController_createEnrollment: {

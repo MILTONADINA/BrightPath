@@ -821,6 +821,58 @@ const PENDING_REGISTRATION = [
       'POST /api/v1/tertiary/offering-section-mappings/schools/:organizationId/:id/end',
     ledger: 'BM-242',
   },
+  // feature 89 FR-021 (J086), DISABLED: PENDING REGISTRATION (ledger BM-242).
+  // merge-receipts/verifier-b0101-offerings-j086.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'tertiary.course_offering.draft',
+    requirement: 'BP-COURSE-OFFERING-DRAFT-001',
+    binding: 'POST /api/v1/university/course-offerings',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.course_offering.draft_list',
+    requirement: 'BP-COURSE-OFFERING-DRAFTLIST-001',
+    binding: 'GET /api/v1/university/course-offering-drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.course_offering.publish',
+    requirement: 'BP-COURSE-OFFERING-PUBLISH-001',
+    binding: 'POST /api/v1/university/course-offering-drafts/:draftId/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.course_offering.course_list',
+    requirement: 'BP-COURSE-OFFERING-COURSES-001',
+    binding: 'GET /api/v1/university/course-offering-drafts/courses',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.course_offering.year_list',
+    requirement: 'BP-COURSE-OFFERING-YEARS-001',
+    binding: 'GET /api/v1/university/course-offering-drafts/academic-years',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.course_offering.unlinked_list',
+    requirement: 'BP-COURSE-OFFERING-UNLINKED-001',
+    binding: 'GET /api/v1/university/course-offering-drafts/unlinked-offerings',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.offering_section_mapping.pending_list',
+    requirement: 'BP-OFFERING-SECTION-PENDING-001',
+    binding: 'GET /api/v1/university/course-offering-drafts/pending-mappings',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.offering_section_mapping.confirm',
+    requirement: 'BP-OFFERING-SECTION-CONFIRM-001',
+    binding:
+      'POST /api/v1/university/course-offering-drafts/mappings/:id/confirm',
+    ledger: 'BM-242',
+  },
   {
     operation: 'release.cohort.read',
     requirement: 'BP-RELEASE-COHORT-READ-001',

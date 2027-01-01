@@ -526,6 +526,24 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/tertiary/offering-section-mappings/schools/:organizationId/offerings',
   'tertiary.offering_section_mapping_section.list':
     'GET /api/v1/tertiary/offering-section-mappings/schools/:organizationId/class-sections',
+  // feature 89 FR-021 (J086), DISABLED: PENDING REGISTRATION (ledger BM-242).
+  // merge-receipts/verifier-b0101-offerings-j086.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'tertiary.course_offering.draft': 'POST /api/v1/university/course-offerings',
+  'tertiary.course_offering.draft_list':
+    'GET /api/v1/university/course-offering-drafts',
+  'tertiary.course_offering.publish':
+    'POST /api/v1/university/course-offering-drafts/:draftId/publish',
+  'tertiary.course_offering.course_list':
+    'GET /api/v1/university/course-offering-drafts/courses',
+  'tertiary.course_offering.year_list':
+    'GET /api/v1/university/course-offering-drafts/academic-years',
+  'tertiary.course_offering.unlinked_list':
+    'GET /api/v1/university/course-offering-drafts/unlinked-offerings',
+  'tertiary.offering_section_mapping.pending_list':
+    'GET /api/v1/university/course-offering-drafts/pending-mappings',
+  'tertiary.offering_section_mapping.confirm':
+    'POST /api/v1/university/course-offering-drafts/mappings/:id/confirm',
   'timetable.assignable_teacher.list':
     'GET /api/v1/timetables/assign-teacher/candidates',
   'timetable.slot_choice_offering.list':

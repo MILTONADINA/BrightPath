@@ -646,7 +646,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'platform.tenant.restriction_lift',
   ],
   // Feature 55 AC-J056-3 (ledger BM-242).
-  // Review file: merge-receipts/verifier-b0101-status-reads.json
+  // Review file: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   OPERATOR_DUTY_READ: [
     'platform.performance.read',

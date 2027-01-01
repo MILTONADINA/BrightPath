@@ -961,7 +961,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'tenant.domain.remove',
   // J056, J076, J082 (ledger BM-242): reads only; no record is changed and no
   // second actor is named.
-  // Review file: merge-receipts/verifier-b0101-status-reads.json
+  // Review file: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'finance.payment_status.list',
   'finance.payment_status.read',

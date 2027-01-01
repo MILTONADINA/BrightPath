@@ -122,7 +122,7 @@ const DENY_ONLY_BINDINGS = [
   // runtimes (access.duty_rules.platform.draft_list).
   'GET /api/v1/access/duty-rules/platform/drafts',
   // Pending registration, deny-only (ledger BM-242, CTO default 19).
-  // Review file: merge-receipts/verifier-b0101-status-reads.json
+  // Review file: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'GET /api/v1/analytics/performance/metrics',
   // Control-plane row without an execution definition: refused in release
@@ -140,15 +140,15 @@ const DENY_ONLY_BINDINGS = [
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/control/manifests',
   // Pending registration, deny-only (ledger BM-242, CTO default 19).
-  // Review file: merge-receipts/verifier-b0101-status-reads.json
+  // Review file: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'GET /api/v1/employment-exit/staff',
   // Pending registration, deny-only (ledger BM-242, CTO default 19).
-  // Review file: merge-receipts/verifier-b0101-status-reads.json
+  // Review file: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'GET /api/v1/payments/initiations',
   // Pending registration, deny-only (ledger BM-242, CTO default 19).
-  // Review file: merge-receipts/verifier-b0101-status-reads.json
+  // Review file: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'GET /api/v1/payments/status/:reference',
   'GET /api/v1/platform/cancellation-terms/:tenantId/versions',
@@ -157,7 +157,7 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/platform/cancellation-terms/organizations',
   'GET /api/v1/platform/commercial-offers',
   // Pending registration, deny-only (ledger BM-242, CTO default 19).
-  // Review file: merge-receipts/verifier-b0101-status-reads.json
+  // Review file: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'GET /api/v1/platform/performance',
   // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
@@ -188,7 +188,7 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/profile/operator-choices/schools',
   'GET /api/v1/release-control/receipts',
   // Pending registration, deny-only (ledger BM-242, CTO default 19).
-  // Review file: merge-receipts/verifier-b0101-status-reads.json
+  // Review file: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'GET /api/v1/staff/:id/employment-transitions/current',
   // Control-plane row without an execution definition: refused in release

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call -- an in-memory store double */
 /** Feature 55 US-55.5: the operator routes over an in-memory store. */
-import { ValidationPipe } from '@nestjs/common';
+import { HttpException, ValidationPipe } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
@@ -167,6 +167,17 @@ export async function operatorEvidenceWorld(
   app.useGlobalInterceptors({
     intercept: (_context, next) => (replay.stored ? of({}) : next.handle()),
   });
+  const thrown: unknown[] = [];
+  app.useGlobalFilters({
+    catch: (error: HttpException, host) => {
+      thrown.push(error);
+      host
+        .switchToHttp()
+        .getResponse<{ status(code: number): { send(body: unknown): void } }>()
+        .status(error.getStatus())
+        .send(error.getResponse());
+    },
+  });
   await app.init();
   if (options.grantAfterLock === false) {
     // The grant ends while the writer waits for the lock.
@@ -180,6 +191,7 @@ export async function operatorEvidenceWorld(
     data,
     user,
     replay,
+    thrown,
     http: () => request(app.getHttpServer()),
   };
 }

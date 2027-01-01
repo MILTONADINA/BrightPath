@@ -81,4 +81,29 @@ describe('US-55.5 OperationEvidenceRecorder', () => {
     fireEvent.click(button);
     expect(await screen.findByText(/Another record is current/)).toBeInTheDocument();
   });
+
+  it('keeps the intent of a content that was edited and then put back', async () => {
+    post.mockRejectedValue({ response: { status: 503 } });
+    render(<OperationEvidenceRecorder onRecorded={() => undefined} />);
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Operation' })).not.toHaveAttribute('aria-disabled'));
+    await pick('Operation', 'students.create');
+    fireEvent.change(await screen.findByLabelText('Result file'), {
+      target: { files: [new File(['ok'], 'result.txt')] },
+    });
+    const button = await screen.findByRole('button', { name: 'Record' });
+    const send = async (kind: string) => {
+      await pick('Link kind', kind);
+      await waitFor(() => expect(button).toBeEnabled());
+      const before = post.mock.calls.length;
+      fireEvent.click(button);
+      await waitFor(() => expect(post.mock.calls.length).toBe(before + 1));
+      await waitFor(() => expect(button).toBeEnabled());
+    };
+    await send('requirement');
+    await send('acceptance');
+    await send('requirement');
+    const ids = post.mock.calls.map((call) => call[1].intent_id);
+    expect(ids[1]).not.toBe(ids[0]);
+    expect(ids[2]).toBe(ids[0]);
+  });
 });

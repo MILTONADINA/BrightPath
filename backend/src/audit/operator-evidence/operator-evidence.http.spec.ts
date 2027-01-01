@@ -138,4 +138,25 @@ describe('US-55.5 operator operation evidence', () => {
     options.stepUp = false;
     await w.http().post(`${PATH}/records`).send(body()).expect(403);
   });
+
+  it('does not replay a stored answer past an ended grant', async () => {
+    const options = { platformGrant: true };
+    const w = await operatorEvidenceWorld(options);
+    w.replay.stored = true;
+    await w.http().post(`${PATH}/records`).send(body()).expect(201);
+    options.platformGrant = false;
+    await w.http().post(`${PATH}/records`).send(body()).expect(403);
+  });
+
+  it.each([
+    ['a step-up that ran out', { stepUpAfterLock: false }],
+    ['a grant that ended', { grantAfterLock: false }],
+  ])(
+    'marks %s during the wait as proven without effect',
+    async (_, options) => {
+      const w = await operatorEvidenceWorld(options);
+      await w.http().post(`${PATH}/records`).send(body()).expect(403);
+      expect(w.thrown[0]).toMatchObject({ provenNoEffect: true });
+    },
+  );
 });

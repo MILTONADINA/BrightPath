@@ -794,6 +794,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'audit.operation_evidence.operation_read',
     'audit.operation_evidence.record',
   ],
+  // Review file: merge-receipts/verifier-b0101-evidence-reportcards.json
+  // supervisor ruling 2026-12-23, owner confirms before main
   REPORT_CARD_RELEASE: [
     'reportcard.release.run_list',
     'reportcard.release.recipient_list',

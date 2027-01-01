@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import ReportCardReleasePage from './ReportCardReleasePage';
 
 // Feature 31 US-31.8: choose a run, see recipients, draft, release, outcomes.
@@ -80,5 +80,29 @@ describe('US-31.8 ReportCardReleasePage', () => {
     serve({ id: 'd', state: 'RELEASED', version: 'v', drafted_by_you: false });
     await choose();
     expect(await screen.findByText('Not sent: No consent recorded')).toBeInTheDocument();
+  });
+
+  it('never shows the list of another school after the run is changed', async () => {
+    const other = { ...run, organization_id: 'o2', class_section_name: '5B' };
+    let late: (value: unknown) => void = () => undefined;
+    const list = (name: string) => ({
+      data: {
+        version: name, learner_count: 1, next_cursor: null, draft: null,
+        data: [{ student_id: name, name, reason: null, guardians: [] }],
+      },
+    });
+    get.mockImplementation((url: string, config?: { params?: { class_section_id?: string } }) => {
+      if (url.endsWith('/runs'))
+        return Promise.resolve({ data: { data: [run, { ...other, class_section_id: 'd' }], next_cursor: null } });
+      if (config?.params?.class_section_id === 'c') return new Promise((resolve) => (late = resolve));
+      return Promise.resolve(list('Second school learner'));
+    });
+    render(<ReportCardReleasePage />);
+    fireEvent.click(await screen.findByText('4A, Term 1'));
+    fireEvent.click(screen.getByText('5B, Term 1'));
+    await screen.findByText('Second school learner');
+    await act(async () => late(list('First school learner')));
+    expect(screen.queryByText('First school learner')).toBeNull();
+    expect(screen.getByText('Second school learner')).toBeInTheDocument();
   });
 });

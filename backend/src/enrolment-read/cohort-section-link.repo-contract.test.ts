@@ -4,6 +4,7 @@
  * tables.
  */
 import { randomUUID } from 'node:crypto';
+import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
   RefusingSectionLinkApprovers,
@@ -16,6 +17,7 @@ import {
   seedSchool,
   seedStudent,
   seedTenant,
+  seedUser,
   startChainDb,
   type SeededSchool,
 } from './enrolment-read-db.spec-helper';
@@ -53,9 +55,9 @@ describe('FR-013 cohort-to-section link lifecycle', () => {
   let school: SeededSchool;
   let other: SeededSchool;
   let cohortId: string;
-  const drafter = randomUUID();
-  const approver = randomUUID();
-  const stranger = randomUUID();
+  let drafter: string;
+  let approver: string;
+  let stranger: string;
   const names = new Set<string>();
 
   beforeAll(async () => {
@@ -65,35 +67,52 @@ describe('FR-013 cohort-to-section link lifecycle', () => {
     school = await seedSchool(prisma, tenant);
     other = await seedSchool(prisma, tenant);
     cohortId = await seedCohort(prisma, school);
+    [drafter, approver, stranger] = [
+      await seedUser(prisma, tenant),
+      await seedUser(prisma, tenant),
+      await seedUser(prisma, tenant),
+    ];
     holders.set(drafter, [school.schoolId]);
     holders.set(approver, [school.schoolId]);
     names.add(`${school.schoolId}:cohort_section_link:${approver}`);
     names.add(`${school.schoolId}:cohort_section_link:${drafter}`);
+    for (const person of [drafter, approver, stranger]) {
+      await prisma.$executeRaw(Prisma.sql`
+        SELECT public.auth_mfa_elevate(${person}::uuid, ${person}, 'factor-1')`);
+    }
   }, 600_000);
 
   afterAll(async () => {
     await db.stop();
   });
 
+  const actorOf = (actorId: string) => ({
+    tenantId: school.tenantId,
+    actorId,
+    sessionId: actorId,
+  });
   const service = () => new CohortSectionLinkService(prisma, new Named(names));
   const draft = (sectionId = school.sectionId, cohort = cohortId) =>
-    service().draft(school.tenantId, drafter, {
+    service().draft(actorOf(drafter), {
       organizationId: school.schoolId,
       cohortVersionId: cohort,
       classSectionId: sectionId,
+      intentId: randomUUID(),
     });
   const publish = (actor: string, linkId: string, svc = service()) =>
-    svc.publish(school.tenantId, actor, {
+    svc.publish(actorOf(actor), {
       organizationId: school.schoolId,
       linkId,
+      intentId: randomUUID(),
     });
 
   it('AC1 refuses a drafter without the enrolment capability for the school', async () => {
     await expect(
-      service().draft(school.tenantId, stranger, {
+      service().draft(actorOf(stranger), {
         organizationId: school.schoolId,
         cohortVersionId: cohortId,
         classSectionId: school.sectionId,
+        intentId: randomUUID(),
       }),
     ).rejects.toMatchObject({ status: 403 });
   });

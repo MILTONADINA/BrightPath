@@ -1,8 +1,4 @@
-import {
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
@@ -11,19 +7,22 @@ import { enrolmentGrantScope } from '../enrolment-create/enrolment-grant-scope.h
 import {
   SECTION_LINK_APPROVER_FAMILY,
   SectionLinkApprovers,
+  notNamedApprover,
 } from './section-link-approvers.port';
+import { refused, sectionLinkPage } from './cohort-section-link-view.helper';
 import {
-  LINK_VIEW,
-  mapTargetError,
-  refused,
-  sectionLinkPage,
-} from './cohort-section-link-view.helper';
+  assertEnrolmentWriteAuthority,
+  assertFactorStillHeld,
+  provenRolledBack,
+} from './section-link-authority.helper';
+import {
+  draftLink,
+  publishLink,
+  type LinkActor,
+  type SectionLinkDraft,
+} from './cohort-section-link-write.helper';
 
-export interface SectionLinkDraft {
-  organizationId: string;
-  cohortVersionId: string;
-  classSectionId: string;
-}
+export type { SectionLinkDraft };
 
 /**
  * Feature 96 FR-013: the versioned cohort-to-section link. Drafted by a holder
@@ -36,65 +35,42 @@ export class CohortSectionLinkService {
     private readonly approvers: SectionLinkApprovers,
   ) {}
 
-  async draft(tenantId: string, actorId: string, input: SectionLinkDraft) {
+  async draft(actor: LinkActor, input: SectionLinkDraft) {
+    return this.runDraft(actor, input).catch(provenRolledBack);
+  }
+
+  private async runDraft(actor: LinkActor, input: SectionLinkDraft) {
+    const { tenantId, actorId } = actor;
     const scope = await enrolmentGrantScope(this.prisma, tenantId, actorId);
     assertScopeCoversOrganization(scope, input.organizationId, 'the school');
-    const school = {
-      tenant_id: tenantId,
-      organization_id: input.organizationId,
-    };
     return withNaturalKeyLock(
       this.prisma,
       'cohort-section-link',
       [tenantId, input.cohortVersionId],
       async (tx) => {
-        const cohort = await tx.academic_cohort_versions.findFirst({
-          where: { ...school, id: input.cohortVersionId },
-          select: { id: true },
-        });
-        if (!cohort) throw new NotFoundException('Cohort version not found');
-        // A repeated draft is the same draft, never a second one.
-        const open = await tx.cohort_section_link_versions.findFirst({
-          where: {
-            ...school,
-            cohort_version_id: cohort.id,
-            class_section_id: input.classSectionId,
-            status: 'draft',
-            drafted_by: actorId,
-          },
-          select: LINK_VIEW,
-          orderBy: { version_no: 'desc' },
-        });
-        if (open) return open;
-        const newest = await tx.cohort_section_link_versions.findFirst({
-          where: { ...school, cohort_version_id: cohort.id },
-          select: { version_no: true },
-          orderBy: { version_no: 'desc' },
-        });
-        try {
-          return await tx.cohort_section_link_versions.create({
-            data: {
-              ...school,
-              cohort_version_id: cohort.id,
-              class_section_id: input.classSectionId,
-              version_no: (newest?.version_no ?? 0) + 1,
-              status: 'draft',
-              drafted_by: actorId,
-            },
-            select: LINK_VIEW,
-          });
-        } catch (error) {
-          throw mapTargetError(error);
-        }
+        await assertEnrolmentWriteAuthority(
+          tx,
+          actor,
+          input.organizationId,
+          'the school',
+        );
+        return draftLink(tx, actor, input);
       },
     );
   }
 
   async publish(
-    tenantId: string,
-    actorId: string,
-    input: { organizationId: string; linkId: string },
+    actor: LinkActor,
+    input: { organizationId: string; linkId: string; intentId: string },
   ) {
+    return this.runPublish(actor, input).catch(provenRolledBack);
+  }
+
+  private async runPublish(
+    actor: LinkActor,
+    input: { organizationId: string; linkId: string; intentId: string },
+  ) {
+    const { tenantId, actorId, sessionId } = actor;
     const school = {
       tenant_id: tenantId,
       organization_id: input.organizationId,
@@ -117,37 +93,8 @@ export class CohortSectionLinkService {
       async (tx) => {
         // Asked again in the writing transaction: a withdrawal in flight wins.
         await this.requireNamed(input.organizationId, actorId, tx);
-        const draft = await tx.cohort_section_link_versions.findFirst({
-          where: { ...school, id: link.id, status: 'draft' },
-          select: { id: true },
-        });
-        if (!draft) {
-          throw refused(
-            'ENROLMENT_SECTION_LINK_NOT_DRAFT',
-            'Only a draft link can be published',
-          );
-        }
-        await tx.cohort_section_link_versions.updateMany({
-          where: {
-            ...school,
-            cohort_version_id: link.cohort_version_id,
-            status: 'published',
-          },
-          data: { status: 'superseded' },
-        });
-        try {
-          return await tx.cohort_section_link_versions.update({
-            where: { ...school, id: draft.id },
-            data: {
-              status: 'published',
-              published_by: actorId,
-              published_at: new Date(),
-            },
-            select: LINK_VIEW,
-          });
-        } catch (error) {
-          throw mapTargetError(error);
-        }
+        await assertFactorStillHeld(tx, actorId, sessionId);
+        return publishLink(tx, actor, input, link);
       },
     );
   }
@@ -182,11 +129,6 @@ export class CohortSectionLinkService {
       actorId,
       tx,
     );
-    if (!named) {
-      throw new ForbiddenException({
-        code: 'ENROLMENT_SECTION_LINK_APPROVER_NOT_NAMED',
-        message: 'The school has not named you to approve this link',
-      });
-    }
+    if (!named) throw notNamedApprover();
   }
 }

@@ -68,6 +68,7 @@ export class EnrolmentCreateController {
       requireTenantId(req.user?.tenant_id),
       requireActorId(req.user?.sub),
       dto,
+      req.user?.sessionId ?? null,
     );
   }
 }

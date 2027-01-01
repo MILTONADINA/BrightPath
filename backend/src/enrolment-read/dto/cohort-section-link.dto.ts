@@ -96,6 +96,11 @@ export class CohortSectionLinkListItemDto extends CohortSectionLinkViewDto {
 
   @ApiProperty({ nullable: true, type: String })
   ended_by_name!: string | null;
+
+  @ApiProperty({
+    description: 'True for the newest draft of its cohort: the one to publish',
+  })
+  publishable!: boolean;
 }
 
 export class CohortSectionLinkPageDto {

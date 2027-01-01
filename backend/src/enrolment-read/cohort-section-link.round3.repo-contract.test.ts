@@ -272,36 +272,41 @@ describe('BP-ENROLMENT-CREATE-001 FR-013 round 3: seats, authority and replay', 
     };
   }
 
-  it('a draft or placement whose grant or factor ends before the write stores nothing', async () => {
-    for (const lose of ['grant', 'factor'] as const) {
+  it.each([
+    ['draft', 'grant'],
+    ['draft', 'factor'],
+    ['placement', 'grant'],
+    ['placement', 'factor'],
+  ])(
+    'a %s whose %s ends before the write stores nothing',
+    async (act, lose) => {
       const x = await scene();
       const holder = await w.person();
       const held = await w.grant(holder, x.s.schoolId, 'school_administrator', [
         'BP-ENROLMENT-CREATE-001',
       ]);
-      const body = await prepare(x);
-      const drop = () =>
-        lose === 'grant' ? w.revoke(held, x.s.schoolId) : w.dropFactor(holder);
-      const draftBody = {
-        cohort_version_id: x.cohort,
-        class_section_id: x.s.sectionId,
-      };
-      const draftIntent = randomUUID();
-      beforeTransaction(drop);
-      await w.post(base(x.s), draftBody, holder, draftIntent).expect(403);
-      await expect(links(x)).resolves.toBe(0);
-      const placeIntent = randomUUID();
-      if (lose === 'factor') await w.elevate(holder);
-      beforeTransaction(drop);
-      await place(x, body, placeIntent, holder).expect(403);
-      await expect(memberships(x)).resolves.toBe(0);
+      const body =
+        act === 'draft'
+          ? { cohort_version_id: x.cohort, class_section_id: x.s.sectionId }
+          : await prepare(x);
+      const intent = randomUUID();
+      const send = () =>
+        act === 'draft'
+          ? w.post(base(x.s), body, holder, intent)
+          : place(x, body, intent, holder);
+      const stored = () => (act === 'draft' ? links(x) : memberships(x));
+      beforeTransaction(() =>
+        lose === 'grant' ? w.revoke(held, x.s.schoolId) : w.dropFactor(holder),
+      );
+      await send().expect(403);
+      await expect(stored()).resolves.toBe(0);
       if (lose === 'factor') {
         await w.elevate(holder);
-        await w.post(base(x.s), draftBody, holder, draftIntent).expect(201);
-        await place(x, body, placeIntent, holder).expect(201);
+        await send().expect(201);
+        await expect(stored()).resolves.toBe(1);
       }
-    }
-  });
+    },
+  );
 
   it('a publication whose factor ends before the write stores nothing and frees the request', async () => {
     const x = await scene();

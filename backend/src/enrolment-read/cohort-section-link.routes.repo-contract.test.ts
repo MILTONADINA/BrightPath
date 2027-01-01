@@ -19,6 +19,8 @@ import { EnrolmentExitService } from '../enrollments/enrolment-exit.service';
 import { approverOperation } from '../approver-grants/approver-families';
 import { AuditModule } from '../audit/audit.module';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { requestAuthorizationSnapshot } from '../auth/request-authorization-snapshot.helper';
+import { sessionOf } from './section-link-http.spec-helper';
 import { undeclaredResponseKeys } from '../common/validation/response-projection';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { EnrolmentCreateModule } from '../enrolment-create/enrolment-create.module';
@@ -58,9 +60,11 @@ describe('BP-ENROLMENT-CREATE-001 FR-013 the cohort-to-section link routes', () 
     const id = await seedUser(prisma, tenantId);
     await prisma.profiles.upsert({
       where: { id },
-      create: { id, tenant_id: tenantId },
-      update: { tenant_id: tenantId },
+      create: { id, tenant_id: tenantId, status: 'active' },
+      update: { tenant_id: tenantId, status: 'active' },
     });
+    await prisma.$executeRaw(Prisma.sql`
+      SELECT public.auth_mfa_elevate(${id}::uuid, ${sessionOf(id)}, 'factor-1')`);
     return id;
   }
 
@@ -152,18 +156,21 @@ describe('BP-ENROLMENT-CREATE-001 FR-013 the cohort-to-section link routes', () 
       .useValue(prisma)
       .overrideGuard(SupabaseGuard)
       .useValue({
-        canActivate: (context: ExecutionContext) => {
+        canActivate: async (context: ExecutionContext) => {
           const req = context.switchToHttp().getRequest<{
             headers: Record<string, string | undefined>;
             user?: object;
           }>();
+          const sub = req.headers['x-test-user'] as string;
           req.user = {
-            sub: req.headers['x-test-user'],
+            sub,
+            sessionId: sessionOf(sub),
             tenant_id: req.headers['x-test-tenant'] ?? tenantId,
             ...(req.headers['x-test-impersonated']
               ? { actorSub: randomUUID(), impersonationSessionId: 'imp-1' }
               : {}),
           };
+          await requestAuthorizationSnapshot(prisma, req);
           return true;
         },
       })

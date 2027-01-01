@@ -4,6 +4,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { runEnrollmentSerializableTransaction } from '../enrollments/enrollment-serializable-transaction';
 import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
 import { enrolmentGrantScope } from './enrolment-grant-scope.helper';
+import {
+  assertEnrolmentWriteAuthority,
+  provenRolledBack,
+} from '../enrolment-read/section-link-authority.helper';
 import { CreateEnrolmentMembershipDto } from './dto/create-enrolment-membership.dto';
 import {
   createEnrolmentInTransaction,
@@ -29,6 +33,19 @@ export class EnrolmentCreateService {
     tenantId: string,
     actorId: string,
     dto: CreateEnrolmentMembershipDto,
+    sessionId: string | null,
+  ) {
+    // Every refusal here is raised before the commit: the key is freed.
+    return this.place(tenantId, actorId, dto, sessionId).catch(
+      provenRolledBack,
+    );
+  }
+
+  private async place(
+    tenantId: string,
+    actorId: string,
+    dto: CreateEnrolmentMembershipDto,
+    sessionId: string | null,
   ) {
     const scope = await enrolmentGrantScope(this.prisma, tenantId, actorId);
     assertScopeCoversOrganization(
@@ -45,6 +62,12 @@ export class EnrolmentCreateService {
           const intent = `enrolment-membership-create:${JSON.stringify([tenantId, dto.intent_id])}`;
           await tx.$executeRaw(
             Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${intent}, 0))`,
+          );
+          await assertEnrolmentWriteAuthority(
+            tx,
+            { tenantId, actorId, sessionId },
+            dto.organization_id,
+            'the enrolment school',
           );
           // The replay read stays in this class: the membership's wire fields are
           // traced from the service that returns them (INV-VERIFY-078).

@@ -11570,6 +11570,23 @@ model cohort_section_link_versions {
   @@schema("public")
 }
 
+/// Feature 96 FR-013: one intent of one person on a link, append-only.
+model cohort_section_link_intents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String   @db.Uuid
+  act             String
+  actor_id        String   @db.Uuid
+  link_id         String   @db.Uuid
+  content_digest  String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "cohort_section_link_intents_scope_key")
+  @@index([tenant_id, organization_id, link_id], map: "cohort_section_link_intents_link_idx")
+  @@schema("public")
+}
+
 /// Feature 96 FR-014. Mirrors
 /// supabase/migrations/20261229215900_enrolment_membership_ends.sql (append-only).
 model enrolment_membership_ends {

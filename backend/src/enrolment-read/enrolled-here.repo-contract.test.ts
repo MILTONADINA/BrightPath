@@ -87,6 +87,8 @@ describe('a learner enrolled through the portal operations', () => {
       where: { id: school.yearId },
       data: { end_date: day('2099-12-31') },
     });
+    await prisma.$executeRaw(Prisma.sql`
+      SELECT public.auth_mfa_elevate(${userId}::uuid, 'enrolled-here', 'factor-1')`);
     await publishPrerequisitePolicy();
     const linkedCohort = await seedCohort(prisma, school);
     const unlinkedCohort = await seedCohort(prisma, school);
@@ -170,6 +172,7 @@ describe('a learner enrolled through the portal operations', () => {
         prerequisite_record_id: record.id,
         intent_id: randomUUID(),
       },
+      'enrolled-here',
     );
     return created.id;
   }

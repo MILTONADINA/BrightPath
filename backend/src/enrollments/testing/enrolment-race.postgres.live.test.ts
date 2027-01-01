@@ -167,6 +167,8 @@ describe('BP-ENROLMENT-CREATE-001 FR-023 two writers of one learner-year', () =>
         grant_key: `${actorId}${s.schoolId}`.replace(/-/g, ''),
       },
     });
+    await prisma.$executeRaw`
+      SELECT public.auth_mfa_elevate(${actorId}::uuid, 'race-session', 'factor-1')`;
     // The database takes a policy only through draft and publish.
     const policies = new EnrolmentPolicyService(prisma, audit);
     const draft = await policies.draft(tenant, actorId, {
@@ -231,7 +233,12 @@ describe('BP-ENROLMENT-CREATE-001 FR-023 two writers of one learner-year', () =>
       intent_id: randomUUID(),
     };
     return () =>
-      new EnrolmentCreateService(prisma).create(w.s.tenantId, w.actorId, dto);
+      new EnrolmentCreateService(prisma).create(
+        w.s.tenantId,
+        w.actorId,
+        dto,
+        'race-session',
+      );
   }
 
   /** The text `lockLearnerYears` hashes; a drift leaves no writer waiting. */

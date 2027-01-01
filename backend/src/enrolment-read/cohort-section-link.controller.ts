@@ -25,6 +25,8 @@ import {
   SchoolCapability,
   SchoolCapabilityGuard,
 } from '../auth/role-grants/school-capability.guard';
+import { AcademicDutyGuard } from '../auth/role-grants/academic-duty.guard';
+import { SchoolDutyFactorGuard } from '../common/guards/school-duty-factor.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { DurableMutation } from '../common/durable-process/durable-mutation.decorator';
 import { ProjectResponseOnto } from '../common/validation/response-projection';
@@ -32,6 +34,7 @@ import { ENROLMENT_CREATE_CAPABILITY } from '../enrolment-create/enrolment-grant
 import { caller, type LinkRequest } from './cohort-section-link-caller.helper';
 import { CohortSectionLinkService } from './cohort-section-link.service';
 import { CohortSectionOptionsService } from './cohort-section-options.service';
+import { SectionLinkApproverGuard } from './section-link-approver.guard';
 import {
   CohortSectionLinkListQueryDto,
   CohortSectionLinkPageDto,
@@ -73,13 +76,10 @@ export class CohortSectionLinkController {
   }
 
   @Post()
-  @UseGuards(SupabaseGuard, SchoolCapabilityGuard)
+  @UseGuards(SupabaseGuard, SchoolCapabilityGuard, AcademicDutyGuard)
   @SchoolCapability(ENROLMENT_CREATE_CAPABILITY)
   @DurableMutation('enrolment.cohort_section_link.draft')
-  @ApiOperation({
-    summary:
-      'Draft a cohort-to-section link; a repeat returns the same open draft',
-  })
+  @ApiOperation({ summary: 'Draft a link; a repeat returns the open draft' })
   @ApiCreatedResponse({ type: CohortSectionLinkViewDto })
   @ApiNotFoundResponse({ description: 'Cohort version not found' })
   @ApiConflictResponse({
@@ -91,16 +91,21 @@ export class CohortSectionLinkController {
     @Body() dto: DraftCohortSectionLinkDto,
     @Req() req: LinkRequest,
   ) {
-    const { tenantId, actorId } = caller(req);
-    return this.service.draft(tenantId, actorId, {
+    return this.service.draft(caller(req), {
       organizationId,
       cohortVersionId: dto.cohort_version_id,
       classSectionId: dto.class_section_id,
+      intentId: dto.intent_id,
     });
   }
 
   @Post(':linkId/publication')
-  @UseGuards(SupabaseGuard, ApproverPathSchoolGuard)
+  @UseGuards(
+    SupabaseGuard,
+    ApproverPathSchoolGuard,
+    SectionLinkApproverGuard,
+    SchoolDutyFactorGuard,
+  )
   @DurableMutation('enrolment.cohort_section_link.publish')
   @ApiOperation({
     summary:
@@ -116,19 +121,19 @@ export class CohortSectionLinkController {
   publish(
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
     @Param('linkId', ParseUUIDPipe) linkId: string,
-    @Body() _dto: PublishCohortSectionLinkDto,
+    @Body() dto: PublishCohortSectionLinkDto,
     @Req() req: LinkRequest,
   ) {
-    const { tenantId, actorId } = caller(req);
-    return this.service.publish(tenantId, actorId, { organizationId, linkId });
+    return this.service.publish(caller(req), {
+      organizationId,
+      linkId,
+      intentId: dto.intent_id,
+    });
   }
 
   @Get()
   @UseGuards(SupabaseGuard, ApproverPathSchoolGuard)
-  @ApiOperation({
-    summary:
-      'List the links of one school, for a drafter or the named approver',
-  })
+  @ApiOperation({ summary: 'One school’s links, for a drafter or approver' })
   @ApiOkResponse({ type: CohortSectionLinkPageDto })
   @ProjectResponseOnto(CohortSectionLinkPageDto)
   list(

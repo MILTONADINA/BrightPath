@@ -1,5 +1,6 @@
 /** Feature 96 FR-013: what a link route answers, its refusals and one school's page. */
 import { ConflictException } from '@nestjs/common';
+import { isStaffMemberOfSchool } from '../auth/role-grants/school-capability-holding.helper';
 import { callerCursorArgs } from '../common/keyset-pagination.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 
@@ -42,10 +43,47 @@ export async function sectionLinkPage(
     ...callerCursorArgs(query.cursor),
   });
   const page = keysetPage(rows, limit);
+  const offered = await publishableIds(
+    prisma,
+    { tenant_id: tenantId, organization_id: organizationId },
+    page.data,
+  );
+  const named = await withNames(prisma, tenantId, organizationId, page.data);
   return {
     ...page,
-    data: await withNames(prisma, tenantId, organizationId, page.data),
+    data: named.map((row) => ({ ...row, publishable: offered.has(row.id) })),
   };
+}
+
+/** The drafts that are the newest version of their cohort: the only ones to publish. */
+async function publishableIds(
+  prisma: PrismaService,
+  school: { tenant_id: string; organization_id: string },
+  rows: {
+    id: string;
+    status: string;
+    cohort_version_id: string;
+    version_no: number;
+  }[],
+): Promise<Set<string>> {
+  const drafts = rows.filter((row) => row.status === 'draft');
+  if (drafts.length === 0) return new Set();
+  const newest = await prisma.cohort_section_link_versions.groupBy({
+    by: ['cohort_version_id'],
+    where: {
+      ...school,
+      cohort_version_id: { in: drafts.map((row) => row.cohort_version_id) },
+    },
+    _max: { version_no: true },
+  });
+  const top = new Map(
+    newest.map((row) => [row.cohort_version_id, row._max.version_no]),
+  );
+  return new Set(
+    drafts
+      .filter((row) => top.get(row.cohort_version_id) === row.version_no)
+      .map((row) => row.id),
+  );
 }
 
 /** A page of at most `limit` rows read with one look-ahead row (LIVE_KEYSET). */
@@ -87,7 +125,21 @@ async function withNames<
     select: { id: true, name: true },
     take: rows.length,
   });
-  const enderIds = rows.flatMap((r) => (r.ended_by ? [r.ended_by] : []));
+  // A name is read only for a person this school may read today.
+  const enderIds: string[] = [];
+  for (const id of new Set(
+    rows.flatMap((r) => (r.ended_by ? [r.ended_by] : [])),
+  ))
+    if (
+      await isStaffMemberOfSchool(
+        tenantId,
+        organizationId,
+        id,
+        new Date(),
+        prisma,
+      )
+    )
+      enderIds.push(id);
   const enders = enderIds.length
     ? await prisma.profiles.findMany({
         where: { tenant_id: tenantId, id: { in: enderIds } },

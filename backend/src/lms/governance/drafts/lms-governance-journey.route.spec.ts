@@ -472,3 +472,21 @@ it('frees the request key after a refusal before any write', async () => {
   factor.fresh = true;
   await approve(id, key).set('Idempotency-Key', 'publish-2').expect(201);
 });
+
+it.each<[string, (id: string) => request.Test, string]>([
+  ['approval', (id) => approve(id), APPROVER],
+  ['return', (id) => sendBack(id), APPROVER],
+  ['draft', () => http().post(`${base}/drafts`).send(body()), TEACHER],
+])('reads the live grant again after the lock: %s', async (_, act, person) => {
+  const id = await draft();
+  as(person);
+  w.db.$executeRaw.mockImplementationOnce(() => {
+    for (const row of w.db.access_grants.rows)
+      if (row.principal_id === person) row.status = 'REVOKED';
+    return Promise.resolve(1);
+  });
+  const answer = await act(id);
+  expect([403, 404, 409]).toContain(answer.status);
+  expect(versions()).toHaveLength(0);
+  as(TEACHER);
+});

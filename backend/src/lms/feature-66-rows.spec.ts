@@ -122,6 +122,9 @@ function guardianPrisma(over: {
         .fn()
         .mockResolvedValue(over.links ?? [{ student_id: 's1' }]),
     },
+    lms_guardian_grant_decisions: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     lms_material_guardian_grants: {
       findMany: jest.fn().mockResolvedValue(over.grants ?? [GRANT]),
     },
@@ -352,6 +355,7 @@ function createService(registry: unknown[] = [HOST]) {
       }),
     },
     lms_content_policies: { findFirst: jest.fn().mockResolvedValue(POLICY) },
+    lms_policy_versions: { findFirst: jest.fn() },
     lms_external_resource_registry: {
       findMany: jest.fn().mockResolvedValue(registry),
     },
@@ -517,6 +521,7 @@ describe('feature 66 FR-007 external resource destinations', () => {
 
   it('BP-BLUEPRINT-0631-001 FR-007: a stale or broken destination is labelled unavailable with the approved alternative; a healthy one is available', async () => {
     const prisma: any = {
+      lms_policy_versions: { findFirst: jest.fn() },
       lms_external_resource_registry: {
         findMany: jest.fn().mockResolvedValue([
           {

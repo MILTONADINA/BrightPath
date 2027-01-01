@@ -32,6 +32,7 @@ describe('CourseMaterialsWriteController + Service', () => {
       deleteMany: jest.fn(),
     },
     lms_material_publication_versions: { findFirst: jest.fn() },
+    lms_policy_versions: { findFirst: jest.fn() },
     lms_external_resource_registry: { findMany: jest.fn() },
     audit_logs: { create: jest.fn() },
     // Audited deletes append a chained audit fact in the same transaction (#894).

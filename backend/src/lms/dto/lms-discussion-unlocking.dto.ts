@@ -247,6 +247,19 @@ export class LmsUnlockingOverrideDto extends LmsDiscussionIntentDto {
   @Max(2147483647)
   corrected_version!: number;
 
+  @ApiPropertyOptional({
+    maximum: 2147483647,
+    minimum: 1,
+    description:
+      'Required for completion overrides: the latest completion-evidence version the author saw. A newer one on file refuses the override.',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  seen_evidence_version?: number;
+
   @ApiProperty({ maxLength: LMS_REASON_MAX })
   @IsString()
   @Length(1, LMS_REASON_MAX)

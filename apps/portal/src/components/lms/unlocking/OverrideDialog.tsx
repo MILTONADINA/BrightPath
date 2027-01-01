@@ -48,6 +48,7 @@ export function OverrideDialog({ open, onClose, courseId, organizationId, module
   const [kind, setKind] = useState<LmsUnlockOverrideKind>('prerequisite');
   const [version, setVersion] = useState('');
   const [learnerId, setLearnerId] = useState('');
+  const [seen, setSeen] = useState('');
   const [reason, setReason] = useState('');
   const [receipt, setReceipt] = useState<LmsUnlockOverrideResult | null>(null);
   const intent = useRef<{ key: string; id: string } | null>(null);
@@ -59,15 +60,18 @@ export function OverrideDialog({ open, onClose, courseId, organizationId, module
   const versionNumber = Number(version);
   const versionValid = Number.isInteger(versionNumber) && versionNumber >= 1;
   const learnerValid = kind === 'prerequisite' || UUID_RE.test(learnerId.trim());
+  const seenNumber = Number(seen);
+  const seenValid = kind === 'prerequisite' || (Number.isInteger(seenNumber) && seenNumber >= 1);
   const reasonTrimmed = reason.trim();
   const reasonValid = reasonTrimmed.length > 0 && reason.length <= LMS_REASON_MAX;
-  const canSubmit = online && versionValid && learnerValid && reasonValid && !record.isPending && !receipt;
+  const canSubmit = online && versionValid && learnerValid && seenValid && reasonValid && !record.isPending && !receipt;
 
   const close = () => {
     if (record.isPending) return;
     setKind('prerequisite');
     setVersion('');
     setLearnerId('');
+    setSeen('');
     setReason('');
     setReceipt(null);
     intent.current = null;
@@ -84,6 +88,7 @@ export function OverrideDialog({ open, onClose, courseId, organizationId, module
       moduleId,
       learnerId: kind === 'completion' ? learnerId.trim() : undefined,
       correctedVersion: versionNumber,
+      seenEvidenceVersion: kind === 'completion' ? seenNumber : undefined,
       reason,
     };
     const key = JSON.stringify(input);
@@ -128,6 +133,18 @@ export function OverrideDialog({ open, onClose, courseId, organizationId, module
             helperText={version !== '' && !versionValid ? 'Enter a whole number of 1 or more.' : ' '}
             slotProps={{ htmlInput: { min: 1, step: 1, inputMode: 'numeric' } }}
           />
+          {kind === 'completion' && (
+            <TextField
+              label="Latest version you have seen"
+              type="number"
+              value={seen}
+              onChange={(e) => setSeen(e.target.value)}
+              required
+              disabled={Boolean(receipt)}
+              helperText="The override is refused if newer evidence is on file."
+              slotProps={{ htmlInput: { min: 1, step: 1, inputMode: 'numeric' } }}
+            />
+          )}
           {kind === 'completion' && (
             <TextField
               label="Learner profile ID"

@@ -1,0 +1,186 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import type { Prisma } from '@prisma/client';
+import { Transform, Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  IsDate,
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsObject,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+import { queryInt } from '../../common/dto/query-int.transform';
+import { LmsHistoryQueryDto, LmsSchoolQueryDto } from '../lms-lifecycle.dto';
+import { historyPageDto } from '../lms-history-page';
+
+export const ACCESS_FAMILIES = {
+  lms_guardian_material: 'lms_guardian_material',
+  lms_accommodation: 'lms_accommodation',
+} as const;
+
+/**
+ * The signed decision every access write carries. `requestedBy` sends it first
+ * with `stage: 'draft'`; a named approver then sends the same fields without it.
+ */
+export class LmsAccessDecisionDto extends LmsSchoolQueryDto {
+  @ApiPropertyOptional({ enum: ['draft'] })
+  @IsOptional()
+  @IsIn(['draft'])
+  stage?: 'draft';
+
+  @ApiProperty({ format: 'uuid' }) @IsUUID() intentId!: string;
+  @ApiProperty({ minimum: 0, maximum: 2147483647 })
+  @IsInt()
+  @Min(0)
+  @Max(2147483647)
+  baseVersion!: number;
+  @ApiProperty({ format: 'uuid' }) @IsUUID() requestedBy!: string;
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) reason!: string;
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(128) evidenceRef!: string;
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(128)
+  provenanceRef!: string;
+  @ApiProperty() @Type(() => Date) @IsDate() effectiveFrom!: Date;
+  @ApiProperty() @Type(() => Date) @IsDate() effectiveUntil!: Date;
+}
+
+class LmsAccessPolicyValuesDto {
+  @ApiProperty({ type: [String] })
+  @ArrayMaxSize(100)
+  @IsString({ each: true })
+  @MaxLength(64, { each: true })
+  purposes!: string[];
+
+  @ApiProperty({ type: [String] })
+  @ArrayMaxSize(100)
+  @IsString({ each: true })
+  @MaxLength(64, { each: true })
+  projections!: string[];
+
+  @ApiProperty({ type: [String] })
+  @ArrayMaxSize(100)
+  @IsString({ each: true })
+  @MaxLength(64, { each: true })
+  accommodationRules!: string[];
+}
+
+export class LmsAccessPolicyPublishDto extends LmsAccessDecisionDto {
+  @ApiProperty({ enum: Object.values(ACCESS_FAMILIES) })
+  @IsIn(Object.values(ACCESS_FAMILIES))
+  family!: keyof typeof ACCESS_FAMILIES;
+
+  @ApiProperty({ type: LmsAccessPolicyValuesDto })
+  @IsObject()
+  @ValidateNested()
+  @Type(() => LmsAccessPolicyValuesDto)
+  values!: LmsAccessPolicyValuesDto;
+}
+
+export class LmsGuardianTargetDto {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() materialId!: string;
+  @ApiProperty({ format: 'uuid' }) @IsUUID() studentId!: string;
+  @ApiProperty({ format: 'uuid' }) @IsUUID() guardianUserId!: string;
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(64) purpose!: string;
+  @ApiProperty({ enum: ['summary', 'content'] })
+  @IsIn(['summary', 'content'])
+  projection!: 'summary' | 'content';
+  @ApiProperty({ minimum: 1, maximum: 2147483647 })
+  @Transform(({ value }) => queryInt(value))
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  publicationVersion!: number;
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(128)
+  releaseProfileVersion!: string;
+}
+
+export class LmsGuardianDecisionDto extends LmsAccessDecisionDto {
+  @ApiProperty({ enum: ['approved', 'revoked'] })
+  @IsIn(['approved', 'revoked'])
+  state!: 'approved' | 'revoked';
+
+  @ApiProperty({ type: LmsGuardianTargetDto })
+  @IsObject()
+  @ValidateNested()
+  @Type(() => LmsGuardianTargetDto)
+  target!: LmsGuardianTargetDto;
+}
+
+class LmsAccommodationTargetDto {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() studentId!: string;
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(64) rule!: string;
+  @ApiProperty({ enum: ['unknown', 'clear'] })
+  @IsIn(['unknown', 'clear'])
+  evidenceState!: 'unknown' | 'clear';
+  @ApiProperty({ type: Object }) @IsObject() evidence!: Prisma.InputJsonObject;
+}
+
+export class LmsAccommodationDecisionDto extends LmsAccessDecisionDto {
+  @ApiProperty({ enum: ['approved', 'revoked'] })
+  @IsIn(['approved', 'revoked'])
+  state!: 'approved' | 'revoked';
+
+  @ApiProperty({ type: LmsAccommodationTargetDto })
+  @IsObject()
+  @ValidateNested()
+  @Type(() => LmsAccommodationTargetDto)
+  target!: LmsAccommodationTargetDto;
+}
+
+export class LmsGuardianHistoryQueryDto extends LmsHistoryQueryDto {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() materialId!: string;
+  @ApiProperty({ format: 'uuid' }) @IsUUID() studentId!: string;
+  @ApiProperty({ format: 'uuid' }) @IsUUID() guardianUserId!: string;
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(64) purpose!: string;
+}
+
+export class LmsAccessPolicyViewDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() version!: number;
+  @ApiProperty() family!: string;
+  @ApiProperty({ type: Object }) values!: unknown;
+  @ApiProperty() effectiveFrom!: Date;
+  @ApiProperty() effectiveUntil!: Date;
+}
+export class LmsAccessPolicyPageDto extends historyPageDto(
+  LmsAccessPolicyViewDto,
+) {}
+
+export class LmsGuardianDecisionViewDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() version!: number;
+  @ApiProperty() state!: string;
+  @ApiProperty() effectiveFrom!: Date;
+  @ApiProperty() effectiveUntil!: Date;
+}
+export class LmsGuardianDecisionPageDto extends historyPageDto(
+  LmsGuardianDecisionViewDto,
+) {}
+
+/** The sealed request and evidence columns are never projected. */
+export class LmsAccommodationViewDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() version!: number;
+  @ApiProperty({ nullable: true, type: String }) accommodationRef!:
+    string | null;
+}
+export class LmsAccommodationPageDto extends historyPageDto(
+  LmsAccommodationViewDto,
+) {}
+
+export class LmsGuardianAccessDto {
+  @ApiProperty() projection!: string;
+  @ApiProperty() decisionId!: string;
+}

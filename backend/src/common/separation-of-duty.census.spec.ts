@@ -503,6 +503,45 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
       'src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts',
     ],
   },
+  // LMS records: the drafter or preparer is refused as the second person.
+  {
+    id: 'lms.discussion.policy.publish',
+    proofs: ['src/lms/evidence/lms-discussion-policy-lifecycle.spec.ts'],
+  },
+  {
+    id: 'lms.governed.record.publish',
+    proofs: ['src/lms/governed-records/lms-governed-records.spec.ts'],
+  },
+  {
+    id: 'lms.access.policy.publish',
+    proofs: ['src/lms/access-grants/access-lifecycle.spec.ts'],
+  },
+  {
+    id: 'lms.access.guardian.decide',
+    proofs: ['src/lms/access-grants/access-lifecycle.spec.ts'],
+  },
+  {
+    id: 'lms.access.accommodation.decide',
+    proofs: ['src/lms/access-grants/access-lifecycle.spec.ts'],
+  },
+  {
+    id: 'lms.completion.evidence.record',
+    proofs: ['src/lms/evidence/lms-completion-evidence-lifecycle.spec.ts'],
+  },
+  {
+    id: 'lms.media.representation.record',
+    proofs: ['src/lms/evidence/lms-media-representation-lifecycle.spec.ts'],
+  },
+  // FR-009.d: no accepted review on file; ledger BM-402;
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'lms.policy.record.publish',
+    proofs: ['src/lms/policy/drafts/lms-policy-journey.route.spec.ts'],
+  },
+  {
+    id: 'lms.policy.drafts.return',
+    proofs: ['src/lms/policy/drafts/lms-policy-journey.route.spec.ts'],
+  },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
@@ -970,6 +1009,44 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'tenant.slug.claim',
   'tenant.domain.claim',
   'platform.tenant.delete',
+  // LMS drafts (no effect until another person publishes) and reads.
+  'lms.discussion.policy.read',
+  'lms.discussion.policy.history.read',
+  'lms.discussion.policy.version.read',
+  'lms.discussion.hold.draft',
+  'lms.discussion.retention_plan.draft',
+  'lms.offline.quiz.proof.draft',
+  // P5-42 BM-242: pending review queue has no registered requirement; disabled.
+  // no accepted review on file; ledger BM-402;
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'lms.governed.offline_quiz_proofs.pending',
+  'lms.governed.record.draft.read',
+  'lms.governed.record.read',
+  'lms.governed.record.history.read',
+  'lms.governed.record.version.read',
+  'lms.access.guardian.read',
+  'lms.access.guardian.history.read',
+  'lms.access.guardian.decision.read',
+  'lms.access.policy.read',
+  'lms.access.policy.history.read',
+  'lms.access.policy.version.read',
+  'lms.access.accommodation.read',
+  'lms.access.accommodation.history.read',
+  'lms.access.accommodation.version.read',
+  'lms.completion.evidence.read',
+  'lms.completion.evidence.history.read',
+  'lms.completion.evidence.version.read',
+  'lms.media.representation.read',
+  'lms.media.representation.history.read',
+  'lms.media.representation.version.read',
+  // FR-009.d list and draft decide nothing; the approval is record.publish.
+  'lms.policy.drafts.list',
+  'lms.policy.drafts.create',
+  'lms.policy.record.read',
+  'lms.policy.record.history.read',
+  'lms.policy.record.version.read',
+  // Selector only: no decision, no second actor (release entry effect NONE).
+  'school.record_choices.read',
   // Feature 36 FR-017b AC3: single-owner acts, not approvals.
   'tenant.cancellation.read',
   'tenant.slug.read',

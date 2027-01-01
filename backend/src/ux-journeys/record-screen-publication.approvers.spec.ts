@@ -10,6 +10,7 @@ import request from 'supertest';
 import { approverOperation } from '../approver-grants/approver-families';
 import {
   at,
+  ADMIN,
   FOREIGN,
   PERSON,
   SCHOOL,
@@ -185,7 +186,10 @@ const TABLE = Object.entries({
   'security.round_assignments': 'security.round.assignment.read',
   'institution.programme': 'university.programme.draft_list',
   'progression.policy': 'progression.policy.versions.list',
+  'lms.offline_quiz_proofs': 'lms.governed.offline_quiz_proofs.pending',
   'academic.subject_catalogue': 'academic.subject_catalogue.draft_list',
+  'lms.external_resources': 'lms.policy.drafts.list',
+  'lms.transfer_limits': 'lms.policy.drafts.list',
 });
 
 beforeAll(() => {
@@ -256,4 +260,11 @@ describe('FR-009f the screens of a school-named approver', () => {
     ).resolves.toContain('security.incident.review');
     await expect(menu({})).resolves.not.toContain('security.incident.review');
   });
+});
+
+it('FR-009.d: a teacher is answered drafting only where an approver is named', async () => {
+  const drafting = 'lms.policy.drafts.create';
+  await expect(menu({})).resolves.not.toContain(drafting);
+  const named = nomination('lms.external_resources', { principal_id: ADMIN });
+  await expect(menu({ grants: [named] })).resolves.toContain(drafting);
 });

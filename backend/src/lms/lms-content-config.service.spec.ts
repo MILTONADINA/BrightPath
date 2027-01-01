@@ -20,6 +20,7 @@ function build(registryBySchool: Record<string, unknown[]>) {
         { capability: 'quiz', enabled: true, outcome_id: 'OUT-1' },
       ]),
     },
+    lms_policy_versions: { findFirst: jest.fn() },
     lms_external_resource_registry: {
       findMany: jest.fn(
         async ({ where }: any) => registryBySchool[where.organization_id] ?? [],

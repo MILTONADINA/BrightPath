@@ -68,6 +68,10 @@ const NO_ENTRY: Record<string, string> = {
  * Plan features (feature 36 J091) is the same: its operation is not registered.
  */
 const NOT_IN_RELEASE_BUILD: readonly string[] = [
+  // P5-42 BM-242: offline proof review is pending registration, not release authority.
+  // no accepted review on file; ledger BM-402;
+  // supervisor ruling 2026-12-23, owner confirms before main
+  '/records/lms-approvals',
   // J115/J165: pending school publication operations, not release screens.
   '/admin/core-subjects',
   '/admin/progression-policy',

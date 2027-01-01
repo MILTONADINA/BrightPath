@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { lockSchoolGrants } from '../auth/role-grants/role-grant-rules.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
+import { lmsDatabaseNow } from './lms-database-clock.helper';
 import type { LmsUnlockingGraphDto } from './dto/lms-discussion-unlocking.dto';
 import {
   type LmsDiscussionActor,
@@ -32,6 +34,9 @@ function versionConflict(): never {
  * compare-and-set on the version number, and a cycle is refused with the
  * offending edge named. An override never edits history: it appends a
  * reasoned record (LmsUnlockingOverrideService).
+ * A version is stamped like an override, with the database clock read under
+ * the same school lock, so the two are ordered: a newer version ends a
+ * prerequisite override.
  */
 @Injectable()
 export class LmsUnlockingGraphService {
@@ -51,6 +56,7 @@ export class LmsUnlockingGraphService {
       edges,
     });
     return this.prisma.$transaction(async (tx) => {
+      await lockSchoolGrants(tx, actor.tenantId, org);
       const prior = await tx.lms_prerequisite_graph_versions.findFirst({
         where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
       });
@@ -91,6 +97,7 @@ export class LmsUnlockingGraphService {
             intent_id: dto.intent_id,
             request_digest: digest,
             created_by: actor.actorId,
+            created_at: await lmsDatabaseNow(tx),
           },
         });
         return { graph_version: row.version, course_id: row.course_id };

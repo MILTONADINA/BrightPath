@@ -170,6 +170,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // /analytics/participation/definition-drafts and definition-versions. The
   // catalogue operation; who publishes is the school-named approver.
   '/records/participation-indicators': 'analytics.participation_definition.version_list',
+  '/records/lms-approvals': 'lms.governed.offline_quiz_proofs.pending',
   // Feature 41 FR-009e: the tenant owner's screens, admitted by the operations
   // the projection answers for the recorded owner (FR-009d). Appended last.
   '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
@@ -220,6 +221,8 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]
     'lms.governance.lms_transfer_limits.manage',
   ],
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
+  // FR-009.d: the governance approver, and the teacher who drafts.
+  '/records/lms-approvals': ['lms.policy.drafts.list', 'lms.policy.drafts.create'],
   '/admin/core-subjects': ['academic.subject.read', 'academic.subject_catalogue.draft_list'],
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
   // The other drafting grants, and the named approvers (FR-019, SR-010).

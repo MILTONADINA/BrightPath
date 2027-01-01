@@ -137,6 +137,8 @@ import {
   proveLearnerRecord,
   proveSchoolRecord,
 } from './G3.3.record-rows.spec-helper';
+import { proveLmsGoverned, proveLmsRefusal } from './G3.3.lms-rows.spec-helper';
+import { proveLmsDrafts } from './G3.3.lms-draft-rows.spec-helper';
 import {
   proveOpsSignal,
   provePlatformInvitation,
@@ -232,6 +234,9 @@ const PROVERS = {
   NAMED_SAFETY_READ: proveNamedSafetyRead,
   RESEARCH_CATALOGUE: proveResearchCatalogue,
   SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
+  LMS_REFUSED: proveLmsRefusal,
+  LMS_GOVERNED: proveLmsGoverned,
+  LMS_DRAFTS: proveLmsDrafts,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
@@ -584,6 +589,56 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'enrolment.cohort_section_link.publish',
     'enrolment.cohort_section_link.list',
   ],
+  // Staff draft; the school-named approver publishes and reads.
+  LMS_GOVERNED: [
+    'lms.discussion.hold.draft',
+    'lms.discussion.retention_plan.draft',
+    'lms.offline.quiz.proof.draft',
+    'lms.governed.record.publish',
+    'lms.governed.offline_quiz_proofs.pending',
+    'lms.governed.record.draft.read',
+    'lms.governed.record.read',
+    'lms.governed.record.history.read',
+    'lms.governed.record.version.read',
+  ],
+  // Refused by the shipped LMS admission bindings, whoever calls.
+  // FR-009.d: no accepted review on file; ledger BM-402;
+  // supervisor ruling 2026-12-23, owner confirms before main
+  LMS_DRAFTS: [
+    'lms.policy.drafts.list',
+    'lms.policy.drafts.create',
+    'lms.policy.drafts.return',
+    'lms.policy.record.publish',
+    'lms.policy.record.read',
+    'lms.policy.record.history.read',
+    'lms.policy.record.version.read',
+  ],
+  LMS_REFUSED: [
+    'lms.discussion.policy.publish',
+    'lms.discussion.policy.read',
+    'lms.discussion.policy.history.read',
+    'lms.discussion.policy.version.read',
+    'lms.access.policy.publish',
+    'lms.access.guardian.decide',
+    'lms.access.accommodation.decide',
+    'lms.access.guardian.read',
+    'lms.access.guardian.history.read',
+    'lms.access.guardian.decision.read',
+    'lms.access.policy.read',
+    'lms.access.policy.history.read',
+    'lms.access.policy.version.read',
+    'lms.access.accommodation.read',
+    'lms.access.accommodation.history.read',
+    'lms.access.accommodation.version.read',
+    'lms.completion.evidence.record',
+    'lms.completion.evidence.read',
+    'lms.completion.evidence.history.read',
+    'lms.completion.evidence.version.read',
+    'lms.media.representation.record',
+    'lms.media.representation.read',
+    'lms.media.representation.history.read',
+    'lms.media.representation.version.read',
+  ],
   APPROVER_NOMINATION: [
     'access.named_approver.read',
     'access.named_approver.issue',
@@ -831,6 +886,7 @@ const STEP_UP: readonly string[] = [
   'identity.invitation.revoke',
   'identity.invitation.reissue',
   'identity.recovery_link.issue',
+  'lms.governed.record.publish',
   'access.role_grant.issue',
   'access.role_grant.revoke',
   'access.named_approver.issue',

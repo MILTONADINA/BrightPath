@@ -822,6 +822,80 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/communication/quiet-hours-policies/drafts',
   'communication.quiet_hours.list':
     'GET /api/v1/communication/quiet-hours-policies',
+  'lms.access.accommodation.decide':
+    'POST /api/v1/lms/access/accommodation-decisions',
+  'lms.access.accommodation.history.read':
+    'GET /api/v1/lms/access/students/:studentId/accommodation-decisions/versions',
+  'lms.access.accommodation.read':
+    'GET /api/v1/lms/access/students/:studentId/accommodation-decisions/current',
+  'lms.access.accommodation.version.read':
+    'GET /api/v1/lms/access/students/:studentId/accommodation-decisions/versions/:version',
+  'lms.access.guardian.decide': 'POST /api/v1/lms/access/guardian-decisions',
+  'lms.access.guardian.decision.read':
+    'GET /api/v1/lms/access/guardian-decisions/:id',
+  'lms.access.guardian.history.read':
+    'GET /api/v1/lms/access/guardian-decisions',
+  'lms.access.guardian.read': 'GET /api/v1/lms/access/guardian-access',
+  'lms.access.policy.history.read':
+    'GET /api/v1/lms/access/policies/:family/versions',
+  'lms.access.policy.publish': 'POST /api/v1/lms/access/policies',
+  'lms.access.policy.read': 'GET /api/v1/lms/access/policies/:family/current',
+  'lms.access.policy.version.read':
+    'GET /api/v1/lms/access/policies/:family/versions/:version',
+  'lms.completion.evidence.history.read':
+    'GET /api/v1/lms/evidence/completion/versions',
+  'lms.completion.evidence.read': 'GET /api/v1/lms/evidence/completion/current',
+  'lms.completion.evidence.record': 'POST /api/v1/lms/evidence/completion',
+  'lms.completion.evidence.version.read':
+    'GET /api/v1/lms/evidence/completion/versions/:version',
+  'lms.discussion.hold.draft':
+    'POST /api/v1/lms/governed/discussion-holds/drafts',
+  'lms.discussion.policy.history.read':
+    'GET /api/v1/lms/evidence/discussion-policies/versions',
+  'lms.discussion.policy.publish':
+    'POST /api/v1/lms/evidence/discussion-policies',
+  'lms.discussion.policy.read':
+    'GET /api/v1/lms/evidence/discussion-policies/current',
+  'lms.discussion.policy.version.read':
+    'GET /api/v1/lms/evidence/discussion-policies/versions/:version',
+  'lms.discussion.retention_plan.draft':
+    'POST /api/v1/lms/governed/discussion-retention/drafts',
+  'lms.policy.drafts.list': 'GET /api/v1/lms/policy/:family/drafts',
+  'lms.policy.drafts.create': 'POST /api/v1/lms/policy/:family/drafts',
+  'lms.policy.drafts.return':
+    'POST /api/v1/lms/policy/:family/drafts/:draftId/return',
+  'lms.policy.record.history.read':
+    'GET /api/v1/lms/policy/:family/versions',
+  'lms.policy.record.publish':
+    'POST /api/v1/lms/policy/:family/versions',
+  'lms.policy.record.read': 'GET /api/v1/lms/policy/:family/current',
+  'lms.policy.record.version.read':
+    'GET /api/v1/lms/policy/:family/versions/:version',
+  // P5-42 BM-242: pending review queue has no registered requirement; disabled.
+  // no accepted review on file; ledger BM-402;
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'lms.governed.offline_quiz_proofs.pending':
+    'GET /api/v1/lms/governed/:family/pending',
+  'lms.governed.record.draft.read':
+    'GET /api/v1/lms/governed/:family/drafts/:draftId',
+  'lms.governed.record.history.read':
+    'GET /api/v1/lms/governed/:family/chains/:chainId/versions',
+  'lms.governed.record.publish':
+    'POST /api/v1/lms/governed/:family/drafts/:draftId/publication',
+  'lms.governed.record.read':
+    'GET /api/v1/lms/governed/:family/chains/:chainId/current',
+  'lms.governed.record.version.read':
+    'GET /api/v1/lms/governed/:family/chains/:chainId/versions/:version',
+  'lms.media.representation.history.read':
+    'GET /api/v1/lms/evidence/media-representations/versions',
+  'lms.media.representation.read':
+    'GET /api/v1/lms/evidence/media-representations/current',
+  'lms.media.representation.record':
+    'POST /api/v1/lms/evidence/media-representations',
+  'lms.media.representation.version.read':
+    'GET /api/v1/lms/evidence/media-representations/versions/:version',
+  'lms.offline.quiz.proof.draft':
+    'POST /api/v1/lms/governed/offline-quiz-proofs/drafts',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

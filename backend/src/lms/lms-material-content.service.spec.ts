@@ -90,6 +90,9 @@ function build(world: World) {
         world.profileGuardianReads ? [{ organization_id: SCHOOL }] : [],
       ),
     },
+    lms_guardian_grant_decisions: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     lms_material_guardian_grants: {
       findMany: jest.fn(async () =>
         world.grantRevoked
@@ -115,6 +118,7 @@ function build(world: World) {
         [material()].filter((m) => matches(m, where)),
       ),
     },
+    lms_policy_versions: { findFirst: jest.fn() },
     lms_external_resource_registry: {
       findMany: jest.fn(async () => world.registry),
     },

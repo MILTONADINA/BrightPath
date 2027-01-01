@@ -15,8 +15,11 @@ const ParticipationDefinitionsPage = lazyWithRetry(
   'ParticipationDefinitionsPage',
 );
 
+const LmsApprovals = lazyWithRetry(() => import('@/pages/record-screens/LmsApprovals'), 'LmsApprovals');
+
 export const recordScreenRoutes: RouteObject[] = [
   rbacRoute('/records/lms-governance', LmsGovernancePage),
+  rbacRoute('/records/lms-approvals', LmsApprovals),
   rbacRoute('/records/learners', LearnerRecordsPage),
   rbacRoute('/records/staff', StaffRecordsPage),
   rbacRoute('/records/participation-indicators', ParticipationDefinitionsPage),

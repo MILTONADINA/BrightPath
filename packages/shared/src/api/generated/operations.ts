@@ -9165,6 +9165,66 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/tenants/{tenantId}/lifecycle',
     tags: ['Tenancy Lifecycle'],
   },
+  LmsAccessController_decideAccommodation: {
+    method: 'POST',
+    path: '/api/v1/lms/access/accommodation-decisions',
+    tags: ['LMS Access'],
+  },
+  LmsAccessController_decideGuardian: {
+    method: 'POST',
+    path: '/api/v1/lms/access/guardian-decisions',
+    tags: ['LMS Access'],
+  },
+  LmsAccessController_guardianAccess: {
+    method: 'GET',
+    path: '/api/v1/lms/access/guardian-access',
+    tags: ['LMS Access'],
+  },
+  LmsAccessController_publishPolicy: {
+    method: 'POST',
+    path: '/api/v1/lms/access/policies',
+    tags: ['LMS Access'],
+  },
+  LmsAccessDecisionReadsController_accommodationHistory: {
+    method: 'GET',
+    path: '/api/v1/lms/access/students/{studentId}/accommodation-decisions/versions',
+    tags: ['LMS Access'],
+  },
+  LmsAccessDecisionReadsController_accommodationVersion: {
+    method: 'GET',
+    path: '/api/v1/lms/access/students/{studentId}/accommodation-decisions/versions/{version}',
+    tags: ['LMS Access'],
+  },
+  LmsAccessDecisionReadsController_currentAccommodation: {
+    method: 'GET',
+    path: '/api/v1/lms/access/students/{studentId}/accommodation-decisions/current',
+    tags: ['LMS Access'],
+  },
+  LmsAccessDecisionReadsController_guardianDecision: {
+    method: 'GET',
+    path: '/api/v1/lms/access/guardian-decisions/{id}',
+    tags: ['LMS Access'],
+  },
+  LmsAccessDecisionReadsController_guardianHistory: {
+    method: 'GET',
+    path: '/api/v1/lms/access/guardian-decisions',
+    tags: ['LMS Access'],
+  },
+  LmsAccessPolicyReadsController_current: {
+    method: 'GET',
+    path: '/api/v1/lms/access/policies/{family}/current',
+    tags: ['LMS Access'],
+  },
+  LmsAccessPolicyReadsController_history: {
+    method: 'GET',
+    path: '/api/v1/lms/access/policies/{family}/versions',
+    tags: ['LMS Access'],
+  },
+  LmsAccessPolicyReadsController_version: {
+    method: 'GET',
+    path: '/api/v1/lms/access/policies/{family}/versions/{version}',
+    tags: ['LMS Access'],
+  },
   LmsAssignmentAuditController_decide: {
     method: 'POST',
     path: '/api/v1/lms/assignments/{id}/lateness/{factId}/consequence',
@@ -9265,6 +9325,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/lms/assignments/{id}',
     tags: ['LMS'],
   },
+  LmsCompletionReadsController_current: {
+    method: 'GET',
+    path: '/api/v1/lms/evidence/completion/current',
+    tags: ['LMS Evidence'],
+  },
+  LmsCompletionReadsController_history: {
+    method: 'GET',
+    path: '/api/v1/lms/evidence/completion/versions',
+    tags: ['LMS Evidence'],
+  },
+  LmsCompletionReadsController_version: {
+    method: 'GET',
+    path: '/api/v1/lms/evidence/completion/versions/{version}',
+    tags: ['LMS Evidence'],
+  },
   LmsContentConfigController_capabilities: {
     method: 'GET',
     path: '/api/v1/lms/capabilities',
@@ -9320,6 +9395,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/lms/topics/{id}/reopen',
     tags: ['LMS Discussion'],
   },
+  LmsDiscussionReadsController_current: {
+    method: 'GET',
+    path: '/api/v1/lms/evidence/discussion-policies/current',
+    tags: ['LMS Evidence'],
+  },
+  LmsDiscussionReadsController_history: {
+    method: 'GET',
+    path: '/api/v1/lms/evidence/discussion-policies/versions',
+    tags: ['LMS Evidence'],
+  },
+  LmsDiscussionReadsController_version: {
+    method: 'GET',
+    path: '/api/v1/lms/evidence/discussion-policies/versions/{version}',
+    tags: ['LMS Evidence'],
+  },
   LmsDiscussionThreadController_correct: {
     method: 'POST',
     path: '/api/v1/lms/contributions/{id}/correct',
@@ -9364,6 +9454,21 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/lms/contributions/{id}/report',
     tags: ['LMS Discussion'],
+  },
+  LmsEvidenceController_publishDiscussionPolicy: {
+    method: 'POST',
+    path: '/api/v1/lms/evidence/discussion-policies',
+    tags: ['LMS Evidence'],
+  },
+  LmsEvidenceController_recordCompletion: {
+    method: 'POST',
+    path: '/api/v1/lms/evidence/completion',
+    tags: ['LMS Evidence'],
+  },
+  LmsEvidenceController_recordRepresentation: {
+    method: 'POST',
+    path: '/api/v1/lms/evidence/media-representations',
+    tags: ['LMS Evidence'],
   },
   LmsForumLifecycleController_create: {
     method: 'POST',
@@ -9465,6 +9570,51 @@ export const API_OPERATIONS = {
     path: '/api/v1/lms/governance/{family}/sources',
     tags: ['LMS Governance'],
   },
+  LmsGovernedRecordsController_draftHold: {
+    method: 'POST',
+    path: '/api/v1/lms/governed/discussion-holds/drafts',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsController_draftPlan: {
+    method: 'POST',
+    path: '/api/v1/lms/governed/discussion-retention/drafts',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsController_draftProof: {
+    method: 'POST',
+    path: '/api/v1/lms/governed/offline-quiz-proofs/drafts',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsController_publish: {
+    method: 'POST',
+    path: '/api/v1/lms/governed/{family}/drafts/{draftId}/publication',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsReadsController_current: {
+    method: 'GET',
+    path: '/api/v1/lms/governed/{family}/chains/{chainId}/current',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsReadsController_draft: {
+    method: 'GET',
+    path: '/api/v1/lms/governed/{family}/drafts/{draftId}',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsReadsController_history: {
+    method: 'GET',
+    path: '/api/v1/lms/governed/{family}/chains/{chainId}/versions',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsReadsController_pending: {
+    method: 'GET',
+    path: '/api/v1/lms/governed/{family}/pending',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsReadsController_version: {
+    method: 'GET',
+    path: '/api/v1/lms/governed/{family}/chains/{chainId}/versions/{version}',
+    tags: ['LMS Governed Records'],
+  },
   LmsMaterialContentController_read: {
     method: 'GET',
     path: '/api/v1/lms/materials/{id}/content',
@@ -9520,6 +9670,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/lms/materials/{id}/download',
     tags: ['LMS'],
   },
+  LmsMediaReadsController_current: {
+    method: 'GET',
+    path: '/api/v1/lms/evidence/media-representations/current',
+    tags: ['LMS Evidence'],
+  },
+  LmsMediaReadsController_history: {
+    method: 'GET',
+    path: '/api/v1/lms/evidence/media-representations/versions',
+    tags: ['LMS Evidence'],
+  },
+  LmsMediaReadsController_version: {
+    method: 'GET',
+    path: '/api/v1/lms/evidence/media-representations/versions/{version}',
+    tags: ['LMS Evidence'],
+  },
   LmsOfflineClaimsController_claims: {
     method: 'GET',
     path: '/api/v1/release/lms-claims',
@@ -9559,6 +9724,41 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/offline/preload',
     tags: ['LMS Offline'],
+  },
+  LmsPolicyController_current: {
+    method: 'GET',
+    path: '/api/v1/lms/policy/{family}/current',
+    tags: ['LMS Governance'],
+  },
+  LmsPolicyController_history: {
+    method: 'GET',
+    path: '/api/v1/lms/policy/{family}/versions',
+    tags: ['LMS Governance'],
+  },
+  LmsPolicyController_publish: {
+    method: 'POST',
+    path: '/api/v1/lms/policy/{family}/versions',
+    tags: ['LMS Governance'],
+  },
+  LmsPolicyController_version: {
+    method: 'GET',
+    path: '/api/v1/lms/policy/{family}/versions/{version}',
+    tags: ['LMS Governance'],
+  },
+  LmsPolicyDraftsController_draft: {
+    method: 'POST',
+    path: '/api/v1/lms/policy/{family}/drafts',
+    tags: ['LMS Governance'],
+  },
+  LmsPolicyDraftsController_list: {
+    method: 'GET',
+    path: '/api/v1/lms/policy/{family}/drafts',
+    tags: ['LMS Governance'],
+  },
+  LmsPolicyDraftsController_sendBack: {
+    method: 'POST',
+    path: '/api/v1/lms/policy/{family}/drafts/{draftId}/return',
+    tags: ['LMS Governance'],
   },
   LmsQuizAttemptsController_allocate: {
     method: 'POST',

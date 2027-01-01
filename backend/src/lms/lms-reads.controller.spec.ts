@@ -118,6 +118,9 @@ describe('BPB-LMS-CONTENT D4 joined journey', () => {
       student_guardians: {
         findMany: jest.fn(() => Promise.resolve([...links])),
       },
+      lms_guardian_grant_decisions: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
       lms_material_guardian_grants: {
         findMany: jest.fn().mockResolvedValue([
           {

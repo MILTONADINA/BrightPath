@@ -3,6 +3,7 @@ import {
   guardianAccessVerdict,
 } from './lms-content.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { decidedGuardianTerms } from './lms-guardian-decided.helper';
 import { enrolledAudience } from './lms-material-audience.helper';
 
 /** Bounds on the guardian read set (one guardian identity bounds each). */
@@ -13,8 +14,9 @@ const GRANT_LIMIT = 1000;
  * FR-003: the materials (and authorized projection of each) one guardian identity may read, derived per request from
  * ALL of: a profile that enables guardian reads for the material's school (release
  * 1: none does), a CURRENT student_guardians link, an unrevoked exact publication
- * grant for that learner/material/purpose, and the learner still being in the
- * material's audience. Every failed check yields nothing, so a removed
+ * grant for that learner/material/purpose (and, for a grant the governed
+ * ceremony manages, the latest decision of its chain), and the learner still
+ * being in the material's audience. Every failed check yields nothing, so a removed
  * relationship, wrong school, wrong purpose or revoked grant all deny the same way.
  */
 export async function guardianGrantedProjections(
@@ -30,7 +32,7 @@ export async function guardianGrantedProjections(
       enabled: true,
       guardian_reads_enabled: true,
     },
-    select: { organization_id: true },
+    select: { organization_id: true, release_profile_version: true },
     take: 200,
   });
   if (enabledSchools.length === 0) return allowed;
@@ -57,6 +59,12 @@ export async function guardianGrantedProjections(
     take: GRANT_LIMIT,
   });
   if (grants.length === 0) return allowed;
+  const decided = await decidedGuardianTerms(
+    prisma,
+    tenantId,
+    grants,
+    new Date(),
+  );
   const materials = await prisma.course_materials.findMany({
     where: {
       tenant_id: tenantId,
@@ -68,6 +76,7 @@ export async function guardianGrantedProjections(
       organization_id: true,
       class_id: true,
       course_id: true,
+      publication_version_no: true,
     },
     take: GRANT_LIMIT,
   });
@@ -75,6 +84,20 @@ export async function guardianGrantedProjections(
   for (const grant of grants) {
     const material = byId.get(grant.material_id);
     if (!material) continue;
+    // A managed grant is what its latest decision says, for the publication
+    // and release profile that decision named.
+    const terms = decided.get(grant.id);
+    if (terms === null) continue;
+    if (
+      terms &&
+      (terms.publicationVersion !== material.publication_version_no ||
+        !enabledSchools.some(
+          (s) =>
+            s.organization_id === material.organization_id &&
+            s.release_profile_version === terms.releaseProfileVersion,
+        ))
+    )
+      continue;
     const verdict = guardianAccessVerdict(
       {
         material_id: material.id,
@@ -86,7 +109,11 @@ export async function guardianGrantedProjections(
       {
         profile_guardian_reads_enabled: true,
         relationship_current: studentIds.includes(grant.student_id),
-        grant,
+        // The ledger narrows the stored row and never widens it.
+        grant:
+          terms?.projection === 'summary'
+            ? { ...grant, projection: 'summary' }
+            : grant,
       },
     );
     if (!verdict.ok) continue;

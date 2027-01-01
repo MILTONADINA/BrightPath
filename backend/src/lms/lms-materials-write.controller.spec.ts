@@ -198,6 +198,7 @@ describe('BPB-LMS-CONTENT D4 joined journey', () => {
       alternative_url: null,
     };
     const prisma: any = {
+      lms_policy_versions: { findFirst: jest.fn() },
       lms_external_resource_registry: {
         findMany: jest.fn().mockResolvedValue([registry]),
       },

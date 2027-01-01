@@ -31441,3 +31441,311 @@ model provider_operation_decision_drafts {
   @@index([tenant_id, organization_id, id], map: "idx_provider_operation_decision_drafts_scope")
   @@schema("public")
 }
+
+/// Immutable LMS governance versions; legacy projection rows are never adopted.
+model lms_policy_versions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  family          String
+  version_no      Int
+  intent_id       String
+  source_ref      String
+  actor_id        String   @db.Uuid
+  subject_id      String   @db.Uuid
+  reason          String
+  profile_version String
+  artifact_ref    String
+  provenance      String
+  state           String
+  effective_from  DateTime @db.Timestamptz(6)
+  effective_to    DateTime @db.Timestamptz(6)
+  entry_count     Int
+  operation_id    String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, family, version_no], map: "lms_policy_version_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "lms_policy_intent_key")
+  @@unique([tenant_id, organization_id, id, family], map: "lms_policy_family_scope_key")
+  @@schema("public")
+}
+
+/// Immutable school-published policy versions; no product policy defaults.
+model lms_access_policy_versions {
+  operation_id    String
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String
+  version_no      Int
+  actor_id        String   @db.Uuid
+  requested_by    String   @db.Uuid
+  reason          String
+  evidence_ref    String
+  provenance_ref  String
+  effective_from  DateTime @db.Timestamptz(6)
+  effective_until DateTime @db.Timestamptz(6)
+  request         String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  family              String
+  purposes            String[]
+  projections         String[]
+  allowed_rules       String[]
+
+  @@unique([tenant_id, organization_id, family, version_no], map: "lms_access_policy_version_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "lms_access_policy_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_access_policy_scope_key")
+  @@schema("public")
+}
+
+/// A requester's own stored draft of an access decision; only its digest is kept.
+model lms_access_decision_drafts {
+  operation_id    String
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String
+  drafter_id      String   @db.Uuid
+  version_no      Int
+  request_digest  String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, operation_id, intent_id, drafter_id], map: "lms_access_draft_intent_key")
+  @@schema("public")
+}
+
+model lms_guardian_grant_decisions {
+  operation_id    String
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String
+  version_no      Int
+  actor_id        String   @db.Uuid
+  requested_by    String   @db.Uuid
+  reason          String
+  evidence_ref    String
+  provenance_ref  String
+  effective_from  DateTime @db.Timestamptz(6)
+  effective_until DateTime @db.Timestamptz(6)
+  request         String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  chain_id        String
+  policy_id       String   @db.Uuid
+  record_ref      String?  @db.Uuid
+  state           String
+
+  @@unique([tenant_id, organization_id, chain_id, version_no], map: "lms_guardian_decision_version_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "lms_guardian_decision_intent_key")
+  @@schema("public")
+}
+
+model lms_accommodation_decisions {
+  operation_id    String
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String
+  version_no      Int
+  actor_id        String   @db.Uuid
+  requested_by    String   @db.Uuid
+  reason          String
+  evidence_ref    String
+  provenance_ref  String
+  effective_from  DateTime @db.Timestamptz(6)
+  effective_until DateTime @db.Timestamptz(6)
+  request         String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  chain_id        String
+  policy_id       String   @db.Uuid
+  record_ref      String?  @db.Uuid
+  state           String
+
+  @@unique([tenant_id, organization_id, chain_id, version_no], map: "lms_accommodation_decision_version_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "lms_accommodation_decision_intent_key")
+  @@schema("public")
+}
+
+/// Features 67 and 69: append-only drafts and publications of discussion holds,
+/// retention plans and offline quiz proofs (migration 20261229225800).
+model lms_governed_records {
+  operation_id    String
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  family          String
+  chain_id        String
+  version_no      Int
+  stage           String
+  action          String
+  contribution_id String?   @db.Uuid
+  hold_ref        String?
+  plan_key        String?   @db.Uuid
+  policy_ref      String?
+  profile_id      String?
+  proof_kind      String?
+  receipt_ref     String?
+  item_count      Int       @default(0)
+  reason          String
+  evidence_ref    String
+  intent_id       String
+  request         String
+  drafter_id      String    @db.Uuid
+  publisher_id    String?   @db.Uuid
+  draft_id        String?   @db.Uuid
+  record_ref      String?   @db.Uuid
+  effective_from  DateTime  @default(now()) @db.Timestamptz(6)
+  effective_until DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "lms_governed_records_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_governed_records_scope_key")
+  @@index([tenant_id, organization_id, record_ref], map: "lms_governed_records_record_idx")
+  @@schema("public")
+}
+
+/// The capability entries of one governance version.
+model lms_policy_capability_entries {
+  tenant_id       String @db.Uuid
+  organization_id String @db.Uuid
+  version_id      String @db.Uuid
+  family          String @default("lms_capability_profile")
+  position        Int
+  capability             String
+  outcome_id             String
+  admitted_operation_id  String
+  guardian_reads_enabled Boolean
+  guardian_operation_id  String?
+  version_no             Int
+  operation_id           String
+
+  @@id([tenant_id, organization_id, version_id, position], map: "lms_policy_capability_pkey")
+  @@unique([tenant_id, organization_id, version_id, capability], map: "lms_policy_capability_identity_key")
+  @@schema("public")
+}
+
+/// The resource entries of one governance version.
+model lms_policy_resource_entries {
+  tenant_id       String @db.Uuid
+  organization_id String @db.Uuid
+  version_id      String @db.Uuid
+  family          String @default("lms_external_resource_registry")
+  position        Int
+  host                    String
+  path_prefix             String
+  allow_subdomains        Boolean
+  redirect_policy         String
+  tracking_params_allowed Boolean
+  age_safety_status       String
+  accessibility_status    String
+  link_status             String
+  link_checked_at         DateTime @db.Timestamptz(6)
+  alternative_url         String?
+  version_no              Int
+  operation_id            String
+
+  @@id([tenant_id, organization_id, version_id, position], map: "lms_policy_resource_pkey")
+  @@unique([tenant_id, organization_id, version_id, host, path_prefix], map: "lms_policy_resource_identity_key")
+  @@schema("public")
+}
+
+/// The transfer limit entries of one governance version.
+model lms_policy_transfer_limit_entries {
+  tenant_id       String @db.Uuid
+  organization_id String @db.Uuid
+  version_id      String @db.Uuid
+  family          String @default("lms_transfer_limits")
+  position        Int
+  category               String
+  limit_bytes            BigInt
+  resumable_approved     Boolean
+  evidence_ref           String
+  resumable_evidence_ref String?
+  version_no             Int
+  operation_id           String
+
+  @@id([tenant_id, organization_id, version_id, position], map: "lms_policy_transfer_limit_pkey")
+  @@unique([tenant_id, organization_id, version_id, category], map: "lms_policy_transfer_limit_identity_key")
+  @@schema("public")
+}
+
+/// The items of a governed retention plan, written with their record.
+model lms_governed_record_items {
+  tenant_id       String @db.Uuid
+  organization_id String @db.Uuid
+  record_id       String @db.Uuid
+  position        Int
+  item_kind       String
+  contribution_id String @db.Uuid
+  version_no      Int
+  operation_id    String
+
+  @@id([tenant_id, organization_id, record_id, position], map: "lms_governed_record_items_pkey")
+  @@unique([tenant_id, organization_id, record_id, item_kind, contribution_id], map: "lms_governed_record_items_identity_key")
+  @@schema("public")
+}
+
+// Feature 66 FR-009.d: mirrors supabase/migrations/20261231010000_lms_policy_drafts.sql.
+model lms_policy_drafts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  family          String
+  draft_no        Int
+  base_version    Int
+  author_id       String   @db.Uuid
+  target_state    String
+  reason          String
+  effective_to    DateTime @db.Timestamptz(6)
+  entry_count     Int
+  intent_id       String
+  request         String
+  operation_id    String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, family, draft_no], map: "lms_policy_drafts_number_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "lms_policy_drafts_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_policy_drafts_scope_key")
+  @@schema("public")
+}
+
+model lms_policy_draft_entries {
+  tenant_id               String    @db.Uuid
+  organization_id         String    @db.Uuid
+  draft_id                String    @db.Uuid
+  position                Int
+  host                    String?
+  path_prefix             String?
+  allow_subdomains        Boolean?
+  redirect_policy         String?
+  tracking_params_allowed Boolean?
+  age_safety_status       String?
+  accessibility_status    String?
+  link_status             String?
+  link_checked_at         DateTime? @db.Timestamptz(6)
+  alternative_url         String?
+  category                String?
+  limit_bytes             BigInt?
+  resumable_approved      Boolean?
+  evidence_ref            String?
+  resumable_evidence_ref  String?
+
+  @@id([tenant_id, organization_id, draft_id, position])
+  @@schema("public")
+}
+
+model lms_policy_draft_returns {
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  draft_id        String   @db.Uuid
+  returned_by     String   @db.Uuid
+  reason          String
+  intent_id       String
+  request         String
+  operation_id    String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, organization_id, draft_id])
+  @@unique([tenant_id, organization_id, intent_id], map: "lms_policy_draft_returns_intent_key")
+  @@schema("public")
+}

@@ -9011,6 +9011,52 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:classes.class.create',
   },
   ...WAVE_A1_CATALOGUE_ENTRIES,
+  // J143/J144/J190: school review only, pending registration, no release list.
+  ...(['sources', 'history', 'publish'] as const).map(
+    (action): CatalogueEntry => {
+      const write = action === 'publish';
+      const id = `lms.governance.record.${action}`;
+      return {
+        catalogue_operation_id: id,
+        operation_class: 'BUSINESS_HTTP',
+        artifact_member: BACKEND_ARTIFACT_MEMBER,
+        binding: `${write ? 'POST' : 'GET'} /api/v1/lms/governance/:family/${action === 'sources' ? 'sources' : 'versions'}`,
+        client_versions: [],
+        requirement_id: id,
+        acceptance_ids: [id],
+        scope_kind: write ? 'TENANT_SCHOOL_RESOURCE' : 'TENANT_SCHOOL',
+        authentication_class: 'USER',
+        dependencies: [],
+        data_class: 'INSTITUTION_LMS_GOVERNANCE',
+        effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+        idempotency: write ? 'INTENT_ID' : 'NONE',
+        gates: [
+          'supabase-session',
+          'tenant-school-predicate',
+          'school-capability',
+          'manifest-admission',
+          ...(write ? ['intent-idempotency'] : []),
+        ],
+        audit_policy: write
+          ? 'atomic-record-version-and-audit'
+          : 'denial-audited-no-payload',
+        signals: [DENIAL_SIGNAL],
+        recovery_path: write ? 'repeat the same intent' : 'repeat the read',
+        purpose: write
+          ? 'record a school LMS review decision'
+          : `read school LMS review ${action}`,
+        resource_scope:
+          'one governance family of one school in the verified tenant',
+        duty_separation:
+          'only another named grant holder may publish or withdraw',
+        projection: write
+          ? 'one immutable review'
+          : 'at most fifty school records',
+        effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+        semantic_digest: `sem.v1:${id}`,
+      };
+    },
+  ),
   // Feature 96 FR-013: fragments/cohort-section-links.entries.ts, PENDING REGISTRATION.
   {
     operation_class: 'BUSINESS_HTTP',
@@ -11220,6 +11266,28 @@ function progressionPolicyEntries(): CatalogueEntry[] {
       '/:id',
       'read one policy version of the school',
     ),
+    // FR-012 (f), PENDING REGISTRATION like the four above.
+    {
+      ...write(
+        'progression.policy.reference.add',
+        '',
+        'add one rule, evidence, notice or appeal reference of the school',
+        'a reference grants nothing; the policy citing it needs a second person',
+      ),
+      binding: 'POST /api/v1/progression/policy-references',
+      resource_scope: 'the policy references of the session leaf school',
+      projection: 'the declared reference fields only',
+    },
+    {
+      ...read(
+        'progression.policy.references.list',
+        '',
+        'list the policy references of the school',
+      ),
+      binding: 'GET /api/v1/progression/policy-references',
+      resource_scope: 'the policy references of the session leaf school',
+      projection: 'the declared reference fields only',
+    },
   ];
 }
 

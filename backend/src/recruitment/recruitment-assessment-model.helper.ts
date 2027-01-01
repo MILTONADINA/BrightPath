@@ -4,7 +4,9 @@ import type { Prisma } from '@prisma/client';
 
 export interface AssessmentRow {
   id: string;
+  organization_id: string;
   application_id: string;
+  interviewer_user_id: string;
   criterion_version: number;
   scores: Prisma.JsonValue;
   notes_minimised: string | null;

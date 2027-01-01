@@ -3,6 +3,14 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { RecruitmentAccommodationsService } from './recruitment-accommodations.service';
 import type { RequisitionActor } from './recruitment-requisition-model.helper';
 
+// The live grant read under the school lock and the evidence row are proved
+// through the routes (recruitment-write-authority and whole-way specs).
+jest.mock('./recruitment-live-grant.helper', () => ({
+  ...jest.requireActual<object>('./recruitment-live-grant.helper'),
+  assertRecruitmentGrantNow: jest.fn(() => Promise.resolve()),
+  recruitmentGrantHeldNow: jest.fn(() => Promise.resolve(true)),
+}));
+
 const actor: RequisitionActor = {
   tenantId: 'tenant-1',
   userId: 'user-1',
@@ -30,7 +38,15 @@ describe('RecruitmentAccommodationsService races', () => {
 
   it('refuses a unique violation whose winner is a different request', async () => {
     const prisma = {
-      $transaction: jest.fn().mockRejectedValue(p2002),
+      $transaction: jest
+        .fn()
+        .mockRejectedValueOnce(p2002)
+        .mockImplementation(function (
+          this: unknown,
+          work: (tx: unknown) => unknown,
+        ) {
+          return work(this);
+        }),
       recruitment_accommodations: {
         findFirst: jest.fn().mockResolvedValue(null),
       },
@@ -46,6 +62,7 @@ describe('RecruitmentAccommodationsService races', () => {
   it('returns the reference of the winning accommodation', async () => {
     const recorded = new Date('2026-11-10T18:00:00.000Z');
     const prior = {
+      recorded_by_user_id: 'user-1',
       id: 'acc-1',
       application_id: 'app-1',
       recorded_at: recorded,
@@ -80,7 +97,16 @@ describe('RecruitmentAccommodationsService races', () => {
     };
     void same;
     const winner = {
-      $transaction: jest.fn().mockRejectedValue(p2002),
+      recorded_by_user_id: 'user-1',
+      $transaction: jest
+        .fn()
+        .mockRejectedValueOnce(p2002)
+        .mockImplementation(function (
+          this: unknown,
+          work: (tx: unknown) => unknown,
+        ) {
+          return work(this);
+        }),
       recruitment_accommodations: {
         findFirst: jest.fn().mockImplementation(async () => {
           const { intentDigest } =

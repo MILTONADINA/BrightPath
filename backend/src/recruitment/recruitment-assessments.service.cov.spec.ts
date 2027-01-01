@@ -6,6 +6,14 @@ import {
 } from './recruitment-assessments.service';
 import { intentDigest } from './recruitment-requisition-model.helper';
 
+// The live grant read under the school lock and the evidence row are proved
+// through the routes (recruitment-write-authority and whole-way specs).
+jest.mock('./recruitment-live-grant.helper', () => ({
+  ...jest.requireActual<object>('./recruitment-live-grant.helper'),
+  assertRecruitmentGrantNow: jest.fn(() => Promise.resolve()),
+  recruitmentGrantHeldNow: jest.fn(() => Promise.resolve(true)),
+}));
+
 jest.mock('./recruitment-application-write.helper', () => ({
   reloadApplication: jest.fn(),
 }));
@@ -25,6 +33,7 @@ const digest = intentDigest(ASSESSMENT_OPERATION, 'app-1', {
 const row = (over: Record<string, unknown> = {}) => ({
   id: 'as-1',
   application_id: 'app-1',
+  interviewer_user_id: actor.userId,
   criterion_version: 2,
   scores: { skill: 4 },
   notes_minimised: 'solid',
@@ -110,7 +119,7 @@ describe('RecruitmentAssessmentsService unique race', () => {
 
   it('reports already-recorded when the race left no row for the intent', async () => {
     const m = mk();
-    m.prisma.$transaction.mockRejectedValue(race());
+    m.prisma.$transaction.mockRejectedValueOnce(race());
     await expect(m.service.record(actor, 'app-1', dto)).rejects.toMatchObject({
       code: ErrorCode.RECRUITMENT_ASSESSMENT_ALREADY_RECORDED,
     });
@@ -118,8 +127,8 @@ describe('RecruitmentAssessmentsService unique race', () => {
 
   it('conflicts when the race winner holds a different scorecard', async () => {
     const m = mk();
-    m.prisma.$transaction.mockRejectedValue(race());
-    m.prisma.recruitment_assessments.findFirst.mockResolvedValue(
+    m.prisma.$transaction.mockRejectedValueOnce(race());
+    m.tx.recruitment_assessments.findFirst.mockResolvedValue(
       row({ digest: 'other' }),
     );
     await expect(m.service.record(actor, 'app-1', dto)).rejects.toMatchObject({
@@ -129,8 +138,8 @@ describe('RecruitmentAssessmentsService unique race', () => {
 
   it('returns the winner when it is the same scorecard', async () => {
     const m = mk();
-    m.prisma.$transaction.mockRejectedValue(race());
-    m.prisma.recruitment_assessments.findFirst.mockResolvedValue(row());
+    m.prisma.$transaction.mockRejectedValueOnce(race());
+    m.tx.recruitment_assessments.findFirst.mockResolvedValue(row());
     await expect(m.service.record(actor, 'app-1', dto)).resolves.toMatchObject({
       id: 'as-1',
       application_id: 'app-1',

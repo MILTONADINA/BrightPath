@@ -16,6 +16,16 @@ import {
 } from '../../recruitment/recruitment-policy.helper';
 import type { RequisitionActor } from '../../recruitment/recruitment-requisition-model.helper';
 
+// The live grant read under the school lock and the evidence row are proved
+// through the routes (recruitment-write-authority and whole-way specs).
+jest.mock('../../recruitment/recruitment-live-grant.helper', () => ({
+  ...jest.requireActual<object>(
+    '../../recruitment/recruitment-live-grant.helper',
+  ),
+  assertRecruitmentGrantNow: jest.fn(() => Promise.resolve()),
+  recruitmentGrantHeldNow: jest.fn(() => Promise.resolve(true)),
+}));
+
 // D3 primitive anchors for BPA-RECRUITMENT (features/feature-32-recruitment.md,
 // US-32.2 / FR-011..FR-014; BP-RECRUITMENT-DATA-MINIMIZATION-AC-001 and AC-002).
 // The real submission and version services run against an in-memory store of

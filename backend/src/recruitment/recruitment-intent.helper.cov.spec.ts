@@ -6,6 +6,14 @@ import {
   type RequisitionActor,
 } from './recruitment-requisition-model.helper';
 
+// The live grant read under the school lock and the evidence row are proved
+// through the routes (recruitment-write-authority and whole-way specs).
+jest.mock('./recruitment-live-grant.helper', () => ({
+  ...jest.requireActual<object>('./recruitment-live-grant.helper'),
+  assertRecruitmentGrantNow: jest.fn(() => Promise.resolve()),
+  recruitmentGrantHeldNow: jest.fn(() => Promise.resolve(true)),
+}));
+
 const actor: RequisitionActor = {
   tenantId: 'tenant-1',
   userId: 'user-1',
@@ -32,7 +40,15 @@ describe('runRecruitmentIntent race', () => {
 
   it('refuses a unique violation that has no winning intent', async () => {
     const prisma = {
-      $transaction: jest.fn().mockRejectedValue(p2002),
+      $transaction: jest
+        .fn()
+        .mockRejectedValueOnce(p2002)
+        .mockImplementation(function (
+          this: unknown,
+          work: (tx: unknown) => unknown,
+        ) {
+          return work(this);
+        }),
       recruitment_operation_intents: {
         findFirst: jest.fn().mockResolvedValue(null),
       },
@@ -51,12 +67,21 @@ describe('runRecruitmentIntent race', () => {
 
   it('returns the requisition the winning intent wrote', async () => {
     const prisma = {
-      $transaction: jest.fn().mockRejectedValue(p2002),
+      $transaction: jest
+        .fn()
+        .mockRejectedValueOnce(p2002)
+        .mockImplementation(function (
+          this: unknown,
+          work: (tx: unknown) => unknown,
+        ) {
+          return work(this);
+        }),
       recruitment_operation_intents: {
         findFirst: jest.fn().mockResolvedValue({
           operation: intent.operation,
           digest,
           requisition_id: row.id,
+          actor_user_id: actor.userId,
         }),
       },
       recruitment_requisitions: { findFirst: jest.fn().mockResolvedValue(row) },

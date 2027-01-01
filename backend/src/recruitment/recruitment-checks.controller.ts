@@ -42,6 +42,7 @@ import {
   RecruitmentCheckPageDto,
   RecruitmentCheckViewDto,
 } from './recruitment-application-response.dto';
+import { RecruitmentReplay } from './recruitment-replay-view.helper';
 
 /**
  * BPA-RECRUITMENT reference, background and safeguarding checks (FR-006).
@@ -60,6 +61,7 @@ export class RecruitmentChecksController {
   constructor(private readonly service: RecruitmentChecksService) {}
 
   @Post(':id/checks')
+  @RecruitmentReplay('recruitment.check.manage', 'check')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({
@@ -93,6 +95,7 @@ export class RecruitmentChecksController {
   }
 
   @Post(':id/checks/:checkId/disputes')
+  @RecruitmentReplay('recruitment.check.manage', 'check')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({
@@ -112,6 +115,7 @@ export class RecruitmentChecksController {
   }
 
   @Post(':id/checks/:checkId/dispute-resolutions')
+  @RecruitmentReplay('recruitment.check.manage', 'check')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({

@@ -3,6 +3,14 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { runCheckIntent } from './recruitment-check-intent.helper';
 import type { RequisitionActor } from './recruitment-requisition-model.helper';
 
+// The live grant read under the school lock and the evidence row are proved
+// through the routes (recruitment-write-authority and whole-way specs).
+jest.mock('./recruitment-live-grant.helper', () => ({
+  ...jest.requireActual<object>('./recruitment-live-grant.helper'),
+  assertRecruitmentGrantNow: jest.fn(() => Promise.resolve()),
+  recruitmentGrantHeldNow: jest.fn(() => Promise.resolve(true)),
+}));
+
 const actor: RequisitionActor = {
   tenantId: 'tenant-1',
   userId: 'user-1',
@@ -34,7 +42,15 @@ describe('runCheckIntent race', () => {
 
   it('refuses when no winning check intent exists', async () => {
     const prisma = {
-      $transaction: jest.fn().mockRejectedValue(p2002),
+      $transaction: jest
+        .fn()
+        .mockRejectedValueOnce(p2002)
+        .mockImplementation(function (
+          this: unknown,
+          work: (tx: unknown) => unknown,
+        ) {
+          return work(this);
+        }),
       recruitment_check_intents: {
         findFirst: jest.fn().mockResolvedValue(null),
       },
@@ -53,12 +69,21 @@ describe('runCheckIntent race', () => {
 
   it('reloads the check inside the caller school scope', async () => {
     const prisma = {
-      $transaction: jest.fn().mockRejectedValue(p2002),
+      $transaction: jest
+        .fn()
+        .mockRejectedValueOnce(p2002)
+        .mockImplementation(function (
+          this: unknown,
+          work: (tx: unknown) => unknown,
+        ) {
+          return work(this);
+        }),
       recruitment_check_intents: {
         findFirst: jest.fn().mockResolvedValue({
           operation: intent.operation,
           digest: intent.digest,
           check_id: row.id,
+          actor_user_id: actor.userId,
         }),
       },
       recruitment_checks: { findFirst: jest.fn().mockResolvedValue(row) },

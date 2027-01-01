@@ -48,6 +48,9 @@ import { RecruitmentStaffCandidatesController } from './recruitment-staff-candid
 import { RecruitmentStaffCandidatesService } from './recruitment-staff-candidates.service';
 
 /** BPA-RECRUITMENT (feature 32): requisitions, applications, decisions and offers over the recruitment tables. */
+import { RecruitmentEvidenceReadsController } from './recruitment-evidence-reads.controller';
+import { RecruitmentEvidenceReadsService } from './recruitment-evidence-reads.service';
+
 @Module({
   imports: [PrismaModule],
   controllers: [
@@ -61,6 +64,7 @@ import { RecruitmentStaffCandidatesService } from './recruitment-staff-candidate
     RecruitmentChecksController,
     RecruitmentAppealsController,
     RecruitmentDecisionsController,
+    RecruitmentEvidenceReadsController,
     RecruitmentAssessmentsController,
     RecruitmentOffersController,
     RecruitmentOfferReadsController,
@@ -92,6 +96,7 @@ import { RecruitmentStaffCandidatesService } from './recruitment-staff-candidate
     RecruitmentChecksService,
     RecruitmentAppealsService,
     RecruitmentDecisionsService,
+    RecruitmentEvidenceReadsService,
     RecruitmentAssessmentsService,
     RecruitmentAccommodationsService,
     RecruitmentOffersService,

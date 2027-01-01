@@ -4,6 +4,14 @@ import { runOfferIntent } from './recruitment-offer-intent.helper';
 import { offerIntentDigest } from './recruitment-offer-model.helper';
 import type { RequisitionActor } from './recruitment-requisition-model.helper';
 
+// The live grant read under the school lock and the evidence row are proved
+// through the routes (recruitment-write-authority and whole-way specs).
+jest.mock('./recruitment-live-grant.helper', () => ({
+  ...jest.requireActual<object>('./recruitment-live-grant.helper'),
+  assertRecruitmentGrantNow: jest.fn(() => Promise.resolve()),
+  recruitmentGrantHeldNow: jest.fn(() => Promise.resolve(true)),
+}));
+
 const actor: RequisitionActor = {
   tenantId: 'tenant-1',
   userId: 'user-1',
@@ -34,7 +42,15 @@ describe('runOfferIntent race', () => {
 
   it('refuses when the winning offer intent is missing', async () => {
     const prisma = {
-      $transaction: jest.fn().mockRejectedValue(p2002),
+      $transaction: jest
+        .fn()
+        .mockRejectedValueOnce(p2002)
+        .mockImplementation(function (
+          this: unknown,
+          work: (tx: unknown) => unknown,
+        ) {
+          return work(this);
+        }),
       recruitment_offer_operation_intents: {
         findFirst: jest.fn().mockResolvedValue(null),
       },
@@ -54,13 +70,25 @@ describe('runOfferIntent race', () => {
   it('replays the offer the winning intent produced', async () => {
     const replay = jest.fn().mockResolvedValue({ id: 'off-1' });
     const prisma = {
-      $transaction: jest.fn().mockRejectedValue(p2002),
+      $transaction: jest
+        .fn()
+        .mockRejectedValueOnce(p2002)
+        .mockImplementation(function (
+          this: unknown,
+          work: (tx: unknown) => unknown,
+        ) {
+          return work(this);
+        }),
       recruitment_offer_operation_intents: {
         findFirst: jest.fn().mockResolvedValue({
           operation: intent.operation,
           digest,
           offer_id: 'off-1',
+          actor_user_id: actor.userId,
         }),
+      },
+      recruitment_offers: {
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'org-1' }),
       },
     };
     await expect(

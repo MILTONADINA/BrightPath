@@ -20,6 +20,7 @@ import {
   assertRecruitmentGrantNow,
   refuseOwnCase,
 } from './recruitment-live-grant.helper';
+import { refusalsWriteNothing } from './recruitment-no-effect.helper';
 import {
   asStringArray,
   type RequisitionActor,
@@ -37,8 +38,7 @@ import { recruitmentRefusal } from './recruitment-refusal.helper';
  * the exact application version, evidence digest and criteria revision. Stale
  * evidence, a conflicted or unauthorized reviewer and a second decision are
  * refused without overwriting the stored decision. A retry with the same intent
- * returns that decision. Recording a decision creates no offer, employment,
- * grant or notice.
+ * returns that decision. A decision creates no offer, employment, grant or notice.
  */
 @Injectable()
 export class RecruitmentDecisionsService {
@@ -61,15 +61,17 @@ export class RecruitmentDecisionsService {
     });
     try {
       const row = await this.prisma.$transaction((tx) =>
-        this.write(tx, actor, applicationId, dto, digest),
+        refusalsWriteNothing(() =>
+          this.write(tx, actor, applicationId, dto, digest),
+        ),
       );
       return projectDecision(row);
     } catch (error) {
       if ((error as { code?: string }).code !== 'P2002') throw error;
       // A concurrent request won the unique row: same intent replays, a different decision is refused.
-      const winner = await this.prisma.recruitment_decisions.findFirst({
-        where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
-      });
+      const winner = await this.prisma.$transaction((tx) =>
+        storedDecision(tx, actor, applicationId, dto.intent_id, digest),
+      );
       if (!winner) {
         throw new DomainException(
           ErrorCode.RECRUITMENT_DECISION_CONCURRENT,
@@ -96,13 +98,13 @@ export class RecruitmentDecisionsService {
     );
     if (prior) return prior;
 
-    const application = await reloadApplication(tx, actor, applicationId);
     await assertRecruitmentGrantNow(
       tx,
       actor,
-      application.organization_id,
+      (await reloadApplication(tx, actor, applicationId)).organization_id,
       'recruitment.decision.record',
     );
+    const application = await reloadApplication(tx, actor, applicationId);
     await refuseOwnCase(tx, actor, application);
     if (application.status === APPLICATION_STATUS.WITHDRAWN) {
       // The applicant withdrew: processing stops (FR-013); existing decisions stay as records.

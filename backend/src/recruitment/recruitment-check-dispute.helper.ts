@@ -19,7 +19,9 @@ export async function moveCheckDispute(
   checkId: string,
   from: string[],
   to: string,
+  authorize: (organizationId: string) => Promise<void>,
 ): Promise<CheckRow> {
+  await authorize((await reloadCheck(tx, actor, checkId)).organization_id);
   const current = await reloadCheck(tx, actor, checkId);
   if (current.application_id !== applicationId) {
     throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Check not found');

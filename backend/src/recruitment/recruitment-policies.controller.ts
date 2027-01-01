@@ -41,6 +41,7 @@ import {
   RecruitmentPolicyPageDto,
   RecruitmentPolicyViewDto,
 } from './recruitment-requisition-response.dto';
+import { RecruitmentReplay } from './recruitment-replay-view.helper';
 
 /**
  * BPA-RECRUITMENT school policy versions (staff). Routes are relative to
@@ -74,6 +75,7 @@ export class RecruitmentPoliciesController {
   }
 
   @Post(':id/publish')
+  @RecruitmentReplay('recruitment.policy.manage', 'policy')
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({

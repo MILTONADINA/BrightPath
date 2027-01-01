@@ -6,6 +6,14 @@ import {
   type RequisitionActor,
 } from './recruitment-requisition-model.helper';
 
+// The live grant read under the school lock and the evidence row are proved
+// through the routes (recruitment-write-authority and whole-way specs).
+jest.mock('./recruitment-live-grant.helper', () => ({
+  ...jest.requireActual<object>('./recruitment-live-grant.helper'),
+  assertRecruitmentGrantNow: jest.fn(() => Promise.resolve()),
+  recruitmentGrantHeldNow: jest.fn(() => Promise.resolve(true)),
+}));
+
 const actor: RequisitionActor = {
   tenantId: 'tenant-1',
   userId: 'user-1',
@@ -22,7 +30,15 @@ describe('RecruitmentAppealsService unique race', () => {
   it('rethrows when the winner row is absent', async () => {
     const service = new RecruitmentAppealsService(
       {
-        $transaction: jest.fn().mockRejectedValue(p2002),
+        $transaction: jest
+          .fn()
+          .mockRejectedValueOnce(p2002)
+          .mockImplementation(function (
+            this: unknown,
+            work: (tx: unknown) => unknown,
+          ) {
+            return work(this);
+          }),
         recruitment_appeals: { findFirst: jest.fn().mockResolvedValue(null) },
       } as never,
       { logAwait: jest.fn() } as never,
@@ -40,10 +56,19 @@ describe('RecruitmentAppealsService unique race', () => {
     const recorded = new Date('2026-11-10T12:00:00.000Z');
     const service = new RecruitmentAppealsService(
       {
-        $transaction: jest.fn().mockRejectedValue(p2002),
+        $transaction: jest
+          .fn()
+          .mockRejectedValueOnce(p2002)
+          .mockImplementation(function (
+            this: unknown,
+            work: (tx: unknown) => unknown,
+          ) {
+            return work(this);
+          }),
         recruitment_appeals: {
           findFirst: jest.fn().mockResolvedValue({
             id: 'apl-1',
+            recorded_by_user_id: actor.userId,
             decision_id: 'dec-1',
             application_id: 'app-1',
             kind: dto.kind,
@@ -69,7 +94,15 @@ describe('RecruitmentAppealsService unique race', () => {
   it('refuses a winner that belongs to a different decision', async () => {
     const service = new RecruitmentAppealsService(
       {
-        $transaction: jest.fn().mockRejectedValue(p2002),
+        $transaction: jest
+          .fn()
+          .mockRejectedValueOnce(p2002)
+          .mockImplementation(function (
+            this: unknown,
+            work: (tx: unknown) => unknown,
+          ) {
+            return work(this);
+          }),
         recruitment_appeals: {
           findFirst: jest.fn().mockResolvedValue({
             id: 'apl-1',

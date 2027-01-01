@@ -10,6 +10,7 @@ import {
   intentDigest,
   type RequisitionActor,
 } from './recruitment-requisition-model.helper';
+import { runRowIntent } from './recruitment-row-intent.helper';
 
 export const ACCOMMODATION_OPERATION = 'accommodation.record';
 
@@ -33,28 +34,27 @@ export class RecruitmentAccommodationsService {
     const digest = intentDigest(ACCOMMODATION_OPERATION, applicationId, {
       note: dto.note,
     });
-    try {
-      const row = await this.prisma.$transaction((tx) =>
-        this.write(tx, actor, applicationId, dto, digest),
-      );
-      return projectReference(row);
-    } catch (error) {
-      if ((error as { code?: string }).code !== 'P2002') throw error;
-      const winner = await this.prisma.recruitment_accommodations.findFirst({
-        where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
-      });
-      if (
-        !winner ||
-        winner.digest !== digest ||
-        winner.application_id !== applicationId
-      ) {
-        throw new DomainException(
+    const row = await runRowIntent(this.prisma, {
+      actor,
+      capability: 'recruitment.interview.score',
+      prior: (tx) =>
+        tx.recruitment_accommodations.findFirst({
+          where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
+        }),
+      same: (prior) =>
+        prior.digest === digest &&
+        prior.application_id === applicationId &&
+        prior.recorded_by_user_id === actor.userId,
+      conflict: 'This intent was already used for a different accommodation',
+      write: (tx, authorize) =>
+        this.write(tx, actor, applicationId, dto, digest, authorize),
+      raceLost: () =>
+        new DomainException(
           ErrorCode.RECRUITMENT_INTENT_CONFLICT,
           'This intent was already used for a different accommodation',
-        );
-      }
-      return projectReference(winner);
-    }
+        ),
+    });
+    return projectReference(row);
   }
 
   private async write(
@@ -63,19 +63,11 @@ export class RecruitmentAccommodationsService {
     applicationId: string,
     dto: RecordRecruitmentAccommodationDto,
     digest: string,
+    authorize: (organizationId: string) => Promise<void>,
   ) {
-    const prior = await tx.recruitment_accommodations.findFirst({
-      where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
-    });
-    if (prior) {
-      if (prior.digest === digest && prior.application_id === applicationId) {
-        return prior;
-      }
-      throw new DomainException(
-        ErrorCode.RECRUITMENT_INTENT_CONFLICT,
-        'This intent was already used for a different accommodation',
-      );
-    }
+    await authorize(
+      (await reloadApplication(tx, actor, applicationId)).organization_id,
+    );
     const application = await reloadApplication(tx, actor, applicationId);
     const created = await tx.recruitment_accommodations.create({
       data: {

@@ -9,6 +9,14 @@ import type {
 } from './recruitment-assessment.dto';
 import type { RequisitionActor } from './recruitment-requisition-model.helper';
 
+// The live grant read under the school lock and the evidence row are proved
+// through the routes (recruitment-write-authority and whole-way specs).
+jest.mock('./recruitment-live-grant.helper', () => ({
+  ...jest.requireActual<object>('./recruitment-live-grant.helper'),
+  assertRecruitmentGrantNow: jest.fn(() => Promise.resolve()),
+  recruitmentGrantHeldNow: jest.fn(() => Promise.resolve(true)),
+}));
+
 // Spec: features/feature-32-recruitment.md FR-005 (interviews use one structured
 // criterion set at the same approved version for every interviewer, with
 // reasonable accommodations kept separate from protected information).

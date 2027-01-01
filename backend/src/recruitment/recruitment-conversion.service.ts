@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import type { RequisitionActor } from './recruitment-requisition-model.helper';
 import { conversionPlanOrRefusal } from './recruitment-conversion.helper';
-import { RecruitmentGrantSource } from './recruitment-capability.guard';
+import { recruitmentGrantHeldNow } from './recruitment-live-grant.helper';
 import {
   CONVERSION_STATE,
   projectConversion,
@@ -23,6 +24,12 @@ import {
 } from './recruitment-offer-state.helper';
 import type { OfferIntentDto } from './recruitment-offer.dto';
 
+const notAuthorized = () =>
+  new DomainException(
+    ErrorCode.RECRUITMENT_CONVERSION_APPROVER_NOT_AUTHORIZED,
+    'Only an accepted offer can be converted, by an authorized approver',
+  );
+
 /**
  * BPA-RECRUITMENT hiring-to-employment conversion (FR-002;
  * BP-EMPLOYMENT-CONVERSION-AC-001). Completing a conversion creates exactly one
@@ -35,7 +42,6 @@ export class RecruitmentConversionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
-    private readonly grants: RecruitmentGrantSource,
   ) {}
 
   async complete(
@@ -43,7 +49,6 @@ export class RecruitmentConversionService {
     offerId: string,
     dto: OfferIntentDto,
   ): Promise<ReturnType<typeof projectConversion>> {
-    const authorized = await this.approverAuthorized(actor);
     const row = await runOfferIntent<ConversionRow>(
       this.prisma,
       actor,
@@ -52,9 +57,12 @@ export class RecruitmentConversionService {
         operation: 'conversion.complete',
         offerId,
         payload: {},
+        capability: 'recruitment.conversion.complete',
+        reconciledByAnyHolder: true,
+        replayRefusal: notAuthorized,
       },
       async (tx) => {
-        const offer = await reloadOffer(tx, actor, offerId);
+        const { authorized, offer } = await this.approved(tx, actor, offerId);
         const existing = await findConversion(tx, actor, offer);
         conversionPlanOrRefusal(offer, existing, authorized);
         await assertApplicationNotWithdrawn(tx, actor, offer.application_id);
@@ -106,7 +114,7 @@ export class RecruitmentConversionService {
           result: conversion,
         };
       },
-      (db, id) => this.replayConversion(db, actor, id, authorized),
+      (db, id) => this.readConversion(db, actor, id),
     );
     return projectConversion(row);
   }
@@ -117,7 +125,6 @@ export class RecruitmentConversionService {
     offerId: string,
     dto: OfferIntentDto,
   ): Promise<ReturnType<typeof projectConversion>> {
-    const authorized = await this.approverAuthorized(actor);
     const row = await runOfferIntent<ConversionRow>(
       this.prisma,
       actor,
@@ -126,9 +133,12 @@ export class RecruitmentConversionService {
         operation: 'conversion.abandon',
         offerId,
         payload: {},
+        capability: 'recruitment.conversion.complete',
+        reconciledByAnyHolder: true,
+        replayRefusal: notAuthorized,
       },
       async (tx) => {
-        const offer = await reloadOffer(tx, actor, offerId);
+        const { authorized, offer } = await this.approved(tx, actor, offerId);
         const existing = await findConversion(tx, actor, offer);
         conversionPlanOrRefusal(offer, existing, authorized);
         const conversion =
@@ -147,35 +157,28 @@ export class RecruitmentConversionService {
           result: conversion,
         };
       },
-      (db, id) => this.replayConversion(db, actor, id, authorized),
+      (db, id) => this.readConversion(db, actor, id),
     );
     return projectConversion(row);
   }
 
-  /** Authority is re-validated against the grant source on every attempt, never cached from an earlier one. */
-  private async approverAuthorized(actor: RequisitionActor): Promise<boolean> {
-    const granted = await this.grants.capabilitiesOf(actor);
-    return granted.includes('recruitment.conversion.complete');
-  }
-
   /**
-   * BP-EMPLOYMENT-CONVERSION-AC-001: a retry by the same intent is re-validated
-   * against the approver's CURRENT authority before the recorded conversion is
-   * returned; an approver who lost authority is refused, not replayed.
+   * BP-EMPLOYMENT-CONVERSION-AC-001: the approver's authority is read live
+   * under the school lock, then the offer again.
    */
-  private async replayConversion(
-    db: OfferDb,
+  private async approved(
+    tx: Prisma.TransactionClient,
     actor: RequisitionActor,
     offerId: string,
-    authorized: boolean,
-  ): Promise<ConversionRow> {
-    if (!authorized) {
-      throw new DomainException(
-        ErrorCode.RECRUITMENT_CONVERSION_APPROVER_NOT_AUTHORIZED,
-        'Only an accepted offer can be converted, by an authorized approver',
-      );
-    }
-    return this.readConversion(db, actor, offerId);
+  ) {
+    const { organization_id } = await reloadOffer(tx, actor, offerId);
+    const authorized = await recruitmentGrantHeldNow(
+      tx,
+      actor,
+      organization_id,
+      'recruitment.conversion.complete',
+    );
+    return { authorized, offer: await reloadOffer(tx, actor, offerId) };
   }
 
   /** Conversion of one offer, read under the actor's scope (non-disclosing when out of scope). */

@@ -12,6 +12,14 @@ import {
 } from './recruitment-file-contract';
 import type { RequisitionActor } from './recruitment-requisition-model.helper';
 
+// The live grant read under the school lock and the evidence row are proved
+// through the routes (recruitment-write-authority and whole-way specs).
+jest.mock('./recruitment-live-grant.helper', () => ({
+  ...jest.requireActual<object>('./recruitment-live-grant.helper'),
+  assertRecruitmentGrantNow: jest.fn(() => Promise.resolve()),
+  recruitmentGrantHeldNow: jest.fn(() => Promise.resolve(true)),
+}));
+
 // Spec: features/feature-32-recruitment.md FR-011 (versioned application,
 // field minimisation), FR-013 (file references authorized and USABLE; a
 // correction appends a version; withdrawal), FR-015 (completeness is factual

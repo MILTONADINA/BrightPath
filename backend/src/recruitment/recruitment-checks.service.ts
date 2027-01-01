@@ -59,7 +59,10 @@ export class RecruitmentChecksService {
           payload,
         ),
       },
-      async (tx) => {
+      async (tx, authorize) => {
+        await authorize(
+          (await reloadApplication(tx, actor, applicationId)).organization_id,
+        );
         const application = await reloadApplication(tx, actor, applicationId);
         if (application.status === APPLICATION_STATUS.WITHDRAWN) {
           throw recruitmentRefusal({
@@ -106,7 +109,7 @@ export class RecruitmentChecksService {
         operation: CHECK_OPERATION.DISPUTE,
         digest: checkIntentDigest(CHECK_OPERATION.DISPUTE, checkId, {}),
       },
-      (tx) =>
+      (tx, authorize) =>
         moveCheckDispute(
           tx,
           actor,
@@ -114,6 +117,7 @@ export class RecruitmentChecksService {
           checkId,
           [DISPUTE_STATE.NONE, DISPUTE_STATE.RESOLVED_ALLOWED],
           DISPUTE_STATE.OPEN,
+          authorize,
         ),
     );
     return projectCheck(row);
@@ -136,7 +140,7 @@ export class RecruitmentChecksService {
           outcome: dto.outcome,
         }),
       },
-      (tx) =>
+      (tx, authorize) =>
         moveCheckDispute(
           tx,
           actor,
@@ -146,6 +150,7 @@ export class RecruitmentChecksService {
           dto.outcome === 'allow'
             ? DISPUTE_STATE.RESOLVED_ALLOWED
             : DISPUTE_STATE.UPHELD,
+          authorize,
         ),
     );
     return projectCheck(row);

@@ -79,11 +79,11 @@ export class AcceptRecruitmentOfferDto {
   terms_digest!: string;
 
   @ApiProperty({
-    maxLength: 255,
-    description: 'Reference to the recorded acceptance evidence.',
+    format: 'uuid',
+    description:
+      'A delivered delivery of this offer, picked from its acceptance evidence list.',
   })
-  @IsString()
-  @Length(1, 255)
+  @IsUUID()
   acceptance_evidence_ref!: string;
 }
 

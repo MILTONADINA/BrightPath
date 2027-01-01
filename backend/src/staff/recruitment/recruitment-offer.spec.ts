@@ -7,6 +7,19 @@ import { RecruitmentDeliveriesService } from '../../recruitment/recruitment-deli
 import { RecruitmentOffersService } from '../../recruitment/recruitment-offers.service';
 import type { RequisitionActor } from '../../recruitment/recruitment-requisition-model.helper';
 
+// The live grant read under the school lock and the evidence row are proved
+// through the routes (recruitment-write-authority and whole-way specs).
+jest.mock('../../recruitment/recruitment-live-grant.helper', () => ({
+  ...jest.requireActual<object>(
+    '../../recruitment/recruitment-live-grant.helper',
+  ),
+  assertRecruitmentGrantNow: jest.fn(() => Promise.resolve()),
+  recruitmentGrantHeldNow: jest.fn(() => Promise.resolve(true)),
+}));
+jest.mock('../../recruitment/recruitment-acceptance-evidence.helper', () => ({
+  assertAcceptanceEvidence: jest.fn(() => Promise.resolve()),
+}));
+
 // The live grant re-read and the second-person rule are proved through the routes
 // in recruitment-second-person.route.http.spec.ts; this file is about the rest.
 jest.mock('../../recruitment/recruitment-live-grant.helper', () => ({

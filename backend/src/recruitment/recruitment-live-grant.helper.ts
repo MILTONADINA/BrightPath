@@ -1,29 +1,31 @@
 import { ForbiddenException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { loadSessionAssurance } from '../auth/mfa-session-proof.helper';
+import { lockSchoolGrants } from '../auth/role-grants/role-grant-rules.helper';
 import { holdsCapability } from '../auth/role-grants/school-capability-holding.helper';
 import type { RecruitmentCapability } from '../common/capabilities/recruitment.capabilities';
 import type { ApplicationRow } from './recruitment-application-model.helper';
 import type { RequisitionActor } from './recruitment-requisition-model.helper';
 
 /**
- * features/feature-32-recruitment.md (PROVISIONAL): an act that needs a second
- * person reads the live grant of the record's school and the session's second
- * factor again inside its writing (or replaying) transaction. The request's
- * snapshot is not proof. A refusal here wrote nothing.
+ * features/feature-32-recruitment.md (PROVISIONAL): the live grant of the
+ * record's school and the session's second factor, read inside the writing (or
+ * replaying) transaction after the school's grant lock, so a grant that ends
+ * while the request waits is seen. The request's snapshot is not proof.
  */
-export async function assertRecruitmentGrantNow(
+export async function recruitmentGrantHeldNow(
   tx: Prisma.TransactionClient,
   actor: RequisitionActor,
   organizationId: string,
   capability: RecruitmentCapability,
-): Promise<void> {
+): Promise<boolean> {
+  await lockSchoolGrants(tx, actor.tenantId, organizationId);
   const assurance = await loadSessionAssurance(
     tx,
     actor.userId,
     actor.sessionId ?? null,
   );
-  const held =
+  return (
     !actor.impersonated &&
     (await holdsCapability(
       actor.tenantId,
@@ -33,8 +35,18 @@ export async function assertRecruitmentGrantNow(
       new Date(),
       tx,
       assurance.elevation !== null,
-    ));
-  if (!held) {
+    ))
+  );
+}
+
+/** A refusal here wrote nothing. */
+export async function assertRecruitmentGrantNow(
+  tx: Prisma.TransactionClient,
+  actor: RequisitionActor,
+  organizationId: string,
+  capability: RecruitmentCapability,
+): Promise<void> {
+  if (!(await recruitmentGrantHeldNow(tx, actor, organizationId, capability))) {
     throw refused('Recruitment capability is not granted');
   }
 }

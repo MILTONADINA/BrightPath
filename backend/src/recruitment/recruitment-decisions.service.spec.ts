@@ -471,7 +471,15 @@ describe('RecruitmentDecisionsService race and missing requisition', () => {
     );
     const lost = new RecruitmentDecisionsService(
       {
-        $transaction: jest.fn().mockRejectedValue(p2002),
+        $transaction: jest
+          .fn()
+          .mockRejectedValueOnce(p2002)
+          .mockImplementation(function (
+            this: unknown,
+            work: (tx: unknown) => unknown,
+          ) {
+            return work(this);
+          }),
         recruitment_decisions: { findFirst: jest.fn().mockResolvedValue(null) },
       } as never,
       { logAwait: jest.fn() } as never,
@@ -495,11 +503,20 @@ describe('RecruitmentDecisionsService race and missing requisition', () => {
     const recorded = new Date('2026-11-10T12:00:00.000Z');
     const winner = new RecruitmentDecisionsService(
       {
-        $transaction: jest.fn().mockRejectedValue(p2002),
+        $transaction: jest
+          .fn()
+          .mockRejectedValueOnce(p2002)
+          .mockImplementation(function (
+            this: unknown,
+            work: (tx: unknown) => unknown,
+          ) {
+            return work(this);
+          }),
         recruitment_decisions: {
           findFirst: jest.fn().mockResolvedValue({
             id: 'dec-1',
             application_id: APPLICATION,
+            reviewer_user_id: actor.userId,
             application_version: dto.application_version,
             criteria_revision: dto.criteria_revision,
             evidence_digest: dto.evidence_digest,

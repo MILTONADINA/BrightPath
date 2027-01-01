@@ -36,6 +36,7 @@ import {
 } from './recruitment-offer.dto';
 import { RecruitmentOffersService } from './recruitment-offers.service';
 import { RecruitmentOfferViewDto } from './recruitment-offer-response.dto';
+import { RecruitmentReplay } from './recruitment-replay-view.helper';
 
 /**
  * BPA-RECRUITMENT offers (staff, ADR-005 BFF session). Routes are relative to
@@ -54,6 +55,7 @@ export class RecruitmentOffersController {
   constructor(private readonly service: RecruitmentOffersService) {}
 
   @Post()
+  @RecruitmentReplay('recruitment.offer.issue', 'offer')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({
@@ -69,6 +71,7 @@ export class RecruitmentOffersController {
   }
 
   @Post(':id/accept')
+  @RecruitmentReplay('recruitment.offer.issue', 'offer')
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({
@@ -86,6 +89,7 @@ export class RecruitmentOffersController {
   }
 
   @Post(':id/reject')
+  @RecruitmentReplay('recruitment.offer.issue', 'offer')
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Record rejection of an issued offer (FR-003)' })
@@ -100,6 +104,7 @@ export class RecruitmentOffersController {
   }
 
   @Post(':id/withdraw')
+  @RecruitmentReplay('recruitment.offer.withdraw', 'offer')
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @RequireRecruitmentCapability('recruitment.offer.withdraw')

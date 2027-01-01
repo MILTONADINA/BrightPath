@@ -10,15 +10,13 @@ import {
 } from './recruitment-offer-model.helper';
 import { runOfferIntent } from './recruitment-offer-intent.helper';
 import { writeIssuedOffer } from './recruitment-offer-issue.helper';
+import { writeOfferDecision } from './recruitment-offer-decide.helper';
 import type { OfferRow } from './recruitment-offer-model.helper';
 import {
-  assertApplicationNotWithdrawn,
-  auditOfferRow,
   reloadOffer,
-  transitionOffer,
+  requirePublishedRequisition,
 } from './recruitment-offer-state.helper';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
+import { beforeWrite } from '../common/errors/before-write.helper';
 import type {
   AcceptRecruitmentOfferDto,
   IssueRecruitmentOfferDto,
@@ -40,9 +38,13 @@ export class RecruitmentOffersService {
 
   async issue(actor: RequisitionActor, dto: IssueRecruitmentOfferDto) {
     const { intent_id, ...terms } = dto;
-    assertOfferCompensationOrder(
-      terms.compensation_min,
-      terms.compensation_max,
+    await beforeWrite(() =>
+      Promise.resolve().then(() =>
+        assertOfferCompensationOrder(
+          terms.compensation_min,
+          terms.compensation_max,
+        ),
+      ),
     );
     const termsDigest = offerTermsDigest({
       requisition_id: terms.requisition_id,
@@ -61,8 +63,15 @@ export class RecruitmentOffersService {
         operation: 'offer.issue',
         offerId: null,
         payload: terms,
+        capability: 'recruitment.offer.issue',
       },
-      async (tx) => {
+      async (tx, authorize) => {
+        const requisition = await requirePublishedRequisition(
+          tx,
+          actor,
+          terms.requisition_id,
+        );
+        await authorize(requisition.organization_id);
         const created = await writeIssuedOffer(
           tx,
           this.audit,
@@ -141,48 +150,24 @@ export class RecruitmentOffersService {
     return runOfferIntent<OfferRow>(
       this.prisma,
       actor,
-      { intentId, operation, offerId: id, payload },
-      async (tx) => {
-        const offer = await reloadOffer(tx, actor, id);
-        if (offer.state !== OFFER_STATE.ISSUED) {
-          throw new DomainException(
-            ErrorCode.RECRUITMENT_OFFER_STATE_CONFLICT,
-            'The offer was already decided',
-          );
-        }
-        if (
-          expectedDigest !== undefined &&
-          offer.terms_digest !== expectedDigest
-        ) {
-          throw new DomainException(
-            ErrorCode.RECRUITMENT_OFFER_TERMS_MISMATCH,
-            'The accepted terms are not the current offer version',
-          );
-        }
-        if (nextState === OFFER_STATE.ACCEPTED) {
-          await assertApplicationNotWithdrawn(tx, actor, offer.application_id);
-        }
-        const moved = await transitionOffer(
-          tx,
-          actor,
-          offer,
+      {
+        intentId,
+        operation,
+        offerId: id,
+        payload,
+        capability:
+          operation === 'offer.withdraw'
+            ? 'recruitment.offer.withdraw'
+            : 'recruitment.offer.issue',
+      },
+      (tx, authorize) =>
+        writeOfferDecision(tx, this.audit, actor, {
+          id,
           nextState,
           evidenceRef,
-        );
-        await auditOfferRow(
-          this.audit,
-          tx,
-          actor,
-          'recruitment_offer',
-          'UPDATE',
-          id,
-        );
-        return {
-          offerId: id,
-          organizationId: offer.organization_id,
-          result: moved,
-        };
-      },
+          expectedDigest,
+          authorize,
+        }),
       (db, offerId) => reloadOffer(db, actor, offerId),
     );
   }

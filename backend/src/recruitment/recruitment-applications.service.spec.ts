@@ -7,6 +7,14 @@ import type { RequisitionActor } from './recruitment-requisition-model.helper';
 import type { SubmitRecruitmentApplicationDto } from './recruitment-application.dto';
 import { applicationIntentDigest } from './recruitment-application-model.helper';
 
+// The live grant read under the school lock and the evidence row are proved
+// through the routes (recruitment-write-authority and whole-way specs).
+jest.mock('./recruitment-live-grant.helper', () => ({
+  ...jest.requireActual<object>('./recruitment-live-grant.helper'),
+  assertRecruitmentGrantNow: jest.fn(() => Promise.resolve()),
+  recruitmentGrantHeldNow: jest.fn(() => Promise.resolve(true)),
+}));
+
 // Spec: features/feature-32-recruitment.md FR-011 (allowlisted fields only),
 // FR-012 (one durable application identity per intent; contacts never merge
 // people) and FR-014 (submission creates no account, employee, offer, payee,
@@ -299,13 +307,21 @@ describe('BPA-RECRUITMENT applications (FR-014 submission side effects)', () => 
     const prisma = {
       $transaction: jest
         .fn()
-        .mockRejectedValue(
+        .mockRejectedValueOnce(
           Object.assign(new Error('unique'), { code: 'P2002' }),
-        ),
+        )
+        .mockImplementation(function (
+          this: unknown,
+          work: (tx: unknown) => unknown,
+        ) {
+          return work(this);
+        }),
       recruitment_application_intents: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ digest, application_id: row.id }),
+        findFirst: jest.fn().mockResolvedValue({
+          digest,
+          application_id: row.id,
+          actor_user_id: actor.userId,
+        }),
       },
       recruitment_applications: { findFirst: jest.fn().mockResolvedValue(row) },
     };

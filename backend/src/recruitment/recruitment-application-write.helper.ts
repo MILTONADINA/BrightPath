@@ -1,7 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import type { PrismaService } from '../prisma/prisma.service';
 import {
   scopedApplicationWhere,
   type ApplicationRow,
@@ -32,19 +31,28 @@ export async function reloadApplication(
  * different request under the same intent is a replay mismatch.
  */
 export async function replayApplicationIntent(
-  prisma: PrismaService,
+  db: Pick<
+    Prisma.TransactionClient,
+    'recruitment_application_intents' | 'recruitment_applications'
+  >,
   actor: RequisitionActor,
   intentId: string,
   digest: string,
 ): Promise<ApplicationRow> {
-  const prior = await prisma.recruitment_application_intents.findFirst({
+  const prior = await db.recruitment_application_intents.findFirst({
     where: { tenant_id: actor.tenantId, intent_id: intentId },
-    select: { digest: true, application_id: true },
+    select: { digest: true, application_id: true, actor_user_id: true },
   });
   if (!prior) {
     throw new DomainException(
       ErrorCode.RECRUITMENT_INTENT_CONFLICT,
       'The application changed while it was being written',
+    );
+  }
+  if (prior.actor_user_id !== actor.userId) {
+    throw new DomainException(
+      ErrorCode.RECRUITMENT_INTENT_CONFLICT,
+      'This intent was already used for a different request',
     );
   }
   if (prior.digest !== digest) {
@@ -53,5 +61,5 @@ export async function replayApplicationIntent(
       'This intent was already used for a different application',
     );
   }
-  return reloadApplication(prisma, actor, prior.application_id);
+  return reloadApplication(db, actor, prior.application_id);
 }

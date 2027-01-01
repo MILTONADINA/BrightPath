@@ -72,8 +72,12 @@ export class RecruitmentDeliveriesService {
         operation: OFFER_DELIVER_OPERATION,
         offerId,
         payload,
+        capability: 'recruitment.offer.issue',
       },
-      async (tx) => {
+      async (tx, authorize) => {
+        await authorize(
+          (await reloadOffer(tx, actor, offerId)).organization_id,
+        );
         const offer = await reloadOffer(tx, actor, offerId);
         const outcome = applyDeliveryResult(
           {

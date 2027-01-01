@@ -14,6 +14,7 @@ import {
   intentDigest,
   type RequisitionActor,
 } from './recruitment-requisition-model.helper';
+import { runRowIntent } from './recruitment-row-intent.helper';
 import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 const APPEAL_OPERATION = 'appeal.record';
@@ -71,19 +72,23 @@ export class RecruitmentAppealsService {
       kind: dto.kind,
       statement: dto.statement,
     });
-    try {
-      const row = await this.prisma.$transaction((tx) =>
-        this.write(tx, actor, decisionId, dto, digest),
-      );
-      return projectAppeal(row);
-    } catch (error) {
-      if ((error as { code?: string }).code !== 'P2002') throw error;
-      const winner = await this.prisma.recruitment_appeals.findFirst({
-        where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
-      });
-      if (!winner) throw error;
-      return projectAppeal(this.replayOf(winner, decisionId, digest));
-    }
+    const row = await runRowIntent(this.prisma, {
+      actor,
+      capability: 'recruitment.application.review',
+      prior: (tx) =>
+        tx.recruitment_appeals.findFirst({
+          where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
+        }),
+      same: (prior) =>
+        prior.digest === digest &&
+        prior.decision_id === decisionId &&
+        prior.recorded_by_user_id === actor.userId,
+      conflict: 'This intent was already used for a different appeal',
+      write: (tx, authorize) =>
+        this.write(tx, actor, decisionId, dto, digest, authorize),
+      raceLost: (error) => error,
+    });
+    return projectAppeal(row);
   }
 
   async list(
@@ -110,16 +115,6 @@ export class RecruitmentAppealsService {
       has_more: rows.length > limit,
       next_after: rows.length > limit ? page[page.length - 1].id : null,
     };
-  }
-
-  private replayOf(row: AppealRow, decisionId: string, digest: string) {
-    if (row.digest !== digest || row.decision_id !== decisionId) {
-      throw new DomainException(
-        ErrorCode.RECRUITMENT_INTENT_CONFLICT,
-        'This intent was already used for a different appeal',
-      );
-    }
-    return row;
   }
 
   private async scopedDecision(
@@ -151,11 +146,11 @@ export class RecruitmentAppealsService {
     decisionId: string,
     dto: RecordRecruitmentAppealDto,
     digest: string,
-  ): Promise<AppealRow> {
-    const prior = await tx.recruitment_appeals.findFirst({
-      where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
-    });
-    if (prior) return this.replayOf(prior, decisionId, digest);
+    authorize: (organizationId: string) => Promise<void>,
+  ) {
+    await authorize(
+      (await this.scopedDecision(tx, actor, decisionId)).organization_id,
+    );
     const decision = await this.scopedDecision(tx, actor, decisionId);
     const retained = appealRetainsOriginal({
       decisionId: decision.id,

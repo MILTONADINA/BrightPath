@@ -6,6 +6,17 @@ import { RecruitmentOffersService } from './recruitment-offers.service';
 import type { RequisitionActor } from './recruitment-requisition-model.helper';
 import type { RecordOfferDeliveryDto } from './recruitment-delivery.dto';
 
+// The live grant read under the school lock and the evidence row are proved
+// through the routes (recruitment-write-authority and whole-way specs).
+jest.mock('./recruitment-live-grant.helper', () => ({
+  ...jest.requireActual<object>('./recruitment-live-grant.helper'),
+  assertRecruitmentGrantNow: jest.fn(() => Promise.resolve()),
+  recruitmentGrantHeldNow: jest.fn(() => Promise.resolve(true)),
+}));
+jest.mock('./recruitment-acceptance-evidence.helper', () => ({
+  assertAcceptanceEvidence: jest.fn(() => Promise.resolve()),
+}));
+
 // Spec: features/feature-32-recruitment.md FR-004 (accept, withdraw and reject
 // race, and a lost response, leave one versioned outcome; a notification failure
 // never changes the decision or the accepted terms and never fabricates

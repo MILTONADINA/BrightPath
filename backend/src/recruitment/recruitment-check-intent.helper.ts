@@ -3,6 +3,8 @@ import type { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { PrismaService } from '../prisma/prisma.service';
+import { assertRecruitmentGrantNow } from './recruitment-live-grant.helper';
+import { refusalsWriteNothing } from './recruitment-no-effect.helper';
 import {
   type CheckOperation,
   type CheckRow,
@@ -43,10 +45,19 @@ async function replayedCheckId(
 ): Promise<string | null> {
   const row = await db.recruitment_check_intents.findFirst({
     where: { tenant_id: actor.tenantId, intent_id: intent.intentId },
-    select: { operation: true, digest: true, check_id: true },
+    select: {
+      operation: true,
+      digest: true,
+      check_id: true,
+      actor_user_id: true,
+    },
   });
   if (!row) return null;
-  if (row.operation !== intent.operation || row.digest !== intent.digest) {
+  if (
+    row.operation !== intent.operation ||
+    row.digest !== intent.digest ||
+    row.actor_user_id !== actor.userId
+  ) {
     throw new DomainException(
       ErrorCode.RECRUITMENT_INTENT_CONFLICT,
       'This intent was already used for a different request',
@@ -65,13 +76,34 @@ export async function runCheckIntent(
   audit: AuditService,
   actor: RequisitionActor,
   intent: CheckIntent,
-  write: (tx: Prisma.TransactionClient) => Promise<CheckRow>,
+  write: (
+    tx: Prisma.TransactionClient,
+    authorize: (organizationId: string) => Promise<void>,
+  ) => Promise<CheckRow>,
 ): Promise<CheckRow> {
+  const authorizer =
+    (tx: Prisma.TransactionClient) => (organizationId: string) =>
+      assertRecruitmentGrantNow(
+        tx,
+        actor,
+        organizationId,
+        'recruitment.check.manage',
+      );
+  const stored = async (tx: Prisma.TransactionClient) => {
+    const replayId = await replayedCheckId(tx, actor, intent);
+    if (!replayId) return null;
+    const row = await reloadCheck(tx, actor, replayId);
+    await authorizer(tx)(row.organization_id);
+    return row;
+  };
+  const inTransaction = <R>(
+    work: (tx: Prisma.TransactionClient) => Promise<R>,
+  ) => prisma.$transaction((tx) => refusalsWriteNothing(() => work(tx)));
   try {
-    return await prisma.$transaction(async (tx) => {
-      const replayId = await replayedCheckId(tx, actor, intent);
-      if (replayId) return reloadCheck(tx, actor, replayId);
-      const row = await write(tx);
+    return await inTransaction(async (tx) => {
+      const prior = await stored(tx);
+      if (prior) return prior;
+      const row = await write(tx, authorizer(tx));
       await tx.recruitment_check_intents.create({
         data: {
           tenant_id: actor.tenantId,
@@ -99,13 +131,13 @@ export async function runCheckIntent(
     });
   } catch (error) {
     if ((error as { code?: string }).code !== 'P2002') throw error;
-    const winner = await replayedCheckId(prisma, actor, intent);
+    const winner = await inTransaction(stored);
     if (!winner) {
       throw new DomainException(
         ErrorCode.RECRUITMENT_INTENT_CONFLICT,
         'The check changed while it was being written',
       );
     }
-    return reloadCheck(prisma, actor, winner);
+    return winner;
   }
 }

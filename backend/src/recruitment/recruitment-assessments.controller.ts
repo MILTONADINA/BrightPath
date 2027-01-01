@@ -38,6 +38,7 @@ import {
   RecruitmentAccommodationReferenceDto,
   RecruitmentAssessmentViewDto,
 } from './recruitment-application-response.dto';
+import { RecruitmentReplay } from './recruitment-replay-view.helper';
 
 /**
  * BPA-RECRUITMENT interview scorecards and accommodations (staff, ADR-005 BFF
@@ -58,6 +59,7 @@ export class RecruitmentAssessmentsController {
   ) {}
 
   @Post(':id/assessments')
+  @RecruitmentReplay('recruitment.interview.score', 'assessment')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({
@@ -75,6 +77,7 @@ export class RecruitmentAssessmentsController {
   }
 
   @Post(':id/accommodations')
+  @RecruitmentReplay('recruitment.interview.score', 'accommodation')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({

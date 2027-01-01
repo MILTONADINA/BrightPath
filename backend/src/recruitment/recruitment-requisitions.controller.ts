@@ -39,6 +39,7 @@ import {
   SupersedeRecruitmentRequisitionDto,
 } from './recruitment-requisition.dto';
 import { RecruitmentRequisitionViewDto } from './recruitment-requisition-response.dto';
+import { RecruitmentReplay } from './recruitment-replay-view.helper';
 
 /**
  * BPA-RECRUITMENT requisitions (staff, ADR-005 BFF session). Routes are
@@ -87,6 +88,7 @@ export class RecruitmentRequisitionsController {
   }
 
   @Post(':id/publish')
+  @RecruitmentReplay('recruitment.requisition.publish', 'requisition')
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({

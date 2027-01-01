@@ -1829,6 +1829,20 @@ function recruitmentStaffEntries(): CatalogueEntry[] {
       'list the appeals of one decision',
     ],
     [
+      'decision.list',
+      'GET applications/:id/decisions',
+      'recruitment.application.review',
+      false,
+      'list the decisions of one application',
+    ],
+    [
+      'offer.acceptance_evidence.list',
+      'GET offers/:id/acceptance-evidence',
+      'recruitment.offer.issue',
+      true,
+      'list the delivered deliveries an acceptance may cite',
+    ],
+    [
       'offer.list',
       'GET offers',
       'recruitment.offer.issue',

@@ -8,6 +8,14 @@ import { RecruitmentApplicationReviewService } from './recruitment-application-r
 import { RecruitmentChecksService } from './recruitment-checks.service';
 import type { RequisitionActor } from './recruitment-requisition-model.helper';
 
+// The live grant read under the school lock and the evidence row are proved
+// through the routes (recruitment-write-authority and whole-way specs).
+jest.mock('./recruitment-live-grant.helper', () => ({
+  ...jest.requireActual<object>('./recruitment-live-grant.helper'),
+  assertRecruitmentGrantNow: jest.fn(() => Promise.resolve()),
+  recruitmentGrantHeldNow: jest.fn(() => Promise.resolve(true)),
+}));
+
 // Spec: features/feature-32-recruitment.md FR-006 (consent or legal basis, verified
 // source, restricted audience, a disputed source stays out of decisions until the
 // process allows it) and FR-018 (an appeal retains the original decision and

@@ -7,7 +7,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { RecruitmentApplicationReviewService } from '../../recruitment/recruitment-application-review.service';
 import { RecruitmentApplicationsService } from '../../recruitment/recruitment-applications.service';
 import { RecruitmentAssessmentsService } from '../../recruitment/recruitment-assessments.service';
-import type { RecruitmentGrantSource } from '../../recruitment/recruitment-capability.guard';
+import { recruitmentGrantHeldNow } from '../../recruitment/recruitment-live-grant.helper';
 import { RecruitmentConversionService } from '../../recruitment/recruitment-conversion.service';
 import { RecruitmentDecisionsService } from '../../recruitment/recruitment-decisions.service';
 import { RecruitmentDeliveriesService } from '../../recruitment/recruitment-deliveries.service';
@@ -17,10 +17,17 @@ import { RecruitmentOffersService } from '../../recruitment/recruitment-offers.s
 import type { RequisitionActor } from '../../recruitment/recruitment-requisition-model.helper';
 import { RecruitmentRequisitionsService } from '../../recruitment/recruitment-requisitions.service';
 
+// The live grant read under the school lock and the evidence row are proved
+// through the routes (recruitment-write-authority and whole-way specs).
+jest.mock('../../recruitment/recruitment-acceptance-evidence.helper', () => ({
+  assertAcceptanceEvidence: jest.fn(() => Promise.resolve()),
+}));
+
 // The live grant re-read and the second-person rule are proved through the routes
 // in recruitment-second-person.route.http.spec.ts; this file is about the rest.
 jest.mock('../../recruitment/recruitment-live-grant.helper', () => ({
   assertRecruitmentGrantNow: jest.fn(),
+  recruitmentGrantHeldNow: jest.fn(),
   refuseOwnRecord: jest.fn(),
   refuseOwnRequisition: jest.fn(),
   refuseOwnCase: jest.fn(),
@@ -405,9 +412,11 @@ function createWorld() {
     ],
   });
   const grants = new Map<string, RecruitmentCapability[]>();
-  const grantSource: RecruitmentGrantSource = {
-    capabilitiesOf: (actor) => Promise.resolve(grants.get(actor.userId) ?? []),
-  };
+  jest
+    .mocked(recruitmentGrantHeldNow)
+    .mockImplementation((_tx, actor, _school, capability) =>
+      Promise.resolve(grants.get(actor.userId)?.includes(capability) ?? false),
+    );
   const files = new UnverifiedRecruitmentFileContract();
   return {
     db,
@@ -424,11 +433,7 @@ function createWorld() {
     offers: new RecruitmentOffersService(db.prisma, db.audit),
     offerReads: new RecruitmentOfferReadsService(db.prisma),
     deliveries: new RecruitmentDeliveriesService(db.prisma, db.audit),
-    conversions: new RecruitmentConversionService(
-      db.prisma,
-      db.audit,
-      grantSource,
-    ),
+    conversions: new RecruitmentConversionService(db.prisma, db.audit),
   };
 }
 

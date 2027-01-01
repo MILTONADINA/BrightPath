@@ -20,6 +20,7 @@ import {
   intentDigest,
   type RequisitionActor,
 } from './recruitment-requisition-model.helper';
+import { runRowIntent } from './recruitment-row-intent.helper';
 
 export const ASSESSMENT_OPERATION = 'assessment.record';
 
@@ -47,30 +48,27 @@ export class RecruitmentAssessmentsService {
       scores: dto.scores,
       notes,
     });
-    try {
-      const row = await this.prisma.$transaction((tx) =>
-        this.write(tx, actor, applicationId, dto, digest),
-      );
-      return projectAssessment(row);
-    } catch (error) {
-      if ((error as { code?: string }).code !== 'P2002') throw error;
-      const winner = await this.prisma.recruitment_assessments.findFirst({
-        where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
-      });
-      if (!winner) {
-        throw new DomainException(
+    const row = await runRowIntent<AssessmentRow>(this.prisma, {
+      actor,
+      capability: 'recruitment.interview.score',
+      prior: (tx) =>
+        tx.recruitment_assessments.findFirst({
+          where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
+        }),
+      same: (prior) =>
+        prior.digest === digest &&
+        prior.application_id === applicationId &&
+        prior.interviewer_user_id === actor.userId,
+      conflict: 'This intent was already used for a different scorecard',
+      write: (tx, authorize) =>
+        this.write(tx, actor, applicationId, dto, digest, authorize),
+      raceLost: () =>
+        new DomainException(
           ErrorCode.RECRUITMENT_ASSESSMENT_ALREADY_RECORDED,
           'A scorecard was already recorded for this interviewer',
-        );
-      }
-      if (winner.digest !== digest || winner.application_id !== applicationId) {
-        throw new DomainException(
-          ErrorCode.RECRUITMENT_INTENT_CONFLICT,
-          'This intent was already used for a different scorecard',
-        );
-      }
-      return projectAssessment(winner);
-    }
+        ),
+    });
+    return projectAssessment(row);
   }
 
   private async write(
@@ -79,20 +77,11 @@ export class RecruitmentAssessmentsService {
     applicationId: string,
     dto: RecordRecruitmentAssessmentDto,
     digest: string,
+    authorize: (organizationId: string) => Promise<void>,
   ): Promise<AssessmentRow> {
-    const prior = await tx.recruitment_assessments.findFirst({
-      where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
-    });
-    if (prior) {
-      if (prior.digest === digest && prior.application_id === applicationId) {
-        return prior;
-      }
-      throw new DomainException(
-        ErrorCode.RECRUITMENT_INTENT_CONFLICT,
-        'This intent was already used for a different scorecard',
-      );
-    }
-
+    await authorize(
+      (await reloadApplication(tx, actor, applicationId)).organization_id,
+    );
     const application = await reloadApplication(tx, actor, applicationId);
     const requisition = await tx.recruitment_requisitions.findFirst({
       where: {

@@ -32,6 +32,7 @@ import {
 import { RecruitmentConversionService } from './recruitment-conversion.service';
 import { OfferIntentDto } from './recruitment-offer.dto';
 import { RecruitmentConversionViewDto } from './recruitment-offer-response.dto';
+import { RecruitmentReplay } from './recruitment-replay-view.helper';
 
 /**
  * BPA-RECRUITMENT hiring-to-employment conversion (staff). Creates one
@@ -49,6 +50,7 @@ export class RecruitmentConversionController {
   constructor(private readonly service: RecruitmentConversionService) {}
 
   @Post(':id/conversion')
+  @RecruitmentReplay('recruitment.conversion.complete', 'offer')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({
@@ -66,6 +68,7 @@ export class RecruitmentConversionController {
   }
 
   @Post(':id/conversion/abandon')
+  @RecruitmentReplay('recruitment.conversion.complete', 'offer')
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({

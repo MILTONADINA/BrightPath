@@ -3,6 +3,14 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { runApplicationIntent } from './recruitment-application-intent.helper';
 import type { RequisitionActor } from './recruitment-requisition-model.helper';
 
+// The live grant read under the school lock and the evidence row are proved
+// through the routes (recruitment-write-authority and whole-way specs).
+jest.mock('./recruitment-live-grant.helper', () => ({
+  ...jest.requireActual<object>('./recruitment-live-grant.helper'),
+  assertRecruitmentGrantNow: jest.fn(() => Promise.resolve()),
+  recruitmentGrantHeldNow: jest.fn(() => Promise.resolve(true)),
+}));
+
 const actor: RequisitionActor = {
   tenantId: 'tenant-1',
   userId: 'user-1',
@@ -45,7 +53,15 @@ describe('runApplicationIntent race', () => {
 
   it('refuses when the winning application intent is missing', async () => {
     const prisma = {
-      $transaction: jest.fn().mockRejectedValue(p2002),
+      $transaction: jest
+        .fn()
+        .mockRejectedValueOnce(p2002)
+        .mockImplementation(function (
+          this: unknown,
+          work: (tx: unknown) => unknown,
+        ) {
+          return work(this);
+        }),
       recruitment_application_intents: {
         findFirst: jest.fn().mockResolvedValue(null),
       },
@@ -64,12 +80,21 @@ describe('runApplicationIntent race', () => {
 
   it('projects the application the winning intent wrote', async () => {
     const prisma = {
-      $transaction: jest.fn().mockRejectedValue(p2002),
+      $transaction: jest
+        .fn()
+        .mockRejectedValueOnce(p2002)
+        .mockImplementation(function (
+          this: unknown,
+          work: (tx: unknown) => unknown,
+        ) {
+          return work(this);
+        }),
       recruitment_application_intents: {
         findFirst: jest.fn().mockResolvedValue({
           operation: intent.operation,
           digest: intent.digest,
           application_id: row.id,
+          actor_user_id: actor.userId,
         }),
       },
       recruitment_applications: { findFirst: jest.fn().mockResolvedValue(row) },

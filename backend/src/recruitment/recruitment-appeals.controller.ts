@@ -38,6 +38,7 @@ import {
   RecruitmentAppealPageDto,
   RecruitmentAppealViewDto,
 } from './recruitment-application-response.dto';
+import { RecruitmentReplay } from './recruitment-replay-view.helper';
 
 /**
  * BPA-RECRUITMENT appeals and correction requests on a decision (FR-018),
@@ -56,6 +57,7 @@ export class RecruitmentAppealsController {
   constructor(private readonly service: RecruitmentAppealsService) {}
 
   @Post(':id/appeals')
+  @RecruitmentReplay('recruitment.application.review', 'appeal')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({

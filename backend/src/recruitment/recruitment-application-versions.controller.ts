@@ -41,6 +41,7 @@ import {
   RecruitmentApplicationPacketDto,
   RecruitmentApplicationViewDto,
 } from './recruitment-application-response.dto';
+import { RecruitmentReplay } from './recruitment-replay-view.helper';
 
 /**
  * BPA-RECRUITMENT application versions and review reads (staff-recorded; the
@@ -61,6 +62,7 @@ export class RecruitmentApplicationVersionsController {
   ) {}
 
   @Post(':id/corrections')
+  @RecruitmentReplay('recruitment.application.review', 'application')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({
@@ -78,6 +80,7 @@ export class RecruitmentApplicationVersionsController {
   }
 
   @Post(':id/withdrawals')
+  @RecruitmentReplay('recruitment.application.review', 'application')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({

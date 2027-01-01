@@ -53,7 +53,15 @@ describe('runPolicyIntent race', () => {
 
   it('refuses when the unique winner cannot be read', async () => {
     const prisma = {
-      $transaction: jest.fn().mockRejectedValue(p2002),
+      $transaction: jest
+        .fn()
+        .mockRejectedValueOnce(p2002)
+        .mockImplementation(function (
+          this: unknown,
+          work: (tx: unknown) => unknown,
+        ) {
+          return work(this);
+        }),
       recruitment_policy_intents: {
         findFirst: jest.fn().mockResolvedValue(null),
       },
@@ -72,7 +80,15 @@ describe('runPolicyIntent race', () => {
 
   it('reloads the policy the winning intent published', async () => {
     const prisma = {
-      $transaction: jest.fn().mockRejectedValue(p2002),
+      $transaction: jest
+        .fn()
+        .mockRejectedValueOnce(p2002)
+        .mockImplementation(function (
+          this: unknown,
+          work: (tx: unknown) => unknown,
+        ) {
+          return work(this);
+        }),
       recruitment_policy_intents: {
         findFirst: jest.fn().mockResolvedValue({
           operation: intent.operation,

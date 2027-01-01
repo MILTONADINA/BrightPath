@@ -8,11 +8,22 @@ import { offerTermsDigest } from './recruitment-offer-model.helper';
 import { RecruitmentConversionService } from './recruitment-conversion.service';
 import { RecruitmentOffersService } from './recruitment-offers.service';
 import { RecruitmentOfferReadsService } from './recruitment-offer-reads.service';
-import type { RecruitmentGrantSource } from './recruitment-capability.guard';
+import { recruitmentGrantHeldNow } from './recruitment-live-grant.helper';
 import type {
   AcceptRecruitmentOfferDto,
   IssueRecruitmentOfferDto,
 } from './recruitment-offer.dto';
+
+// The live grant read under the school lock and the evidence row are proved
+// through the routes (recruitment-write-authority and whole-way specs).
+jest.mock('./recruitment-live-grant.helper', () => ({
+  ...jest.requireActual<object>('./recruitment-live-grant.helper'),
+  assertRecruitmentGrantNow: jest.fn(() => Promise.resolve()),
+  recruitmentGrantHeldNow: jest.fn(() => Promise.resolve(true)),
+}));
+jest.mock('./recruitment-acceptance-evidence.helper', () => ({
+  assertAcceptanceEvidence: jest.fn(() => Promise.resolve()),
+}));
 
 // Spec: features/feature-32-recruitment.md FR-002 (no role, grant or account
 // from a hiring conversion; explicit recoverable abandonment) and FR-003
@@ -244,17 +255,10 @@ function setup(
     audit,
   );
   const offers = new RecruitmentOffersService(prisma, auditService);
-  const grants: RecruitmentGrantSource = {
-    capabilitiesOf: () =>
-      Promise.resolve(
-        options.granted === false ? [] : ['recruitment.conversion.complete'],
-      ),
-  };
-  const conversions = new RecruitmentConversionService(
-    prisma,
-    auditService,
-    grants,
-  );
+  jest
+    .mocked(recruitmentGrantHeldNow)
+    .mockResolvedValue(options.granted !== false);
+  const conversions = new RecruitmentConversionService(prisma, auditService);
   const reads = new RecruitmentOfferReadsService(prisma);
   const actor: RequisitionActor = {
     tenantId: TENANT,

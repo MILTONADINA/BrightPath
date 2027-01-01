@@ -288,13 +288,23 @@ export async function findIntentReplay(
   intentId: string,
   operation: string,
   digest: string,
+  actorUserId: string,
 ): Promise<string | null> {
   const row = await db.recruitment_operation_intents.findFirst({
     where: { tenant_id: tenantId, intent_id: intentId },
-    select: { operation: true, digest: true, requisition_id: true },
+    select: {
+      operation: true,
+      digest: true,
+      requisition_id: true,
+      actor_user_id: true,
+    },
   });
   if (!row) return null;
-  if (row.operation !== operation || row.digest !== digest) {
+  if (
+    row.operation !== operation ||
+    row.digest !== digest ||
+    row.actor_user_id !== actorUserId
+  ) {
     throw new DomainException(
       ErrorCode.RECRUITMENT_INTENT_CONFLICT,
       'This intent was already used for a different request',

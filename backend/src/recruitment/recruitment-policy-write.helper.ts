@@ -3,6 +3,7 @@ import type { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { PrismaService } from '../prisma/prisma.service';
+import { refusalsWriteNothing } from './recruitment-no-effect.helper';
 import {
   policyIntentDigest,
   scopedPolicyWhere,
@@ -87,37 +88,39 @@ export async function runPolicyIntent(
     intent.payload,
   );
   try {
-    return await prisma.$transaction(async (tx) => {
-      const replayId = await replayedPolicyId(tx, actor, intent, digest);
-      if (replayId) {
-        const stored = await reloadPolicy(tx, actor, replayId);
-        await intent.beforeReplay?.(tx, stored);
-        return stored;
-      }
-      const row = await write(tx);
-      await tx.recruitment_policy_intents.create({
-        data: {
-          tenant_id: actor.tenantId,
-          organization_id: row.organization_id,
-          intent_id: intent.intentId,
-          operation: intent.operation,
-          digest,
-          policy_id: row.id,
-          actor_user_id: actor.userId,
-        },
-      });
-      await audit.logAwait(
-        {
-          tenantId: actor.tenantId,
-          userId: actor.userId,
-          action: intent.operation === 'policy.draft' ? 'CREATE' : 'UPDATE',
-          resourceType: 'recruitment_policy_version',
-          resourceId: row.id,
-        },
-        { tx },
-      );
-      return row;
-    });
+    return await prisma.$transaction((tx) =>
+      refusalsWriteNothing(async () => {
+        const replayId = await replayedPolicyId(tx, actor, intent, digest);
+        if (replayId) {
+          const stored = await reloadPolicy(tx, actor, replayId);
+          await intent.beforeReplay?.(tx, stored);
+          return stored;
+        }
+        const row = await write(tx);
+        await tx.recruitment_policy_intents.create({
+          data: {
+            tenant_id: actor.tenantId,
+            organization_id: row.organization_id,
+            intent_id: intent.intentId,
+            operation: intent.operation,
+            digest,
+            policy_id: row.id,
+            actor_user_id: actor.userId,
+          },
+        });
+        await audit.logAwait(
+          {
+            tenantId: actor.tenantId,
+            userId: actor.userId,
+            action: intent.operation === 'policy.draft' ? 'CREATE' : 'UPDATE',
+            resourceType: 'recruitment_policy_version',
+            resourceId: row.id,
+          },
+          { tx },
+        );
+        return row;
+      }),
+    );
   } catch (error) {
     if ((error as { code?: string }).code !== 'P2002') throw error;
     const winnerId = await replayedPolicyId(prisma, actor, intent, digest);

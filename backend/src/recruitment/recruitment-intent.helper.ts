@@ -3,6 +3,7 @@ import type { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { PrismaService } from '../prisma/prisma.service';
+import { refusalsWriteNothing } from './recruitment-no-effect.helper';
 import {
   intentDigest,
   type RequisitionActor,
@@ -45,28 +46,31 @@ export async function runRecruitmentIntent(
     intent.payload,
   );
   try {
-    return await prisma.$transaction(async (tx) => {
-      const replayId = await findIntentReplay(
-        tx,
-        actor.tenantId,
-        intent.intentId,
-        intent.operation,
-        digest,
-      );
-      if (replayId) {
-        const stored = await reloadScoped(tx, actor, replayId);
-        await intent.beforeReplay?.(tx, stored);
-        return stored;
-      }
-      const row = await write(tx);
-      await recordIntent(
-        tx,
-        actor,
-        { intentId: intent.intentId, operation: intent.operation, digest },
-        row,
-      );
-      return row;
-    });
+    return await prisma.$transaction((tx) =>
+      refusalsWriteNothing(async () => {
+        const replayId = await findIntentReplay(
+          tx,
+          actor.tenantId,
+          intent.intentId,
+          intent.operation,
+          digest,
+          actor.userId,
+        );
+        if (replayId) {
+          const stored = await reloadScoped(tx, actor, replayId);
+          await intent.beforeReplay?.(tx, stored);
+          return stored;
+        }
+        const row = await write(tx);
+        await recordIntent(
+          tx,
+          actor,
+          { intentId: intent.intentId, operation: intent.operation, digest },
+          row,
+        );
+        return row;
+      }),
+    );
   } catch (error) {
     if ((error as { code?: string }).code !== 'P2002') throw error;
     const winnerId = await findIntentReplay(
@@ -75,6 +79,7 @@ export async function runRecruitmentIntent(
       intent.intentId,
       intent.operation,
       digest,
+      actor.userId,
     );
     if (!winnerId) {
       throw new DomainException(

@@ -31,6 +31,7 @@ import {
 import { RecordRecruitmentDecisionDto } from './recruitment-decision.dto';
 import { RecruitmentDecisionsService } from './recruitment-decisions.service';
 import { RecruitmentDecisionViewDto } from './recruitment-application-response.dto';
+import { RecruitmentReplay } from './recruitment-replay-view.helper';
 
 /**
  * BPA-RECRUITMENT human decisions (staff, ADR-005 BFF session). Routes are
@@ -49,6 +50,7 @@ export class RecruitmentDecisionsController {
   constructor(private readonly service: RecruitmentDecisionsService) {}
 
   @Post(':id/decisions')
+  @RecruitmentReplay('recruitment.decision.record', 'decision')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({

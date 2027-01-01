@@ -14,10 +14,10 @@ import {
   projectApplication,
   type ApplicationRow,
 } from './recruitment-application-model.helper';
-import {
-  reloadApplication,
-  replayApplicationIntent,
-} from './recruitment-application-write.helper';
+import { replayApplicationIntent } from './recruitment-application-write.helper';
+import { priorSubmission } from './recruitment-application-prior.helper';
+import { assertRecruitmentGrantNow } from './recruitment-live-grant.helper';
+import { refusalsWriteNothing } from './recruitment-no-effect.helper';
 import {
   scopedRequisitionWhere,
   type RequisitionActor,
@@ -52,19 +52,40 @@ export class RecruitmentApplicationsService {
     const digest = applicationIntentDigest(requisitionId, dto.fields);
     try {
       const row = await this.prisma.$transaction((tx) =>
-        this.write(tx, actor, requisitionId, dto, digest),
+        refusalsWriteNothing(() =>
+          this.write(tx, actor, requisitionId, dto, digest),
+        ),
       );
       return projectApplication(row);
     } catch (error) {
       if ((error as { code?: string }).code !== 'P2002') throw error;
-      const row = await replayApplicationIntent(
-        this.prisma,
-        actor,
-        dto.intent_id,
-        digest,
+      const row = await this.prisma.$transaction((tx) =>
+        refusalsWriteNothing(async () => {
+          const winner = await replayApplicationIntent(
+            tx,
+            actor,
+            dto.intent_id,
+            digest,
+          );
+          await this.authorize(tx, actor, winner.organization_id);
+          return winner;
+        }),
       );
       return projectApplication(row);
     }
+  }
+
+  private authorize(
+    tx: Prisma.TransactionClient,
+    actor: RequisitionActor,
+    organizationId: string,
+  ) {
+    return assertRecruitmentGrantNow(
+      tx,
+      actor,
+      organizationId,
+      'recruitment.application.review',
+    );
   }
 
   private async write(
@@ -74,33 +95,16 @@ export class RecruitmentApplicationsService {
     dto: SubmitRecruitmentApplicationDto,
     digest: string,
   ): Promise<ApplicationRow> {
-    const prior = await tx.recruitment_application_intents.findFirst({
-      where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
-      select: { intent_id: true, digest: true, application_id: true },
-    });
-    if (prior) {
-      const replay = decideSubmission({
-        intentId: dto.intent_id,
-        digest,
-        prior: [
-          {
-            intentId: prior.intent_id,
-            digest: prior.digest,
-            applicationId: prior.application_id,
-          },
-        ],
-        contactMatchCount: 0,
-      });
-      if (replay.kind === 'mismatch') {
-        throw new DomainException(
-          ErrorCode.RECRUITMENT_APPLICATION_REPLAY_MISMATCH,
-          'This intent was already used for a different application',
-        );
-      }
-      if (replay.kind === 'replay') {
-        return reloadApplication(tx, actor, replay.applicationId);
-      }
+    const replayed = await priorSubmission(tx, actor, dto.intent_id, digest);
+    if (replayed) {
+      await this.authorize(tx, actor, replayed.organization_id);
+      return replayed;
     }
+    const school = await tx.recruitment_requisitions.findFirst({
+      where: scopedRequisitionWhere(actor, requisitionId),
+      select: { organization_id: true },
+    });
+    if (school) await this.authorize(tx, actor, school.organization_id);
 
     const requisition = await tx.recruitment_requisitions.findFirst({
       where: scopedRequisitionWhere(actor, requisitionId),

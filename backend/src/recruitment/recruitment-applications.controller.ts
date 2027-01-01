@@ -31,6 +31,7 @@ import {
 import { SubmitRecruitmentApplicationDto } from './recruitment-application.dto';
 import { RecruitmentApplicationsService } from './recruitment-applications.service';
 import { RecruitmentApplicationViewDto } from './recruitment-application-response.dto';
+import { RecruitmentReplay } from './recruitment-replay-view.helper';
 
 /**
  * BPA-RECRUITMENT staff-recorded applications (FR-011, FR-012, FR-014). Routes
@@ -48,6 +49,7 @@ export class RecruitmentApplicationsController {
   constructor(private readonly service: RecruitmentApplicationsService) {}
 
   @Post(':id/applications')
+  @RecruitmentReplay('recruitment.application.review', 'application')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({

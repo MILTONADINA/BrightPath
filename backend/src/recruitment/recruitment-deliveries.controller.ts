@@ -31,6 +31,7 @@ import {
 import { RecordOfferDeliveryDto } from './recruitment-delivery.dto';
 import { RecruitmentDeliveriesService } from './recruitment-deliveries.service';
 import { RecruitmentOfferDeliveryResultDto } from './recruitment-offer-response.dto';
+import { RecruitmentReplay } from './recruitment-replay-view.helper';
 
 /**
  * BPA-RECRUITMENT offer delivery results (staff, ADR-005 BFF session). Routes are
@@ -48,6 +49,7 @@ export class RecruitmentDeliveriesController {
   constructor(private readonly service: RecruitmentDeliveriesService) {}
 
   @Post(':id/deliveries')
+  @RecruitmentReplay('recruitment.offer.issue', 'offer')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({

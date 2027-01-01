@@ -60,6 +60,10 @@ describe('FR-010 prototype modules stay absent', () => {
       // J066: the page reads only /hod/headed-departments, whose live headship
       // check decides; published to the live head alone (feature 01 FR-026).
       ['/hod/mean-scores', 'academic.department_means.departments'],
+      // J065: the queue route admits only the named school grant; the own list
+      // answers only the requests the session's person filed.
+      ['/transcripts/requests', 'transcript.request.read'],
+      ['/transcripts/my-requests', 'grades.transcript_request.mine_read'],
       ['/attendance/policy', 'BP-ATTENDANCE-POLICY-001'],
       // Reviewed #678: roster-batch-access.ts names the operation; the learner-batch
       // controllers are @SchoolCapability('BP-LEARNER-ONBOARD-BATCH-001') (#683).

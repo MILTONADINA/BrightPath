@@ -119,6 +119,10 @@ import {
 import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
 import { proveProgressionPolicy } from './G3.3.progression-rows.spec-helper';
 import { proveDepartmentMeans } from './G3.3.department-means-rows.spec-helper';
+import {
+  proveOwnTranscriptRequests,
+  proveTranscriptQueue,
+} from './G3.3.own-transcript-rows.spec-helper';
 import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper';
 import { proveOperatorChoices } from './G3.3.operator-choices-rows.spec-helper';
 import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
@@ -216,6 +220,8 @@ const PROVERS = {
   APPROVER_NOMINATION: proveApproverNomination,
   PROGRESSION_POLICY: proveProgressionPolicy,
   DEPARTMENT_HEAD: proveDepartmentMeans,
+  TRANSCRIPT_REQUESTER: proveOwnTranscriptRequests,
+  TRANSCRIPT_QUEUE: proveTranscriptQueue,
   SUBJECT_DESIGNATION: proveSubjectDesignation,
   SCHOOL_RECORD: proveSchoolRecord,
   LEARNER_RECORD: proveLearnerRecord,
@@ -557,6 +563,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'academic.subject_catalogue.draft',
     'academic.subject_catalogue.draft_list',
     'academic.subject_catalogue.publish',
+  ],
+  TRANSCRIPT_REQUESTER: ['grades.transcript_request.mine_read'],
+  TRANSCRIPT_QUEUE: [
+    'grades.transcript_request.queue_read',
+    'grades.transcript_request.move',
   ],
   DEPARTMENT_HEAD: [
     'academic.department_means.departments',

@@ -337,6 +337,12 @@ const PINNED: Record<string, string> = {
   'progression.policy.version.approve':
     'POST /api/v1/progression/policy-versions/:id/approve',
   'progression.policy.versions.list': 'GET /api/v1/progression/policy-versions',
+  'grades.transcript_request.queue_read':
+    'GET /api/v1/grades/transcript-request-queue',
+  'grades.transcript_request.move':
+    'POST /api/v1/grades/transcript-request-queue/:id/moves',
+  'grades.transcript_request.mine_read':
+    'GET /api/v1/grades/my-transcript-requests',
   'academic.department_means.departments': 'GET /api/v1/hod/headed-departments',
   'academic.department_means.read':
     'GET /api/v1/hod/headed-departments/:departmentId/mean-scores',

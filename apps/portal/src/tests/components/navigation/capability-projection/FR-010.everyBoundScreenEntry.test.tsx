@@ -72,6 +72,8 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/admin/core-subjects',
   '/admin/progression-policy',
   '/hod/mean-scores',
+  '/transcripts/requests',
+  '/transcripts/my-requests',
   '/owner/billing',
   '/owner/schools/topology',
   '/owner/settings/cancellation',

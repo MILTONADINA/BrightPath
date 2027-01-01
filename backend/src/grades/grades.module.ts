@@ -89,6 +89,12 @@ import { TranscriptIssuerKeyService } from './transcript-issuer-key.service';
 import { TranscriptVerifyController } from './transcript-verify.controller';
 import { TranscriptVerifyService } from './transcript-verify.service';
 import { TranscriptIssuanceController } from './transcript-issuance.controller';
+import { TranscriptMoveGuard } from './request-queue/move.guard';
+import { OwnTranscriptRequestsController } from './request-queue/own.controller';
+import { TranscriptRequestMoveController } from './request-queue/move.controller';
+import { TranscriptRequestQueueController } from './request-queue/queue.controller';
+import { TranscriptRequestMoveService } from './request-queue/move.service';
+import { TranscriptRequestQueueService } from './request-queue/queue.service';
 import { TranscriptIssuanceService } from './transcript-issuance.service';
 import { TranscriptIssuanceRecordController } from './transcript-issuance-record.controller';
 import { TranscriptIssuanceRecordService } from './transcript-issuance-record.service';
@@ -142,10 +148,16 @@ import {
     TranscriptIssuerKeyController,
     TranscriptVerifyController,
     TranscriptIssuanceController,
+    TranscriptRequestQueueController,
+    TranscriptRequestMoveController,
+    OwnTranscriptRequestsController,
     TranscriptIssuanceRecordController,
     TranscriptRetrievalController,
   ],
   providers: [
+    TranscriptRequestQueueService,
+    TranscriptRequestMoveService,
+    TranscriptMoveGuard,
     GradesService,
     GradesAssessmentReadsService,
     GradesTeacherResolverService,

@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:3f601034444277a0f0836021cdd2be1a9c91c9900a264ccb58cdd538b2544b31",
-  "count": 3564,
+  "digest": "sha256:3bee62443637a424cc5e166fd9b5238612760516fa7326a43f69aa8191675925",
+  "count": 3567,
   "unclassified_count": 67,
   "operations": [
     {
@@ -10834,6 +10834,19 @@
       "source": "backend/src/grades/grades-academic-standing.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/grades/my-transcript-requests",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/grades/my-transcript-requests",
+      "owning_module": "grades",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/grades/request-queue/own.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/grades/programs/requirements",
       "surface": "backend-http",
       "method": "GET",
@@ -11230,6 +11243,21 @@
       ],
       "public_marker": false,
       "source": "backend/src/grades/transcript-readiness.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/grades/transcript-request-queue",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/grades/transcript-request-queue",
+      "owning_module": "grades",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SchoolDutyFactorGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/grades/request-queue/queue.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/grades/transcript-requests/:id/fee-obligations/current",
@@ -35797,6 +35825,22 @@
       ],
       "public_marker": false,
       "source": "backend/src/grades/transcript-recognition.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/grades/transcript-request-queue/:id/moves",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/grades/transcript-request-queue/:id/moves",
+      "owning_module": "grades",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SchoolDutyFactorGuard",
+        "SupabaseGuard",
+        "TranscriptMoveGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/grades/request-queue/move.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/grades/transcript-requests/:id/deliveries",

@@ -36,6 +36,7 @@ import { AlumniDirectoryDisclosurePolicyController } from '../../alumni/governed
 import { AlumniCostApprovalController } from '../../alumni/governed-policies/cost-approval.controller';
 import { AlumniWirePrerequisitesController } from '../../alumni-outcomes/alumni-wire-prerequisites.controller';
 import { ProgressionPoliciesController } from '../../learner-membership/progression-policies.controller';
+import { OwnTranscriptRequestsController } from '../../grades/request-queue/own.controller';
 import { DepartmentMeansController } from '../../hod/means/department-means.controller';
 import { ProgressionPolicyReferencesController } from '../../learner-membership/progression-policy-references.controller';
 import { BoardingPlacementAssignmentsController } from '../../boarding/boarding-placement-assignments.controller';
@@ -119,6 +120,11 @@ type Decider =
   // Review file: merge-receipts/verifier-b0101-unavailable-grades.json
   // supervisor ruling 2026-12-23, owner confirms before main
   | 'DepartmentHeadHandler'
+  // J065 own transcript requests (feature 90 FR-030, PENDING REGISTRATION
+  // BM-261): no grant; only rows the session's person filed at their school.
+  // Review file: merge-receipts/verifier-b0101-unavailable-grades.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  | 'TranscriptRequesterHandler'
   // J081 own-record option routes (ledger BM-242): no grant; the service
   // admits only the learner record linked to the caller's own profile.
   | 'LinkedLearnerHandler'
@@ -183,6 +189,7 @@ const NAMED_APPROVER_HANDLERS: ReadonlyArray<
     'publish',
     'WirePrerequisiteNamedApprover',
   ],
+  [OwnTranscriptRequestsController, 'list', 'TranscriptRequesterHandler'],
   [DepartmentMeansController, 'list', 'DepartmentHeadHandler'],
   [DepartmentMeansController, 'means', 'DepartmentHeadHandler'],
   [OptionsController, 'mine', 'LinkedLearnerHandler'],

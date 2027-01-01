@@ -71,6 +71,11 @@ const ProfessionalRegistrationPage = lazyWithRetry(() => import("@/pages/univers
 const TVETPrincipalDashboard = lazyWithRetry(() => import("@/pages/tvetadmin/principal/Dashboard"), "TVETPrincipalDashboard");
 const TVETInstructorDashboard = lazyWithRetry(() => import("@/pages/tvetadmin/instructor/Dashboard"), "TVETInstructorDashboard");
 const TVETLiaisonDashboard = lazyWithRetry(() => import("@/pages/tvetadmin/liaison/Dashboard"), "TVETLiaisonDashboard");
+const TranscriptRequestQueue = lazyWithRetry(() => import("@/pages/transcripts/TranscriptRequestList"), "TranscriptRequestQueue");
+const MyTranscriptRequests = lazyWithRetry(
+  () => import("@/pages/transcripts/TranscriptRequestList").then((page) => ({ default: page.MyTranscriptRequests })),
+  "MyTranscriptRequests",
+);
 const TVETHODDashboard = lazyWithRetry(() => import("@/pages/tvetadmin/hod/Dashboard"), "TVETHODDashboard");
 const WorkshopSupervisorDashboard = lazyWithRetry(() => import("@/pages/tvetadmin/workshop/Dashboard"), "WorkshopSupervisorDashboard");
 
@@ -134,6 +139,8 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/tertiary/registration", CourseRegistration),
   rbacRoute("/tertiary/gpa", AcademicStanding),
   rbacRoute("/tertiary/transcripts", TranscriptRequests),
+  rbacRoute("/transcripts/requests", TranscriptRequestQueue),
+  rbacRoute("/transcripts/my-requests", MyTranscriptRequests),
   rbacRoute("/tertiary/course-offerings", CourseOfferingsPage),
   rbacRoute("/tertiary/programs", ProgramCatalog),
   ...tertiaryAdmissionsRoutes,

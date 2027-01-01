@@ -343,6 +343,25 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/progression/policy-versions/:id',
     ledger: 'BM-111',
   },
+  // PENDING REGISTRATION: transcript request steps (J065), one requirement. Ledger BM-261.
+  {
+    operation: 'grades.transcript_request.queue_read',
+    requirement: 'BP-TRANSCRIPT-REQUEST-STEP-001',
+    binding: 'GET /api/v1/grades/transcript-request-queue',
+    ledger: 'BM-261',
+  },
+  {
+    operation: 'grades.transcript_request.move',
+    requirement: 'BP-TRANSCRIPT-REQUEST-STEP-001',
+    binding: 'POST /api/v1/grades/transcript-request-queue/:id/moves',
+    ledger: 'BM-261',
+  },
+  {
+    operation: 'grades.transcript_request.mine_read',
+    requirement: 'BP-TRANSCRIPT-REQUEST-STEP-001',
+    binding: 'GET /api/v1/grades/my-transcript-requests',
+    ledger: 'BM-261',
+  },
   // PENDING REGISTRATION: department means (J066), one requirement. Ledger BM-260.
   {
     operation: 'academic.department_means.departments',

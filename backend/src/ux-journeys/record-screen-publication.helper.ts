@@ -48,6 +48,7 @@ const MINE = 'academic.options.mine';
 /** Screens of a named holder who is no approver; read by the id generator. */
 export const NAMED_HOLDER_SCREENS = [
   'academic.department_means.departments',
+  'grades.transcript_request.mine_read',
 ] as const;
 
 /** The ids this table can publish; none in a release-restricted runtime. */
@@ -80,8 +81,8 @@ export async function ownOptionScreen(
   }
 }
 
-/** Development/test only. The same live headship as the FR-026 reads. */
-export async function headedDepartmentScreen(
+/** Development/test only. The same live facts the FR-026 and FR-030 reads ask. */
+export async function namedHolderScreens(
   prisma: PrismaService,
   tenant: string,
   school: string | null,
@@ -96,7 +97,16 @@ export async function headedDepartmentScreen(
         where: headedDepartmentWhere(tenant, school, staffId),
         select: { id: true },
       }));
-    return headed ? [...NAMED_HOLDER_SCREENS] : [];
+    const filed = await prisma.transcript_requests.findFirst({
+      where: {
+        tenant_id: tenant,
+        organization_id: school,
+        requested_by: actor,
+      },
+      select: { id: true },
+    });
+    const [means, own] = NAMED_HOLDER_SCREENS;
+    return [...(headed ? [means] : []), ...(filed ? [own] : [])];
   } catch {
     return [];
   }

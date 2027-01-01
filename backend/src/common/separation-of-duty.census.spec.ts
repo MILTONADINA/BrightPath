@@ -848,6 +848,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'progression.policy.version.draft',
   'progression.policy.versions.list',
   'progression.policy.version.read',
+  'grades.transcript_request.queue_read',
+  'grades.transcript_request.move',
+  'grades.transcript_request.mine_read',
   'academic.department_means.departments',
   'academic.department_means.read',
   // A reference grants nothing until a policy citing it is approved.

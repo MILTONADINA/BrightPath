@@ -14,6 +14,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/admin/core-subjects': 'academic.subject.write',
   '/admin/progression-policy': 'progression.policy.versions.list',
   '/hod/mean-scores': 'academic.department_means.departments',
+  '/transcripts/requests': 'transcript.request.read',
+  '/transcripts/my-requests': 'grades.transcript_request.mine_read',
   // BP-UX-WORKFLOW-SURFACE-001: bound because the page header and the backend
   // handler (@SchoolCapability('BP-ATTENDANCE-POLICY-001'),
   // attendance-policy controller) name the same school-catalogue operation.

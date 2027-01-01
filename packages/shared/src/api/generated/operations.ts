@@ -11035,6 +11035,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/organization/translations/{id}',
     tags: ['Organization'],
   },
+  OwnTranscriptRequestsController_list: {
+    method: 'GET',
+    path: '/api/v1/grades/my-transcript-requests',
+    tags: ['Grades'],
+  },
   OwnerAnalyticsController_getAggregatedReport: {
     method: 'GET',
     path: '/api/v1/owner/analytics/aggregated-report',
@@ -15824,6 +15829,16 @@ export const API_OPERATIONS = {
   TranscriptRecognitionController_recordAwardDecision: {
     method: 'POST',
     path: '/api/v1/grades/transcript-recognition/award-decisions',
+    tags: ['Grades'],
+  },
+  TranscriptRequestMoveController_move: {
+    method: 'POST',
+    path: '/api/v1/grades/transcript-request-queue/{id}/moves',
+    tags: ['Grades'],
+  },
+  TranscriptRequestQueueController_list: {
+    method: 'GET',
+    path: '/api/v1/grades/transcript-request-queue',
     tags: ['Grades'],
   },
   TranscriptRetrievalController_download: {

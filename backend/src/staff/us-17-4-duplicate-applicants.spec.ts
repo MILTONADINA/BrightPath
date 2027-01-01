@@ -121,12 +121,18 @@ describe('US-17.4 possible-duplicate signals never merge or create records', () 
 
     expect(page.data).toEqual([
       {
+        left_name: expect.any(String),
+        right_name: expect.any(String),
         left_staff_id: STAFF_A,
         right_staff_id: STAFF_B,
         matching_classes: ['email', 'name', 'phone', 'national_id'],
       },
     ]);
-    const body = JSON.stringify(page).toLowerCase();
+    // Feature 17, ruled 2027-01-01: each side is named for the reviewer. No
+    // other matched value is sent.
+    const body = JSON.stringify(page, (key, value: unknown) =>
+      key === 'left_name' || key === 'right_name' ? undefined : value,
+    ).toLowerCase();
     for (const value of [
       EMAIL,
       NATIONAL_ID,

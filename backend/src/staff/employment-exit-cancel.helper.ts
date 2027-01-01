@@ -94,7 +94,12 @@ export async function cancelExitIn(
       cancel_reason: dto.reason,
     },
   });
-  if (moved.count !== 1) throw notCancellable();
+  if (moved.count !== 1) {
+    throw new DomainException(
+      ErrorCode.EMPLOYMENT_EXIT_NOT_CANCELLABLE,
+      'The exit changed; reload and try again',
+    );
+  }
   await writeEmploymentAudit(tx, {
     tenantId,
     organizationId: employment.organization_id,

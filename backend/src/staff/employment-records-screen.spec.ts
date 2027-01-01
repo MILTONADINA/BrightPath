@@ -65,6 +65,16 @@ beforeEach(async () => {
     archived_at: null,
   });
   world.grant({ principal_id: ENDER, role: 'teacher' });
+  // The provider session's elevation, which each write reads again.
+  world.db.$queryRaw = () =>
+    Promise.resolve([
+      {
+        factor_id: 'f',
+        elevated_at: new Date(),
+        principal_epoch: 1,
+        has_verified_factor: true,
+      },
+    ]);
   const module = await Test.createTestingModule({
     imports: [PrismaModule],
     controllers: [
@@ -159,6 +169,7 @@ const exit = () => ({
   intent_id: randomUUID(),
   effective_at: new Date(Date.now() + 86_400_000).toISOString(),
   reason: 'End of contract',
+  expected_version: 1,
 });
 
 describe('AS-EC-AC1 from a staff record and no employment to a scheduled exit', () => {
@@ -292,7 +303,7 @@ describe('AS-EC-AC3 step-up before any write, then once', () => {
       ...key,
       'x-factor': 'none',
     }).expect(403);
-    expect(refused.body.code).toBe('AUTH.MFA.REQUIRED');
+    expect(refused.body.code).toBe('SECURITY.STEP_UP.REQUIRED');
     expect(world.rows('hr_employments')).toHaveLength(0);
     await post('/hr/employments', body, key).expect(201);
     await post('/hr/employments', body, key).expect(201);

@@ -3,7 +3,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { beforeWrite } from '../common/errors/before-write.helper';
 import {
-  loadScopedEmployment,
   mapEmploymentWriteError,
   SERIALIZABLE,
 } from './employment-relationships.helper';
@@ -15,7 +14,6 @@ import {
   cancelExitIn,
   decidableEmployment,
 } from './employment-exit-cancel.helper';
-import type { EmploymentActor } from './employment-write-fence.helper';
 import type {
   EmploymentRelationshipsCancelExitDto,
   EmploymentRelationshipsExitDto,
@@ -43,16 +41,8 @@ export class EmploymentRelationshipsExitService {
   ) {
     try {
       return await this.prisma.$transaction(
-        async (tx) =>
-          scheduleExitIn(
-            tx,
-            tenantId,
-            scope,
-            await loadScopedEmployment(tx, tenantId, scope, employmentId),
-            dto,
-            actorId,
-            now,
-          ),
+        (tx) =>
+          scheduleExitIn(tx, tenantId, scope, employmentId, dto, actorId, now),
         SERIALIZABLE,
       );
     } catch (error) {
@@ -62,22 +52,25 @@ export class EmploymentRelationshipsExitService {
 
   /** The HR route: a stored grant, read again under the school's lock. */
   async scheduleGranted(
-    actor: EmploymentActor,
+    tenantId: string,
     scope: ActorOrganizationScope,
     employmentId: string,
     dto: EmploymentRelationshipsExitDto,
+    actorId: string,
+    sessionId: string | null,
     now: Date = new Date(),
   ) {
+    const actor = { tenantId, actorId, sessionId };
     try {
       return await this.prisma.$transaction(async (tx) => {
-        const employment = await beforeWrite(() =>
+        await beforeWrite(() =>
           decidableEmployment(tx, actor, scope, employmentId),
         );
         const row = await scheduleExitIn(
           tx,
           actor.tenantId,
           scope,
-          employment,
+          employmentId,
           dto,
           actor.actorId,
           now,
@@ -91,12 +84,15 @@ export class EmploymentRelationshipsExitService {
 
   /** Cancelling gives access back: another person than the scheduler decides it. */
   async cancel(
-    actor: EmploymentActor,
+    tenantId: string,
     scope: ActorOrganizationScope,
     employmentId: string,
     dto: EmploymentRelationshipsCancelExitDto,
+    actorId: string,
     now: Date = new Date(),
+    sessionId: string | null = null,
   ) {
+    const actor = { tenantId, actorId, sessionId };
     try {
       return await this.prisma.$transaction(
         (tx) => cancelExitIn(tx, actor, scope, employmentId, dto, now),

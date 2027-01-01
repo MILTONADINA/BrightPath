@@ -17,12 +17,15 @@ export interface EmploymentActor {
   sessionId: string | null;
 }
 
+export function sessionOf(req: RoleScopedRequest): string | null {
+  return (req.user as { sessionId?: string } | undefined)?.sessionId ?? null;
+}
+
 export function employmentActor(req: RoleScopedRequest): EmploymentActor {
-  const session = (req.user as { sessionId?: string } | undefined)?.sessionId;
   return {
     tenantId: requireTenantId(req.user?.tenant_id),
     actorId: requireActorId(req.user?.sub),
-    sessionId: session ?? null,
+    sessionId: sessionOf(req),
   };
 }
 

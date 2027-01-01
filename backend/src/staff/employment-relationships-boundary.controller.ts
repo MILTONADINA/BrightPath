@@ -39,8 +39,8 @@ import {
 } from './dto/employment-relationships.dto';
 import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
 import {
-  employmentActor,
   employmentReplayView,
+  sessionOf,
 } from './employment-write-fence.helper';
 import * as Docs from './employment-relationships-docs.helper';
 
@@ -102,10 +102,12 @@ export class EmploymentRelationshipsBoundaryController {
     @Req() req: RoleScopedRequest,
   ) {
     return this.exits.scheduleGranted(
-      employmentActor(req),
+      requireTenantId(req.user?.tenant_id),
       req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
       id,
       dto,
+      requireActorId(req.user?.sub),
+      sessionOf(req),
     );
   }
 
@@ -123,10 +125,13 @@ export class EmploymentRelationshipsBoundaryController {
     @Req() req: RoleScopedRequest,
   ) {
     return this.exits.cancel(
-      employmentActor(req),
+      requireTenantId(req.user?.tenant_id),
       req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
       id,
       dto,
+      requireActorId(req.user?.sub),
+      new Date(),
+      sessionOf(req),
     );
   }
 

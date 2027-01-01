@@ -57,8 +57,8 @@ export class EmploymentRelationshipsLinkageController {
   @ApiOperation({
     summary: 'Possible-duplicate signals between staff records of one school',
     description:
-      'Each signal names two opaque staff ids and the matching attribute classes only, ' +
-      'never the values. Nothing is merged or linked.',
+      'Each signal names two staff records of the school, with their display names, and ' +
+      'the matching attribute classes. Nothing is merged or linked.',
   })
   @ApiOkResponse({ type: EmploymentRelationshipsDuplicateSignalPageDto })
   possibleDuplicates(

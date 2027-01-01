@@ -1,5 +1,13 @@
 import { Prisma } from '@prisma/client';
 import { EmploymentRelationshipsExitService } from './employment-relationships-exit.service';
+// The live grant and own-record reads are proved at the routes
+// (employment-ruled-acts.spec.ts); this file is about the exit's own rules.
+jest.mock('./employment-write-fence.helper', () => ({
+  ...jest.requireActual('./employment-write-fence.helper'),
+  fenceEmploymentWrite: jest.fn().mockResolvedValue(undefined),
+  isOwnStaffRecord: jest.fn().mockResolvedValue(false),
+  ownCaseRefused: jest.fn(),
+}));
 
 const TENANT = 'tenant-1';
 const ORG = 'org-1';
@@ -225,11 +233,13 @@ describe('EmploymentRelationshipsExitService coverage', () => {
         id: 'exit-1',
         employment_id: 'emp-1',
         state: 'cancelled',
+        cancelled_by: 'actor-1',
+        cancel_reason: dto.reason,
       };
       tx.hr_exit_transitions.findFirst.mockResolvedValue(replay);
       await expect(
         service.cancel(TENANT, SCOPE, 'emp-1', dto, 'actor-1', NOW),
-      ).resolves.toBe(replay);
+      ).resolves.toEqual({ ...replay, acted_by: 'actor-1' });
       await expect(
         service.cancel(TENANT, SCOPE, 'emp-other', dto, 'actor-1', NOW),
       ).rejects.toMatchObject({

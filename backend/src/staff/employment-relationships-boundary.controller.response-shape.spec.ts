@@ -9,6 +9,14 @@ import {
   shapeEncryption,
 } from './employment-relationships-shape.spec-helper';
 import { ACTOR, ORG, TENANT, rowId } from './staff-memory-prisma.spec-helper';
+// The live grant and own-record reads are proved at the routes
+// (employment-ruled-acts.spec.ts); this file is about the exit's own rules.
+jest.mock('./employment-write-fence.helper', () => ({
+  ...jest.requireActual('./employment-write-fence.helper'),
+  fenceEmploymentWrite: jest.fn().mockResolvedValue(undefined),
+  isOwnStaffRecord: jest.fn().mockResolvedValue(false),
+  ownCaseRefused: jest.fn(),
+}));
 
 // Pinned instant handed to every exit call; the effective date is derived from it.
 const NOW = new Date('2026-12-01T00:00:00.000Z');

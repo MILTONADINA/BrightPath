@@ -101,8 +101,7 @@ beforeEach(async () => {
               ]
             : [],
         );
-      if (sql.includes('access_duty_'))
-        return Promise.resolve([{ pairs: [] }]);
+      if (sql.includes('access_duty_')) return Promise.resolve([{ pairs: [] }]);
       if (sql.includes('clock_timestamp'))
         return Promise.resolve([
           { epoch_ms: Date.now(), isolation: 'read committed' },
@@ -228,11 +227,7 @@ const named = (who: string, ...capabilities: string[]) =>
   capabilities.forEach((c) => world.named(c, { principal_id: who }));
 
 async function hired(userId: string): Promise<string> {
-  const done = await post(
-    `/schools/${SCHOOL}/staff-records`,
-    { userId },
-    ADMIN,
-  )
+  const done = await post(`/schools/${SCHOOL}/staff-records`, { userId }, ADMIN)
     .set('Idempotency-Key', randomUUID())
     .expect(201);
   return done.body.staffId as string;
@@ -312,7 +307,10 @@ describe('AS-EC-AC4 an empty school, through product routes only', () => {
     expect(made.status).toBe(201);
     const id = made.body.employment.id as string;
     const body = contact();
-    const written = await post(`/hr/employments/${id}/partitions/contact`, body);
+    const written = await post(
+      `/hr/employments/${id}/partitions/contact`,
+      body,
+    );
     expect(written.status).toBe(201);
     await post(`/hr/employments/${id}/partitions/contact`, body).expect(201);
     expect(world.rows('hr_partition_contact')).toHaveLength(1);
@@ -454,8 +452,7 @@ describe('AS-EC-AC7 linking two staff records of one person', () => {
   it('one proposes, another confirms the version read', async () => {
     const left = await hired(MEMBER);
     const right = await hired(OTHER_MEMBER);
-    for (const who of [PERSON, SECOND, MEMBER])
-      named(who, 'hr.linkage.verify');
+    for (const who of [PERSON, SECOND, MEMBER]) named(who, 'hr.linkage.verify');
     const propose = (who = PERSON, proof = 'person_confirmed') =>
       post(
         '/hr/linkage-proposals',

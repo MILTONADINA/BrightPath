@@ -8,7 +8,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
   type EmploymentTx,
-  type loadScopedEmployment,
+  loadScopedEmployment,
   replayOrRefuse,
   writeEmploymentAudit,
 } from './employment-relationships.helper';
@@ -25,12 +25,11 @@ export async function scheduleExitIn(
   tx: EmploymentTx,
   tenantId: string,
   scope: ActorOrganizationScope,
-  employment: Awaited<ReturnType<typeof loadScopedEmployment>>,
+  employmentId: string,
   dto: ExitRequest,
   actorId: string,
   now: Date,
 ) {
-  const employmentId = employment.id;
   const checked = await beforeWrite(async () => {
     const replay = await tx.hr_exit_transitions.findFirst({
       where: {
@@ -44,14 +43,21 @@ export async function scheduleExitIn(
       return {
         replayed: replayOrRefuse(
           replay,
-          replay.actor_id === actorId &&
-            replay.employment_id === employmentId &&
+          replay.employment_id === employmentId &&
             replay.effective_at.getTime() === effectiveAt.getTime() &&
-            replay.reason === dto.reason,
+            // The HR route also binds the person and the reason to the intent.
+            (dto.expected_version === undefined ||
+              (replay.actor_id === actorId && replay.reason === dto.reason)),
         ),
         effectiveAt,
       };
     }
+    const employment = await loadScopedEmployment(
+      tx,
+      tenantId,
+      scope,
+      employmentId,
+    );
     await assertNotAuthor(tx, tenantId, employment, actorId);
     if (
       dto.expected_version !== undefined &&
@@ -83,10 +89,13 @@ export async function scheduleExitIn(
     });
     if (existing) throw notSchedulable();
 
-    return { replayed: null, effectiveAt };
+    return { replayed: null, effectiveAt, employment };
   });
   if (checked.replayed) return checked.replayed;
-  const { effectiveAt } = checked;
+  const { effectiveAt, employment } = checked as {
+    effectiveAt: Date;
+    employment: Awaited<ReturnType<typeof loadScopedEmployment>>;
+  };
   const transition = await tx.hr_exit_transitions.create({
     data: {
       tenant_id: tenantId,

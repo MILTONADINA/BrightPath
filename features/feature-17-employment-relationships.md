@@ -154,7 +154,7 @@ Acceptance (PROVISIONAL):
 
 - **AS-EC-AC1**: From a school with a staff record and no employment, the holder of the create and read grants picks the person from the choices, records the employment and reads it; another holder of the exit grant ends it.
 - **AS-EC-AC2**: Without the grant, with only a role grant, with a sibling school's or another tenant's grant, or in a support session, every route refuses and nothing is written.
-- **AS-EC-AC3**: Without a proven second factor a write answers `403 AUTH.MFA.REQUIRED`; the same intent retried after the step-up is done exactly once.
+- **AS-EC-AC3**: Without a proven second factor a write answers `403 SECURITY.STEP_UP.REQUIRED`; the same intent retried after the step-up is done exactly once.
 
 ### Partition writes, cancelled exits and linked staff records (ruled 2027-01-01, PROVISIONAL; owner confirms before main)
 

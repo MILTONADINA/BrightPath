@@ -122,13 +122,13 @@ describe('EmploymentRelationshipsBoundaryController (generated delegation)', () 
     );
   });
 
-  it('scheduleExit delegates to exits.schedule', async () => {
+  it('scheduleExit delegates to exits.scheduleGranted', async () => {
     const { deps, controller } = build();
     const id: any = '00000000-0000-4000-8000-000000000001';
     const dto: any = { __arg: 'scheduleExit.dto' };
     const req: any = makeReq();
     const result = await (controller as any).scheduleExit(id, dto, req);
-    const target = deps.exits.schedule;
+    const target = deps.exits.scheduleGranted;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
     expect(target).toHaveBeenCalledWith(
@@ -137,6 +137,7 @@ describe('EmploymentRelationshipsBoundaryController (generated delegation)', () 
       id,
       dto,
       requireActorId(req.user?.sub),
+      null,
     );
   });
 
@@ -155,6 +156,8 @@ describe('EmploymentRelationshipsBoundaryController (generated delegation)', () 
       id,
       dto,
       requireActorId(req.user?.sub),
+      expect.any(Date),
+      null,
     );
   });
 

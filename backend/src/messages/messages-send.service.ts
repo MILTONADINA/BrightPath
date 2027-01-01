@@ -63,6 +63,7 @@ export class MessagesSendService {
           this.conversationsService,
           existing,
           scope,
+          this.sendPolicy,
         );
       }
     }
@@ -96,7 +97,7 @@ export class MessagesSendService {
     try {
       message = await this.prisma.$transaction(async (tx) => {
         // FR-029: removal, joiners, restriction and block are re-decided here.
-        const authority = { ...scope, ...admitted };
+        const authority = { ...scope, ...admitted, policy: this.sendPolicy };
         const sent = await insertUnderSendAuthority(tx, authority, () =>
           tx.conversation_messages.create({
             data: {
@@ -153,6 +154,7 @@ export class MessagesSendService {
             this.conversationsService,
             existing,
             scope,
+            this.sendPolicy,
           );
         }
       }

@@ -70,6 +70,7 @@ export class ConversationsCrudService {
       userId,
       tenantId,
       memberIds,
+      (tx) => this.sendPolicy.requireSender(userId, tenantId, tx),
     );
     return conv;
   }

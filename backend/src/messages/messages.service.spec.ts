@@ -71,6 +71,7 @@ describe('RealTime MessagesService', () => {
   };
 
   const mockSendPolicy = {
+    requireSender: jest.fn().mockResolvedValue(undefined),
     assertCanSend: jest.fn().mockResolvedValue(new Set<string>()),
   };
 

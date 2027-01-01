@@ -6,6 +6,7 @@ import { assertConversationSendNotRestricted } from '../communication/moderation
 import { resolveBlockSuppression } from '../communication/user-block-rules.helper';
 import { lockMembershipForSend } from './conversation-send-membership-lock.helper';
 import { claimConversationDailySlot } from './conversation-send-policy.helper';
+import type { ConversationSendPolicyService } from './conversation-send-policy.service';
 import { assertNoUncoveredMember } from './conversation-send-membership-audience.helper';
 
 /**
@@ -31,6 +32,8 @@ type InsertScope = SendScope & {
   covered: ReadonlySet<string>;
   /** Set when the tenant limits sends a day; the slot is claimed here. */
   dailyLimit?: number;
+  /** FR-024.f: asked again under the lock, before the row is written. */
+  policy: Pick<ConversationSendPolicyService, 'requireSender'>;
 };
 
 /** Membership, send restriction and recipient blocks as they stand now. */
@@ -112,6 +115,7 @@ export async function insertUnderSendAuthority<T>(
   insert: () => Promise<T>,
 ): Promise<{ inserted: T; suppressed: ReadonlySet<string> }> {
   await lockMembershipForSend(tx, scope);
+  await scope.policy.requireSender(scope.senderId, scope.tenantId, tx);
   const inserted = await insert();
   const suppressed = await assertStillAuthorized(tx, scope);
   const { tenantId, senderId, dailyLimit } = scope;

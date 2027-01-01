@@ -123,7 +123,10 @@ describe('BP-MESSAGE-DIRECT-001 FR-028 after a relationship is revoked search an
       db as never,
       {} as never,
     );
-    const sendPolicy = { assertCanSend: jest.fn() };
+    const sendPolicy = {
+      requireSender: jest.fn().mockResolvedValue(undefined),
+      assertCanSend: jest.fn(),
+    };
     const service = new MessagesSendService(
       db as never,
       { notify: jest.fn() } as never,

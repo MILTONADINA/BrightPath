@@ -250,6 +250,13 @@ function expectWithheld(body: unknown): void {
   expect(json).not.toContain(SIGNED);
 }
 
+// The live send capability of a replay is proven in
+// communication/comm-participant.http.spec.ts; here it is held.
+jest.mock('../communication/comm-participant.helper', () => ({
+  ...jest.requireActual('../communication/comm-participant.helper'),
+  assertReplayingParticipant: jest.fn().mockResolvedValue(undefined),
+}));
+
 describe('restricted message: parent-teacher list', () => {
   let prisma: Double;
   let service: ConversationsParentTeacherService;
@@ -348,7 +355,10 @@ describe('restricted message: cached and replayed answers', () => {
         },
         {
           provide: ConversationSendPolicyService,
-          useValue: { assertCanSend: jest.fn().mockResolvedValue(new Set()) },
+          useValue: {
+            requireSender: jest.fn().mockResolvedValue(undefined),
+            assertCanSend: jest.fn().mockResolvedValue(new Set()),
+          },
         },
         { provide: MessageVersionsService, useValue: { edit: versionEdit } },
         { provide: MessagesReadService, useValue: {} },

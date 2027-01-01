@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { MessagesConversationsService } from './messages-conversations.service';
+import type { ConversationSendPolicyService } from './conversation-send-policy.service';
 import type { MessageResponseDto } from './dto/message-response.dto';
 import { projectMessagesForViewer } from './message-visibility.helper';
 
@@ -53,7 +54,10 @@ export async function replayedSendResponse(
   conversations: Pick<MessagesConversationsService, 'toMessageResponse'>,
   stored: Record<string, unknown> & { id: string },
   { conversationId, senderId, tenantId }: ReplayScope,
+  policy: Pick<ConversationSendPolicyService, 'requireSender'>,
 ): Promise<MessageResponseDto> {
+  // FR-024.f: a stored answer passes the same live question.
+  await policy.requireSender(senderId, tenantId);
   if (stored['is_deleted'] === true) {
     return conversations.toMessageResponse(
       withoutFile({ ...stored, content: '' }),

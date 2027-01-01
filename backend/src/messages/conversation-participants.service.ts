@@ -83,7 +83,9 @@ export class ConversationParticipantsService {
       organizationId: context.organizationId,
     };
     const added = await this.prisma.$transaction((tx) =>
-      addMembers(tx, change, scoped),
+      addMembers(tx, change, scoped, () =>
+        this.sendPolicy.requireSender(callerId, tenantId, tx),
+      ),
     );
     return { success: true, added };
   }

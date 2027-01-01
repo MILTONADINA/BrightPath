@@ -17,6 +17,8 @@ export async function addMembers(
   tx: Prisma.TransactionClient,
   change: MembershipChange,
   userIds: string[],
+  // FR-024.f: asked after the row lock, before any membership write.
+  admit: () => Promise<void> = () => Promise.resolve(),
 ): Promise<number> {
   const { tenantId, conversationId } = change;
   // Row lock: concurrent changes of one conversation record each member once.
@@ -24,6 +26,7 @@ export async function addMembers(
     where: { id: conversationId, tenant_id: tenantId },
     data: { updated_at: new Date() },
   });
+  await admit();
   const active = await tx.conversation_participants.findMany({
     where: {
       conversation_id: conversationId,

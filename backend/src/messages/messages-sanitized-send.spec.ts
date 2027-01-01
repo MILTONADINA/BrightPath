@@ -86,6 +86,7 @@ function buildService() {
     })),
   };
   const sendPolicy = {
+    requireSender: jest.fn().mockResolvedValue(undefined),
     assertCanSend: jest.fn().mockResolvedValue(new Set<string>()),
   };
   const notification = { sendNotification: jest.fn() };

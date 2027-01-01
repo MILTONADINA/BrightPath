@@ -28,6 +28,7 @@ import { requireTenantId } from '../common/require-tenant-id';
 interface AuthenticatedRequest {
   user: { sub: string; tenant_id?: string };
 }
+import { ReplayedToParticipant } from '../communication/comm-participant-replay';
 
 @ApiTags('Conversations')
 @ApiBearerAuth('supabase-jwt')
@@ -40,6 +41,7 @@ export class ConversationParticipantsController {
   constructor(private readonly participants: ConversationParticipantsService) {}
 
   @Post(':id/participants')
+  @ReplayedToParticipant()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Add participants to a conversation' })
   @ApiParam({ name: 'id', format: 'uuid' })

@@ -47,6 +47,19 @@ export function inSession(): boolean {
   return requests.getStore() !== undefined;
 }
 
+/**
+ * The request of the running call when it is this person's own: none outside a
+ * request, for another person or in a support session.
+ */
+export function ownRequestOf(personId: string): object | null {
+  const request = requests.getStore();
+  return request &&
+    request.user?.sub === personId &&
+    !isImpersonatedRequest(request)
+    ? request
+    : null;
+}
+
 export function sessionFactorProven(personId: string): boolean {
   const request = requests.getStore();
   return (

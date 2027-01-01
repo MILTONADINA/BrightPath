@@ -20,7 +20,10 @@ describe('ConversationParticipantsService', () => {
     $executeRaw: jest.Mock;
   };
   let conversations: { verifyParticipant: jest.Mock };
-  let sendPolicy: { assertCanStartConversation: jest.Mock };
+  let sendPolicy: {
+    assertCanStartConversation: jest.Mock;
+    requireSender: jest.Mock;
+  };
 
   beforeEach(async () => {
     prisma = {
@@ -54,6 +57,7 @@ describe('ConversationParticipantsService', () => {
       verifyParticipant: jest.fn().mockResolvedValue(undefined),
     };
     sendPolicy = {
+      requireSender: jest.fn().mockResolvedValue(undefined),
       assertCanStartConversation: jest.fn().mockResolvedValue(undefined),
     };
 

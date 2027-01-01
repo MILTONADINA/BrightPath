@@ -47,7 +47,10 @@ describe('ConversationsCrudService', () => {
     toMessageResponse: jest.Mock;
   };
   let send: { sendMessage: jest.Mock };
-  let sendPolicy: { assertCanStartConversation: jest.Mock };
+  let sendPolicy: {
+    assertCanStartConversation: jest.Mock;
+    requireSender: jest.Mock;
+  };
 
   beforeEach(async () => {
     prisma = {
@@ -104,6 +107,7 @@ describe('ConversationsCrudService', () => {
     };
     send = { sendMessage: jest.fn().mockResolvedValue({ id: 'm-1' }) };
     sendPolicy = {
+      requireSender: jest.fn().mockResolvedValue(undefined),
       assertCanStartConversation: jest.fn().mockResolvedValue(undefined),
     };
 

@@ -37,6 +37,8 @@ import {
 import { requireTenantId } from '../common/require-tenant-id';
 import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
 import { messageReplayView } from './message-replay-view.helper';
+import { ReplayedToParticipant } from '../communication/comm-participant-replay';
+import { ReplayedSend } from './conversation-send-replay';
 import * as Docs from './conversations-crud.controller.swagger';
 import * as routes from './conversations-crud.controller.routes';
 import type { AuthenticatedRequest } from './conversations-crud.controller.routes';
@@ -50,7 +52,7 @@ import type { AuthenticatedRequest } from './conversations-crud.controller.route
 export class ConversationsCrudController {
   constructor(private readonly crud: ConversationsCrudService) {}
 
-  // ── Message-scoped routes first so 'messages' isn't matched as a :id param ──
+  // Message-scoped routes first, so 'messages' is not matched as a :id param.
 
   @Patch('messages/:messageId')
   @ReplayedThrough(messageReplayView)
@@ -83,9 +85,8 @@ export class ConversationsCrudController {
     );
   }
 
-  // ── Conversation-scoped routes ──
-
   @Post()
+  @ReplayedToParticipant()
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create a direct or group conversation' })
   @ApiResponse({ status: 201, description: 'Conversation created' })
@@ -116,7 +117,7 @@ export class ConversationsCrudController {
   }
 
   @Post(':id/messages')
-  @ReplayedThrough(messageReplayView)
+  @ReplayedSend()
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Send a message to a conversation' })
   @ApiParam({ name: 'id', format: 'uuid' })

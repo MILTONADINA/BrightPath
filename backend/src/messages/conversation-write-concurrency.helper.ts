@@ -72,20 +72,28 @@ export function createConversationWithArbitration(
   userId: string,
   tenantId: string,
   memberIds: string[],
+  // FR-024.f: asked on the writing transaction, after any lock.
+  admit: (tx: Prisma.TransactionClient) => Promise<void> = () =>
+    Promise.resolve(),
 ): Promise<ConversationWriteResult> {
   if (dto.type !== ConversationType.DIRECT) {
-    return prisma.$transaction((tx) =>
-      insertConversation(tx, dto, userId, tenantId, memberIds),
-    );
+    return prisma.$transaction(async (tx) => {
+      await admit(tx);
+      return insertConversation(tx, dto, userId, tenantId, memberIds);
+    });
   }
   const pair = [...memberIds].sort();
   return withNaturalKeyLock(
     prisma,
     'direct-conversation',
     [tenantId, ...pair],
-    async (tx) =>
-      (await existingDirectConv(tx, pair, tenantId)) ??
-      insertConversation(tx, dto, userId, tenantId, pair),
+    async (tx) => {
+      await admit(tx);
+      return (
+        (await existingDirectConv(tx, pair, tenantId)) ??
+        insertConversation(tx, dto, userId, tenantId, pair)
+      );
+    },
   );
 }
 

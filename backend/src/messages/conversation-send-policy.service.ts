@@ -1,11 +1,12 @@
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import { requireConversationSender } from './conversation-send-authority.helper';
 import { resolveActorRoleRows } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { CommunicationSettingsService } from '../communication/communication-settings.service';
 import { resolveBlockSuppression } from '../communication/user-block-rules.helper';
 import {
   COMM_CAPABILITY_GRANTS,
-  requireCommCapability,
   type CommCapabilityGrantSource,
 } from '../communication/outbox/comm-capability-grants';
 import { assertConversationSendNotRestricted } from '../communication/moderation/comm-moderation-restriction-enforce.helper';
@@ -47,7 +48,7 @@ export class ConversationSendPolicyService {
     deferDailySlot?: (dailyLimit: number) => void,
   ): Promise<ReadonlySet<string>> {
     // FR-024: the capability is asked before any read (moderation, participants).
-    await this.requireSendCapability(senderId, tenantId);
+    await this.requireSender(senderId, tenantId);
     // FR-010/FR-023: a conversation_send restriction in force refuses the send.
     await assertConversationSendNotRestricted(
       this.prisma,
@@ -82,7 +83,7 @@ export class ConversationSendPolicyService {
     senderId: string,
     tenantId: string,
   ): Promise<void> {
-    await this.requireSendCapability(senderId, tenantId);
+    await this.requireSender(senderId, tenantId);
     await this.assertCanAddressRecipients(recipientIds, senderId, tenantId);
   }
 
@@ -173,16 +174,18 @@ export class ConversationSendPolicyService {
     return suppressed;
   }
 
-  /** FR-024: capability, never a role label or matrix; tenant-wide (no school id). */
-  private requireSendCapability(
+  /** FR-024.f: capability at the acting school, never a role label or matrix. */
+  requireSender(
     senderId: string,
     tenantId: string,
+    within?: Prisma.TransactionClient,
   ): Promise<void> {
-    return requireCommCapability(this.grants, {
+    return requireConversationSender(
+      this.grants,
+      this.prisma,
       tenantId,
-      organizationId: null,
-      actorId: senderId,
-      capability: 'communication.message.send',
-    });
+      senderId,
+      within,
+    );
   }
 }

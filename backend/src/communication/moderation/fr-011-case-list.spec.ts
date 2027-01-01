@@ -9,6 +9,10 @@ import {
   COMM_MODERATION_CASE_PAGE_MAX,
 } from './comm-moderation-case-list.dto';
 import type { CommCapabilityRequest } from '../outbox/comm-capability-grants';
+import {
+  atCaseSchool,
+  withCaseSchool,
+} from './comm-moderation-school.spec-helper';
 
 /**
  * features/feature-09 FR-011 (BP-COMMS-MODERATION-TRIAGE-AC-001) and US-09.2. The case
@@ -31,7 +35,7 @@ function prismaWith(
   steps: unknown[] = [],
 ) {
   const calls: RawCall[] = [];
-  return {
+  return withCaseSchool({
     calls,
     $queryRaw: jest.fn(
       async (strings: TemplateStringsArray, ...values: unknown[]) => {
@@ -50,18 +54,20 @@ function prismaWith(
     comm_moderation_steps: {
       findMany: jest.fn().mockResolvedValue(steps),
     },
-  };
+  });
 }
 
-const granted = (capabilities: string[]) => ({
-  isGranted: jest.fn(async (req: CommCapabilityRequest) =>
-    capabilities.includes(req.capability),
-  ),
-});
+const granted = (capabilities: string[]) =>
+  atCaseSchool({
+    isGranted: jest.fn(async (req: CommCapabilityRequest) =>
+      capabilities.includes(req.capability),
+    ),
+  });
 
 function caseRow(id: string, at: string) {
   return {
     id,
+    conversation_id: `conversation-${id}`,
     purpose: 'safeguarding',
     reason_code: 'harassment',
     evidence_digest: `digest-${id}`,

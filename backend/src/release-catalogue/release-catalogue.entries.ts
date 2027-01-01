@@ -1704,6 +1704,125 @@ const ACADEMIC_SCREEN_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
       semantic_digest: `sem.v1:${id}`,
     }),
   );
+/**
+ * Feature 09 FR-024.b: the moderation routes, pending registration (ledger
+ * BM-242): listed, on no release list, never enabled.
+ */
+function moderationEntry(
+  name: string,
+  binding: string,
+  writes: boolean,
+  purpose: string,
+  projection: string,
+  requirement = 'BP-COMMS-MODERATION-ACCESS',
+): CatalogueEntry {
+  const id = `communication.moderation.${name}`;
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    deny_only: true,
+    requirement_id: `${requirement}-001`,
+    acceptance_ids: [`${requirement}-AC-001`],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_LEARNER_RECORD',
+    effect_class: writes ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: writes ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      name === 'case.appeal' ? 'message-author' : 'named-school-grant',
+      'manifest-admission',
+      ...(writes ? ['intent-idempotency'] : []),
+    ],
+    audit_policy: writes
+      ? 'atomic-step-and-audit'
+      : 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: writes
+      ? 'repeat the request with the same intent; steps are append-only'
+      : 'repeat the read',
+    purpose,
+    resource_scope: 'one case of a school derived from the case itself',
+    duty_separation:
+      'no party to the message; each step has its own capability',
+    projection,
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
+const MODERATION_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  moderationEntry(
+    'case.list',
+    'GET /api/v1/communication/moderation/cases',
+    false,
+    'list the moderation cases the caller may triage',
+    'a keyset page of at most 100 minimum case summaries, no content, no actor',
+    'BP-COMMS-MODERATION-CASE-LIST',
+  ),
+  moderationEntry(
+    'decision.remedy_targets',
+    'GET /api/v1/communication/moderation/decisions/:decisionId/remedy-targets',
+    false,
+    'list the targets one restoration may name',
+    'record references of the case with positional labels, no name, no content',
+    'BP-COMMS-MODERATION-REMEDY-LIST',
+  ),
+  moderationEntry(
+    'case.read',
+    'GET /api/v1/communication/moderation/cases/:reportId',
+    false,
+    'read the minimum evidence of one moderation case',
+    'digest, purpose, reason, state and steps; no content, no actor',
+  ),
+  moderationEntry(
+    'case.triage',
+    'POST /api/v1/communication/moderation/cases/:reportId/triage',
+    true,
+    'triage one report without a finding',
+    'the one step written',
+  ),
+  moderationEntry(
+    'case.decision',
+    'POST /api/v1/communication/moderation/cases/:reportId/decision',
+    true,
+    'record a reasoned moderation decision',
+    'the one step written',
+  ),
+  moderationEntry(
+    'case.appeal',
+    'POST /api/v1/communication/moderation/cases/:reportId/appeal',
+    true,
+    'file an appeal as the author of the decided message',
+    'the one step written',
+  ),
+  moderationEntry(
+    'case.appeal_outcome',
+    'POST /api/v1/communication/moderation/cases/:reportId/appeal-outcome',
+    true,
+    'resolve an appeal as an independent reviewer',
+    'the one step written',
+  ),
+  moderationEntry(
+    'decision.restrict',
+    'POST /api/v1/communication/moderation/decisions/:decisionId/restrictions',
+    true,
+    'impose a restriction under a decision',
+    'the step and its restriction',
+  ),
+  moderationEntry(
+    'decision.restore',
+    'POST /api/v1/communication/moderation/decisions/:decisionId/restorations',
+    true,
+    'record remedies after a successful appeal',
+    'the step and its remedy results',
+  ),
+];
 
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...[
@@ -10257,6 +10376,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   ...tenantLifecycleEntries(),
   ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,
+  ...MODERATION_CATALOGUE_ENTRIES,
   ...thesisCatalogueEntries(),
 ];
 

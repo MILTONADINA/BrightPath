@@ -11,19 +11,18 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../../auth/supabase.guard';
-import { requireActorId } from '../../common/require-actor-id';
-import { requireTenantId } from '../../common/require-tenant-id';
 import {
   CommModerationCaseListQueryDto,
   CommModerationCaseListResponseDto,
 } from './comm-moderation-case-list.dto';
 import { CommModerationCaseListService } from './comm-moderation-case-list.service';
+import { moderationCaller } from './comm-moderation-caller.helper';
 
 /**
  * features/feature-09 FR-011 (BP-COMMS-MODERATION-TRIAGE-001) and US-09.2. The
  * moderation case list: keyset page (default 25, max 100) of the minimum projection,
- * behind communication.moderation.triage with every conflicted case excluded. No grant
- * source is decided (OWNER-GRANT-001), so it refuses with COMM_CAPABILITY_NOT_GRANTED.
+ * behind communication.moderation.triage with every conflicted case excluded, holding
+ * only cases of schools where the caller holds that grant (FR-024.b).
  * Moderation rate limit 60/min (provisional planning value from the spec).
  */
 @ApiTags('Communication')
@@ -47,10 +46,7 @@ export class CommModerationCasesController {
     @Query() query: CommModerationCaseListQueryDto,
     @Req() req: AuthenticatedRequest,
   ): Promise<CommModerationCaseListResponseDto> {
-    return this.cases.list(
-      requireTenantId(req.user?.tenant_id),
-      requireActorId(req.user?.sub),
-      query,
-    );
+    const { tenantId, actorId } = moderationCaller(req);
+    return this.cases.list(tenantId, actorId, query);
   }
 }

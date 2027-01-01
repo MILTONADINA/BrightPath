@@ -56,6 +56,15 @@ export class CommModerationDecisionDto extends CommModerationReasonedStepDto {
 export class CommModerationAppealDto extends CommModerationReasonedStepDto {}
 
 export class CommModerationAppealOutcomeDto extends CommModerationReasonedStepDto {
+  @ApiProperty({
+    description:
+      'The sequence number of the last step the reviewer read; a case that changed since is refused',
+    minimum: 1,
+  })
+  @IsInt()
+  @Min(1)
+  reviewed_version!: number;
+
   @ApiProperty({ enum: COMM_MODERATION_APPEAL_OUTCOMES })
   @IsIn(COMM_MODERATION_APPEAL_OUTCOMES)
   outcome!: (typeof COMM_MODERATION_APPEAL_OUTCOMES)[number];
@@ -110,6 +119,15 @@ export const COMM_MODERATION_RESTRICTION_SCOPES = [
 export const COMM_MODERATION_RESTRICTION_MAX_HOURS = 8760;
 
 export class CommModerationRestrictDto extends CommModerationReasonedStepDto {
+  @ApiProperty({
+    description:
+      'The sequence number of the last step the reviewer read; a case that changed since is refused',
+    minimum: 1,
+  })
+  @IsInt()
+  @Min(1)
+  reviewed_version!: number;
+
   @ApiProperty({ enum: COMM_MODERATION_RESTRICTION_SCOPES })
   @IsIn(COMM_MODERATION_RESTRICTION_SCOPES)
   scope!: (typeof COMM_MODERATION_RESTRICTION_SCOPES)[number];

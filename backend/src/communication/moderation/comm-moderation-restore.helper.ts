@@ -12,24 +12,27 @@ import {
   MODERATION_REMEDY_DUPLICATE,
   hasSuccessfulAppeal,
 } from './comm-moderation-rules.helper';
+import { beforeWrite } from '../../common/errors/before-write.helper';
+import { effectAuthority } from './comm-moderation-effect-authority.helper';
 import {
   appendModerationStep,
   type ModerationStepEffect,
 } from './comm-moderation-step.helper';
+import { heldModerationSchools } from './comm-moderation-authority.helper';
 import {
   requireModerationAuthority,
   resolveDecisionCase,
+  type ModerationAuthorityClient,
 } from './comm-moderation-decision.helper';
+import { assertListedTargets } from './comm-moderation-remedy-read.helper';
 import { recheckRemedy } from './comm-moderation-remedy-check.helper';
 
 export const RESTORE_CAPABILITY = 'communication.moderation.restore' as const;
 /** The step outcome of a restoration; the per-remedy results live in the remedy rows. */
 const RESTORATION_OUTCOME = 'remedies_recorded';
 
-type RestoreClient = Pick<
-  PrismaService,
-  '$transaction' | 'comm_moderation_steps'
->;
+type RestoreClient = Pick<PrismaService, '$transaction'> &
+  ModerationAuthorityClient;
 
 /**
  * features/feature-09 FR-009 (BP-COMMS-MODERATION-RESTORE-001,
@@ -49,16 +52,23 @@ export async function applyModerationRestoration(
   actorId: string,
   decisionId: string,
   dto: CommModerationRestoreDto,
+  secondFactorVerified = false,
+  sessionId: string | null = null,
 ): Promise<CommModerationRestorationResponseDto> {
   assertDistinctRemedies(dto);
-  // Admission: the capability must be held before any case read.
-  await requireModerationAuthority(
-    grants,
+  const ask = {
     tenantId,
     actorId,
-    RESTORE_CAPABILITY,
-  );
-  const reportId = await resolveDecisionCase(prisma, tenantId, decisionId);
+    capability: RESTORE_CAPABILITY,
+    secondFactorVerified,
+  };
+  // Admission: the capability must be held before any case read.
+  const reportId = await beforeWrite(async () => {
+    await heldModerationSchools(grants, ask, prisma);
+    const found = await resolveDecisionCase(prisma, tenantId, decisionId);
+    await requireModerationAuthority(prisma, grants, ask, found);
+    return found;
+  });
   const remedies = dto.remedies.map((r) => ({
     kind: r.kind,
     target_ref: r.target_ref,
@@ -93,12 +103,7 @@ export async function applyModerationRestoration(
           throw new ConflictException(MODERATION_VERSION_NOT_RESTORABLE);
         }
       }
-      await requireModerationAuthority(
-        grants,
-        tenantId,
-        actorId,
-        RESTORE_CAPABILITY,
-      );
+      await assertListedTargets(tx, tenantId, found, remedies);
     },
     effect: async (tx, step, found) => {
       const checkedAt = new Date();
@@ -163,6 +168,7 @@ export async function applyModerationRestoration(
       reasons: dto.reasons,
       intentId: dto.intent_id,
       capability: RESTORE_CAPABILITY,
+      authority: effectAuthority(grants, ask, reportId, sessionId),
       detail: { decisionId, remedies },
     },
     hooks,

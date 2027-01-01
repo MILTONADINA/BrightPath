@@ -8,6 +8,7 @@ import { isSaveOutcomeUnknown } from '@/lib/domain-persistence/save-outcome';
 
 const MESSAGES: Record<string, string> = {
   COMM_CAPABILITY_NOT_GRANTED: 'You do not have permission to do this.',
+  'SECURITY.STEP_UP.REQUIRED': 'Confirm your second factor, then try again.',
   'RELEASE.OPERATION.DISABLED': 'This feature is not available for your school.',
   RELEASE_OPERATION_DISABLED: 'This feature is not available for your school.',
   'RELEASE.AUTHORITY.UNAVAILABLE': 'This feature is temporarily unavailable. Try again later.',

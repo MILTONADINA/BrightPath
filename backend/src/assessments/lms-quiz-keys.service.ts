@@ -1,3 +1,4 @@
+import { releaseOnStepUp } from '../common/errors/step-up-refusal.exception';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -89,7 +90,7 @@ export class LmsQuizKeysService {
       userId,
       quizId,
       'lms.quiz.key.write',
-    );
+    ).catch(releaseOnStepUp);
     const question = await this.scopedQuestion(scope, quizId, questionId);
     return writeScopedQuizKey(
       this.prisma,

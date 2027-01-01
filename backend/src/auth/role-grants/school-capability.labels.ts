@@ -35,6 +35,10 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'tvet.certification_rule.read': 'View certification rules',
     'tvet.certification_rule.version':
       'Publish new certification rule versions',
+    'tvet.competency.attempt.read': "View a learner's competency attempts",
+    'tvet.competency.award.decision.read':
+      "View a learner's competency award decisions",
+    'tvet.competency.rule_version.read': 'View competency rules',
     'university.curriculum_rule.read': 'View university curriculum rules',
     'university.curriculum_rule.version':
       'Publish new university curriculum rule versions',
@@ -331,6 +335,12 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'lms.unlocking.graph.write': 'Set the order in which content unlocks',
     'lms.unlocking.override': 'Unlock content early for a learner',
     'lms.unlocking.state.read': "View learners' unlocking progress",
+    'lms.governance.lms_capability_profile.manage':
+      'Review online learning capabilities',
+    'lms.governance.lms_external_resource_registry.manage':
+      'Review external learning resources',
+    'lms.governance.lms_transfer_limits.manage':
+      'Review learning transfer limits',
     'lms.assignment.author': 'Write online assignments',
     'lms.quiz.accommodation.record': 'Record quiz accommodations for learners',
   },
@@ -554,6 +564,22 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   Transport: {
     'transport.handover_authority.manage':
       'Issue, view and revoke transport handover authorities',
+  },
+  'School network': {
+    'institution-model.merchant-binding.approve':
+      'Approve payment account links proposed by someone else',
+    'institution-model.merchant-binding.propose':
+      'Propose linking a payment account to a school',
+    'institution-model.merchant-binding.read': 'View payment account links',
+    'institution-model.merchant-binding.revoke': 'End payment account links',
+    'institution-model.network-report.read':
+      'View reports across the schools of the group',
+    'institution-model.staff-assignment.create':
+      'Assign staff to act at a school',
+    'institution-model.staff-assignment.read':
+      'View which staff may act at a school',
+    'institution-model.staff-assignment.revoke':
+      'End a staff assignment at a school',
   },
   'School levels': {
     'institution.pre_primary.read': 'View pre-primary school information',

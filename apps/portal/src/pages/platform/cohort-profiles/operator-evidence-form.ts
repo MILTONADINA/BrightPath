@@ -1,7 +1,7 @@
 import { apiErrorCode, isReleaseDisabledError } from '@/lib/api/step-up-signal';
 
 type Refusal = { response?: { data?: { error?: {
-  message?: string; details?: { unsupported?: { term: string; dimension: string }[] };
+  message?: string; details?: { unsupported?: { term: string; dimension: string }[]; missing?: string[]; keys?: string[] };
 } } } };
 
 /** The server's reason and each claim it names; the generic sentence without them. */
@@ -11,6 +11,14 @@ function unsupportedClaims(error: unknown) {
   if (!refusal?.message || claims.length === 0)
     return 'This text includes unsupported claims. Review the profile evidence before publishing.';
   return `${refusal.message} Unsupported: ${claims.map(claim => `${claim.term} (${claim.dimension})`).join(', ')}.`;
+}
+
+/** A refusal's own sentence, with the missing fields or keys it names. */
+function serverReason(error: unknown) {
+  const refusal = (error as Refusal).response?.data?.error;
+  if (!refusal?.message) return null;
+  const named = [...(refusal.details?.missing ?? []), ...(refusal.details?.keys ?? [])];
+  return named.length ? `${refusal.message} Missing: ${named.join(', ')}.` : refusal.message;
 }
 
 export function evidenceFailure(error: unknown) {
@@ -23,7 +31,7 @@ export function evidenceFailure(error: unknown) {
     case 'LIFECYCLE.STEP_UP.REQUIRED': return 'Confirmation expired. Confirm your identity again.';
     case 'PROFILE.INTENT.CONFLICT': return 'This request conflicts with a previous submission. Check its status before continuing.';
     case 'OPS.SIGNAL.INVENTORY_EXISTS': return 'This inventory already exists.';
-    default: return 'Could not complete this action. Check the evidence and your access.';
+    default: return serverReason(error) ?? 'Could not complete this action. Check the evidence and your access.';
   }
 }
 

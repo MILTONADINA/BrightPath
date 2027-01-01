@@ -1,3 +1,4 @@
+import { SessionSecondFactorModule } from './auth/role-grants/session-second-factor';
 import { validateAppEnv } from './app-env-validation';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
@@ -225,6 +226,8 @@ import { PlatformPricingModule } from './platform-pricing/platform-pricing.modul
 
 @Module({
   imports: [
+    // Carries the request to the stored capability readers.
+    SessionSecondFactorModule,
     WinstonLoggerModule,
     ConfigModule.forRoot({
       isGlobal: true,

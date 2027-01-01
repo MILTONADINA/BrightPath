@@ -4,6 +4,7 @@
  * server's failing-inputs list; a 409 renders the conflict or immutable message. A
  * published assignment is read-only and offers only a reasoned extension or correction.
  */
+import { useSingleFlightMutation } from "@/hooks/useSingleFlightMutation";
 import { useEffect } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -27,6 +28,7 @@ interface Props {
 
 export function PublishPanel({ assignment, policy, publishedPolicy, onPublished }: Props) {
   const publish = usePublishLmsAssignment();
+  const send = useSingleFlightMutation(publish.mutate);
   const [intentId, renewIntent] = useLmsIntent();
   const missing = missingPolicyInputs(policy);
   const isPublished = assignment.lifecycle_state === "published";
@@ -51,7 +53,7 @@ export function PublishPanel({ assignment, policy, publishedPolicy, onPublished 
 
   const submit = () => {
     if (missing.length > 0) return;
-    publish.mutate(
+    send(
       {
         id: assignment.id,
         input: { ...policyBody(policy), intent_id: intentId, base_version: assignment.assignment_version },

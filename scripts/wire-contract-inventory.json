@@ -6,7 +6,7 @@
     "mappedFields": 48,
     "mappings": 53,
     "unmapped": 448,
-    "handlersWithResponseDto": 1042
+    "handlersWithResponseDto": 1070
   },
   "mapped": [
     {
@@ -193,7 +193,7 @@
       "property": "effective_from",
       "dtoFile": "backend/src/enrolment-create/dto/enrolment-response.dto.ts",
       "projected": false,
-      "handler": "backend/src/enrolment-create/enrolment-create.controller.ts:40"
+      "handler": "backend/src/enrolment-create/enrolment-create.controller.ts:41"
     },
     {
       "model": "gpa_projections",
@@ -403,7 +403,7 @@
       "property": "effective_to",
       "dtoFile": "backend/src/learner-membership/dto/progression-policy.dto.ts",
       "projected": true,
-      "handler": "backend/src/learner-membership/progression-policies.controller.ts:49"
+      "handler": "backend/src/learner-membership/progression-policies.controller.ts:53"
     },
     {
       "model": "progression_policy_versions",
@@ -413,7 +413,7 @@
       "property": "effective_from",
       "dtoFile": "backend/src/learner-membership/dto/progression-policy.dto.ts",
       "projected": true,
-      "handler": "backend/src/learner-membership/progression-policies.controller.ts:49"
+      "handler": "backend/src/learner-membership/progression-policies.controller.ts:53"
     },
     {
       "model": "progression_policy_versions",
@@ -423,7 +423,7 @@
       "property": "effective_to",
       "dtoFile": "backend/src/learner-membership/dto/progression-policy.dto.ts",
       "projected": true,
-      "handler": "backend/src/learner-membership/progression-policies.controller.ts:49"
+      "handler": "backend/src/learner-membership/progression-policies.controller.ts:53"
     },
     {
       "model": "result_mappings",

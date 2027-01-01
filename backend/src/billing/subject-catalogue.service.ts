@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 import {
   createdAtCursorArgs,
@@ -18,9 +19,14 @@ import {
 } from './subject-catalogue.ports';
 import {
   appendOnce,
+  beforeAppend,
+  subjectScope,
   refusals,
   type CatalogueActor,
+  type CatalogueDrafter,
+  checkChoice,
 } from './subject-catalogue.helper';
+import { answeredDraft, bindIntent } from './subject-catalogue-intent.helper';
 import { publishInTransaction } from './subject-catalogue-publish.helper';
 
 /** STRUCT-SUBJ-001..004: a school's append-only core-subject designation. */
@@ -33,7 +39,7 @@ export class SubjectCatalogueService {
   ) {}
 
   async draft(
-    { userId, tenantId }: CatalogueActor,
+    { userId, tenantId, authorize }: CatalogueDrafter,
     dto: DraftSubjectCatalogueDto,
     key: string,
   ) {
@@ -47,49 +53,60 @@ export class SubjectCatalogueService {
       base_version: dto.base_version,
       reason: dto.reason,
     };
-    const prior = await this.prisma.subject_catalogue_drafts.findFirst({
-      where: { ...scope, intent_id: key },
-    });
-    if (prior) {
-      const same = Object.entries(content).every(
-        ([field, value]) => prior[field as keyof typeof content] === value,
-      );
-      if (!same || prior.drafted_by !== userId) throw refusals.keyReused();
-      return prior;
-    }
-    const school = await this.prisma.organizations.findFirst({
-      where: {
-        id: dto.organization_id,
-        tenant_id: tenantId,
-        type: 'school',
-      },
-      select: { id: true },
-    });
-    if (!school) throw refusals.schoolNotFound();
-    const subject = await this.prisma.subjects.findFirst({
-      where: { tenant_id: tenantId, code: dto.subject_code, is_active: true },
-      select: { id: true },
-    });
-    if (!subject) throw refusals.subjectUnknown();
     return appendOnce(() =>
-      this.prisma.$transaction(async (tx) => {
-        const row = await tx.subject_catalogue_drafts.create({
-          data: { ...scope, ...content, drafted_by: userId, intent_id: key },
-        });
-        await writeAuditWithFact(tx, {
-          data: {
-            tenant_id: tenantId,
-            user_id: userId,
-            action: 'subject_catalogue.drafted',
-            resource_type: 'subject_catalogue_draft',
-            resource_id: row.id,
-            school_id: dto.organization_id,
-            changes: content,
-            status: 'success',
-          },
-        });
-        return row;
-      }),
+      withNaturalKeyLock(
+        this.prisma,
+        'subject-designation',
+        [tenantId, dto.organization_id, dto.subject_code],
+        async (tx) => {
+          await authorize(tx).catch(beforeAppend);
+          const prior = await answeredDraft(tx, scope, key);
+          if (prior) {
+            const same = Object.entries(content).every(
+              ([field, value]) =>
+                prior[field as keyof typeof content] === value,
+            );
+            if (!same || prior.drafted_by !== userId)
+              beforeAppend(refusals.keyReused());
+            return prior;
+          }
+          await checkChoice(tx, tenantId, dto);
+          const newest = await tx.subject_catalogue_drafts.findFirst({
+            where: { ...scope, subject_code: dto.subject_code },
+            orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+          });
+          if (
+            newest &&
+            newest.drafted_by === userId &&
+            newest.is_core === content.is_core &&
+            newest.reason === content.reason &&
+            newest.base_version === content.base_version &&
+            !(await tx.subject_catalogue_versions.findFirst({
+              where: { ...scope, draft_id: newest.id },
+            }))
+          ) {
+            await bindIntent(tx, newest, key);
+            return newest;
+          }
+          const row = await tx.subject_catalogue_drafts.create({
+            data: { ...scope, ...content, drafted_by: userId, intent_id: key },
+          });
+          await bindIntent(tx, row, key);
+          await writeAuditWithFact(tx, {
+            data: {
+              tenant_id: tenantId,
+              user_id: userId,
+              action: 'subject_catalogue.drafted',
+              resource_type: 'subject_catalogue_draft',
+              resource_id: row.id,
+              school_id: dto.organization_id,
+              changes: content,
+              status: 'success',
+            },
+          });
+          return row;
+        },
+      ),
     );
   }
 
@@ -106,20 +123,25 @@ export class SubjectCatalogueService {
     const draft = await this.prisma.subject_catalogue_drafts.findFirst({
       where: { ...scope, id: draftId },
     });
-    if (!draft) throw refusals.draftNotFound();
-    if (draft.drafted_by === userId) throw refusals.selfPublish();
+    if (!draft) beforeAppend(refusals.draftNotFound());
+    if (draft.drafted_by === userId) beforeAppend(refusals.selfPublish());
     return appendOnce(() =>
-      this.prisma.$transaction(async (tx) => {
-        // Asked on the writing transaction: the grant lock is held to commit.
-        const named = await this.approvers.isNamedApprover(
-          dto.organization_id,
-          SUBJECT_CATALOGUE_APPROVER_FAMILY,
-          userId,
-          tx,
-        );
-        if (!named) throw refusals.approverRequired();
-        return publishInTransaction(tx, scope, draft, userId, key);
-      }),
+      withNaturalKeyLock(
+        this.prisma,
+        'subject-designation',
+        [tenantId, dto.organization_id, draft.subject_code],
+        async (tx) => {
+          // Asked on the writing transaction: the grant lock is held to commit.
+          const named = await this.approvers.isNamedApprover(
+            dto.organization_id,
+            SUBJECT_CATALOGUE_APPROVER_FAMILY,
+            userId,
+            tx,
+          );
+          if (!named) beforeAppend(refusals.approverRequired());
+          return publishInTransaction(tx, scope, draft, userId, key);
+        },
+      ),
     );
   }
 
@@ -145,8 +167,20 @@ export class SubjectCatalogueService {
       take: data.length,
     });
     const published = new Map(versions.map((v) => [v.draft_id, v.version_no]));
+    // STRUCT-SUBJ-005: the old /academic/subjects picker requires role labels.
+    // Only the tenant's active codes are valid inputs to draft().
+    const choices = query.cursor
+      ? []
+      : await this.prisma.subjects.findMany({
+          where: subjectScope(tenantId, query.organization_id),
+          select: { code: true, name: true },
+          orderBy: { code: 'asc' },
+          take: 101,
+        });
     return {
       pagination: 'LIVE_KEYSET' as const,
+      subjects: choices.length > 100 ? [] : choices,
+      subjectsOverflow: choices.length > 100,
       data: data.map((row) => ({
         ...row,
         published_version: published.get(row.id) ?? null,

@@ -7,6 +7,7 @@ import {
   APPROVER,
   DRAFTER,
   NOBODY,
+  openFence,
   operators,
 } from './locale-policy-variant-lifecycle.scenarios.spec-helper';
 
@@ -20,7 +21,7 @@ export function jurisdictionScenarios(
   seedTenant: () => Promise<string>,
 ): void {
   const service = () =>
-    new LocalePolicyJurisdictionLifecycleService(db(), operators);
+    new LocalePolicyJurisdictionLifecycleService(db(), operators, openFence);
   const draftDto = (tenantId: string, over: Record<string, unknown> = {}) => ({
     intent_id: intent(),
     tenant_id: tenantId,
@@ -30,6 +31,7 @@ export function jurisdictionScenarios(
     retention_policy_ref: 'test-matrix#retention',
     effective_from: PAST,
     reason: 'synthetic test record',
+    supplied_by: 'synthetic counsel',
     ...over,
   });
   const approve = (tenantId: string) => ({

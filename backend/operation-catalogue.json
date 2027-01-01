@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:5d6bf519e79fdc1dc35c3b119e62d7421ce6bc258c6a1093a8f2ee7e283cf148",
-  "count": 3557,
+  "digest": "sha256:41d7dbb4b6f56b13d2f0a91b631ae450edc5a4244a2dd6987ece67ef58b07be0",
+  "count": 3562,
   "unclassified_count": 67,
   "operations": [
     {
@@ -16219,6 +16219,54 @@
       ],
       "public_marker": false,
       "source": "backend/src/queues/workflow-files-offline-jobs.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/jurisdiction-profiles",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/jurisdiction-profiles",
+      "owning_module": "locale-policy",
+      "auth_class": "supabase-session",
+      "guards": [
+        "LocalePolicyAdmissionGuard",
+        "LocalePolicyJurisdictionDutyGuard",
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/locale-policy/locale-policy-jurisdiction-lifecycle.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/jurisdiction-profiles/drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/jurisdiction-profiles/drafts",
+      "owning_module": "locale-policy",
+      "auth_class": "supabase-session",
+      "guards": [
+        "LocalePolicyAdmissionGuard",
+        "LocalePolicyJurisdictionDutyGuard",
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/locale-policy/locale-policy-jurisdiction-lifecycle.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/jurisdiction-profiles/tenants",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/jurisdiction-profiles/tenants",
+      "owning_module": "locale-policy",
+      "auth_class": "supabase-session",
+      "guards": [
+        "LocalePolicyAdmissionGuard",
+        "LocalePolicyJurisdictionDutyGuard",
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/locale-policy/locale-policy-jurisdiction-lifecycle.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/metrics",
@@ -40561,6 +40609,38 @@
       ],
       "public_marker": false,
       "source": "backend/src/queues/workflow-files-offline-jobs.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/jurisdiction-profiles/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/jurisdiction-profiles/drafts",
+      "owning_module": "locale-policy",
+      "auth_class": "supabase-session",
+      "guards": [
+        "LocalePolicyAdmissionGuard",
+        "LocalePolicyJurisdictionDutyGuard",
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/locale-policy/locale-policy-jurisdiction-lifecycle.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/jurisdiction-profiles/drafts/:id/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/jurisdiction-profiles/drafts/:id/publish",
+      "owning_module": "locale-policy",
+      "auth_class": "supabase-session",
+      "guards": [
+        "LocalePolicyAdmissionGuard",
+        "LocalePolicyJurisdictionDutyGuard",
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/locale-policy/locale-policy-jurisdiction-lifecycle.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/platform/offline-boundaries",

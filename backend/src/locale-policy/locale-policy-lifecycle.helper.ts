@@ -1,3 +1,4 @@
+import { HttpException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { DEFAULT_PAGE_SIZE, toPage } from './dto/locale-policy-common.dto';
 import { mapUniqueRace } from './locale-policy-intent.helper';
@@ -37,6 +38,10 @@ export async function mapLifecycleRace<T>(
   try {
     return await mapUniqueRace(work, null);
   } catch (error) {
+    // The work is one transaction: a refusal thrown from it wrote nothing, so
+    // the idempotency key is released.
+    if (error instanceof HttpException)
+      Object.assign(error, { provenNoEffect: true });
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === 'P2002'

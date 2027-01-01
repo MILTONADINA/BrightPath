@@ -39,7 +39,8 @@ describe('J126 schema variants: whole way and the writing transaction', () => {
         inject: [],
         factory: () => {
           // The real port; the hook fires after the pre-transaction read.
-          const real = () => new PlatformOperatorVariantAuthority(w.prisma);
+          const real = () =>
+            new PlatformOperatorVariantAuthority(w.prisma, {} as never);
           const ask =
             (name: 'mayDraft' | 'mayApprove') =>
             async (...a: Parameters<ReturnType<typeof real>['mayDraft']>) => {

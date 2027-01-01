@@ -108,6 +108,7 @@ describe('feature 24 lifecycles change only their own tables', () => {
     const service = new LocalePolicyJurisdictionLifecycleService(
       prisma,
       operators,
+      openFence,
     );
     return changedBy(async () => {
       const draft = await service.draft(DRAFTER, {

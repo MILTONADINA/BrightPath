@@ -1,4 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import type { LocalePolicyRecordPageQueryDto } from './dto/locale-policy-lifecycle-common.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
   LocalePolicyApproveJurisdictionDto,
@@ -23,6 +25,7 @@ import {
   mapLifecycleRace,
   recordPage,
 } from './locale-policy-lifecycle.helper';
+import { LocalePolicyWriteFence } from './locale-policy-write-fence';
 import { LifecycleRefusalException } from './locale-policy-lifecycle.refusal';
 
 const FAMILY = 'jurisdiction_profiles';
@@ -37,14 +40,21 @@ export class LocalePolicyJurisdictionLifecycleService {
     private readonly prisma: PrismaService,
     @Inject(CONTROL_PLANE_AUTHORITY)
     private readonly authority: ControlPlaneAuthorityPort,
+    private readonly fence: LocalePolicyWriteFence,
   ) {}
 
-  async draft(actorId: string, dto: LocalePolicyDraftJurisdictionDto) {
+  async draft(
+    actorId: string,
+    dto: LocalePolicyDraftJurisdictionDto,
+    sessionId: string | null = null,
+  ) {
     this.require(await this.authority.mayDraft(FAMILY, actorId));
     return mapLifecycleRace(
       () =>
-        this.prisma.$transaction((tx) =>
-          runWithTenantIntent(
+        this.prisma.$transaction(async (tx) => {
+          await this.hold(tx, dto.tenant_id, actorId, sessionId);
+          this.require(await this.authority.mayDraft(FAMILY, actorId, tx));
+          return runWithTenantIntent(
             tx,
             dto.tenant_id,
             {
@@ -57,8 +67,8 @@ export class LocalePolicyJurisdictionLifecycleService {
               create: () => insertJurisdictionDraft(tx, actorId, dto),
               read: (id) => readJurisdictionDraft(tx, id, dto.tenant_id),
             },
-          ),
-        ),
+          );
+        }),
       'LOCALE.LIFECYCLE.STALE_BASE',
     );
   }
@@ -67,12 +77,15 @@ export class LocalePolicyJurisdictionLifecycleService {
     actorId: string,
     draftId: string,
     dto: LocalePolicyApproveJurisdictionDto,
+    sessionId: string | null = null,
   ) {
     this.require(await this.authority.mayApprove(FAMILY, actorId));
     return mapLifecycleRace(
       () =>
-        this.prisma.$transaction((tx) =>
-          runWithTenantIntent(
+        this.prisma.$transaction(async (tx) => {
+          await this.hold(tx, dto.tenant_id, actorId, sessionId);
+          this.require(await this.authority.mayApprove(FAMILY, actorId, tx));
+          return runWithTenantIntent(
             tx,
             dto.tenant_id,
             {
@@ -90,8 +103,8 @@ export class LocalePolicyJurisdictionLifecycleService {
                 }),
               read: (id) => readJurisdictionPublication(tx, id, dto.tenant_id),
             },
-          ),
-        ),
+          );
+        }),
       'LOCALE.LIFECYCLE.STALE_BASE',
     );
   }
@@ -120,6 +133,27 @@ export class LocalePolicyJurisdictionLifecycleService {
       take,
     });
     return recordPage(rows, query.limit, jurisdictionPublicationView);
+  }
+
+  /** The tenants a profile can be drafted for, for the picker. */
+  async tenants(actorId: string, query: LocalePolicyRecordPageQueryDto) {
+    await this.requireReader(actorId);
+    const { take, ...page } = keysetArgs({ is_active: true }, query);
+    const rows = await this.prisma.tenants.findMany({
+      ...page,
+      take,
+      select: { id: true, name: true },
+    });
+    return recordPage(rows, query.limit, (row) => row);
+  }
+
+  private hold(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    actorId: string,
+    sessionId: string | null,
+  ): Promise<void> {
+    return this.fence.hold(tx, `${FAMILY}:${tenantId}`, actorId, sessionId);
   }
 
   private async requireReader(actorId: string): Promise<void> {

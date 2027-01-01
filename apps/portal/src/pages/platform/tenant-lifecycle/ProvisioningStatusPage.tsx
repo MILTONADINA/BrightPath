@@ -21,6 +21,8 @@ export default function ProvisioningStatusPage() {
   // each catalogue call separately; provisioning never grants write access.
   const setup = '/platform-admin/tenants/provisioning';
   const variants = `${setup}/schema-variants`;
+  // JP-2: the roster duty is asked by each call; this link only leads there.
+  const profiles = `${setup}/jurisdiction-profiles`;
   const operator = useIsOperationAdmitted(NAV_OPERATION_BINDINGS[setup]);
   return (
     <DashboardLayout>
@@ -35,6 +37,9 @@ export default function ProvisioningStatusPage() {
         </Box>
         {operator && portalRouteInBuild(variants) && (
           <Button component={Link} to={variants} variant="outlined">Institution schema variants</Button>
+        )}
+        {operator && portalRouteInBuild(profiles) && (
+          <Button component={Link} to={profiles} variant="outlined">Jurisdiction profiles</Button>
         )}
         <ProvisioningStatusPanel
           committedLinks={(tenantId, schoolIds) => (

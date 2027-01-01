@@ -68,6 +68,15 @@ export class LocalePolicyDraftJurisdictionDto extends LocalePolicyIntentDto {
   @IsNotEmpty()
   @MaxLength(500)
   reason!: string;
+
+  @ApiProperty({
+    maxLength: 200,
+    description: 'Who supplied the legal matrix the references point into',
+  })
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(200)
+  supplied_by!: string;
 }
 
 export class LocalePolicyApproveJurisdictionDto extends LocalePolicyApproveDraftDto {
@@ -95,6 +104,10 @@ export class LocalePolicyJurisdictionDraftDto {
 
   @ApiProperty({ format: 'date-time' }) effective_from!: string;
   @ApiProperty() reason!: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  supplied_by!: string | null;
+
   @ApiProperty({ format: 'uuid' }) drafted_by!: string;
   @ApiProperty({ format: 'date-time' }) created_at!: string;
 }
@@ -130,6 +143,22 @@ export class LocalePolicyJurisdictionPublicationPageDto {
 
   @ApiProperty({ type: [LocalePolicyJurisdictionPublicationDto] })
   data!: LocalePolicyJurisdictionPublicationDto[];
+
+  @ApiProperty({ type: LocalePolicyPageMetaDto })
+  meta!: LocalePolicyPageMetaDto;
+}
+
+/** A tenant the operator may draft a profile for: picked, never typed. */
+export class LocalePolicyJurisdictionTenantDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() name!: string;
+}
+
+export class LocalePolicyJurisdictionTenantPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+
+  @ApiProperty({ type: [LocalePolicyJurisdictionTenantDto] })
+  data!: LocalePolicyJurisdictionTenantDto[];
 
   @ApiProperty({ type: LocalePolicyPageMetaDto })
   meta!: LocalePolicyPageMetaDto;

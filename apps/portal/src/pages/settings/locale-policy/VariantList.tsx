@@ -12,13 +12,15 @@ interface Props<T> {
   empty: string | ((page: ListPage<T>) => string);
   load: (after?: string) => Promise<ListPage<T>>;
   children: (row: T) => ReactNode;
+  /** The record owner the list was read for: one owner's page is never another's. */
+  scope?: string;
 }
 
-export default function VariantList<T extends { id: string }>({ title, empty, load, children }: Props<T>) {
+export default function VariantList<T extends { id: string }>({ title, empty, load, children, scope }: Props<T>) {
   const connection = useOnlinePeriod();
   const [after, setAfter] = useState<string>();
   const { query, current } = useCurrentRead(connection,
-    ['schema-variants', title, connection.period, after], () => load(after), true);
+    ['schema-variants', title, scope, connection.period, after], () => load(after), true);
   const page = current ? query.data : undefined;
   const next = page?.meta.nextCursor;
   return (

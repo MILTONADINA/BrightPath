@@ -77,6 +77,7 @@ const GRANT_ONLY_ROUTES: readonly string[] = [
   '/transport/handover-authorities',
   '/platform-admin/tenants/provisioning/schema-variants',
   '/settings/locale-policy/schema-variants',
+  '/platform-admin/tenants/provisioning/jurisdiction-profiles',
 ];
 
 export function isGrantOnlyRoute(path: string): boolean {

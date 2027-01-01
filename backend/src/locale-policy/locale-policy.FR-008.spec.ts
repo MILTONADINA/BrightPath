@@ -15,11 +15,18 @@ const CRITERIA = Array.from(
   (_, i) => `BP-GLOBAL-AC-${String(i + 1).padStart(3, '0')}`,
 );
 
+// LEVEL by the owner's receipt; the other by the builder, PROVISIONAL (JP-1).
+const SETTLED = [
+  'BP-ACADEMIC-LEVEL-001',
+  'BP-JURISDICTION-PROFILE-PUBLISH-001',
+];
+
 describe('FR-008 applicability register and backend-owned vocabulary', () => {
   it('has one row per owned requirement with exactly one cell per criterion', () => {
     expect(Object.keys(LOCALE_POLICY_APPLICABILITY).sort()).toEqual([
       'BP-ACADEMIC-LEVEL-001',
       'BP-ACADEMIC-SUBJECT-001',
+      'BP-JURISDICTION-PROFILE-PUBLISH-001',
       'BP-RIGHTS-ERASE-001',
       'BP-RIGHTS-INTAKE-001',
       'BP-SAFEGUARDING-DOMAIN-BOUNDARY-001',
@@ -55,7 +62,7 @@ describe('FR-008 applicability register and backend-owned vocabulary', () => {
       ).includes('PENDING');
       expect({ requirement, pending }).toEqual({
         requirement,
-        pending: requirement !== 'BP-ACADEMIC-LEVEL-001',
+        pending: !SETTLED.includes(requirement),
       });
       expect(requirementActivatable(requirement)).toBe(!pending);
     }

@@ -109,6 +109,15 @@ Three tables of this feature are read by product code and had no production writ
 
 - **LC-010 (newest draft; PROVISIONAL).** Only the newest draft of a line (variant: `kind` + `code`; profile: tenant; hold: school and subject) is published. An older one is refused `LOCALE.LIFECYCLE.STALE_BASE`.
 
+#### Jurisdiction profile routes (audit J127) PROVISIONAL
+
+These rows refine LC-002 and LC-006 for `jurisdiction_profiles`.
+
+- **JP-1 (routes).** Under `platform/jurisdiction-profiles`: list tenants to draft for, draft, publish a draft, list drafts and publications (keyset, at most 100). A change is a new publication that supersedes; there is no unpublish (LC-001, LC-008). Requirement `BP-JURISDICTION-PROFILE-PUBLISH-001` (criterion `BP-JURISDICTION-PROFILE-PUBLISH-AC-001`), pending registration (ledger BM-242), on no release list. Its applicability cells (all thirteen APPLIES) were set by the builder without a signed receipt; the owner confirms before main.
+- **JP-2 (who).** The signed operator roster names the person for `locale.jurisdiction_profile.draft` or `locale.jurisdiction_profile.publish`, and the person holds a live platform-operator grant and has no tenant. A role label, a grant without the roster duty, a duty without the grant, a tenant or support session are refused. The publisher differs from the drafter. Writes need a second factor (LC-009).
+- **JP-3 (content).** The text of a law is never written by us. A profile carries references into the approved matrix, the date it takes effect and who supplied the matrix (`supplied_by`, required on every new draft).
+- **JP-4 (screen).** Operators pick the tenant and the publication to replace from lists and never enter an identifier. It is reached from Provisioning status in the operator menu and is in no release build.
+
 #### Schema variant routes (audit J049, J050) PROVISIONAL
 
 J049 and J050 name a schema variant and no route created one. These rows refine LC-002 and LC-006 for `institution_schema_variants` only; jurisdiction profiles keep no route and the refusing port. The variant catalogue has no tenant and no school: every school reads it, so no school or tenant actor writes it.
@@ -175,6 +184,7 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 |------|-----------------------|-----------|-----------|
 | `BP-ACADEMIC-LEVEL-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..013 | none |
 | `BP-ACADEMIC-SUBJECT-001`, `BP-RIGHTS-ERASE-001`, `BP-RIGHTS-INTAKE-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 007..013 | 005..006 |
+| `BP-JURISDICTION-PROFILE-PUBLISH-001` | PENDING REGISTRATION, builder-set and unsigned (PROVISIONAL) | 001..013 | none |
 | `BP-SAFEGUARDING-DOMAIN-BOUNDARY-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---

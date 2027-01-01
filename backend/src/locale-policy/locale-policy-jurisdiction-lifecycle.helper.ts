@@ -58,6 +58,7 @@ export function jurisdictionDraftView(
     supersedes_profile_id: row.supersedes_profile_id ?? null,
     effective_from: row.effective_from.toISOString(),
     reason: row.reason,
+    supplied_by: row.supplied_by ?? null,
     drafted_by: row.drafted_by,
     created_at: row.created_at.toISOString(),
   };
@@ -108,6 +109,7 @@ export async function insertJurisdictionDraft(
       supersedes_profile_id: dto.supersedes_profile_id ?? null,
       effective_from: new Date(dto.effective_from),
       reason: dto.reason,
+      supplied_by: dto.supplied_by,
       drafted_by: actorId,
     },
   });
@@ -137,6 +139,12 @@ export async function publishJurisdictionDraft(
     })
   )
     throw new LifecycleRefusalException('LOCALE.LIFECYCLE.ALREADY_PUBLISHED');
+  // LC-010: only the tenant's newest draft is published.
+  const newer = await tx.jurisdiction_profile_drafts.findFirst({
+    where: { tenant_id: tenantId, created_at: { gt: draft.created_at } },
+    select: { id: true },
+  });
+  if (newer) throw new LifecycleRefusalException('LOCALE.LIFECYCLE.STALE_BASE');
   const taken = await tx.jurisdiction_profiles.findFirst({
     where: { tenant_id: tenantId, matrix_version: draft.matrix_version },
     select: { id: true },

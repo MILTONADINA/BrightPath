@@ -8,6 +8,7 @@ import { memoryDb } from './locale-policy-memory-db.spec-helper';
 import {
   APPROVER,
   DRAFTER,
+  openFence,
   operators,
 } from './locale-policy-variant-lifecycle.scenarios.spec-helper';
 
@@ -30,6 +31,7 @@ describe('J127 tenant predicates the schema also enforces', () => {
     const service = new LocalePolicyJurisdictionLifecycleService(
       prisma,
       operators,
+      openFence,
     );
     const draft = await service.draft(DRAFTER, {
       intent_id: 'intent-planted-0001',

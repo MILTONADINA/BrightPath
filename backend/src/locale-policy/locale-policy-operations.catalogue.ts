@@ -117,8 +117,8 @@ export const LOCALE_POLICY_OPERATIONS = [
   },
   // Record lifecycles (LC-006). The control-plane operations carry no school
   // capability: platform-operator grant plus the family authority port.
-  // Only the variant routes are mounted (SV-1); the jurisdiction and hold
-  // services keep their ids for intent records.
+  // The variant (SV-1) and jurisdiction (JP-1) routes are mounted; the hold
+  // service keeps its ids for intent records.
   {
     id: 'LOCALE_VARIANT_DRAFT',
     requirement: 'BP-ACADEMIC-LEVEL-001',
@@ -142,21 +142,21 @@ export const LOCALE_POLICY_OPERATIONS = [
   },
   {
     id: 'LOCALE_JURISDICTION_DRAFT',
-    requirement: 'BP-RIGHTS-INTAKE-001',
+    requirement: 'BP-JURISDICTION-PROFILE-PUBLISH-001',
     capability: null,
     idempotency: 'ZERO_OR_ONE',
     admitted: false,
   },
   {
     id: 'LOCALE_JURISDICTION_PUBLISH',
-    requirement: 'BP-RIGHTS-INTAKE-001',
+    requirement: 'BP-JURISDICTION-PROFILE-PUBLISH-001',
     capability: null,
     idempotency: 'ZERO_OR_ONE',
     admitted: false,
   },
   {
     id: 'LOCALE_JURISDICTION_VERSION_READ',
-    requirement: 'BP-RIGHTS-INTAKE-001',
+    requirement: 'BP-JURISDICTION-PROFILE-PUBLISH-001',
     capability: null,
     idempotency: 'NONE',
     admitted: false,
@@ -201,9 +201,6 @@ export type LocalePolicyOperationId =
  */
 export const UNMOUNTED_LOCALE_OPERATIONS: ReadonlySet<LocalePolicyOperationId> =
   new Set([
-    'LOCALE_JURISDICTION_DRAFT',
-    'LOCALE_JURISDICTION_PUBLISH',
-    'LOCALE_JURISDICTION_VERSION_READ',
     'PRIVACY_HOLD_DRAFT',
     'PRIVACY_HOLD_PUBLISH',
     'PRIVACY_HOLD_LIFT',
@@ -237,6 +234,12 @@ function cells(applies: number[]): Record<string, ApplicabilityCell> {
   );
 }
 
+// JP-1 (PROVISIONAL): set by a builder for a pending requirement id. No signed
+// receipt covers these cells: the owner confirms before main.
+const BUILDER_SET_UNSIGNED_ALL_APPLIES = cells([
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
+]);
+
 const ATOMIC = cells([1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 13]);
 // BP-ACADEMIC-LEVEL-001 AC-005 and AC-006 settled APPLIES by the owner's signed receipt
 // docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md (STRUCT-GLOBAL-AC-PENDING).
@@ -250,6 +253,7 @@ export const LOCALE_POLICY_APPLICABILITY: Record<
 > = {
   'BP-ACADEMIC-LEVEL-001': OWNER_SETTLED_ALL_APPLIES,
   'BP-ACADEMIC-SUBJECT-001': ATOMIC,
+  'BP-JURISDICTION-PROFILE-PUBLISH-001': BUILDER_SET_UNSIGNED_ALL_APPLIES,
   'BP-RIGHTS-ERASE-001': ATOMIC,
   'BP-RIGHTS-INTAKE-001': ATOMIC,
   'BP-SAFEGUARDING-DOMAIN-BOUNDARY-001': cells([13]),

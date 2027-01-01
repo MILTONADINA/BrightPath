@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { RoleGrantsModule } from '../auth/role-grants/role-grants.module';
+import { LocalePolicyJurisdictionLifecycleController } from './locale-policy-jurisdiction-lifecycle.controller';
 import { LocalePolicyJurisdictionLifecycleService } from './locale-policy-jurisdiction-lifecycle.service';
 import {
   CONTROL_PLANE_AUTHORITY,
@@ -15,15 +17,18 @@ import { LocalePolicyWriteFence } from './locale-policy-write-fence';
 
 /**
  * The record lifecycles of feature 24 (audit J126, J127, J128), registered
- * through WaveA2WiringModule. Only the schema variant catalogue has routes
- * (SV-1), for platform operators (SV-2). A legal hold is published and lifted
+ * through WaveA2WiringModule. The schema variant catalogue has routes for
+ * platform operators (SV-1, SV-2), and jurisdiction profiles for operators the
+ * signed roster names (JP-1, JP-2). A legal hold is published and lifted
  * by a person the school named for the family `privacy.legal_hold`; its routes
- * wait for a registered legal-hold requirement. Jurisdiction profiles have no
- * route and their family stays refused.
+ * wait for a registered legal-hold requirement.
  */
 @Module({
-  imports: [PrismaModule, ApproverGrantsModule],
-  controllers: [LocalePolicyVariantLifecycleController],
+  imports: [PrismaModule, ApproverGrantsModule, RoleGrantsModule],
+  controllers: [
+    LocalePolicyVariantLifecycleController,
+    LocalePolicyJurisdictionLifecycleController,
+  ],
   providers: [
     { provide: NAMED_APPROVER, useExisting: NamedApproverService },
     LocalePolicyLegalHoldService,

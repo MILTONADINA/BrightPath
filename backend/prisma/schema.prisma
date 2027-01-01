@@ -14538,6 +14538,7 @@ model jurisdiction_profile_drafts {
   supersedes_profile_id      String?  @db.Uuid
   effective_from             DateTime @db.Timestamptz(6)
   reason                     String   @db.VarChar(500)
+  supplied_by                String?  @db.VarChar(200)
   drafted_by                 String   @db.Uuid
   created_at                 DateTime @default(now()) @db.Timestamptz(6)
 

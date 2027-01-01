@@ -40,7 +40,10 @@ describe('feature 24 FR-008 applicability and projections', () => {
       const pending = Object.values(cells).includes('PENDING');
       expect({ requirement, pending }).toEqual({
         requirement,
-        pending: requirement !== 'BP-ACADEMIC-LEVEL-001',
+        pending: ![
+          'BP-ACADEMIC-LEVEL-001',
+          'BP-JURISDICTION-PROFILE-PUBLISH-001',
+        ].includes(requirement),
       });
       expect(requirementActivatable(requirement)).toBe(!pending);
     }

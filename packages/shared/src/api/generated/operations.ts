@@ -9705,6 +9705,31 @@ export const API_OPERATIONS = {
     path: '/api/v1/integrations/video/webhooks/{accountRef}',
     tags: ['Integrations - Video'],
   },
+  LocalePolicyJurisdictionLifecycleController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/jurisdiction-profiles/drafts',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyJurisdictionLifecycleController_drafts: {
+    method: 'GET',
+    path: '/api/v1/platform/jurisdiction-profiles/drafts',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyJurisdictionLifecycleController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/jurisdiction-profiles/drafts/{id}/publish',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyJurisdictionLifecycleController_published: {
+    method: 'GET',
+    path: '/api/v1/platform/jurisdiction-profiles',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyJurisdictionLifecycleController_tenants: {
+    method: 'GET',
+    path: '/api/v1/platform/jurisdiction-profiles/tenants',
+    tags: ['Locale Policy'],
+  },
   LocalePolicyLevelStructureController_create: {
     method: 'POST',
     path: '/api/v1/academic/level-structures',

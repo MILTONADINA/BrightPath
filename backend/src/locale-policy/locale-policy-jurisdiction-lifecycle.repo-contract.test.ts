@@ -14,6 +14,7 @@ import { LocalePolicyJurisdictionLifecycleService } from './locale-policy-jurisd
 import {
   APPROVER,
   DRAFTER,
+  openFence,
   operators,
 } from './locale-policy-variant-lifecycle.scenarios.spec-helper';
 import {
@@ -136,6 +137,7 @@ describe('J127 jurisdiction profile lifecycle on the migration chain', () => {
       const service = new LocalePolicyJurisdictionLifecycleService(
         prisma,
         operators,
+        openFence,
       );
       const draft = await service.draft(DRAFTER, {
         intent_id: `intent-${randomUUID()}`,
@@ -146,6 +148,7 @@ describe('J127 jurisdiction profile lifecycle on the migration chain', () => {
         retention_policy_ref: 'test-matrix#retention',
         effective_from: '2026-01-01T00:00:00.000Z',
         reason: 'synthetic test record',
+        supplied_by: 'synthetic counsel',
       });
       if (publish)
         await service.publish(APPROVER, draft.id, {

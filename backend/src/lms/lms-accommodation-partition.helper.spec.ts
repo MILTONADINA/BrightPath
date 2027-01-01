@@ -15,12 +15,26 @@ function tx(
     .mockResolvedValueOnce(row)
     .mockResolvedValueOnce(anyInScope);
   return {
-    client: { lms_accommodation_partitions: { findFirst } } as never,
+    client: {
+      lms_accommodation_partitions: { findFirst },
+      $queryRaw: jest.fn().mockResolvedValue([{ id: P }]),
+    } as never,
     findFirst,
   };
 }
 
 describe('FR-004 accommodation partition pointer (feature 66 / 71)', () => {
+  it('J146: refuses a partition when the latest decision no longer admits it', async () => {
+    const db = {
+      lms_accommodation_partitions: {
+        findFirst: jest.fn().mockResolvedValue({ id: P }),
+      },
+      $queryRaw: jest.fn().mockResolvedValue([]),
+    };
+    await expect(
+      assertAccommodationPartition(db as never, 't-1', 'school-x', P),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
   it('FR-004: a same-tenant, same-school partition id is accepted and the lookup is scoped', async () => {
     const { client, findFirst } = tx({ id: P });
     await expect(
@@ -32,9 +46,11 @@ describe('FR-004 accommodation partition pointer (feature 66 / 71)', () => {
     });
   });
 
-  it('FR-004: a tenant-scoped row without a leaf school is scoped by tenant only', async () => {
+  it('FR-004: a tenant-only lookup cannot approve a partition without a leaf school', async () => {
     const { client, findFirst } = tx({ id: P });
-    await assertAccommodationPartition(client, 't-1', null, P);
+    await expect(
+      assertAccommodationPartition(client, 't-1', null, P),
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(findFirst.mock.calls[0][0].where).toEqual({
       id: P,
       tenant_id: 't-1',

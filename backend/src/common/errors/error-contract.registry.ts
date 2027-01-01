@@ -41,6 +41,7 @@ import {
   WAVE_A2_ERROR_ROWS,
   WAVE_A2_LEGACY_ALIASES,
 } from './error-contract-wave-a2-rows';
+import { WAVE_F_ERROR_ROWS } from './error-contract-wave-f-rows';
 import {
   WAVE_C1_ERROR_ROWS,
   WAVE_C1_LEGACY_ALIASES,
@@ -481,6 +482,7 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
   ...WAVE_A1_ERROR_ROWS,
   ...COHORT_CLASS_ERROR_ROWS,
   ...WAVE_A2_ERROR_ROWS,
+  ...WAVE_F_ERROR_ROWS.filter((row) => row.code.startsWith('LMS.ACCESS.')),
   ...WAVE_C1_ERROR_ROWS,
   ...WAVE_B_ERROR_ROWS,
   ...COMM_LIFECYCLE_ERROR_ROWS,

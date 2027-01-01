@@ -8,6 +8,7 @@ import { lazyWithRetry } from '@/utils/lazyWithRetry';
 import { rbacRoute } from './route-helpers';
 
 const LearnerRecordsPage = lazyWithRetry(() => import('@/pages/record-screens/LearnerRecordsPage'), 'LearnerRecordsPage');
+const LearningAccessPage = lazyWithRetry(() => import('@/pages/record-screens/access/LearningAccessPage'), 'LearningAccessPage');
 const StaffRecordsPage = lazyWithRetry(() => import('@/pages/record-screens/StaffRecordsPage'), 'StaffRecordsPage');
 const ParticipationDefinitionsPage = lazyWithRetry(
   () => import('@/pages/record-screens/ParticipationDefinitionsPage'),
@@ -16,6 +17,7 @@ const ParticipationDefinitionsPage = lazyWithRetry(
 
 export const recordScreenRoutes: RouteObject[] = [
   rbacRoute('/records/learners', LearnerRecordsPage),
+  rbacRoute('/records/learning-access', LearningAccessPage),
   rbacRoute('/records/staff', StaffRecordsPage),
   rbacRoute('/records/participation-indicators', ParticipationDefinitionsPage),
 ];

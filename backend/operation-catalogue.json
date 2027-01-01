@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:22d30cb5e4250a3c90d76a7cbb9789bc573b7c8514f8ef5cdf88f1dabce1cd71",
-  "count": 3551,
+  "digest": "sha256:ed9940f520d0836fc65df3a1f3a210c80ffb05c7c735948a57f3961cb9920131",
+  "count": 3554,
   "unclassified_count": 67,
   "operations": [
     {
@@ -13600,6 +13600,20 @@
       "guards": [],
       "public_marker": false,
       "source": "backend/src/library/library-titles.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/access/:family",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/access/:family",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "LmsAccessGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/access-grants/lms-access.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/lms/assignments/:id/attempts/:attemptId/versions",
@@ -37723,6 +37737,36 @@
       "guards": [],
       "public_marker": false,
       "source": "backend/src/library/library-titles.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/lms/access/:family/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/lms/access/:family/drafts",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "LmsAccessGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/lms/access-grants/lms-access.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/lms/access/:family/publication",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/lms/access/:family/publication",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "LmsAccessGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/lms/access-grants/lms-access.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/lms/answers/:id/endorse",

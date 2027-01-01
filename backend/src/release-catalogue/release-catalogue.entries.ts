@@ -8870,6 +8870,33 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:classes.class.create',
   },
   ...WAVE_A1_CATALOGUE_ENTRIES,
+  // Feature 66 J145/J146. PENDING_REGISTRATION; neither family is released.
+  ...(['list', 'draft', 'publish'] as const).map((kind) => ({
+    ...waveA1Entry(
+      `lms.access.${kind}`,
+      {
+        list: 'GET /api/v1/lms/access/:family',
+        draft: 'POST /api/v1/lms/access/:family/drafts',
+        publish: 'POST /api/v1/lms/access/:family/publication',
+      }[kind],
+      kind,
+      {
+        subject: 'protected LMS access decision',
+        data_class: 'TENANT_LEARNER_RECORD',
+        requirement_id: 'BP-LMS-ACCESS-DECISIONS-001',
+        acceptance_ids: ['BP-LMS-ACCESS-DECISIONS-AC-001'],
+        drafting: 'school-named approver for this exact family',
+        publishing: 'a second school-named approver for this family',
+      },
+    ),
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'school-named-approver',
+      'manifest-admission',
+      ...(kind === 'list' ? [] : ['intent-idempotency']),
+    ],
+  })),
   // Feature 96 FR-013: fragments/cohort-section-links.entries.ts, PENDING REGISTRATION.
   {
     operation_class: 'BUSINESS_HTTP',

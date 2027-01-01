@@ -95,6 +95,7 @@ const MATERIAL = {
   course_id: null,
 };
 const GRANT = {
+  id: 'grant-1',
   organization_id: 'o1',
   material_id: 'm1',
   student_id: 's1',
@@ -122,6 +123,16 @@ function guardianPrisma(over: {
         .fn()
         .mockResolvedValue(over.links ?? [{ student_id: 's1' }]),
     },
+    $queryRaw: jest.fn().mockResolvedValue([
+      {
+        id: 'grant-1',
+        projection: 'content',
+        state: 'approved',
+        in_window: true,
+        verified: true,
+        held: false,
+      },
+    ]),
     lms_material_guardian_grants: {
       findMany: jest.fn().mockResolvedValue(over.grants ?? [GRANT]),
     },

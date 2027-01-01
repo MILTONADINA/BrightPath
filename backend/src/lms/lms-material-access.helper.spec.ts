@@ -426,6 +426,16 @@ describe('BPB-LMS-CONTENT D3 server primitives', () => {
       student_guardians: {
         findMany: jest.fn().mockResolvedValue([{ student_id: 'stu-1' }]),
       },
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          id: 'grant-1',
+          projection: 'content',
+          state: 'approved',
+          in_window: true,
+          verified: true,
+          held: false,
+        },
+      ]),
       lms_material_guardian_grants: {
         findMany: jest.fn().mockResolvedValue([
           {
@@ -433,6 +443,7 @@ describe('BPB-LMS-CONTENT D3 server primitives', () => {
             material_id: 'mat-1',
             student_id: 'stu-1',
             guardian_user_id: 'guardian-user',
+            id: 'grant-1',
             purpose: 'learning_content',
             projection: 'content',
             revoked_at: null,

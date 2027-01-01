@@ -370,6 +370,13 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'learner.record.version.publish',
     proofs: ['src/students/learner-records/learner-record-achievement.spec.ts'],
   },
+  // J145/J146: only a second nominee can publish the draft.
+  // merge-receipts/verifier-access-a9a6d453e8.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'lms.access.publish',
+    proofs: ['src/lms/access-grants/access-route.spec.ts'],
+  },
   // Feature 96 FR-013: the drafter of a link cannot publish it.
   { id: 'enrolment.cohort_section_link.publish', proofs: [SECTION_LINK_PROOF] },
   // Feature 30 FR-082: nobody grants to, or withdraws from, themselves.
@@ -849,6 +856,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'learner.certificate_record.version.draft',
   'learner.team_membership_record.version.draft',
   'learner.record.version.list',
+  // J145/J146: neither drafts nor reads confer access; publication does.
+  // merge-receipts/verifier-access-a9a6d453e8.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'lms.access.draft',
+  'lms.access.list',
   // Wave c2 assignment history: reads by the school-named approver.
   'boarding.welfare_assignments.history',
   'boarding.placement_assignments.history',

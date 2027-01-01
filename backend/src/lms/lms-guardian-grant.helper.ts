@@ -4,6 +4,7 @@ import {
 } from './lms-content.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { enrolledAudience } from './lms-material-audience.helper';
+import { latestDecisionsOnGrants } from './lms-guardian-decisions.helper';
 
 /** Bounds on the guardian read set (one guardian identity bounds each). */
 const LINK_LIMIT = 500;
@@ -45,7 +46,7 @@ export async function guardianGrantedProjections(
   });
   const studentIds = [...new Set(links.map((link) => link.student_id))];
   if (studentIds.length === 0) return allowed;
-  const grants = await prisma.lms_material_guardian_grants.findMany({
+  const candidates = await prisma.lms_material_guardian_grants.findMany({
     where: {
       tenant_id: tenantId,
       guardian_user_id: guardianUserId,
@@ -56,6 +57,12 @@ export async function guardianGrantedProjections(
     },
     take: GRANT_LIMIT,
   });
+  const grants = await latestDecisionsOnGrants(
+    prisma,
+    tenantId,
+    guardianUserId,
+    candidates,
+  );
   if (grants.length === 0) return allowed;
   const materials = await prisma.course_materials.findMany({
     where: {
@@ -99,7 +106,9 @@ export async function guardianGrantedProjections(
       (material.class_id === null &&
         material.course_id !== null &&
         audience.courseIds.includes(material.course_id));
-    if (inAudience) allowed.set(material.id, verdict.value.projection);
+    if (inAudience && allowed.get(material.id) !== 'summary') {
+      allowed.set(material.id, verdict.value.projection);
+    }
   }
   return allowed;
 }
@@ -109,11 +118,14 @@ export async function guardianGrantedMaterialIds(
   prisma: PrismaService,
   tenantId: string,
   guardianUserId: string,
+  includeSummary = false,
 ): Promise<string[]> {
   const granted = await guardianGrantedProjections(
     prisma,
     tenantId,
     guardianUserId,
   );
-  return [...granted.keys()];
+  return [...granted].flatMap(([id, projection]) =>
+    includeSummary || projection === 'content' ? [id] : [],
+  );
 }

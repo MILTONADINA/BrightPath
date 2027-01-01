@@ -98,6 +98,7 @@ export async function materialAccessWhereForCaller(
   tenantId: string,
   roles: AppRole[],
   staffCapabilityRoles: readonly string[] = LMS_MATERIAL_AUTHOR_ROLES,
+  projection: 'full-row' | 'redacted-detail' = 'full-row',
 ): Promise<Prisma.course_materialsWhereInput[]> {
   const branches: Prisma.course_materialsWhereInput[] = [];
   if (hasTenantMaterialAccess(roles)) {
@@ -120,7 +121,12 @@ export async function materialAccessWhereForCaller(
     }
   }
   if (userId && roles.includes(APP_ROLES.PARENT)) {
-    const granted = await guardianGrantedMaterialIds(prisma, tenantId, userId);
+    const granted = await guardianGrantedMaterialIds(
+      prisma,
+      tenantId,
+      userId,
+      projection === 'redacted-detail',
+    );
     if (granted.length > 0) {
       branches.push({
         AND: [{ id: { in: granted } }, PUBLISHED_MATERIAL_WHERE],

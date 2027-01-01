@@ -47,6 +47,16 @@ describe('LmsReadsService', () => {
         findMany: jest.fn().mockResolvedValue([]),
       },
       lms_capability_profile: { findMany: jest.fn().mockResolvedValue([]) },
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          id: 'grant-1',
+          projection: 'content',
+          state: 'approved',
+          in_window: true,
+          verified: true,
+          held: false,
+        },
+      ]),
       lms_material_guardian_grants: {
         findMany: jest.fn().mockResolvedValue([]),
       },
@@ -199,6 +209,7 @@ describe('LmsReadsService', () => {
           material_id: 'child-material',
           student_id: 'child-1',
           guardian_user_id: 'parent-user',
+          id: 'grant-1',
           purpose: 'learning_content',
           projection: 'content',
           revoked_at: null,

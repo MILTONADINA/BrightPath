@@ -221,6 +221,11 @@ const TABLE = Object.entries({
   'security.retention_policy': 'security.retention_policy.draft.read',
   'security.round_assignments': 'security.round.assignment.read',
   'institution.programme': 'university.programme.draft_list',
+  // J145/J146: both approver families share the learning access menu.
+  // merge-receipts/verifier-access-a9a6d453e8.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'lms.guardian_access': 'lms.access.list',
+  'lms.accommodations': 'lms.access.list',
 });
 
 beforeAll(() => {

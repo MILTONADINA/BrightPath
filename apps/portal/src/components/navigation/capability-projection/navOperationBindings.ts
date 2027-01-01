@@ -158,6 +158,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Feature 03 LearnerRecordsPage calls /learner-records; drafting is the
   // activity result, participation or certificate grant (FR-018).
   '/records/learners': 'activity.result.record',
+  '/records/learning-access': 'lms.access.list',
   // Feature 62 StaffRecordsPage calls /staffing/schools/:organizationId/... and
   // the milestone definitions; the other families are in NAV_ALSO_ADMITS.
   '/records/staff': 'department.manage',

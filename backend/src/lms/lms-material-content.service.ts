@@ -3,10 +3,7 @@ import { externalResourceState } from './lms-content.helper';
 import type { AppRole } from '../auth/app-roles';
 import { APP_ROLES } from '../auth/app-roles';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  hasTenantMaterialAccess,
-  materialAccessWhereForCaller,
-} from './lms-material-access.helper';
+import { materialAccessWhereForCaller } from './lms-material-access.helper';
 import { guardianGrantedProjections } from './lms-guardian-grant.helper';
 import { loadExternalRegistry } from './lms-content-config.helper';
 import type { LmsMaterialContentDto } from './dto/lms-material-content.dto';
@@ -33,19 +30,46 @@ export class LmsMaterialContentService {
       userId,
       tenantId,
       roles,
+      undefined,
+      'redacted-detail',
     );
     if (access.length === 0) throw new NotFoundException('Material not found');
     const material = await this.prisma.course_materials.findFirst({
       where: { id: materialId, tenant_id: tenantId, AND: [{ OR: access }] },
     });
     if (!material) throw new NotFoundException('Material not found');
-    const guardian =
-      roles.includes(APP_ROLES.PARENT) && !hasTenantMaterialAccess(roles)
-        ? (await guardianGrantedProjections(this.prisma, tenantId, userId)).get(
-            material.id,
-          )
-        : undefined;
-    const projection = guardian === 'summary' ? 'summary' : 'content';
+    let projection: 'summary' | 'content' = 'content';
+    if (roles.includes(APP_ROLES.PARENT)) {
+      const current = await guardianGrantedProjections(
+        this.prisma,
+        tenantId,
+        userId,
+      );
+      const guardian = current.get(material.id);
+      if (guardian) projection = guardian;
+      else {
+        // A lost grant cannot become full content. Mixed-role callers must
+        // independently qualify for this material without the guardian path.
+        const independent = await materialAccessWhereForCaller(
+          this.prisma,
+          userId,
+          tenantId,
+          roles.filter((role) => role !== APP_ROLES.PARENT),
+        );
+        if (
+          !independent.length ||
+          !(await this.prisma.course_materials.findFirst({
+            where: {
+              id: materialId,
+              tenant_id: tenantId,
+              AND: [{ OR: independent }],
+            },
+            select: { id: true },
+          }))
+        )
+          throw new NotFoundException('Material not found');
+      }
+    }
     const external = material.external_url;
     const label =
       external && projection === 'content'

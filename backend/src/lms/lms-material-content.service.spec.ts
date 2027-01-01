@@ -90,12 +90,23 @@ function build(world: World) {
         world.profileGuardianReads ? [{ organization_id: SCHOOL }] : [],
       ),
     },
+    $queryRaw: jest.fn().mockResolvedValue([
+      {
+        id: 'grant-1',
+        projection: 'content',
+        state: 'approved',
+        in_window: true,
+        verified: true,
+        held: false,
+      },
+    ]),
     lms_material_guardian_grants: {
       findMany: jest.fn(async () =>
         world.grantRevoked
           ? []
           : [
               {
+                id: 'grant-1',
                 organization_id: world.grantSchool,
                 material_id: 'm1',
                 student_id: 'stu1',

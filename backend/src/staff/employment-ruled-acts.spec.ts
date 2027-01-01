@@ -491,3 +491,146 @@ describe('AS-EC-AC7 linking two staff records of one person', () => {
     expect(world.rows('hr_linkages')).toHaveLength(1);
   });
 });
+
+describe('AS-EC-AC8 every two-person act reads the grant again', () => {
+  /** One prepared act: where it goes, who sends it and what must not change. */
+  interface Act {
+    who: string;
+    capability: string;
+    send: (key: string) => request.Test;
+    effects: () => unknown;
+  }
+
+  const linkPair = async () => {
+    const left = await hired(MEMBER);
+    const right = await hired(OTHER_MEMBER);
+    for (const who of [PERSON, SECOND]) named(who, 'hr.linkage.verify');
+    return { left, right };
+  };
+
+  const acts: Record<string, () => Promise<Act>> = {
+    'cancel an exit': async () => {
+      const { id } = await employed();
+      named(PERSON, 'hr.exit.schedule');
+      named(ADMIN, 'hr.exit.schedule');
+      reauthed(PERSON);
+      reauthed(ADMIN);
+      await post(`/hr/employments/${id}/exit`, {
+        intent_id: randomUUID(),
+        effective_at: new Date(Date.now() + 86_400_000).toISOString(),
+        reason: 'End of contract',
+        expected_version: 1,
+      }).expect(201);
+      const body = { intent_id: randomUUID(), reason: 'Renewed' };
+      return {
+        who: ADMIN,
+        capability: 'hr.exit.schedule',
+        send: (key) =>
+          del(`/hr/employments/${id}/exit`, body, ADMIN).set(
+            'Idempotency-Key',
+            key,
+          ),
+        effects: () => world.rows('hr_exit_transitions')[0].state,
+      };
+    },
+    'propose a link': async () => {
+      const { left, right } = await linkPair();
+      const body = {
+        intent_id: randomUUID(),
+        left_staff_id: left,
+        right_staff_id: right,
+        proof_class: 'person_confirmed',
+      };
+      return {
+        who: PERSON,
+        capability: 'hr.linkage.verify',
+        send: (key) =>
+          post(`/hr/schools/${SCHOOL}/linkage-proposals`, body).set(
+            'Idempotency-Key',
+            key,
+          ),
+        effects: () => world.rows('hr_linkage_proposals').length,
+      };
+    },
+    'confirm a link': async () => {
+      const { left, right } = await linkPair();
+      const made = await post(`/hr/schools/${SCHOOL}/linkage-proposals`, {
+        intent_id: randomUUID(),
+        left_staff_id: left,
+        right_staff_id: right,
+        proof_class: 'person_confirmed',
+      }).expect(201);
+      reauthed(SECOND);
+      const body = { intent_id: randomUUID(), expected_version: 1 };
+      return {
+        who: SECOND,
+        capability: 'hr.linkage.verify',
+        send: (key) =>
+          post(
+            `/hr/linkage-proposals/${made.body.id}/confirm`,
+            body,
+            SECOND,
+          ).set('Idempotency-Key', key),
+        effects: () => world.rows('hr_linkages').length,
+      };
+    },
+  };
+
+  const withdraw = (act: Act) =>
+    world
+      .rows('access_grants')
+      .filter(
+        (row) =>
+          row.principal_id === act.who &&
+          (row.operations as string[]).includes(act.capability),
+      )
+      .forEach((row) => world.revoke(row));
+
+  describe.each(Object.keys(acts))('%s', (name) => {
+    it.each(['the grant is withdrawn', 'the second factor runs out'])(
+      'while it waits, %s: nothing changes and the key stays free',
+      async (change) => {
+        const act = await acts[name]();
+        const before = act.effects();
+        const key = randomUUID();
+        beforeLock = () => {
+          if (change === 'the grant is withdrawn') withdraw(act);
+          else factorLive = false;
+        };
+        await act.send(key).expect(403);
+        expect(act.effects()).toEqual(before);
+        beforeLock = () => undefined;
+        factorLive = true;
+        named(act.who, act.capability);
+        const again = await act.send(key);
+        expect(again.status).toBeLessThan(300);
+        expect(act.effects()).not.toEqual(before);
+      },
+    );
+
+    it('gives no stored answer after the grant is withdrawn', async () => {
+      const act = await acts[name]();
+      const key = randomUUID();
+      const first = await act.send(key);
+      expect(first.status).toBeLessThan(300);
+      withdraw(act);
+      await act.send(key).expect(403);
+    });
+  });
+
+  it('gives no stored partition answer after the grant is withdrawn', async () => {
+    const { id } = await employed();
+    named(PERSON, 'hr.partition.contact.write');
+    const path = `/hr/employments/${id}/partitions/contact`;
+    const body = contact();
+    const key = randomUUID();
+    await post(path, body).set('Idempotency-Key', key).expect(201);
+    world
+      .rows('access_grants')
+      .filter((row) =>
+        (row.operations as string[]).includes('hr.partition.contact.write'),
+      )
+      .forEach((row) => world.revoke(row));
+    await post(path, body).set('Idempotency-Key', key).expect(403);
+  });
+});

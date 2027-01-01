@@ -67,6 +67,9 @@ export const proveEmploymentRecord: Prover = async (route) => {
       const grant = world.named(capability, { organization_id: at });
       if (attempt.revoked) world.revoke(grant);
     }
+    // A capability is held only by staff of that school (feature 30 FR-072).
+    if (at === SIBLING)
+      world.grant({ organization_id: SIBLING, role: 'teacher' });
     if (attempt.labelOnly)
       world.grant({ role: 'school_administrator', operations: [] });
     const request = {
@@ -98,7 +101,7 @@ export const proveEmploymentRecord: Prover = async (route) => {
   };
   const cases: Record<string, Attempt> = {
     positive: {},
-    // A grant at a school the person has no other standing in admits nothing.
+    // Staff and grantee at the sibling only: the scope never names SCHOOL.
     siblingSchool: { grantAt: SIBLING },
     noGrant: { grantAt: null },
     labelOnly: { grantAt: null, labelOnly: true },
@@ -123,7 +126,7 @@ export const proveEmploymentRecord: Prover = async (route) => {
     actual,
     expected: {
       positive: withheld ? refused : `ADMIT ${SCHOOL}`,
-      siblingSchool: refused,
+      siblingSchool: withheld ? refused : `ADMIT ${SIBLING}`,
       ...Object.fromEntries(refusals.map((name) => [name, refused])),
       restrictedRuntime: '404',
     },

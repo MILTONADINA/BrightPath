@@ -92,5 +92,10 @@ describe('link proposals', () => {
     expect(api.post.mock.calls[0][1]).toMatchObject({
       left_staff_id: 's1', right_staff_id: 's2', proof_class: 'school_records_compared',
     });
+    // Once answered, the same proposal sent again is a new act.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Propose link' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Propose link' }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
+    expect(api.post.mock.calls[1][1].intent_id).not.toBe(api.post.mock.calls[0][1].intent_id);
   });
 });

@@ -57,11 +57,13 @@ export function LinkProposals({ staffId, organizationId, personName, online }: L
   const rows = proposals.data?.pages.flatMap((page) => page.data) ?? [];
   const listError = proposals.isError ? classifyEmploymentError(proposals.error) : null;
 
-  const act = async (action: () => Promise<void>) => {
+  // An answered act ends its intent: the same content sent later is a new act.
+  const act = async (action: () => Promise<void>, answered: () => void) => {
     setBusy(true);
     setError(null);
     try {
       await action();
+      answered();
       await proposals.refetch();
     } catch (e: unknown) {
       const failed = classifyEmploymentError(e);
@@ -76,12 +78,15 @@ export function LinkProposals({ staffId, organizationId, personName, online }: L
     event.preventDefault();
     if (!other || !proof || !online) return;
     const input = { left_staff_id: staffId, right_staff_id: other, proof_class: proof };
-    void act(() => proposeLink(organizationId, proposeIntent.intentFor({ organizationId, input }), input));
+    void act(
+      () => proposeLink(organizationId, proposeIntent.intentFor({ organizationId, input }), input),
+      proposeIntent.reset,
+    );
   };
 
   const confirm = (row: HrLinkProposal) => {
     const id = confirmIntent.intentFor({ organizationId, proposal: row.id, version: row.version });
-    void act(() => withStepUp('ROLE_GRANT', () => confirmLink(row.id, id, row.version)));
+    void act(() => withStepUp('ROLE_GRANT', () => confirmLink(row.id, id, row.version)), confirmIntent.reset);
   };
 
   return (

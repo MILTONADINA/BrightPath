@@ -70,7 +70,11 @@ export function ExitScheduler({ employmentId, exit, online, onChange, expectedVe
     setBusy(true);
     setError(null);
     try {
-      onChange(await action());
+      const answered = await action();
+      // An answered act ends its intent; only a lost answer keeps it.
+      scheduleIntent.reset();
+      cancelIntent.reset();
+      onChange(answered);
     } catch (e: unknown) {
       setError(classifyEmploymentError(e));
     } finally {

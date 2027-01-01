@@ -12,12 +12,12 @@ import {
   ApiConflictResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { ProjectedResponse } from '../../common/validation/response-projection';
 import { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { ModerationActingSchoolInterceptor } from './comm-moderation-acting-school.interceptor';
@@ -49,7 +49,7 @@ export class CommModerationRemedyTargetsController {
   @ApiOperation({
     summary: 'List the targets a restoration of this case may name',
   })
-  @ApiOkResponse({ type: CommModerationRemedyTargetsResponseDto })
+  @ProjectedResponse(CommModerationRemedyTargetsResponseDto)
   list(
     @Param('decisionId', ParseUUIDPipe) decisionId: string,
     @Req() req: AuthenticatedRequest,

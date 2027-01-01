@@ -28,6 +28,7 @@ import {
   SCHOOL,
   SIBLING,
   OTHER_PERSON,
+  OTHER_TENANT,
   type CaseWorld,
   type Row,
 } from './fr-024b-case-school.spec-helper';
@@ -187,7 +188,6 @@ describe('FR-024.b the case decides the school', () => {
     'no school derivable (%s): refused to every holder',
     async (_n, arrange) => {
       grantAll(SCHOOL);
-      grantAll(SIBLING);
       arrange(world);
       const id = world.report({ conversationSchool: null });
       expect(listed((await list()).body)).toEqual([]);
@@ -584,5 +584,31 @@ describe('FR-024.b the case decides the school', () => {
     expect(listed(all.body as never)).toEqual([there]);
     expect((await (await http()).get(`${LIST}/${here}`)).status).toBe(404);
     expect((await (await http()).get(`${LIST}/${there}`)).status).toBe(200);
+  });
+
+  it('refuses a holder at two schools whose session has no single acting school', async () => {
+    grantAll(SCHOOL);
+    grantAll(SIBLING);
+    const id = world.report({ conversationSchool: SCHOOL });
+    expect((await (await withGlobalChain()).get(LIST)).status).toBe(403);
+    expect((await (await withGlobalChain()).get(`${LIST}/${id}`)).status).toBe(
+      403,
+    );
+  });
+
+  it('refuses the appeal outcome to a role label with no grant, and across tenants', async () => {
+    const { id } = appealed();
+    const body = { outcome: 'upheld', reviewed_version: 2 };
+    expect(
+      (await post(await withGlobalChain(), outcome(id), body)).status,
+    ).toBe(403);
+    world.named(RESOLVE);
+    const other = await post(
+      await withGlobalChain({ tenant_id: OTHER_TENANT }),
+      outcome(id),
+      body,
+    );
+    expect(other.status).toBe(403);
+    expect(world.rows('comm_moderation_steps')).toHaveLength(2);
   });
 });

@@ -63,6 +63,7 @@ export class CommModerationAppealOutcomeDto extends CommModerationReasonedStepDt
   })
   @IsInt()
   @Min(1)
+  @Max(1_000_000)
   reviewed_version!: number;
 
   @ApiProperty({ enum: COMM_MODERATION_APPEAL_OUTCOMES })
@@ -126,6 +127,7 @@ export class CommModerationRestrictDto extends CommModerationReasonedStepDto {
   })
   @IsInt()
   @Min(1)
+  @Max(1_000_000)
   reviewed_version!: number;
 
   @ApiProperty({ enum: COMM_MODERATION_RESTRICTION_SCOPES })

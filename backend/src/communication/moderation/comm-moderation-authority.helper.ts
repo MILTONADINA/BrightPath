@@ -54,6 +54,7 @@ export async function heldModerationSchools(
   }
   const acting = moderationActingSchool();
   if (acting) schools = schools.filter((school) => school === acting);
+  else if (acting === null && schools.length > 1) schools = [];
   if (schools.length === 0) {
     logger.warn(`Denied capability ${ask.capability}`);
     throw new ForbiddenException(COMM_CAPABILITY_NOT_GRANTED);

@@ -8,6 +8,7 @@ import {
   type LmsOfflineProfile,
 } from '../common/graph-lms-offline-experience-policy-helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { quizProofKindsInForce } from './governed-records/lms-governed-in-force.helper';
 import type { LmsOfflineActor } from './lms-offline-actor';
 import { LmsOfflineCapabilityService } from './lms-offline-capability.service';
 import { deniedAudit, resourceNotFound } from './lms-offline-experience.helper';
@@ -85,9 +86,18 @@ export class LmsOfflineQuizService {
       select: { proof_kind: true },
       take: 100,
     });
+    // A stored proof counts only while the published record in force says so.
+    const inForce = await quizProofKindsInForce(
+      this.prisma,
+      actor.tenantId,
+      organizationId,
+      this.profile.id,
+    );
     const verdict = offlineQuizVerdict(
       this.profile,
-      proofs.map((p) => p.proof_kind),
+      proofs
+        .map((p) => p.proof_kind)
+        .filter((kind) => inForce.includes(kind)),
     );
     if (!verdict.available) {
       this.logger.warn('quiz_offline_refused reason=proofs_missing');

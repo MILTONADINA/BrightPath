@@ -33,6 +33,23 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // Feature 67 FR-013 and feature 69 FR-002.a governed LMS records. No
+  // registered row names these operations; each is on no release list.
+  ...(
+    [
+      ['lms.discussion.hold.draft', 'POST', 'discussion-holds/drafts'],
+      ['lms.discussion.retention_plan.draft', 'POST', 'discussion-retention/drafts'],
+      ['lms.offline.quiz.proof.draft', 'POST', 'offline-quiz-proofs/drafts'],
+      ['lms.governed.record.publish', 'POST', ':family/drafts/:draftId/publication'],
+      ['lms.governed.record.list', 'GET', ':family/records'],
+      ['lms.governed.record.post_options', 'GET', ':family/contributions'],
+    ] as const
+  ).map(([operation, method, path]) => ({
+    operation,
+    requirement: operation,
+    binding: `${method} /api/v1/lms/governed/${path}`,
+    ledger: 'BM-242',
+  })),
   // J081 BM-242: no registered subject option operations. Do not extend a release list.
   // Review:
   // supervisor ruling 2026-12-23, owner confirms before main

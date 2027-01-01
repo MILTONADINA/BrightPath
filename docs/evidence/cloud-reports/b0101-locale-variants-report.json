@@ -1,0 +1,14 @@
+{
+  "brief": "b0101-locale-variants",
+  "verdict": "PARTIAL",
+  "head": "1ebe1fe692",
+  "items": {
+    "J126": { "final": false, "missing": "in progress; see final version of this report" },
+    "J127": { "final": false, "missing": "in progress; see final version of this report" },
+    "J128": { "final": false, "missing": "not yet built" },
+    "J050": { "final": false, "missing": "not yet built" }
+  },
+  "reds_by_name": [
+    "apps/portal FR-010.prototypeModulesAbsent > ships exactly the reviewed list A bindings (red on clean origin/dev 487a994598 as well)"
+  ]
+}

@@ -1017,7 +1017,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the table sync_retained_reports.",
-        "Revert first, newest first, the later migrations that depend on these objects (20261230031135_sync_retention_rules, 20261126235000_scoped_access_path_indexes).",
+        "Revert first, newest first, the later migrations that depend on these objects (20261230031158_sync_retention_rules, 20261126235000_scoped_access_path_indexes).",
         "Rows written to this table since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -3056,7 +3056,7 @@
         "Rows written to this table since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
-    "20261230031135_sync_retention_rules.sql": {
+    "20261230031158_sync_retention_rules.sql": {
       "classification": "additive",
       "lines": [
         "Restore path: additive. Existing rows are not altered: the two columns added to sync_retained_reports are nullable and stay empty on rows kept before.",

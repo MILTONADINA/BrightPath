@@ -39,7 +39,10 @@ const db = {
 describe('ActivitiesModule learner record readers (feature 03 FR-016)', () => {
   it('adds the governed membership to the team roster', async () => {
     const { moduleRef } = await compileForRequest(ActivitiesModule, db);
-    const controller = moduleRef.get(ActivitiesSportsController, {
+    // J095: the sports controller now sits behind a request-scoped grant
+    // dependency, so it is resolved per request instead of read from the
+    // module registry.
+    const controller = await moduleRef.resolve(ActivitiesSportsController, {
       strict: false,
     });
     const teams: unknown = await Reflect.apply(

@@ -59,6 +59,11 @@
 **Independent test:** Derive engagement risk from attendance without an approved model: nothing is published. Under an approved explainable model only the minimum-cohort output appears; missing or bias-invalid evidence suppresses it  
 **Acceptance scenarios:** see ### US-86.5 under Acceptance Criteria
 
+PROVISIONAL — J147–J149, outside release scope:
+
+- AC1: A school-named grant approver proposes a time-limited attendance grant for another school member and one section. A different named approver, not the recipient, approves; revocation ends capture immediately. School-named rule approvers draft and independently publish programme attendance rules (minimum share, counted statuses and excused treatment) and engagement definitions. Only the latest reviewed version may be published. Evaluations retain the applied version. The tertiary menu leads to each workflow; engagement shows only school aggregates, never learner rankings, and distinguishes missing measurements from zero.
+- AC2: For each act and replay, check the acting school, live nomination and session assurance after the school grant lock at database time. Bind the intent to school, actor, act and content in that transaction. Refuse changed content, withdrawn authority and self-approval. Release a key only for a known no-effect refusal.
+
 ### US-86.6: Exam registration eligibility is a versioned reasoned decision
 **As a** learner registering for an exam  
 **I want to** my attendance-based eligibility to be an explicit state (eligible, ineligible, pending, under review, appealed, overridden) under the exact exam, programme and evidence version  

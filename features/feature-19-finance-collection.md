@@ -198,6 +198,16 @@ OWNER_DECISIONS_2026-10-07 (OWNER-FINANCE-001) records that the payer is text as
 
 PROVISIONAL (owner question): a payment-plan proposal still names a guardian reference, because acceptance is that payer's own recorded act and payer text identifies nobody. The plan record can hold payer text; no route proposes one until the owner says how a plan with a text payer is accepted.
 
+### Retiring the legacy plan table (feature-19 FR-034, ledger J100, PROVISIONAL)
+
+The platform price list for plans is `plan_catalog` with `plan_definitions`, the two tables the platform plan write fills. `subscription_plans` has no writer. These rows admit nobody, change no route and no role, and drop or move no stored row.
+
+- **PLAN-TABLE-1** (FR-034): no non-test file under `backend/src` reads or writes `subscription_plans`.
+- **PLAN-TABLE-2** (FR-034): `GET /finance/subscription-plans` serves the active `plan_catalog` rows (at most 200, cheapest first) with their `plan_definitions` row, matched on tier = catalogue name. The id is the one the platform plan write answers. The monthly price is the catalogue's stored cents and the annual price is the definition's stored yearly price, both as exact decimal text and neither derived from the other. `currency` stays null. A limit the price list does not record is absent. PROVISIONAL (owner question): a catalogue row with no definition has no recorded annual price, so it is not listed (never shown as 0.00) and a warning is logged.
+- **PLAN-TABLE-3** (FR-034): `DELETE /finance/subscription-plans/:planId` keeps its platform-administrator gate and refuses with `OPERATION.NOT_PERMITTED`, reading and writing nothing. PROVISIONAL (owner question): whether removal from the price list means `plan_catalog.is_active = false` is not decided, so no plan is deactivated or deleted.
+
+---
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

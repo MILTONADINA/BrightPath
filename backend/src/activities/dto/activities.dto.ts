@@ -553,6 +553,25 @@ export class CreateSportsTeamDto {
   @MaxLength(100)
   category?: string;
 
+  @ApiPropertyOptional({
+    description: 'Season the team competes in (FR-024)',
+    example: '2027',
+    maxLength: 100,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  season?: string;
+
+  @ApiProperty({
+    description:
+      'Idempotent intent id (FR-024): a repeated intent answers the team the earlier send already created',
+    format: 'uuid',
+    example: '50000000-0000-4000-8000-000000000001',
+  })
+  @IsUUID()
+  intent_id!: string;
+
   @ApiPropertyOptional({ description: 'Coach user ID', format: 'uuid' })
   @IsOptional()
   @IsUUID()

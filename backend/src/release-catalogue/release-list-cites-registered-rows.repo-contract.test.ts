@@ -519,6 +519,27 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/learner-records/sports-team-membership/versions',
     ledger: 'BM-236',
   },
+  // J115 / BM-242: no registered subject designation requirement yet; disabled.
+  // merge-receipts/verifier-j115-1fa4b67a9b.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'academic.subject_catalogue.draft',
+    requirement: 'BP-SUBJECT-DESIGNATION-001',
+    binding: 'POST /api/v1/subject-catalogue/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.subject_catalogue.publish',
+    requirement: 'BP-SUBJECT-DESIGNATION-001',
+    binding: 'POST /api/v1/subject-catalogue/drafts/:draftId/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.subject_catalogue.draft_list',
+    requirement: 'BP-SUBJECT-DESIGNATION-001',
+    binding: 'GET /api/v1/subject-catalogue/drafts',
+    ledger: 'BM-242',
+  },
   {
     operation: 'school.record_choices.read',
     requirement: 'school.record_choices.read',
@@ -912,6 +933,34 @@ const PENDING_REGISTRATION = [
     operation: 'platform.pricing.school_offer.approve',
     requirement: 'BP-SCHOOL-OFFER-APPROVE-001',
     binding: 'POST /api/v1/platform/pricing/school-offers/:offerId/approve',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: the owner picks the institution type (feature 24
+  // SV-8, SV-10). No register row names it. Ledger BM-242; no verifier report
+  // yet (this cloud build:
+  // docs/evidence/cloud-reports/b1231-j049-type-pick-report.json);
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'school.institution_type.list',
+    requirement: 'BP-SCHOOL-TYPE-LIST-001',
+    binding: 'GET /api/v1/organization/school-institution-types',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'school.institution_type.pick',
+    requirement: 'BP-SCHOOL-TYPE-PICK-001',
+    binding: 'POST /api/v1/organization/school-institution-types/:id',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: the school list of published schema choices (feature
+  // 24 SV-5). No register row names it. Ledger BM-242; no verifier report yet
+  // (this cloud build:
+  // docs/evidence/cloud-reports/b1229-schema-variant-screens-report.json);
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'locale.schema_variant.in_force_list',
+    requirement: 'BP-SCHEMA-VARIANT-LIST-001',
+    binding: 'GET /api/v1/academic/institution-schema-variants/in-force',
     ledger: 'BM-242',
   },
   // Supervisor ruling 2026-12-23, owner confirms before main. Built

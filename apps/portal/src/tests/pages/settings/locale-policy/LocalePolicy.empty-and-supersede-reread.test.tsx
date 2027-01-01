@@ -18,7 +18,7 @@ const mockPost = vi.fn();
 const mockRequest = vi.fn();
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    get: (...args: unknown[]) => mockGet(...args),
+    get: (url: string, config?: unknown) => withSchoolVariants(mockGet, () => VIEW.variants)(url, config),
     post: (...args: unknown[]) => mockPost(...args),
     request: (...args: unknown[]) => mockRequest(...args),
   },
@@ -31,6 +31,7 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ getCurrentOrganizationId: () => ORG }),
 }));
 
+import { withSchoolVariants } from '@/tests/support/school-variants-stub';
 import LevelStructuresPage from '@/pages/settings/locale-policy/LevelStructuresPage';
 import SubjectVersionsPage from '@/pages/settings/locale-policy/SubjectVersionsPage';
 

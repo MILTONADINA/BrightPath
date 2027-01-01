@@ -2,19 +2,25 @@
   "brief": "b0101-university-exam-rules",
   "branch": "feature/cloud-b0101-university-exam-rules",
   "verdict": "PARTIAL",
-  "head": "the commit that adds this report; last code commit follows 2fe9919982f03a9d883dd7203535cc40954c9e8b",
+  "head": "edea8291016c49fe5bbda471e69e6e99e019bd49",
   "items": {
     "J020": {
-      "FINAL": "yes",
-      "what": "Decision words: draft, publish by another, withdraw, history. Writes re-read grant and second factor after the lock, replay passes the same read, refusals carry provenNoEffect, form keeps one intent id."
+      "FINAL": "no",
+      "what": "Decision words: draft, publish by another, withdraw, history. Writes re-read grant and second factor after the lock, replay passes the same read, refusals carry provenNoEffect, form keeps one intent id.",
+      "missing": [
+        "AC1 is not proven to its last step: the walk in backend/src/university/research-policy-faults.J020.spec.ts:138 stops at the in-force row and projection; no defence or decision act runs after publishing. The consumer reads the in-force row (backend/src/university/university-research-decision.service.ts:112)."
+      ]
     },
     "J021": {
-      "FINAL": "yes",
-      "what": "Examiner rules: same lifecycle and same four faults."
+      "FINAL": "no",
+      "what": "Examiner rules: same lifecycle and same four faults.",
+      "missing": [
+        "AC1 is not proven to its last step: the walk in backend/src/university/research-policy-faults.J020.spec.ts:138 stops at the in-force row and projection; no examiner appointment act runs after publishing. The consumer reads the in-force row (backend/src/university/university-research-examiner.service.ts:101)."
+      ]
     },
     "J093": {
       "FINAL": "yes",
-      "what": "Capstone rules: same lifecycle and same four faults."
+      "what": "Capstone rules: same lifecycle and same four faults. The walk calls the capstone gate's own rule loader before and after publishing."
     },
     "J084": {
       "FINAL": "no",
@@ -22,7 +28,8 @@
       "missing": [
         "apps/portal/src/components/academic/ProgramsTab.tsx:133,147,180 still offers add/delete for the older list; the server now refuses. It is also the onboarding academic-structure step.",
         "apps/portal/src/pages/admin/ProgramsManagement.tsx:140,220 same",
-        "apps/portal/src/lib/api/admin/programs.ts:113-115 and lib/api/admin/dashboard.ts:227-241 still hold writers of /academic/programs"
+        "apps/portal/src/lib/api/admin/programs.ts:113-115 and lib/api/admin/dashboard.ts:227-241 still hold writers of /academic/programs",
+        "apps/portal/src/pages/university/programmes/programme-api.ts:62 sends the dialog's intent but mints none, so it appears as a new name inside the already red INV-VERIFY-217 intent-less writers test (same pattern as the research pages on base; the list was not edited)."
       ]
     }
   },
@@ -37,11 +44,14 @@
       "src/institution-rules/academic-programme-grants.J084.spec.ts and closed-programme-list.J084.spec.ts (11 failed before)",
       "src/release-catalogue/fragments/academic-programme-choices.entries.spec.ts"
     ],
-    "portal_suite": "Tests 41 failed | 31120 passed (31161). The same 14 files on the base merge give the same 41 names.",
+    "portal_suite": "Full suite before the last test commit: 41 failed | 31120 passed (31161). The 14 red files were rerun on both trees: 41 red names on each. Compared with the dev merge commit a07c43c2a4, not with dev. Inside those reds the new content is: programme-api.ts in the intent-less writers list and the two new bindings in the FR-010.prototypeModulesAbsent snapshot.",
     "typecheck": "backend tsc --noEmit clean; portal typecheck: 0 errors",
     "census": "node scripts/census-pins.mjs --check: PASS compiledBindings=3506 typedCatalogueBindings=483 cataloguedTenantRoutes=281",
     "gitleaks": "no leaks found (origin/dev..HEAD)",
-    "not_run": "No real PostgreSQL or Docker: every walk uses the in-memory world. bash scripts/ci-local-gates.sh and the canonical backend verification were not run. The new portal pages have two tests (draft from a listed programme; publish newest, never own); school switch and intent-after-lost-answer are not separately tested for them."
+    "not_run": "No real PostgreSQL or Docker: every walk uses the in-memory world. bash scripts/ci-local-gates.sh and the canonical backend verification were not run. Step-up in the middle of a save is not separately tested on the two new pages.",
+    "after_last_commit": "research-policy-faults 13/13; release-catalogue + G3.3 first-half + wave-a2 + separation-of-duty 1117 passed, 5 failed (reds already on the base merge); pages/university/programmes tests pass (draft, publish newest never own, lost answer keeps the key, school switch); portal typecheck 0 errors.",
+    "openapi": "scripts/check-openapi-freshness.mjs fails here when it builds under /tmp (jest types unresolved in spec helpers). openapi.json was written by a temporary copy of that script with TMPDIR inside backend/node_modules; its comparison passed.",
+    "wire_inventory": "node scripts/check-wire-contract-roundtrip.mjs --write rewrote the inventory. The check still fails on the committed baseline (floors 489/39 below 493/45, platform_school_offers.amount_minor unmapped, two hr_staff_assignments entries); the baseline was not edited."
   },
   "provisional": [
     "Every route narrows to the acting school, also for a person with grants at two schools.",
@@ -62,7 +72,7 @@
     "common/tenancy/G3.3.wave-a2-rows, first-half-operations, catalogue-scope-census; common/separation-of-duty.census.spec.ts",
     "approver-grants/approver-grants.spec-helper.ts (models the has and isEmpty filters)",
     "university/research-controllers.impersonation-census.FR-022.spec.ts (stands in the acting-school read)",
-    "release-catalogue-fr-007.spec.ts; portal FR-010.prototypeModulesAbsent and everyBoundScreenEntry (two new bindings)"
+    "release-catalogue-fr-007.spec.ts; portal FR-010.everyBoundScreenEntry (two new pages in NOT_IN_RELEASE_BUILD)"
   ],
   "landing_notes": [
     "Base research migrations 20261230031048-50 are numbered before dev's newest 20261230031207; renumber at landing. No new migration here.",
@@ -174,5 +184,10 @@
       "src/tests/version-actions/portal-version-actions.test.tsx > J049 > sends the DTO shape; stale refusal keeps the draft, success shows new and original versions",
       "src/tests/wave-e/attendance-wrappers.openapi.test.ts > attendance wrappers against the published contract > covers every backend-calling export of the two wrapper modules"
     ]
-  }
+  },
+  "research_ids_note": "The seven university.research_policy.* ids (J020 J021 J093) sit in the red G3.3 'every catalogue entry has a row' list, as on the base merge.",
+  "report_as_missing": [
+    "apps/portal/src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts: the reviewed binding list lacks /university/programme-drafting and /university/programme-publishing. Not added here; the test is already red for four bindings on the base merge.",
+    "backend/src/common/validation/authority-field-denylist.ts:933 still says programme draft is decided by InstitutionRulesCapabilityGuard; it is now the stored grant door. The list was not edited."
+  ]
 }

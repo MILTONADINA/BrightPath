@@ -722,6 +722,18 @@ const PINNED: Record<string, string> = {
   'attendance.register.mark.correct':
     'POST /api/v1/attendance/records/:id/corrections',
   'attendance.register.reopen': 'POST /api/v1/attendance/records/:id/reopen',
+  'attendance.register.correction.classes':
+    'GET /api/v1/attendance/correctable-classes',
+  'attendance.register.correction.registers':
+    'GET /api/v1/attendance/correctable-classes/:id/registers',
+  'attendance.register.correction.sheet':
+    'GET /api/v1/attendance/records/:id/correction-sheet',
+  'attendance.register.correction.propose':
+    'POST /api/v1/attendance/records/:id/correction-requests',
+  'attendance.register.correction.pending':
+    'GET /api/v1/attendance/correction-requests',
+  'attendance.register.correction.decide':
+    'POST /api/v1/attendance/correction-requests/:id/decision',
   'attendance.policy.draft': 'POST /api/v1/attendance/policies',
   'attendance.policy.publish': 'POST /api/v1/attendance/policies/:id/publish',
   'attendance.session.open': 'POST /api/v1/attendance/configured-sessions',

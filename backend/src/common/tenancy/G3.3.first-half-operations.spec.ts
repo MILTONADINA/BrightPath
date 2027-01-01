@@ -713,6 +713,14 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     // Feature 31 submitted-register correction and reopening.
     'attendance.register.mark.correct',
     'attendance.register.reopen',
+    // Feature 31 rules 18-20: correction screen reads and the second person.
+    // Review: no accepted review on file (ledger BM-402).
+    'attendance.register.correction.classes',
+    'attendance.register.correction.registers',
+    'attendance.register.correction.sheet',
+    'attendance.register.correction.propose',
+    'attendance.register.correction.pending',
+    'attendance.register.correction.decide',
     'enrolment.cohort_section_link.draft',
     'enrolment.cohort_section_link.section_options',
     'progression.enrolment.withdraw',

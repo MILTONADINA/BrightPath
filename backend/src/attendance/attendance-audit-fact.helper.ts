@@ -8,8 +8,7 @@ export type AttendanceAuditOperation =
   | 'attendance.register.mark.correct'
   | 'attendance.register.reopen'
   | 'attendance.register.correction.propose'
-  | 'attendance.register.correction.approve'
-  | 'attendance.register.correction.reject';
+  | 'attendance.register.correction.decide';
 
 /**
  * The minimum MUTATION fact for an attendance write (feature 15 FR-003,

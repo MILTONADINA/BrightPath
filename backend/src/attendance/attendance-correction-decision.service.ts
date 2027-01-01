@@ -171,7 +171,7 @@ export class AttendanceCorrectionDecisionService {
         tx,
         actor.actorId,
         row,
-        `attendance.register.correction.${dto.decision}` as const,
+        'attendance.register.correction.decide',
         dto.intent_id,
         'UPDATE',
       );

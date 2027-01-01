@@ -25,8 +25,6 @@ import {
   type SchoolCapabilityRequest,
 } from '../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { ReleaseJourney } from '../common/guards/release-evidence-admission.helper';
-import { JOURNEY_ATTENDANCE_001 } from '../common/guards/release-journey.registry';
 import { AttendanceCorrectionDecisionService } from './attendance-correction-decision.service';
 import { AttendanceCorrectionReadService } from './attendance-correction-read.service';
 import {
@@ -45,7 +43,6 @@ import {
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('attendance/correction-requests')
-@ReleaseJourney(JOURNEY_ATTENDANCE_001)
 @UseGuards(SupabaseGuard, SchoolCapabilityGuard)
 export class AttendanceCorrectionApprovalController {
   constructor(

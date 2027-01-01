@@ -25,8 +25,6 @@ import {
   type SchoolCapabilityRequest,
 } from '../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { ReleaseJourney } from '../common/guards/release-evidence-admission.helper';
-import { JOURNEY_ATTENDANCE_001 } from '../common/guards/release-journey.registry';
 import { AttendanceCorrectionPickerService } from './attendance-correction-picker.service';
 import { AttendanceCorrectionReadService } from './attendance-correction-read.service';
 import { AttendanceCorrectionRequestService } from './attendance-correction-request.service';
@@ -48,7 +46,6 @@ type Request = AuthenticatedRequest & SchoolCapabilityRequest;
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('attendance')
-@ReleaseJourney(JOURNEY_ATTENDANCE_001)
 @UseGuards(SupabaseGuard, SchoolCapabilityGuard)
 export class AttendanceCorrectionScreenController {
   constructor(

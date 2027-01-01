@@ -196,6 +196,12 @@ const AUTHORITY_DRAFT_PROOF =
   'src/institution-rules/institution-rules-drafts.repo-contract.test.ts';
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  // Feature 31 rule 19 (ledger BM-402): the approver is never the requester.
+  // Review: no accepted review on file.
+  {
+    id: 'attendance.register.correction.decide',
+    proofs: ['src/attendance/attendance-correction-approval.http.spec.ts'],
+  },
   // J203: another person than the drafter publishes the retention rule.
   // Review: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
@@ -878,6 +884,14 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // reopens alone, recording no approval. The routes name no second actor.
   'attendance.register.mark.correct',
   'attendance.register.reopen',
+  // Feature 31 rules 18 and 20 (ledger BM-402): the correction screen's reads
+  // write nothing, and a request is one half of the decision above.
+  // Review: no accepted review on file.
+  'attendance.register.correction.classes',
+  'attendance.register.correction.registers',
+  'attendance.register.correction.sheet',
+  'attendance.register.correction.propose',
+  'attendance.register.correction.pending',
   // Feature 77 FR-025 to FR-028: the school-named research catalogue approver
   // alone lists, drafts and revokes; activation takes a second person (FR-029).
   'university.research_catalogue.activation_list',

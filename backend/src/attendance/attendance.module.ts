@@ -12,6 +12,12 @@ import { AttendanceStatsController } from './attendance-stats.controller';
 import { AttendanceSessionsController } from './attendance-sessions.controller';
 import { AttendanceMarkableClassesController } from './attendance-markable-classes.controller';
 import { AttendanceMarkableClassesService } from './attendance-markable-classes.service';
+import { AttendanceCorrectionScreenController } from './attendance-correction-screen.controller';
+import { AttendanceCorrectionApprovalController } from './attendance-correction-approval.controller';
+import { AttendanceCorrectionPickerService } from './attendance-correction-picker.service';
+import { AttendanceCorrectionReadService } from './attendance-correction-read.service';
+import { AttendanceCorrectionRequestService } from './attendance-correction-request.service';
+import { AttendanceCorrectionDecisionService } from './attendance-correction-decision.service';
 import { AttendanceRegisterCorrectionController } from './attendance-register-correction.controller';
 import { AttendanceRegisterCorrectionService } from './attendance-register-correction.service';
 
@@ -26,6 +32,10 @@ import { AttendanceRegisterCorrectionService } from './attendance-register-corre
     AttendanceSessionsService,
     AttendanceMarkableClassesService,
     AttendanceRegisterCorrectionService,
+    AttendanceCorrectionPickerService,
+    AttendanceCorrectionReadService,
+    AttendanceCorrectionRequestService,
+    AttendanceCorrectionDecisionService,
   ],
   controllers: [
     AttendanceController,
@@ -34,6 +44,8 @@ import { AttendanceRegisterCorrectionService } from './attendance-register-corre
     AttendanceSessionsController,
     AttendanceMarkableClassesController,
     AttendanceRegisterCorrectionController,
+    AttendanceCorrectionScreenController,
+    AttendanceCorrectionApprovalController,
   ],
   exports: [AttendanceService],
 })

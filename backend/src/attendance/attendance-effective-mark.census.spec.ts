@@ -28,6 +28,7 @@ const EFFECTIVE: Record<string, number> = {
   'backend/src/analytics/stats-grade-levels.service.ts': 1,
   'backend/src/analytics/stats-tenant-analytics.service.ts': 1,
   'backend/src/analytics/stats-trends.service.ts': 2,
+  'backend/src/attendance/attendance-correction-sheet.helper.ts': 1,
   'backend/src/attendance/attendance-entries-include.ts': 1,
   'backend/src/attendance/attendance-entry-transaction.helper.ts': 3,
   'backend/src/attendance/attendance-record-read.helper.ts': 4,

@@ -32,6 +32,7 @@ import {
   ATTENDANCE_APPROVER_ROLES,
   capturePrincipal,
 } from './attendance-access';
+import { CorrectorReplay } from './attendance-correction-replay.helper';
 import { AttendanceRegisterCorrectionService } from './attendance-register-correction.service';
 import {
   CorrectRegisterMarkDto,
@@ -56,6 +57,7 @@ export class AttendanceRegisterCorrectionController {
   @Post(':id/corrections')
   @UseGuards(SchoolCapabilityGuard)
   @SchoolCapability('BP-ATTENDANCE-CORRECT-001')
+  @CorrectorReplay('attendance_entry_corrections')
   @ApiOperation({
     summary:
       'Append a reasoned correction of one mark of a submitted or completed register (idempotent by intent_id; never overwrites)',
@@ -80,6 +82,7 @@ export class AttendanceRegisterCorrectionController {
       req.schoolCapabilityGrants ?? [],
       id,
       dto,
+      req.user?.sessionId ?? null,
     );
   }
 

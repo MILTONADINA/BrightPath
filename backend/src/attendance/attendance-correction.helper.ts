@@ -91,3 +91,26 @@ export async function correctionWindowDays(
   }
   return window;
 }
+
+/** Rule 18: the published policy asks for a second person on a correction. */
+export async function correctionNeedsSecondPerson(
+  prisma: PrismaService,
+  tenantId: string,
+  organizationId: string,
+): Promise<boolean> {
+  const policy = await prisma.attendance_policy_versions.findFirst({
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      status: 'published',
+    },
+    select: { configuration: true },
+  });
+  const configuration = policy?.configuration;
+  return (
+    !!configuration &&
+    typeof configuration === 'object' &&
+    !Array.isArray(configuration) &&
+    configuration.correction_second_person === true
+  );
+}

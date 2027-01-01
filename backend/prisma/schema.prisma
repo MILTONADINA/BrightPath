@@ -11465,6 +11465,30 @@ model attendance_corrections {
 // Corrections and reopenings of a submitted register (BP-ATTENDANCE-CORRECT-001).
 // Mirrors supabase/migrations/20261229224000_attendance_register_corrections.sql;
 // both tables are append-only there.
+model attendance_correction_requests {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String    @db.Uuid
+  organization_id      String    @db.Uuid
+  attendance_record_id String    @db.Uuid
+  student_id           String    @db.Uuid
+  intent_id            String    @db.Uuid
+  base_version_no      Int
+  base_status          String
+  status               String
+  reason               String
+  requested_by         String    @db.Uuid
+  requested_at         DateTime  @default(now()) @db.Timestamptz(6)
+  state                String    @default("pending")
+  decided_by           String?   @db.Uuid
+  decided_at           DateTime? @db.Timestamptz(6)
+  decision_intent_id   String?   @db.Uuid
+  decision_reason      String?
+
+  @@unique([tenant_id, intent_id], map: "attendance_correction_requests_intent_key")
+  @@index([tenant_id, organization_id, state, requested_at, id], map: "attendance_correction_requests_school_idx")
+  @@schema("public")
+}
+
 model attendance_entry_corrections {
   id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id            String   @db.Uuid

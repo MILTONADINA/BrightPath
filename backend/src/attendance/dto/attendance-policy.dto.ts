@@ -5,6 +5,7 @@ import {
   ArrayMinSize,
   ArrayUnique,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -66,6 +67,14 @@ export class AttendancePolicyConfigurationDto {
   @Min(0)
   @Max(365)
   correction_window_days?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'True: a correction of a submitted register waits for a second person',
+  })
+  @IsOptional()
+  @IsBoolean()
+  correction_second_person?: boolean;
 }
 
 export class CreatePolicyDraftDto {

@@ -116,6 +116,8 @@ function seed(): Record<string, Row[]> {
     role: held,
     scope_kind: 'SCHOOL',
     status: 'ACTIVE',
+    // The column's default; a test sets REQUIRED to ask for a second factor.
+    mfa_condition: 'NONE',
     effective_from: past,
     effective_to: null,
   });
@@ -348,6 +350,8 @@ export function correctionWorld() {
     Object.keys(tables).map((name) => [name, model(name)]),
   );
   prisma.$executeRaw = jest.fn().mockResolvedValue(0);
+  // Only the second-factor read is raw: no elevation unless a test gives one.
+  prisma.$queryRaw = jest.fn().mockResolvedValue([]);
   prisma.$transaction = jest.fn(async (unit: (tx: Row) => Promise<unknown>) => {
     const before = structuredClone(tables);
     try {

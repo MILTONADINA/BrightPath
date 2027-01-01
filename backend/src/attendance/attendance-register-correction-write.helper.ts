@@ -22,6 +22,7 @@ import type {
 /** The version this intent appended, or null. A different request on it is a conflict. */
 export async function registerCorrectionByIntent(
   prisma: PrismaService,
+  actorId: string,
   scope: RegisterScope,
   dto: CorrectRegisterMarkDto,
 ): Promise<RegisterCorrectionViewDto | null> {
@@ -33,7 +34,9 @@ export async function registerCorrectionByIntent(
     },
   });
   if (!row) return null;
+  // Rule 16: the intent is its sender's.
   if (
+    row.corrected_by !== actorId ||
     row.attendance_record_id !== scope.recordId ||
     row.student_id !== dto.student_id ||
     row.status !== dto.status ||
@@ -91,6 +94,78 @@ export async function currentRegisterMark(
   return { entryId: entry.id, versionNo: latest?.version_no ?? 1, status };
 }
 
+/** The register bump, the version and its audit fact, in the caller's transaction. */
+export async function insertRegisterCorrection(
+  prisma: PrismaService,
+  tx: Prisma.TransactionClient,
+  actorId: string,
+  scope: RegisterScope,
+  register: { updated_at: Date },
+  mark: { entryId: string; versionNo: number; status: string },
+  dto: CorrectRegisterMarkDto,
+) {
+  const { tenantId, organizationId, recordId } = scope;
+  const bumped = await tx.attendance_records.updateMany({
+    where: {
+      id: recordId,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      status: { in: CORRECTABLE_REGISTER_STATUSES },
+      updated_at: atTimestampVersion(register.updated_at),
+    },
+    data: {
+      updated_at: new Date(
+        Math.max(Date.now(), register.updated_at.getTime() + 1),
+      ),
+    },
+  });
+  if (bumped.count !== 1) {
+    throw new DomainException(
+      ErrorCode.ATTENDANCE_CORRECTION_CONFLICT,
+      'The register changed while it was being corrected; reload and review',
+    );
+  }
+  const created = await tx.attendance_entry_corrections.create({
+    data: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      attendance_record_id: recordId,
+      attendance_entry_id: mark.entryId,
+      student_id: dto.student_id,
+      intent_id: dto.intent_id,
+      version_no: mark.versionNo + 1,
+      status: dto.status,
+      previous_status: mark.status,
+      reason: dto.reason.trim(),
+      corrected_by: actorId,
+    },
+  });
+  await persistAuditWrite(
+    prisma,
+    {
+      tenantId,
+      schoolId: await attendanceAuditSchoolId(tx, tenantId, organizationId),
+      userId: actorId,
+      action: 'CREATE',
+      resourceType: 'AttendanceEntryCorrection',
+      resourceId: created.id,
+    },
+    {
+      tx,
+      fact: attendanceMutationFact({
+        tenantId,
+        organizationId,
+        operation: 'attendance.register.mark.correct',
+        actorId,
+        intentId: dto.intent_id,
+        outcomeVersion: created.version_no,
+        targetRef: `attendance_entry_corrections:${created.id}`,
+      }),
+    },
+  );
+  return created;
+}
+
 /**
  * Appends the version in one transaction with the register's own version bump.
  * That UPDATE carries the status and the version read before the mark, so an
@@ -104,81 +179,33 @@ export async function appendRegisterCorrection(
   register: { updated_at: Date },
   mark: { entryId: string; versionNo: number; status: string },
   dto: CorrectRegisterMarkDto,
+  authorize: (tx: Prisma.TransactionClient) => Promise<void>,
 ): Promise<RegisterCorrectionViewDto> {
-  const { tenantId, organizationId, recordId } = scope;
   try {
     const row = await prisma.$transaction(
       async (tx: Prisma.TransactionClient) => {
-        const bumped = await tx.attendance_records.updateMany({
-          where: {
-            id: recordId,
-            tenant_id: tenantId,
-            organization_id: organizationId,
-            status: { in: CORRECTABLE_REGISTER_STATUSES },
-            updated_at: atTimestampVersion(register.updated_at),
-          },
-          data: {
-            updated_at: new Date(
-              Math.max(Date.now(), register.updated_at.getTime() + 1),
-            ),
-          },
-        });
-        if (bumped.count !== 1) {
-          throw new DomainException(
-            ErrorCode.ATTENDANCE_CORRECTION_CONFLICT,
-            'The register changed while it was being corrected; reload and review',
-          );
-        }
-        const created = await tx.attendance_entry_corrections.create({
-          data: {
-            tenant_id: tenantId,
-            organization_id: organizationId,
-            attendance_record_id: recordId,
-            attendance_entry_id: mark.entryId,
-            student_id: dto.student_id,
-            intent_id: dto.intent_id,
-            version_no: mark.versionNo + 1,
-            status: dto.status,
-            previous_status: mark.status,
-            reason: dto.reason.trim(),
-            corrected_by: actorId,
-          },
-        });
-        await persistAuditWrite(
+        await authorize(tx);
+        return insertRegisterCorrection(
           prisma,
-          {
-            tenantId,
-            schoolId: await attendanceAuditSchoolId(
-              tx,
-              tenantId,
-              organizationId,
-            ),
-            userId: actorId,
-            action: 'CREATE',
-            resourceType: 'AttendanceEntryCorrection',
-            resourceId: created.id,
-          },
-          {
-            tx,
-            fact: attendanceMutationFact({
-              tenantId,
-              organizationId,
-              operation: 'attendance.register.mark.correct',
-              actorId,
-              intentId: dto.intent_id,
-              outcomeVersion: created.version_no,
-              targetRef: `attendance_entry_corrections:${created.id}`,
-            }),
-          },
+          tx,
+          actorId,
+          scope,
+          register,
+          mark,
+          dto,
         );
-        return created;
       },
     );
     return toRegisterCorrectionView(row);
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
     // The same intent won and returns its version; anything else lost the race.
-    const winner = await registerCorrectionByIntent(prisma, scope, dto);
+    const winner = await registerCorrectionByIntent(
+      prisma,
+      actorId,
+      scope,
+      dto,
+    );
     if (winner) return winner;
     throw new DomainException(
       ErrorCode.ATTENDANCE_CORRECTION_CONFLICT,

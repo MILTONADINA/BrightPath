@@ -45,6 +45,7 @@ import {
   ProviderDataExchangeReceiptViewDto as ReceiptView,
   ProviderDataExchangeSubmissionDetailDto as SubmissionDetail,
 } from './dto/provider-data-exchange-response.dto';
+import { SchoolDataExport } from '../school-standing/school-standing.decorator';
 
 const roles = (req: AuthenticatedRequest): string[] =>
   req.authorizedRoles ?? req.userRoles ?? [];
@@ -133,6 +134,7 @@ export class ProviderDataExchangeController {
   }
 
   @Post('export-snapshots')
+  @SchoolDataExport()
   @ApiCreateExportSnapshotCreated()
   createExportSnapshot(
     @Req() req: AuthenticatedRequest,

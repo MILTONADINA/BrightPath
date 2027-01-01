@@ -3,7 +3,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { PrismaService } from '../prisma/prisma.service';
 
-type PricingConnection = Pick<Prisma.TransactionClient, '$queryRaw'>;
+export type PricingConnection = Pick<Prisma.TransactionClient, '$queryRaw'>;
 
 /** The closed set of refusal reasons the pricing functions return. */
 const REFUSALS: Readonly<Record<string, ErrorCode>> = Object.freeze({

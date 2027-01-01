@@ -19,6 +19,7 @@ import {
   type JobPayloadRefusal,
 } from './job-payload.helper';
 import { recheckGateOrBlock } from './job-gate.helper';
+import type { SchoolStanding } from '../school-standing/school-standing.service';
 import { handleJobFailure } from './job-drain-failure.helper';
 import { admitTenantJob } from '../domain-persistence/tenant-archive-admission.helper';
 import { QueuedIntentAuthorityGate } from './queued-intent-authority.helper';
@@ -31,6 +32,7 @@ export interface DrainJobDeps {
   logger: Logger;
   sentry: SentryService;
   intentAuthority: QueuedIntentAuthorityGate;
+  standing?: SchoolStanding;
   dispatch: (job: LeasedJob, admitted: AdmittedJob) => Promise<unknown>;
 }
 
@@ -72,7 +74,7 @@ export async function runDrainJob(
       return await refuseJobPayload(deps, job, admission.reason);
     const { admitted } = admission;
     await admitTenantJob(deps.prisma, job); // FR-011: archived tenant => no new job effect
-    const gate = await recheckGateOrBlock(deps.prisma, job);
+    const gate = await recheckGateOrBlock(deps.prisma, job, deps.standing);
     if (!gate.open) return 'blocked';
     if ((await deps.intentAuthority.admit(job)) !== 'execute') return 'failed'; // FR-003 (system jobs pass)
     if (isExternalDelivery(job)) {

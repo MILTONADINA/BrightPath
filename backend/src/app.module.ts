@@ -163,6 +163,8 @@ import { WinstonLoggerModule } from './common/logger/winston.config';
 import { SubscriptionModule } from './subscriptions/subscription.module';
 import { SaasLifecycleModule } from './subscriptions/lifecycle/saas-lifecycle.module';
 import { SubscriptionGuard } from './common/guards/subscription.guard';
+import { SchoolReadOnlyGuard } from './school-standing/school-read-only.guard';
+import { SignupIntegrationModule } from './signup-integration/signup-integration.module';
 import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
 import { EnumerationSignalInterceptor } from './common/security-signals/enumeration-signal.interceptor';
 import { LoginBudgetGuard } from './common/session-custody/login-budget.guard';
@@ -259,6 +261,7 @@ import { PlatformPricingModule } from './platform-pricing/platform-pricing.modul
     NotificationModule,
     CalendarModule,
     AuthModule,
+    SignupIntegrationModule,
     PrincipalCapabilitiesModule,
     RoleGrantsModule,
     ApproverGrantsHttpModule,
@@ -518,6 +521,9 @@ import { PlatformPricingModule } from './platform-pricing/platform-pricing.modul
     { provide: APP_GUARD, useClass: AuthorityFieldGuard },
     // Global subscription enforcement guard (SG-3)
     // Runs after auth guards; skipped for @Public() and @SkipSubscription() routes
+    // INV-AUTHZ-555: a school past its practice trial is read-only. Must stay
+    // ahead of SubscriptionGuard, which it informs for trial schools.
+    { provide: APP_GUARD, useClass: SchoolReadOnlyGuard },
     { provide: APP_GUARD, useClass: SubscriptionGuard },
     // Global forced-password-change enforcement (server-side). 403s a flagged
     // user (profiles.must_change_password) on every route except @Public() and

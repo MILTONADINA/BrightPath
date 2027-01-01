@@ -1,0 +1,186 @@
+// P8-60 (INV-AUTHZ-554): the versions two operators publish over HTTP are the
+// versions a new school signs up against. One built application, its real global
+// and route guards, over the replayed migration chain. Stood in for: the
+// identity provider (HTTP, issuing tokens signed with the test secret), the
+// practice boot policy and the search client. The operators hold only an
+// access_grants row.
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import test from 'node:test';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { replayChain } from '../../../../scripts/lib/pglite-whole-chain-replay.mjs';
+import { bootApplication } from './booted-app.mjs';
+
+const require = createRequire(new URL('../../../../backend/package.json', import.meta.url));
+require('ts-node').register({ transpileOnly: true,
+  project: fileURLToPath(new URL('../../../../backend/tsconfig.json', import.meta.url)) });
+const load = (path) => require(fileURLToPath(new URL(`../../../../backend/src/${path}`, import.meta.url)));
+const { bootFixture, practiceEnvironment, origin } = load('signup-integration/signup-integration.spec-helper.ts');
+const { SIGNUP_PERSON_BFF_RUNTIME } = load('signup-integration/signup-person-bff.runtime.ts');
+const request = require('supertest');
+const { sign } = require('jsonwebtoken');
+
+const PROVIDER = 'https://provider.test';
+const jwtSecret = 'x'.repeat(40);
+const password = ['Test', 'only', '0001', '!'].join('-');
+const tracked = (name) => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
+
+const token = (subject, session = randomUUID()) => sign(
+  { sub: subject, role: 'authenticated', session_id: session }, jwtSecret,
+  { algorithm: 'HS256', audience: 'authenticated', issuer: `${PROVIDER}/auth/v1`, expiresIn: 600 });
+
+/** NAME: value pairs of the practice overlay's one environment block. */
+function overlaySettings() {
+  const rows = tracked('docker-compose.signup-practice.yml').split('\n')
+    .map((line) => /^      ([A-Z][A-Z0-9_]*):(.*)$/.exec(line)).filter(Boolean);
+  return Object.fromEntries(rows.map((row) => [row[1], row[2].trim().replace(/^"(.*)"$/, '$1')]));
+}
+
+/** A GoTrue-shaped double: users live in auth.users. */
+function providerDouble(pg) {
+  const real = globalThis.fetch;
+  const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  const user = async (id) => (await pg.query('SELECT id,email,email_confirmed_at FROM auth.users WHERE id=$1', [id])).rows[0];
+  globalThis.fetch = async (input, init = {}) => {
+    if (typeof input !== 'string' || !input.startsWith(PROVIDER)) return real(input, init);
+    const url = new URL(input);
+    const body = init.body ? JSON.parse(init.body) : {};
+    if (url.pathname === '/auth/v1/admin/users') {
+      await pg.query('INSERT INTO auth.users(id,email) VALUES ($1,$2)', [body.id, body.email]);
+      return json({ id: body.id, email: body.email });
+    }
+    if (url.pathname.startsWith('/auth/v1/admin/users/')) {
+      const id = url.pathname.split('/').pop();
+      if (init.method === 'PUT') await pg.query('UPDATE auth.users SET email_confirmed_at=clock_timestamp() WHERE id=$1', [id]);
+      const row = await user(id);
+      return row ? json({ id: row.id, email: row.email, email_confirmed_at: row.email_confirmed_at }) : json({}, 404);
+    }
+    if (url.pathname === '/auth/v1/token') {
+      const row = (await pg.query('SELECT id FROM auth.users WHERE email=$1 AND email_confirmed_at IS NOT NULL', [body.email])).rows[0];
+      if (!row || body.password !== password) return json({}, 400);
+      return json({ token_type: 'bearer', access_token: token(row.id), refresh_token: `test-refresh-${randomUUID()}` });
+    }
+    return json({}, url.pathname === '/auth/v1/logout' ? 200 : 404);
+  };
+  return () => { globalThis.fetch = real; };
+}
+
+/** An operator: a tenant-less account (unless given one) with a platform grant only. */
+async function operator(pg, tenant = null) {
+  const subject = randomUUID();
+  const session = randomUUID();
+  const email = `${subject}@example.test`;
+  await pg.query('INSERT INTO auth.users(id,email,email_confirmed_at) VALUES ($1,$2,now())', [subject, email]);
+  await pg.query(`INSERT INTO public.profiles(id,status,tenant_id) VALUES ($1,'active',$2)
+    ON CONFLICT (id) DO UPDATE SET status='active', tenant_id=EXCLUDED.tenant_id`, [subject, tenant]);
+  await pg.query(`INSERT INTO public.access_grants(scope_kind,principal_id,operations,effective_from,status,granted_by,
+      intent_id,request_digest,grant_key,role)
+    VALUES ('PLATFORM',$1,ARRAY['BP-SAAS-ACTIVATE-001'],now() - interval '1 day','ACTIVE',$5,$2,$3,$4,'platform_operator')`,
+    [subject, randomUUID(), 'a'.repeat(64), randomUUID().replaceAll('-', '').padEnd(64, '0'), randomUUID()]);
+  const factor = randomUUID();
+  await pg.query(`INSERT INTO auth.mfa_factors(id,user_id,factor_type,status) VALUES ($1,$2,'totp','verified')`, [factor, subject]);
+  const { rows: [elevated] } = await pg.query('SELECT public.auth_mfa_elevate($1,$2,$3) AS ok', [subject, session, factor]);
+  assert.equal(elevated.ok, true);
+  return { subject, bearer: `Bearer ${token(subject, session)}` };
+}
+
+test('what two operators publish over HTTP is what a new school signs up against', { timeout: 240_000 }, async (t) => {
+  const replay = await replayChain(new URL('../../../../supabase/migrations', import.meta.url).pathname);
+  const pg = replay.db;
+  t.after(() => pg.close());
+  assert.deepEqual(replay.failures, []);
+  t.after(providerDouble(pg));
+  const key = (byte) => Buffer.alloc(32, byte).toString('base64url');
+  const env = { ...practiceEnvironment(), ...overlaySettings(),
+    SELF_SIGNUP_HASH_KEY: key(3), BFF_HANDLE_KEY_PRACTICE: key(1), BFF_ENCRYPTION_KEY_PRACTICE: key(2),
+    BFF_SUBJECT_REFERENCE_KEY: key(4), AUTH_CEREMONY_HASH_KEY: key(5),
+    BRIGHTPATH_RELEASE_PRACTICE_STACK: practiceEnvironment().BRIGHTPATH_RELEASE_PRACTICE_STACK,
+    BFF_PORTAL_ORIGIN: origin, SUPABASE_URL: PROVIDER, SUPABASE_SERVICE_ROLE_KEY: 'test-token-1',
+    SUPABASE_ANON_KEY: 'test-token-2', NODE_ENV: 'test', AUTH_JWKS_VALIDATION: 'dual',
+    SUPABASE_JWT_SECRET: jwtSecret, ENCRYPTION_KEY: 'x'.repeat(40),
+    EVENT_FEED_CURSOR_SECRET: 'x'.repeat(40),
+    FRONTEND_URL: 'http://localhost:8080', CRON_SECRET: 'c'.repeat(48),
+    THROTTLE_SHORT: '1000', THROTTLE_MEDIUM: '1000', THROTTLE_LONG: '1000' };
+  await pg.exec(tracked('signup-safeguard-policy.sql'));
+  const booted = await bootApplication(pg, { boot: bootFixture(), env });
+  t.after(() => booted.close());
+  const http = () => request(booted.app.getHttpServer());
+  const data = (reply) => reply.body.data ?? reply.body;
+  const { mailbox } = booted.app.get(SIGNUP_PERSON_BFF_RUNTIME, { strict: false });
+
+  const headers = { Origin: origin, 'Sec-Fetch-Site': 'same-origin', 'Sec-Fetch-Mode': 'cors', 'Sec-Fetch-Dest': 'empty' };
+  const signup = '/api/v1/practice/signup';
+  async function confirmed(email) {
+    const boot = await http().post(`${signup}/bootstrap`).set(headers).send({}).expect(200);
+    const browser = { ...headers, Cookie: boot.headers['set-cookie'][0].split(';')[0], 'X-BP-CSRF': boot.headers['x-bp-csrf'] };
+    await http().post(`${signup}/register`).set(browser).send({ email, password }).expect(200);
+    const code = mailbox.take(email).text.match(/\d{6}/)[0];
+    const reply = await http().post(`${signup}/confirm`).set(browser).send({ code }).expect(200);
+    assert.deepEqual(data(reply).price, { status: 'unpublished' });
+    return browser;
+  }
+  const open = (browser, intent) => http().post(`${signup}/school`).set(browser).set('Idempotency-Key', intent)
+    .send({ name: 'Synthetic school', country_code: 'KE', institution_type: 'PRIMARY', topology: 'standalone',
+      expected_student_count: 80, password });
+
+  const founder = await confirmed('founder@example.test');
+  const early = await open(founder, 'idem-1');
+  assert.deepEqual([early.status, early.body.error?.code], [503, 'SCHOOL_TRIAL_OFFER_UNAVAILABLE'], JSON.stringify(early.body));
+
+  const [drafter, approver] = [await operator(pg), await operator(pg)];
+  const base = '/api/v1/platform/pricing/versions';
+  const price = (currency, unit) => ({ currency, period: 'term', unit_minor: unit, minimum_minor: '100',
+    prepaid: true, all_modules: true, setup_fee_minor: '0', sms_pricing: 'at_cost' });
+  const effective = new Date(Date.now() + 10_000);
+  const published = {};
+  for (const [kind, payload] of [
+    ['price_list', { prices: { KENYA: price('KES', '12345'), AFRICA: price('USD', '91'), WORLD: price('USD', '210') } }],
+    ['region_map', { countries: { KE: 'KENYA' } }],
+    ['trial_terms', { terms: { length_days: 21, sms_allowance: 5 } }],
+  ]) {
+    const drafted = await http().post(base).set('Authorization', drafter.bearer)
+      .send({ kind, effective_at: effective.toISOString(), intent_id: `draft-${kind}`, ...payload });
+    assert.equal(drafted.status, 201, JSON.stringify(drafted.body));
+    const approve = (who) => http().post(`${base}/${data(drafted).id}/approve`)
+      .set('Authorization', who.bearer).send({ intent_id: `approve-${kind}-${who.subject.slice(0, 8)}` });
+    // Publishing takes two different operators.
+    assert.equal((await approve(drafter)).status, 409);
+    const approved = await approve(approver);
+    assert.equal(approved.status, 201, JSON.stringify(approved.body));
+    published[kind] = data(approved).version_id;
+  }
+  await new Promise((done) => setTimeout(done, Math.max(0, effective.getTime() - Date.now()) + 500));
+
+  // P8-61: the person sees those versions' price before the school exists.
+  const shown = data(await http().get(`${signup}/resume`).set(founder).expect(200)).price;
+  assert.deepEqual([shown.status, shown.trial_days, shown.price_list_version_id, shown.regions.KENYA.unit_minor],
+    ['published', 21, published.price_list, '12345']);
+
+  const reply = await open(founder, 'idem-1');
+  assert.equal(reply.status, 200, JSON.stringify(reply.body));
+  const { rows: [school] } = await pg.query(`SELECT founder_subject, result FROM school_signup_commits
+    WHERE verified_email='founder@example.test'`);
+  const { rows: offers } = await pg.query(`SELECT trial_days, terms_ref FROM commercial_offers WHERE tenant_id=$1`,
+    [school.result.tenantId]);
+  assert.deepEqual(offers, [{ trial_days: 21,
+    terms_ref: `trial-terms:${published.trial_terms};price-list:${published.price_list}` }]);
+
+  // Nobody else reaches the publication routes.
+  const list = (who, extra = {}) => http().get(`${base}?kind=price_list`)
+    .set({ ...(who ? { Authorization: who } : {}), ...extra });
+  assert.equal((await list(drafter.bearer)).status, 200);
+  assert.equal((await list(null)).status, 401);
+  // No operator grant: the founder of the new school, an account with a school.
+  assert.equal((await list(`Bearer ${token(school.founder_subject)}`)).status, 403);
+  // An operator grant on an account that has a school admits nothing.
+  const tenanted = await operator(pg, school.result.tenantId);
+  assert.equal((await list(tenanted.bearer)).status, 403);
+  // A support session is refused outright (INV-AUTHZ-351).
+  const support = await list(drafter.bearer, { 'x-impersonation-token': `impersonation_${randomUUID()}` });
+  assert.ok([401, 403].includes(support.status), `support session answered ${support.status}`);
+  assert.ok(!support.body.data);
+  assert.equal((await pg.query('SELECT count(*)::int n FROM user_roles WHERE user_id = ANY($1::uuid[])',
+    [[drafter.subject, approver.subject]])).rows[0].n, 0);
+});

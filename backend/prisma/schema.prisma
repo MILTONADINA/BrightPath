@@ -31442,3 +31442,324 @@ model provider_operation_decision_drafts {
   @@index([tenant_id, organization_id, id], map: "idx_provider_operation_decision_drafts_scope")
   @@schema("public")
 }
+
+/// Platform PRE_PRINCIPAL/PUBLICATION practice policy; immutable versions.
+model self_signup_policies {
+  version                      String @id
+  challenge_ttl_seconds        Int
+  registration_ttl_seconds     Int
+  attempt_limit                Int
+  resend_cooldown_seconds      Int
+  window_seconds               Int
+  register_address             Int
+  register_mailbox             Int
+  register_global              Int
+  confirm_address              Int
+  confirm_mailbox              Int
+  confirm_global               Int
+
+  @@schema("public")
+}
+
+/// No tenant, membership, profile or grant: a reserved pre-school identity only.
+model self_signup_registrations {
+  id                 String    @id @db.Uuid
+  email              String    @unique
+  subject_id         String    @unique @db.Uuid
+  state              String    @default("creating")
+  policy_version     String
+  creation_digest    String?
+  expires_at         DateTime  @db.Timestamptz(6)
+  challenge_id       String?   @unique @db.Uuid
+  code_digest        String?
+  code_expires_at    DateTime? @db.Timestamptz(6)
+  issued_at          DateTime? @db.Timestamptz(6)
+  attempts           Int       @default(0)
+  verified_at        DateTime? @db.Timestamptz(6)
+  created_at         DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// Platform abuse counters; only keyed address/mailbox/global identifiers.
+model self_signup_budgets {
+  action          String
+  dimension       String
+  subject_digest  String
+  window_start    DateTime @db.Timestamptz(6)
+  count           Int
+
+  @@id([action, dimension, subject_digest, window_start])
+  @@schema("public")
+}
+
+/// Practice founder candidate; CONTROL_PLANE versioned, immutable policy data.
+model school_signup_policy_versions {
+  id                     String   @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  founder_operations     String[] @default(dbgenerated())
+  version                Int      @id
+  effective_from         DateTime @db.Timestamptz(6)
+  max_schools_per_person  Int
+  max_schools_per_email   Int
+  duplicate_name_action  String
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// Tenant-scoped immutable provenance of the policy-issued first-administrator grant.
+model school_signup_founder_authorizations {
+  tenant_id        String @id @db.Uuid
+  school_id        String @unique @db.Uuid
+  organization_id  String @db.Uuid
+  signup_id        String @unique @db.Uuid
+  founder_subject  String @db.Uuid
+  policy_version   Int
+  policy_id        String @db.Uuid
+  grant_id         String @unique @db.Uuid
+  transaction_id   String @default(dbgenerated("pg_current_xact_id()::text"))
+
+  @@schema("public")
+}
+
+/// PRE_PRINCIPAL/PUBLICATION custody; cannot authenticate a school operation.
+model signup_pre_school_sessions {
+  id              String @id @db.Uuid
+  handle_hash     String @unique
+  policy_version  String
+  stage           String
+  challenge_id    String? @db.Uuid
+  subject_id      String? @db.Uuid
+  revision        Int @default(0)
+  expires_at      DateTime @db.Timestamptz(6)
+  created_at      DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// CONTROL_PLANE: independently authorized operator decision, not applicant input.
+model school_signup_operator_decisions {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  founder_subject  String   @db.Uuid
+  verified_email   String
+  idempotency_key  String
+  recorded_by      String   @db.Uuid
+  reason           String
+  expires_at       DateTime @db.Timestamptz(6)
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([founder_subject, idempotency_key])
+  @@schema("public")
+}
+
+/// Explicit per-tenant membership; never reparents the person's primary profile.
+model school_signup_memberships {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  founder_subject  String   @db.Uuid
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, founder_subject])
+  @@schema("public")
+}
+
+/// PUBLICATION/PRE_PRINCIPAL candidate: own-subject replay, deny/flag-only global reads.
+model school_signup_commits {
+  id                      String   @id @db.Uuid
+  tenant_id               String   @unique @db.Uuid
+  organization_id         String   @db.Uuid
+  school_id               String   @db.Uuid
+  founder_subject         String   @db.Uuid
+  verified_email          String
+  idempotency_key          String
+  request                 String
+  policy_version          Int
+  decision_id             String?  @unique @db.Uuid
+  normalized_name         String
+  country_code            String   @db.VarChar(2)
+  expected_student_count  Int
+  result                  Json
+  created_at              DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([founder_subject, idempotency_key], map: "school_signup_commits_founder_subject_idempotency_key_key")
+  @@index([verified_email], map: "school_signup_commits_email")
+  @@index([country_code, normalized_name], map: "school_signup_commits_duplicate")
+  @@schema("public")
+}
+
+/// Practice candidate only; tenant_trials owns the canonical trial window.
+model school_trial_lifecycle {
+  tenant_id    String @db.Uuid
+  school_id    String @unique @db.Uuid
+  trial_id     String @unique @db.Uuid
+  owner_id     String @db.Uuid
+  owner_digest String @unique @db.VarChar(64)
+  policy       Json
+  sms_used     Int @default(0)
+
+  @@id([tenant_id, school_id], map: "school_trial_lifecycle_pkey")
+  @@schema("public")
+}
+
+/// Append-only provider-established subscription collection effects.
+model school_trial_payments {
+  effect_id     String @id @db.Uuid
+  tenant_id     String @db.Uuid
+  school_id     String @db.Uuid
+  quote_id      String @unique @db.Uuid
+  provider            String
+  merchant_account_id String
+  payment_ref         String
+  offer_id            String @db.Uuid
+  offer_version       Int
+  amount              Decimal @db.Decimal(14, 2)
+  currency            String @db.VarChar(3)
+  starts_at           DateTime @db.Timestamptz(6)
+  ends_at             DateTime @db.Timestamptz(6)
+
+  /// One merchant account's reference is also applied once platform-wide, by
+  /// the school_trial_payments_reference_applied_once exclusion constraint.
+  @@unique([tenant_id, provider, merchant_account_id, payment_ref])
+  @@index([tenant_id, school_id], map: "school_trial_payments_scope_idx")
+  @@schema("public")
+}
+
+/// Durable in-app reminders; no email or provider delivery authority.
+model school_trial_reminders {
+  tenant_id  String @db.Uuid
+  school_id  String @db.Uuid
+  kind       String
+  period_end DateTime @db.Timestamptz(6)
+  point      Int
+  due_at     DateTime @db.Timestamptz(6)
+  channel    String
+
+  @@id([tenant_id, school_id, kind, period_end, point])
+  @@schema("public")
+}
+
+/// CONTROL_PLANE; append-only safeguard policy versions. No browser role.
+model signup_safeguard_policies {
+  version    String
+  data       Json
+  created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@id([version], map: "signup_safeguard_policies_pkey")
+  @@schema("public")
+}
+
+/// PROVISIONING; keyed abuse counters, never raw addresses.
+model signup_safeguard_budgets {
+  version         String
+  dimension       String
+  identity_digest String
+  bucket          BigInt
+  used            Int
+
+  @@id([version, dimension, identity_digest, bucket])
+  @@schema("public")
+}
+
+/// PROVISIONING; one reserved provider send.
+model signup_safeguard_reservations {
+  id                     String   @id @db.Uuid
+  fingerprint            String
+  policy_version         String
+  mailbox_digest         String
+  purpose                String
+  expires_at             DateTime @db.Timestamptz(6)
+  continuation_requested Boolean  @default(false)
+
+  @@schema("public")
+}
+
+/// PROVISIONING; sign-up progress. The tenant and school are set once opened.
+model signup_safeguard_registrations {
+  id             String   @id @db.Uuid
+  mailbox_digest String
+  policy_version String
+  reservation_id String   @unique @db.Uuid
+  subject_id     String?  @db.Uuid
+  tenant_id      String?  @db.Uuid
+  school_id      String?  @db.Uuid
+  status         String   @default("pending")
+  step           String   @default("confirm_email")
+  checkpoint     Json     @default(dbgenerated("'{\"quoteRef\": null, \"paymentAttemptRef\": null}'::jsonb"))
+  revision       Int      @default(0)
+  expires_at     DateTime @db.Timestamptz(6)
+
+  @@unique([id, tenant_id, school_id, mailbox_digest])
+  @@index([tenant_id], map: "signup_safeguard_registrations_tenant")
+  @@schema("public")
+}
+
+/// PROVISIONING; single-use continuation digests.
+model signup_safeguard_continuations {
+  id              String    @id @db.Uuid
+  registration_id String    @db.Uuid
+  digest          String    @unique
+  expires_at      DateTime  @db.Timestamptz(6)
+  consumed_at     DateTime? @db.Timestamptz(6)
+  invalidated_at  DateTime? @db.Timestamptz(6)
+
+  @@index([registration_id], map: "signup_continuation_registration")
+  @@schema("public")
+}
+
+/// CONTROL_PLANE; an operator's recorded second-trial exception.
+model signup_safeguard_trial_decisions {
+  id             String    @id @db.Uuid
+  school_digest  String
+  mailbox_digest String
+  actor_id       String    @db.Uuid
+  reason         String
+  created_at     DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  consumed_at    DateTime? @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// Tenant and school trial claim with its SMS allowance.
+model signup_safeguard_trial_claims {
+  id              String  @id @db.Uuid
+  registration_id String  @db.Uuid
+  tenant_id       String  @db.Uuid
+  school_id       String  @db.Uuid
+  school_digest   String
+  mailbox_digest  String
+  policy_version  String
+  sms_allowance   Int
+  sms_used        Int     @default(0)
+  decision_id     String? @unique @db.Uuid
+
+  @@unique([id, tenant_id, school_id], map: "signup_trial_claim_scope")
+  @@index([tenant_id], map: "signup_safeguard_trial_claims_tenant")
+  @@index([school_digest], map: "signup_trial_school")
+  @@index([mailbox_digest], map: "signup_trial_mailbox")
+  @@schema("public")
+}
+
+/// Tenant and school SMS spending against one claim.
+model signup_safeguard_sms_spends {
+  id        String @id @db.Uuid
+  claim_id  String @db.Uuid
+  amount    Int
+  tenant_id String @db.Uuid
+  school_id String @db.Uuid
+
+  @@index([tenant_id, school_id], map: "signup_sms_tenant_school")
+  @@schema("public")
+}
+
+/// CONTROL_PLANE; append-only safeguard audit.
+model signup_safeguard_audit {
+  id              BigInt   @id @default(autoincrement())
+  action          String
+  registration_id String?  @db.Uuid
+  details         Json     @default("{}")
+  created_at      DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@index([registration_id, created_at], map: "signup_safeguard_audit_registration")
+  @@schema("public")
+}

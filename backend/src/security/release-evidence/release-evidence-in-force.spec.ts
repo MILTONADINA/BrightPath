@@ -18,15 +18,7 @@ import {
   validBody,
 } from './release-evidence.spec-helper';
 
-jest.mock(
-  '../../common/capabilities/security-keys-supply-chain.capabilities',
-  () => ({
-    ...jest.requireActual<object>(
-      '../../common/capabilities/security-keys-supply-chain.capabilities',
-    ),
-    holdsSecurityKeysCapability: jest.fn(() => true),
-  }),
-);
+const duty = { holder: () => Promise.resolve('op') } as never;
 
 const RUNNING = { artifact_digest: ARTIFACT, catalogue_digest: CATALOGUE };
 const NOW = new Date('2026-12-22T12:00:00Z');
@@ -146,7 +138,7 @@ describe('what the producer records is what the readers show (FR-023, FR-025)', 
       release_evidence: store.prisma.release_evidence,
       encryption_key_versions: { findMany: jest.fn().mockResolvedValue([]) },
     });
-    const deployment = new SecurityReleaseEvidenceService(store.prisma);
+    const deployment = new SecurityReleaseEvidenceService(store.prisma, duty);
 
     const first = await producer.record(req, {
       ...validBody(),
@@ -181,6 +173,7 @@ describe('the evidence endpoint shows only evidence in force (FR-025)', () => {
   const latest = async (rows: Row[]) =>
     new SecurityReleaseEvidenceService(
       await prismaWith(async () => rows),
+      duty,
     ).latest(req, { surface: 'backend' });
   const at = (hour: number) =>
     new Date(`2026-12-22T${String(hour).padStart(2, '0')}:00:00Z`);

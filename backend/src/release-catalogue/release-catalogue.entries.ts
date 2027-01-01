@@ -10534,6 +10534,17 @@ function waveDEntries(): CatalogueEntry[] {
     resource_scope: 'one admitted release manifest and surface',
     duty_separation: 'only an authorised producer; no role label makes one',
   };
+  // FR-023.b: each read the screen makes cites its own pending id (disabled).
+  // Ledger: feature 80 J200; supervisor ruling 2026-12-23, owner confirms before
+  // main.
+  const evidenceRead = (id: string): Family => ({
+    ...releaseEvidence,
+    requirement_id: id,
+    acceptance_ids: [id],
+    audit_policy: 'denial-audited-no-payload',
+    recovery_path: 'repeat the read after session or roster refresh',
+    resource_scope: 'platform control-plane list; no learner or money record',
+  });
   const profileCells: Family = {
     requirement_id: 'BP-BLUEPRINT-0022-001',
     acceptance_ids: ['BP-BLUEPRINT-0022-AC-001'],
@@ -10673,6 +10684,27 @@ function waveDEntries(): CatalogueEntry[] {
       'POST /api/v1/security/release-evidence',
       'append one release evidence record',
       'release-evidence-producer',
+    ),
+    row(
+      evidenceRead('security.release_evidence.read'),
+      'security.release_evidence.read',
+      'GET /api/v1/security/release-evidence',
+      'read the release evidence of a surface',
+      'operator-roster',
+    ),
+    row(
+      evidenceRead('security.release_evidence.record_list'),
+      'security.release_evidence.record_list',
+      'GET /api/v1/security/release-evidence/records',
+      'list release evidence records',
+      'operator-roster',
+    ),
+    row(
+      evidenceRead('security.release_evidence.release_list'),
+      'security.release_evidence.release_list',
+      'GET /api/v1/security/release-evidence/releases',
+      'list admitted releases a record can name',
+      'operator-roster',
     ),
     row(
       profileCells,

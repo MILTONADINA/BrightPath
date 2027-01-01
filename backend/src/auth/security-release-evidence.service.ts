@@ -2,11 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { summariseEvidence } from './security-keys-supply-chain.helper';
 import {
-  operatorPrincipal,
-  requireCapability,
-  summariseEvidence,
-} from './security-keys-supply-chain.helper';
+  RELEASE_EVIDENCE_READ_DUTY,
+  ReleaseEvidenceDuty,
+} from '../security/release-evidence/release-evidence-duty';
 import { newestArtifactInForce } from '../security/release-evidence/release-evidence-in-force.helper';
 import type { AuthenticatedRequest } from './authenticated-request.interface';
 import type {
@@ -35,13 +35,21 @@ const EVIDENCE_READ_LIMIT = 100;
  */
 @Injectable()
 export class SecurityReleaseEvidenceService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly duty: ReleaseEvidenceDuty,
+  ) {}
 
   async latest(
     req: AuthenticatedRequest,
     query: SecurityKeysReleaseEvidenceQueryDto,
   ): Promise<SecurityKeysReleaseEvidenceDto> {
-    requireCapability(operatorPrincipal(req), 'security.release_evidence.read');
+    // FR-023.b: the roster duty, the live grant and this session's factor.
+    if (!(await this.duty.holder(req, RELEASE_EVIDENCE_READ_DUTY)))
+      throw new DomainException(
+        ErrorCode.SECURITY_CAPABILITY_DENIED,
+        'Not permitted',
+      );
     const rows = await this.prisma.release_evidence.findMany({
       where: { surface: query.surface },
       orderBy: [{ captured_at: 'desc' }, { id: 'desc' }],

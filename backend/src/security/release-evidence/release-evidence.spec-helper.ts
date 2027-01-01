@@ -102,9 +102,11 @@ export async function fakeStore() {
       },
     },
   };
+  const locks = { $executeRaw: () => Promise.resolve(1) };
   const prisma = await injectedPrisma({
     ...tables,
-    $transaction: async (run: (tx: unknown) => Promise<unknown>) => run(tables),
+    $transaction: async (run: (tx: unknown) => Promise<unknown>) =>
+      run({ ...tables, ...locks }),
   });
   // The tables read `store` itself, so it is extended, never copied.
   return Object.assign(store, { prisma });

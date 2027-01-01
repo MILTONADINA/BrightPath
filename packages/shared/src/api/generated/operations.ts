@@ -12887,6 +12887,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/release-control/rollbacks',
     tags: ['Release Control'],
   },
+  ReleaseEvidenceController_listRecords: {
+    method: 'GET',
+    path: '/api/v1/security/release-evidence/records',
+    tags: ['Security Keys and Supply Chain'],
+  },
+  ReleaseEvidenceController_listReleases: {
+    method: 'GET',
+    path: '/api/v1/security/release-evidence/releases',
+    tags: ['Security Keys and Supply Chain'],
+  },
   ReleaseEvidenceController_record: {
     method: 'POST',
     path: '/api/v1/security/release-evidence',

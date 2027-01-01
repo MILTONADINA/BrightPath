@@ -1,9 +1,7 @@
 import 'reflect-metadata';
 import { ReleaseEvidenceModule } from './release-evidence.module';
-import {
-  RELEASE_EVIDENCE_PRODUCER_AUTHORITY,
-  RefusingReleaseEvidenceProducerAuthority,
-} from './release-evidence-producer.port';
+import { OperatorReleaseEvidenceProducerAuthority } from './operator-release-evidence-producer.authority';
+import { RELEASE_EVIDENCE_PRODUCER_AUTHORITY } from './release-evidence-producer.port';
 import { Test } from '@nestjs/testing';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ReleaseEvidenceController } from './release-evidence.controller';
@@ -22,17 +20,14 @@ describe('release evidence module (FR-023)', () => {
     await moduleRef.close();
   });
 
-  it('AC2 binds the producer authority that refuses everyone', async () => {
+  it('FR-023.a binds the producer authority of the roster duty', () => {
     const providers = Reflect.getMetadata(
       'providers',
       ReleaseEvidenceModule,
     ) as unknown[];
     expect(providers).toContainEqual({
       provide: RELEASE_EVIDENCE_PRODUCER_AUTHORITY,
-      useClass: RefusingReleaseEvidenceProducerAuthority,
+      useClass: OperatorReleaseEvidenceProducerAuthority,
     });
-    await expect(
-      new RefusingReleaseEvidenceProducerAuthority().authorise(),
-    ).resolves.toBeNull();
   });
 });

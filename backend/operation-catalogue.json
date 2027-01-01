@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:865d94310af744442a541aa7d17c76cce1d039883496c8a42eb7b6fbe6d60eb7",
-  "count": 3560,
+  "digest": "sha256:bd6b36788fee2082c598fdc9045e782c6a71b66debaef878744042712d0a91b8",
+  "count": 3562,
   "unclassified_count": 67,
   "operations": [
     {
@@ -18476,6 +18476,32 @@
       ],
       "public_marker": false,
       "source": "backend/src/auth/security-keys-supply-chain.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/security/release-evidence/records",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/security/release-evidence/records",
+      "owning_module": "security",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/security/release-evidence/release-evidence.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/security/release-evidence/releases",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/security/release-evidence/releases",
+      "owning_module": "security",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/security/release-evidence/release-evidence.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/security/session-settings",

@@ -924,6 +924,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'access.duty_rules.school.draft_list',
   'access.duty_rules.school.draft',
   'security.release_evidence.record',
+  // FR-023.b reads; merge-receipts/verifier-lead-b0101-release-evidence.json
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  'security.release_evidence.read',
+  'security.release_evidence.record_list',
+  'security.release_evidence.release_list',
   'profile.cells.draft',
   'profile.cells.draft_list',
   'profile.cells.publication_list',

@@ -20,7 +20,9 @@ import { PrismaService } from '../prisma/prisma.service';
 export type OperatorScreenCapability =
   | CohortProfileCapability
   | 'release.cohort_membership.draft'
-  | 'release.cohort_membership.publish';
+  | 'release.cohort_membership.publish'
+  | 'security.release_evidence.read'
+  | 'security.release_evidence.record';
 
 export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   Partial<Record<string, OperatorScreenCapability>>
@@ -34,6 +36,8 @@ export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   'ops.signal_inventory.approve': 'ops.signal_inventory.approve',
   // FR-011: the drafter and the publisher both work on this screen.
   'release.cohort_membership.draft_list': 'release.cohort_membership.draft',
+  // Feature 80 FR-023.c: a holder of either duty works on the evidence screen.
+  'security.release_evidence.read': 'security.release_evidence.read',
 });
 
 /** A second duty that works on the same screen. */
@@ -42,6 +46,7 @@ export const OPERATOR_SCREEN_ALSO: Readonly<
 > = Object.freeze({
   // FR-011: the publisher works on the screen the drafter drafts on.
   'release.cohort_membership.draft_list': 'release.cohort_membership.publish',
+  'security.release_evidence.read': 'security.release_evidence.record',
 });
 
 export interface OperatorScreenAdmission {

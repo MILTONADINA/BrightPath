@@ -62,11 +62,13 @@ const ids = WAVE_D_CATALOGUE_ENTRIES.map((e) => e.catalogue_operation_id);
 describe('wave d catalogue rows', () => {
   it('holds one row for every route the wave mounts, and no other', () => {
     expect(WAVE_D_CATALOGUE_ENTRIES.map((e) => e.binding).sort()).toEqual(
-      mounted()
-        .map((route) => route.binding)
-        .sort(),
+      [
+        ...mounted().map((route) => route.binding),
+        // Feature 80: the summary read is mounted by the keys controller.
+        'GET /api/v1/security/release-evidence',
+      ].sort(),
     );
-    expect(mounted()).toHaveLength(27);
+    expect(mounted()).toHaveLength(29);
   });
 
   it('gives no row a way to be served without a signed manifest', () => {

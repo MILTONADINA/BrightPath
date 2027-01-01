@@ -16,6 +16,7 @@ import {
   RefusingReleaseEvidenceProducerAuthority,
   type ReleaseEvidenceProducer,
 } from './release-evidence-producer.port';
+import { ReleaseEvidenceListService } from './release-evidence-list.service';
 import { ReleaseEvidenceRecordService } from './release-evidence-record.service';
 import { ReleaseEvidenceController } from './release-evidence.controller';
 import {
@@ -292,6 +293,7 @@ describe('release evidence HTTP handoff (FR-023)', () => {
       controllers: [ReleaseEvidenceController],
       providers: [
         ReleaseEvidenceRecordService,
+        { provide: ReleaseEvidenceListService, useValue: {} },
         { provide: PrismaService, useValue: store.prisma },
         {
           provide: RELEASE_EVIDENCE_PRODUCER_AUTHORITY,

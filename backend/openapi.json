@@ -228896,6 +228896,179 @@
         ]
       }
     },
+    "/api/v1/security/release-evidence/records": {
+      "get": {
+        "operationId": "ReleaseEvidenceController_listRecords",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Id of the last row seen",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "surface",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "backend",
+                "portal",
+                "marketing",
+                "android",
+                "ios"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReleaseEvidenceRecordPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Release evidence records, newest first, in pages",
+        "tags": [
+          "Security Keys and Supply Chain"
+        ]
+      }
+    },
+    "/api/v1/security/release-evidence/releases": {
+      "get": {
+        "operationId": "ReleaseEvidenceController_listReleases",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Id of the last row seen",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PublishedReleasePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Admitted release manifests a record can name, in pages",
+        "tags": [
+          "Security Keys and Supply Chain"
+        ]
+      }
+    },
     "/api/v1/communication/audiences/drafts": {
       "post": {
         "operationId": "CommAudienceController_draft",
@@ -388873,6 +389046,173 @@
           "recorded_by_kind",
           "captured_at",
           "supersedes_id"
+        ]
+      },
+      "ReleaseEvidenceListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "release_manifest_digest": {
+            "type": "string",
+            "nullable": true
+          },
+          "artifact_digest": {
+            "type": "string"
+          },
+          "catalogue_digest": {
+            "type": "string"
+          },
+          "surface": {
+            "type": "string",
+            "enum": [
+              "backend",
+              "portal",
+              "marketing",
+              "android",
+              "ios"
+            ]
+          },
+          "tree_hash": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SCAN",
+              "PROVENANCE",
+              "HEADERS",
+              "SBOM",
+              "DEPLOYMENT"
+            ]
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "PASS",
+              "FAIL"
+            ]
+          },
+          "population_count": {
+            "type": "number"
+          },
+          "recorded_by": {
+            "type": "string",
+            "nullable": true
+          },
+          "recorded_by_kind": {
+            "type": "string",
+            "nullable": true
+          },
+          "captured_at": {
+            "type": "string"
+          },
+          "supersedes_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "superseded_by_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "The correction of this record; null while it is in force"
+          }
+        },
+        "required": [
+          "id",
+          "release_manifest_digest",
+          "artifact_digest",
+          "catalogue_digest",
+          "surface",
+          "tree_hash",
+          "kind",
+          "result",
+          "population_count",
+          "recorded_by",
+          "recorded_by_kind",
+          "captured_at",
+          "supersedes_id",
+          "superseded_by_id"
+        ]
+      },
+      "ReleaseEvidenceRecordPageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseEvidenceListItemDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pagination",
+          "items",
+          "next_cursor"
+        ]
+      },
+      "PublishedReleaseDto": {
+        "type": "object",
+        "properties": {
+          "release_manifest_digest": {
+            "type": "string"
+          },
+          "manifest_id": {
+            "type": "string"
+          },
+          "generation": {
+            "type": "number"
+          },
+          "artifact_digest": {
+            "type": "string"
+          },
+          "catalogue_digest": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "release_manifest_digest",
+          "manifest_id",
+          "generation",
+          "artifact_digest",
+          "catalogue_digest"
+        ]
+      },
+      "PublishedReleasePageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublishedReleaseDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pagination",
+          "items",
+          "next_cursor"
         ]
       },
       "DraftCommAudienceDto": {

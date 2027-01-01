@@ -770,6 +770,13 @@ const PINNED: Record<string, string> = {
   'access.duty_rules.school.publish':
     'POST /api/v1/access/duty-rules/school/drafts/:id/publications',
   'security.release_evidence.record': 'POST /api/v1/security/release-evidence',
+  // FR-023.b reads, disabled; merge-receipts/verifier-lead-b0101-release-evidence.json
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  'security.release_evidence.read': 'GET /api/v1/security/release-evidence',
+  'security.release_evidence.record_list':
+    'GET /api/v1/security/release-evidence/records',
+  'security.release_evidence.release_list':
+    'GET /api/v1/security/release-evidence/releases',
   'profile.cells.draft': 'POST /api/v1/profile/cells/drafts',
   'profile.cells.publish':
     'POST /api/v1/profile/cells/drafts/:draftId/publication',

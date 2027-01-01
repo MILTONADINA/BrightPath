@@ -1,10 +1,4 @@
-jest.mock('./security-keys-supply-chain.helper', () => ({
-  ...jest.requireActual('./security-keys-supply-chain.helper'),
-  requireCapability: jest.fn(),
-}));
-
 import { DomainException } from '../common/errors/domain.exception';
-import { requireCapability } from './security-keys-supply-chain.helper';
 import { SecurityReleaseEvidenceService } from './security-release-evidence.service';
 
 const at = new Date('2026-01-01T00:00:00Z');
@@ -23,24 +17,24 @@ function svc(rows: unknown[]) {
   const prisma = {
     release_evidence: { findMany: jest.fn().mockResolvedValue(rows) },
   };
+  const duty = { holder: jest.fn().mockResolvedValue('op') };
   return {
     prisma,
-    service: new SecurityReleaseEvidenceService(prisma as never),
+    duty,
+    service: new SecurityReleaseEvidenceService(prisma as never, duty as never),
   };
 }
 
 describe('SecurityReleaseEvidenceService.latest', () => {
-  beforeEach(() => (requireCapability as jest.Mock).mockReset());
-
   it('reports the artifact digest only from a passing deployment of the newest artifact', async () => {
-    const { prisma, service } = svc([
+    const { prisma, service, duty } = svc([
       row('DEPLOYMENT', 'PASS'),
       row('SBOM', 'PASS'),
     ]);
     const out = await service.latest(req, { surface: 'backend' } as never);
     expect(out.verified_artifact_digest).toBe('sha-a');
-    expect(requireCapability).toHaveBeenCalledWith(
-      { userId: 'op', tenantId: 't-1', sessionId: '' },
+    expect(duty.holder).toHaveBeenCalledWith(
+      req,
       'security.release_evidence.read',
     );
     expect(prisma.release_evidence.findMany).toHaveBeenCalledWith(
@@ -65,14 +59,9 @@ describe('SecurityReleaseEvidenceService.latest', () => {
     ).rejects.toBeInstanceOf(DomainException);
   });
 
-  it('denies without capability before reading evidence', async () => {
-    (requireCapability as jest.Mock).mockImplementationOnce(() => {
-      throw new DomainException(
-        'SECURITY.CAPABILITY.DENIED' as never,
-        'Not permitted',
-      );
-    });
-    const { prisma, service } = svc([]);
+  it('denies a person without the duty before reading evidence', async () => {
+    const { prisma, service, duty } = svc([]);
+    duty.holder.mockResolvedValueOnce(null);
     await expect(
       service.latest(req, { surface: 'backend' } as never),
     ).rejects.toBeInstanceOf(DomainException);

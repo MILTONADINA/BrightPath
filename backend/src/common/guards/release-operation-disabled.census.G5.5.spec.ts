@@ -167,6 +167,10 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/profile/operator-choices/profiles',
   'GET /api/v1/profile/operator-choices/schools',
   'GET /api/v1/release-control/receipts',
+  // FR-023.b reads; supervisor ruling 2026-12-23, owner confirms before main.
+  'GET /api/v1/security/release-evidence',
+  'GET /api/v1/security/release-evidence/records',
+  'GET /api/v1/security/release-evidence/releases',
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft).
   'POST /api/v1/access/duty-rules/platform/drafts',

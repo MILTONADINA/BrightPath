@@ -112,6 +112,8 @@ const BOOTSTRAP_OPERATOR = [
   'profile.locale.admit',
   'profile.locale.evidence_submit',
   'release.cohort_membership.draft_list',
+  // Feature 80 FR-023.c: a rostered release evidence duty with a live grant.
+  'security.release_evidence.read',
 ];
 
 type Row = Record<string, unknown>;
@@ -357,7 +359,8 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
           (id) =>
             id !== 'profile.claims.tenant_read' &&
             // Its duties admit only the recorded roster, like the read screen.
-            id !== 'release.cohort_membership.draft_list',
+            id !== 'release.cohort_membership.draft_list' &&
+            id !== 'security.release_evidence.read',
         ),
       );
       await expect(marks.read({} as never)).resolves.toBeNull();
@@ -530,6 +533,18 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
           'release.cohort_membership',
           who.sub,
         ),
+      ),
+    // FR-023.c: the roster duty and grant; the routes also ask a second factor.
+    'security.release_evidence.read': (who, world) =>
+      admits(() =>
+        new AuthoritySourceResolver(
+          prisma(world),
+          undefined,
+          undefined,
+          undefined,
+          { current: () => Promise.resolve(roster) },
+          marks,
+        ).holdsAsOperator(who.sub, 'security.release_evidence.read'),
       ),
     'BP-TENANT-PROVISION-001': (who, world) =>
       admits(() =>

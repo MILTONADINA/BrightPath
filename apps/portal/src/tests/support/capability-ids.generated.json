@@ -435,6 +435,7 @@
     "security.entry_procedure.draft.read",
     "security.incident.record",
     "security.incident.review",
+    "security.release_evidence.read",
     "security.retention_policy.draft.read",
     "security.round.assignment.read",
     "security.round.record",
@@ -1047,7 +1048,8 @@
       "profile.claims.tenant_read",
       "profile.locale.admit",
       "profile.locale.evidence_submit",
-      "release.cohort_membership.draft_list"
+      "release.cohort_membership.draft_list",
+      "security.release_evidence.read"
     ],
     "school_administrator": [
       "BP-ACADEMIC-ASSIGNMENT-001",

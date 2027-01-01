@@ -1,7 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import { isUniqueViolation } from '../../cohort-profiles/cohort-profiles-schema';
 import { writeControlAudit } from '../../cohort-profiles/control-plane-audit.helper';
+import { beforeWrite } from '../../common/errors/before-write.helper';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -12,17 +14,17 @@ import type {
 } from './record-release-evidence.dto';
 import {
   RELEASE_EVIDENCE_PRODUCER_AUTHORITY,
+  type ReleaseEvidenceProducer,
   type ReleaseEvidenceProducerAuthority,
 } from './release-evidence-producer.port';
 import {
-  assertSupersedable,
   assertWellFormed,
   lineageConflict,
   RECORD_SELECT,
   recordView,
-  releaseBinding,
   replayOrRefuse,
 } from './release-evidence-record.helper';
+import { lockIntent, planRecord } from './release-evidence-write.helper';
 
 /**
  * Feature 80 FR-023 / FR-024: the only production writer of release_evidence.
@@ -44,34 +46,26 @@ export class ReleaseEvidenceRecordService {
     dto: RecordReleaseEvidenceDto,
   ): Promise<ReleaseEvidenceRecordDto> {
     // Authority first: a refused caller learns nothing about releases or records.
-    const producer = await this.authority.authorise(req);
-    if (!producer) {
-      this.logger.warn('release_evidence_record_denied_total');
-      throw new DomainException(
-        ErrorCode.SECURITY_CAPABILITY_DENIED,
-        'Not permitted',
-      );
-    }
-    assertWellFormed(dto);
+    const producer = await beforeWrite(async () => {
+      const admitted = await this.admit(req);
+      assertWellFormed(dto);
+      return admitted;
+    });
     const digest = releaseRequestDigest('release.evidence.record', { ...dto });
-    const replay = await this.byIntent(dto.intent_id);
-    if (replay) return replayOrRefuse(replay, digest, producer);
-
-    const { catalogue_digest } = await releaseBinding(this.prisma, dto);
-    const { supersedes_id } = dto;
-    if (supersedes_id)
-      await assertSupersedable(
-        this.prisma,
-        { ...dto, supersedes_id },
-        catalogue_digest,
-      );
     try {
       return await this.prisma.$transaction(async (tx) => {
+        const planned = await beforeWrite(async () => {
+          await lockIntent(tx, dto.intent_id);
+          // Read again after the lock: a grant or proof that ran out refuses.
+          const live = await this.admit(req, tx);
+          return planRecord(tx, dto, live, digest);
+        });
+        if ('replay' in planned) return planned.replay;
         const row = await tx.release_evidence.create({
           data: {
             release_manifest_digest: dto.release_manifest_digest,
             artifact_digest: dto.artifact_digest,
-            catalogue_digest,
+            catalogue_digest: planned.catalogue_digest,
             surface: dto.surface,
             tree_hash: dto.tree_hash,
             kind: dto.kind,
@@ -81,7 +75,7 @@ export class ReleaseEvidenceRecordService {
             recorded_by_kind: producer.producerKind,
             intent_id: dto.intent_id,
             request_digest: digest,
-            supersedes_id: supersedes_id ?? null,
+            supersedes_id: dto.supersedes_id ?? null,
           },
           select: RECORD_SELECT,
         });
@@ -101,9 +95,23 @@ export class ReleaseEvidenceRecordService {
         error.message.includes('release evidence lineage');
       if (!lineage && !isUniqueViolation(error)) throw error;
       const winner = await this.byIntent(dto.intent_id);
-      if (winner) return replayOrRefuse(winner, digest, producer);
+      // A stored answer passes the same live read.
+      if (winner) return replayOrRefuse(winner, digest, await this.admit(req));
       throw lineageConflict();
     }
+  }
+
+  private async admit(
+    req: AuthenticatedRequest,
+    tx?: Prisma.TransactionClient,
+  ): Promise<ReleaseEvidenceProducer> {
+    const producer = await this.authority.authorise(req, tx);
+    if (producer) return producer;
+    this.logger.warn('release_evidence_record_denied_total');
+    throw new DomainException(
+      ErrorCode.SECURITY_CAPABILITY_DENIED,
+      'Not permitted',
+    );
   }
 
   private byIntent(intentId: string) {

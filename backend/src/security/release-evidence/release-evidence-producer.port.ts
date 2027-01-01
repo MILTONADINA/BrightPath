@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 
 /** Feature 80 FR-023: who may record release evidence. */
@@ -11,9 +12,13 @@ export interface ReleaseEvidenceProducer {
 export interface ReleaseEvidenceProducerAuthority {
   /**
    * The producer this authenticated request acts as, or null. A binding also
-   * decides any step-up it requires.
+   * decides any step-up it requires. The writing transaction asks again with
+   * `tx`, after its lock, and the answer is read through it.
    */
-  authorise(req: AuthenticatedRequest): Promise<ReleaseEvidenceProducer | null>;
+  authorise(
+    req: AuthenticatedRequest,
+    tx?: Prisma.TransactionClient,
+  ): Promise<ReleaseEvidenceProducer | null>;
 }
 
 export const RELEASE_EVIDENCE_PRODUCER_AUTHORITY = Symbol(

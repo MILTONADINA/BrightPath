@@ -85,7 +85,6 @@ describe('security keys supply chain API (feature 80)', () => {
         'security.keys.read': ['op'],
         'security.keys.rotate.request': [],
         'security.keys.rotate.approve': [],
-        'security.release_evidence.read': [],
       }),
     ).toBe(true);
   });

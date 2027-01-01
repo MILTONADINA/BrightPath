@@ -816,25 +816,11 @@ describe('SecurityController', () => {
 // Feature 80 FR-014 / US-80.4 (BP-BLUEPRINT-0430-AC-001, D4 anchor): the
 // operator release-evidence handler reports a verified artifact digest only
 // after a passing post-activation DEPLOYMENT verification of that artifact.
-// OWNER-GRANT-001 is undecided, so the grant table is empty; the test grants
-// the read capability to one principal through the capability module only.
-jest.mock(
-  '../common/capabilities/security-keys-supply-chain.capabilities',
-  () => {
-    const actual = jest.requireActual(
-      '../common/capabilities/security-keys-supply-chain.capabilities',
-    );
-    return {
-      ...actual,
-      holdsSecurityKeysCapability: (
-        principal: string | undefined,
-        capability: string,
-      ) =>
-        principal === 'operator-1' &&
-        capability === 'security.release_evidence.read',
-    };
-  },
-);
+// Who may read is the roster duty (FR-023.b), answered here by a double.
+const reader = {
+  holder: (req: { user: { sub: string } }) =>
+    Promise.resolve(req.user.sub === 'operator-1' ? 'operator-1' : null),
+};
 
 const {
   SecurityKeysSupplyChainController,
@@ -867,9 +853,10 @@ describe('SecurityController', () => {
 
   async function handlerOver(rows: unknown[]) {
     const findMany = jest.fn().mockResolvedValue(rows);
-    const evidence = new SecurityReleaseEvidenceService({
-      release_evidence: { findMany },
-    });
+    const evidence = new SecurityReleaseEvidenceService(
+      { release_evidence: { findMany } },
+      reader,
+    );
     const controller = new SecurityKeysSupplyChainController(
       {} as never,
       {} as never,

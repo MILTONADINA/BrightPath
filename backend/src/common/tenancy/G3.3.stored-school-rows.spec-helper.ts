@@ -40,9 +40,7 @@ export const proveStoredSchoolCapability: Prover = async (route) => {
       route.handler,
     ) ?? [];
   if (!capability) throw new Error(`${route.binding}: no declared capability`);
-  const needsFactor =
-    SCHOOL_CAPABILITIES[capability as keyof typeof SCHOOL_CAPABILITIES].mfa ===
-    'REQUIRED';
+  const needsFactor = SCHOOL_CAPABILITIES[capability].mfa === 'REQUIRED';
   const world = (tenant_id: string = TENANT) => {
     const w = grantWorld();
     const held = w.named(capability, { tenant_id });

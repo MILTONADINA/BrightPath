@@ -201,12 +201,20 @@ import { proveSubjectDesignation } from './G3.3.subject-designation-rows.spec-he
 
 import { proveCohortHolderRead } from './G3.3.cohort-holder-rows.spec-helper';
 import { proveStoredSchoolCapability } from './G3.3.stored-school-rows.spec-helper';
+import {
+  proveCountryProfileRead,
+  proveCountryPublisher,
+  proveInstitutionCreate,
+} from './G3.3.institution-country-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
   LINKED_OPTION: proveLinkedOption,
   SCHOOL_TYPE_OWNER: proveSchoolTypeOwner,
   STORED_SCHOOL: proveStoredSchoolCapability,
+  INSTITUTION_CREATE: proveInstitutionCreate,
+  COUNTRY_PUBLISHER: proveCountryPublisher,
+  COUNTRY_PROFILE_READ: proveCountryProfileRead,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
@@ -292,6 +300,15 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   // P5-44, feature 62 IS-AC1..7 and feature 11: the stored school capability.
   // merge-receipts/verifier-b0101-institution-setup.json; supervisor ruling
   // 2026-12-23, owner confirms before main.
+  INSTITUTION_CREATE: ['institution.setup.create'],
+  COUNTRY_PUBLISHER: ['platform.country_profile.publish'],
+  COUNTRY_PROFILE_READ: [
+    'settings.country_profile.list',
+    'settings.country_profile.selection_read',
+    'settings.country_profile.version_read',
+    'settings.locale.contact_check',
+    'settings.locale.name_check',
+  ],
   STORED_SCHOOL: [
     'institution.operation_access.read',
     'institution.policy_draft.read',

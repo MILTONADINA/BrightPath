@@ -66,6 +66,7 @@ const DiagnosticsSettings = lazyWithRetry(() => import("@/pages/platform/diagnos
 const SystemHealthDashboard = lazyWithRetry(() => import("@/pages/platform/SystemHealthDashboard"), "SystemHealthDashboard");
 const SubscriptionPlans = lazyWithRetry(() => import("@/pages/platform/SubscriptionPlans"), "SubscriptionPlans");
 const PlanFeatures = lazyWithRetry(() => import("@/pages/platform/PlanFeatures"), "PlanFeatures");
+const FeatureCatalogue = lazyWithRetry(() => import("@/pages/platform/FeatureCatalogue"), "FeatureCatalogue");
 const Settings = lazyWithRetry(() => import("@/pages/Settings"), "Settings");
 const PricingTiersPage = lazyWithRetry(() => import("@/pages/platform/PricingTiersPage"), "PricingTiersPage");
 const SubscriptionPlansManager = lazyWithRetry(() => import("@/pages/platform/SubscriptionPlansManager"), "SubscriptionPlansManager");
@@ -158,6 +159,7 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/plans", SubscriptionPlans),
   rbacRoute("/platform-admin/plan-features", PlanFeatures),
   rbacRoute("/platform-admin/duty-rules", DutyRulesPage),
+  rbacRoute("/platform-admin/feature-catalogue", FeatureCatalogue),
   rbacRoute("/platform-admin/profile-claims", ProfileClaimsPanel),
   rbacRoute("/platform-admin/signals", SignalDashboard),
   rbacRoute("/platform-admin/platform-grants", PlatformGrantsPage),

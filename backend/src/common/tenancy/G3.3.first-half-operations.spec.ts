@@ -193,6 +193,7 @@ import {
 import { proveTvetCompetencyRead } from './G3.3.tvet-competency-read-rows.spec-helper';
 import { proveTenantOwnerLifecycle } from './G3.3.tenant-owner-rows.spec-helper';
 import { proveOwnerContractRead } from './G3.3.owner-contract-rows.spec-helper';
+import { proveFeatureCatalogue } from './G3.3.feature-catalogue-rows.spec-helper';
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
 import { proveAlumniEvidence } from './G3.3.alumni-evidence-rows.spec-helper';
 import { proveAdmissionsPolicy } from './G3.3.admissions-policy-rows.spec-helper';
@@ -296,6 +297,7 @@ const PROVERS = {
   TENANT_OWNER_LIFECYCLE: proveTenantOwnerLifecycle,
   UNIVERSITY_COURSE: proveUniversityCourse,
   OWNER_CONTRACT: proveOwnerContractRead,
+  FEATURE_CATALOGUE: proveFeatureCatalogue,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -746,6 +748,13 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   // Feature 36 J108 (G3.3.owner-contract-rows.spec-helper.ts).
   OWNER_CONTRACT: ['owner.billing.contract_read'],
+  // J111 (ledger BM-346). Review file: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  FEATURE_CATALOGUE: [
+    'platform.feature_catalogue.list',
+    'platform.feature_catalogue.draft',
+    'platform.feature_catalogue.publish',
+  ],
   SCHOOL_CAPABILITY_GRANT: [
     'access.school_capability.issue',
     'access.school_capability.withdraw',

@@ -104,6 +104,8 @@ export class AuthoritySourceResolver {
     personId: string,
     capability: string,
     tx: RoleGrantClient = this.prisma,
+    /** The answer a write path would get, recording nothing. */
+    previews = false,
   ): Promise<boolean> {
     try {
       const refusal = await operatorRefusal(
@@ -114,6 +116,7 @@ export class AuthoritySourceResolver {
           now: new Date(),
           tx,
           records: false,
+          previews,
         },
       );
       return refusal === null;

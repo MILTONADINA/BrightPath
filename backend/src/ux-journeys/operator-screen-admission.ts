@@ -23,6 +23,8 @@ export type OperatorScreenCapability =
   | 'ops.job_retention.manage'
   | 'release.cohort_membership.draft'
   | 'release.cohort_membership.publish'
+  | 'saas.feature_catalog.draft'
+  | 'saas.feature_catalog.publish'
   | PlatformOperationsCapability;
 
 /** Each operator screen's operation id and the capability its route asks for. */
@@ -42,6 +44,8 @@ export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   'release.cohort_membership.draft_list': 'release.cohort_membership.draft',
   // Feature 55 AC-J056-4: the platform performance screen.
   'platform.performance.read': 'ops.platform_performance.read',
+  // J111: either duty reads the feature catalogue.
+  'platform.feature_catalogue.list': 'saas.feature_catalog.draft',
 });
 
 /** A second duty that works on the same screen. */
@@ -50,7 +54,14 @@ export const OPERATOR_SCREEN_ALSO: Readonly<
 > = Object.freeze({
   // FR-011: the publisher works on the screen the drafter drafts on.
   'release.cohort_membership.draft_list': 'release.cohort_membership.publish',
+  'platform.feature_catalogue.list': 'saas.feature_catalog.publish',
 });
+
+/** J111: this screen's list is judged as its holder's write would be. */
+const READ_AS_WRITE: ReadonlySet<string> = new Set([
+  'saas.feature_catalog.draft',
+  'saas.feature_catalog.publish',
+]);
 
 export interface OperatorScreenAdmission {
   wouldAdmit(
@@ -86,7 +97,9 @@ export class RosterOperatorScreenAdmission implements OperatorScreenAdmission {
           now: new Date(),
           tx: this.prisma,
           records: false,
-          previews: authoritySourceOf(capability)?.writes === true,
+          previews:
+            authoritySourceOf(capability)?.writes === true ||
+            READ_AS_WRITE.has(capability),
         },
       );
       return refusal === null;

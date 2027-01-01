@@ -22,6 +22,10 @@ const PINNED: Record<string, string> = {
   'lms.access.list': 'GET /api/v1/lms/access/:family',
   'lms.access.draft': 'POST /api/v1/lms/access/:family/drafts',
   'lms.access.publish': 'POST /api/v1/lms/access/:family/publication',
+  'platform.feature_catalogue.list': 'GET /api/v1/platform/feature-catalogue',
+  'platform.feature_catalogue.draft': 'POST /api/v1/platform/feature-catalogue',
+  'platform.feature_catalogue.publish':
+    'POST /api/v1/platform/feature-catalogue/:id/publications',
   // J143/J144/J190 BM-242: pending registration, no release admission.
   // merge-receipts/verifier-codex-old-governance-a9a6d453e8.json
   // supervisor ruling 2026-12-23, owner confirms before main

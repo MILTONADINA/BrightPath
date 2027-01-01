@@ -55,6 +55,26 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/lms/access/:family/publication',
     ledger: 'J145/J146',
   },
+  // PENDING REGISTRATION: the feature catalogue (feature 36 J111). Ledger
+  // BM-346. Reason: no registered row names these operations; on no release list.
+  {
+    operation: 'platform.feature_catalogue.list',
+    requirement: 'platform.feature_catalogue.list',
+    binding: 'GET /api/v1/platform/feature-catalogue',
+    ledger: 'BM-346',
+  },
+  {
+    operation: 'platform.feature_catalogue.draft',
+    requirement: 'platform.feature_catalogue.draft',
+    binding: 'POST /api/v1/platform/feature-catalogue',
+    ledger: 'BM-346',
+  },
+  {
+    operation: 'platform.feature_catalogue.publish',
+    requirement: 'platform.feature_catalogue.publish',
+    binding: 'POST /api/v1/platform/feature-catalogue/:id/publications',
+    ledger: 'BM-346',
+  },
   // J143/J144/J190 BM-242: school review has no registered requirement; disabled.
   // Review: merge-receipts/verifier-codex-old-governance-a9a6d453e8.json
   // supervisor ruling 2026-12-23, owner confirms before main

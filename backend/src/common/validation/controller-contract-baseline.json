@@ -60,7 +60,6 @@
   "RESPONSE_SCHEMA_MISSING::billing/billing-bank-transfers.controller.ts::BillingBankTransfersController.logPaymentEvent",
   "RESPONSE_SCHEMA_MISSING::billing/billing-bank-transfers.controller.ts::BillingBankTransfersController.review",
   "RESPONSE_SCHEMA_MISSING::billing/billing-catalog.controller.ts::BillingCatalogController.addons",
-  "RESPONSE_SCHEMA_MISSING::billing/billing-catalog.controller.ts::BillingCatalogController.features",
   "RESPONSE_SCHEMA_MISSING::billing/billing-catalog.controller.ts::BillingCatalogController.parameters",
   "RESPONSE_SCHEMA_MISSING::billing/billing-catalog.controller.ts::BillingCatalogController.pricingRules",
   "RESPONSE_SCHEMA_MISSING::billing/billing-currency-rates.controller.ts::BillingCurrencyRatesController.getRate",

@@ -146,6 +146,10 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // Review file: no accepted review on file
       // supervisor ruling 2026-12-23, owner confirms before main
       'platform.performance.read',
+      // J111 feature catalogue (ledger BM-346): disabled until admitted.
+      'platform.feature_catalogue.draft',
+      'platform.feature_catalogue.list',
+      'platform.feature_catalogue.publish',
       // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
       // owner confirms before main).
       'platform.pricing.school_offer.approve',

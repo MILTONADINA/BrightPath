@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { mixesCurrencies } from './offer-currency.helper';
 import {
   CommercialOfferRow,
   evaluateOfferAsTerms,
@@ -51,6 +52,14 @@ export async function requireOfferAsTerms(
       ErrorCode.OFFER_UNAVAILABLE,
       'No approved offer is available as terms for this tenant',
       { reason: verdict.reason },
+    );
+  }
+  // The catalogue may have changed since the approval.
+  if (await mixesCurrencies(tx, verdict.offer)) {
+    throw new DomainException(
+      ErrorCode.OFFER_UNAVAILABLE,
+      'No approved offer is available as terms for this tenant',
+      { reason: 'mixed_currency' },
     );
   }
   return verdict.offer;

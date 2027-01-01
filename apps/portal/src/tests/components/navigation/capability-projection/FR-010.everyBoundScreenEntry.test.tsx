@@ -95,6 +95,8 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/owner/settings/domain',
   '/owner/settings/lifecycle',
   '/platform-admin/plan-features',
+  // J111: staging-only catalogue, never a release menu item.
+  '/platform-admin/feature-catalogue',
   '/settings/billing/standing',
   // Operator claims and signals (J023-J027): no release requirement names them.
   '/platform-admin/tenant-claims',
@@ -205,6 +207,14 @@ describe('FR-010.a every bound screen is offered to the person who holds its cap
   it('has a table of screens to check', () => {
     expect(SCREENS.length).toBeGreaterThan(20);
     for (const href of Object.keys(NO_ENTRY)) expect(Object.keys(NAV_OPERATION_BINDINGS)).toContain(href);
+  });
+
+  it('J111 shows the catalogue only for a projected grant outside release', () => {
+    const href = '/platform-admin/feature-catalogue';
+    const held = emittable(['platform.feature_catalogue.list']);
+    expect(offered(held, 'development')).toContain(href);
+    expect(offered(new Set(), 'development')).not.toContain(href);
+    expect(offered(held, 'production')).not.toContain(href);
   });
 
   it('keeps every listed entry in a production build', () => {

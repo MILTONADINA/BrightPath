@@ -288,6 +288,12 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'platform.pricing.school_offer.approve',
     proofs: ['src/platform-pricing/price-list.service.spec.ts'],
   },
+  // J111 (ledger BM-346). Review file: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'platform.feature_catalogue.publish',
+    proofs: ['src/tenancy-lifecycle/feature-catalogue.service.spec.ts'],
+  },
   {
     id: 'platform.plan_entitlements.publish',
     proofs: ['src/platform/plan-entitlement.service.spec.ts'],
@@ -1208,6 +1214,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // Record screens: one actor reads the choices of their own school.
   'school.record_choices.read',
   // Plan features: one operator drafts or reads; publishing is above.
+  // J111 (ledger BM-346). Review file: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'platform.feature_catalogue.list',
+  'platform.feature_catalogue.draft',
   'platform.plan_entitlements.list',
   'platform.plan_entitlements.choices',
   'platform.plan_entitlements.read',

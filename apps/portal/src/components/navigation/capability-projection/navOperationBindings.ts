@@ -253,6 +253,13 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/communication/emergency': 'communication.emergency.initiate',
 });
 
+// J111: keep the staging-only grant out of the release vocabulary. Both the
+// menu and the route still check portalRouteInBuild and a fresh projection.
+export const SURFACE_BINDINGS: Readonly<Record<string, string>> = Object.freeze({
+  ...NAV_OPERATION_BINDINGS,
+  '/platform-admin/feature-catalogue': 'platform.feature_catalogue.list',
+});
+
 /**
  * Pages other duties also open. The binding stays the page's first id; each duty
  * here reads the same page without holding it (FinanceReversals approval,

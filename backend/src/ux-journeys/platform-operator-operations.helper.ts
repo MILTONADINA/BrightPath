@@ -7,6 +7,11 @@ import {
   type RoleGrantClient,
 } from '../auth/role-grants/role-grant.resolver';
 import type { PublishedOperation } from '../common/graph-ux-journeys-policy-helper';
+import {
+  OperatorGrantPriceListAuthority,
+  type PriceListCapability,
+} from '../platform-pricing/price-list-authority';
+import type { PrismaService } from '../prisma/prisma.service';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import {
   NO_OPERATOR_SCREENS,
@@ -49,6 +54,11 @@ export async function platformScopeOperations(
     ...ROLE_CAPABILITIES.platform_operator,
     ...PLATFORM_ROUTE_OPERATION_IDS,
   ]);
+  // J111: a screen whose route asks a stored duty is offered to its holder only.
+  for (const [id, duty] of Object.entries(ROUTE_OPERATION_DUTIES)) {
+    if (held.has(id) && !(await holdsStoredDuty(client, input, duty)))
+      (held as Set<string>).delete(id);
+  }
   // FR-094: an operator screen needs its roster entry besides the grant.
   const answered = new Set<string>();
   for (const id of held) {
@@ -62,6 +72,29 @@ export async function platformScopeOperations(
       answered.add(id);
   }
   return answered;
+}
+
+/** The stored operation a route's own check asks of the operator's grant. */
+const ROUTE_OPERATION_DUTIES: Readonly<Record<string, PriceListCapability>> =
+  Object.freeze({
+    'platform.plan_entitlements.list': 'saas.catalog.manage',
+  });
+
+/** The route's own rule, asked as the route asks it; any failure hides the entry. */
+async function holdsStoredDuty(
+  client: RoleGrantClient,
+  input: PlatformGrantQuestion,
+  duty: PriceListCapability,
+): Promise<boolean> {
+  const authority = new OperatorGrantPriceListAuthority(
+    client as unknown as PrismaService,
+  );
+  try {
+    await authority.assert(input.principalId, duty);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 interface PlatformGrantQuestion {
@@ -110,6 +143,8 @@ export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'release.cohort_membership.draft_list',
   // J056: answered by the roster and grant, as above.
   'platform.performance.read',
+  // Feature 36 J111: the feature catalogue, answered per person by its duty.
+  'platform.feature_catalogue.list',
 ]);
 
 /**

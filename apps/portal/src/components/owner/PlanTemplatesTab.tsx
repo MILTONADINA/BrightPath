@@ -36,22 +36,14 @@ import {
 import { useToast } from "@/hooks/useToast";
 import { CustomPlanBuilder } from "./CustomPlanBuilder";
 import { PlanTemplateEditDialog } from "./PlanTemplateEditDialog";
-import { formatCurrency } from "@/lib/utils";
+import { formatPlanMoney, templateMonthly } from "./plan-money";
 import { ErrorState } from "@/components/shared/ErrorState";
-import { compareExactMoney, normalizeExactMoney } from '@/lib/exact-money';
 
-const ISO_CURRENCY = /^[A-Z]{3}$/;
-
-function monthlyPriceLabel(pricing: Record<string, unknown>): string {
-  const amount = normalizeExactMoney(pricing.base_monthly);
-  if (amount === null) return "Price unavailable";
-  if (compareExactMoney(amount, '0.00') === 0) return "Free";
-  const currency = typeof pricing.currency === "string"
-    ? pricing.currency.trim().toUpperCase()
-    : "";
-  return ISO_CURRENCY.test(currency)
-    ? formatCurrency(amount, currency)
-    : "Currency unavailable";
+function monthlyPriceLabel({ pricing, currency: column }: Pick<PlanTemplateRow, "pricing" | "currency">): string {
+  const { amount, currency, zero } = templateMonthly(pricing, column);
+  if (zero) return "Free";
+  if (!currency) return "Currency unavailable";
+  return amount === null ? "Price unavailable" : formatPlanMoney(amount, currency);
 }
 
 export function PlanTemplatesTab() {
@@ -174,7 +166,7 @@ export function PlanTemplatesTab() {
                 </TableCell>
                 <TableCell>{getStatusBadge(template.status)}</TableCell>
                 <TableCell>
-                  {monthlyPriceLabel(template.pricing)}
+                  {monthlyPriceLabel(template)}
                 </TableCell>
                 <TableCell>
                   <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>

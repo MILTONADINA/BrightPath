@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Request } from 'express';
 import type { TenancyLifecycleCapability } from '../common/capabilities/tenancy-lifecycle.capabilities';
@@ -54,6 +55,8 @@ export interface TenancyLifecycleStepUpPort {
     actorUserId: string,
     purpose: TenancyLifecycleCapability,
     request?: Request,
+    /** Asked again inside the writing transaction, after its locks. */
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
 }
 

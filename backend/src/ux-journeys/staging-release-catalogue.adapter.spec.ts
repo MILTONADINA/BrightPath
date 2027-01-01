@@ -128,6 +128,8 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
         'BP-TENANT-RESTRICT-001',
         // J168: the operator's own duty rules, by the live grant alone.
         'access.duty_rules.platform.draft_list',
+        // J111: no release row; answered to the holder of its stored duty.
+        'platform.plan_entitlements.list',
         // Operator screens (J023-J027): vocabulary; answered per person only.
         'profile.claims.tenant_read',
         'profile.claims.check',
@@ -140,6 +142,7 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
         'ops.signal_inventory.approve',
         'release.cohort_membership.draft_list',
         'platform.performance.read',
+        'platform.feature_catalogue.list',
       ].map((operationId) => ({ operationId, surfaces: ['portal'] })),
     );
   });

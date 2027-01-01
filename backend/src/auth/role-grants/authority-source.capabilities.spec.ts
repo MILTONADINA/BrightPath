@@ -81,6 +81,8 @@ const LIFECYCLE: Row[] = [
   ['tenant.delete', 'TENANT_OWNER', 'TENANT', 'NO_TARGET_TENANT'],
   ['saas.suspend', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
   ['saas.trial.start', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  ['saas.feature_catalog.draft', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  ['saas.feature_catalog.publish', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
 ];
 
 const COMMERCIAL: Row[] = [

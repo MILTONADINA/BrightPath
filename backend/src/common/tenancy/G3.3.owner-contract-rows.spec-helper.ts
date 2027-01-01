@@ -93,7 +93,13 @@ export const proveOwnerContractRead: Prover = async (route) => {
       access_grants: (store as unknown as { access_grants: unknown })
         .access_grants,
       $queryRaw: (_sql: TemplateStringsArray, ...values: unknown[]) => {
-        asked.push(...values);
+        // The tenants the query was bound to; its page bounds are no authority.
+        asked.push(
+          ...values.filter(
+            (value) =>
+              typeof value === 'string' && /^[0-9a-f-]{36}$/.test(value),
+          ),
+        );
         return Promise.resolve([]);
       },
     });
@@ -126,7 +132,7 @@ export const proveOwnerContractRead: Prover = async (route) => {
     });
     const controller = new OwnerContractController(sources, prisma);
     const answer = await outcome(async () => {
-      await controller.read(request as never);
+      await controller.read(request as never, {});
       return true;
     });
     const read = asked.length === 0 ? 'none' : asked.join(',');

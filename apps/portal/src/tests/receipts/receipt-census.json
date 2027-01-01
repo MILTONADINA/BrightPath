@@ -12,6 +12,12 @@
     "pages/academic/enrolment-memberships/useEnrolmentWrite.ts": {
       "suites": ["tests/pages/academic/g52-enrolment-receipt.test.tsx"]
     },
+    "lib/api/feature-catalogue.ts": {
+      "suites": ["tests/receipts/feature-catalogue.g52.test.tsx"]
+    },
+    "pages/platform/FeatureCatalogue.tsx": {
+      "suites": ["tests/receipts/feature-catalogue.g52.test.tsx"]
+    },
     "lib/api/classes-create.ts": {
       "suites": ["tests/receipts/class-create.g52.test.ts"]
     },

@@ -188,6 +188,8 @@ const DENY_ONLY_BINDINGS = [
   // Review file: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'GET /api/v1/platform/performance',
+  // J111 feature catalogue (ledger BM-346): disabled until admitted.
+  'GET /api/v1/platform/feature-catalogue',
   // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
   // owner confirms before main).
   'GET /api/v1/platform/pricing/versions',
@@ -335,6 +337,8 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/platform/commercial-offers/:offerId/approve',
+  'POST /api/v1/platform/feature-catalogue',
+  'POST /api/v1/platform/feature-catalogue/:id/publications',
   // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
   // owner confirms before main).
   'POST /api/v1/platform/pricing/school-offers/:offerId/approve',

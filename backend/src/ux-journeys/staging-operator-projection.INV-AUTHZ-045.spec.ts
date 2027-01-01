@@ -7,6 +7,7 @@ import { operatorRefusal } from '../auth/role-grants/authority-source.operator.h
  * then walked to the real guard or check that admits it.
  */
 import type { ExecutionContext, INestApplication } from '@nestjs/common';
+import { OperatorGrantPriceListAuthority } from '../platform-pricing/price-list-authority';
 import { Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
@@ -41,6 +42,8 @@ import { buildProjectionAdmission } from '../release-authority/staging-projectio
 import { PrincipalSessionRevokeController } from '../security/principal-session-revoke.controller';
 import { TenancyLifecycleAuthority } from '../tenancy-lifecycle/tenancy-lifecycle-authority.port';
 import { TenantRestrictionController } from '../tenancy-lifecycle/tenant-restriction.controller';
+import { FeatureCatalogueService } from '../tenancy-lifecycle/feature-catalogue.service';
+import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import { StagingUxReleaseCatalogue } from './staging-release-catalogue.adapter';
 import { UxJourneysModule } from './ux-journeys.module';
 
@@ -116,6 +119,8 @@ const BOOTSTRAP_OPERATOR = [
   'ops.webhook_retention.manage',
   // J056: the platform performance duty.
   'platform.performance.read',
+  // J111: rostered for either catalogue duty, with a live grant.
+  'platform.feature_catalogue.list',
   'profile.budget.record',
   'profile.claims.check',
   'profile.claims.tenant_read',
@@ -145,6 +150,7 @@ const matches = (row: Row, where: Row = {}): boolean =>
       return value === condition;
     return Object.entries(condition).every(([operator, bound]) => {
       if (operator === 'in') return (bound as unknown[]).includes(value);
+      if (operator === 'has') return (value as unknown[]).includes(bound);
       if (operator === 'lte') return (value as Date) <= (bound as Date);
       if (operator === 'gt') return (value as Date) > (bound as Date);
       throw new Error(`unmodelled operator ${operator}`);
@@ -388,6 +394,20 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
     await expect(answered(operator)).resolves.toEqual(BOOTSTRAP_OPERATOR);
   });
 
+  it('J111: the plan list is answered to the holder of its stored duty, with no release row', async () => {
+    const id = 'platform.plan_entitlements.list';
+    const holder = {
+      grants: [operatorGrant({ operations: ['saas.catalog.manage'] })],
+    };
+    const without = staging(['BP-ENROLMENT-CREATE-001']);
+    await expect(answered(operator, holder, without)).resolves.toContain(id);
+    await app?.close();
+    const other = {
+      grants: [operatorGrant({ operations: ['saas.catalog.approve'] })],
+    };
+    await expect(answered(operator, other)).resolves.not.toContain(id);
+  });
+
   it('INV-AUTHZ-045 FR-009b: the role ids need no manifest naming, the invitation route id needs its requirement admitted', async () => {
     const without = staging(['BP-ENROLMENT-CREATE-001']);
     await expect(answered(operator, {}, without)).resolves.toEqual(
@@ -557,6 +577,34 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
           )) === null,
       ]),
     ),
+    // J111: the plan list's own check, the stored duty of a live grant.
+    'platform.plan_entitlements.list': (who, world) =>
+      admits(() =>
+        new OperatorGrantPriceListAuthority(prisma(world)).assert(
+          who.sub,
+          'saas.catalog.manage',
+        ),
+      ),
+    // J111: the list's own check, the live grant and either signed duty.
+    'platform.feature_catalogue.list': (who, world) =>
+      admits(async () => {
+        await new PlatformOperatorGrantGuard(prisma(world)).canActivate(
+          context(who),
+        );
+        await new FeatureCatalogueService(
+          Object.assign(prisma(world), {
+            $queryRaw: () => Promise.resolve([]),
+          }) as never,
+          new AuthoritySourceResolver(
+            prisma(world),
+            undefined,
+            undefined,
+            undefined,
+            { current: () => Promise.resolve(roster) },
+            marks,
+          ),
+        ).list(who.sub, {});
+      }),
     // FR-011: this screen's own check, the roster drafter or approver.
     'release.cohort_membership.draft_list': (who, world) =>
       admits(() =>

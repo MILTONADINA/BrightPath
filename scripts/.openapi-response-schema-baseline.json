@@ -303,7 +303,6 @@
     "GET /api/v1/exams/timetable/{id}/seating 200 ExamsController_getSeating",
     "GET /api/v1/export/grades/{format} 200 ExportGradesController_exportGrades",
     "GET /api/v1/export/students/{format} 200 ExportStudentsController_exportStudents",
-    "GET /api/v1/feature-catalog 200 BillingCatalogController_features",
     "GET /api/v1/feature-flags 200 FeatureFlagsController_getAllFlags",
     "GET /api/v1/finance/bank-accounts 200 FinanceBankAccountsController_list",
     "GET /api/v1/finance/bank-accounts/{id} 200 FinanceBankAccountsController_getOne",

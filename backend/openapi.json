@@ -8733,6 +8733,234 @@
         ]
       }
     },
+    "/api/v1/platform/feature-catalogue": {
+      "get": {
+        "operationId": "FeatureCatalogueController_list",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FeatureVersionPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LIFECYCLE.OPERATION.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List feature versions by cursor",
+        "tags": [
+          "Tenancy Lifecycle"
+        ]
+      },
+      "post": {
+        "operationId": "FeatureCatalogueController_draft",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeatureDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FeatureVersionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LIFECYCLE.OPERATION.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "409": {
+            "description": "SAAS.FEATURE.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a feature, or the retirement of one",
+        "tags": [
+          "Tenancy Lifecycle"
+        ]
+      }
+    },
+    "/api/v1/platform/feature-catalogue/{id}/publications": {
+      "post": {
+        "operationId": "FeatureCatalogueController_publish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeaturePublishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FeatureVersionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LIFECYCLE.OPERATION.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "409": {
+            "description": "SAAS.FEATURE.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a draft another operator wrote",
+        "tags": [
+          "Tenancy Lifecycle"
+        ]
+      }
+    },
     "/api/v1/platform/cancellation-terms/organizations": {
       "get": {
         "operationId": "CancellationTermsController_organizations",
@@ -151965,7 +152193,17 @@
     "/api/v1/owner/billing/contract": {
       "get": {
         "operationId": "OwnerContractController_read",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "features_after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 500,
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -219529,7 +219767,39 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/BillingCatalogFeatureDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -240459,6 +240729,10 @@
           "pricing": {
             "type": "object",
             "description": "Pricing configuration"
+          },
+          "currency": {
+            "type": "string",
+            "description": "Currency of the amounts. With features it is theirs; a plan priced by seats alone must name it."
           }
         },
         "required": [
@@ -240496,6 +240770,10 @@
           "pricing": {
             "type": "object",
             "description": "Pricing configuration"
+          },
+          "currency": {
+            "type": "string",
+            "description": "Only with a new amount, and only for a plan with no feature"
           }
         }
       },
@@ -244836,6 +245114,11 @@
             "type": "object",
             "additionalProperties": true
           },
+          "feature_versions": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Feature key to the published feature version it names"
+          },
           "trial_days": {
             "type": "integer",
             "nullable": true
@@ -244902,6 +245185,7 @@
           "tax_code",
           "tax_rate",
           "entitlements",
+          "feature_versions",
           "trial_days",
           "trial_conversion",
           "terms_ref",
@@ -245042,6 +245326,184 @@
         "properties": {
           "intent_id": {
             "type": "string"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "FeatureVersionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The draft row"
+          },
+          "key": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "OFFER",
+              "RETIRE"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string"
+          },
+          "price_minor": {
+            "type": "string",
+            "nullable": true
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true
+          },
+          "latest": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "drafted_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "drafted_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "published_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "version",
+          "action",
+          "name",
+          "description",
+          "kind",
+          "price_minor",
+          "currency",
+          "latest",
+          "reason",
+          "drafted_by",
+          "drafted_at",
+          "published_by",
+          "published_at"
+        ]
+      },
+      "FeatureVersionPageDto": {
+        "type": "object",
+        "properties": {
+          "operator_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeatureVersionDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "operator_id",
+          "items",
+          "next_cursor",
+          "pagination"
+        ]
+      },
+      "FeatureDraftDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "OFFER",
+              "RETIRE"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Required to offer; a retirement keeps the published one"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "price_minor": {
+            "type": "string",
+            "example": "150000",
+            "description": "Integer in the currency's own smallest unit"
+          },
+          "currency": {
+            "type": "string",
+            "example": "KES"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "action",
+          "key",
+          "reason"
+        ]
+      },
+      "FeaturePublishDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "maxLength": 128
           }
         },
         "required": [
@@ -245328,6 +245790,11 @@
           "entitlements": {
             "type": "object"
           },
+          "feature_versions": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Feature key to the published feature version it names"
+          },
           "trial_days": {
             "type": "number",
             "nullable": true
@@ -245390,6 +245857,7 @@
           "tax_code",
           "tax_rate",
           "entitlements",
+          "feature_versions",
           "trial_days",
           "trial_conversion",
           "terms_ref",
@@ -245530,6 +245998,16 @@
             "type": "string",
             "format": "date-time"
           },
+          "held_reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "A payment is held for reconciliation"
+          },
+          "paid_evidence_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
           "subscription": {
             "nullable": true,
             "type": "object",
@@ -245553,6 +246031,8 @@
           "activated_by",
           "activated_at",
           "created_at",
+          "held_reason",
+          "paid_evidence_at",
           "subscription"
         ]
       },
@@ -346673,6 +347153,9 @@
           "published_at": {
             "type": "string",
             "nullable": true
+          },
+          "superseded": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -346688,7 +347171,8 @@
           "drafted_at",
           "version",
           "published_by",
-          "published_at"
+          "published_at",
+          "superseded"
         ]
       },
       "PlanEntitlementPageDto": {
@@ -346818,6 +347302,18 @@
           "school": {
             "type": "string"
           },
+          "features": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "features_next": {
+            "type": "string",
+            "nullable": true,
+            "description": "Send as features_after for the rest"
+          },
           "plan_code": {
             "type": "string"
           },
@@ -346838,6 +347334,8 @@
         },
         "required": [
           "school",
+          "features",
+          "features_next",
           "plan_code",
           "status",
           "started_at",
@@ -346856,10 +347354,17 @@
                 "$ref": "#/components/schemas/SchoolContractDto"
               }
             ]
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
-          "contract"
+          "contract",
+          "pagination"
         ]
       },
       "SavePlatformSettingDto": {
@@ -388759,6 +389264,32 @@
           "intent_id",
           "organizationId",
           "id"
+        ]
+      },
+      "BillingCatalogFeatureDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price_minor": {
+            "type": "string",
+            "example": "150000",
+            "description": "Integer minor units"
+          },
+          "currency": {
+            "type": "string",
+            "example": "KES"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "price_minor",
+          "currency"
         ]
       },
       "CreateUpgradeRequestDto": {

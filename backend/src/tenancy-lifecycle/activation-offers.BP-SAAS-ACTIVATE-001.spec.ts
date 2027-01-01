@@ -74,7 +74,12 @@ function store(offers: CommercialOfferRow[]) {
     ),
   };
   return {
-    prisma: { tenants, commercial_offers: { findMany } },
+    prisma: {
+      tenants,
+      commercial_offers: { findMany },
+      // J111: no switched-on feature of these offers has another currency.
+      plan_feature_catalog: { findFirst: () => Promise.resolve(null) },
+    },
     findMany,
     tenants,
   };

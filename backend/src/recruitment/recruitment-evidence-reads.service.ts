@@ -3,7 +3,6 @@ import { callerCursorArgs } from '../common/keyset-pagination.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { acceptanceEvidenceWhere } from './recruitment-acceptance-evidence.helper';
 import { reloadApplication } from './recruitment-application-write.helper';
-import { projectDecision } from './recruitment-decision-model.helper';
 import { reloadOffer } from './recruitment-offer-state.helper';
 import {
   DEFAULT_RECRUITMENT_PAGE,
@@ -41,7 +40,13 @@ export class RecruitmentEvidenceReadsService {
       take: limit + 1,
       ...callerCursorArgs(query.after),
     });
-    return pageOf(rows, limit, projectDecision);
+    return pageOf(rows, limit, (row) => ({
+      id: row.id,
+      application_id: row.application_id,
+      outcome: row.outcome,
+      criteria_revision: row.criteria_revision,
+      recorded_at: row.recorded_at.toISOString(),
+    }));
   }
 
   async acceptanceEvidence(

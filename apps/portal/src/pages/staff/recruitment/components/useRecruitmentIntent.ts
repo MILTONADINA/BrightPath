@@ -1,5 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { newRecruitmentIntent } from '@/lib/api/recruitment';
+import { stepUpFromError } from '@/lib/bff/bff-transport';
+import { isSecondFactorRequired } from '@/lib/web-session/step-up-broker';
 
 /**
  * One stable intent id per user action. The id is reused for every retry of the
@@ -32,6 +34,8 @@ export type RecruitmentIntents = ReturnType<typeof useRecruitmentIntent>;
  * No response, a timeout, a rate limit or a 5xx is ambiguous: the intent is kept.
  */
 export function isDefiniteRefusal(error: unknown): boolean {
+  // A step-up challenge is not a result: the same act is sent again under the same intent.
+  if (isSecondFactorRequired(error) || stepUpFromError(error)) return false;
   const status = (error as { response?: { status?: number } } | null)?.response?.status;
   return status !== undefined && status >= 400 && status < 500 && status !== 408 && status !== 429;
 }

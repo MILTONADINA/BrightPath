@@ -257,7 +257,7 @@ export const listAppeals = (decisionId: string, params: { after?: string; limit?
 
 /** A delivered delivery of one offer: the stored record an acceptance cites. */
 export type AcceptanceEvidenceItem = Record<'id' | 'channel' | 'state' | 'receipt_id' | 'recorded_at', string>;
-export type DecisionRecord = DecisionResult & { recorded_at: string };
+export type DecisionRecord = Omit<DecisionResult, 'reasons'> & { recorded_at: string };
 
 export const listDecisions = (applicationId: string, params: { after?: string; limit?: number } = {}) =>
   read<RecruitmentPage<DecisionRecord>>(`${R}/applications/${applicationId}/decisions`, params);

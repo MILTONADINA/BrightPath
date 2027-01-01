@@ -324944,6 +324944,40 @@
           "recorded_at"
         ]
       },
+      "RecruitmentDecisionPickDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "application_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "proceed",
+              "decline"
+            ]
+          },
+          "criteria_revision": {
+            "type": "number"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "application_id",
+          "outcome",
+          "criteria_revision",
+          "recorded_at"
+        ]
+      },
       "RecruitmentDecisionPageDto": {
         "type": "object",
         "properties": {
@@ -324956,7 +324990,7 @@
           "data": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/RecruitmentDecisionViewDto"
+              "$ref": "#/components/schemas/RecruitmentDecisionPickDto"
             }
           },
           "has_more": {

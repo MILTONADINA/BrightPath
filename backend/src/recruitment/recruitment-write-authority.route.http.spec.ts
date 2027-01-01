@@ -587,6 +587,8 @@ describe.each([
     const page = await read(holder(), '?limit=1');
     expect(page.status).toBe(200);
     expect(page.body.data).toHaveLength(1);
+    for (const hidden of ['reasons', 'evidence_digest', 'reviewer_user_id'])
+      expect(page.body.data[0]).not.toHaveProperty(hidden);
     await app?.close();
     expect((await read(holder(), '?limit=101')).status).toBe(400);
   });

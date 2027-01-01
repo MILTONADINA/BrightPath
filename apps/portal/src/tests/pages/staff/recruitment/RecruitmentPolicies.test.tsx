@@ -64,8 +64,10 @@ describe('recruitment policy screen', () => {
     expect(post.mock.calls[1][1].intent_id).toBe(post.mock.calls[0][1].intent_id);
   });
 
-  it('keeps the publication intent of a record through a school switch and a lost answer', async () => {
-    post.mockRejectedValueOnce(new Error('Network Error')).mockResolvedValueOnce({ data: version('p2', 2) });
+  it('keeps the publication intent of a record through step-up and a school switch', async () => {
+    post
+      .mockRejectedValueOnce({ response: { status: 403, data: { error: { code: 'AUTH.MFA.REQUIRED' } }, headers: {} } })
+      .mockResolvedValueOnce({ data: version('p2', 2) });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const tree = () => <QueryClientProvider client={client}><RecruitmentPolicies /></QueryClientProvider>;
     const view = render(tree());

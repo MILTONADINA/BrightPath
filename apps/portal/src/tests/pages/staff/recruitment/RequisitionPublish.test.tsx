@@ -10,11 +10,13 @@ import { lightTheme } from '@/theme/muiTheme';
 // complete) and API Requirements (Idempotency-Key + body intent_id; money as
 // decimal strings with an ISO 4217 code).
 
-const { get, post, patch } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
+const { get, post, patch, school } = vi.hoisted(() => ({
+  get: vi.fn(), post: vi.fn(), patch: vi.fn(), school: { id: 'school-a' },
+}));
 
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get, post, patch } }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, getCurrentOrganizationId: () => 'school-a' }),
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, getCurrentOrganizationId: () => school.id }),
 }));
 
 import RequisitionPublish from '@/pages/staff/recruitment/RequisitionPublish';
@@ -48,6 +50,7 @@ beforeEach(() => {
   get.mockReset();
   post.mockReset();
   patch.mockReset();
+  school.id = 'school-a';
 });
 
 describe('US-32.1 RequisitionPublish', () => {
@@ -66,11 +69,19 @@ describe('US-32.1 RequisitionPublish', () => {
     expect(screen.getByRole('button', { name: 'Publish this version' })).toBeDisabled();
   });
 
-  it('US-32.1 keeps one publication intent for the record through a lost answer and another record', async () => {
+  it('US-32.1 keeps one publication intent for the record through step-up, a lost answer and a school switch', async () => {
     const other = { ...DRAFT, id: 'req-2', purpose: 'Science teacher' };
     mockReads({ requisition_id: 'req-1', revision: 2, status: 'draft', missing: [], complete: true }, [DRAFT, other]);
-    post.mockRejectedValue(new Error('Network Error'));
-    renderPage();
+    post
+      .mockRejectedValueOnce({ response: { status: 403, data: { error: { code: 'AUTH.MFA.REQUIRED', message: 'Confirm it is you' } }, headers: {} } })
+      .mockRejectedValue(new Error('Network Error'));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const tree = () => (
+      <QueryClientProvider client={client}>
+        <ThemeProvider theme={lightTheme}><MemoryRouter><RequisitionPublish /></MemoryRouter></ThemeProvider>
+      </QueryClientProvider>
+    );
+    const view = render(tree());
     const publishRow = async (name: string, calls: number) => {
       fireEvent.click(await screen.findByRole('button', { name }));
       const publish = await screen.findByRole('button', { name: 'Publish this version' });
@@ -80,11 +91,17 @@ describe('US-32.1 RequisitionPublish', () => {
       await waitFor(() => expect(publish).toBeEnabled());
     };
     await publishRow('Mathematics teacher', 1);
-    await publishRow('Science teacher', 2);
-    await publishRow('Mathematics teacher', 3);
+    await publishRow('Mathematics teacher', 2);
+    school.id = 'school-b';
+    view.rerender(tree());
+    await publishRow('Science teacher', 3);
+    school.id = 'school-a';
+    view.rerender(tree());
+    await publishRow('Mathematics teacher', 4);
     const keys = post.mock.calls.map((call) => call[2].headers['Idempotency-Key']);
-    expect(keys[2]).toBe(keys[0]);
-    expect(keys[1]).not.toBe(keys[0]);
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[3]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
   });
 
   it('US-32.1 publishes the exact checked revision with one Idempotency-Key equal to the body intent_id', async () => {

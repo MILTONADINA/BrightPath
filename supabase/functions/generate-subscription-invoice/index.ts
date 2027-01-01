@@ -463,7 +463,7 @@ async function generateSubscriptionInvoice(
     // 404 for a plan that exists — the client then stops retrying.
     const { data: planInstance, error: planInstanceError } = await supabase
       .from("plan_instances")
-      .select("tenant_id, plan_definition_id, billing_cycle")
+      .select("tenant_id, plan_definition_id, billing_cycle, status")
       .eq("id", planInstanceId)
       .maybeSingle();
 
@@ -512,6 +512,17 @@ async function generateSubscriptionInvoice(
           },
         });
       }
+    }
+
+    // PLC-AC6: a draft or cancelled instance confers nothing and is never billed.
+    if (
+      ["draft", "cancelled"].includes(
+        String(planInstance.status ?? "").trim().toLowerCase(),
+      )
+    ) {
+      throw new SubscriptionInvoicePricingConflict(
+        "A draft or cancelled plan instance is not invoiced",
+      );
     }
 
     // Price from plan_definitions — the table plan_instances.plan_definition_id

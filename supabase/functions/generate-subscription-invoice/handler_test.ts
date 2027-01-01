@@ -393,3 +393,31 @@ Deno.test("generate-subscription-invoice: an in-flight reservation is 409 and mi
   });
   assertEquals(invoiceWrites(fake.operations), []);
 });
+
+// P8-66 / PLC-AC6: a plan instance that confers nothing is never billed.
+for (const status of ["draft", "cancelled", "Cancelled"]) {
+  Deno.test(`a ${status} plan instance is never invoiced`, async () => {
+    const fake = recordingClient({
+      tables: happyTables({
+        plan_instances: () =>
+          ok({
+            tenant_id: TENANT_A,
+            plan_definition_id: PLAN_DEFINITION,
+            billing_cycle: "monthly",
+            status,
+          }),
+      }),
+    });
+    const { handler } = handlerWith(fake);
+    const response = await handler(invoiceRequest());
+    assertEquals(response.status, 409);
+    assertEquals((await response.json()).code, "INVOICE_PRICING_CONFLICT");
+    assertEquals(
+      fake.operations.filter((o) =>
+        o.table === "subscription_invoices" ||
+        o.table === "idempotency_keys"
+      ),
+      [],
+    );
+  });
+}

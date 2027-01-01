@@ -31396,3 +31396,20 @@ model provider_operation_decision_drafts {
   @@index([tenant_id, organization_id, id], map: "idx_provider_operation_decision_drafts_scope")
   @@schema("public")
 }
+
+/// Durable request telemetry (J056): counts and latency sums per tenant, hour
+/// and route template. Never read by any authorization predicate.
+model platform_request_telemetry {
+  tenant_id        String   @db.Uuid
+  bucket_start     DateTime @db.Timestamptz(6)
+  method           String
+  route            String
+  request_count    BigInt
+  error_count      BigInt
+  latency_total_ms BigInt
+  latency_max_ms   Int
+
+  @@id([tenant_id, bucket_start, method, route], map: "platform_request_telemetry_pkey")
+  @@index([bucket_start], map: "platform_request_telemetry_bucket_idx")
+  @@schema("public")
+}

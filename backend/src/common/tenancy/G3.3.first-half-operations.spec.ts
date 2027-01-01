@@ -163,6 +163,7 @@ import {
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
 import { proveNamedSafetyRead } from './G3.3.named-read-rows.spec-helper';
+import { proveOperatorDutyRead } from './G3.3.performance-rows.spec-helper';
 import { proveNotificationInbox } from './G3.3.notification-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
 import {
@@ -232,6 +233,7 @@ const PROVERS = {
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
+  OPERATOR_DUTY_READ: proveOperatorDutyRead,
   PLATFORM_INVITATION: provePlatformInvitation,
   OPS_SIGNAL: proveOpsSignal,
   OPERATOR_DRAFT: proveOperatorDraft,
@@ -310,6 +312,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'university.research_thesis.dvc_list',
     'university.research_thesis.dvc_stats',
     'university.research_thesis.dvc_pending_list',
+    'finance.payment_status.list',
+    'finance.payment_status.read',
+    'employment.exit.read',
+    'employment.exit_subject.list',
     'transport.handover_authority.issue',
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',
@@ -634,6 +640,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   TENANT_RESTRICTION: [
     'platform.tenant.restrict',
     'platform.tenant.restriction_lift',
+  ],
+  OPERATOR_DUTY_READ: [
+    'platform.performance.read',
+    'platform.performance.database_size_read',
   ],
   RELEASE_CONTROL: [
     'release.control.admit_manifest',

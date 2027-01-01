@@ -19,6 +19,7 @@ import {
 } from '../common/testing/app-module-routes.spec-helper';
 import type { TenancyLifecycleCapability } from '../common/capabilities/tenancy-lifecycle.capabilities';
 import { TenancyLifecycleAuthority } from '../tenancy-lifecycle/tenancy-lifecycle-authority.port';
+import { PlatformPerformanceDutyGuard } from '../platform-performance/platform-performance-duty.guard';
 import { PlatformInvitationGate } from '../identity/platform-administrator-invitations.controller';
 import { IdentityInvitationsService } from '../identity/identity-invitations.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -120,8 +121,28 @@ export const SELF_GATED_PLATFORM_ROUTES: OutsideRolesGuardGroup = {
   },
 };
 
+export const PLATFORM_DUTY_ROUTES: OutsideRolesGuardGroup = {
+  name: 'PLATFORM_DUTY_ROUTES',
+  reason:
+    'Feature 55 AC-J056-3: the platform performance duty admits (signed roster entry naming it plus a live operator grant, feature 30 FR-091) and no role label.',
+  ledger: 'Ledger BM-242',
+  // No verifier has run: this receipt is the one a review must write.
+  review: 'merge-receipts/verifier-platform-performance-duty.json',
+  ruling: 'CTO default 23 (PROVISIONAL), owner confirms before main',
+  routes: {
+    'GET /api/v1/platform/performance': { guard: PlatformPerformanceDutyGuard },
+    'GET /api/v1/analytics/performance/metrics': {
+      guard: PlatformPerformanceDutyGuard,
+    },
+  },
+};
+
 export const PLATFORM_ROUTES_OUTSIDE_ROLES_GUARD: readonly OutsideRolesGuardGroup[] =
-  [OWNER_ADMITTED_PLATFORM_ROUTES, SELF_GATED_PLATFORM_ROUTES];
+  [
+    OWNER_ADMITTED_PLATFORM_ROUTES,
+    SELF_GATED_PLATFORM_ROUTES,
+    PLATFORM_DUTY_ROUTES,
+  ];
 
 export const LISTED_PLATFORM_ROUTES: Readonly<Record<string, Admission>> =
   Object.assign(

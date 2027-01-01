@@ -222,6 +222,7 @@ beforeAll(async () => {
       }),
       reconcilePending: counted({ reconciled: 1 }),
       repairPending: counted({ repaired: 1 }),
+      purge: counted({ deleted: 0, backlog: false }),
       handleStalePendingPayments: counted({}),
       handleExpiration: counted({}),
       runDueExitFences: counted({ ran: 1, fences: [] }),

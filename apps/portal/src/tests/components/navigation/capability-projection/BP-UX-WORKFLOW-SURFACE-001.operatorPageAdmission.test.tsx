@@ -91,6 +91,8 @@ describe('INV-AUTHZ-343 operator page grant admission', () => {
       'profile.locale.evidence_submit', 'profile.locale.admit',
       'ops.signal_inventory.draft', 'ops.signal_inventory.approve',
       'release.cohort_membership.draft_list',
+      // J056 (CTO default 23): the platform performance duty's screen id.
+      'platform.performance.read',
     ]);
     expect(NAV_OPERATION_BINDINGS[INVITE_PAGE]).toBe(INVITE_OPERATION);
   });

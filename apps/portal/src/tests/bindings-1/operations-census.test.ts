@@ -38,7 +38,6 @@ const loaders = import.meta.glob<object>([
   '@/lib/api/sessions/mfa-and-devices.ts',
   '@/lib/api/tertiary.ts',
   '@/lib/featureFlags.ts',
-  '@/lib/pdf/pdf-generator/academic.ts',
   '@/lib/subjects.ts',
 ]);
 
@@ -61,7 +60,6 @@ const resolves = (key: string) => published.has(PARAMETERISED[key] ?? key);
 
 /** Exports that send nothing: each refuses, or answers locally, before any request. */
 const SENDS_NOTHING = [
-  ...['usePlatformPerformance.usePlatformPerformance'].map((name) => `hooks/${name}`),
   ...['useCompetencyAccommodations', 'useCompetencyAttempts', 'useCompetencyRuleVersion']
     .map((name) => `hooks/useTvet/competencyAttempts.${name}`),
   'hooks/useTvet/competencyAwards.useCompetencyAwardDecisions',
@@ -73,8 +71,6 @@ const SENDS_NOTHING = [
   ...['deleteCustomReport', 'runCustomReport', 'saveCustomReport']
     .map((name) => `lib/api/platform/directory-and-reports.${name}`),
   ...['generateTranscript', 'registerStudentForCourse', 'updateCourseGrade'].map((name) => `lib/api/tertiary.${name}`),
-  ...['generateReportCard', 'generateTimetable', 'generateTranscript']
-    .map((name) => `lib/pdf/pdf-generator/academic.${name}`),
   'lib/subjects.validateOptionGroupSelections',
   // Query-key builders and the flag cache reset: values only.
   ...['accommodations', 'attempts', 'rule', 'unitVersions']
@@ -107,10 +103,10 @@ describe('PB-15 no call to a path the backend does not publish', () => {
     expect(distinct.size).toBeGreaterThan(50);
   });
 
-  it('PB-15 allows the generated-operation request form in the flag reader only', () => {
+  it('PB-15 no export uses the generated-operation request form', () => {
     const generated = [...sentBy]
       .filter(([, requests]) => requests.some((request) => request.via === 'request'))
       .map(([name]) => name.split('.')[0]);
-    expect([...new Set(generated)]).toEqual(['lib/featureFlags']);
+    expect([...new Set(generated)]).toEqual([]);
   });
 });

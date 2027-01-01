@@ -14,6 +14,7 @@ const InvoicesPage = lazyWithRetry(() => import("@/pages/finance/FinanceInvoices
 const PaymentsReceipts = lazyWithRetry(() => import("@/pages/finance/PaymentsReceipts"), "PaymentsReceipts");
 const Reconciliation = lazyWithRetry(() => import("@/pages/finance/Reconciliation"), "Reconciliation");
 const FinanceReports = lazyWithRetry(() => import("@/pages/finance/FinanceReports"), "FinanceReports");
+const PaymentStatusPage = lazyWithRetry(() => import("@/pages/finance/PaymentStatusPage"), "PaymentStatusPage");
 const Analytics = lazyWithRetry(() => import("@/pages/Analytics"), "Analytics");
 const PaymentAnalytics = lazyWithRetry(() => import("@/pages/finance/PaymentAnalytics"), "PaymentAnalytics");
 const FeeStructureManagement = lazyWithRetry(() => import("@/pages/finance/FeeStructureManagement"), "FeeStructureManagement");
@@ -66,6 +67,7 @@ export const financeRoutes: RouteObject[] = [
   rbacRoute("/finance/payments", PaymentsReceipts),
   rbacRoute("/finance/reconciliation", Reconciliation),
   rbacRoute("/finance/reports", FinanceReports),
+  rbacRoute("/finance/payment-status", PaymentStatusPage),
   rbacRoute("/finance/analytics", Analytics),
   rbacRoute("/finance/reminders", FeeReminders),
   rbacRoute("/finance/payment-analytics", PaymentAnalytics),

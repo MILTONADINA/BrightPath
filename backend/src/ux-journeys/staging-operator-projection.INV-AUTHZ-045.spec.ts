@@ -58,6 +58,7 @@ import type { CohortProfileCapability } from '../common/capabilities/cohort-prof
 import { RosterCohortProfileLifecycleAuthority } from '../cohort-profiles/cohort-membership-roster.authority';
 import { requireReader } from '../cohort-profiles/cohort-profile-lifecycle.helper';
 import { OPERATOR_SCREEN_CAPABILITIES } from './operator-screen-admission';
+import { PlatformPerformanceDutyGuard } from '../platform-performance/platform-performance-duty.guard';
 const TENANT = '10000000-0000-4000-8000-000000000001';
 const SCHOOL = '20000000-0000-4000-8000-000000000001';
 const OPERATOR = '30000000-0000-4000-8000-000000000001';
@@ -106,6 +107,8 @@ const BOOTSTRAP_OPERATOR = [
   // operator claims and signals: J023–J027, rostered operator with a live grant.
   'ops.signal_inventory.approve',
   'ops.signal_inventory.draft',
+  // J056: the platform performance duty.
+  'platform.performance.read',
   'profile.budget.record',
   'profile.claims.check',
   'profile.claims.tenant_read',
@@ -357,7 +360,8 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
           (id) =>
             id !== 'profile.claims.tenant_read' &&
             // Its duties admit only the recorded roster, like the read screen.
-            id !== 'release.cohort_membership.draft_list',
+            id !== 'release.cohort_membership.draft_list' &&
+            id !== 'platform.performance.read',
         ),
       );
       await expect(marks.read({} as never)).resolves.toBeNull();
@@ -482,6 +486,20 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
       now: new Date(),
     })) !== null;
 
+  // J056: walked through the duty guard its routes run.
+  const performanceDuty = (who: Who, world?: World) =>
+    admits(() =>
+      new PlatformPerformanceDutyGuard(
+        new AuthoritySourceResolver(
+          prisma(world),
+          undefined,
+          undefined,
+          undefined,
+          { current: () => Promise.resolve(roster) },
+          marks,
+        ),
+      ).canActivate(context(who)),
+    );
   // FR-094: each operator screen is walked through its route's own check.
   const screen =
     (capability: CohortProfileCapability) => (who: Who, world?: World) =>
@@ -531,6 +549,7 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
           who.sub,
         ),
       ),
+    'platform.performance.read': performanceDuty,
     'BP-TENANT-PROVISION-001': (who, world) =>
       admits(() =>
         new TenantProvisioningOperatorGuard(prisma(world)).canActivate(

@@ -127,6 +127,8 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/signals', 'BP-OPS-SIGNAL-001'],
       ['/settings/locale-policy/schema-variants', 'academic.level.read'],
       ['/platform-admin/cancellation-terms', 'BP-SAAS-ACTIVATE-001'],
+      // Reviewed J056: PerformanceMetricsDashboard, the platform performance duty (CTO default 23).
+      ['/platform-admin/performance', 'platform.performance.read'],
       // Reviewed (list A academic setup, school_administrator): each screen calls only
       // its operation's routes — /academic/calendars, /academic/level-structures (+ the
       // locale-policy read of the same requirement), /academic/subject-versions,
@@ -218,6 +220,11 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
       ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
       ['/platform-admin/cohort-members', 'release.cohort_membership.draft_list'],
+      // Reviewed J076: PaymentStatusPage reads stored payment status,
+      // payment-status.controller.ts @AdmitsSchoolGrant('finance.payment_status.read').
+      ['/finance/payment-status', 'finance.payment_status.read'],
+      // Reviewed J082: CurrentTransitionPage, @AdmitsSchoolGrant('employment.exit.read').
+      ['/employment/current-transition', 'employment.exit.read'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

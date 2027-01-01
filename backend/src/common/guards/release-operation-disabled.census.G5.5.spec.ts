@@ -121,6 +121,8 @@ const DENY_ONLY_BINDINGS = [
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft_list).
   'GET /api/v1/access/duty-rules/platform/drafts',
+  // Pending registration, deny-only (ledger BM-242, CTO default 19).
+  'GET /api/v1/analytics/performance/metrics',
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.draft_list).
   'GET /api/v1/control/cohort-memberships/drafts',
@@ -136,10 +138,18 @@ const DENY_ONLY_BINDINGS = [
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/control/manifests',
   'GET /api/v1/platform/cancellation-terms/:tenantId/versions',
+  // Pending registration, deny-only (ledger BM-242, CTO default 19).
+  'GET /api/v1/employment-exit/staff',
+  // Pending registration, deny-only (ledger BM-242, CTO default 19).
+  'GET /api/v1/payments/initiations',
+  // Pending registration, deny-only (ledger BM-242, CTO default 19).
+  'GET /api/v1/payments/status/:reference',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/platform/cancellation-terms/organizations',
   'GET /api/v1/platform/commercial-offers',
+  // Pending registration, deny-only (ledger BM-242, CTO default 19).
+  'GET /api/v1/platform/performance',
   // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
   // owner confirms before main).
   'GET /api/v1/platform/pricing/versions',
@@ -167,6 +177,8 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/profile/operator-choices/profiles',
   'GET /api/v1/profile/operator-choices/schools',
   'GET /api/v1/release-control/receipts',
+  // Pending registration, deny-only (ledger BM-242, CTO default 19).
+  'GET /api/v1/staff/:id/employment-transitions/current',
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft).
   'POST /api/v1/access/duty-rules/platform/drafts',

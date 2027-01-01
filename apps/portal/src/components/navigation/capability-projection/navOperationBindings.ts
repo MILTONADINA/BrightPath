@@ -115,6 +115,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // FR-018b: shown to the operator who holds tenant activation; the server
   // decides the drafting and publishing duties.
   '/platform-admin/cancellation-terms': 'BP-SAAS-ACTIVATE-001',
+  // Feature 55 (J056): PerformanceMetricsDashboard reads GET /platform/performance,
+  // admitted by the platform performance duty (roster entry plus live grant).
+  '/platform-admin/performance': 'platform.performance.read',
   // List A academic setup (school_administrator in first-school-role.catalogue.ts).
   // Each screen calls only its operation's routes: CalendarVersionsPage the
   // /academic/calendars routes (academic-calendar-version.controller.ts,
@@ -200,6 +203,12 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // P1-3: ClassesManagement reads /classes/form/* and posts /classes, both under
   // the BP-ACADEMIC-COHORT-001 school grant. Appended last: no grant home moves.
   '/admin/classes': 'BP-ACADEMIC-COHORT-001',
+  // Feature 19 (J076): PaymentStatusPage reads GET /payments/initiations and
+  // /payments/status/:reference, @AdmitsSchoolGrant('finance.payment_status.read').
+  '/finance/payment-status': 'finance.payment_status.read',
+  // Feature 16 (J082 way in): CurrentTransitionPage reads GET /employment-exit/staff
+  // and the current transition, both @AdmitsSchoolGrant('employment.exit.read').
+  '/employment/current-transition': 'employment.exit.read',
 });
 
 /**

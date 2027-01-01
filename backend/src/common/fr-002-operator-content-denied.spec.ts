@@ -48,6 +48,7 @@ import { IntegrationsManagementController } from '../integrations/integrations-m
 import { MiscAdminController } from '../misc/misc-admin.controller';
 import { OnboardingInvitationsController } from '../onboarding/onboarding-invitations.controller';
 import { OrganizationOnboardingController } from '../organization/organization-onboarding.controller';
+import { PlatformPerformanceDutyGuard } from '../platform-performance/platform-performance-duty.guard';
 import { PlanTemplatesController } from '../entitlements/plan-templates.controller';
 import { PlatformAdminController } from '../platform/platform-admin.controller';
 import { PlatformBulkController } from '../platform/platform-bulk.controller';
@@ -216,6 +217,15 @@ describe('FR-002 operator is denied every school-content operation', () => {
       // through a live PLATFORM operator grant (AuditSearchAuthorityGuard), not
       // through the platform_admin label; either admission keeps the route.
       if (routeGuards(d.controller).includes(AuditSearchAuthorityGuard)) return;
+      // J056 (CTO default 23): admitted by the platform performance duty, a
+      // signed roster entry plus a live operator grant, not by the label.
+      const { fn } = handlerOf(d.controller, d.handler);
+      const handlerGuards: unknown = Reflect.getMetadata('__guards__', fn);
+      if (
+        Array.isArray(handlerGuards) &&
+        handlerGuards.includes(PlatformPerformanceDutyGuard)
+      )
+        return;
       expect(routeRoles(d.controller, d.handler)).toContain(
         UserRole.PLATFORM_ADMIN,
       );

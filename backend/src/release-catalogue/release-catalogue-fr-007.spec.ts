@@ -791,6 +791,15 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/communication/quiet-hours-policies/drafts',
   'communication.quiet_hours.list':
     'GET /api/v1/communication/quiet-hours-policies',
+  // J076 and J082 reads (BM-242, PENDING REGISTRATION): listed, not admitted.
+  'finance.payment_status.list': 'GET /api/v1/payments/initiations',
+  'finance.payment_status.read': 'GET /api/v1/payments/status/:reference',
+  'employment.exit.read':
+    'GET /api/v1/staff/:id/employment-transitions/current',
+  'employment.exit_subject.list': 'GET /api/v1/employment-exit/staff',
+  'platform.performance.read': 'GET /api/v1/platform/performance',
+  'platform.performance.database_size_read':
+    'GET /api/v1/analytics/performance/metrics',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

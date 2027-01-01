@@ -944,6 +944,14 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'tenant.domain.verify',
   'tenant.domain.rotate',
   'tenant.domain.remove',
+  // J056, J076, J082 (ledger BM-242): reads only; no record is changed and no
+  // second actor is named.
+  'finance.payment_status.list',
+  'finance.payment_status.read',
+  'employment.exit.read',
+  'employment.exit_subject.list',
+  'platform.performance.read',
+  'platform.performance.database_size_read',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

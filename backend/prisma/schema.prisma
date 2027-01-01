@@ -6412,8 +6412,10 @@ model sports_teams {
   name                String
   sport               String
   category            String?
+  season              String?
   coach_id            String?               @db.Uuid
   captain_id          String?               @db.Uuid
+  intent_id           String?               @db.Text
   is_active           Boolean?              @default(true)
   created_at          DateTime?             @default(now()) @db.Timestamptz(6)
   updated_at          DateTime?             @default(now()) @db.Timestamptz(6)
@@ -6425,6 +6427,7 @@ model sports_teams {
 
   @@index([sport], map: "idx_sports_teams_sport")
   @@index([tenant_id], map: "idx_sports_teams_tenant_id")
+  @@unique([tenant_id, intent_id], map: "sports_teams_tenant_id_intent_id_key")
   @@schema("public")
 }
 

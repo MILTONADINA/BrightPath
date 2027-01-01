@@ -3055,7 +3055,7 @@
       "table": "sports_team_members",
       "field": "joined_date",
       "kind": "Date",
-      "serializer": "backend/src/activities/activities-sports.service.ts:15"
+      "serializer": "backend/src/activities/activities-sports.service.ts:27"
     },
     {
       "model": "staff_leave_requests",

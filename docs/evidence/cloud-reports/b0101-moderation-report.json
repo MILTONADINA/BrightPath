@@ -1,0 +1,95 @@
+{
+  "brief": "lead-b0101-moderation",
+  "verdict": "PARTIAL",
+  "head": "3751b896d870d22df579b5737517f8e8f02e62d4",
+  "branch": "feature/cloud-b0101-moderation",
+  "base": "origin/dev 487a994598 (dev moved to b04cc7ec91 during the run; not merged, not rebased)",
+  "items": [
+    {
+      "item": "Lift of the earlier lane (FR-024.a-c), own files only",
+      "final": "yes"
+    },
+    {
+      "item": "1. Appeal outcome and restriction carry the reviewed version and name a person other than the decider",
+      "final": "yes"
+    },
+    {
+      "item": "2. Real guard chain admits for the appeal outcome; prover rows for the nine operations",
+      "final": "yes"
+    },
+    {
+      "item": "3. Decide, restrict and restore rely on the shared step-up; own message removed",
+      "final": "yes"
+    },
+    {
+      "item": "Common rule: the acting school narrows every read and update",
+      "final": "no",
+      "missing": [
+        "backend/src/communication/moderation/comm-moderation-replay-view.helper.ts:15 a stored answer is not narrowed by the acting school (it runs outside the controller interceptor; the live grant and case school are read, the key is per caller)",
+        "backend/src/communication/safety-capabilities/comm-safety-capability-answer.helper.ts:1 the capability projection is not narrowed (ruling 3: schools where the grant is held)",
+        "backend/src/communication/moderation/fr-024b-case-school.spec.ts the narrowing to an acting school is proven with an injected snapshot only, not one built by the real guard"
+      ]
+    }
+  ],
+  "tests": {
+    "backend_moderation_fr016_fr019": "at head: see after_last_commit",
+    "backend_common_release_catalogue_communication_ux_journeys": "see after_last_commit",
+    "prover_rows": "G3.3.first-half -t moderation: Tests: 398 skipped, 9 passed, 407 total",
+    "portal_vitest_communication_capability_ids_navigation_lib_api": "Test Files 2 failed | 224 passed (226) / Tests 4 failed | 3809 passed (3813)",
+    "typecheck_lint": "backend tsc --noEmit: 0 errors; portal typecheck: 0 errors; eslint on changed files: clean",
+    "mutation_proofs": "each removal made a test fail, then restored: after-lock authority read, in-lock second-factor read, version check, decider refusal, listed-target check, provenNoEffect, replay view, acting-school filter",
+    "order": "the new tests were written after the code; they have no earlier red run, only the mutation proofs",
+    "not_run": "canonical Docker backend verification, integration and e2e suites, Playwright, Dart tests",
+    "after_last_commit": "jest admission-census, G5.5, communication/moderation and census-pins --check: pass; src/common src/release-catalogue src/communication ux-journeys: Test Suites: 22 failed, 993 passed, 1015 total / Tests: 52 failed, 14379 passed, 14431 total",
+    "same_on_dev_method": "the failure bodies of the red suites were diffed against a checkout of the base 487a994598: only a timing value differs. Portal reds were reproduced by name on b04cc7ec91",
+    "refusals_on_the_real_route_chain (fr-024b-case-school.spec.ts unless named)": {
+      "no grant": "it.each 'the %s refuses no grant, another school and a support session' (appeal outcome, restriction and the other acts)",
+      "label only": "'refuses the appeal outcome to a role label with no grant, and across tenants'; the it.each user also carries only a role label",
+      "other school": "the same it.each; 'a grant at another school opens nothing'",
+      "other tenant": "appeal outcome only, on the chain; the other acts by the G3.3 prover rows, which call the controllers directly",
+      "support session": "'refuses a support session holding the grants' and the it.each",
+      "missing step-up": "'a stale second factor refuses with the step-up, then the same intent is done once'",
+      "same person in both halves": "'refuses the decider both the outcome and the restriction'",
+      "fault 1 re-read after the lock": "'refuses when the second factor ran out while the case was locked, and frees the intent'",
+      "fault 2 stored answer": "'answers a stored response only to a grant that is still live'",
+      "fault 3 provenNoEffect": "the two step-up tests above (the intent is free afterwards)",
+      "fault 4 one intent": "apps/portal/src/tests/pages/communication/fr-024d-one-intent.test.tsx"
+    }
+  },
+  "provisional": [
+    "A restriction is refused to the person who decided the case, as the appeal outcome is",
+    "A restore names only targets on the case's own list (message_version excepted); this changes an existing assertion in comm-moderation-restrict-restore.spec.ts",
+    "The shared SECURITY.STEP_UP.REQUIRED message is removed from components/communication-safety/errorMessages.ts, which the emergency screens also use",
+    "The helper checks the version only when it is given one; the DTO requires it on both HTTP routes",
+    "The stored intent of an act is the step row (person, act, content digest, intent) with the school on the audit row",
+    "case.appeal_outcome and decision.restrict are classified two-actor and their duty_separation text says so; the other seven single-actor",
+    "Earlier rulings 1-4 of the brief are applied as written",
+    "A holder at more than one school whose session has no single acting school is refused on the case routes. The leaf rule names no acting school for a person whose schools come only from grants, so such a person cannot moderate until their role rows name one school",
+    "reviewed_version is bounded at 1000000",
+    "EmergencyConsolePage.tsx and its US-09.3 test come with the lifted lane (FR-024.a): the screen reads the shared communication hooks that moved to stored grants"
+  ],
+  "landing_notes": [
+    "backend/release-catalogue-unmapped.baseline is dev's: tighten its 8 moderation routes at landing (edits are forbidden here)",
+    "Generated files conflict with newer dev (operation-catalogue, census pins, admission census, wire inventory): rewrite them with their writers",
+    "Dart clients not regenerated. No migration",
+    "openapi.json was exported with a temporary copy of scripts/check-openapi-freshness.mjs that added jest types; dev's script fails as it stands",
+    "The census entries name merge-receipts/verifier-b0101-moderation.json (supervisor ruling 2026-12-23, owner confirms before main); that file is not created here"
+  ],
+  "hand_written_lines": {
+    "files": 81,
+    "added": 4134,
+    "removed": 385,
+    "note": "origin/dev...HEAD without generated files; includes the lifted lane code and specs"
+  },
+  "reds_by_name": {
+    "same_on_dev": [
+      "backend: sec019-future-clock, communication-approvals.controller, response-projection-route-wide, dto-invariants, controller-response-schema-invariant, api-dto-errors-fr-002, G3.6.release-route-validation-census, G3.3.wave-a2-routes.http, G3.3.first-half-operations (students.picker.list, analytics.participation_definition.publish, catalogue entries without a row), separation-of-duty census (school.record_choices.read, transport.handover_authority.learner.list), us-79-1-hostile-corpus, fr-014-list-pagination-caps, fr-003-raw-sql-allowlist, fr-001-route-inventory, feature-79-row-proofs, raw-sql-identifier-guards, keyset-cursor-seven-routes.route, fr-020-no-direct-secret-env, build-excluded-imports, SEC-F18.run-anchored-pattern, ux-journeys/staging-route-admission, ux-journeys/staging-approve-duty-admission",
+      "portal: capability-ids/portal-capability-id-census (3), FR-010.prototypeModulesAbsent list A (1)",
+      "scripts/check-openapi-freshness.mjs (jest types); check-release-catalogue.mjs 24 unmapped new routes"
+    ],
+    "added_by_this_branch": [
+      "check-release-catalogue.mjs: 8 STALE_UNMAPPED_BASELINE moderation routes"
+    ]
+  },
+  "head_note": "last code commit; the report commit follows it"
+}

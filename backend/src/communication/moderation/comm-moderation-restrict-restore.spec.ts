@@ -5,6 +5,10 @@ import {
   DenyAllCommCapabilityGrants,
   type CommCapabilityRequest,
 } from '../outbox/comm-capability-grants';
+import {
+  atCaseSchool,
+  withCaseSchool,
+} from './comm-moderation-school.spec-helper';
 
 /**
  * features/feature-09 FR-010 (BP-COMMS-MODERATION-RESTRICT-AC-001), FR-009
@@ -95,6 +99,9 @@ function readOnly(rows: Row[]) {
       async (a: { where: Row }) =>
         rows.find((r) => matches(r, a.where)) ?? null,
     ),
+    findMany: jest.fn(async (a: { where: Row }) =>
+      rows.filter((r) => matches(r, a.where)),
+    ),
   };
 }
 
@@ -171,6 +178,7 @@ function harness(
     comm_moderation_restrictions: restrictions,
     comm_moderation_remedies: remedies,
     audit_logs: audit,
+    $queryRaw: jest.fn(async () => []),
     $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
       fn(prisma),
     ),
@@ -182,7 +190,10 @@ function harness(
       return grantTo(req);
     }),
   };
-  const service = new CommModerationService(prisma as never, grants);
+  const service = new CommModerationService(
+    withCaseSchool(prisma) as never,
+    atCaseSchool(grants),
+  );
   return {
     prisma,
     report,
@@ -451,6 +462,22 @@ describe('FR-009', () => {
     ).rejects.toThrow('MODERATION_STEP_NOT_ALLOWED');
   });
 
+  it('FR-009 refuses a target that is not in the case list and writes nothing', async () => {
+    const h = harness();
+    const decision = await appealUpheld(h);
+    await expect(
+      h.service.restore(TENANT, RESTORER, decision, {
+        ...reasoned(6),
+        remedies: [{ kind: 'file_access', target_ref: FILE_OTHER }],
+      } as never),
+    ).rejects.toMatchObject({
+      message: 'MODERATION_REMEDY_TARGET_UNKNOWN',
+      provenNoEffect: true,
+    });
+    expect(h.remedies).toHaveLength(0);
+    expect(h.steps.map((x) => x.kind)).not.toContain('RESTORATION');
+  });
+
   it('rechecks every remedy, records revoked access as not restored and writes no access row', async () => {
     const h = harness();
     const decision = await appealUpheld(h);
@@ -463,7 +490,6 @@ describe('FR-009', () => {
         { kind: 'participant_access', target_ref: SENDER },
         { kind: 'file_access', target_ref: FILE_LIVE },
         { kind: 'file_access', target_ref: FILE_DELETED },
-        { kind: 'file_access', target_ref: FILE_OTHER },
         {
           kind: 'recipient_relationship',
           target_ref: LINK_ENDED,
@@ -480,10 +506,9 @@ describe('FR-009', () => {
       [SENDER, 'restored'],
       [FILE_LIVE, 'restored'],
       [FILE_DELETED, 'not_restored_access_revoked'],
-      [FILE_OTHER, 'not_restored_not_in_case'],
       [LINK_ENDED, 'not_restored_access_revoked'],
     ]);
-    expect(h.remedies).toHaveLength(8);
+    expect(h.remedies).toHaveLength(7);
     // Revoked access is never recreated: the participant who left is still gone, and
     // the access tables expose no write method that could have been called.
     expect(
@@ -495,7 +520,7 @@ describe('FR-009', () => {
       h.prisma.comm_recipient_relationships,
       h.prisma.file_records,
     ]) {
-      expect(Object.keys(t)).toEqual(['findFirst']);
+      expect(Object.keys(t)).toEqual(['findFirst', 'findMany']);
     }
   });
 
@@ -652,12 +677,16 @@ describe('US-09.2', () => {
       RESTRICTOR,
       decision,
       expect.anything(),
+      undefined,
+      null,
     );
     expect(service.restore).toHaveBeenCalledWith(
       TENANT,
       RESTRICTOR,
       decision,
       expect.anything(),
+      undefined,
+      null,
     );
   });
 });

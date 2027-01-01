@@ -6,6 +6,10 @@ import {
   isDecisionActor,
 } from '../moderation/comm-moderation-rules.helper';
 import type { CommCapabilityGrantSource } from '../outbox/comm-capability-grants';
+import {
+  atCaseSchool,
+  withCaseSchool,
+} from '../moderation/comm-moderation-school.spec-helper';
 
 /**
  * features/feature-09 FR-019 (BP-COMMS-VERIFICATION-001) with FR-007, FR-008, FR-011:
@@ -40,6 +44,7 @@ function harness() {
     evidence_digest: 'd'.repeat(64),
     reporter_id: REPORTER,
     message_id: MESSAGE,
+    conversation_id: 'conversation-1',
     status: 'open',
   };
   const prisma = {
@@ -91,6 +96,7 @@ function harness() {
         return args.data;
       }),
     },
+    $queryRaw: jest.fn(async () => []),
     $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
       fn(prisma),
     ),
@@ -100,7 +106,10 @@ function harness() {
   return {
     steps,
     audit,
-    service: new CommModerationService(prisma as never, grants),
+    service: new CommModerationService(
+      withCaseSchool(prisma) as never,
+      atCaseSchool(grants),
+    ),
   };
 }
 

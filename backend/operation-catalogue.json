@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:db500c7b53c95d449900db686ab59e3b1cd8f6757585c92204201047fd4ba67e",
-  "count": 3562,
+  "digest": "sha256:0c960b894d5445a68e720c85ee3e9a8fcce450487cfb196f98d890533d49b3fd",
+  "count": 3563,
   "unclassified_count": 67,
   "operations": [
     {
@@ -6754,6 +6754,19 @@
       ],
       "public_marker": false,
       "source": "backend/src/communication/moderation/comm-moderation.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/communication/moderation/decisions/:decisionId/remedy-targets",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/communication/moderation/decisions/:decisionId/remedy-targets",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/moderation/comm-moderation-remedy-targets.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/communication/notifications",

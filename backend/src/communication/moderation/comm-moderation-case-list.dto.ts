@@ -64,11 +64,21 @@ export class CommModerationCaseListMetaDto {
   @ApiProperty() hasMore!: boolean;
   @ApiProperty({ type: String, nullable: true })
   nextCursor!: string | null;
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    description:
+      'Grant approvers only: cases with no school; null when not counted',
+  })
+  without_school_count?: number | null;
 }
 
 export class CommModerationCaseListResponseDto {
-  @ApiProperty({ type: [CommModerationCaseSummaryDto] })
+  @ApiProperty({ type: [CommModerationCaseSummaryDto], maxItems: 100 })
   data!: CommModerationCaseSummaryDto[];
+
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 
   @ApiProperty({ type: CommModerationCaseListMetaDto })
   meta!: CommModerationCaseListMetaDto;

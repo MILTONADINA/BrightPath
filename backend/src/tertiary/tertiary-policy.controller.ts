@@ -49,6 +49,7 @@ export class TertiaryPolicyController {
 
   @Post()
   @StoredSchoolCapability('tertiary.policy.publish')
+  @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({
     summary: 'Refused: a policy is published by a second person',
     deprecated: true,

@@ -77,6 +77,7 @@ export class TertiaryProgrammeController {
 
   @Post('programme-offerings')
   @StoredSchoolCapability('tertiary.programme.publish')
+  @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({
     summary: 'Refused: an offering is published by a second person',
     deprecated: true,

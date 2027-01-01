@@ -59,7 +59,7 @@ const PINNED: Record<string, string> = {
   'university.research_thesis.dvc_pending_list':
     'GET /api/v1/university/dvc/pending/thesis',
   // Features 55 and 56, pending registration (ledger BM-242), deny-only.
-  // merge-receipts/verifier-b0101-observability-replay.json
+  // no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'ops.signals.read': 'GET /api/v1/ops/signals',
   'provider.callback.receipt.list':

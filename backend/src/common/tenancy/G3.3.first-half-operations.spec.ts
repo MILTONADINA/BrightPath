@@ -295,7 +295,7 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
-  // merge-receipts/verifier-b0101-observability-replay.json;
+  // no accepted review on file;
   // supervisor ruling 2026-12-23, owner confirms before main.
   STORED_SCHOOL_DUTY: [
     'provider.callback.receipt.list',

@@ -67,7 +67,7 @@ export interface CatalogueScopeCensus {
 type Decider =
   | 'SchoolCapabilityGuard'
   // Named stored grant; the guard sets the school scope the service queries.
-  // merge-receipts/verifier-b0101-observability-replay.json;
+  // no accepted review on file;
   // supervisor ruling 2026-12-23, owner confirms before main.
   | 'StoredSchoolCapabilityGuard'
   // RolesGuard with no role declared: only its school-grant door admits.

@@ -205,7 +205,7 @@ const PENDING_REGISTRATION = [
   },
   // PENDING REGISTRATION: observability, callback receipt and replay routes
   // (features 55 and 56). Reason: no registered id covers them; all deny-only.
-  // Ledger BM-242. Review: merge-receipts/verifier-b0101-observability-replay.json
+  // Ledger BM-242. Review: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     operation: 'ops.signals.read',

@@ -961,7 +961,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'tenant.domain.remove',
   // Features 55 and 56: one actor reads, or reconciles by provider status; the
   // routes name no second actor and never initiate an effect.
-  // merge-receipts/verifier-b0101-observability-replay.json;
+  // no accepted review on file;
   // supervisor ruling 2026-12-23, owner confirms before main.
   'ops.signals.read',
   'provider.callback.receipt.list',

@@ -10484,7 +10484,7 @@ function thesisCatalogueEntries(): CatalogueEntry[] {
 
 /**
  * Features 55 and 56: the observability, callback receipt and replay routes.
- * merge-receipts/verifier-b0101-observability-replay.json
+ * no accepted review on file
  * supervisor ruling 2026-12-23, owner confirms before main
  * PENDING REGISTRATION (ledger BM-242) and deny-only: no release may run them.
  */

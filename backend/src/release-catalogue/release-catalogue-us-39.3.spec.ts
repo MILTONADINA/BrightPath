@@ -77,7 +77,7 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'access.duty_rules.platform.publish',
       // Features 55 and 56 observability, receipts and replay: no release may
       // run them yet; owner confirms before main.
-      // merge-receipts/verifier-b0101-observability-replay.json;
+      // no accepted review on file;
       // supervisor ruling 2026-12-23, owner confirms before main.
       'api.replay.effect.indeterminate_list',
       'api.replay.effect.reconcile',

@@ -8,9 +8,14 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import {
   COMM_CAPABILITY_GRANTS,
-  requireCommCapability,
   type CommCapabilityGrantSource,
 } from './outbox/comm-capability-grants';
+import {
+  admitCommWrite,
+  NO_PARTICIPANT_SCHOOL,
+  requireCommParticipant,
+  type CommParticipant,
+} from './comm-participant.helper';
 import {
   CreateMessageReportDto,
   MessageReportResponseDto,
@@ -43,15 +48,11 @@ export class MessageReportService {
     tenantId: string,
     reporterId: string,
     dto: CreateMessageReportDto,
+    caller: CommParticipant = NO_PARTICIPANT_SCHOOL,
   ): Promise<MessageReportResponseDto> {
-    // FR-024: explicit capability first (deny by default, OWNER-GRANT-001); the
-    // ownership and relationship checks below still apply after a grant.
-    await requireCommCapability(this.grants, {
-      tenantId,
-      organizationId: null,
-      actorId: reporterId,
-      capability: 'communication.report',
-    });
+    // FR-024.e: being able to message is asked first; the ownership and
+    // relationship checks below still apply.
+    await requireCommParticipant(this.grants, tenantId, reporterId, caller);
     const participant = await this.prisma.conversation_participants.findFirst({
       where: {
         conversation_id: dto.conversation_id,
@@ -105,6 +106,7 @@ export class MessageReportService {
     });
     try {
       return await this.prisma.$transaction(async (tx) => {
+        await admitCommWrite(tx, this.grants, tenantId, reporterId, caller);
         const replay = await tx.comm_message_reports.findFirst({
           where: { tenant_id: tenantId, intent_id: dto.intent_id },
         });

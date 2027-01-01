@@ -34,6 +34,8 @@ export const COMM_INTENT_REUSED = 'COMM_INTENT_REUSED';
 type Tx = Prisma.TransactionClient;
 
 export interface CommIntentHandlers<T> {
+  /** Runs first in the transaction; a refusal leaves no claim. */
+  admit?: (tx: Tx) => Promise<void>;
   /** Re-read the first result inside the replaying transaction. */
   replay: (tx: Tx, resultRef: string) => Promise<T>;
   /** Perform the effect; the claim row already exists in this transaction. */
@@ -89,6 +91,7 @@ export async function runCommIntent<T>(
   requireIntent(key.intentId);
   const attempt = () =>
     prisma.$transaction(async (tx) => {
+      await handlers.admit?.(tx);
       const prior = await tx.comm_mutation_intents.findFirst({
         where: { tenant_id: key.tenantId, intent_id: key.intentId },
       });

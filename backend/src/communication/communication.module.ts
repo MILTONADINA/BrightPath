@@ -22,6 +22,7 @@ import { RecipientLinkListService } from './recipient-link-list.service';
 import { RecipientLinkController } from './recipient-link.controller';
 import { RecipientLinkCandidatesController } from './recipient-link-candidates.controller';
 import { RecipientLinkCandidatesService } from './recipient-link-candidates.service';
+import { ActingSchoolCapabilities } from '../auth/role-grants/acting-school-capability.helper';
 import { UserBlockService } from './user-block.service';
 import { UserBlockController } from './user-block.controller';
 import { MessageReportService } from './message-report.service';
@@ -125,6 +126,8 @@ import { CommSafetyCapabilitiesService } from './safety-capabilities/comm-safety
     RecipientLinkService,
     RecipientLinkListService,
     RecipientLinkCandidatesService,
+    // FR-024.e: the session's acting school (request-scoped).
+    ActingSchoolCapabilities,
     UserBlockService,
     MessageReportService,
     EvidenceHoldService,

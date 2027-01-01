@@ -93,6 +93,7 @@ function harness(seed: Row[] = [], options: { targetInTenant?: boolean } = {}) {
     ),
   };
   const tx = {
+    $executeRaw: jest.fn(async () => 1),
     comm_user_blocks: comm,
     audit_logs: { create: audit },
     comm_mutation_intents: fakeCommIntents(),
@@ -375,7 +376,10 @@ describe('FR-001 BP-COMMS-BLOCK-AC-001: a block suppresses delivery per recipien
 describe('BP-COMMS-BLOCK-001: the controller takes the blocker from the session, not the body', () => {
   it('passes the session tenant and subject to the service and ignores any body identity', async () => {
     const service = { block: jest.fn(async () => ({ id: BLOCK_ID })) };
-    const controller = new UserBlockController(service as never);
+    const controller = new UserBlockController(
+      service as never,
+      { requestSchoolId: () => Promise.resolve(null) } as never,
+    );
     const req = { user: { sub: ALICE, tenant_id: TENANT } };
 
     await controller.block(
@@ -391,12 +395,16 @@ describe('BP-COMMS-BLOCK-001: the controller takes the blocker from the session,
       TENANT,
       ALICE,
       expect.anything(),
+      { schoolId: null, sessionId: null },
     );
   });
 
   it('fails closed when the session carries no tenant', () => {
     const service = { lift: jest.fn() };
-    const controller = new UserBlockController(service as never);
+    const controller = new UserBlockController(
+      service as never,
+      { requestSchoolId: () => Promise.resolve(null) } as never,
+    );
 
     expect(() =>
       controller.lift(BLOCK_ID, { base_version: 1 }, {

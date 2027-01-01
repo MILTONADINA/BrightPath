@@ -16,10 +16,13 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { ActingSchoolCapabilities } from '../auth/role-grants/acting-school-capability.helper';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
+import { commParticipantOf } from './comm-participant.helper';
+import { ReplayedToParticipant } from './comm-participant-replay';
 import {
   BlockUserDto,
   LiftUserBlockDto,
@@ -28,10 +31,10 @@ import {
 import { UserBlockService } from './user-block.service';
 
 /**
- * features/feature-09 FR-001 (BP-COMMS-BLOCK-001). Block and lift routes. FR-024:
- * authority is the communication.block capability (deny by default until a grant
- * source exists) plus the caller acting on its own block; no role label grants it,
- * and the blocker is always the server-derived actor.
+ * features/feature-09 FR-001 (BP-COMMS-BLOCK-001). Block and lift routes. FR-024.e:
+ * authority is being able to message at the acting school plus the caller acting
+ * on its own block; no role label grants it, and the blocker is always the
+ * server-derived actor.
  */
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
@@ -42,23 +45,28 @@ import { UserBlockService } from './user-block.service';
 @Controller('communication/user-blocks')
 @UseGuards(SupabaseGuard)
 export class UserBlockController {
-  constructor(private readonly blocks: UserBlockService) {}
+  constructor(
+    private readonly blocks: UserBlockService,
+    private readonly school: ActingSchoolCapabilities,
+  ) {}
 
   @Post()
+  @ReplayedToParticipant()
   @ApiOperation({ summary: 'Block one other user as the caller' })
   @ApiOkResponse({ type: UserBlockResponseDto })
   block(
     @Body() dto: BlockUserDto,
     @Req() req: AuthenticatedRequest,
   ): Promise<UserBlockResponseDto> {
-    return this.blocks.block(
-      requireTenantId(req.user?.tenant_id),
-      requireActorId(req.user?.sub),
-      dto,
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const actorId = requireActorId(req.user?.sub);
+    return commParticipantOf(this.school, req).then((caller) =>
+      this.blocks.block(tenantId, actorId, dto, caller),
     );
   }
 
   @Patch(':id')
+  @ReplayedToParticipant()
   @ApiOperation({ summary: 'Lift one of the caller’s own blocks' })
   @ApiOkResponse({ type: UserBlockResponseDto })
   lift(
@@ -66,11 +74,10 @@ export class UserBlockController {
     @Body() dto: LiftUserBlockDto,
     @Req() req: AuthenticatedRequest,
   ): Promise<UserBlockResponseDto> {
-    return this.blocks.lift(
-      requireTenantId(req.user?.tenant_id),
-      requireActorId(req.user?.sub),
-      id,
-      dto,
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const actorId = requireActorId(req.user?.sub);
+    return commParticipantOf(this.school, req).then((caller) =>
+      this.blocks.lift(tenantId, actorId, id, dto, caller),
     );
   }
 }

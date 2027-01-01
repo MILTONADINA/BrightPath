@@ -9,6 +9,7 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { PassportModule } from '@nestjs/passport';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { ActingSchoolCapabilities } from '../../auth/role-grants/acting-school-capability.helper';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { SupabaseStrategy } from '../../auth/supabase.strategy';
 import { HttpExceptionFilter } from '../../common/filters/http-exception.filter';
@@ -81,6 +82,10 @@ async function boot(
     controllers: [CommSafetyCapabilitiesController],
     providers: [
       CommSafetyCapabilitiesService,
+      {
+        provide: ActingSchoolCapabilities,
+        useValue: { requestSchoolId: () => Promise.resolve(SCHOOL) },
+      },
       ...(session === 'real' ? [SupabaseStrategy] : []),
       { provide: PrismaService, useValue: prisma },
       { provide: COMM_CAPABILITY_GRANTS, useValue: grants },
@@ -174,12 +179,17 @@ describe('FR-027 GET /communication/capabilities', () => {
 
   it('FR-027 AC1 answers the granted caller with exactly the two lists, never cached', async () => {
     harness = await boot('stood-in');
-    harness.grants.grant('communication.report', null);
+    harness.grants.grant('communication.message.send', SCHOOL);
     harness.grants.grant('communication.outbox.read', SCHOOL);
     const res = await harness.get({ organization_id: SCHOOL });
     expect(res.status).toBe(200);
     expect(res.body.data).toEqual({
-      capabilities: ['communication.report', 'communication.outbox.read'],
+      capabilities: [
+        'communication.block',
+        'communication.report',
+        'communication.preference.set',
+        'communication.outbox.read',
+      ],
       undetermined: [],
     });
     // The global no-store for authenticated responses; the route loosens none.
@@ -212,7 +222,7 @@ describe('FR-027 GET /communication/capabilities', () => {
 
   it('FR-027 AC3 a session of another tenant is refused this tenant’s school and told none of its grants', async () => {
     harness = await boot('stood-in');
-    harness.grants.grant('communication.report', null);
+    harness.grants.grant('communication.message.send', SCHOOL);
     harness.grants.grant('communication.outbox.read', SCHOOL);
     const refused = await harness.get(
       { organization_id: SCHOOL },

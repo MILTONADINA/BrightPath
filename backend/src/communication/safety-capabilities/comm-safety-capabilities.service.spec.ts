@@ -7,7 +7,10 @@ import {
   EmergencyWorkflowNotAdmitted,
 } from '../emergency/comm-emergency-admission';
 import { COMM_CAPABILITY_GRANTS } from '../outbox/comm-capability-grants';
-import { CommSafetyCapabilitiesService } from './comm-safety-capabilities.service';
+import {
+  CommSafetyCapabilitiesService,
+  type SafetyCapabilitySession,
+} from './comm-safety-capabilities.service';
 import {
   ACTOR,
   FOREIGN_SCHOOL,
@@ -23,10 +26,14 @@ import {
 } from './comm-safety-capabilities.spec-helper';
 
 /** Written out here on purpose: the expectation must not come from the code. */
-const TENANT_WIDE = [
+/** FR-024.e: one question, being able to message, answers all three. */
+const PARTICIPANT = [
   'communication.block',
   'communication.report',
   'communication.preference.set',
+] as const;
+const SEND = 'communication.message.send';
+const MODERATION = [
   'communication.moderation.view',
   'communication.moderation.triage',
   'communication.moderation.decide',
@@ -43,7 +50,8 @@ const AT_SCHOOL = [
   'communication.emergency.cancel',
   'communication.emergency.close',
 ] as const;
-const ALL = [...TENANT_WIDE, ...AT_SCHOOL];
+const ALL = [...PARTICIPANT, ...MODERATION, ...AT_SCHOOL];
+const ALL_BUT_SCHOOL = [...PARTICIPANT, ...MODERATION];
 
 async function build() {
   const grants = new FakeGrants();
@@ -57,8 +65,24 @@ async function build() {
       { provide: COMM_EMERGENCY_ADMISSION, useValue: admission },
     ],
   }).compile();
+  const real = moduleRef.get(CommSafetyCapabilitiesService);
+  // The session acts in SCHOOL unless a test says otherwise.
+  const service = {
+    read: (
+      tenantId: string,
+      actorId: string,
+      organizationId?: string,
+      session: Partial<SafetyCapabilitySession> = {},
+    ) =>
+      real.read(tenantId, actorId, organizationId, {
+        support: false,
+        secondFactorVerified: false,
+        actingSchoolId: SCHOOL,
+        ...session,
+      }),
+  };
   return {
-    service: moduleRef.get(CommSafetyCapabilitiesService),
+    service,
     grants,
     admission,
     prisma,
@@ -69,19 +93,23 @@ async function build() {
 const atAnySchool = (capability: string) =>
   capability.startsWith('communication.moderation.');
 
-const scopeOf = (capability: (typeof ALL)[number]) =>
-  !atAnySchool(capability) &&
-  TENANT_WIDE.some((tenantWide) => tenantWide === capability)
-    ? null
-    : SCHOOL;
+type Cap = (typeof ALL)[number];
+const isParticipant = (capability: Cap) =>
+  PARTICIPANT.some((p) => p === capability);
+/** The grant that answers a published capability. */
+const grantOf = (capability: Cap) =>
+  isParticipant(capability) ? SEND : capability;
+const publishedBy = (capability: Cap): Cap[] =>
+  isParticipant(capability) ? [...PARTICIPANT] : [capability];
 
-/** No school capability was asked, and nothing was asked at a school. */
-function expectOnlyTenantWideAsked(grants: FakeGrants): void {
-  expect([...new Set(grants.asked.map((r) => r.capability))]).toEqual(
-    TENANT_WIDE,
-  );
+/** Only the participant and moderation questions were asked. */
+function expectNoSchoolQueryAsked(grants: FakeGrants): void {
+  expect([...new Set(grants.asked.map((r) => r.capability))]).toEqual([
+    SEND,
+    ...MODERATION,
+  ]);
   expect([...new Set(grants.asked.map((r) => r.organizationId))]).toEqual([
-    null,
+    SCHOOL,
     undefined,
   ]);
 }
@@ -92,9 +120,9 @@ describe('FR-027 communication safety capability projection', () => {
   describe('AC1 populated: a granted caller is told that capability and no other', () => {
     it.each(ALL)('FR-027 AC1 publishes exactly %s', async (capability) => {
       const { service, grants } = await build();
-      grants.grant(capability, scopeOf(capability));
+      grants.grant(grantOf(capability), SCHOOL);
       await expect(service.read(TENANT, ACTOR, SCHOOL)).resolves.toEqual({
-        capabilities: [capability],
+        capabilities: publishedBy(capability),
         undetermined: [],
       });
     });
@@ -103,11 +131,11 @@ describe('FR-027 communication safety capability projection', () => {
       'FR-027 AC1 does not publish %s from a grant at another scope, school, tenant or actor',
       async (capability) => {
         const { service, grants } = await build();
-        const scope = scopeOf(capability);
-        grants.grant(capability, scope === null ? SCHOOL : null);
-        if (!atAnySchool(capability)) grants.grant(capability, SECOND_SCHOOL);
-        grants.grant(capability, scope, { tenantId: OTHER_TENANT });
-        grants.grant(capability, scope, { actorId: OTHER_ACTOR });
+        const asked = grantOf(capability);
+        grants.grant(asked, null);
+        if (!atAnySchool(capability)) grants.grant(asked, SECOND_SCHOOL);
+        grants.grant(asked, SCHOOL, { tenantId: OTHER_TENANT });
+        grants.grant(asked, SCHOOL, { actorId: OTHER_ACTOR });
         await expect(service.read(TENANT, ACTOR, SCHOOL)).resolves.toEqual({
           capabilities: [],
           undetermined: [],
@@ -121,11 +149,9 @@ describe('FR-027 communication safety capability projection', () => {
       expect(grants.asked).toEqual(
         ALL.map((capability) => ({
           tenantId: TENANT,
-          ...(atAnySchool(capability)
-            ? {}
-            : { organizationId: scopeOf(capability) }),
+          ...(atAnySchool(capability) ? {} : { organizationId: SCHOOL }),
           actorId: ACTOR,
-          capability,
+          capability: grantOf(capability),
         })),
       );
     });
@@ -139,6 +165,24 @@ describe('FR-027 communication safety capability projection', () => {
       undetermined: [],
     });
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  describe('FR-024.e participant capabilities follow the acting school', () => {
+    it('are undetermined with no acting school, whatever the query names', async () => {
+      const { service, grants } = await build();
+      grants.grant(SEND, SCHOOL);
+      await expect(
+        service.read(TENANT, ACTOR, SCHOOL, { actingSchoolId: null }),
+      ).resolves.toEqual({ capabilities: [], undetermined: PARTICIPANT });
+    });
+
+    it('are not held by a support session', async () => {
+      const { service, grants } = await build();
+      grants.grant(SEND, SCHOOL);
+      await expect(
+        service.read(TENANT, ACTOR, SCHOOL, { support: true }),
+      ).resolves.toEqual({ capabilities: [], undetermined: [] });
+    });
   });
 
   describe('FR-024.b moderation is asked as its operations ask it', () => {
@@ -175,9 +219,9 @@ describe('FR-027 communication safety capability projection', () => {
   describe('AC4 stale or revoked grants', () => {
     it('FR-027 AC4 a grant withdrawn before the read is not published', async () => {
       const { service, grants } = await build();
-      grants.grant('communication.report', null);
+      grants.grant(SEND, SCHOOL);
       await expect(service.read(TENANT, ACTOR, SCHOOL)).resolves.toEqual({
-        capabilities: ['communication.report'],
+        capabilities: PARTICIPANT,
         undetermined: [],
       });
       grants.held.clear();
@@ -193,9 +237,7 @@ describe('FR-027 communication safety capability projection', () => {
       jest
         .spyOn(grants, 'isGranted')
         .mockImplementation((request) =>
-          Promise.resolve(
-            request.capability === 'communication.block' && ++answers === 1,
-          ),
+          Promise.resolve(request.capability === SEND && ++answers === 1),
         );
       await expect(service.read(TENANT, ACTOR, SCHOOL)).resolves.toEqual({
         capabilities: [],
@@ -248,27 +290,27 @@ describe('FR-027 communication safety capability projection', () => {
   describe('AC5 no school to ask at', () => {
     it('FR-027 AC5 without a named school the school-scoped capabilities are undetermined, never empty', async () => {
       const { service, grants, prisma } = await build();
-      grants.grant('communication.report', null);
+      grants.grant(SEND, SCHOOL);
       await expect(service.read(TENANT, ACTOR)).resolves.toEqual({
-        capabilities: ['communication.report'],
+        capabilities: PARTICIPANT,
         undetermined: AT_SCHOOL,
       });
       expect(prisma.organizations.findFirst).not.toHaveBeenCalled();
-      expectOnlyTenantWideAsked(grants);
+      expectNoSchoolQueryAsked(grants);
     });
 
     it('FR-027 AC5 a school lookup that fails leaves the school-scoped capabilities undetermined', async () => {
       const { service, grants, prisma } = await build();
-      grants.grant('communication.report', null);
+      grants.grant(SEND, SCHOOL);
       grants.grant('communication.outbox.read', SCHOOL);
       prisma.organizations.findFirst.mockRejectedValue(
         new Error('database unavailable'),
       );
       await expect(service.read(TENANT, ACTOR, SCHOOL)).resolves.toEqual({
-        capabilities: ['communication.report'],
+        capabilities: PARTICIPANT,
         undetermined: AT_SCHOOL,
       });
-      expectOnlyTenantWideAsked(grants);
+      expectNoSchoolQueryAsked(grants);
     });
   });
 
@@ -279,7 +321,7 @@ describe('FR-027 communication safety capability projection', () => {
 
     function grantEverything(grants: FakeGrants): void {
       for (const capability of ALL) {
-        grants.grant(capability, scopeOf(capability));
+        grants.grant(grantOf(capability), SCHOOL);
       }
     }
 
@@ -288,7 +330,7 @@ describe('FR-027 communication safety capability projection', () => {
       grantEverything(grants);
       admission.admitted = false;
       await expect(service.read(TENANT, ACTOR, SCHOOL)).resolves.toEqual({
-        capabilities: [...TENANT_WIDE, 'communication.outbox.read'],
+        capabilities: [...ALL_BUT_SCHOOL, 'communication.outbox.read'],
         undetermined: [],
       });
       expect(
@@ -315,7 +357,7 @@ describe('FR-027 communication safety capability projection', () => {
       grantEverything(grants);
       admission.failing = true;
       await expect(service.read(TENANT, ACTOR, SCHOOL)).resolves.toEqual({
-        capabilities: [...TENANT_WIDE, 'communication.outbox.read'],
+        capabilities: [...ALL_BUT_SCHOOL, 'communication.outbox.read'],
         undetermined: EMERGENCY,
       });
     });
@@ -364,7 +406,7 @@ describe('FR-027 communication safety capability projection', () => {
         .spyOn(admission, 'isAdmitted')
         .mockImplementation(() => shipped.isAdmitted());
       await expect(service.read(TENANT, ACTOR, SCHOOL)).resolves.toEqual({
-        capabilities: [...TENANT_WIDE, 'communication.outbox.read'],
+        capabilities: [...ALL_BUT_SCHOOL, 'communication.outbox.read'],
         undetermined: [],
       });
       expect(warn).not.toHaveBeenCalled();
@@ -376,22 +418,22 @@ describe('FR-027 communication safety capability projection', () => {
       'FR-027 AC5 reports %s as undetermined when its grant source call fails, and grants nothing for it',
       async (capability) => {
         const { service, grants } = await build();
-        grants.grant(capability, scopeOf(capability));
-        grants.broken.add(capability);
+        grants.grant(grantOf(capability), SCHOOL);
+        grants.broken.add(grantOf(capability));
         await expect(service.read(TENANT, ACTOR, SCHOOL)).resolves.toEqual({
           capabilities: [],
-          undetermined: [capability],
+          undetermined: publishedBy(capability),
         });
       },
     );
 
     it('FR-027 AC5 keeps the determinable capabilities when one source call fails', async () => {
       const { service, grants } = await build();
-      grants.grant('communication.report', null);
-      grants.broken.add('communication.block');
+      grants.grant('communication.outbox.read', SCHOOL);
+      grants.broken.add(SEND);
       await expect(service.read(TENANT, ACTOR, SCHOOL)).resolves.toEqual({
-        capabilities: ['communication.report'],
-        undetermined: ['communication.block'],
+        capabilities: ['communication.outbox.read'],
+        undetermined: PARTICIPANT,
       });
     });
 
@@ -412,7 +454,7 @@ describe('FR-027 communication safety capability projection', () => {
       const { service, grants } = await build();
       let answers = 0;
       jest.spyOn(grants, 'isGranted').mockImplementation((request) => {
-        if (request.capability !== 'communication.block') {
+        if (request.capability !== SEND) {
           return Promise.resolve(false);
         }
         return ++answers === 1
@@ -421,7 +463,7 @@ describe('FR-027 communication safety capability projection', () => {
       });
       await expect(service.read(TENANT, ACTOR, SCHOOL)).resolves.toEqual({
         capabilities: [],
-        undetermined: ['communication.block'],
+        undetermined: PARTICIPANT,
       });
     });
   });

@@ -9,6 +9,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { ActingSchoolCapabilities } from '../../auth/role-grants/acting-school-capability.helper';
 import { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { requireActorId } from '../../common/require-actor-id';
@@ -38,14 +39,17 @@ import { CommSafetyCapabilitiesService } from './comm-safety-capabilities.servic
 @UseGuards(SupabaseGuard)
 @Throttle({ long: { ttl: 60000, limit: 60 } })
 export class CommSafetyCapabilitiesController {
-  constructor(private readonly capabilities: CommSafetyCapabilitiesService) {}
+  constructor(
+    private readonly capabilities: CommSafetyCapabilitiesService,
+    private readonly school: ActingSchoolCapabilities,
+  ) {}
 
   @Get()
   @ApiOperation({
     summary: 'The communication safety capabilities the caller currently holds',
   })
   @ProjectedResponse(CommSafetyCapabilitiesResponseDto)
-  read(
+  async read(
     @Query() query: CommSafetyCapabilitiesQueryDto,
     @Req() req: AuthenticatedRequest,
   ): Promise<CommSafetyCapabilitiesResponseDto> {
@@ -54,6 +58,7 @@ export class CommSafetyCapabilitiesController {
     return this.capabilities.read(tenantId, actorId, query.organization_id, {
       support: isImpersonatedRequest(req),
       secondFactorVerified: secondFactorProven(req, actorId),
+      actingSchoolId: await this.school.requestSchoolId(),
     });
   }
 }

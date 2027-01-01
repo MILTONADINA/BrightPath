@@ -357,6 +357,7 @@ export function buildFake(options: FakeOptions = {}): Fake {
     let release: () => void = () => undefined;
     let held = false;
     const tx: Record<string, unknown> = {
+      $executeRaw: jest.fn(() => Promise.resolve(1)),
       ...base,
       $queryRaw: jest.fn(async (arg: unknown) => {
         const text = Array.isArray(arg)

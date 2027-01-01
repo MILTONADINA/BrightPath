@@ -32,7 +32,11 @@ const INTENT = '55555555-5555-4555-8555-555555555555';
 /** Prisma double whose $transaction rolls back intent claims on failure. */
 function txPrisma(models: Record<string, unknown>) {
   const intents = fakeCommIntents();
-  const tx = { ...models, comm_mutation_intents: intents };
+  const tx = {
+    ...models,
+    comm_mutation_intents: intents,
+    $executeRaw: jest.fn(async () => 1),
+  };
   const prisma = {
     ...tx,
     $transaction: jest.fn(async (fn: (client: unknown) => unknown) => {
@@ -278,6 +282,7 @@ describe('GBFIX-F6 recipient-link change and locale-template create are replayed
     const intents = fakeCommIntents();
     let calls = 0;
     const prisma = {
+      $executeRaw: jest.fn(async () => 1),
       $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => {
         calls += 1;
         if (calls === 1) {

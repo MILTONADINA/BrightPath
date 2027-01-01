@@ -80,6 +80,7 @@ function harness(
         return args.data;
       }),
     },
+    $executeRaw: jest.fn(async () => 1),
     $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
       fn(prisma),
     ),
@@ -255,7 +256,10 @@ describe('FR-012 a person sets, withdraws and re-subscribes a purpose-and-channe
       set: jest.fn(async () => ({})),
       current: jest.fn(async () => ({})),
     };
-    const controller = new CommPreferenceController(service as never);
+    const controller = new CommPreferenceController(
+      service as never,
+      { requestSchoolId: () => Promise.resolve(null) } as never,
+    );
     const req = { user: { sub: OWNER_USER, tenant_id: TENANT } };
 
     await controller.set(
@@ -268,6 +272,7 @@ describe('FR-012 a person sets, withdraws and re-subscribes a purpose-and-channe
       TENANT,
       OWNER_USER,
       expect.anything(),
+      { schoolId: null, sessionId: null },
     );
     expect(service.current).toHaveBeenCalledWith(TENANT, OWNER_USER, PERSON);
   });

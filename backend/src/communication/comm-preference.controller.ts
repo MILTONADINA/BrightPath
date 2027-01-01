@@ -15,10 +15,13 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { ActingSchoolCapabilities } from '../auth/role-grants/acting-school-capability.helper';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
+import { commParticipantOf } from './comm-participant.helper';
+import { ReplayedToParticipant } from './comm-participant-replay';
 import {
   CommPreferenceListResponseDto,
   CommPreferenceQueryDto,
@@ -31,8 +34,8 @@ import { CommPreferenceService } from './comm-preference.service';
  * features/feature-09 FR-012 (BP-COMMS-PREFERENCE-001). A person sets or withdraws one
  * channel and purpose preference. The actor is the session subject and must be the
  * guardian's own linked user; no role grants the right to set another person's.
- * FR-024: a write also needs the communication.preference.set capability, which is
- * deny by default until a grant source exists (COMM_CAPABILITY_NOT_GRANTED).
+ * FR-024.e: a write also needs the caller able to message at the acting school
+ * (COMM_CAPABILITY_NOT_GRANTED).
  */
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
@@ -43,19 +46,23 @@ import { CommPreferenceService } from './comm-preference.service';
 @Controller('communication/preferences')
 @UseGuards(SupabaseGuard)
 export class CommPreferenceController {
-  constructor(private readonly preferences: CommPreferenceService) {}
+  constructor(
+    private readonly preferences: CommPreferenceService,
+    private readonly school: ActingSchoolCapabilities,
+  ) {}
 
   @Post()
+  @ReplayedToParticipant()
   @ApiOperation({
     summary:
       'Set a channel and purpose preference, withdraw consent or re-subscribe',
   })
   @ApiOkResponse({ type: CommPreferenceResponseDto })
   set(@Body() dto: CommPreferenceSetDto, @Req() req: AuthenticatedRequest) {
-    return this.preferences.set(
-      requireTenantId(req.user?.tenant_id),
-      requireActorId(req.user?.sub),
-      dto,
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const actorId = requireActorId(req.user?.sub);
+    return commParticipantOf(this.school, req).then((caller) =>
+      this.preferences.set(tenantId, actorId, dto, caller),
     );
   }
 

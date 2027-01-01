@@ -216,6 +216,7 @@ function build(grantTo: (req: CommCapabilityRequest) => boolean) {
     audit_logs: table([], 'audit'),
   };
   prisma.$queryRaw = jest.fn(async () => []);
+  prisma.$executeRaw = jest.fn(async () => 1);
   prisma.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) =>
     fn(prisma),
   );
@@ -249,7 +250,8 @@ const REVIEWER_CAPS = new Set([
   'communication.evidence.read',
 ]);
 const ALL = (r: CommCapabilityRequest) =>
-  r.capability === 'communication.report' || REVIEWER_CAPS.has(r.capability);
+  r.capability === 'communication.message.send' ||
+  REVIEWER_CAPS.has(r.capability);
 
 const reportBody = (over: Row = {}) => ({
   intent_id: intent(),
@@ -326,7 +328,9 @@ describe('feature-09 report row proofs', () => {
     // Changing priority cannot moderate, restore or destroy evidence: a reporter or
     // an ordinary sender holding only the ordinary capabilities is refused on every
     // moderation effect, whatever priority label the request carries.
-    const ordinary = build((r) => r.capability === 'communication.report');
+    const ordinary = build(
+      (r) => r.capability === 'communication.message.send',
+    );
     const second = await ordinary.report.create(
       TENANT,
       REPORTER,
@@ -586,7 +590,7 @@ describe('feature-09 report row proofs', () => {
     // has a capability for and no others.
     const triageOnly = build(
       (r) =>
-        r.capability === 'communication.report' ||
+        r.capability === 'communication.message.send' ||
         r.capability === 'communication.moderation.triage',
     );
     const second = await triageOnly.report.create(

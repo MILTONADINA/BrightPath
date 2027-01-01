@@ -8,9 +8,14 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import {
   COMM_CAPABILITY_GRANTS,
-  requireCommCapability,
   type CommCapabilityGrantSource,
 } from './outbox/comm-capability-grants';
+import {
+  admitCommWrite,
+  NO_PARTICIPANT_SCHOOL,
+  requireCommParticipant,
+  type CommParticipant,
+} from './comm-participant.helper';
 import {
   BlockUserDto,
   LiftUserBlockDto,
@@ -61,15 +66,11 @@ export class UserBlockService {
     tenantId: string,
     actorId: string,
     dto: BlockUserDto,
+    caller: CommParticipant = NO_PARTICIPANT_SCHOOL,
   ): Promise<UserBlockResponseDto> {
-    // FR-024: explicit capability first (deny by default, OWNER-GRANT-001); the
-    // ownership and relationship checks below still apply after a grant.
-    await requireCommCapability(this.grants, {
-      tenantId,
-      organizationId: null,
-      actorId: actorId,
-      capability: 'communication.block',
-    });
+    // FR-024.e: being able to message is asked first; the ownership and
+    // relationship checks below still apply.
+    await requireCommParticipant(this.grants, tenantId, actorId, caller);
     if (dto.blockee_id === actorId) {
       throw new BadRequestException('USER_BLOCK_SELF_REFUSED');
     }
@@ -82,6 +83,7 @@ export class UserBlockService {
     const digest = blockDigest(dto.blockee_id);
     try {
       return await this.prisma.$transaction(async (tx) => {
+        await admitCommWrite(tx, this.grants, tenantId, actorId, caller);
         const replay = await tx.comm_user_blocks.findFirst({
           where: { tenant_id: tenantId, intent_id: dto.intent_id },
         });
@@ -139,15 +141,11 @@ export class UserBlockService {
     actorId: string,
     id: string,
     dto: LiftUserBlockDto,
+    caller: CommParticipant = NO_PARTICIPANT_SCHOOL,
   ): Promise<UserBlockResponseDto> {
-    // FR-024: explicit capability first (deny by default, OWNER-GRANT-001); the
-    // ownership and relationship checks below still apply after a grant.
-    await requireCommCapability(this.grants, {
-      tenantId,
-      organizationId: null,
-      actorId: actorId,
-      capability: 'communication.block',
-    });
+    // FR-024.e: being able to message is asked first; the ownership and
+    // relationship checks below still apply.
+    await requireCommParticipant(this.grants, tenantId, actorId, caller);
     const row = await this.prisma.comm_user_blocks.findFirst({
       where: { id, tenant_id: tenantId, blocker_id: actorId },
     });
@@ -159,6 +157,7 @@ export class UserBlockService {
       id,
       state: row.state,
       dto,
+      admit: (tx) => admitCommWrite(tx, this.grants, tenantId, actorId, caller),
     });
     return toResponse(lifted);
   }

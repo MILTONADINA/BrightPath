@@ -19,19 +19,22 @@ import {
 import {
   COMM_SAFETY_CAPABILITIES,
   EMERGENCY_SAFETY_CAPABILITIES,
-  TENANT_WIDE_SAFETY_CAPABILITIES,
+  PARTICIPANT_SAFETY_CAPABILITIES,
   type CommSafetyCapabilitiesResponseDto,
   type CommSafetyCapability,
 } from './comm-safety-capabilities.dto';
+import { COMM_PARTICIPANT_CAPABILITY } from '../comm-participant.helper';
 
-const TENANT_WIDE: ReadonlySet<CommSafetyCapability> = new Set(
-  TENANT_WIDE_SAFETY_CAPABILITIES,
+const PARTICIPANT: ReadonlySet<CommSafetyCapability> = new Set(
+  PARTICIPANT_SAFETY_CAPABILITIES,
 );
 
-/** What the moderation questions need from the session (FR-024.b). */
+/** What the moderation and participant questions need from the session. */
 export interface SafetyCapabilitySession {
   support: boolean;
   secondFactorVerified: boolean;
+  /** FR-024.e: the school the session acts in; never the query's. */
+  actingSchoolId?: string | null;
 }
 
 /**
@@ -64,7 +67,9 @@ export class CommSafetyCapabilitiesService {
         capability,
         answer: capability.startsWith('communication.moderation.')
           ? await this.moderationAnswer(tenantId, actorId, capability, session)
-          : await this.answer(tenantId, actorId, school, capability),
+          : PARTICIPANT.has(capability)
+            ? await this.participantAnswer(tenantId, actorId, session)
+            : await this.answer(tenantId, actorId, school, capability),
       })),
     );
     return {
@@ -124,6 +129,22 @@ export class CommSafetyCapabilitiesService {
     );
   }
 
+  /** FR-024.e: the question block, report and preference ask. */
+  private participantAnswer(
+    tenantId: string,
+    actorId: string,
+    session: SafetyCapabilitySession,
+  ): Promise<AuthorityAnswer> {
+    if (session.support) return Promise.resolve('not_held');
+    if (!session.actingSchoolId) return Promise.resolve('undetermined');
+    return answerCommGrant(this.grants, {
+      tenantId,
+      organizationId: session.actingSchoolId,
+      actorId,
+      capability: COMM_PARTICIPANT_CAPABILITY,
+    });
+  }
+
   private async answer(
     tenantId: string,
     actorId: string,
@@ -131,12 +152,6 @@ export class CommSafetyCapabilitiesService {
     capability: CommSafetyCapability,
   ): Promise<AuthorityAnswer> {
     const request = { tenantId, actorId, capability };
-    if (TENANT_WIDE.has(capability)) {
-      return answerCommGrant(this.grants, {
-        ...request,
-        organizationId: null,
-      });
-    }
     // A school-scoped question with no school to ask at has no answer.
     if (school === null) return 'undetermined';
     // The operation's own order: release admission, then the grant.

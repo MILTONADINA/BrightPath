@@ -64,6 +64,7 @@ function harness(
     }),
   };
   const tx = {
+    $executeRaw: jest.fn(async () => 1),
     comm_message_reports: reportsTable,
     audit_logs: { create: audit },
   };
@@ -280,7 +281,10 @@ describe('BP-COMMS-REPORT-AC-001: the reporter alone reads a report', () => {
 describe('BP-COMMS-REPORT-001: the controller takes the reporter from the session', () => {
   it('ignores a reporter_id smuggled into the body and passes the session subject', async () => {
     const service = { create: jest.fn(async () => ({ id: REPORT_ID })) };
-    const controller = new MessageReportController(service as never);
+    const controller = new MessageReportController(
+      service as never,
+      { requestSchoolId: () => Promise.resolve(null) } as never,
+    );
 
     await controller.create(
       { ...REPORT_BODY, reporter_id: OUTSIDER } as never,
@@ -291,12 +295,16 @@ describe('BP-COMMS-REPORT-001: the controller takes the reporter from the sessio
       TENANT,
       REPORTER,
       expect.anything(),
+      { schoolId: null, sessionId: null },
     );
   });
 
   it('fails closed when the session carries no tenant', () => {
     const service = { get: jest.fn() };
-    const controller = new MessageReportController(service as never);
+    const controller = new MessageReportController(
+      service as never,
+      { requestSchoolId: () => Promise.resolve(null) } as never,
+    );
 
     expect(() =>
       controller.get(REPORT_ID, { user: { sub: REPORTER } } as never),

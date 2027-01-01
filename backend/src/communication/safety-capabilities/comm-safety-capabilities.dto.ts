@@ -9,11 +9,15 @@ import type { CommEmergencyOperation } from '../emergency/comm-emergency-admissi
  * at. A group is a fact about the operation, not about the caller.
  */
 
-/** The operation asks the grant source with no school. */
-export const TENANT_WIDE_SAFETY_CAPABILITIES = [
+/** FR-024.e: answered by being able to message at the session's acting school. */
+export const PARTICIPANT_SAFETY_CAPABILITIES = [
   'communication.block',
   'communication.report',
   'communication.preference.set',
+] as const satisfies readonly CommunicationCapability[];
+
+/** FR-024.b: held at any school; the operation then asks at the case's. */
+export const MODERATION_SAFETY_CAPABILITIES = [
   'communication.moderation.view',
   'communication.moderation.triage',
   'communication.moderation.decide',
@@ -39,7 +43,8 @@ export const EMERGENCY_SAFETY_CAPABILITIES = [
   CommEmergencyOperation)[];
 
 export const COMM_SAFETY_CAPABILITIES = [
-  ...TENANT_WIDE_SAFETY_CAPABILITIES,
+  ...PARTICIPANT_SAFETY_CAPABILITIES,
+  ...MODERATION_SAFETY_CAPABILITIES,
   ...SCHOOL_SAFETY_CAPABILITIES,
   ...EMERGENCY_SAFETY_CAPABILITIES,
 ] as const;

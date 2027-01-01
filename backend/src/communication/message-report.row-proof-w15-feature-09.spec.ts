@@ -101,6 +101,7 @@ function fakePrisma() {
         return data;
       }),
     },
+    $executeRaw: jest.fn(async () => 1),
     $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
   };
   return { prisma, reports, audits, messageWrites };

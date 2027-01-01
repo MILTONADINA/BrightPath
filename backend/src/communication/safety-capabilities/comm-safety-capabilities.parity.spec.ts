@@ -39,6 +39,7 @@ const ID = '88888888-8888-4888-8888-888888888888';
 const intent = { intent_id: ID };
 const reasoned = { intent_id: ID, reasons: 'recorded reasons' };
 const scoped = { intent_id: ID, organization_id: SCHOOL };
+const CALLER = { schoolId: SCHOOL, sessionId: null };
 
 /** A database that only remembers whether anything was asked of it. */
 function reachDouble() {
@@ -112,6 +113,8 @@ interface Operation {
   name: string;
   /** The school the operation asks the grant source at; null for none. */
   at: string | null;
+  /** FR-024.e: the grant asked when it is not the capability's own name. */
+  asks?: 'communication.message.send';
   /** FR-024.b: moderation asks which schools hold it; the case picks one. */
   anySchool?: true;
   run: (h: Harness) => Promise<unknown>;
@@ -120,42 +123,62 @@ interface Operation {
 const OPERATIONS: Operation[] = [
   {
     capability: 'communication.block',
+    asks: 'communication.message.send',
     name: 'block a user',
-    at: null,
+    at: SCHOOL,
     run: (h) =>
-      h.block.block(TENANT, ACTOR, { ...intent, blockee_id: OTHER_ACTOR }),
+      h.block.block(
+        TENANT,
+        ACTOR,
+        { ...intent, blockee_id: OTHER_ACTOR },
+        CALLER,
+      ),
   },
   {
     capability: 'communication.block',
+    asks: 'communication.message.send',
     name: 'lift a block',
-    at: null,
-    run: (h) => h.block.lift(TENANT, ACTOR, ID, { ...intent, base_version: 1 }),
+    at: SCHOOL,
+    run: (h) =>
+      h.block.lift(TENANT, ACTOR, ID, { ...intent, base_version: 1 }, CALLER),
   },
   {
     capability: 'communication.report',
+    asks: 'communication.message.send',
     name: 'report a message',
-    at: null,
+    at: SCHOOL,
     run: (h) =>
-      h.report.create(TENANT, ACTOR, {
-        ...intent,
-        conversation_id: ID,
-        message_id: ID,
-        purpose: 'abuse',
-        reason_code: 'threat',
-      }),
+      h.report.create(
+        TENANT,
+        ACTOR,
+        {
+          ...intent,
+          conversation_id: ID,
+          message_id: ID,
+          purpose: 'abuse',
+          reason_code: 'threat',
+        },
+        CALLER,
+      ),
   },
   {
     capability: 'communication.preference.set',
+    asks: 'communication.message.send',
     name: 'set a preference',
-    at: null,
+    at: SCHOOL,
     run: (h) =>
-      h.preference.set(TENANT, ACTOR, {
-        ...intent,
-        person_ref: ID,
-        purpose: 'guardian_messaging',
-        channel: 'sms',
-        state: 'opted_out',
-      }),
+      h.preference.set(
+        TENANT,
+        ACTOR,
+        {
+          ...intent,
+          person_ref: ID,
+          purpose: 'guardian_messaging',
+          channel: 'sms',
+          state: 'opted_out',
+        },
+        CALLER,
+      ),
   },
   {
     capability: 'communication.outbox.read',
@@ -301,6 +324,9 @@ const OPERATIONS: Operation[] = [
   },
 ];
 
+const grantAsked = (operation: Operation) =>
+  operation.asks ?? operation.capability;
+
 /** What each side answers now, and the tuple each side asked the source. */
 async function ask(h: Harness, operation: Operation) {
   h.database.state.reached = false;
@@ -311,12 +337,16 @@ async function ask(h: Harness, operation: Operation) {
   );
   const operationAsked = h.grants.asked
     .slice(before)
-    .find((r) => r.capability === operation.capability);
-  const answer = await h.projection.read(TENANT, ACTOR, SCHOOL);
+    .find((r) => r.capability === grantAsked(operation));
+  const answer = await h.projection.read(TENANT, ACTOR, SCHOOL, {
+    support: false,
+    secondFactorVerified: false,
+    actingSchoolId: SCHOOL,
+  });
   const projectionAsked = h.grants.asked
     .slice(before)
     .reverse()
-    .find((r) => r.capability === operation.capability);
+    .find((r) => r.capability === grantAsked(operation));
   return {
     admits: h.database.state.reached,
     published: answer.capabilities.includes(operation.capability),
@@ -330,7 +360,9 @@ async function ask(h: Harness, operation: Operation) {
 function tuple(asked: object | undefined) {
   return Object.fromEntries(
     Object.entries(asked ?? {}).filter(
-      ([key, value]) => key !== 'secondFactorVerified' || value !== false,
+      ([key, value]) =>
+        (key !== 'secondFactorVerified' || value !== false) &&
+        (key !== 'sessionId' || value !== null),
     ),
   );
 }
@@ -354,13 +386,14 @@ describe('FR-027 AC6 the projection agrees with each operation', () => {
     'FR-027 AC6 $capability: the projection and "$name" agree, granted and refused',
     async (operation) => {
       const h = await build();
-      const { capability, at, anySchool } = operation;
+      const { at, anySchool } = operation;
+      const capability = grantAsked(operation);
 
       await expectBothRefuse(h, operation);
 
       // Everything the caller could hold except this capability at its scope.
       for (const other of COMM_SAFETY_CAPABILITIES) {
-        if (other === capability) continue;
+        if (other === operation.capability) continue;
         h.grants.grant(other, null);
         h.grants.grant(other, SCHOOL);
       }
@@ -389,7 +422,9 @@ describe('FR-027 AC6 the projection agrees with each operation', () => {
       // Release admission refused: only the emergency workflow depends on it.
       h.admission.admitted = false;
       const unadmitted = await ask(h, operation);
-      const needsAdmission = capability.startsWith('communication.emergency.');
+      const needsAdmission = operation.capability.startsWith(
+        'communication.emergency.',
+      );
       expect(unadmitted).toMatchObject({
         admits: !needsAdmission,
         published: !needsAdmission,

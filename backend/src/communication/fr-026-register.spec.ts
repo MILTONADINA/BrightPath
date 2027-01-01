@@ -99,6 +99,7 @@ describe('feature-09 FR-026 register row proofs', () => {
     expectPilotCells('BP-COMMS-BLOCK-001');
     const blocks: Row[] = [];
     const tx = {
+      $executeRaw: jest.fn(async () => 1),
       comm_user_blocks: {
         findFirst: jest.fn(
           async ({ where }: { where: Row }) =>
@@ -182,6 +183,7 @@ describe('feature-09 FR-026 register row proofs', () => {
       },
       audit_logs: { create: jest.fn(async () => ({})) },
     };
+    prisma.$executeRaw = jest.fn(async () => 1);
     prisma.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) =>
       fn(prisma),
     );
@@ -211,6 +213,7 @@ describe('feature-09 FR-026 register row proofs', () => {
     expectPilotCells('BP-COMMS-PREFERENCE-001');
     const preferences: Row[] = [];
     const tx = {
+      $executeRaw: jest.fn(async () => 1),
       comm_preferences: {
         findFirst: jest.fn(
           async ({ where }: { where: Row }) =>
@@ -375,6 +378,7 @@ describe('feature-09 FR-026 register row proofs', () => {
     expectPilotCells('BP-COMMS-REPORT-001');
     const reports: Row[] = [];
     const tx = {
+      $executeRaw: jest.fn(async () => 1),
       comm_message_reports: {
         findFirst: jest.fn(
           async ({ where }: { where: Row }) =>

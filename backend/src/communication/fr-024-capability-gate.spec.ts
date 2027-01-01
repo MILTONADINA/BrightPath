@@ -180,7 +180,7 @@ function untouchedPrisma() {
 }
 
 describe('FR-024 block, report and preference capabilities', () => {
-  it('refuses a block and a lift without communication.block', async () => {
+  it('refuses a block and a lift without being able to message', async () => {
     const grants = recordingGrants(false);
     const service = new UserBlockService(
       untouchedPrisma() as never,
@@ -193,13 +193,13 @@ describe('FR-024 block, report and preference capabilities', () => {
       service.lift(TENANT, ACTOR, MSG, { base_version: 1 } as never),
     );
     expect(grants.requests.map((r) => r.capability)).toEqual([
-      'communication.block',
-      'communication.block',
+      'communication.message.send',
+      'communication.message.send',
     ]);
     expect(grants.requests.every((r) => r.actorId === ACTOR)).toBe(true);
   });
 
-  it('refuses a report without communication.report, even for a participant', async () => {
+  it('refuses a report without being able to message, even for a participant', async () => {
     const grants = recordingGrants(false);
     const service = new MessageReportService(
       untouchedPrisma() as never,
@@ -212,10 +212,10 @@ describe('FR-024 block, report and preference capabilities', () => {
         intent_id: INTENT,
       } as never),
     );
-    expect(grants.requests[0].capability).toBe('communication.report');
+    expect(grants.requests[0].capability).toBe('communication.message.send');
   });
 
-  it('refuses a preference write without communication.preference.set', async () => {
+  it('refuses a preference write without being able to message', async () => {
     const grants = recordingGrants(false);
     const service = new CommPreferenceService(
       untouchedPrisma() as never,
@@ -224,6 +224,6 @@ describe('FR-024 block, report and preference capabilities', () => {
     await expectNotGranted(
       service.set(TENANT, ACTOR, { person_ref: OTHER } as never),
     );
-    expect(grants.requests[0].capability).toBe('communication.preference.set');
+    expect(grants.requests[0].capability).toBe('communication.message.send');
   });
 });

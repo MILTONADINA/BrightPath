@@ -33,9 +33,11 @@ export function liftUserBlockWithIntent(
     id: string;
     state: string;
     dto: LiftUserBlockDto;
+    /** FR-024.e: the lock and live grant, before the claim or a replay. */
+    admit?: (tx: Tx) => Promise<void>;
   },
 ) {
-  const { tenantId, actorId, id, state, dto } = input;
+  const { tenantId, actorId, id, state, dto, admit } = input;
   const operationId = 'communication.user_block.lift' as const;
   return runCommIntent(
     prisma,
@@ -52,6 +54,7 @@ export function liftUserBlockWithIntent(
     },
     id,
     {
+      admit,
       replay: (tx, resultRef) => readOwnBlock(tx, tenantId, actorId, resultRef),
       mutate: async (tx) => {
         if (state !== 'active')

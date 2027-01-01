@@ -120,7 +120,15 @@ export { nurseRoutes, counselorRoutes };
 const ProgrammeEnrolmentsPage = lazyWithRetry(() => import("@/pages/tertiary/ProgrammeEnrolmentsPage"), "ProgrammeEnrolmentsPage");
 const AcademicPeriodsPage = lazyWithRetry(() => import("@/pages/tertiary/academic-periods/AcademicPeriodsPage"), "AcademicPeriodsPage");
 
+// b0101: policy, offering and application screens of the admission chain.
+const TertiaryPoliciesPage = lazyWithRetry(() => import("@/pages/tertiary/admission-setup/PoliciesPage"), "TertiaryPoliciesPage");
+const TertiaryOfferingsPage = lazyWithRetry(() => import("@/pages/tertiary/admission-setup/OfferingsPage"), "TertiaryOfferingsPage");
+const TertiaryApplicationPage = lazyWithRetry(() => import("@/pages/tertiary/admission-setup/ApplicationPage"), "TertiaryApplicationPage");
+
 export const supportRoutes: RouteObject[] = [
+  rbacRoute("/tertiary/policies", TertiaryPoliciesPage),
+  rbacRoute("/tertiary/admission-offerings", TertiaryOfferingsPage),
+  rbacRoute("/tertiary/new-application", TertiaryApplicationPage),
   rbacRoute("/tertiary/academic-periods", AcademicPeriodsPage),
   rbacRoute("/tertiary/enrolments", ProgrammeEnrolmentsPage),
   // TVET Routes

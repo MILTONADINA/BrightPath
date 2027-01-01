@@ -96,6 +96,10 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Cancel service", href: "/owner/settings/cancellation", icon: UndoIcon },
   { label: "Academic periods", href: "/tertiary/academic-periods", icon: CalendarMonthIcon },
   { label: "Programme enrolments", href: "/tertiary/enrolments", icon: AssignmentIndIcon },
+  { label: "Admission policies", href: "/tertiary/policies", icon: RuleIcon },
+  { label: "Admission offerings", href: "/tertiary/admission-offerings", icon: ListAltIcon },
+  { label: "New application", href: "/tertiary/new-application", icon: PersonAddIcon },
+  { label: "Admissions queue", href: "/tertiary/admissions", icon: FactCheckIcon },
 ];
 
 export function addBoundScreenNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {

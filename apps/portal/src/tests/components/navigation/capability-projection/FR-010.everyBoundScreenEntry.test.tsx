@@ -95,6 +95,11 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/academic/selections',
   '/platform-admin/cohort-members',
   '/platform-admin/cancellation-terms',
+  // b0101: the admission chain is on no release list.
+  '/tertiary/policies',
+  '/tertiary/admission-offerings',
+  '/tertiary/new-application',
+  '/tertiary/admissions',
 ];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */

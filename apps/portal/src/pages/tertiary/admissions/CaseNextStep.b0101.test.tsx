@@ -22,7 +22,8 @@ import { CaseNextStep } from './CaseNextStep';
 const ORG = '00000000-0000-4000-8000-000000000002';
 const CASE = '00000000-0000-4000-8000-000000000003';
 const DECISION = '00000000-0000-4000-8000-000000000004';
-const DUTY = 'tertiary.enrolment.create';
+const ANSWER = 'tertiary.offer.respond';
+const ENROL = 'tertiary.enrolment.create';
 
 let status = 'OFFERED';
 let expired = false;
@@ -42,7 +43,7 @@ const answered = (code: number, errorCode?: string) => ({
   response: { status: code, data: errorCode ? { code: errorCode } : {} },
 });
 
-function mount(admitted: string[] = [DUTY]) {
+function mount(admitted: string[] = [ANSWER, ENROL]) {
   who.projection = { status: 'ready', admitted: new Set(admitted), fetchedAtMs: Date.now() };
   const onEnrolled = vi.fn();
   render(
@@ -71,7 +72,7 @@ beforeEach(() => {
   expired = false;
   api.get.mockReset().mockImplementation((url: string) =>
     Promise.resolve({
-      data: url.endsWith('/offer') ? offer() : { data: [row], next_cursor: null, offerings: [] },
+      data: url.endsWith('/offer') ? offer() : row,
     }),
   );
   api.post.mockReset();
@@ -130,11 +131,22 @@ describe('b0101 offer answer from the case', () => {
     expect(bodies()[1].intent_id).not.toBe(bodies()[0].intent_id);
   });
 
-  it('shows no answer control without the duty, whatever else is admitted', async () => {
-    mount(['tertiary.application.review']);
-    await waitFor(() => expect(api.get).not.toHaveBeenCalled());
-    expect(screen.queryByRole('button', { name: 'Record answer' })).toBeNull();
+  it('asks for the answer duty, not the enrolment duty', async () => {
+    mount([ANSWER]);
+    expect(await screen.findByRole('button', { name: 'Record answer' })).toBeInTheDocument();
+    expect(api.get).toHaveBeenCalledWith(`/tertiary/admissions/cases/${CASE}`, {
+      params: { organization_id: ORG },
+    });
   });
+
+  it.each([[[ENROL]], [['tertiary.application.review']]])(
+    'shows no answer control to %j',
+    async (admitted) => {
+      mount(admitted);
+      await new Promise((done) => setTimeout(done, 20));
+      expect(screen.queryByRole('button', { name: 'Record answer' })).toBeNull();
+    },
+  );
 
   it('offers no answer on an expired offer', async () => {
     expired = true;
@@ -154,6 +166,12 @@ describe('b0101 enrolment from the case', () => {
     fireEvent.click(button);
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(count));
   };
+
+  it('asks for the enrolment duty, not the answer duty', async () => {
+    mount([ANSWER]);
+    await new Promise((done) => setTimeout(done, 20));
+    expect(screen.queryByRole('button', { name: 'Enrol applicant' })).toBeNull();
+  });
 
   it('keeps one intent through a lost answer, then reports the enrolment', async () => {
     api.post.mockRejectedValueOnce(new Error('Network Error')).mockResolvedValue({ data: { id: 'enrolment-1' } });

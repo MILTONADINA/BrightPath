@@ -1,18 +1,11 @@
 /**
  * b0101: the two writes the case page adds (offer answer, enrolment) and the
- * read of the case's own queue row. Nothing here is typed by a person: every
+ * read of the case itself. Nothing here is typed by a person: every
  * reference comes from a server read.
  */
 import { useCallback, useRef } from 'react';
 import { backendApi } from '@/lib/backend-api';
-import {
-  fetchQueue,
-  httpStatus,
-  newIntentId,
-  refusalCode,
-  type AdmissionCaseItem,
-  type CaseStatus,
-} from './admissions-api';
+import { httpStatus, newIntentId, refusalCode, type AdmissionCaseItem } from './admissions-api';
 
 export type OfferAnswer = 'ACCEPT' | 'DECLINE';
 
@@ -29,27 +22,12 @@ export interface EnrolContent {
   learner_ref: string;
 }
 
-/** Queue pages walked to find one case; the queue has no read by case id. */
-const MAX_PAGES = 20;
-
-export async function fetchCaseRow(
-  organizationId: string,
-  caseId: string,
-  status: CaseStatus,
-): Promise<AdmissionCaseItem | null> {
-  let after: string | null = null;
-  for (let page = 0; page < MAX_PAGES; page += 1) {
-    const result = await fetchQueue(
-      organizationId,
-      { offeringId: '', status, conflicted: '' },
-      after,
-    );
-    const row = result.data.find((item) => item.id === caseId);
-    if (row) return row;
-    after = result.next_cursor;
-    if (!after) break;
-  }
-  return null;
+export async function fetchCase(organizationId: string, caseId: string): Promise<AdmissionCaseItem> {
+  const response = await backendApi.get<AdmissionCaseItem>(
+    `/tertiary/admissions/cases/${encodeURIComponent(caseId)}`,
+    { params: { organization_id: organizationId } },
+  );
+  return response.data;
 }
 
 export async function answerOffer(

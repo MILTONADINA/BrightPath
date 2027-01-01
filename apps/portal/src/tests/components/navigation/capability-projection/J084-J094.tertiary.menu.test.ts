@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { filterNavigation } from '@/components/navigation/capability-projection/filterNavigation';
 import { buildNavigationItems } from '@/hooks/useRoleNavigation/useRoleNavigation';
+import { tertiaryAdmissionsRoutes } from '@/pages/tertiary/admissions/routes';
 import { supportRoutes } from '@/routes/support.routes';
 import { EMITTABLE_CAPABILITY_IDS, emittable } from '@/tests/support/capability-stand-in';
 
@@ -32,4 +33,19 @@ describe('J094-AC1', () => {
     expect(supportRoutes.map((route) => route.path)).toContain(href);
   });
 
+  // b0101: the admission chain, each page to the holder of its own stored duty.
+  it.each([
+    ['/tertiary/policies', 'tertiary.policy.publish'],
+    ['/tertiary/admission-offerings', 'tertiary.programme.publish'],
+    ['/tertiary/new-application', 'tertiary.application.submit'],
+    ['/tertiary/admissions', 'tertiary.application.review'],
+    ['/tertiary/admissions', 'tertiary.offer.respond'],
+    ['/tertiary/admissions', 'tertiary.enrolment.create'],
+  ])('%s is offered to the holder of %s', (href, id) => {
+    expect(menu([id])).toContain(href);
+    expect(menu([])).not.toContain(href);
+    expect(menu([id], 'production')).not.toContain(href);
+    const routes = [...supportRoutes, ...tertiaryAdmissionsRoutes];
+    expect(routes.map((route) => route.path)).toContain(href);
+  });
 });

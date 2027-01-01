@@ -202,6 +202,11 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/admin/classes': 'BP-ACADEMIC-COHORT-001',
   '/tertiary/academic-periods': 'tertiary.academic_period.draft',
   '/tertiary/enrolments': 'tertiary.enrolment.create',
+  // b0101: the admission chain; each page reads only routes of its duty.
+  '/tertiary/policies': 'tertiary.policy.publish',
+  '/tertiary/admission-offerings': 'tertiary.programme.publish',
+  '/tertiary/new-application': 'tertiary.application.submit',
+  '/tertiary/admissions': 'tertiary.application.review',
 });
 
 /**
@@ -211,6 +216,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
  */
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]>> = Object.freeze({
   '/tertiary/academic-periods': 'tertiary.academic_period.publish',
+  '/tertiary/admissions': ['tertiary.offer.respond', 'tertiary.enrolment.create'],
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/admin/core-subjects': ['academic.subject.read', 'academic.subject_catalogue.draft_list'],
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',

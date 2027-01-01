@@ -1,7 +1,7 @@
 /**
  * b0101: the step after the decision, on the case page: answer the offer, then
- * enrol. PROVISIONAL: shown only to a holder of the stored enrolment duty (no
- * stored capability for recording an answer exists); the server authorizes.
+ * enrol. Each control asks for the stored duty its own route asks for; the
+ * server authorizes.
  */
 import { useQuery } from '@tanstack/react-query';
 import Alert from '@mui/material/Alert';
@@ -10,11 +10,12 @@ import Typography from '@mui/material/Typography';
 import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import { MIN_REFRESH_MS, admissionsKeys, fetchOffer, httpStatus, isDenied } from './admissions-api';
 import { LoadingRows, RetryError } from './AdmissionStates';
-import { fetchCaseRow } from './case-step-api';
+import { fetchCase } from './case-step-api';
 import { EnrolApplicantForm } from './EnrolApplicantForm';
 import { OfferAnswerForm } from './OfferAnswerForm';
 
-const DUTY = 'tertiary.enrolment.create';
+const ANSWER_DUTY = 'tertiary.offer.respond';
+const ENROL_DUTY = 'tertiary.enrolment.create';
 
 interface Props {
   organizationId: string;
@@ -24,12 +25,28 @@ interface Props {
 
 export function CaseNextStep(props: Props) {
   const projection = useCapabilityProjection();
-  if (projection.status !== 'ready' || !projection.admitted.has(DUTY)) return null;
+  if (projection.status !== 'ready') return null;
+  const answers = projection.admitted.has(ANSWER_DUTY);
+  const enrols = projection.admitted.has(ENROL_DUTY);
+  if (!answers && !enrols) return null;
   // Keyed: nothing typed or kept for one school or case carries to another.
-  return <NextStep key={`${props.organizationId}:${props.caseId}`} {...props} />;
+  return (
+    <NextStep
+      key={`${props.organizationId}:${props.caseId}`}
+      {...props}
+      answers={answers}
+      enrols={enrols}
+    />
+  );
 }
 
-function NextStep({ organizationId, caseId, onEnrolled }: Props) {
+function NextStep({
+  organizationId,
+  caseId,
+  onEnrolled,
+  answers,
+  enrols,
+}: Props & { answers: boolean; enrols: boolean }) {
   const offer = useQuery({
     queryKey: admissionsKeys.offer(organizationId, caseId),
     queryFn: () => fetchOffer(organizationId, caseId),
@@ -38,10 +55,13 @@ function NextStep({ organizationId, caseId, onEnrolled }: Props) {
     retry: false,
   });
   const status = offer.data?.case_status;
-  const open = status === 'OFFERED' ? !offer.data?.expired : status === 'OFFER_ACCEPTED';
+  const open =
+    status === 'OFFERED'
+      ? answers && !offer.data?.expired
+      : enrols && status === 'OFFER_ACCEPTED';
   const row = useQuery({
-    queryKey: [...admissionsKeys.all, 'case-row', organizationId, caseId, status],
-    queryFn: () => fetchCaseRow(organizationId, caseId, status as 'OFFERED' | 'OFFER_ACCEPTED'),
+    queryKey: [...admissionsKeys.all, 'case', organizationId, caseId, status],
+    queryFn: () => fetchCase(organizationId, caseId),
     enabled: open,
     staleTime: MIN_REFRESH_MS,
     refetchOnWindowFocus: false,
@@ -68,7 +88,7 @@ function NextStep({ organizationId, caseId, onEnrolled }: Props) {
   } else if (!open) {
     return null;
   } else if (!row.data) {
-    body = <Alert severity="warning">This application could not be found in the queue.</Alert>;
+    return null;
   } else if (status === 'OFFERED') {
     body = (
       <OfferAnswerForm

@@ -8,6 +8,7 @@ import { WorkflowAdmissionViewDto } from './workflow-outcome-admission.dto';
  * is the already published `{ limit, hasMore, nextCursor }` page meta.
  */
 export class WorkflowAdmissionPageView {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [WorkflowAdmissionViewDto] })
   data!: WorkflowAdmissionViewDto[];
   @ApiProperty({ type: PageMetaDto }) meta!: PageMetaDto;

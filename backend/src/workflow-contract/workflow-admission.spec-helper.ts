@@ -59,12 +59,13 @@ export function createAdmissionPrismaFake(
   };
   let seq = 0;
   const tables = {
-    organizations: {
+    schools: {
       findFirst: ({ where }: { where: Where }) =>
         Promise.resolve(
-          schools.find((school) => matches(school, where)) ?? null,
+          schools.find((school) => school.id === where.organization_id) ?? null,
         ),
     },
+    $executeRaw: () => Promise.resolve(0),
     workflow_outcome_admissions: {
       findFirst: (args: { where: Where }) => {
         state.findFirstArgs.push(args.where);

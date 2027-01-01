@@ -64,7 +64,23 @@ import { RosterCohortProfileLifecycleAuthority } from '../cohort-profiles/cohort
 import { requireReader } from '../cohort-profiles/cohort-profile-lifecycle.helper';
 import { isCatalogueOperator } from '../settings/country-profiles.helper';
 import { OPERATOR_SCREEN_CAPABILITIES } from './operator-screen-admission';
+import { ApiProviderObservabilityCapabilityGuard } from '../audit/api-provider-observability-capability.guard';
+import { attachSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
 import { PlatformPerformanceDutyGuard } from '../platform-performance/platform-performance-duty.guard';
+const secondFactorSnapshot = (subjectId: string) => ({
+  kind: 'request' as const,
+  subjectId,
+  tenantId: null,
+  leafSchoolId: null,
+  userActive: true,
+  tenantActive: true,
+  subscriptionActive: true,
+  revoked: false,
+  assurance: 'aal2' as const,
+  capabilities: new Set<string>(),
+  takenAt: new Date().toISOString(),
+  mfa: { sessionProven: true },
+});
 const TENANT = '10000000-0000-4000-8000-000000000001';
 const SCHOOL = '20000000-0000-4000-8000-000000000001';
 const OPERATOR = '30000000-0000-4000-8000-000000000001';
@@ -115,6 +131,8 @@ const BOOTSTRAP_OPERATOR = [
   // operator claims and signals: J023–J027, rostered operator with a live grant.
   // J198, J202: governed retention.
   'ops.job_retention.manage',
+  // Feature 55: the operation signals screen.
+  'ops.signals.read',
   'ops.signal_inventory.approve',
   'ops.signal_inventory.draft',
   'ops.webhook_retention.manage',
@@ -130,6 +148,9 @@ const BOOTSTRAP_OPERATOR = [
   'profile.locale.admit',
   'profile.locale.evidence_submit',
   'release.cohort_membership.draft_list',
+  // Feature 94: the workflow evaluation and transition record screens.
+  'workflow.outcome_admission.list',
+  'workflow.transition_record.list',
 ];
 
 type Row = Record<string, unknown>;
@@ -378,6 +399,8 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
             // Its duties admit only the recorded roster, like the read screen.
             id !== 'release.cohort_membership.draft_list' &&
             id !== 'platform.performance.read' &&
+            id !== 'ops.signals.read' &&
+            !id.startsWith('workflow.') &&
             id !== 'ops.job_retention.manage' &&
             id !== 'ops.webhook_retention.manage',
         ),
@@ -559,6 +582,40 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
       Object.entries(OPERATOR_SCREEN_CAPABILITIES).map(([id, capability]) => [
         id,
         screen(capability as CohortProfileCapability),
+      ]),
+    ),
+    // Features 55 and 94: the duty guard their routes run. The workflow
+    // routes also ask for a proven second factor at the route.
+    ...Object.fromEntries(
+      (
+        [
+          'ops.signals.read',
+          'workflow.outcome_admission.list',
+          'workflow.transition_record.list',
+        ] as const
+      ).map((id) => [
+        id,
+        (who: Who, world?: World) =>
+          admits(() => {
+            const request = {
+              user: { ...who, sessionId: 'session-1' },
+              headers: {},
+            };
+            attachSnapshot(request, secondFactorSnapshot(who.sub));
+            return new ApiProviderObservabilityCapabilityGuard(
+              {
+                getAllAndOverride: () => [OPERATOR_SCREEN_CAPABILITIES[id]],
+              } as never,
+              prisma(world),
+              { record: () => undefined } as never,
+              { current: () => Promise.resolve(roster) },
+              marks,
+            ).canActivate({
+              getHandler: () => undefined,
+              getClass: () => undefined,
+              switchToHttp: () => ({ getRequest: () => request }),
+            } as never);
+          }),
       ]),
     ),
     // J198, J202: GovernedStandingGuard's own question to the roster.

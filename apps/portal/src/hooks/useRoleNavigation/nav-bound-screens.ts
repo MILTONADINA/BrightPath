@@ -119,6 +119,9 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Cohort members", href: "/platform-admin/cohort-members", icon: ListAltIcon },
   { label: "Cancellation terms", href: "/platform-admin/cancellation-terms", icon: RuleIcon },
   { label: "Platform Performance", href: "/platform-admin/performance", icon: MonitorHeartIcon },
+  { label: "Production signals", href: "/platform-admin/operation-signals", icon: MonitorHeartIcon },
+  { label: "Workflow evaluation", href: "/platform-admin/workflow-evaluation", icon: FactCheckIcon },
+  { label: "Workflow records", href: "/platform-admin/workflow-records", icon: ListAltIcon },
   // P5-44: institution set-up and country profile screens.
   { label: "Country profiles", href: "/platform-admin/country-profiles", icon: AccountBalanceIcon },
   { label: "Institutions", href: "/organization/institutions", icon: DomainIcon },

@@ -17,6 +17,10 @@ import {
   decodeApiReplayCursor,
   encodeApiReplayCursor,
 } from './api-replay-reconciliation-read.helper';
+import {
+  reconcileConfirmation,
+  requireUnusedIntent,
+} from './api-replay-reconcile-write.helper';
 import type {
   ApiReplayIndeterminatePageDto,
   ApiReplayIntentStatusDto,
@@ -26,6 +30,7 @@ export interface ApiReplayCaller {
   readonly tenantId: string;
   readonly actorId: string;
   readonly scope: ActorOrganizationScope;
+  readonly sessionId?: string | null;
 }
 
 @Injectable()
@@ -116,6 +121,7 @@ export class ApiReplayReconciliationService {
   async reconcile(
     caller: ApiReplayCaller,
     effectId: string,
+    intentId: string,
   ): Promise<{ state: string }> {
     this.require(caller);
     const row = await this.prisma.api_replay_external_effects.findFirst({
@@ -131,14 +137,22 @@ export class ApiReplayReconciliationService {
         ErrorCode.RESOURCE_NOT_FOUND,
         'Effect not found',
       );
+    const scope = {
+      tenantId: caller.tenantId,
+      organizationId: row.organization_id,
+      actorId: caller.actorId,
+    };
+    await requireUnusedIntent(this.prisma, scope, effectId, intentId);
     return this.effects.reconcile(
-      {
-        tenantId: caller.tenantId,
-        organizationId: row.organization_id,
-        actorId: caller.actorId,
-      },
+      scope,
       effectId,
       true,
+      reconcileConfirmation({
+        scope,
+        effectId,
+        intentId,
+        sessionId: caller.sessionId ?? null,
+      }),
     );
   }
 

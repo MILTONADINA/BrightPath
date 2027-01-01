@@ -71,6 +71,10 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   // J168: disabled duty-rule operations. no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   '/platform-admin/duty-rules',
+  // Features 55 and 94: disabled operator operations, on no release list.
+  '/platform-admin/operation-signals',
+  '/platform-admin/workflow-evaluation',
+  '/platform-admin/workflow-records',
   '/admin/duty-rules',
   // J198, J202: governed retention, deny-only until a release names it (ledger BM-242).
   '/platform-admin/webhook-retention',

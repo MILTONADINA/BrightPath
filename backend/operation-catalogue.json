@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:968ab0a00cd34d5738ab03633573d460746c3690cc84cd3f4cb58cd189dadbb4",
-  "count": 3714,
+  "digest": "sha256:3b17225f1d6c13f8aa2973f2b40f97fcac0c1670d56911e9568ef86ac743bf32",
+  "count": 3717,
   "unclassified_count": 67,
   "operations": [
     {
@@ -24479,11 +24479,57 @@
       "owning_module": "workflow-contract",
       "auth_class": "supabase-session",
       "guards": [
+        "ApiProviderObservabilityCapabilityGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
       "source": "backend/src/workflow-contract/workflow-admission.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/workflow-contract/schools",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/workflow-contract/schools",
+      "owning_module": "workflow-contract",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApiProviderObservabilityCapabilityGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/workflow-contract/workflow-operator-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/workflow-contract/subjects",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/workflow-contract/subjects",
+      "owning_module": "workflow-contract",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApiProviderObservabilityCapabilityGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/workflow-contract/workflow-operator-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/workflow-contract/transition-records",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/workflow-contract/transition-records",
+      "owning_module": "workflow-contract",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApiProviderObservabilityCapabilityGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/workflow-contract/workflow-operator-reads.controller.ts"
     },
     {
       "id": "backend:PATCH /api/v1/academic/courses/:id",
@@ -50544,6 +50590,7 @@
       "owning_module": "workflow-contract",
       "auth_class": "supabase-session",
       "guards": [
+        "ApiProviderObservabilityCapabilityGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -50558,6 +50605,7 @@
       "owning_module": "workflow-contract",
       "auth_class": "supabase-session",
       "guards": [
+        "ApiProviderObservabilityCapabilityGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],

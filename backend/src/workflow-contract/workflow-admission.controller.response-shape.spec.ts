@@ -1,4 +1,8 @@
 import { Test } from '@nestjs/testing';
+import {
+  OPERATOR_ROSTER_MARK,
+  OPERATOR_ROSTER_SOURCE,
+} from '../auth/role-grants/authority-source.ports';
 import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
 import { selectHonouringPrisma } from '../common/testing/prisma-select.spec-helper';
 import { WorkflowTransitionService } from '../common/workflow-contract/workflow-transition.service';
@@ -10,12 +14,19 @@ import {
   INTENT_A,
   INTENT_B,
   SCHOOL,
-  TENANT,
   createAdmissionPrismaFake,
 } from './workflow-admission.spec-helper';
 
 /** INV-CONTRACT-023: the admissions list publishes `WorkflowAdmissionPage`. */
-const SCOPE = { tenantWide: false, organizationIds: [SCHOOL] };
+jest.mock('./workflow-operator.helper', () => ({
+  ...jest.requireActual('./workflow-operator.helper'),
+  // The live duty and second factor are proven through the real route in
+  // workflow-operator.app.repo-contract.test.ts.
+  requireStillOperator: jest.fn().mockResolvedValue(undefined),
+}));
+
+const BY = { actorId: ACTOR, sessionId: 'session-1' };
+const AT = { organization_id: SCHOOL };
 
 describe('INV-CONTRACT-023 workflow admissions list response matches its published DTO', () => {
   const original = process.env.NODE_ENV;
@@ -32,6 +43,8 @@ describe('INV-CONTRACT-023 workflow admissions list response matches its publish
       providers: [
         WorkflowAdmissionService,
         WorkflowTransitionService,
+        { provide: OPERATOR_ROSTER_SOURCE, useValue: {} },
+        { provide: OPERATOR_ROSTER_MARK, useValue: {} },
         {
           provide: PrismaService,
           useValue: selectHonouringPrisma(fake.prisma),
@@ -43,7 +56,8 @@ describe('INV-CONTRACT-023 workflow admissions list response matches its publish
       [INTENT_A, 'happy-path'],
       [INTENT_B, 'second-path'],
     ]) {
-      await service.evaluateDeclaration(ACTOR, TENANT, SCOPE, {
+      await service.evaluateDeclaration(BY, {
+        ...AT,
         intent_id,
         declaration_id,
         owning_requirement_id: null,
@@ -54,8 +68,9 @@ describe('INV-CONTRACT-023 workflow admissions list response matches its publish
         schedules: [],
       });
     }
-    const first = await service.list(TENANT, SCOPE, { limit: 1 });
-    const last = await service.list(TENANT, SCOPE, {
+    const first = await service.list({ ...AT, limit: 1 });
+    const last = await service.list({
+      ...AT,
       limit: 1,
       cursor: first.meta.nextCursor ?? undefined,
     });

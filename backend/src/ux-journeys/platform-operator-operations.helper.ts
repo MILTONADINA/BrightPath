@@ -147,6 +147,10 @@ export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'platform.feature_catalogue.list',
   // P5-44: the country profile catalogue screen.
   'platform.country_profile.publish',
+  // Features 55 and 94: answered by the roster and grant, as above.
+  'ops.signals.read',
+  'workflow.outcome_admission.list',
+  'workflow.transition_record.list',
 ]);
 
 /**

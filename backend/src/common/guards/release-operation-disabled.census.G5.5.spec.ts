@@ -254,6 +254,14 @@ const DENY_ONLY_BINDINGS = [
   // yet; owner confirms before main.
   // no accepted review on file; supervisor ruling 2026-12-23.
   'GET /api/v1/integrations/callbacks/receipts/:id',
+  // Feature 94 platform duties: no release may run it; owner confirms before
+  // main. no accepted review on file; ledger BM-402.
+  'GET /api/v1/workflow-contract/admissions',
+  'GET /api/v1/workflow-contract/schools',
+  'GET /api/v1/workflow-contract/subjects',
+  'GET /api/v1/workflow-contract/transition-records',
+  'POST /api/v1/workflow-contract/admissions',
+  'POST /api/v1/workflow-contract/admissions/entries',
   // Features 55 and 56 (ops.signals.read): no release may run it
   // yet; owner confirms before main.
   // no accepted review on file; supervisor ruling 2026-12-23.

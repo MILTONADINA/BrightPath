@@ -1479,6 +1479,15 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'provider.callback.reconcile',
   'api.replay.status.read',
   'api.replay.effect.reconcile',
+  // Feature 94 platform duties: one operator reads, or records a specification
+  // verdict that enables nothing; no route names a second actor.
+  // no accepted review on file; ledger BM-402.
+  'workflow.outcome_admission.evaluate',
+  'workflow.outcome_admission.evaluate_entry',
+  'workflow.outcome_admission.list',
+  'workflow.school.options',
+  'workflow.subject.options',
+  'workflow.transition_record.list',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

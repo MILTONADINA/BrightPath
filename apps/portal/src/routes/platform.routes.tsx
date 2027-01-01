@@ -148,6 +148,9 @@ export const platformRoutes: RouteObject[] = [
   // Feature 74 operator-only diagnostics settings (presentation guard; backend gates).
   rbacRoute("/platform-admin/diagnostics", DiagnosticsSettings),
   rbacRoute("/platform-admin/operation-evidence", OperationEvidence),
+  rbacRoute("/platform-admin/operation-signals", lazyWithRetry(() => import("@/pages/platform/operator-duties/OperationSignals"), "OperationSignals")),
+  rbacRoute("/platform-admin/workflow-evaluation", lazyWithRetry(() => import("@/pages/platform/operator-duties/WorkflowEvaluation"), "WorkflowEvaluation")),
+  rbacRoute("/platform-admin/workflow-records", lazyWithRetry(() => import("@/pages/platform/operator-duties/WorkflowRecords"), "WorkflowRecords")),
   rbacRoute("/platform-admin/activity-feed", LiveActivityFeed),
   rbacRoute("/platform-admin/contracts", LicenseContractManagement),
   rbacRoute("/platform-admin/gdpr", GDPRDataExportTools),

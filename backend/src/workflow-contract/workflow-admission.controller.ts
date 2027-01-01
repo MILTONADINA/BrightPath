@@ -16,15 +16,14 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { Roles } from '../auth/roles.decorator';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { WORKFLOW_CONTRACT_CAPABILITY_GRANTS } from '../common/capabilities/workflow-contract.capabilities';
 import {
-  requestActorId,
-  requestRoleScope,
-  requestTenantId,
-} from '../common/request-identity';
+  ApiProviderObservabilityCapabilityGuard,
+  RequireApiProviderObservabilityCapability,
+} from '../audit/api-provider-observability-capability.guard';
+import { workflowOperator } from './workflow-operator.helper';
 import {
   WorkflowAdmissionsQueryDto,
   WorkflowAdmissionViewDto,
@@ -33,12 +32,6 @@ import {
 } from './dto/workflow-outcome-admission.dto';
 import { WorkflowAdmissionPageView } from './dto/workflow-admission-response.dto';
 import { WorkflowAdmissionService } from './workflow-admission.service';
-
-/** OWNER-GRANT-001 is undecided: the grant lists are empty, so every caller is refused. */
-const EVALUATE_ROLES =
-  WORKFLOW_CONTRACT_CAPABILITY_GRANTS['workflow.outcome_admission.evaluate'];
-const READ_ROLES =
-  WORKFLOW_CONTRACT_CAPABILITY_GRANTS['workflow.outcome_admission.read'];
 
 /**
  * Workflow-outcome admission (BP-BLUEPRINT-0464-001). A declaration is evaluated
@@ -50,12 +43,15 @@ const READ_ROLES =
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('workflow-contract/admissions')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, ApiProviderObservabilityCapabilityGuard)
+@SkipRoles()
 export class WorkflowAdmissionController {
   constructor(private readonly admissions: WorkflowAdmissionService) {}
 
   @Post()
-  @Roles(...EVALUATE_ROLES)
+  @RequireApiProviderObservabilityCapability(
+    'workflow.outcome_admission.evaluate',
+  )
   @ApiOperation({
     summary:
       'Evaluate a workflow declaration for atomic-outcome admission (idempotent by intent_id)',
@@ -74,16 +70,13 @@ export class WorkflowAdmissionController {
     @Req() req: RoleScopedRequest,
     @Body() dto: WorkflowOutcomeDeclarationDto,
   ) {
-    return this.admissions.evaluateDeclaration(
-      requestActorId(req),
-      requestTenantId(req),
-      requestRoleScope(req),
-      dto,
-    );
+    return this.admissions.evaluateDeclaration(workflowOperator(req), dto);
   }
 
   @Post('entries')
-  @Roles(...EVALUATE_ROLES)
+  @RequireApiProviderObservabilityCapability(
+    'workflow.outcome_admission.evaluate',
+  )
   @ApiOperation({
     summary:
       'Evaluate the declaration a published contract entry makes (idempotent by intent_id)',
@@ -105,16 +98,11 @@ export class WorkflowAdmissionController {
     @Req() req: RoleScopedRequest,
     @Body() dto: WorkflowEntryAdmissionDto,
   ) {
-    return this.admissions.evaluateEntry(
-      requestActorId(req),
-      requestTenantId(req),
-      requestRoleScope(req),
-      dto,
-    );
+    return this.admissions.evaluateEntry(workflowOperator(req), dto);
   }
 
   @Get()
-  @Roles(...READ_ROLES)
+  @RequireApiProviderObservabilityCapability('workflow.outcome_admission.read')
   @ApiOperation({
     summary: 'List recorded admissions, newest first (max 100 per page)',
   })
@@ -122,14 +110,7 @@ export class WorkflowAdmissionController {
     type: WorkflowAdmissionPageView,
     description: 'Cursor page of admissions',
   })
-  list(
-    @Req() req: RoleScopedRequest,
-    @Query() query: WorkflowAdmissionsQueryDto,
-  ) {
-    return this.admissions.list(
-      requestTenantId(req),
-      requestRoleScope(req),
-      query,
-    );
+  list(@Query() query: WorkflowAdmissionsQueryDto) {
+    return this.admissions.list(query);
   }
 }

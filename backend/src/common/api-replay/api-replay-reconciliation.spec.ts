@@ -37,6 +37,7 @@ function build() {
       findMany: jest.fn(),
     },
     idempotency_keys: { findFirst: jest.fn() },
+    audit_logs: { findFirst: jest.fn().mockResolvedValue(null) },
   };
   const effects = {
     reconcile: jest.fn().mockResolvedValue({ state: 'SUCCEEDED' }),
@@ -61,9 +62,9 @@ describe('ApiReplayReconciliationService', () => {
       await expect(service.listIndeterminate(tenantless, {})).rejects.toThrow(
         /Reconciliation is not authorized/,
       );
-      await expect(service.reconcile(tenantless, EFFECT)).rejects.toThrow(
-        /Reconciliation is not authorized/,
-      );
+      await expect(
+        service.reconcile(tenantless, EFFECT, INTENT),
+      ).rejects.toThrow(/Reconciliation is not authorized/);
       expect(
         prisma.api_replay_external_effects.findFirst,
       ).not.toHaveBeenCalled();
@@ -224,7 +225,7 @@ describe('ApiReplayReconciliationService', () => {
     it('answers not found for an effect outside the caller scope', async () => {
       const { prisma, effects, service } = build();
       prisma.api_replay_external_effects.findFirst.mockResolvedValue(null);
-      await expect(service.reconcile(caller(), EFFECT)).rejects.toThrow(
+      await expect(service.reconcile(caller(), EFFECT, INTENT)).rejects.toThrow(
         /Effect not found/,
       );
       expect(effects.reconcile).not.toHaveBeenCalled();
@@ -235,7 +236,9 @@ describe('ApiReplayReconciliationService', () => {
       prisma.api_replay_external_effects.findFirst.mockResolvedValue({
         organization_id: SCHOOL,
       });
-      await expect(service.reconcile(caller(), EFFECT)).resolves.toEqual({
+      await expect(
+        service.reconcile(caller(), EFFECT, INTENT),
+      ).resolves.toEqual({
         state: 'SUCCEEDED',
       });
       expect(prisma.api_replay_external_effects.findFirst).toHaveBeenCalledWith(
@@ -252,6 +255,7 @@ describe('ApiReplayReconciliationService', () => {
         { tenantId: TENANT, organizationId: SCHOOL, actorId: 'actor-1' },
         EFFECT,
         true,
+        expect.any(Function),
       );
     });
   });
@@ -276,6 +280,7 @@ describe('ApiReplayReconciliationController', () => {
     tenantId: TENANT,
     actorId: 'actor-1',
     scope,
+    sessionId: null,
   };
 
   it.each([
@@ -310,8 +315,10 @@ describe('ApiReplayReconciliationController', () => {
     expect(service.listIndeterminate).toHaveBeenCalledWith(expected, {
       limit: 5,
     });
-    await expect(controller.reconcile(EFFECT, req)).resolves.toBe('result');
-    expect(service.reconcile).toHaveBeenCalledWith(expected, EFFECT);
+    await expect(
+      controller.reconcile(EFFECT, { intent_id: INTENT }, req),
+    ).resolves.toBe('result');
+    expect(service.reconcile).toHaveBeenCalledWith(expected, EFFECT, INTENT);
   });
 
   it('falls back to the token tenant and an empty scope', async () => {

@@ -5,10 +5,12 @@ import {
   Injectable,
   SetMetadata,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import { Reflector } from '@nestjs/core';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { beforeAnyWrite } from '../common/errors/no-effect.helper';
 import { isImpersonatedRequest } from '../common/request-identity';
 import { operatorRefusal } from '../auth/role-grants/authority-source.operator.helper';
 import {
@@ -19,14 +21,20 @@ import {
 } from '../auth/role-grants/authority-source.ports';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import type { ApiProviderObservabilityCapability } from '../common/capabilities/api-provider-observability.capabilities';
+import type { WorkflowContractCapability } from '../common/capabilities/workflow-contract.capabilities';
+import { sessionProven } from '../settings/country-profiles-publish.guard';
 import { ProductionSignalService } from './production-signal.service';
 
 export const API_PROVIDER_OBSERVABILITY_CAPABILITY_KEY =
   'apiProviderObservabilityCapability';
 
+export type OperatorDutyCapability =
+  ApiProviderObservabilityCapability | WorkflowContractCapability;
+
+/** The duties a route takes; the holder of any one of them is admitted. */
 export const RequireApiProviderObservabilityCapability = (
-  capability: ApiProviderObservabilityCapability,
-) => SetMetadata(API_PROVIDER_OBSERVABILITY_CAPABILITY_KEY, capability);
+  ...capabilities: OperatorDutyCapability[]
+) => SetMetadata(API_PROVIDER_OBSERVABILITY_CAPABILITY_KEY, capabilities);
 
 /**
  * Feature 55 control-plane guard (runs after SupabaseGuard). Observability is a
@@ -49,31 +57,46 @@ export class ApiProviderObservabilityCapabilityGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const capability = this.reflector.getAllAndOverride<
-      ApiProviderObservabilityCapability | undefined
-    >(API_PROVIDER_OBSERVABILITY_CAPABILITY_KEY, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
-    const req = context.switchToHttp().getRequest<RoleScopedRequest>();
+    const capabilities =
+      this.reflector.getAllAndOverride<OperatorDutyCapability[] | undefined>(
+        API_PROVIDER_OBSERVABILITY_CAPABILITY_KEY,
+        [context.getHandler(), context.getClass()],
+      ) ?? [];
+    const req = context
+      .switchToHttp()
+      .getRequest<RoleScopedRequest & Request>();
     const personId = req.user?.sub;
-    if (capability && personId && !isImpersonatedRequest(req)) {
-      const refusal = await operatorRefusal(
-        { roster: this.roster, marks: this.marks },
-        {
-          personId,
-          capability,
-          now: new Date(),
-          tx: this.prisma,
-          records: false,
-        },
-      );
-      if (refusal === null) return true;
+    if (personId && !isImpersonatedRequest(req)) {
+      for (const capability of capabilities) {
+        const refusal = await operatorRefusal(
+          { roster: this.roster, marks: this.marks },
+          {
+            personId,
+            capability,
+            now: new Date(),
+            tx: this.prisma,
+            records: false,
+          },
+        );
+        if (refusal !== null) continue;
+        // The workflow duties also take this session's second factor.
+        if (capability.startsWith('workflow.') && !sessionProven(req)) {
+          throw beforeAnyWrite(
+            new DomainException(
+              ErrorCode.SECURITY_STEP_UP_REQUIRED,
+              'A second factor is required for this action',
+            ),
+          );
+        }
+        return true;
+      }
     }
     this.signals.record('auth_denial_total', { surface: 'control_plane' });
-    throw new DomainException(
-      ErrorCode.OPERATION_NOT_PERMITTED,
-      'This operation is not permitted',
+    throw beforeAnyWrite(
+      new DomainException(
+        ErrorCode.OPERATION_NOT_PERMITTED,
+        'This operation is not permitted',
+      ),
     );
   }
 }

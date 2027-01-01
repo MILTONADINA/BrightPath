@@ -471,6 +471,8 @@ it('api-replay map, school duty: a named grant holder reads and reconciles inten
   const status = `/api/v1/api-replay/intents/${intent}`;
   const list = '/api/v1/api-replay/effects/indeterminate';
   const reconcile = `/api/v1/api-replay/effects/${effect}/reconcile`;
+  // One intent for each person: the same intent from another person is refused.
+  const send = () => http().post(reconcile).send({ intent_id: randomUUID() });
   await grant(holder, school, 'api.replay.status.read');
   await grant(elsewhere, sibling, 'api.replay.status.read');
   await grant(elsewhere, sibling, 'api.replay.effect.reconcile');
@@ -478,15 +480,15 @@ it('api-replay map, school duty: a named grant holder reads and reconciles inten
   as(bare);
   expect((await http().get(status)).status).toBe(403);
   expect((await http().get(list)).status).toBe(403);
-  expect((await http().post(reconcile)).status).toBe(403);
+  expect((await send()).status).toBe(403);
   as(elsewhere, tenantId, sibling);
   expect((await http().get(status)).status).toBe(404);
   expect((await http().get(list)).body.data).toMatchObject({ items: [] });
-  expect((await http().post(reconcile)).status).toBe(404);
+  expect((await send()).status).toBe(404);
   support(holder);
   expect((await http().get(status)).status).toBe(403);
   expect((await http().get(list)).status).toBe(403);
-  expect((await http().post(reconcile)).status).toBe(403);
+  expect((await send()).status).toBe(403);
   as(holder);
   expect((await http().get(status)).body.data).toMatchObject({
     state: 'INDETERMINATE',
@@ -497,7 +499,7 @@ it('api-replay map, school duty: a named grant holder reads and reconciles inten
     pagination: 'LIVE_KEYSET',
   });
   // Reading is one capability and reconciling another.
-  expect((await http().post(reconcile)).status).toBe(403);
+  expect((await send()).status).toBe(403);
   await grant(holder, school, 'api.replay.effect.reconcile');
-  expect([403, 404]).not.toContain((await http().post(reconcile)).status);
+  expect([403, 404]).not.toContain((await send()).status);
 });

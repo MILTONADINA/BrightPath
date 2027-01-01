@@ -28,6 +28,10 @@ import {
   loadApiReplayEffect,
   recordApiReplayEffectEvent,
 } from './api-replay-effect-boundary.helper';
+import {
+  applyApiReplayStatus,
+  type ApiReplayConfirm,
+} from './api-replay-reconcile-write.helper';
 
 export type {
   ApiReplayEffectIntent,
@@ -148,6 +152,7 @@ export class ApiReplayEffectBoundaryService {
     scope: ApiReplayEffectScope,
     effectId: string,
     reconcileAuthorized: boolean,
+    confirm?: ApiReplayConfirm,
   ): Promise<{ state: string }> {
     const row = await loadApiReplayEffect(this.prisma, scope, effectId);
     const verdict = await recheckEffectAuthority(this.prisma, this.profile, {
@@ -170,28 +175,7 @@ export class ApiReplayEffectBoundaryService {
     if (row.state !== 'INDETERMINATE') return { state: row.state };
     const status = await this.provider.status(row.id, row.provider_reference);
     if (status === 'UNKNOWN') return { state: 'INDETERMINATE' };
-    await this.prisma.$transaction(async (tx) => {
-      await tx.api_replay_external_effects.updateMany({
-        where: {
-          id: row.id,
-          tenant_id: scope.tenantId,
-          organization_id: scope.organizationId,
-          state: 'INDETERMINATE',
-        },
-        data: {
-          state: status,
-          reconciled_at: new Date(),
-          reconciled_by: scope.actorId,
-          updated_at: new Date(),
-        },
-      });
-      await recordApiReplayEffectEvent(
-        tx,
-        scope,
-        row.id,
-        'idempotency.reconciled',
-      );
-    });
+    await applyApiReplayStatus(this.prisma, scope, row.id, status, confirm);
     return { state: status };
   }
 }

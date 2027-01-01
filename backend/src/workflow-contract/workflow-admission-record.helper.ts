@@ -1,11 +1,6 @@
-import { ConflictException, ForbiddenException } from '@nestjs/common';
+import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import {
-  type ActorOrganizationScope,
-  assertScopeCoversOrganization,
-} from '../common/organization-scope.helper';
 import { workflowContentDigest } from '../common/workflow-contract/workflow-contract.digest';
-import { PrismaService } from '../prisma/prisma.service';
 import type { WorkflowAdmissionViewDto } from './dto/workflow-outcome-admission.dto';
 import {
   WORKFLOW_ELEMENT_KINDS,
@@ -144,34 +139,4 @@ export function replayOrConflict(
     });
   }
   return toAdmissionView(row);
-}
-
-const SCHOOL_REQUIRED =
-  'An authorized school context is required for workflow admissions';
-
-/**
- * The school an admission is filed under (ADR-006): the school the caller's
- * route-authorizing role rows cover, never a request value alone. An explicit
- * school must be covered by the caller's scope AND belong to the caller's tenant;
- * without one, only a caller scoped to exactly one school may omit it.
- */
-export async function workflowAdmissionSchool(
-  prisma: PrismaService,
-  tenantId: string,
-  scope: ActorOrganizationScope,
-  requested: string | undefined,
-): Promise<string> {
-  if (requested === undefined) {
-    if (!scope.tenantWide && scope.organizationIds.length === 1) {
-      return scope.organizationIds[0];
-    }
-    throw new ForbiddenException(SCHOOL_REQUIRED);
-  }
-  assertScopeCoversOrganization(scope, requested, 'that school');
-  const school = await prisma.organizations.findFirst({
-    where: { id: requested, tenant_id: tenantId },
-    select: { id: true },
-  });
-  if (!school) throw new ForbiddenException(SCHOOL_REQUIRED);
-  return school.id;
 }

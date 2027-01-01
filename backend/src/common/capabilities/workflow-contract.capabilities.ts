@@ -1,11 +1,10 @@
 /**
  * Feature 94 capabilities (BPB-WORKFLOW-CONTRACT).
  *
- * Grants are deny-by-default: OWNER-GRANT-001 (which roles hold which
- * capability) is undecided, so no role, rank or wildcard holds any of these.
- * Support lookup of a transition record and the evaluation or reading of a
- * workflow-outcome admission are unavailable until the owner decides: the
- * routes carry an empty role list, so the RolesGuard refuses every caller.
+ * PROVISIONAL, the owner confirms before main. All three are platform duties:
+ * a signed operator roster entry naming the capability plus a live
+ * platform_operator grant, with this session's second factor. The role map
+ * below stays empty on purpose: no role, rank or wildcard holds any of them.
  */
 import type { AppRole } from '../../auth/app-roles';
 

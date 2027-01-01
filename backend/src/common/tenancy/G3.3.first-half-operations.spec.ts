@@ -405,7 +405,16 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'api.replay.effect.indeterminate_list',
     'api.replay.effect.reconcile',
   ],
-  OBSERVABILITY_SIGNALS: ['ops.signals.read'],
+  // Feature 94 platform duties: no accepted review on file; ledger BM-402.
+  OBSERVABILITY_SIGNALS: [
+    'ops.signals.read',
+    'workflow.outcome_admission.evaluate',
+    'workflow.outcome_admission.evaluate_entry',
+    'workflow.outcome_admission.list',
+    'workflow.school.options',
+    'workflow.subject.options',
+    'workflow.transition_record.list',
+  ],
   // J175: the stored link grant at the contribution's school.
   // no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main

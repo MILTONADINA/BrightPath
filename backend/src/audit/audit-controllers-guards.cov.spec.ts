@@ -50,7 +50,7 @@ describe('ApiProviderObservabilityCapabilityGuard', () => {
   const refused = operatorRefusal as jest.Mock;
   beforeEach(() => {
     jest.clearAllMocks();
-    reflector.getAllAndOverride.mockReturnValue('ops.signals.read');
+    reflector.getAllAndOverride.mockReturnValue(['ops.signals.read']);
     refused.mockResolvedValue(null);
   });
 
@@ -72,7 +72,7 @@ describe('ApiProviderObservabilityCapabilityGuard', () => {
         API_PROVIDER_OBSERVABILITY_CAPABILITY_KEY,
         C.prototype.h,
       ),
-    ).toBe('ops.signals.read');
+    ).toEqual(['ops.signals.read']);
   });
 
   it('admits an operator for exactly the declared capability', async () => {
@@ -97,7 +97,7 @@ describe('ApiProviderObservabilityCapabilityGuard', () => {
   it('denies an undeclared route, a missing actor and impersonation without asking the door', async () => {
     reflector.getAllAndOverride.mockReturnValue(undefined);
     await denied(ctx(full));
-    reflector.getAllAndOverride.mockReturnValue('ops.signals.read');
+    reflector.getAllAndOverride.mockReturnValue(['ops.signals.read']);
     await denied(ctx({ tenant_id: T }));
     await denied(ctx(undefined));
     await denied(ctx({ ...full, impersonationSessionId: 's' }));

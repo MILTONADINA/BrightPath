@@ -4,6 +4,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   Max,
   MaxLength,
@@ -75,6 +76,15 @@ export class ApiReplayIndeterminatePageDto {
 
   @ApiProperty({ enum: ['LIVE_KEYSET'] })
   pagination!: 'LIVE_KEYSET';
+}
+
+export class ApiReplayReconcileDto {
+  @ApiProperty({
+    format: 'uuid',
+    description: 'One intent per effect; another use of it is refused',
+  })
+  @IsUUID()
+  intent_id!: string;
 }
 
 export class ApiReplayReconcileResultDto {

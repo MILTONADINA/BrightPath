@@ -1,4 +1,3 @@
-import { Prisma } from '@prisma/client';
 import { persistWorkflowAdmission } from './workflow-admission-write.helper';
 import { replayOrConflict } from './workflow-admission-record.helper';
 
@@ -31,50 +30,59 @@ const input = {
   declaration: {},
   requestDigest: 'rd',
 } as never;
-const dup = () =>
-  new Prisma.PrismaClientKnownRequestError('dup', {
-    code: 'P2002',
-    clientVersion: 'x',
-  });
+const confirm = jest.fn();
 
-function build(txError?: unknown) {
+function build(earlier: unknown = null) {
   const tx = {
+    $executeRaw: jest.fn(),
     workflow_outcome_admissions: {
+      findFirst: jest.fn().mockResolvedValue(earlier),
       create: jest.fn().mockResolvedValue({ id: 'a1' }),
     },
     audit_logs: { create: jest.fn() },
   };
   const prisma = {
-    workflow_outcome_admissions: {
-      findFirst: jest.fn().mockResolvedValue(null),
-    },
-    $transaction: txError
-      ? jest.fn().mockRejectedValue(txError)
-      : jest.fn((fn: (t: unknown) => unknown) => fn(tx)),
+    $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)),
   };
   return { tx, prisma };
 }
 
 describe('persistWorkflowAdmission', () => {
-  beforeEach(() => replay.mockReset());
+  beforeEach(() => {
+    replay.mockReset();
+    confirm.mockReset();
+  });
 
-  it('returns an earlier record for the same intent without writing', async () => {
+  it('returns an earlier record for the same intent without writing, after the live check', async () => {
     replay.mockReturnValue({ earlier: true });
-    const { prisma } = build();
+    const { prisma, tx } = build({
+      tenant_id: 't1',
+      organization_id: 'o1',
+      evaluated_by: 'u1',
+    });
     await expect(
-      persistWorkflowAdmission(prisma as never, input),
+      persistWorkflowAdmission(prisma as never, input, confirm),
     ).resolves.toEqual({ earlier: true });
-    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(confirm).toHaveBeenCalledWith(tx);
+    expect(tx.workflow_outcome_admissions.create).not.toHaveBeenCalled();
     expect(
-      prisma.workflow_outcome_admissions.findFirst.mock.calls[0][0].where,
-    ).toEqual({ tenant_id: 't1', organization_id: 'o1', intent_id: 'i1' });
+      tx.workflow_outcome_admissions.findFirst.mock.calls[0][0].where,
+    ).toEqual({ intent_id: 'i1' });
+  });
+
+  it('a refusal of the live check writes nothing', async () => {
+    confirm.mockRejectedValue(new Error('no longer'));
+    const { prisma, tx } = build();
+    await expect(
+      persistWorkflowAdmission(prisma as never, input, confirm),
+    ).rejects.toThrow('no longer');
+    expect(tx.workflow_outcome_admissions.create).not.toHaveBeenCalled();
   });
 
   it('writes the admission and its audit row in one transaction, id and counts only', async () => {
-    replay.mockReturnValue(null);
     const { prisma, tx } = build();
     await expect(
-      persistWorkflowAdmission(prisma as never, input),
+      persistWorkflowAdmission(prisma as never, input, confirm),
     ).resolves.toEqual({ view: { id: 'a1' } });
     expect(
       tx.workflow_outcome_admissions.create.mock.calls[0][0].data,
@@ -94,25 +102,5 @@ describe('persistWorkflowAdmission', () => {
         reachability_reason: 'release_restricted',
       },
     });
-  });
-
-  it('a lost race answers with the winner record', async () => {
-    replay.mockReturnValueOnce(null).mockReturnValueOnce({ winner: true });
-    const { prisma } = build(dup());
-    await expect(
-      persistWorkflowAdmission(prisma as never, input),
-    ).resolves.toEqual({ winner: true });
-  });
-
-  it('a lost race with no recoverable winner rethrows; other errors propagate', async () => {
-    replay.mockReturnValue(null);
-    const err = dup();
-    await expect(
-      persistWorkflowAdmission(build(err).prisma as never, input),
-    ).rejects.toBe(err);
-    const other = new Error('db');
-    await expect(
-      persistWorkflowAdmission(build(other).prisma as never, input),
-    ).rejects.toBe(other);
   });
 });

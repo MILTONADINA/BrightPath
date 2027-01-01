@@ -43,14 +43,12 @@ export class WorkflowOutcomeDeclarationDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     format: 'uuid',
-    description:
-      'School the evaluation is filed under; defaults to the caller single authorized school',
+    description: 'School picked from the operator school list',
   })
-  @IsOptional()
   @IsUUID()
-  organization_id?: string;
+  organization_id!: string;
 
   @ApiProperty({ minLength: 1, maxLength: 120 })
   @IsString()
@@ -111,10 +109,9 @@ export class WorkflowEntryAdmissionDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiPropertyOptional({ format: 'uuid' })
-  @IsOptional()
+  @ApiProperty({ format: 'uuid' })
   @IsUUID()
-  organization_id?: string;
+  organization_id!: string;
 
   @ApiProperty({
     description:
@@ -136,10 +133,9 @@ export class WorkflowAdmissionsQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ format: 'uuid' })
-  @IsOptional()
+  @ApiProperty({ format: 'uuid' })
   @IsUUID()
-  organization_id?: string;
+  organization_id!: string;
 
   @ApiPropertyOptional({ enum: WORKFLOW_ADMISSION_VERDICTS })
   @IsOptional()

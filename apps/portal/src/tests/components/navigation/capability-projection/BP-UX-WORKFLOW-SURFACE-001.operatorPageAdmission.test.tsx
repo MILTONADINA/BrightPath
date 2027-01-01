@@ -98,6 +98,8 @@ describe('INV-AUTHZ-343 operator page grant admission', () => {
       'platform.performance.read',
       'platform.feature_catalogue.list', // feature 36 J111
       'platform.country_profile.publish', // P5-44
+      // Features 55 and 94: the signals and workflow screens.
+      'ops.signals.read', 'workflow.outcome_admission.list', 'workflow.transition_record.list',
     ]);
     expect(NAV_OPERATION_BINDINGS[INVITE_PAGE]).toBe(INVITE_OPERATION);
   });

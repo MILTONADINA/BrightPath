@@ -16,6 +16,15 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  'workflow.outcome_admission.evaluate':
+    'POST /api/v1/workflow-contract/admissions',
+  'workflow.outcome_admission.evaluate_entry':
+    'POST /api/v1/workflow-contract/admissions/entries',
+  'workflow.outcome_admission.list': 'GET /api/v1/workflow-contract/admissions',
+  'workflow.school.options': 'GET /api/v1/workflow-contract/schools',
+  'workflow.subject.options': 'GET /api/v1/workflow-contract/subjects',
+  'workflow.transition_record.list':
+    'GET /api/v1/workflow-contract/transition-records',
   // J145/J146: pin disabled school decision routes pending registration.
   // no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main

@@ -1664,19 +1664,19 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'workflow-contract/workflow-admission-record.helper.ts workflowAdmissionSchool (assertScopeCoversOrganization over the RolesGuard role scope + same-tenant organization)',
+        'workflow-contract/workflow-operator.helper.ts operatorSchool (operator duty guard; the tenant is read from the picked school row, never from a field)',
     },
   'workflow-contract/dto/workflow-outcome-admission.dto.ts::WorkflowEntryAdmissionDto.organization_id':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'workflow-contract/workflow-admission-record.helper.ts workflowAdmissionSchool (workflow-admission.service.ts evaluateEntry)',
+        'workflow-contract/workflow-operator.helper.ts operatorSchool (workflow-admission.service.ts evaluateEntry)',
     },
   'workflow-contract/dto/workflow-outcome-admission.dto.ts::WorkflowOutcomeDeclarationDto.organization_id':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'workflow-contract/workflow-admission-record.helper.ts workflowAdmissionSchool (workflow-admission.service.ts evaluateDeclaration)',
+        'workflow-contract/workflow-operator.helper.ts operatorSchool (workflow-admission.service.ts evaluateDeclaration)',
     },
 };
 

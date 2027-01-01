@@ -130,6 +130,11 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Feature 55 (J056): PerformanceMetricsDashboard reads GET /platform/performance,
   // admitted by the platform performance duty (roster entry plus live grant).
   '/platform-admin/performance': 'platform.performance.read',
+  // Features 55 and 94: each answered per person by the signed roster duty and
+  // the live operator grant.
+  '/platform-admin/operation-signals': 'ops.signals.read',
+  '/platform-admin/workflow-evaluation': 'workflow.outcome_admission.list',
+  '/platform-admin/workflow-records': 'workflow.transition_record.list',
   // List A academic setup (school_administrator in first-school-role.catalogue.ts).
   // Each screen calls only its operation's routes: CalendarVersionsPage the
   // /academic/calendars routes (academic-calendar-version.controller.ts,

@@ -1,7 +1,8 @@
-import { Prisma } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 import { PUBLISHED_WORKFLOW_CONTRACT } from '../common/workflow-contract/workflow-contract.registry';
 import { WORKFLOW_APPROVED_ATOMIC_ROWS } from '../common/workflow-contract/workflow-contract.approved-rows';
+import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { WorkflowAdmissionViewDto } from './dto/workflow-outcome-admission.dto';
 import {
@@ -25,28 +26,26 @@ export interface WorkflowAdmissionWrite {
   requestDigest: string;
 }
 
-/** The record this intent already wrote, scoped to the tenant AND the school. */
-export function admissionByIntent(
-  prisma: Pick<PrismaService, 'workflow_outcome_admissions'>,
-  input: Pick<
-    WorkflowAdmissionWrite,
-    'tenantId' | 'organizationId' | 'intentId'
-  >,
+/**
+ * The record this intent already wrote. An intent is bound to one person, one
+ * school and one content: any other use of it is a conflict, never a replay.
+ */
+export async function admissionByIntent(
+  tx: Pick<Prisma.TransactionClient, 'workflow_outcome_admissions'>,
+  input: WorkflowAdmissionWrite,
 ) {
-  return prisma.workflow_outcome_admissions.findFirst({
-    where: {
-      tenant_id: input.tenantId,
-      organization_id: input.organizationId,
-      intent_id: input.intentId,
-    },
-    select: ADMISSION_SELECT,
+  const row = await tx.workflow_outcome_admissions.findFirst({
+    where: { intent_id: input.intentId },
+    select: { ...ADMISSION_SELECT, tenant_id: true, evaluated_by: true },
   });
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === 'P2002'
+  if (!row) return null;
+  const same =
+    row.tenant_id === input.tenantId &&
+    row.organization_id === input.organizationId &&
+    row.evaluated_by === input.actorId;
+  return replayOrConflict(
+    same ? row : { ...row, request_digest: '' },
+    input.requestDigest,
   );
 }
 
@@ -59,13 +58,9 @@ function isUniqueViolation(error: unknown): boolean {
 export async function persistWorkflowAdmission(
   prisma: PrismaService,
   input: WorkflowAdmissionWrite,
+  /** The live duty and second factor, read after the lock. */
+  confirm: (tx: Prisma.TransactionClient) => Promise<void>,
 ): Promise<WorkflowAdmissionViewDto> {
-  const replay = replayOrConflict(
-    await admissionByIntent(prisma, input),
-    input.requestDigest,
-  );
-  if (replay) return replay;
-
   const admission = evaluateWorkflowOutcomeAdmission(
     input.declaration,
     WORKFLOW_APPROVED_ATOMIC_ROWS,
@@ -75,8 +70,14 @@ export async function persistWorkflowAdmission(
     releaseRestrictedRuntime: isReleaseRestrictedRuntime(process.env),
   });
   const contractVersion = PUBLISHED_WORKFLOW_CONTRACT.contract_version;
-  try {
-    const row = await prisma.$transaction(async (tx) => {
+  return withNaturalKeyLock(
+    prisma,
+    'workflow-outcome-admission',
+    [input.intentId],
+    async (tx) => {
+      await confirm(tx);
+      const replay = await admissionByIntent(tx, input);
+      if (replay) return replay;
       const created = await tx.workflow_outcome_admissions.create({
         data: {
           tenant_id: input.tenantId,
@@ -120,17 +121,7 @@ export async function persistWorkflowAdmission(
           status: 'success',
         },
       });
-      return created;
-    });
-    return toAdmissionView(row);
-  } catch (error) {
-    if (!isUniqueViolation(error)) throw error;
-    // Lost a race for the same intent: the winner's record is the answer.
-    const winner = replayOrConflict(
-      await admissionByIntent(prisma, input),
-      input.requestDigest,
-    );
-    if (winner) return winner;
-    throw error;
-  }
+      return toAdmissionView(created);
+    },
+  );
 }

@@ -5,6 +5,7 @@
  */
 import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { attachSnapshot } from '../../auth-ceremonies/authorization-snapshot.helper';
 import { ApiProviderObservabilityCapabilityGuard } from '../../audit/api-provider-observability-capability.guard';
 import type { ProductionSignalService } from '../../audit/production-signal.service';
 import { verifyOperatorRoster } from '../../auth/role-grants/authority-operator-roster.helper';
@@ -125,6 +126,10 @@ export const proveStoredSchoolDuty: Prover = async (route) => {
 export const proveObservabilitySignals: Prover = async (route) => {
   requireGuard(route, SupabaseGuard);
   requireGuard(route, ApiProviderObservabilityCapabilityGuard);
+  const capability = declared(
+    'apiProviderObservabilityCapability',
+    route.handler,
+  );
   const now = Date.now();
   const roster = rosterFixture({
     target: INSTALLED_TARGET,
@@ -133,7 +138,7 @@ export const proveObservabilitySignals: Prover = async (route) => {
     rawEntries: [
       {
         person_id: PRINCIPAL_A1,
-        capabilities: ['ops.signals.read'],
+        capabilities: [capability].flat(),
         effective_from: new Date(now - 60_000).toISOString(),
         expires_at: new Date(now + 3_600_000).toISOString(),
         revoked: false,
@@ -160,16 +165,17 @@ export const proveObservabilitySignals: Prover = async (route) => {
         Promise.resolve({ sequence: mark.sequence, digest: mark.digest }),
     } as never,
   );
-  const decide = (user: object, extra: Extra = {}) =>
-    outcome(() =>
-      guard.canActivate(
-        contextOf(
-          route.handler,
-          route.controller,
-          sessionRequest(route, { user: user as never, ...extra }),
-        ),
-      ),
+  // The workflow duties also ask for a proven second factor.
+  const proves = [capability]
+    .flat()
+    .some((name) => String(name).startsWith('workflow.'));
+  const decide = (user: object, extra: Extra = {}, proven = true) => {
+    const req = sessionRequest(route, { user: user as never, ...extra });
+    if (proves && proven) attachSnapshot(req, secondFactorSnapshot(req.user));
+    return outcome(() =>
+      guard.canActivate(contextOf(route.handler, route.controller, req)),
     );
+  };
   const operator = {
     sub: PRINCIPAL_A1,
     tenant_id: null,
@@ -180,6 +186,7 @@ export const proveObservabilitySignals: Prover = async (route) => {
     anotherPrincipal: await decide({ ...operator, sub: LEAF_A2 }),
     impersonated: await decide(IMPERSONATED.user as object),
   };
+  if (proves) actual.noSecondFactor = await decide(operator, {}, false);
   holders = [];
   actual.afterRevocation = await decide(operator);
   return {
@@ -189,6 +196,24 @@ export const proveObservabilitySignals: Prover = async (route) => {
       anotherPrincipal: '403 OPERATION.NOT_PERMITTED',
       impersonated: '403 OPERATION.NOT_PERMITTED',
       afterRevocation: '403 OPERATION.NOT_PERMITTED',
+      ...(proves ? { noSecondFactor: '403 SECURITY.STEP_UP.REQUIRED' } : {}),
     },
   };
 };
+
+function secondFactorSnapshot(user: object) {
+  return {
+    kind: 'request' as const,
+    subjectId: (user as { sub: string }).sub,
+    tenantId: null,
+    leafSchoolId: null,
+    userActive: true,
+    tenantActive: true,
+    subscriptionActive: true,
+    revoked: false,
+    assurance: 'aal2' as const,
+    capabilities: new Set<string>(),
+    takenAt: new Date().toISOString(),
+    mfa: { sessionProven: true },
+  };
+}

@@ -5,6 +5,7 @@
  */
 import { Inject, Injectable } from '@nestjs/common';
 import { authoritySourceOf } from '../common/capabilities/authority-sources.capabilities';
+import type { OperatorDutyCapability } from '../audit/api-provider-observability-capability.guard';
 import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
 import type { PlatformOperationsCapability } from '../common/capabilities/platform-operations.capabilities';
 import { operatorRefusal } from '../auth/role-grants/authority-source.operator.helper';
@@ -26,7 +27,8 @@ export type OperatorScreenCapability =
   | 'saas.feature_catalog.draft'
   | 'saas.feature_catalog.publish'
   | 'platform.country_profile.publish'
-  | PlatformOperationsCapability;
+  | PlatformOperationsCapability
+  | OperatorDutyCapability;
 
 /** Each operator screen's operation id and the capability its route asks for. */
 export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
@@ -49,6 +51,10 @@ export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   'platform.feature_catalogue.list': 'saas.feature_catalog.draft',
   // P5-44: the country profile catalogue screen.
   'platform.country_profile.publish': 'platform.country_profile.publish',
+  // Features 55 and 94: the signals and workflow screens.
+  'ops.signals.read': 'ops.signals.read',
+  'workflow.outcome_admission.list': 'workflow.outcome_admission.read',
+  'workflow.transition_record.list': 'workflow.transition_record.read',
 });
 
 /** A second duty that works on the same screen. */

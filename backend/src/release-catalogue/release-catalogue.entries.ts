@@ -13811,10 +13811,52 @@ function observabilityReplayEntries(): CatalogueEntry[] {
       'BP-REPLAY-EFFECT-RECONCILE-AC-001',
       'reconcile one unconfirmed external effect by provider status',
     ],
+    [
+      'workflow.outcome_admission.evaluate',
+      'POST /api/v1/workflow-contract/admissions',
+      'BP-WORKFLOW-ADMISSION-EVALUATE-001',
+      'BP-WORKFLOW-ADMISSION-EVALUATE-AC-001',
+      'evaluate one workflow declaration for a picked school',
+    ],
+    [
+      'workflow.outcome_admission.evaluate_entry',
+      'POST /api/v1/workflow-contract/admissions/entries',
+      'BP-WORKFLOW-ADMISSION-ENTRY-001',
+      'BP-WORKFLOW-ADMISSION-ENTRY-AC-001',
+      'evaluate one published transition for a picked school',
+    ],
+    [
+      'workflow.outcome_admission.list',
+      'GET /api/v1/workflow-contract/admissions',
+      'BP-WORKFLOW-ADMISSION-LIST-001',
+      'BP-WORKFLOW-ADMISSION-LIST-AC-001',
+      'list the workflow evaluations of a picked school',
+    ],
+    [
+      'workflow.school.options',
+      'GET /api/v1/workflow-contract/schools',
+      'BP-WORKFLOW-SCHOOL-LIST-001',
+      'BP-WORKFLOW-SCHOOL-LIST-AC-001',
+      'list the schools an operator picks from',
+    ],
+    [
+      'workflow.subject.options',
+      'GET /api/v1/workflow-contract/subjects',
+      'BP-WORKFLOW-SUBJECT-LIST-001',
+      'BP-WORKFLOW-SUBJECT-LIST-AC-001',
+      'list the published transitions that can be evaluated',
+    ],
+    [
+      'workflow.transition_record.list',
+      'GET /api/v1/workflow-contract/transition-records',
+      'BP-WORKFLOW-TRANSITION-LIST-001',
+      'BP-WORKFLOW-TRANSITION-LIST-AC-001',
+      'list the transition records of a picked school',
+    ],
   ];
   return rows.map(([id, binding, requirement, acceptance, purpose]) => {
     const writes = binding.startsWith('POST ');
-    const platform = id.startsWith('ops.');
+    const platform = id.startsWith('ops.') || id.startsWith('workflow.');
     return {
       catalogue_operation_id: id,
       deny_only: true,

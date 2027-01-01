@@ -9,6 +9,7 @@
  * caller holds the route's named capability.
  */
 import {
+  Body,
   Controller,
   Get,
   HttpCode,
@@ -48,6 +49,7 @@ import {
   ApiReplayIndeterminateListQueryDto,
   ApiReplayIndeterminatePageDto,
   ApiReplayIntentStatusDto,
+  ApiReplayReconcileDto,
   ApiReplayReconcileResultDto,
 } from './dto/api-replay-reconciliation.dto';
 
@@ -57,6 +59,8 @@ function caller(req: RoleScopedRequest): ApiReplayCaller {
     tenantId: requireTenantId(req.tenantId ?? req.user?.tenant_id),
     actorId: requireActorId(req.user?.sub),
     scope: requestSchoolScope(req),
+    sessionId:
+      (req.user as { sessionId?: string } | undefined)?.sessionId ?? null,
   };
 }
 
@@ -111,8 +115,9 @@ export class ApiReplayReconciliationController {
   @ApiOkResponse({ type: ApiReplayReconcileResultDto })
   reconcile(
     @Param('effectId', ParseUUIDPipe) effectId: string,
+    @Body() dto: ApiReplayReconcileDto,
     @Req() req: RoleScopedRequest,
   ): Promise<ApiReplayReconcileResultDto> {
-    return this.service.reconcile(caller(req), effectId);
+    return this.service.reconcile(caller(req), effectId, dto.intent_id);
   }
 }

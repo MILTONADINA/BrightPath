@@ -2,6 +2,10 @@ import { ForbiddenException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
+import {
+  OPERATOR_ROSTER_MARK,
+  OPERATOR_ROSTER_SOURCE,
+} from '../auth/role-grants/authority-source.ports';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { WorkflowTransitionService } from '../common/workflow-contract/workflow-transition.service';
@@ -25,9 +29,17 @@ import {
 } from './workflow-admission.spec-helper';
 import { WORKFLOW_ELEMENT_KINDS } from './workflow-outcome-admission.helper';
 
-const SCOPE = { tenantWide: false, organizationIds: [SCHOOL] };
+jest.mock('./workflow-operator.helper', () => ({
+  ...jest.requireActual('./workflow-operator.helper'),
+  // The live duty and second factor are proven through the real route in
+  // workflow-operator.app.repo-contract.test.ts.
+  requireStillOperator: jest.fn().mockResolvedValue(undefined),
+}));
+
+const BY = { actorId: ACTOR, sessionId: 'session-1' };
 const HAPPY_PATH: WorkflowOutcomeDeclarationDto = {
   intent_id: INTENT_A,
+  organization_id: SCHOOL,
   declaration_id: 'happy-path',
   owning_requirement_id: null,
   actors: ['registrar'],
@@ -43,6 +55,8 @@ async function build() {
     providers: [
       WorkflowAdmissionService,
       WorkflowTransitionService,
+      { provide: OPERATOR_ROSTER_SOURCE, useValue: {} },
+      { provide: OPERATOR_ROSTER_MARK, useValue: {} },
       { provide: PrismaService, useValue: fake.prisma },
     ],
   }).compile();
@@ -60,12 +74,7 @@ describe('WorkflowAdmissionService', () => {
 
   it('FR-001 treats a happy-path declaration as no outcome: refused, recorded, no owning row', async () => {
     const { service, state } = await build();
-    const view = await service.evaluateDeclaration(
-      ACTOR,
-      TENANT,
-      SCOPE,
-      HAPPY_PATH,
-    );
+    const view = await service.evaluateDeclaration(BY, HAPPY_PATH);
     expect(view).toMatchObject({
       verdict: 'refused',
       missing_owning_row: true,
@@ -84,7 +93,7 @@ describe('WorkflowAdmissionService', () => {
 
   it('FR-002 names every unapproved actor, threshold, provider, sanction and schedule and enables nothing', async () => {
     const { service } = await build();
-    const view = await service.evaluateDeclaration(ACTOR, TENANT, SCOPE, {
+    const view = await service.evaluateDeclaration(BY, {
       ...HAPPY_PATH,
       owning_requirement_id: 'BP-ATTENDANCE-POLICY-001',
       actors: ['attendance.policy.publish', 'registrar'],
@@ -107,8 +116,9 @@ describe('WorkflowAdmissionService', () => {
 
   it('FR-003 keeps release authority an additional condition: an admitted outcome stays unreachable and a restricted runtime says so', async () => {
     const { service, state } = await build();
-    const admitted = await service.evaluateEntry(ACTOR, TENANT, SCOPE, {
+    const admitted = await service.evaluateEntry(BY, {
       intent_id: INTENT_A,
+      organization_id: SCHOOL,
       subject_transition_id: WORKFLOW_TRANSITION_IDS.ATTENDANCE_POLICY_PUBLISH,
     });
     expect(admitted).toMatchObject({
@@ -120,8 +130,9 @@ describe('WorkflowAdmissionService', () => {
     });
 
     process.env.NODE_ENV = 'production';
-    const restricted = await service.evaluateEntry(ACTOR, TENANT, SCOPE, {
+    const restricted = await service.evaluateEntry(BY, {
       intent_id: INTENT_B,
+      organization_id: SCHOOL,
       subject_transition_id: WORKFLOW_TRANSITION_IDS.ATTENDANCE_POLICY_PUBLISH,
     });
     expect(restricted.reachability_reason).toBe(
@@ -133,20 +144,16 @@ describe('WorkflowAdmissionService', () => {
 
   it('US-94.1 refuses an unapproved actor and threshold with both gaps named, and admits the same content only through its approved row', async () => {
     const { service } = await build();
-    const refused = await service.evaluateDeclaration(
-      ACTOR,
-      TENANT,
-      SCOPE,
-      HAPPY_PATH,
-    );
+    const refused = await service.evaluateDeclaration(BY, HAPPY_PATH);
     expect(refused.unapproved_elements).toEqual([
       { kind: 'actor', name: 'registrar' },
       { kind: 'threshold', name: '80_percent' },
     ]);
     expect(refused.missing_owning_row).toBe(true);
 
-    const viaRow = await service.evaluateDeclaration(ACTOR, TENANT, SCOPE, {
+    const viaRow = await service.evaluateDeclaration(BY, {
       intent_id: INTENT_B,
+      organization_id: SCHOOL,
       declaration_id: 'attendance-policy-publish',
       owning_requirement_id: 'BP-ATTENDANCE-POLICY-001',
       actors: ['attendance.policy.publish'],
@@ -165,8 +172,9 @@ describe('WorkflowAdmissionService', () => {
   it('FR-001 answers an unknown subject entry with WORKFLOW.TRANSITION.UNKNOWN and writes nothing', async () => {
     const { service, state } = await build();
     await expect(
-      service.evaluateEntry(ACTOR, TENANT, SCOPE, {
+      service.evaluateEntry(BY, {
         intent_id: INTENT_A,
+        organization_id: SCHOOL,
         subject_transition_id: 'attendance_policy.removed',
       }),
     ).rejects.toMatchObject({
@@ -178,14 +186,9 @@ describe('WorkflowAdmissionService', () => {
 
   it('FR-002 replays the same intent as the same record and refuses a different request on that intent', async () => {
     const { service, state } = await build();
-    const first = await service.evaluateDeclaration(
-      ACTOR,
-      TENANT,
-      SCOPE,
-      HAPPY_PATH,
-    );
+    const first = await service.evaluateDeclaration(BY, HAPPY_PATH);
     // Same content, reordered and padded: the semantic digest is unchanged.
-    const replay = await service.evaluateDeclaration(ACTOR, TENANT, SCOPE, {
+    const replay = await service.evaluateDeclaration(BY, {
       ...HAPPY_PATH,
       actors: ['registrar', 'registrar'],
     });
@@ -194,7 +197,7 @@ describe('WorkflowAdmissionService', () => {
     expect(state.audits).toHaveLength(1);
 
     await expect(
-      service.evaluateDeclaration(ACTOR, TENANT, SCOPE, {
+      service.evaluateDeclaration(BY, {
         ...HAPPY_PATH,
         thresholds: ['50_percent'],
       }),
@@ -208,13 +211,13 @@ describe('WorkflowAdmissionService', () => {
   it('FR-002 writes the record and its audit row in one transaction: an audit failure leaves no admission', async () => {
     const { service, state } = await build();
     state.failAudit = true;
-    await expect(
-      service.evaluateDeclaration(ACTOR, TENANT, SCOPE, HAPPY_PATH),
-    ).rejects.toThrow('audit down');
+    await expect(service.evaluateDeclaration(BY, HAPPY_PATH)).rejects.toThrow(
+      'audit down',
+    );
     expect(state.admissions).toHaveLength(0);
 
     state.failAudit = false;
-    await service.evaluateDeclaration(ACTOR, TENANT, SCOPE, HAPPY_PATH);
+    await service.evaluateDeclaration(BY, HAPPY_PATH);
     expect(state.audits).toEqual([
       expect.objectContaining({
         tenant_id: TENANT,
@@ -231,90 +234,70 @@ describe('WorkflowAdmissionService', () => {
     expect(JSON.stringify(state.audits)).not.toContain('registrar');
   });
 
-  it('FR-001 files the evaluation under the caller school only: wrong school, wrong tenant and an unscoped caller are refused', async () => {
+  it('FR-001 files the evaluation under the picked school and its stored tenant; an unknown school writes nothing', async () => {
     const { service, state } = await build();
     await expect(
-      service.evaluateDeclaration(ACTOR, TENANT, SCOPE, {
+      service.evaluateDeclaration(BY, {
         ...HAPPY_PATH,
-        organization_id: SIBLING,
+        organization_id: '70000000-0000-4000-8000-0000000000ff',
       }),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-    const wideScope = { tenantWide: true, organizationIds: [] };
-    await expect(
-      service.evaluateDeclaration(ACTOR, TENANT, wideScope, {
-        ...HAPPY_PATH,
-        organization_id: OTHER_TENANT_SCHOOL,
-      }),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(
-      service.evaluateDeclaration(ACTOR, TENANT, wideScope, HAPPY_PATH),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(
-      service.evaluateDeclaration(
-        ACTOR,
-        TENANT,
-        { tenantWide: false, organizationIds: [SCHOOL, SIBLING] },
-        HAPPY_PATH,
-      ),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(state.admissions).toHaveLength(0);
-
-    // A tenant-wide caller may name any school of its OWN tenant.
-    const view = await service.evaluateDeclaration(ACTOR, TENANT, wideScope, {
+    await service.evaluateDeclaration(BY, {
       ...HAPPY_PATH,
-      organization_id: SIBLING,
+      organization_id: OTHER_TENANT_SCHOOL,
     });
-    expect(view.organization_id).toBe(SIBLING);
+    expect(state.admissions[0]).toMatchObject({
+      tenant_id: OTHER_TENANT,
+      organization_id: OTHER_TENANT_SCHOOL,
+    });
   });
 
-  it('FR-001 lists only the tenant and school of the caller, newest first, in pages of at most 100', async () => {
+  it('FR-002 refuses the same intent from another person or for another school', async () => {
     const { service, state } = await build();
-    await service.evaluateDeclaration(ACTOR, TENANT, SCOPE, HAPPY_PATH);
-    await service.evaluateDeclaration(ACTOR, TENANT, SCOPE, {
+    await service.evaluateDeclaration(BY, HAPPY_PATH);
+    for (const [by, organization_id] of [
+      [{ ...BY, actorId: TENANT }, SCHOOL],
+      [BY, SIBLING],
+    ] as const) {
+      await expect(
+        service.evaluateDeclaration(by, { ...HAPPY_PATH, organization_id }),
+      ).rejects.toMatchObject({ status: 409 });
+    }
+    expect(state.admissions).toHaveLength(1);
+  });
+
+  it('FR-001 lists only the picked school, newest first, in pages of at most 100', async () => {
+    const { service, state } = await build();
+    await service.evaluateDeclaration(BY, HAPPY_PATH);
+    await service.evaluateDeclaration(BY, {
       ...HAPPY_PATH,
       intent_id: INTENT_B,
       declaration_id: 'second',
     });
-    // Another school of the tenant, and another tenant's school.
-    const sibling = { tenantWide: false, organizationIds: [SIBLING] };
-    await service.evaluateDeclaration(ACTOR, TENANT, sibling, HAPPY_PATH);
-    const otherTenant = {
-      tenantWide: false,
-      organizationIds: [OTHER_TENANT_SCHOOL],
-    };
-    await service.evaluateDeclaration(
-      ACTOR,
-      OTHER_TENANT,
-      otherTenant,
-      HAPPY_PATH,
-    );
-
-    const page = await service.list(TENANT, SCOPE, { limit: 1 });
+    const at = { organization_id: SCHOOL };
+    const page = await service.list({ ...at, limit: 1 });
     expect(page.data.map((v) => v.declaration_id)).toEqual(['second']);
     expect(page.meta).toMatchObject({ limit: 1, hasMore: true });
-    const next = await service.list(TENANT, SCOPE, {
+    const next = await service.list({
+      ...at,
       limit: 1,
       cursor: page.meta.nextCursor ?? '',
     });
     expect(next.data.map((v) => v.declaration_id)).toEqual(['happy-path']);
     expect(next.meta.hasMore).toBe(false);
-
-    const refusedOnly = await service.list(TENANT, SCOPE, {
-      verdict: 'admitted_spec_only',
-    });
-    expect(refusedOnly.data).toEqual([]);
-    const capped = await service.list(TENANT, SCOPE, { limit: 500 });
-    expect(capped.meta.limit).toBe(100);
+    expect(
+      (await service.list({ ...at, verdict: 'admitted_spec_only' })).data,
+    ).toEqual([]);
+    expect((await service.list({ organization_id: SIBLING })).data).toEqual([]);
+    expect((await service.list({ ...at, limit: 500 })).meta.limit).toBe(100);
     for (const where of state.findManyArgs) {
       expect(where).toHaveProperty('tenant_id');
       expect(where).toHaveProperty('organization_id');
     }
     await expect(
-      service.list(TENANT, SCOPE, { cursor: 'not-a-cursor' }),
+      service.list({ ...at, cursor: 'not-a-cursor' }),
     ).rejects.toMatchObject({ status: 400 });
-    await expect(
-      service.list(TENANT, { tenantWide: false, organizationIds: [] }, {}),
-    ).resolves.toMatchObject({ data: [] });
   });
 
   it('FR-002 reads kinds through the closed element-kind list and rejects any other kind', async () => {

@@ -553,6 +553,26 @@ function firstRelease(entry: CatalogueEntry): boolean {
     ].includes(entry.catalogue_operation_id)
   );
 }
+/**
+ * DESIGNED refusals (supervisor ruling 2026-12-23, owner confirms before main):
+ * each sign-up operation is refused in a release-restricted runtime while its
+ * register row is pending (blocks-main BM-041, BM-049). Named one by one.
+ * Review: merge-receipts/verifier-b0101-signup.json
+ */
+const PENDING_CEREMONY: ReadonlyMap<string, string> = new Map([
+  ['signup.intent.bootstrap', 'would create one anonymous sign-up custody'],
+  ['signup.intent.resume', "would read the caller's own sign-up stage"],
+  ['signup.person.register', 'would register one person with a password'],
+  ['signup.person.confirm', "would confirm that person's mailbox"],
+  [
+    'signup.school.open',
+    'would open one school with a trial and founder grant',
+  ],
+  ['signup.school-offer.read', "would read the owner's own school offer"],
+  ['signup.school-standing.read', "would read the caller's own standing"],
+]);
+const PENDING_SITE =
+  'backend/src/common/guards/release-admission.guard.ts (ReleasePendingRegistration)';
 const GAP_OPERATIONS = new Set([
   'meta.version_policy.check',
   'public.lead.contact_submit',
@@ -600,6 +620,18 @@ function classify(
         `UNCLASSIFIED REFUSAL ${entry.catalogue_operation_id} ${channel} ${reason}`,
       );
     return { classification: 'DESIGNED' as const, ...added.bearerRefusal };
+  }
+  const pending = PENDING_CEREMONY.get(entry.catalogue_operation_id);
+  if (pending !== undefined) {
+    if (reason !== 'RELEASE.OPERATION.DISABLED')
+      throw new Error(
+        `UNCLASSIFIED REFUSAL ${entry.catalogue_operation_id} ${channel} ${reason}`,
+      );
+    return {
+      classification: 'DESIGNED' as const,
+      citation: `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md INV-AUTHZ-566 (${pending}); blocks-main BM-041; supervisor ruling 2026-12-23, owner confirms before main`,
+      refusal_site: PENDING_SITE,
+    };
   }
   if (entry.deny_only === true)
     return {
@@ -748,6 +780,7 @@ function expected(
 ): CensusRow['expected'] {
   return channel === 'BEARER' ||
     entry.deny_only === true ||
+    PENDING_CEREMONY.has(entry.catalogue_operation_id) ||
     entry.operation_class === 'SCHEDULED_JOB' ||
     entry.operation_class === 'GENERIC_SYNC'
     ? 'REFUSED'

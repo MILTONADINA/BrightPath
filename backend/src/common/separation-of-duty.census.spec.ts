@@ -517,6 +517,8 @@ const FINDINGS: readonly FindingRow[] = [
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // Self sign-up. The two reads change nothing.
+  // Review: merge-receipts/verifier-b0101-signup.json
+  // supervisor ruling 2026-12-23, owner confirms before main
   'signup.school-standing.read',
   'signup.school-offer.read',
   // Tenant bootstrap: a new school has no second person (PROVISIONAL, owner

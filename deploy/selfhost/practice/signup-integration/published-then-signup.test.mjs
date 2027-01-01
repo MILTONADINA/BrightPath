@@ -100,7 +100,7 @@ async function operator(pg, tenant = null) {
     ON CONFLICT (id) DO UPDATE SET status='active', tenant_id=EXCLUDED.tenant_id`, [subject, tenant]);
   await pg.query(`INSERT INTO public.access_grants(scope_kind,principal_id,operations,effective_from,status,granted_by,
       intent_id,request_digest,grant_key,role)
-    VALUES ('PLATFORM',$1,ARRAY['BP-SAAS-ACTIVATE-001'],now() - interval '1 day','ACTIVE',$5,$2,$3,$4,'platform_operator')`,
+    VALUES ('PLATFORM',$1,ARRAY['platform.tenant.provision'],now() - interval '1 day','ACTIVE',$5,$2,$3,$4,'platform_operator')`,
     [subject, randomUUID(), 'a'.repeat(64), randomUUID().replaceAll('-', '').padEnd(64, '0'), randomUUID()]);
   const factor = randomUUID();
   await pg.query(`INSERT INTO auth.mfa_factors(id,user_id,factor_type,status) VALUES ($1,$2,'totp','verified')`, [factor, subject]);

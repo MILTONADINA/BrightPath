@@ -33,6 +33,22 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: a self sign-up founder's own standing and offer reads.
+  // Reason: no register row describes a school signing itself up.
+  // Review: merge-receipts/verifier-b0101-signup.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'signup.school-standing.read',
+    requirement: 'BP-TENANT-SELF-SIGNUP-001',
+    binding: 'GET /api/v1/practice/school-standing',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'signup.school-offer.read',
+    requirement: 'BP-TENANT-SELF-SIGNUP-001',
+    binding: 'GET /api/v1/practice/school-offer',
+    ledger: 'BM-041',
+  },
   // J143/J144/J190 BM-242: school review has no registered requirement; disabled.
   // Review: merge-receipts/verifier-codex-old-governance-a9a6d453e8.json
   // supervisor ruling 2026-12-23, owner confirms before main

@@ -694,6 +694,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'notification.inbox.mark-read',
   ],
   SELF_PROFILE: ['identity.self.profile.read'],
+  // Review: merge-receipts/verifier-b0101-signup.json
+  // supervisor ruling 2026-12-23, owner confirms before main
   SELF_SCHOOL_STANDING: ['signup.school-standing.read'],
   SELF_SCHOOL_OFFER: ['signup.school-offer.read'],
   SIGNUP_CEREMONY: [

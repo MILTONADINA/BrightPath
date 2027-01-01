@@ -20,8 +20,6 @@ const {
 
 /** Every table this module's migrations create. */
 const TABLES = [
-  'commercial_policy_drafts',
-  'commercial_policy_publications',
   'school_signup_commits',
   'school_signup_founder_authorizations',
   'school_signup_memberships',

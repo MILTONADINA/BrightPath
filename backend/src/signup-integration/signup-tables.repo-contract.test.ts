@@ -19,7 +19,7 @@ it('INV-TENANCY-030 the sign-up tables are closed to browser roles and one provi
     },
   );
   for (const line of [
-    'PASS browser roles: 23 tables, no read, write or PUBLIC grant',
+    'PASS browser roles: 21 tables, no read, write or PUBLIC grant',
     'PASS service path: insert, update, read and audit as service_role',
     'PASS one payment one school: second school refused with nothing written; another merchant account accepted',
     'PASS payment history: no update, delete or truncate',

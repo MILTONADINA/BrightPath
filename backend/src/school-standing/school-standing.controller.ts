@@ -1,3 +1,4 @@
+import { ReleasePendingRegistration } from '../common/decorators/release-pending-registration.decorator';
 import {
   Controller,
   Get,
@@ -20,6 +21,7 @@ const refusal = (code: string) =>
 @ApiTags('Practice signup')
 @ApiBearerAuth('supabase-jwt')
 @UseGuards(SupabaseGuard)
+@ReleasePendingRegistration()
 @Controller('practice/school-standing')
 export class SchoolStandingController {
   constructor(

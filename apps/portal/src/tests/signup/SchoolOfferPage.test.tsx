@@ -25,14 +25,22 @@ vi.mock('@/contexts/AuthContext', () => ({
 }));
 vi.mock('@/hooks/useOnboardingStatus', () => ({
   useOnboardingStatus: () => ({
-    isLoading: false, error: null, refetch: vi.fn(), shouldRedirect: false, redirectPath: null,
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
+    shouldRedirect: false,
+    redirectPath: null,
   }),
 }));
 vi.mock('@/lib/api/profile', () => ({
   fetchPasswordChangeStatus: vi.fn(async () => ({ must_change_password: false })),
 }));
-vi.mock('@/hooks/useEntitlements', () => ({ useEntitlements: () => ({ hasFeature: async () => false }) }));
-vi.mock('@/lib/auth/securityAuditLogger', () => ({ logUnauthorizedAccess: vi.fn(async () => undefined) }));
+vi.mock('@/hooks/useEntitlements', () => ({
+  useEntitlements: () => ({ hasFeature: async () => false }),
+}));
+vi.mock('@/lib/auth/securityAuditLogger', () => ({
+  logUnauthorizedAccess: vi.fn(async () => undefined),
+}));
 vi.mock('@/lib/backend-api', () => ({ backendApi: { get: state.get, post: vi.fn() } }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: state.get, post: vi.fn() } }));
 
@@ -42,15 +50,20 @@ import { AppSidebar } from '@/components/layout/AppSidebar';
 import { identityRoutes } from '@/routes/identity.routes';
 import { emittable } from '@/tests/support/capability-stand-in';
 import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
-import SchoolOfferPage from './SchoolOfferPage';
+import SchoolOfferPage from '@/pages/signup/SchoolOfferPage';
 
 const OFFER = {
   school_ref: '00000000-0000-4000-8000-000000000002',
   trial_days: 30,
   trial_terms_ref: 'trial-terms:t;price-list:p',
   price: {
-    region: 'KENYA', currency: 'KES', period: 'term', unit_minor: '12500', minimum_minor: '1500000',
-    price_list_version_id: 'p', region_map_version_id: 'r',
+    region: 'KENYA',
+    currency: 'KES',
+    period: 'term',
+    unit_minor: '12500',
+    minimum_minor: '1500000',
+    price_list_version_id: 'p',
+    region_map_version_id: 'r',
   },
 };
 const refusal = (status: number, code: string) =>
@@ -63,8 +76,14 @@ function serves(grants: string[], offer: () => Promise<unknown>) {
     if (url === '/me/capabilities') {
       return {
         data: {
-          release_state: 'ADMITTED', reason_code: 'admitted', surface: 'portal',
-          items: [...ids].map((operation_id) => ({ operation_id, release_state: 'ADMITTED', reason_code: 'admitted' })),
+          release_state: 'ADMITTED',
+          reason_code: 'admitted',
+          surface: 'portal',
+          items: [...ids].map((operation_id) => ({
+            operation_id,
+            release_state: 'ADMITTED',
+            reason_code: 'admitted',
+          })),
           meta: { limit: 100, has_more: false, next_cursor: null, complete: true },
         },
       };
@@ -77,23 +96,40 @@ function serves(grants: string[], offer: () => Promise<unknown>) {
 /** `start` is a bound screen the person's own grant admits. */
 function open(start = '/identity/invitations') {
   return render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <MemoryRouter initialEntries={[start]}>
         <Routes>
           <Route element={<ProtectedRoute />}>
-            <Route element={<><AppSidebar /><Outlet /></>}>
+            <Route
+              element={
+                <>
+                  <AppSidebar />
+                  <Outlet />
+                </>
+              }
+            >
               <Route path={start} element={<p>start page</p>} />
-              <Route path="/school-plan" element={<RBACRoute path="/school-plan"><SchoolOfferPage /></RBACRoute>} />
+              <Route
+                path="/school-plan"
+                element={
+                  <RBACRoute path="/school-plan">
+                    <SchoolOfferPage />
+                  </RBACRoute>
+                }
+              />
             </Route>
           </Route>
           <Route path="*" element={<p>elsewhere</p>} />
         </Routes>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
 }
 
-const followMenu = async () => fireEvent.click(await screen.findByRole('link', { name: 'School Plan' }));
+const followMenu = async () =>
+  fireEvent.click(await screen.findByRole('link', { name: 'School Plan' }));
 const offerReads = () => state.get.mock.calls.filter(([url]) => url === '/practice/school-offer');
 
 beforeEach(() => {
@@ -111,7 +147,9 @@ describe('P8-61 School Plan', () => {
     open();
     await followMenu();
     expect(await screen.findByText('Free trial: 30 days.')).toBeInTheDocument();
-    expect(screen.getByText('KES 125.00 per active student per term, paid in advance.')).toBeInTheDocument();
+    expect(
+      screen.getByText('KES 125.00 per active student per term, paid in advance.')
+    ).toBeInTheDocument();
     expect(screen.getByText('Minimum per term: KES 15,000.00.')).toBeInTheDocument();
     // The request names no school.
     expect(offerReads()[0]).toEqual(['/practice/school-offer']);
@@ -130,7 +168,9 @@ describe('P8-61 School Plan', () => {
     ['SCHOOL_OFFER_NOT_PERMITTED', 403, 'There is no sign-up offer for your account.'],
     ['RELEASE.OPERATION.DISABLED', 404, "This is not available in your school's release."],
   ])('says what %s means', async (code, status, copy) => {
-    serves(['BP-INVITATION-ISSUE-001'], async () => { throw refusal(status, code); });
+    serves(['BP-INVITATION-ISSUE-001'], async () => {
+      throw refusal(status, code);
+    });
     open();
     await followMenu();
     expect(await screen.findByText(copy)).toBeInTheDocument();

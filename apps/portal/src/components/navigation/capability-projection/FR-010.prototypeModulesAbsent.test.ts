@@ -37,7 +37,11 @@ function prototypeModuleOf(href: string): string | null {
 }
 
 const NOW = 10_000;
-const ready = (ids: string[]): CapabilityProjection => ({ status: 'ready', admitted: new Set(ids), fetchedAtMs: NOW });
+const ready = (ids: string[]): CapabilityProjection => ({
+  status: 'ready',
+  admitted: new Set(ids),
+  fetchedAtMs: NOW,
+});
 
 /** One candidate per prototype prefix, as a role-driven menu might offer them. */
 const prototypeItems = Object.values(PROTOTYPE_ROUTE_PREFIXES)
@@ -47,7 +51,7 @@ const prototypeItems = Object.values(PROTOTYPE_ROUTE_PREFIXES)
 describe('FR-010 prototype modules stay absent', () => {
   it('covers every prototype module named by the requirement', () => {
     expect(Object.keys(PROTOTYPE_ROUTE_PREFIXES).sort()).toEqual(
-      ['boarding', 'finance_payment', 'health', 'hr', 'lms', 'security', 'tertiary_tvet'].sort(),
+      ['boarding', 'finance_payment', 'health', 'hr', 'lms', 'security', 'tertiary_tvet'].sort()
     );
   });
 
@@ -157,7 +161,10 @@ describe('FR-010 prototype modules stay absent', () => {
       // PUBLICATION profile's admission of that route (INV-AUTHZ-343 / -344); no school
       // role can receive it. (v) FR-009/FR-010 name no approver; the supervisor ruled
       // the entry on 2026-12-22. OWNER-INVITE-002 and its requirement id are unchanged.
-      ['/platform-admin/administrator-invitations', 'identity.platform_administrator.invitation_issue'],
+      [
+        '/platform-admin/administrator-invitations',
+        'identity.platform_administrator.invitation_issue',
+      ],
       // Reason: feature 18 FR-019.a, the correction approver's own page, a list A
       // operation (CTO order 2026-12-23).
       // Ledger BM-171.
@@ -227,6 +234,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // /platform/pricing/versions routes; the id is answered per person by the
       // signed roster and the live grant.
       ['/platform-admin/price-list', 'platform.pricing.version.list'],
+      // BP-TENANT-SELF-SIGNUP-001: the School Plan page, listed to the holder of the
+      // invitation grant; the route is in NOT_IN_RELEASE_BUILD.
+      ['/school-plan', 'BP-INVITATION-ISSUE-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);
@@ -234,14 +244,21 @@ describe('FR-010 prototype modules stay absent', () => {
   });
 
   it('drops every prototype entry for a generic admin role when its operation is not admitted', () => {
-    const items = [...prototypeItems, { href: '/settings/school', operationId: 'school.settings.update' }];
+    const items = [
+      ...prototypeItems,
+      { href: '/settings/school', operationId: 'school.settings.update' },
+    ];
     const result = filterNavigation(items, ready(['school.settings.update']), { nowMs: NOW });
     expect(result.items.map((i) => i.href)).toEqual(['/settings/school']);
     expect(result.items.some((i) => prototypeModuleOf(i.href) !== null)).toBe(false);
   });
 
   it('a binding alone is not admission: a bound prototype entry is absent until the server admits it', () => {
-    const bindings = { '/hr': 'hr.staff.list', '/lms': 'lms.course.list', '/health': 'health.visit.list' };
+    const bindings = {
+      '/hr': 'hr.staff.list',
+      '/lms': 'lms.course.list',
+      '/health': 'health.visit.list',
+    };
     const items = [{ href: '/hr' }, { href: '/lms' }, { href: '/health' }];
     const none = filterNavigation(items, ready(['attendance.mark']), { bindings, nowMs: NOW });
     expect(none.items).toEqual([]);
@@ -259,17 +276,24 @@ describe('FR-010 prototype modules stay absent', () => {
         children: [{ href: '/finance/payments', operationId: 'finance.payment.collect' }],
       },
     ];
-    expect(filterNavigation(items, ready(['finance.payment.collect']), { nowMs: NOW }).items).toEqual([]);
+    expect(
+      filterNavigation(items, ready(['finance.payment.collect']), { nowMs: NOW }).items
+    ).toEqual([]);
     const parentOnly = filterNavigation(items, ready(['finance.overview']), { nowMs: NOW });
     expect(parentOnly.items[0].children).toEqual([]);
   });
 
   it('reports zero unadmitted exposures for the filtered result', () => {
     const projection = ready(['school.settings.update']);
-    const items = [...prototypeItems, { href: '/settings/school', operationId: 'school.settings.update' }];
+    const items = [
+      ...prototypeItems,
+      { href: '/settings/school', operationId: 'school.settings.update' },
+    ];
     const rendered = filterNavigation(items, projection, { nowMs: NOW }).items;
     expect(unadmittedNavigationExposures(rendered, projection, { nowMs: NOW })).toEqual([]);
-    expect(unadmittedNavigationExposures(prototypeItems, projection, { nowMs: NOW })).toHaveLength(prototypeItems.length);
+    expect(unadmittedNavigationExposures(prototypeItems, projection, { nowMs: NOW })).toHaveLength(
+      prototypeItems.length
+    );
   });
 
   it('the real role-driven menu, with every route allowed, yields nothing without admitted operations', () => {

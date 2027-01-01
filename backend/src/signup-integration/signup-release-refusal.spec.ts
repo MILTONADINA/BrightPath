@@ -67,9 +67,7 @@ const bindingsOf = (controllers: Type[]) =>
 const ROUTES = bindingsOf(CONTROLLERS);
 
 /** The pending-registration routes: the disabled 404, never a 503. */
-const PENDING: ReadonlySet<string> = new Set(
-  bindingsOf([SignupPersonBffController, SignupSchoolOfferController]),
-);
+const PENDING: ReadonlySet<string> = new Set(bindingsOf(CONTROLLERS));
 
 const queried = jest.fn().mockResolvedValue([]);
 function prismaFake(): object {

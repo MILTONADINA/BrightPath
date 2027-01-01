@@ -96,6 +96,7 @@ import 'package:brightpath_api/src/api/finance_provider_operations_api.dart';
 import 'package:brightpath_api/src/api/finance_restricted_funds_api.dart';
 import 'package:brightpath_api/src/api/financial_api.dart';
 import 'package:brightpath_api/src/api/gdpr_api.dart';
+import 'package:brightpath_api/src/api/governed_records_api.dart';
 import 'package:brightpath_api/src/api/grade_assessments_api.dart';
 import 'package:brightpath_api/src/api/grades_api.dart';
 import 'package:brightpath_api/src/api/guardians_api.dart';
@@ -117,7 +118,10 @@ import 'package:brightpath_api/src/api/integrations_api.dart';
 import 'package:brightpath_api/src/api/integrations_video_api.dart';
 import 'package:brightpath_api/src/api/issued_documents_api.dart';
 import 'package:brightpath_api/src/api/lms_api.dart';
+import 'package:brightpath_api/src/api/lms_access_api.dart';
 import 'package:brightpath_api/src/api/lms_discussion_api.dart';
+import 'package:brightpath_api/src/api/lms_governance_api.dart';
+import 'package:brightpath_api/src/api/lms_governed_records_api.dart';
 import 'package:brightpath_api/src/api/lms_offline_api.dart';
 import 'package:brightpath_api/src/api/lms_quiz_journey_api.dart';
 import 'package:brightpath_api/src/api/lms_quizzes_api.dart';
@@ -188,6 +192,8 @@ import 'package:brightpath_api/src/api/staff_leave_api.dart';
 import 'package:brightpath_api/src/api/staff_work_and_leave_api.dart';
 import 'package:brightpath_api/src/api/storage_api.dart';
 import 'package:brightpath_api/src/api/students_api.dart';
+import 'package:brightpath_api/src/api/subject_catalogue_api.dart';
+import 'package:brightpath_api/src/api/subject_options_api.dart';
 import 'package:brightpath_api/src/api/subjects_api.dart';
 import 'package:brightpath_api/src/api/subscription_api.dart';
 import 'package:brightpath_api/src/api/subscription_policies_api.dart';
@@ -203,13 +209,17 @@ import 'package:brightpath_api/src/api/tertiary_attendance_decisions_api.dart';
 import 'package:brightpath_api/src/api/tertiary_catalogue_api.dart';
 import 'package:brightpath_api/src/api/tertiary_offerings_api.dart';
 import 'package:brightpath_api/src/api/tertiary_registration_api.dart';
+import 'package:brightpath_api/src/api/tertiary_registration_rules_api.dart';
 import 'package:brightpath_api/src/api/timetable_versions_api.dart';
 import 'package:brightpath_api/src/api/timetables_api.dart';
 import 'package:brightpath_api/src/api/transport_api.dart';
 import 'package:brightpath_api/src/api/transport_handover_authorities_api.dart';
 import 'package:brightpath_api/src/api/university_api.dart';
 import 'package:brightpath_api/src/api/university_appointments_api.dart';
+import 'package:brightpath_api/src/api/university_course_catalogue_api.dart';
 import 'package:brightpath_api/src/api/university_professional_registration_preparation_api.dart';
+import 'package:brightpath_api/src/api/university_research_panel_and_capability_decisions_api.dart';
+import 'package:brightpath_api/src/api/university_research_policy_lifecycles_api.dart';
 import 'package:brightpath_api/src/api/university_structure_versions_api.dart';
 import 'package:brightpath_api/src/api/user_roles_api.dart';
 import 'package:brightpath_api/src/api/users_api.dart';
@@ -802,6 +812,12 @@ class BrightpathApi {
     return GDPRApi(dio, serializers);
   }
 
+  /// Get GovernedRecordsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  GovernedRecordsApi getGovernedRecordsApi() {
+    return GovernedRecordsApi(dio, serializers);
+  }
+
   /// Get GradeAssessmentsApi instance, base route and serializer can be overridden by a given but be careful,
   /// by doing that all interceptors will not be executed
   GradeAssessmentsApi getGradeAssessmentsApi() {
@@ -928,10 +944,28 @@ class BrightpathApi {
     return LMSApi(dio, serializers);
   }
 
+  /// Get LMSAccessApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  LMSAccessApi getLMSAccessApi() {
+    return LMSAccessApi(dio, serializers);
+  }
+
   /// Get LMSDiscussionApi instance, base route and serializer can be overridden by a given but be careful,
   /// by doing that all interceptors will not be executed
   LMSDiscussionApi getLMSDiscussionApi() {
     return LMSDiscussionApi(dio, serializers);
+  }
+
+  /// Get LMSGovernanceApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  LMSGovernanceApi getLMSGovernanceApi() {
+    return LMSGovernanceApi(dio, serializers);
+  }
+
+  /// Get LMSGovernedRecordsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  LMSGovernedRecordsApi getLMSGovernedRecordsApi() {
+    return LMSGovernedRecordsApi(dio, serializers);
   }
 
   /// Get LMSOfflineApi instance, base route and serializer can be overridden by a given but be careful,
@@ -1354,6 +1388,18 @@ class BrightpathApi {
     return StudentsApi(dio, serializers);
   }
 
+  /// Get SubjectCatalogueApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  SubjectCatalogueApi getSubjectCatalogueApi() {
+    return SubjectCatalogueApi(dio, serializers);
+  }
+
+  /// Get SubjectOptionsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  SubjectOptionsApi getSubjectOptionsApi() {
+    return SubjectOptionsApi(dio, serializers);
+  }
+
   /// Get SubjectsApi instance, base route and serializer can be overridden by a given but be careful,
   /// by doing that all interceptors will not be executed
   SubjectsApi getSubjectsApi() {
@@ -1444,6 +1490,12 @@ class BrightpathApi {
     return TertiaryRegistrationApi(dio, serializers);
   }
 
+  /// Get TertiaryRegistrationRulesApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  TertiaryRegistrationRulesApi getTertiaryRegistrationRulesApi() {
+    return TertiaryRegistrationRulesApi(dio, serializers);
+  }
+
   /// Get TimetableVersionsApi instance, base route and serializer can be overridden by a given but be careful,
   /// by doing that all interceptors will not be executed
   TimetableVersionsApi getTimetableVersionsApi() {
@@ -1480,11 +1532,31 @@ class BrightpathApi {
     return UniversityAppointmentsApi(dio, serializers);
   }
 
+  /// Get UniversityCourseCatalogueApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  UniversityCourseCatalogueApi getUniversityCourseCatalogueApi() {
+    return UniversityCourseCatalogueApi(dio, serializers);
+  }
+
   /// Get UniversityProfessionalRegistrationPreparationApi instance, base route and serializer can be overridden by a given but be careful,
   /// by doing that all interceptors will not be executed
   UniversityProfessionalRegistrationPreparationApi
       getUniversityProfessionalRegistrationPreparationApi() {
     return UniversityProfessionalRegistrationPreparationApi(dio, serializers);
+  }
+
+  /// Get UniversityResearchPanelAndCapabilityDecisionsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  UniversityResearchPanelAndCapabilityDecisionsApi
+      getUniversityResearchPanelAndCapabilityDecisionsApi() {
+    return UniversityResearchPanelAndCapabilityDecisionsApi(dio, serializers);
+  }
+
+  /// Get UniversityResearchPolicyLifecyclesApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  UniversityResearchPolicyLifecyclesApi
+      getUniversityResearchPolicyLifecyclesApi() {
+    return UniversityResearchPolicyLifecyclesApi(dio, serializers);
   }
 
   /// Get UniversityStructureVersionsApi instance, base route and serializer can be overridden by a given but be careful,

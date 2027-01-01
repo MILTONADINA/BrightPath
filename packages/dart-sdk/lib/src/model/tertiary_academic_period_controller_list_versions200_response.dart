@@ -3,9 +3,8 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/period_history_page.dart';
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:built_collection/built_collection.dart';
-import 'package:brightpath_api/src/model/university_tertiary_academic_period_version_view.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -27,7 +26,7 @@ abstract class TertiaryAcademicPeriodControllerListVersions200Response
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  BuiltList<UniversityTertiaryAcademicPeriodVersionView> get data;
+  PeriodHistoryPage get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -80,8 +79,7 @@ class _$TertiaryAcademicPeriodControllerListVersions200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-          BuiltList, [FullType(UniversityTertiaryAcademicPeriodVersionView)]),
+      specifiedType: const FullType(PeriodHistoryPage),
     );
     if (object.message != null) {
       yield r'message';
@@ -133,9 +131,8 @@ class _$TertiaryAcademicPeriodControllerListVersions200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList,
-                [FullType(UniversityTertiaryAcademicPeriodVersionView)]),
-          ) as BuiltList<UniversityTertiaryAcademicPeriodVersionView>;
+            specifiedType: const FullType(PeriodHistoryPage),
+          ) as PeriodHistoryPage;
           result.data.replace(valueDes);
           break;
         case r'message':

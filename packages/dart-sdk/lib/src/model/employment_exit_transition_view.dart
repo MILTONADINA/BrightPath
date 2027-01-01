@@ -26,6 +26,7 @@ part 'employment_exit_transition_view.g.dart';
 /// * [cancelReason]
 /// * [fencingEventRef]
 /// * [createdAt]
+/// * [actedBy]
 @BuiltValue()
 abstract class EmploymentExitTransitionView
     implements
@@ -75,6 +76,9 @@ abstract class EmploymentExitTransitionView
 
   @BuiltValueField(wireName: r'created_at')
   DateTime get createdAt;
+
+  @BuiltValueField(wireName: r'acted_by')
+  String? get actedBy;
 
   EmploymentExitTransitionView._();
 
@@ -191,6 +195,13 @@ class _$EmploymentExitTransitionViewSerializer
       object.createdAt,
       specifiedType: const FullType(DateTime),
     );
+    if (object.actedBy != null) {
+      yield r'acted_by';
+      yield serializers.serialize(
+        object.actedBy,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -325,6 +336,13 @@ class _$EmploymentExitTransitionViewSerializer
             specifiedType: const FullType(DateTime),
           ) as DateTime;
           result.createdAt = valueDes;
+          break;
+        case r'acted_by':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.actedBy = valueDes;
           break;
         default:
           unhandled.add(key);

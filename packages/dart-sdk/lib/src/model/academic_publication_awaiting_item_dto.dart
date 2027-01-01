@@ -14,6 +14,7 @@ part 'academic_publication_awaiting_item_dto.g.dart';
 /// Properties:
 /// * [assessmentName]
 /// * [subjectName]
+/// * [learnerName] - Name, else admission number, of the learner of this school
 /// * [version]
 @BuiltValue()
 abstract class AcademicPublicationAwaitingItemDto
@@ -25,6 +26,10 @@ abstract class AcademicPublicationAwaitingItemDto
 
   @BuiltValueField(wireName: r'subject_name')
   String? get subjectName;
+
+  /// Name, else admission number, of the learner of this school
+  @BuiltValueField(wireName: r'learner_name')
+  String? get learnerName;
 
   @BuiltValueField(wireName: r'version')
   AcademicPublicationReviewVersionDto get version;
@@ -73,6 +78,13 @@ class _$AcademicPublicationAwaitingItemDtoSerializer
             object.subjectName,
             specifiedType: const FullType.nullable(String),
           );
+    yield r'learner_name';
+    yield object.learnerName == null
+        ? null
+        : serializers.serialize(
+            object.learnerName,
+            specifiedType: const FullType.nullable(String),
+          );
     yield r'version';
     yield serializers.serialize(
       object.version,
@@ -118,6 +130,14 @@ class _$AcademicPublicationAwaitingItemDtoSerializer
           ) as String?;
           if (valueDes == null) continue;
           result.subjectName = valueDes;
+          break;
+        case r'learner_name':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.learnerName = valueDes;
           break;
         case r'version':
           final valueDes = serializers.deserialize(

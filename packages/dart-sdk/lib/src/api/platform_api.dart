@@ -12,6 +12,7 @@ import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/domain_persistence_archive_tenant_dto.dart';
 import 'package:brightpath_api/src/model/domain_persistence_provision_tenant_dto.dart';
 import 'package:brightpath_api/src/model/domain_persistence_restore_tenant_dto.dart';
+import 'package:brightpath_api/src/model/platform_performance_controller_read200_response.dart';
 import 'package:brightpath_api/src/model/tenant_platform_lifecycle_controller_archive200_response.dart';
 import 'package:brightpath_api/src/model/tenant_platform_lifecycle_controller_provision201_response.dart';
 
@@ -21,6 +22,88 @@ class PlatformApi {
   final Serializers _serializers;
 
   const PlatformApi(this._dio, this._serializers);
+
+  /// Request figures of the last 24 hours
+  ///
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [PlatformPerformanceControllerRead200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<PlatformPerformanceControllerRead200Response>>
+      platformPerformanceControllerRead({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/platform/performance';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    PlatformPerformanceControllerRead200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(PlatformPerformanceControllerRead200Response),
+            ) as PlatformPerformanceControllerRead200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PlatformPerformanceControllerRead200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
 
   /// Archive an inactive tenant (reversible; deletes nothing)
   ///

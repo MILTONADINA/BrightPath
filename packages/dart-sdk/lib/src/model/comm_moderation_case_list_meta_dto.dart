@@ -14,6 +14,7 @@ part 'comm_moderation_case_list_meta_dto.g.dart';
 /// * [limit]
 /// * [hasMore]
 /// * [nextCursor]
+/// * [withoutSchoolCount] - Grant approvers only: cases with no school; null when not counted
 @BuiltValue()
 abstract class CommModerationCaseListMetaDto
     implements
@@ -27,6 +28,10 @@ abstract class CommModerationCaseListMetaDto
 
   @BuiltValueField(wireName: r'nextCursor')
   String? get nextCursor;
+
+  /// Grant approvers only: cases with no school; null when not counted
+  @BuiltValueField(wireName: r'without_school_count')
+  num? get withoutSchoolCount;
 
   CommModerationCaseListMetaDto._();
 
@@ -75,6 +80,13 @@ class _$CommModerationCaseListMetaDtoSerializer
             object.nextCursor,
             specifiedType: const FullType.nullable(String),
           );
+    if (object.withoutSchoolCount != null) {
+      yield r'without_school_count';
+      yield serializers.serialize(
+        object.withoutSchoolCount,
+        specifiedType: const FullType.nullable(num),
+      );
+    }
   }
 
   @override
@@ -121,6 +133,14 @@ class _$CommModerationCaseListMetaDtoSerializer
           ) as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
+          break;
+        case r'without_school_count':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
+          if (valueDes == null) continue;
+          result.withoutSchoolCount = valueDes;
           break;
         default:
           unhandled.add(key);

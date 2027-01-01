@@ -14,6 +14,7 @@ part 'employment_relationships_exit_dto.g.dart';
 /// * [intentId]
 /// * [effectiveAt] - Effective instant (ISO 8601 with offset)
 /// * [reason]
+/// * [expectedVersion] - The employment version that was read; 409 when it changed
 @BuiltValue()
 abstract class EmploymentRelationshipsExitDto
     implements
@@ -28,6 +29,10 @@ abstract class EmploymentRelationshipsExitDto
 
   @BuiltValueField(wireName: r'reason')
   String get reason;
+
+  /// The employment version that was read; 409 when it changed
+  @BuiltValueField(wireName: r'expected_version')
+  num get expectedVersion;
 
   EmploymentRelationshipsExitDto._();
 
@@ -74,6 +79,11 @@ class _$EmploymentRelationshipsExitDtoSerializer
       object.reason,
       specifiedType: const FullType(String),
     );
+    yield r'expected_version';
+    yield serializers.serialize(
+      object.expectedVersion,
+      specifiedType: const FullType(num),
+    );
   }
 
   @override
@@ -119,6 +129,13 @@ class _$EmploymentRelationshipsExitDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.reason = valueDes;
+          break;
+        case r'expected_version':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
+          result.expectedVersion = valueDes;
           break;
         default:
           unhandled.add(key);

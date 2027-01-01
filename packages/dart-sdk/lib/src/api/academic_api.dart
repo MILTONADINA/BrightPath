@@ -10,7 +10,8 @@ import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/academic_courses_controller_find_all_courses200_response.dart';
-import 'package:brightpath_api/src/model/academic_create_grade_level_dto.dart';
+import 'package:brightpath_api/src/model/academic_grade_level_setup_controller_schools200_response.dart';
+import 'package:brightpath_api/src/model/academic_grade_levels_controller_find_all_grade_levels200_response.dart';
 import 'package:brightpath_api/src/model/academic_terms_controller_find_all_terms200_response.dart';
 import 'package:brightpath_api/src/model/academic_update_grade_level_dto.dart';
 import 'package:brightpath_api/src/model/course_materials_controller_by_class200_response.dart';
@@ -21,6 +22,7 @@ import 'package:brightpath_api/src/model/create_course_dto.dart';
 import 'package:brightpath_api/src/model/create_program_dto.dart';
 import 'package:brightpath_api/src/model/create_research_project_dto.dart';
 import 'package:brightpath_api/src/model/create_term_dto.dart';
+import 'package:brightpath_api/src/model/grade_level_setup_create_dto.dart';
 import 'package:brightpath_api/src/model/program_enrollments_controller_find_all200_response.dart';
 import 'package:brightpath_api/src/model/research_projects_controller_find_all200_response.dart';
 import 'package:brightpath_api/src/model/update_academic_year_dto.dart';
@@ -730,11 +732,11 @@ class AcademicApi {
     return _response;
   }
 
-  /// Create a new grade level
+  /// Create a grade level (idempotent by intent_id)
   ///
   ///
   /// Parameters:
-  /// * [academicCreateGradeLevelDto]
+  /// * [gradeLevelSetupCreateDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -744,8 +746,8 @@ class AcademicApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> academicGradeLevelsControllerCreateGradeLevel({
-    required AcademicCreateGradeLevelDto academicCreateGradeLevelDto,
+  Future<Response<void>> academicGradeLevelSetupControllerCreate({
+    required GradeLevelSetupCreateDto gradeLevelSetupCreateDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -776,8 +778,8 @@ class AcademicApi {
     dynamic _bodyData;
 
     try {
-      const _type = FullType(AcademicCreateGradeLevelDto);
-      _bodyData = _serializers.serialize(academicCreateGradeLevelDto,
+      const _type = FullType(GradeLevelSetupCreateDto);
+      _bodyData = _serializers.serialize(gradeLevelSetupCreateDto,
           specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
@@ -803,15 +805,12 @@ class AcademicApi {
     return _response;
   }
 
-  /// List all grade levels for the current tenant
+  /// Schools whose grade levels the caller sets up
   ///
   ///
   /// Parameters:
-  /// * [limit] - Number of items per page
-  /// * [after] - Cursor for forward pagination (opaque string from previous response)
-  /// * [before] - Cursor for backward pagination
-  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
-  /// * [sort] - Sort field and direction (e.g., created_at:desc)
+  /// * [limit]
+  /// * [after]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -819,14 +818,110 @@ class AcademicApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AcademicGradeLevelSetupControllerSchools200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> academicGradeLevelsControllerFindAllGradeLevels({
-    int? limit = 25,
+  Future<Response<AcademicGradeLevelSetupControllerSchools200Response>>
+      academicGradeLevelSetupControllerSchools({
+    num? limit = 100,
     String? after,
-    String? before,
-    int? page,
-    String? sort,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/academic/grade-level-schools';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
+      if (after != null)
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AcademicGradeLevelSetupControllerSchools200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AcademicGradeLevelSetupControllerSchools200Response),
+            ) as AcademicGradeLevelSetupControllerSchools200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicGradeLevelSetupControllerSchools200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List all grade levels for the current tenant
+  ///
+  ///
+  /// Parameters:
+  /// * [limit]
+  /// * [after] - Opaque continuation cursor from meta.nextCursor
+  /// * [organizationId]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AcademicGradeLevelsControllerFindAllGradeLevels200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AcademicGradeLevelsControllerFindAllGradeLevels200Response>>
+      academicGradeLevelsControllerFindAllGradeLevels({
+    num? limit = 100,
+    String? after,
+    String? organizationId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -856,18 +951,13 @@ class AcademicApi {
     final _queryParameters = <String, dynamic>{
       if (limit != null)
         r'limit':
-            encodeQueryParameter(_serializers, limit, const FullType(int)),
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
         r'after':
             encodeQueryParameter(_serializers, after, const FullType(String)),
-      if (before != null)
-        r'before':
-            encodeQueryParameter(_serializers, before, const FullType(String)),
-      if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
-      if (sort != null)
-        r'sort':
-            encodeQueryParameter(_serializers, sort, const FullType(String)),
+      if (organizationId != null)
+        r'organization_id': encodeQueryParameter(
+            _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -879,7 +969,37 @@ class AcademicApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AcademicGradeLevelsControllerFindAllGradeLevels200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AcademicGradeLevelsControllerFindAllGradeLevels200Response),
+            ) as AcademicGradeLevelsControllerFindAllGradeLevels200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicGradeLevelsControllerFindAllGradeLevels200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get a single grade level by ID

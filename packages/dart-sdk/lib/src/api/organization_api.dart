@@ -12,6 +12,7 @@ import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/cancel_plan_dto.dart';
 import 'package:brightpath_api/src/model/change_plan_dto.dart';
 import 'package:brightpath_api/src/model/create_payment_method_dto.dart';
+import 'package:brightpath_api/src/model/create_school_group_dto.dart';
 import 'package:brightpath_api/src/model/create_translation_dto.dart';
 import 'package:brightpath_api/src/model/decide_transfer_dto.dart';
 import 'package:brightpath_api/src/model/dunning_settings_dto.dart';
@@ -23,6 +24,7 @@ import 'package:brightpath_api/src/model/save_tax_config_dto.dart';
 import 'package:brightpath_api/src/model/save_tenant_config_dto.dart';
 import 'package:brightpath_api/src/model/school_archive_controller_archive201_response.dart';
 import 'package:brightpath_api/src/model/school_create_controller_create201_response.dart';
+import 'package:brightpath_api/src/model/school_group_controller_create_group201_response.dart';
 import 'package:brightpath_api/src/model/school_institution_type_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/school_institution_type_controller_pick201_response.dart';
 import 'package:brightpath_api/src/model/school_institution_type_pick_dto.dart';
@@ -3215,6 +3217,113 @@ class OrganizationApi {
     }
 
     return Response<SchoolCreateControllerCreate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Add an administrative group under the tenant root
+  ///
+  ///
+  /// Parameters:
+  /// * [idempotencyKey]
+  /// * [createSchoolGroupDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [SchoolGroupControllerCreateGroup201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<SchoolGroupControllerCreateGroup201Response>>
+      schoolGroupControllerCreateGroup({
+    required String idempotencyKey,
+    required CreateSchoolGroupDto createSchoolGroupDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/organization/schools/groups';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        r'Idempotency-Key': idempotencyKey,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(CreateSchoolGroupDto);
+      _bodyData =
+          _serializers.serialize(createSchoolGroupDto, specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    SchoolGroupControllerCreateGroup201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(SchoolGroupControllerCreateGroup201Response),
+            ) as SchoolGroupControllerCreateGroup201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SchoolGroupControllerCreateGroup201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

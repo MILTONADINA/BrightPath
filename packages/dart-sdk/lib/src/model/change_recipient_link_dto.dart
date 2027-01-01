@@ -12,13 +12,19 @@ part 'change_recipient_link_dto.g.dart';
 /// ChangeRecipientLinkDto
 ///
 /// Properties:
+/// * [organizationId] - The acting school; it narrows what may be changed
 /// * [intentId] - Idempotency key for this change (FR-026)
 /// * [baseVersion] - Version the caller last read (compare-and-set)
 /// * [action]
+/// * [reason] - Why the link is changed
 /// * [effectiveTo] - Required for narrow; the new end of the interval
 @BuiltValue()
 abstract class ChangeRecipientLinkDto
     implements Built<ChangeRecipientLinkDto, ChangeRecipientLinkDtoBuilder> {
+  /// The acting school; it narrows what may be changed
+  @BuiltValueField(wireName: r'organization_id')
+  String get organizationId;
+
   /// Idempotency key for this change (FR-026)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -30,6 +36,10 @@ abstract class ChangeRecipientLinkDto
   @BuiltValueField(wireName: r'action')
   ChangeRecipientLinkDtoActionEnum get action;
   // enum actionEnum {  dispute,  narrow,  revoke,  };
+
+  /// Why the link is changed
+  @BuiltValueField(wireName: r'reason')
+  String get reason;
 
   /// Required for narrow; the new end of the interval
   @BuiltValueField(wireName: r'effective_to')
@@ -65,6 +75,11 @@ class _$ChangeRecipientLinkDtoSerializer
     ChangeRecipientLinkDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'organization_id';
+    yield serializers.serialize(
+      object.organizationId,
+      specifiedType: const FullType(String),
+    );
     yield r'intent_id';
     yield serializers.serialize(
       object.intentId,
@@ -79,6 +94,11 @@ class _$ChangeRecipientLinkDtoSerializer
     yield serializers.serialize(
       object.action,
       specifiedType: const FullType(ChangeRecipientLinkDtoActionEnum),
+    );
+    yield r'reason';
+    yield serializers.serialize(
+      object.reason,
+      specifiedType: const FullType(String),
     );
     if (object.effectiveTo != null) {
       yield r'effective_to';
@@ -112,6 +132,13 @@ class _$ChangeRecipientLinkDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'organization_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.organizationId = valueDes;
+          break;
         case r'intent_id':
           final valueDes = serializers.deserialize(
             value,
@@ -132,6 +159,13 @@ class _$ChangeRecipientLinkDtoSerializer
             specifiedType: const FullType(ChangeRecipientLinkDtoActionEnum),
           ) as ChangeRecipientLinkDtoActionEnum;
           result.action = valueDes;
+          break;
+        case r'reason':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.reason = valueDes;
           break;
         case r'effective_to':
           final valueDes = serializers.deserialize(

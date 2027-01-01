@@ -14,6 +14,7 @@ part 'payment_export_page_response_dto.g.dart';
 /// PaymentExportPageResponseDto
 ///
 /// Properties:
+/// * [pagination]
 /// * [data]
 /// * [meta]
 @BuiltValue()
@@ -21,6 +22,10 @@ abstract class PaymentExportPageResponseDto
     implements
         Built<PaymentExportPageResponseDto,
             PaymentExportPageResponseDtoBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  PaymentExportPageResponseDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<PaymentExportPageItemDto> get data;
 
@@ -57,6 +62,11 @@ class _$PaymentExportPageResponseDtoSerializer
     PaymentExportPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(PaymentExportPageResponseDtoPaginationEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -93,6 +103,14 @@ class _$PaymentExportPageResponseDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(PaymentExportPageResponseDtoPaginationEnum),
+          ) as PaymentExportPageResponseDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -135,4 +153,20 @@ class _$PaymentExportPageResponseDtoSerializer
     );
     return result.build();
   }
+}
+
+class PaymentExportPageResponseDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const PaymentExportPageResponseDtoPaginationEnum LIVE_KEYSET =
+      _$paymentExportPageResponseDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<PaymentExportPageResponseDtoPaginationEnum>
+      get serializer => _$paymentExportPageResponseDtoPaginationEnumSerializer;
+
+  const PaymentExportPageResponseDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<PaymentExportPageResponseDtoPaginationEnum> get values =>
+      _$paymentExportPageResponseDtoPaginationEnumValues;
+  static PaymentExportPageResponseDtoPaginationEnum valueOf(String name) =>
+      _$paymentExportPageResponseDtoPaginationEnumValueOf(name);
 }

@@ -25,7 +25,10 @@ import {
   ResearchReviewStateDto,
 } from './dto/university-research-review-receipt.dto';
 import { researchAuthorityContext } from './research-impersonation.helper';
-import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
+import {
+  ExaminationGrantScope,
+  ResearchSchoolScopeGuard,
+} from './research-school-scope.guard';
 
 /**
  * UniversityResearchReviewReceiptController - FR-013 / US-77.6. The registrar
@@ -35,6 +38,7 @@ import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
  */
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
+@ExaminationGrantScope()
 @Controller('university/research')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class UniversityResearchReviewReceiptController {

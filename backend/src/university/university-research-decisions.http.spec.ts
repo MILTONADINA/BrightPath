@@ -270,3 +270,36 @@ it('feature-30 FR-026: the database clock decides what is backdated and what is 
   clockAhead(200);
   await current().expect(404);
 });
+it('redacts a moved project and staff member from historical decisions', async () => {
+  await world
+    .post('approver', `${BASE}/appointments`, appointment())
+    .expect(200);
+  Object.assign(world.rows('research_projects')[0], {
+    title: 'foreign title',
+    student_program_enrollments: {
+      tenant_id: IDS.tenant,
+      programs: { tenant_id: IDS.tenant, organization_id: IDS.sibling },
+    },
+  });
+  for (const row of world.rows('staff'))
+    if (row.user_id === subject) row.organization_id = IDS.sibling;
+  const list = await world
+    .get('approver', `${BASE}?organization_id=${IDS.school}`)
+    .expect(200);
+  expect(list.body.items[0]).toMatchObject({
+    subject_name: null,
+    project_title: null,
+  });
+});
+it('offers capability choices through the product route', async () => {
+  const list = await world
+    .get(
+      'approver',
+      `${BASE}/choices?organization_id=${IDS.school}&kind=capability`,
+    )
+    .expect(200);
+  expect(list.body.items).toContainEqual({
+    id: 'research.supervisor.assign',
+    label: 'Assign supervisors',
+  });
+});

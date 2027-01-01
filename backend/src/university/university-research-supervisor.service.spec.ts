@@ -1,3 +1,4 @@
+import { academicProgramme } from './academic-programme.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
@@ -31,6 +32,7 @@ const project = {
   id: PROJECT,
   supervisor_id: 'staff-old',
   proposal_version: 2,
+  academic_programs: academicProgramme(PROGRAMME, TENANT, ORG),
   student_program_enrollments: {
     student_id: STUDENT,
     program_id: PROGRAMME,
@@ -114,9 +116,16 @@ describe('FR-004 / FR-018 / US-77.2 supervisor assignment (UniversityResearchSup
     ]);
     mockPrisma.supervisor_assignments.findFirst.mockResolvedValue(null);
     mockPrisma.$transaction.mockImplementation(
-      async (fn: (tx: unknown) => unknown) => fn(mockTx),
+      async (fn: (tx: unknown) => unknown) => fn({ ...mockPrisma, ...mockTx }),
     );
-    mockTx.$queryRaw.mockResolvedValue([{ id: SUPERVISOR }]);
+    mockTx.$queryRaw.mockResolvedValue([
+      {
+        id: SUPERVISOR,
+        proposal_version: 2,
+        academic_program_id: PROGRAMME,
+        student_id: STUDENT,
+      },
+    ]);
     mockTx.staff.findFirst.mockResolvedValue({
       id: SUPERVISOR,
       user_id: 'user-supervisor',

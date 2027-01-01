@@ -14,7 +14,10 @@ import {
   type ExaminerRuleRow,
 } from './university-research-examiner.helper';
 import type { ResearchReviewReceiptDto } from './dto/university-research-review-receipt.dto';
-import { inForceRowId } from './examination-policies/published-policy.helper';
+import {
+  inForceRowId,
+  recordedPublication,
+} from './examination-policies/published-policy.helper';
 
 /** Row shape of research_review_receipts as read by the service. */
 export interface ReviewReceiptRow {
@@ -58,11 +61,40 @@ export async function loadAppointment(
       organization_id: project.organizationId,
       project_id: project.id,
     },
-    select: { id: true, examiner_id: true, external: true },
+    select: { id: true, examiner_id: true, external: true, rule_version: true },
   });
   if (!appointment)
     throw new NotFoundException('Examiner appointment not found');
   return appointment;
+}
+
+/** In-flight receipts follow the appointment, not today's publication window. */
+export async function appointmentRule(
+  prisma: Pick<PrismaService, 'examiner_rules' | 'research_policy_events'>,
+  project: ResearchProjectInScope,
+  version: number,
+) {
+  if (!Number.isInteger(version)) return null;
+  const row = await prisma.examiner_rules.findFirst({
+    where: {
+      tenant_id: project.tenantId,
+      organization_id: project.organizationId,
+      programme_id: project.programId,
+      version,
+    },
+    select: {
+      id: true,
+      version: true,
+      external_examiner_required: true,
+      viva_required: true,
+    },
+  });
+  if (
+    !row ||
+    !(await recordedPublication(prisma, project, 'examiner_rules', row.id))
+  )
+    return null;
+  return toExaminerRule(row);
 }
 
 /** The programme's current examiner rule, or null: the state then stays pending. */

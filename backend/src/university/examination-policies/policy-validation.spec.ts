@@ -13,6 +13,9 @@ import {
 jest.mock('../../audit/integrity/audit-legacy-with-fact.helper', () => ({
   writeAuditWithFact: jest.fn().mockResolvedValue({}),
 }));
+jest.mock('../../auth/role-grants/school-capability-holding.helper', () => ({
+  holdsCapability: jest.fn().mockResolvedValue(true),
+}));
 jest.mock('../university-research-named-approver.helper', () => ({
   requireResearchApprover: jest.fn().mockResolvedValue('nomination'),
 }));

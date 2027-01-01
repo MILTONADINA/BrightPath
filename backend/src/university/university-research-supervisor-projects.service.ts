@@ -11,9 +11,13 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { SupervisorChoicesQuery } from './dto/university-research-supervisor-records.dto';
 import type { AssignSupervisorDto } from './dto/university-research-supervisor.dto';
 import { RESEARCH_CAPABILITY } from './research-capability.helper';
-import { lockGrantedStaff } from './research-staff-records-scope.helper';
+import {
+  linkedStaff,
+  lockGrantedStaff,
+} from './research-staff-records-scope.helper';
 import type { UniversityAuthorizationContext as Actor } from './university-authorization-context.helper';
 import { UniversityResearchCapabilityService } from './university-research-capability.service';
+import { lockSupervisionProject } from './research-supervision-lock.helper';
 import { loadProjectForCaller } from './university-research-project-scope.helper';
 import { UniversityResearchSupervisorService } from './university-research-supervisor.service';
 
@@ -105,6 +109,13 @@ export class SupervisorProjectsService {
       const staff = await lockGrantedStaff(tx, actor, ref.supervisor_id);
       if (staff.organization_id !== scope.organization_id)
         throw new NotFoundException('Assignment not found');
+      const locked = await lockSupervisionProject(
+        tx,
+        scope.tenant_id,
+        scope.organization_id,
+        projectId,
+        ref.supervisor_id,
+      );
       await this.authority.requireCapability(
         actor,
         RESEARCH_CAPABILITY.SUPERVISOR_ASSIGN,
@@ -114,7 +125,12 @@ export class SupervisorProjectsService {
       );
       const row = await tx.supervisor_assignments.findFirst({ where });
       if (!row) throw new NotFoundException('Assignment not found');
-      if (row.recorded_by.toLowerCase() === actor.userId.toLowerCase())
+      if (row.proposal_version !== locked.proposal_version)
+        throw new ConflictException('Proposal changed');
+      if (
+        linkedStaff(staff, actor.userId) ||
+        row.recorded_by.toLowerCase() === actor.userId.toLowerCase()
+      )
         throw new ForbiddenException(
           'A different holder must end the assignment',
         );

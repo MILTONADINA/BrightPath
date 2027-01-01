@@ -209,6 +209,7 @@ model academic_departments {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model academic_programs {
+  research_projects    research_projects[]
   id                   String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id            String               @db.Uuid
   department_id        String               @db.Uuid
@@ -5524,6 +5525,9 @@ model payment_reversal_allocations {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model research_projects {
+  academic_program_id String? @db.Uuid
+  academic_programs academic_programs? @relation(fields: [tenant_id, academic_program_id], references: [tenant_id, id], onUpdate: NoAction, onDelete: NoAction, map: "research_project_academic_program_fk")
+  @@index([tenant_id, academic_program_id], map: "research_project_academic_program_idx")
   id                                              String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                                       String                      @db.Uuid
   student_program_enrollment_id                   String                      @db.Uuid

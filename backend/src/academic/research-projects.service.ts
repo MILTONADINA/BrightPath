@@ -84,9 +84,29 @@ export class ResearchProjectsService {
       dto.co_supervisor_id,
     ]);
 
+    const programme = await this.prisma.academic_programs.findFirst({
+      where: {
+        id: dto.academic_program_id,
+        tenant_id: tenantId,
+        academic_departments: {
+          is: {
+            tenant_id: tenantId,
+            faculties: {
+              is: {
+                tenant_id: tenantId,
+                organization_id: enrollment.organizationId,
+              },
+            },
+          },
+        },
+      },
+      select: { id: true },
+    });
+    if (!programme) throw new NotFoundException('Academic programme not found');
     return this.prisma.research_projects.create({
       data: {
         tenant_id: tenantId,
+        academic_program_id: programme.id,
         student_program_enrollment_id: dto.student_program_enrollment_id,
         title: dto.title,
         abstract: dto.abstract ?? null,

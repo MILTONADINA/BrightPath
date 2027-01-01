@@ -1,3 +1,4 @@
+import { academicProgramme } from './academic-programme.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
@@ -30,13 +31,23 @@ const project = {
   id: PROJECT,
   supervisor_id: '33333333-3333-4333-8333-333333333333',
   proposal_version: 2,
+  academic_programs: academicProgramme(
+    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    TENANT,
+    ORG,
+  ),
   student_program_enrollments: {
     student_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     program_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
     programs: { organization_id: ORG },
   },
 };
-const appointment = { id: APPOINTMENT, examiner_id: EXAMINER, external: true };
+const appointment = {
+  rule_version: 4,
+  id: APPOINTMENT,
+  examiner_id: EXAMINER,
+  external: true,
+};
 
 function dto(
   value: Partial<ResearchReviewReceiptDto> = {},
@@ -110,6 +121,7 @@ describe('FR-013 / US-77.6 review receipts (UniversityResearchReviewReceiptServi
     ]);
     mockPrisma.examiner_appointments.findFirst.mockResolvedValue(appointment);
     mockPrisma.examiner_rules.findFirst.mockResolvedValue({
+      id: 'publication',
       version: 4,
       external_examiner_required: true,
       viva_required: true,
@@ -178,6 +190,19 @@ describe('FR-013 / US-77.6 review receipts (UniversityResearchReviewReceiptServi
     );
 
     expect(view).toMatchObject({ state: 'pending', reason: 'viva_missing' });
+    expect(mockPrisma.examiner_rules.findFirst.mock.calls[0][0].where).toEqual({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      programme_id: project.student_program_enrollments.program_id,
+      version: 4,
+    });
+    expect(
+      mockPrisma.research_policy_events.findFirst.mock.calls[0][0].where,
+    ).toMatchObject({
+      family: 'examiner_rules',
+      transition: 'publish',
+      id: 'publication',
+    });
   });
 
   it('FR-013 keeps the review pending when the programme rule is not configured (no default)', async () => {

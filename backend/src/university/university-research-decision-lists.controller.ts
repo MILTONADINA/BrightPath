@@ -39,7 +39,9 @@ export class UniversityResearchDecisionListsController {
 
   @AdmitsSchoolGrant('university.research_decision.record')
   @Get('choices')
-  @ApiOperation({ summary: 'List the projects or people a decision may name' })
+  @ApiOperation({
+    summary: 'List the projects, capabilities or people a decision may name',
+  })
   @ProjectResponseOnto(ResearchDecisionChoiceListView)
   @ApiTertiaryReadOk(ResearchDecisionChoiceListView, 'Choices')
   choices(
@@ -51,6 +53,8 @@ export class UniversityResearchDecisionListsController {
       organizationId: dto.organization_id,
       cursor: dto.cursor,
     };
+    if (dto.kind === 'capability')
+      return this.lists.capabilities(context, page);
     return dto.kind === 'project'
       ? this.lists.projects(context, page)
       : this.lists.people(context, page);

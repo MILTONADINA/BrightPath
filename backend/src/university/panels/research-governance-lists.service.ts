@@ -1,3 +1,8 @@
+import {
+  projectSchool,
+  capabilityChoices,
+  decisionMembers,
+} from './research-governance-choices.helper';
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertScopeCoversOrganization } from '../../common/organization-scope.helper';
@@ -56,17 +61,16 @@ export class ResearchGovernanceListsService {
       take: PAGE,
     });
     const ended = new Set(endings.map((row) => row.resource_id));
-    const people = await this.prisma.profiles.findMany({
-      where: {
-        tenant_id: context.tenantId,
-        id: { in: page.map((row) => row.subject_user_id) },
-      },
-      select: { id: true, full_name: true },
-      take: PAGE,
-    });
+    const people = await decisionMembers(
+      this.prisma,
+      context.tenantId,
+      organizationId,
+      context.userId,
+      page.map((row) => row.subject_user_id),
+    );
     const projects = await this.prisma.research_projects.findMany({
       where: {
-        tenant_id: context.tenantId,
+        ...projectSchool(context.tenantId, organizationId),
         id: { in: page.flatMap((row) => row.project_id ?? []) },
       },
       select: { id: true, title: true },
@@ -94,6 +98,17 @@ export class ResearchGovernanceListsService {
     };
   }
 
+  async capabilities(
+    context: UniversityAuthorizationContext,
+    { organizationId }: GovernancePage,
+  ) {
+    const named = await this.namedFamilies(context, organizationId);
+    const items = capabilityChoices(
+      named.some(([, action]) => action === 'issue'),
+    );
+    return { pagination: 'LIVE_KEYSET' as const, items, next_cursor: null };
+  }
+
   async projects(
     context: UniversityAuthorizationContext,
     { organizationId, cursor }: GovernancePage,
@@ -101,18 +116,7 @@ export class ResearchGovernanceListsService {
     await this.namedFamilies(context, organizationId);
     const rows = await this.prisma.research_projects.findMany({
       where: {
-        tenant_id: context.tenantId,
-        student_program_enrollments: {
-          is: {
-            tenant_id: context.tenantId,
-            programs: {
-              is: {
-                tenant_id: context.tenantId,
-                organization_id: organizationId,
-              },
-            },
-          },
-        },
+        ...projectSchool(context.tenantId, organizationId),
         ...(cursor ? { id: { gt: cursor } } : {}),
       },
       select: { id: true, title: true },

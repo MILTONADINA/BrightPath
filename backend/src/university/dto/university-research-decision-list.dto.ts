@@ -16,9 +16,9 @@ export class ResearchDecisionListQueryDto extends LifecycleSchoolQueryDto {
   @ApiPropertyOptional() @IsOptional() @IsUUID() cursor?: string;
 }
 export class ResearchDecisionChoiceQueryDto extends ResearchDecisionListQueryDto {
-  @ApiProperty({ enum: ['project', 'person'] })
-  @IsIn(['project', 'person'])
-  kind!: 'project' | 'person';
+  @ApiProperty({ enum: ['project', 'person', 'capability'] })
+  @IsIn(['project', 'person', 'capability'])
+  kind!: 'project' | 'person' | 'capability';
 }
 export class ResearchDecisionListItemView {
   @ApiProperty() @IsUUID() id!: string;
@@ -47,7 +47,7 @@ export class ResearchDecisionListView {
   @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
 }
 export class ResearchDecisionChoiceView {
-  @ApiProperty() @IsUUID() id!: string;
+  @ApiProperty() @IsString() @MaxLength(100) id!: string;
   @ApiProperty() @IsString() @MaxLength(600) label!: string;
 }
 export class ResearchDecisionChoiceListView {

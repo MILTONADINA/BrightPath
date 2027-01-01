@@ -10,6 +10,15 @@ import {
 /** The most rows one staff record holds, so no bounded reader loses one. */
 export const STAFF_RECORD_BOUND = 100;
 
+export function linkedStaff(
+  staff: { user_id: string; profile_id: string | null },
+  actor: string,
+) {
+  return [staff.user_id, staff.profile_id].some(
+    (id) => id?.toLowerCase() === actor.toLowerCase(),
+  );
+}
+
 /**
  * The staff record inside the caller's tenant and the schools the grant door
  * admitted. Another school's or tenant's record answers like an unknown one.

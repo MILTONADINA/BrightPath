@@ -34,6 +34,13 @@ type Query = { params: { kind?: string } };
 function answer(items: unknown[]) {
   api.get.mockImplementation(async (path: string, query: Query) => {
     if (path === `${ROOT}/choices`) {
+      if (query.params.kind === 'capability')
+        return {
+          data: {
+            items: [{ id: 'research.supervisor.assign', label: 'School assignment authority' }],
+            next_cursor: null,
+          },
+        };
       const choice =
         query.params.kind === 'project'
           ? { id: 'project-1', label: 'Soil salinity' }
@@ -76,6 +83,31 @@ describe('research decision screen', () => {
     show();
     expect(await screen.findByText(/Amina Otieno: panel of Soil salinity/)).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith(ROOT, { params: { organization_id: 'school-1' } });
+  });
+
+  it('issues only a capability selected from the school route', async () => {
+    answer([]);
+    show();
+    const issue = await screen.findByRole('button', { name: 'Issue a capability' });
+    await waitFor(() => expect(issue).toBeEnabled());
+    fireEvent.click(issue);
+    const dialog = await screen.findByRole('dialog');
+    await choose(dialog, /Capability/, 'School assignment authority');
+    await choose(dialog, /Person/, 'Amina Otieno (S-2)');
+    type(dialog, /^Valid from/, '2031-01-01T09:00');
+    type(dialog, /^Valid to/, '2032-01-01T09:00');
+    evidence(dialog);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Record' }));
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        `${ROOT}/capability-issues`,
+        expect.objectContaining({
+          capability: 'research.supervisor.assign',
+          subject_user_id: 'user-2',
+          organization_id: 'school-1',
+        })
+      )
+    );
   });
 
   it('appoints a panel member chosen from lists', async () => {

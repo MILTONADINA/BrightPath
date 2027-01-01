@@ -1,3 +1,5 @@
+import { ForbiddenException } from '@nestjs/common';
+import { holdsCapability } from '../../auth/role-grants/school-capability-holding.helper';
 import type { Prisma, research_policy_events } from '@prisma/client';
 import { isUUID } from 'class-validator';
 import { assertScopeCoversOrganization } from '../../common/organization-scope.helper';
@@ -10,6 +12,30 @@ import {
   type PolicyValues,
 } from './policy-values.helper';
 import { storedPolicyValues } from './policy-columns.helper';
+
+export async function requirePolicyGrant(
+  tx: Prisma.TransactionClient,
+  context: UniversityAuthorizationContext,
+  command: PolicyCommand,
+) {
+  const operation =
+    command.transition === 'draft'
+      ? 'university.research_policy.draft'
+      : 'university.research_policy.publish';
+  if (
+    context.impersonated ||
+    !(await holdsCapability(
+      context.tenantId,
+      command.organizationId,
+      operation,
+      context.userId,
+      new Date(),
+      tx,
+      context.secondFactorVerified,
+    ))
+  )
+    throw new ForbiddenException('Current school policy authority required');
+}
 
 export function assertPolicyScope(
   context: UniversityAuthorizationContext,

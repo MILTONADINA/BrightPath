@@ -1,3 +1,4 @@
+import { academicProgramme } from './academic-programme.spec-helper';
 /**
  * Feature 77 FR-029: the academic gates apply only the publication in force in
  * the ledger. Policies go through the real HTTP routes; the gates are the real
@@ -74,6 +75,7 @@ function research(built: GrantWorld) {
     tenant_id: TENANT,
     supervisor_id: SUPERVISOR,
     proposal_version: 1,
+    academic_programs: academicProgramme(PROGRAMME, TENANT, SCHOOL),
     student_program_enrollments: {
       tenant_id: TENANT,
       student_id: STUDENT,
@@ -229,7 +231,7 @@ describe('a withdrawn publication stops at the gates', () => {
       );
 
     atDay('2030-01-03');
-    const defence = await record();
+    let defence = await record();
     const decide = async () =>
       (await service(built, UniversityResearchDecisionService)).issue(
         context,
@@ -241,18 +243,49 @@ describe('a withdrawn publication stops at the gates', () => {
           reasons: ['institution reason'],
         },
       );
+    const replacement = await publish(
+      built,
+      'decision_vocabularies',
+      '2030-01-04',
+      {
+        head: published.id,
+        policy: { labels: ['new-label'] },
+      },
+    );
+    atDay('2030-01-05');
     await expect(decide()).resolves.toMatchObject({
+      vocabulary_version: published.id,
       label: 'institution-label',
     });
 
-    await withdraw(built, 'decision_vocabularies', published.id, '2030-01-04');
-    atDay('2030-01-05');
+    await withdraw(
+      built,
+      'decision_vocabularies',
+      replacement.id,
+      '2030-01-06',
+    );
+    atDay('2030-01-07');
     const refused = {
       response: expect.objectContaining({
         code: 'RESEARCH.RULE.NOT_CONFIGURED',
       }),
     };
     await expect(record()).rejects.toMatchObject(refused);
+    // An open defence still uses its recorded publication after withdrawal.
+    const open = {
+      ...built.rows('research_defence_records')[0],
+      id: intentId(),
+    };
+    built.rows('research_defence_records').push(open);
+    defence = { ...defence, id: open.id };
+    await expect(decide()).resolves.toMatchObject({
+      vocabulary_version: published.id,
+    });
+    // A projection without a publication in this school is not evidence.
+    const event = built
+      .rows('research_policy_events')
+      .find((row) => row.id === published.id);
+    if (event) event.organization_id = intentId();
     await expect(decide()).rejects.toMatchObject(refused);
   });
 

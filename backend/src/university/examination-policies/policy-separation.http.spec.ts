@@ -63,3 +63,62 @@ it('refuses the drafter publishing and the publisher withdrawing their own', asy
   expect(world.rows('research_policy_events')).toHaveLength(2);
   await world.app.close();
 });
+it.each(['publications', 'withdrawals'])(
+  'refuses %s when only the exact grant is lost at the lock, including replay',
+  async (route) => {
+    const world = await researchGovernanceWorld();
+    try {
+      world.person('author', [DRAFT]);
+      world.person('publisher', [PUBLISH, NAMED]);
+      world.person('closer', [PUBLISH, NAMED]);
+      const draft = await world
+        .post('author', `${BASE}/drafts`, {
+          ...scope(),
+          values: { labels: ['pass'] },
+        })
+        .expect(200);
+      const publish = { ...scope(), draft_id: draft.body.id };
+      const withdrawing = route === 'withdrawals';
+      const body = withdrawing
+        ? {
+            ...scope(),
+            expected_head_id: (
+              await world
+                .post('publisher', `${BASE}/publications`, publish)
+                .expect(200)
+            ).body.id,
+          }
+        : publish;
+      const run = () =>
+        world.post(
+          withdrawing ? 'closer' : 'publisher',
+          `${BASE}/${route}`,
+          body,
+        );
+      const grants = world.rows('access_grants');
+      const live = [...grants];
+      const revoke = () => {
+        grants.splice(
+          0,
+          grants.length,
+          ...live.filter(
+            (row) => !JSON.stringify(row.operations).includes(PUBLISH),
+          ),
+        );
+      };
+      world.atLock(revoke);
+      const events = world.rows('research_policy_events');
+      const count = events.length;
+      await run().expect(403);
+      expect(events).toHaveLength(count);
+      world.atLock(() => {});
+      grants.splice(0, grants.length, ...live);
+      await run().expect(200);
+      world.atLock(revoke);
+      await run().expect(403);
+      expect(events).toHaveLength(count + 1);
+    } finally {
+      await world.app.close();
+    }
+  },
+);

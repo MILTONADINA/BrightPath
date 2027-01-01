@@ -114,6 +114,10 @@ export const IDS = {
 };
 
 export async function researchGovernanceWorld() {
+  let onProgrammeLock = () => {};
+  const atLock = (fn: () => void) => {
+    onProgrammeLock = fn;
+  };
   let clockOffset = 0;
   const advanceClock = (offset: number) => {
     clockOffset = offset;
@@ -135,6 +139,7 @@ export async function researchGovernanceWorld() {
       // No published duty pairs in this school. A clock row is not a rule.
       if (/access_duty_(platform|school)_rule_publications/.test(query))
         return Promise.resolve([]);
+      if (query.includes('FOR UPDATE OF p')) onProgrammeLock();
       if (query.includes('academic_programs'))
         return Promise.resolve([{ id: IDS.programme }]);
       return Promise.resolve([
@@ -297,5 +302,5 @@ export async function researchGovernanceWorld() {
     request(app.getHttpServer())
       .get(`/university/governance/${path}`)
       .set('x-test-person', as);
-  return { app, rows, seed, person, grant, post, get, advanceClock };
+  return { app, rows, seed, person, grant, post, get, advanceClock, atLock };
 }

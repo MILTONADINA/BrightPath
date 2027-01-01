@@ -1,8 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import {
   loadProjectForCaller,
@@ -12,10 +10,7 @@ import { intentConflict } from './university-research-progress.helper';
 import { isUniqueViolation } from './university-research-review.helper';
 import { RESEARCH_CAPABILITY } from './research-capability.helper';
 import { UniversityResearchCapabilityService } from './university-research-capability.service';
-import {
-  bindSupervisionApproval,
-  type SupervisionVerdict,
-} from './research-supervision-eligibility.helper';
+import { type SupervisionVerdict } from './research-supervision-eligibility.helper';
 import {
   supervisionDenial,
   supervisorAssignmentView,
@@ -23,7 +18,15 @@ import {
   type SupervisorAssignmentRow,
 } from './research-supervisor.helper';
 import { supervisionVerdict } from './research-supervisor-facts.helper';
-import { lockGrantedStaff } from './research-staff-records-scope.helper';
+import {
+  assignmentIntent,
+  lockReviewedProposal,
+  requireProposal,
+} from './research-supervision-lock.helper';
+import {
+  linkedStaff,
+  lockGrantedStaff,
+} from './research-staff-records-scope.helper';
 import type { AssignSupervisorDto } from './dto/university-research-supervisor.dto';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
@@ -33,17 +36,7 @@ type Decision =
   | { kind: 'written'; row: SupervisorAssignmentRow }
   | { kind: 'denied'; verdict: Extract<SupervisionVerdict, { ok: false }> };
 
-/**
- * UniversityResearchSupervisorService - FR-004 / FR-018 / US-77.2. Assigns a
- * supervisor to a research project under the programme's versioned supervision
- * rule. Authority is the SUPERVISOR_ASSIGN capability in the project's school
- * (role labels grant nothing). The approval must bind the current proposal
- * version and carry a reason. Inside one transaction the supervisor's staff row
- * is locked FOR UPDATE, so concurrent assignments to the same supervisor are
- * serialised and the capacity count is read after the earlier commit. A refusal
- * is audited and changes no assignment; a success is audited in the same
- * transaction. Replays by intent_id return the committed assignment.
- */
+/** FR-018. Serialize capacity and proposal checks with assignment and audit. */
 @Injectable()
 export class UniversityResearchSupervisorService {
   constructor(
@@ -65,32 +58,22 @@ export class UniversityResearchSupervisorService {
       project.organizationId,
     );
     const digest = supervisorDigest(project.id, dto);
-    const committed = await this.prisma.supervisor_assignments.findFirst({
-      where: {
-        tenant_id: tenantId,
-        organization_id: project.organizationId,
-        project_id: project.id,
-        recorded_by: context.userId,
-        intent_id: dto.intent_id,
-      },
-    });
+    const committed =
+      door === 'research'
+        ? await assignmentIntent(
+            this.prisma,
+            tenantId,
+            project.organizationId,
+            project.id,
+            context.userId,
+            dto.intent_id,
+          )
+        : null;
     if (committed) {
       if (committed.intent_digest !== digest) throw intentConflict();
       return supervisorAssignmentView(committed);
     }
-    const binding = bindSupervisionApproval(
-      { approvedVersion: dto.proposal_version, reason: dto.reason },
-      project.proposalVersion,
-    );
-    if (!binding.ok) {
-      throw new DomainException(
-        binding.code === 'VERSION_CONFLICT'
-          ? ErrorCode.RESEARCH_VERSION_CONFLICT
-          : ErrorCode.RESEARCH_REASON_REQUIRED,
-        'The approval does not bind the current proposal version and a reason',
-        { currentVersion: project.proposalVersion },
-      );
-    }
+    requireProposal(project, dto);
     try {
       const decision = await this.prisma.$transaction((tx: Db) =>
         this.decide(tx, context, project, dto, digest, door),
@@ -114,15 +97,28 @@ export class UniversityResearchSupervisorService {
     const { tenantId, userId } = context;
     if (door === 'school') {
       await lockGrantedStaff(tx, context, dto.supervisor_id);
-      await this.capability.requireCapability(
-        context,
-        RESEARCH_CAPABILITY.SUPERVISOR_ASSIGN,
-        project.organizationId,
-        undefined,
+    }
+    await lockReviewedProposal(tx, project, dto);
+    await this.capability.requireCapability(
+      context,
+      RESEARCH_CAPABILITY.SUPERVISOR_ASSIGN,
+      project.organizationId,
+      undefined,
+      tx,
+    );
+    if (door === 'school') {
+      const prior = await assignmentIntent(
         tx,
+        tenantId,
+        project.organizationId,
+        project.id,
+        userId,
+        dto.intent_id,
       );
-    } else {
-      await tx.$queryRaw`SELECT id FROM staff WHERE id = ${dto.supervisor_id}::uuid AND tenant_id = ${tenantId}::uuid AND organization_id = ${project.organizationId}::uuid FOR UPDATE`;
+      if (prior) {
+        if (prior.intent_digest !== digest) throw intentConflict();
+        return { kind: 'written', row: prior };
+      }
     }
     const now = Date.now();
     const supervisor = await tx.staff.findFirst({
@@ -132,12 +128,12 @@ export class UniversityResearchSupervisorService {
         organization_id: project.organizationId,
         deleted_at: null,
       },
-      select: { id: true, user_id: true },
+      select: { id: true, user_id: true, profile_id: true },
     });
     // Nobody appoints themselves (FR-069). The appointee's account is read from
     // the store, so the letter case of the sent id cannot matter.
     const verdict =
-      supervisor && supervisor.user_id.toLowerCase() !== userId.toLowerCase()
+      supervisor && !linkedStaff(supervisor, userId)
         ? await supervisionVerdict(tx, tenantId, project, dto, now)
         : {
             ok: false as const,

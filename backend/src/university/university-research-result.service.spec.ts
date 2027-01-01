@@ -1,3 +1,4 @@
+import { academicProgramme } from './academic-programme.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
@@ -31,6 +32,11 @@ const project = {
   id: PROJECT,
   supervisor_id: 'staff-old',
   proposal_version: 2,
+  academic_programs: academicProgramme(
+    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    TENANT,
+    ORG,
+  ),
   student_program_enrollments: {
     student_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     program_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',

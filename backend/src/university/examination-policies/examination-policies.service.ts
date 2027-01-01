@@ -10,6 +10,7 @@ import { policyColumns, storedPolicyValues } from './policy-columns.helper';
 import { appendPolicyProjection } from './policy-projection.helper';
 import {
   assertPolicyScope,
+  requirePolicyGrant,
   policyTransitionPayload,
   writePolicyAudit,
 } from './policy-lifecycle.helper';
@@ -45,14 +46,13 @@ export class ExaminationPoliciesService {
       .digest('hex');
     assertPolicyScope(context, command.organizationId);
     const write = this.prisma.$transaction(async (tx) => {
-      // All families for one programme share its row lock, including simultaneous first publications.
       const programmes = await tx.$queryRaw<{ id: string }[]>`
         SELECT p.id FROM public.academic_programs p
           JOIN public.academic_departments d ON d.id = p.department_id AND d.tenant_id = p.tenant_id
           JOIN public.faculties f ON f.id = d.faculty_id AND f.tenant_id = d.tenant_id
          WHERE p.tenant_id = ${context.tenantId}::uuid
            AND f.organization_id = ${command.organizationId}::uuid
-           AND p.id = ${command.programmeId}::uuid FOR UPDATE OF p`;
+           AND p.id = ${command.programmeId}::uuid FOR UPDATE OF p, d, f`;
       if (!programmes.length)
         policyRefusal('RESEARCH.POLICY.NOT_FOUND', 'Programme not available');
       if (command.transition !== 'draft')
@@ -66,6 +66,7 @@ export class ExaminationPoliciesService {
           },
           tx,
         );
+      await requirePolicyGrant(tx, context, command);
       const scope = {
         tenant_id: context.tenantId,
         organization_id: command.organizationId,
@@ -94,7 +95,6 @@ export class ExaminationPoliciesService {
         where: { ...scope, transition: { not: 'draft' } },
         orderBy: { revision: 'desc' },
       });
-      // Under the programme lock only the latest event can be an open draft.
       const draft =
         latest?.transition === 'draft' && latest.id === command.draftId
           ? latest
@@ -117,6 +117,7 @@ export class ExaminationPoliciesService {
         draft,
         floor?.valid_from,
       );
+      await requirePolicyGrant(tx, context, command);
       const row = await tx.research_policy_events.create({
         data: {
           ...scope,

@@ -26,7 +26,10 @@ import {
 } from './dto/university-research-defence.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 import { researchAuthorityContext } from './research-impersonation.helper';
-import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
+import {
+  ExaminationGrantScope,
+  ResearchSchoolScopeGuard,
+} from './research-school-scope.guard';
 import {
   UniversityResearchDefenceView,
   UniversityResearchExaminationDecisionView,
@@ -40,6 +43,7 @@ import {
  */
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
+@ExaminationGrantScope()
 @Controller('university/research')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class UniversityResearchDefenceController {

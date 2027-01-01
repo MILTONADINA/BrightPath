@@ -164733,7 +164733,8 @@
               "type": "string",
               "enum": [
                 "project",
-                "person"
+                "person",
+                "capability"
               ]
             }
           }
@@ -164795,7 +164796,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "List the projects or people a decision may name",
+        "summary": "List the projects, capabilities or people a decision may name",
         "tags": [
           "University research panel and capability decisions"
         ]
@@ -253159,6 +253160,11 @@
       "CreateResearchProjectDto": {
         "type": "object",
         "properties": {
+          "academic_program_id": {
+            "type": "string",
+            "description": "Academic programme in the enrolment school",
+            "format": "uuid"
+          },
           "title": {
             "type": "string",
             "description": "Project title"
@@ -253205,6 +253211,7 @@
           }
         },
         "required": [
+          "academic_program_id",
           "title",
           "research_type",
           "student_program_enrollment_id",

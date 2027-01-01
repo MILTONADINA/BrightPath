@@ -25,14 +25,6 @@ import {
   type Decision,
 } from './decision-api';
 
-const CAPABILITIES = [
-  { value: 'research.ethics.approve', label: 'Approve research ethics' },
-  { value: 'research.supervisor.assign', label: 'Assign supervisors' },
-  { value: 'research.result.issue', label: 'Issue research results' },
-  { value: 'research.examiner.appoint', label: 'Appoint examiners' },
-  { value: 'research.grant.issue', label: 'Issue data access grants' },
-];
-
 const EVIDENCE: Field[] = [
   { name: 'reason', label: 'Reason', multiline: true },
   { name: 'evidence', label: 'Evidence reference' },
@@ -46,8 +38,6 @@ const WINDOW: Field[] = [
 
 const options = (choices: Choice[] | undefined) =>
   (choices ?? []).map((c) => ({ value: c.id, label: c.label }));
-
-const capabilityName = (id: string | null) => CAPABILITIES.find((c) => c.value === id)?.label ?? id;
 
 type Open = { kind: 'appointments' | 'capability-issues' } | { row: Decision };
 
@@ -74,6 +64,12 @@ export default function ResearchDecisionsPage() {
     retry: false,
     queryFn: () => loadChoices(organizationId ?? '', 'person'),
   });
+  const capabilities = useQuery({
+    queryKey: [...key, 'capabilities'],
+    enabled: !!organizationId,
+    retry: false,
+    queryFn: () => loadChoices(organizationId ?? '', 'capability'),
+  });
   if (!organizationId) return <Alert severity="info">Select a school to continue.</Alert>;
   const person: Field = {
     name: 'person',
@@ -81,7 +77,7 @@ export default function ResearchDecisionsPage() {
     type: 'select',
     options: options(people.data),
   };
-  const failed = [decisions, projects, people].find((q) => q.isError);
+  const failed = [decisions, projects, people, capabilities].find((q) => q.isError);
   return (
     <Box sx={{ p: 2 }}>
       <Typography variant="h5" component="h1" sx={{ mb: 2 }}>
@@ -100,7 +96,7 @@ export default function ResearchDecisionsPage() {
         <Button
           variant="outlined"
           sx={{ minHeight: 48 }}
-          disabled={!people.data}
+          disabled={!people.data || !capabilities.data?.length || capabilities.isError}
           onClick={() => setOpen({ kind: 'capability-issues' })}
         >
           Issue a capability
@@ -120,7 +116,8 @@ export default function ResearchDecisionsPage() {
                   {row.subject_name ?? 'Name not recorded'}:{' '}
                   {row.action === 'appoint'
                     ? `panel of ${row.project_title ?? 'a project'}`
-                    : capabilityName(row.capability)}
+                    : (capabilities.data?.find((c) => c.id === row.capability)?.label ??
+                      row.capability)}
                 </Typography>
                 <Typography variant="body2">
                   {new Date(row.valid_from).toLocaleString()} to{' '}
@@ -160,7 +157,12 @@ export default function ResearchDecisionsPage() {
                   type: 'select',
                   options: options(projects.data),
                 }
-              : { name: 'capability', label: 'Capability', type: 'select', options: CAPABILITIES },
+              : {
+                  name: 'capability',
+                  label: 'Capability',
+                  type: 'select',
+                  options: options(capabilities.data),
+                },
             person,
             ...WINDOW,
             ...EVIDENCE,

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -10,6 +11,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   lockGrantedStaff,
+  linkedStaff,
   requireStaffInHeldSchool,
   STAFF_RECORD_BOUND,
 } from './research-staff-records-scope.helper';
@@ -32,6 +34,10 @@ export class UniversityResearchConflictsService {
     try {
       return await this.prisma.$transaction(async (tx) => {
         const staff = await lockGrantedStaff(tx, context, staffId);
+        if (linkedStaff(staff, context.userId))
+          throw new ForbiddenException(
+            'A different holder must declare a conflict',
+          );
         const inSchool = {
           id: personId,
           tenant_id: context.tenantId,

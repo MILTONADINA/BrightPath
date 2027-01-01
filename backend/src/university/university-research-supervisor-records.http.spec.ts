@@ -1,3 +1,5 @@
+import { rememberSchoolGrants } from '../auth/leaf-school-resolution.helper';
+import { academicProgramme } from './academic-programme.spec-helper';
 /**
  * Feature 77 FR-033 / FR-034 (AS-RQ1..3, AS-CD1..2): the supervisor
  * qualification and conflict routes, over the real module and the real
@@ -175,11 +177,13 @@ function world() {
         id: PROJECT,
         tenant_id: TENANT,
         title: 'Soil study',
+        academic_program_id: 'programme-1',
         proposal_version: 1,
+        academic_programs: academicProgramme('programme-1', TENANT, SCHOOL),
         student_program_enrollments: {
           tenant_id: TENANT,
           student_id: STUDENT,
-          program_id: 'programme-1',
+          program_id: 'different-legacy-programme',
           programs: { tenant_id: TENANT, organization_id: SCHOOL },
         },
       },
@@ -188,11 +192,30 @@ function world() {
     supervisor_conflict_declarations: table(),
     supervision_rules: table(),
     research_policy_events: table(),
+    examiner_appointments: table(),
+    research_review_receipts: table(),
+    examiner_rules: table(),
+    decision_vocabularies: table(),
+    research_examination_decisions: table(),
+    research_defence_records: table(),
     supervisor_assignments: table(),
     research_proposal_versions: table(),
     audit_logs: table(),
     audit_facts: table(),
-    $queryRaw: jest.fn(() => Promise.resolve([])),
+    $queryRaw: jest.fn(async (parts: TemplateStringsArray): Promise<Row[]> => {
+      const sql = parts.join('?');
+      if (!sql.includes('FOR UPDATE OF s,r,e,p,a,d,f')) return [];
+      const row = db.research_projects.rows[0];
+      const enrolment = row.student_program_enrollments as Row;
+      if ((enrolment.programs as Row).organization_id !== SCHOOL) return [];
+      return [
+        {
+          proposal_version: row.proposal_version,
+          academic_program_id: row.academic_program_id,
+          student_id: enrolment.student_id,
+        },
+      ];
+    }),
     $executeRaw: jest.fn(() => Promise.resolve(0)),
     $transaction: jest.fn(),
   };
@@ -292,6 +315,20 @@ async function start(
           ...snapshot,
           mfa: { ...snapshot.mfa, sessionProven: elevated },
         };
+        if (
+          db.access_grants.rows.some(
+            (row) =>
+              row.role === 'teacher' &&
+              row.principal_id === actor &&
+              row.organization_id === SCHOOL &&
+              row.tenant_id === TENANT,
+          )
+        )
+          rememberSchoolGrants(proven, {
+            roles: ['teacher'],
+            complete: true,
+            rows: [{ role: 'teacher', organizationId: SCHOOL }],
+          });
         attachSnapshot(context.switchToHttp().getRequest(), proven);
         return true;
       },
@@ -720,4 +757,168 @@ describe('a release-restricted runtime', () => {
       'RELEASE.OPERATION.DISABLED',
     );
   });
+});
+it.each(['user_id', 'profile_id'])(
+  'cannot record conflicts on own %s',
+  async (field) => {
+    await start([MANAGE]);
+    db.staff.rows[0][field] = PERSON.toUpperCase();
+    await http().post(conflicts()).send({ person_id: STUDENT }).expect(403);
+    expect(db.supervisor_conflict_declarations.rows).toHaveLength(0);
+  },
+);
+
+it.each(['move', 'advance', 'grant', 'linked', 'profile', 'recorder'])(
+  'revalidates supervision at the staff lock: %s',
+  async (change) => {
+    const session = { sessionId: 'session-1' };
+    await start([MANAGE], session);
+    await http().post(qualifications()).send(PHD).expect(201);
+    await approve();
+    const url = `/university/research/supervisor-projects/${PROJECT}/assignments`;
+    const grantRow = {
+      id: nextId(),
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      user_id: REVIEWER,
+      capability: 'research.supervisor.assign',
+      valid_from: new Date(0),
+      valid_to: null,
+      revoked_at: null,
+    };
+    db.research_capability_grants.rows.push(grantRow);
+    const project = db.research_projects.rows[0];
+    const original = project.student_program_enrollments;
+    const grants = [...db.access_grants.rows];
+    const race = () =>
+      db.$queryRaw.mockImplementationOnce(() => {
+        if (change === 'move')
+          project.student_program_enrollments = {
+            tenant_id: TENANT,
+            programs: { tenant_id: TENANT, organization_id: SIBLING },
+          };
+        if (change === 'advance') project.proposal_version = 2;
+        if (change === 'grant') db.access_grants.rows.length = 0;
+        return Promise.resolve([]);
+      });
+    const status = change === 'move' ? 404 : change === 'advance' ? 409 : 403;
+    if (['move', 'advance', 'grant'].includes(change)) {
+      race();
+      await http().post(url).send(assignment).expect(status);
+      expect(db.supervisor_assignments.rows).toHaveLength(0);
+      project.student_program_enrollments = original;
+      project.proposal_version = 1;
+      db.access_grants.rows.splice(0, db.access_grants.rows.length, ...grants);
+    }
+    const made = await http().post(url).send(assignment).expect(201);
+    holder(change === 'recorder' ? REVIEWER : PERSON);
+    grantRow.user_id = actor;
+    session.sessionId = 'session-2';
+    db.session_reauth_proofs.rows[0].session_id = session.sessionId;
+    if (change === 'linked') db.staff.rows[0].user_id = PERSON;
+    if (change === 'profile') db.staff.rows[0].profile_id = PERSON;
+    race();
+    await http()
+      .post(`${url}/${made.body.data.id}/end`)
+      .send({ reason: 'finished' })
+      .expect(status);
+    expect(db.supervisor_assignments.rows[0].valid_to).toBeNull();
+  },
+);
+
+it('keeps an open defence and a pending viva on V1 through replacement and withdrawal with grant-only sessions', async () => {
+  await start([]);
+  const school = { tenant_id: TENANT, organization_id: SCHOOL };
+  const project = { ...school, project_id: PROJECT };
+  const programme = { ...school, programme_id: 'programme-1' };
+  const appointment = nextId();
+  const defence = nextId();
+  db.examiner_appointments.rows.push({
+    ...project,
+    id: appointment,
+    examiner_id: OWN_STAFF,
+    rule_version: 1,
+    external: false,
+  });
+  db.research_review_receipts.rows.push({
+    ...project,
+    appointment_id: appointment,
+    due_at: new Date('2099-01-01'),
+    receipt_received: true,
+    viva_recorded: false,
+  });
+  db.research_defence_records.rows.push({
+    ...project,
+    id: defence,
+    attendance: 'attended',
+    vocabulary_version: 'v1',
+  });
+  db.research_capability_grants.rows.push({
+    ...school,
+    id: nextId(),
+    user_id: PERSON,
+    capability: 'research.examiner.appoint',
+    valid_from: new Date(0),
+    valid_to: null,
+    revoked_at: null,
+  });
+  const review = async () => {
+    const answer = await http()
+      .get(
+        `/university/research/${PROJECT}/examiners/${appointment}/review-state`,
+      )
+      .expect(200);
+    expect(answer.body.data).toMatchObject({
+      state: 'pending',
+      reason: 'viva_missing',
+    });
+  };
+  for (const version of [1, 2]) {
+    const published = {
+      ...programme,
+      transition: 'publish',
+      revision: version,
+      valid_from: new Date(0),
+      valid_to: null,
+    };
+    const rule = { ...published, id: nextId(), family: 'examiner_rules' };
+    const vocab = {
+      ...published,
+      id: nextId(),
+      family: 'decision_vocabularies',
+    };
+    db.research_policy_events.rows.unshift(rule, vocab);
+    db.examiner_rules.rows.unshift({
+      ...rule,
+      version,
+      viva_required: version === 1,
+      external_examiner_required: false,
+    });
+    db.decision_vocabularies.rows.unshift({
+      ...vocab,
+      version: `v${version}`,
+      labels: [version === 1 ? 'pass' : 'defer'],
+    });
+    await review();
+  }
+  const decision = await http()
+    .post(`/university/research/${PROJECT}/decisions`)
+    .send({
+      intent_id: nextId(),
+      defence_record_id: defence,
+      label: 'pass',
+      reasons: ['recorded'],
+    })
+    .expect(201);
+  expect(decision.body.data.vocabulary_version).toBe('v1');
+  db.research_policy_events.rows.unshift({
+    ...programme,
+    id: nextId(),
+    family: 'examiner_rules',
+    transition: 'withdraw',
+    revision: 3,
+    valid_from: new Date(0),
+  });
+  await review();
+  expect(db.user_roles.rows).toHaveLength(0);
 });

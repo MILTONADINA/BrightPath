@@ -183,6 +183,7 @@ export interface ProgramEnrollment {
 }
 
 export interface ResearchProjectInput {
+    academic_program_id?: string;
     title: string;
     'abstract'?: string;
     research_type: string;

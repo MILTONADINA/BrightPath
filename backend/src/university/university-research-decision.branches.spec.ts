@@ -45,9 +45,11 @@ function setup() {
       findFirst: jest.fn().mockResolvedValue(record),
     },
     decision_vocabularies: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({ version: 'v1', labels: ['pass'] }),
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'publication',
+        version: 'v1',
+        labels: ['pass'],
+      }),
     },
     research_examination_decisions: { create: jest.fn() },
     research_policy_events: {
@@ -155,6 +157,17 @@ describe('UniversityResearchDecisionService.issue', () => {
       programme_id: 'pg1',
       version: 'v1',
     });
+    expect(tx.research_policy_events.findFirst.mock.calls[0][0].where).toEqual({
+      tenant_id: 't1',
+      organization_id: 's1',
+      programme_id: 'pg1',
+      family: 'decision_vocabularies',
+      transition: 'publish',
+      id: 'publication',
+    });
+    expect(
+      tx.decision_vocabularies.findFirst.mock.calls[0][0].where,
+    ).not.toHaveProperty('valid_from');
     expect(evaluateDefenceDecision).toHaveBeenCalledWith(
       expect.objectContaining({
         label: 'pass',

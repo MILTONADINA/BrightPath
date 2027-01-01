@@ -48,11 +48,22 @@ export async function loadResearchProjectInScope(
     select: {
       id: true,
       supervisor_id: true,
+      academic_programs: {
+        select: {
+          id: true,
+          tenant_id: true,
+          academic_departments: {
+            select: {
+              tenant_id: true,
+              faculties: { select: { tenant_id: true, organization_id: true } },
+            },
+          },
+        },
+      },
       proposal_version: true,
       student_program_enrollments: {
         select: {
           student_id: true,
-          program_id: true,
           programs: { select: { organization_id: true } },
         },
       },
@@ -69,7 +80,21 @@ export async function loadResearchProjectInScope(
     studentId: enrolment.student_id,
     supervisorId: project.supervisor_id,
     proposalVersion: project.proposal_version,
-    programId: enrolment.program_id,
+    // Legacy projects remain readable, but cannot supply a guessed policy key.
+    get programId() {
+      const programme = project.academic_programs;
+      const department = programme?.academic_departments;
+      const faculty = department?.faculties;
+      if (
+        !programme ||
+        programme.tenant_id !== tenantId ||
+        department?.tenant_id !== tenantId ||
+        faculty?.tenant_id !== tenantId ||
+        faculty.organization_id !== enrolment.programs.organization_id
+      )
+        throw new NotFoundException('Academic programme not available');
+      return programme.id;
+    },
   };
 }
 

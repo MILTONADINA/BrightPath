@@ -39,7 +39,7 @@ const allPages = <T>(path: string, params: Record<string, string>) =>
 export const loadDecisions = (organizationId: string) =>
   allPages<Decision>(ROOT, { organization_id: organizationId });
 
-export const loadChoices = (organizationId: string, kind: 'project' | 'person') =>
+export const loadChoices = (organizationId: string, kind: 'project' | 'person' | 'capability') =>
   allPages<Choice>(`${ROOT}/choices`, { organization_id: organizationId, kind });
 
 const record = (organizationId: string, v: FieldValues, intentId: string) => ({

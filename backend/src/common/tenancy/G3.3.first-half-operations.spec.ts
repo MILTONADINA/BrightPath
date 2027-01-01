@@ -500,6 +500,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'alumni.evidence_receipt.verify',
   ],
   SCHOOL_GRANT_DOOR: [
+    'tertiary.registration.choices',
     // J073 transcript routes. No accepted review on file; ledger BM-402.
     'tertiary.transcript.read',
     'tertiary.transcript_copy.read',

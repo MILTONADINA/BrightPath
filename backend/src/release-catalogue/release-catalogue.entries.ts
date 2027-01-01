@@ -11188,6 +11188,38 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       semantic_digest: `sem.v1:${id}`,
     };
   }),
+  // J071 registration screen pickers. BM-402 pending, no release admission,
+  // no accepted review on file; owner confirms before main.
+  {
+    catalogue_operation_id: 'tertiary.registration.choices',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/tertiary/registration-choices',
+    client_versions: [],
+    requirement_id: 'tertiary.registration.choices',
+    acceptance_ids: ['tertiary.registration.choices'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_LEARNER_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'school-capability',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read',
+    purpose: 'list what a course registration is picked from',
+    resource_scope: 'one school of the grant holder',
+    duty_separation: 'read only',
+    projection: 'identifiers and display names, one page',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:tertiary.registration.choices',
+  },
   // J073 (feature 90 FR-030). BM-402 pending, no release admission,
   // no accepted review on file; owner confirms before main.
   ...(

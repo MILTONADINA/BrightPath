@@ -1306,6 +1306,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'tertiary.registration.own_evaluate',
   'tertiary.registration.own_submit',
   'tertiary.registration.own_withdraw',
+  'tertiary.registration.choices',
   // J073 transcript reads. No accepted review on file; ledger BM-402.
   'tertiary.transcript.own_read',
   'tertiary.transcript.read',

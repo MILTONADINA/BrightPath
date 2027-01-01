@@ -29,6 +29,7 @@ const PINNED: Record<string, string> = {
   // J158/J159 BM-242 pending: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'tertiary.registration.add': 'POST /api/v1/tertiary/registrations/add',
+  'tertiary.registration.choices': 'GET /api/v1/tertiary/registration-choices',
   'tertiary.registration.commit': 'POST /api/v1/tertiary/registrations',
   'tertiary.registration.correct':
     'POST /api/v1/tertiary/registrations/correct',

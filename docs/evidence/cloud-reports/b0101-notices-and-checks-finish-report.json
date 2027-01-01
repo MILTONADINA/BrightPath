@@ -1,0 +1,27 @@
+{
+ "verdict": "PARTIAL",
+ "brief": "lead-b0101-notices-and-checks-finish",
+ "branch": "feature/cloud-b0101-notices-and-checks-finish",
+ "base": "5bc53dcc90 (origin/feature/ready-group3-20270101, contains origin/dev) with feature/cloud-b0101-unavailable-reads 10289c7d21 merged",
+ "head": "d1ac2028ed",
+ "items": [
+  {"item": "J062", "final": "yes", "done": "the class indicator read admits the stored analytics.participation.indicators.read (stored-support-cue-grant.source.ts); the HTTP test grants through the grant door, computes by the class read, then views."},
+  {"item": "J074", "final": "yes", "done": "a consent counts only when a live, unbarred guardian link of that learner recorded it (consents/consent-guardian-links.helper.ts); grant through the grant door in consent-class-check.http.spec.ts."},
+  {"item": "J063", "final": "no", "missing": ["in progress"]},
+  {"item": "J064", "final": "no", "missing": ["not started"]}
+ ],
+ "provisional": [
+  "analytics.participation.indicators.read as a stored grant also admits the class indicator read (FR-023).",
+  "A consent that no guardian account recorded does not count; a recorded refusal always counts (FR-020).",
+  "The grant door is one administrator with role-grant step-up; there is no two-person draft and approve flow for capability grants."
+ ],
+ "tests": ["jest src/analytics src/consents: 1467/1468 before the last fix, then the two J specs 45/45", "portal and backend typecheck after the merge: 0 errors"],
+ "reds_identical_on_base": {
+  "backend": ["G3.3.catalogue-scope-census", "G3.3.finance-guard-scope-matrix", "G3.3.first-half-operations", "G3.3.wave-a2-routes.http", "communication-approvals.controller (6)", "sec019-future-clock", "release-catalogue-us-39.3", "separation-of-duty.census", "live-grant-pages", "platform-authority-sites.INV-AUTHZ-355", "role-grant-rebinding", "role-grant.resolver.BP-REVOCATION-001", "school-capability.BP-GRANT-REBIND-001", "staff-grant-routes.census"],
+  "portal": ["FR-010.prototypeModulesAbsent", "FR-010.everyBoundScreenEntry (J111, production build, /tertiary/registration-rules, /lms/governed-records)", "FR-009 every ask is read: RegistrationRulesPage.tsx:82-83"],
+  "other": ["check-openapi-freshness.mjs: app-module-routes.spec-helper.ts 'jest' not found"]
+ },
+ "census_pins": "not written; stale at least compiledBindings 3553->3636, typedCatalogueBindings 538->719, cataloguedTenantRoutes 319->447 and several deciderCounts; 0 REFUSED lines",
+ "process_notes": ["gitleaks was not re-run before the pushes of a16c60e64a and d1ac2028ed (the pre-commit secret scan passed); run afterwards over origin/dev..HEAD: no leaks."],
+ "hand_written": "backend/src/consents, backend/src/analytics, backend/src/auth/role-grants/grant-door.spec-helper.ts, features 63 and 83, portal merge resolutions in communication"
+}

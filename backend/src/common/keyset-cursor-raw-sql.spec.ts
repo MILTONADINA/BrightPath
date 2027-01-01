@@ -56,7 +56,7 @@ describe('API-PAGE-AC-002: a raw SQL cursor lookup is scoped', () => {
     const { statements, prisma } = recorder();
     await listModerationCases(
       prisma,
-      { isGranted: async () => true },
+      { isGranted: async () => true, schoolsGranted: async () => [SCHOOL] },
       TENANT,
       ACTOR,
       { after },
@@ -64,7 +64,8 @@ describe('API-PAGE-AC-002: a raw SQL cursor lookup is scoped', () => {
     const found = lookup(statements[0], 'SELECT b.created_at, b.id');
     expect(found).toContain('b.reporter_id <> ?::uuid');
     expect(found).toContain('sender_id <> ?::uuid');
-    expect(statements[0].values.filter((v) => v === ACTOR)).toHaveLength(4);
+    expect(found).toContain('bp.user_id = ?::uuid');
+    expect(statements[0].values.filter((v) => v === ACTOR)).toHaveLength(6);
   });
 
   it('support tickets: only a ticket the search itself matches', async () => {

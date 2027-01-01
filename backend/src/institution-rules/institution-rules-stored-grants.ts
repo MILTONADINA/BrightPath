@@ -8,14 +8,15 @@ import type {
 import { PrismaService } from '../prisma/prisma.service';
 
 /** J160 only: every other institution-rules capability stays refused here. */
-const ANSWERED: ReadonlySet<string> = new Set<InstitutionRulesCapability>([
-  'tvet.accreditor_vocabulary.read',
-  'tvet.accreditor_vocabulary.version',
-  'tvet.regulator_authority.read',
-  'tvet.regulator_authority.version',
-  'tvet.certification_rule.read',
-  'tvet.certification_rule.version',
-]);
+export const STORED_RULE_CAPABILITIES: ReadonlySet<string> =
+  new Set<InstitutionRulesCapability>([
+    'tvet.accreditor_vocabulary.read',
+    'tvet.accreditor_vocabulary.version',
+    'tvet.regulator_authority.read',
+    'tvet.regulator_authority.version',
+    'tvet.certification_rule.read',
+    'tvet.certification_rule.version',
+  ]);
 
 /**
  * Feature 30 FR-072: one grant per school at which the person holds the stored
@@ -30,7 +31,7 @@ export class StoredInstitutionRulesGrants implements InstitutionRulesCapabilityG
     actorUserId: string,
     required?: InstitutionRulesCapability,
   ): Promise<readonly InstitutionRulesCapabilityGrant[]> {
-    if (!required || !ANSWERED.has(required)) return [];
+    if (!required || !STORED_RULE_CAPABILITIES.has(required)) return [];
     const schools = await schoolsHolding(
       tenantId,
       actorUserId,

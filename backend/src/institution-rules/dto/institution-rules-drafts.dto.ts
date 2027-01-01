@@ -1,13 +1,6 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import {
-  IsDateString,
-  IsIn,
-  IsString,
-  IsUUID,
-  Length,
-  Matches,
-} from 'class-validator';
+import { IsDateString, IsIn, IsString, Length, Matches } from 'class-validator';
 import {
   InstitutionRulesCertificationVersionDto,
   InstitutionRulesRegulatorVersionDto,
@@ -38,16 +31,14 @@ export class InstitutionRulesCertificationDraftDto extends InstitutionRulesCerti
   source_document_date!: string;
 }
 
-/** The second person names the draft that was reviewed. */
-export class InstitutionRulesDraftPublicationDto {
-  @ApiProperty({ format: 'uuid', description: 'Leaf school (ADR-006).' })
-  @IsUUID()
-  organization_id!: string;
-
-  @ApiProperty({ format: 'uuid', description: 'One id for one act.' })
-  @IsUUID()
-  intent_id!: string;
-
+/**
+ * The second person names the draft that was reviewed. The acting school and
+ * the intent are declared once, on the version body.
+ */
+export class InstitutionRulesDraftPublicationDto extends PickType(
+  InstitutionRulesVocabularyVersionDto,
+  ['organization_id', 'intent_id'] as const,
+) {
   @ApiProperty({ description: 'draft_digest of the draft that was read.' })
   @IsString()
   @Matches(/^[0-9a-f]{64}$/)

@@ -89,7 +89,7 @@ describe('applyEthicsTransition', () => {
       data: {
         state: 'suspended',
         state_intent_id: 'i1',
-        state_intent_digest: transitionDigest('suspend', 'ap1'),
+        state_intent_digest: transitionDigest('suspend', 'ap1', 'u1'),
       },
     });
     expect(tx.audit_logs.create.mock.calls[0][0].data).toMatchObject({
@@ -130,7 +130,7 @@ describe('applyEthicsTransition', () => {
     const committed = approval({
       state: 'suspended',
       state_intent_id: 'i1',
-      state_intent_digest: transitionDigest('suspend', 'ap1'),
+      state_intent_digest: transitionDigest('suspend', 'ap1', 'u1'),
     });
     const { prisma } = setup(committed);
     await expect(run(prisma, 'suspend', 'i1')).resolves.toMatchObject({

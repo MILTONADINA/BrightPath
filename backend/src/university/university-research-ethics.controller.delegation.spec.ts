@@ -3,7 +3,8 @@
 // exactly what its dependency returned, called once with the handler inputs.
 /* eslint-disable */
 import { UniversityResearchEthicsController } from './university-research-ethics.controller';
-import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { actingResearchContext } from './research-actor-context.helper';
+import { researchAuthorityContext } from './research-impersonation.helper';
 
 const TENANT = '00000000-0000-4000-8000-0000000000a1';
 const ACTOR = '00000000-0000-4000-8000-0000000000a2';
@@ -87,7 +88,7 @@ describe('UniversityResearchEthicsController (generated delegation)', () => {
     const target = deps.service.recordApproval;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(universityAuthorizationContext(req), id, dto);
+    expect(target).toHaveBeenCalledWith(actingResearchContext(researchAuthorityContext(req), req), id, dto);
   });
 
   it('revokeApproval delegates to service.revokeApproval', async () => {
@@ -100,6 +101,6 @@ describe('UniversityResearchEthicsController (generated delegation)', () => {
     const target = deps.service.revokeApproval;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(universityAuthorizationContext(req), id, approvalId, dto);
+    expect(target).toHaveBeenCalledWith(actingResearchContext(researchAuthorityContext(req), req), id, approvalId, dto);
   });
 });

@@ -1,3 +1,4 @@
+import { fenceRaw } from './research-fence.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -29,15 +30,19 @@ describe('FR-010 UniversityResearchGrantsService.createGrant', () => {
   const tx = {
     research_data_grants: { create: jest.fn(), updateMany: jest.fn() },
     ...auditFactsFake(),
+    ...fenceRaw(),
     audit_logs: { create: jest.fn() },
   };
   const prisma = {
     research_projects: { findFirst: jest.fn() },
     staff: { findFirst: jest.fn() },
+    students: { findFirst: jest.fn() },
+    research_proposal_versions: { findFirst: jest.fn() },
     research_data_grants: { findFirst: jest.fn(), findMany: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     user_roles: { findFirst: jest.fn() },
     ...auditFactsFake(),
+    ...fenceRaw(),
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };
@@ -53,6 +58,9 @@ describe('FR-010 UniversityResearchGrantsService.createGrant', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    Object.assign(tx, {
+      research_capability_grants: prisma.research_capability_grants,
+    });
     const module = await Test.createTestingModule({
       providers: [
         UniversityResearchGrantsService,
@@ -143,6 +151,7 @@ describe('FR-010 UniversityResearchGrantsService.createGrant', () => {
       purpose: dto.purpose,
       project_id: PROJECT,
       holder_user_id: HOLDER,
+      granted_by: 'user-sup',
       valid_to: new Date(VALID_TO),
     };
     prisma.research_data_grants.findFirst.mockResolvedValueOnce(committed);

@@ -54,6 +54,7 @@ const holds = (value: unknown, condition: unknown): boolean => {
     return same(value ?? null, condition);
   return Object.entries(condition).every(([operator, bound]) => {
     if (operator === 'in') return (bound as unknown[]).includes(value);
+    if (operator === 'not') return !same(value ?? null, bound);
     if (operator === 'gt') return (value as Date) > (bound as Date);
     if (operator === 'lte') return (value as Date) <= (bound as Date);
     throw new Error(`unmodelled operator ${operator}`);
@@ -70,15 +71,41 @@ const matches = (row: Row, where: Row = {}): boolean =>
     return holds(row[key], condition);
   });
 
-type Query = { where?: Row };
+type Query = {
+  where?: Row;
+  orderBy?: Record<string, 'asc' | 'desc'>;
+  distinct?: string[];
+  take?: number;
+};
 
-function table(rows: Row[] = [], defaults: Row = {}) {
+/** orderBy, distinct and take, as the screen reads send them. */
+function shaped(rows: Row[], { orderBy, distinct, take }: Query = {}) {
+  const [key, direction] = Object.entries(orderBy ?? {})[0] ?? [];
+  const sign = direction === 'desc' ? -1 : 1;
+  const sorted = key
+    ? [...rows].sort(
+        (a, b) => sign * String(a[key]).localeCompare(String(b[key])),
+      )
+    : rows;
+  const seen = new Set<unknown>();
+  const unique = distinct
+    ? sorted.filter((row) => {
+        const value = row[distinct[0]];
+        const first = !seen.has(value);
+        seen.add(value);
+        return first;
+      })
+    : sorted;
+  return take === undefined ? unique : unique.slice(0, take);
+}
+
+export function table(rows: Row[] = [], defaults: Row = {}) {
   const found = ({ where }: Query = {}) =>
     rows.filter((row) => matches(row, where));
   const first = (query?: Query) => Promise.resolve(found(query)[0] ?? null);
   return {
     rows,
-    findMany: (query?: Query) => Promise.resolve(found(query)),
+    findMany: (query?: Query) => Promise.resolve(shaped(found(query), query)),
     findFirst: first,
     findUnique: first,
     findFirstOrThrow: first,
@@ -206,12 +233,41 @@ type ProjectWhere = {
 };
 
 /** One project in each school of the first tenant. */
+const schoolOf = new Map([
+  [PROJECT, SCHOOL],
+  [SIBLING_PROJECT, SIBLING],
+]);
 const projects = {
+  findMany: ({
+    where,
+  }: {
+    where: {
+      id: { in: string[] };
+      tenant_id: string;
+      student_program_enrollments: {
+        is: { programs: { is: { organization_id: string } } };
+      };
+    };
+  }) =>
+    Promise.resolve(
+      where.id.in
+        .filter(
+          (id) =>
+            where.tenant_id === TENANT &&
+            schoolOf.get(id) ===
+              where.student_program_enrollments.is.programs.is.organization_id,
+        )
+        .sort()
+        .map((id) => ({
+          id,
+          title: id === PROJECT ? 'Soil study' : 'Water study',
+          status: 'active',
+          supervisor_id: SUPERVISOR,
+          student_program_enrollments: { student_id: 'student-row' },
+        })),
+    ),
   findFirst: ({ where }: { where: ProjectWhere }) => {
-    const school = new Map([
-      [PROJECT, SCHOOL],
-      [SIBLING_PROJECT, SIBLING],
-    ]).get(where.id);
+    const school = schoolOf.get(where.id);
     const scope =
       where.student_program_enrollments.is.programs.is.organization_id?.in;
     if (
@@ -247,6 +303,21 @@ export function campus() {
   Object.assign(stored.db.profiles, {
     findUnique: stored.db.profiles.findFirst,
   });
+  /** This session's live second factor (feature 77 FR-038); tests drop it. */
+  const factor = { live: true };
+  const base = stored.db.$queryRaw.getMockImplementation();
+  const elevation = {
+    factor_id: 'factor-1',
+    elevated_at: NOW,
+    principal_epoch: 1,
+    has_verified_factor: true,
+  };
+  stored.db.$queryRaw.mockImplementation(((query?: { sql?: string }) =>
+    query?.sql?.includes('auth_mfa_elevations')
+      ? Promise.resolve(factor.live ? [elevation] : [])
+      : (base as (q?: unknown) => Promise<unknown>)(query)) as NonNullable<
+    typeof base
+  >);
   stored.db.user_roles.rows.forEach((row) => {
     row.role = 'registrar';
   });
@@ -267,6 +338,7 @@ export function campus() {
   };
   return {
     ...stored,
+    factor,
     research,
     approvals: research.research_ethics_approvals.rows,
     open,
@@ -360,6 +432,7 @@ export async function universityOver(
   at: Campus,
   caller: string,
   tenant = TENANT,
+  session: { actorSub?: string } = {},
 ) {
   const module = await Test.createTestingModule({ imports: [UniversityModule] })
     .overrideProvider(PrismaService)
@@ -370,6 +443,8 @@ export async function universityOver(
         context.switchToHttp().getRequest<{ user: object }>().user = {
           sub: caller,
           tenant_id: tenant,
+          sessionId: 'session-1',
+          ...session,
         };
         return true;
       },

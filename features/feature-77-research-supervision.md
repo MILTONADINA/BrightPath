@@ -731,6 +731,28 @@ All rows below are generated from the ac_map of each graph task; D1 rows use the
 
 ---
 
+### Ethics approval and data grant screens (FR-035 to FR-038, PROVISIONAL)
+
+Added 2027-01-01 (J011, J015): the write routes existed, but the named holder had no read to pick a project, approval, grant or recipient from, so each reference would have been typed. PROVISIONAL (the owner confirms before main).
+
+Each read below takes `organization_id`, the school the session acts in, and answers only a person who holds the named capability at that school (feature 30 FR-058, FR-070). A role label, a nomination of another family, another school's nomination and a support session are refused. Each is keyset paged, at most 100 rows, and narrowed by tenant and that school.
+
+- **FR-035 (ethics requests)**: `GET /university/research/ethics/requests` MUST answer the named holder of `research.ethics.approve` with title, stage and supervisor name only. `view=waiting` (the default) lists the projects of the school that hold a `referred_for_ethics` proposal transition and no current active ethics approval. `view=recorded` lists the projects that hold an active approval. A project whose researcher or protocol submitter is the caller (feature 30 FR-064) is listed in neither. A page may hold fewer rows than its limit while `next_cursor` is set.
+- **FR-036 (approvals of a project)**: `GET /university/research/:id/ethics-approvals` MUST answer the same holder with that project's approvals.
+- **FR-037 (grant issuer reads)**: For the named holder of `research.grant.issue` only: `GET /university/research/grants/projects` lists the school's projects that hold an `approved` proposal transition (title, stage, supervisor name), never one whose researcher or submitter is the caller; `GET /university/research/:id/grants` lists that project's data grants; `GET /university/research/:id/grant-recipients` lists the members who may hold a grant (FR-024), by name, never the caller.
+- **FR-038 (writes)**: The ethics record and revoke and the data grant issue and revoke MUST, inside the writing transaction and after the school's approver lock, read the caller's live capability and this session's second factor again. Without a live factor they answer `SECURITY.STEP_UP.REQUIRED` and write nothing. A stored intent replays only for the person who made it; another person, school, act or content is an intent conflict. A stored answer is released again only to a person who still holds the capability at its school. A write that names a school answers not-found for a project of another school.
+
+A research data grant opens one purpose to one holder. It carries no money, so it has no amount or currency column (PROVISIONAL).
+
+| Scenario | Requirement | Executable anchor |
+|---|---|---|
+| FR-035: only the named ethics approver lists the requests of their school | FR-035 | `JEST-CASE backend/src/university/research-ethics-screens.FR-035.spec.ts::lists waiting requests to the named holder` |
+| FR-036: the approvals of a project | FR-036 | `JEST-CASE backend/src/university/research-ethics-screens.FR-035.spec.ts::lists the approvals of a project to the named holder` |
+| FR-037: only the named issuer lists projects, grants and recipients | FR-037 | `JEST-CASE backend/src/university/research-grant-screens.FR-037.spec.ts::lists approved projects to the named issuer` |
+| FR-038: the writes read grant and second factor again | FR-038 | `JEST-CASE backend/src/university/research-ethics-screens.FR-035.spec.ts::refuses a record without a live second factor` |
+
+---
+
 ## Agent implementation request
 
 Copy when asking an agent to implement this feature (`@` this file):

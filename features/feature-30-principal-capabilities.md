@@ -417,6 +417,16 @@ Added 2026-12-23: a route with no role list passed the role guard before the sch
 - **AS-R6-AC2**: The same holder is refused on another school's project and another tenant's; a member with no capability is refused; a caller whose role row has ended and a disabled account are refused.
 - **AS-R6-AC3**: Every research handler that skips the role list carries the school-row guard.
 
+### Research ethics and data grant routes for the named holder (FR-101, FR-102, PROVISIONAL)
+
+Added 2027-01-01 (J011, J015). PROVISIONAL (the owner confirms before main).
+
+- **FR-101 (data grant routes)**: `POST /university/research/:id/grants` and `.../:grantId/revoke` MUST carry no role list; the holder of `research.grant.issue` (FR-058) alone decides. Issue is refused to the project's researcher or a protocol submitter (FR-064) with `RESEARCH.CONFLICT.OF_INTEREST`.
+- **FR-102 (grant-only holder)**: On the ethics approval and data grant routes, the school scope is the caller's live `user_roles` rows (FR-071) or a live staff role grant at the project's school (FR-073). The added school names no authority.
+- **Catalogue rows**: each of these four routes and of the feature 77 FR-035 to FR-037 reads has one disabled release catalogue row under a pending operation id, on no release list.
+
+Tests: `backend/src/university/research-data-grant-routes.FR-100.spec.ts`, `backend/src/university/research-ethics-screens.FR-035.spec.ts`.
+
 ### Tenant owner record (FR-074, FR-075)
 
 These clauses define the record FR-090 reads.

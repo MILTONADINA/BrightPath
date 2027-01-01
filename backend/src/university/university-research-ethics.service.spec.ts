@@ -1,3 +1,4 @@
+import { fenceRaw } from './research-fence.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
@@ -89,6 +90,7 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
       findFirstOrThrow: jest.fn(),
     },
     ...auditFactsFake(),
+    ...fenceRaw(),
     audit_logs: { create: jest.fn() },
   };
 
@@ -106,12 +108,16 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
       create: jest.fn(),
     },
     ...auditFactsFake(),
+    ...fenceRaw(),
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    Object.assign(mockTx, {
+      research_capability_grants: mockPrisma.research_capability_grants,
+    });
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UniversityResearchEthicsService,
@@ -425,7 +431,7 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
           state: 'suspended',
           state_changed_at: new Date('2020-06-01T00:00:00Z'),
           state_intent_id: SUSPEND_INTENT,
-          state_intent_digest: transitionDigest('suspend', APPROVAL),
+          state_intent_digest: transitionDigest('suspend', APPROVAL, USER),
         }),
       );
       const view = await transition(SUSPEND_INTENT, 'suspend');

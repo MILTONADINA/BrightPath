@@ -84,6 +84,7 @@ export async function revokeDataGrant(
   project: ResearchProjectInScope,
   grantId: string,
   intentId: string,
+  fence?: (tx: Db) => Promise<void>,
 ) {
   const { tenantId, userId } = context;
   const where = {
@@ -100,11 +101,13 @@ export async function revokeDataGrant(
     );
   }
   if (current.revoked_at !== null) {
-    if (current.revoke_intent_id === intentId) return current;
+    if (current.revoke_intent_id === intentId && current.revoked_by === userId)
+      return current;
     throw grantIntentConflict();
   }
   try {
     return await prisma.$transaction(async (tx: Db) => {
+      await fence?.(tx);
       const changed = await tx.research_data_grants.updateMany({
         where: { ...where, revoked_at: null },
         data: {

@@ -1,0 +1,5 @@
+{
+  "verdict": "PARTIAL",
+  "items": { "J011": { "final": "no", "missing": "portal screen and menu entry" }, "J015": { "final": "no", "missing": "portal screen and menu entry" } },
+  "note": "First push: backend only. Replaced by the full report in a later commit."
+}

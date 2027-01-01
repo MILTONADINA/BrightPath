@@ -53,6 +53,10 @@ import { SubjectAssignmentController } from '../../hod/subject-assignments/subje
 import { MilestoneDefinitionController } from '../../institution/services/milestone-definitions/milestone-definition.controller';
 import { LearnerRecordController } from '../../students/learner-records/learner-record.controller';
 import { OwnerContractController } from '../../platform/owner-contract.controller';
+import { UniversityResearchEthicsController } from '../../university/university-research-ethics.controller';
+import { UniversityResearchGrantsController } from '../../university/university-research-grants.controller';
+import { UniversityResearchEthicsReadsController } from '../../university/university-research-ethics-reads.controller';
+import { UniversityResearchGrantReadsController } from '../../university/university-research-grant-reads.controller';
 
 /** The G3.3 census measurer, shared by the spec and scripts/census-pins.mjs. */
 export interface CatalogueScopeCensus {
@@ -123,7 +127,12 @@ type Decider =
   | 'AdmissionsNamedApproverHandler'
   // In-handler: AuthoritySourceResolver with tenant.lifecycle.read (feature 36
   // J108), the current tenant owner of the session's tenant after step-up.
-  | 'OwnerContractAuthorityResolver';
+  | 'OwnerContractAuthorityResolver'
+  // Feature 30 FR-102, feature 77 FR-035 to FR-037 (PENDING REGISTRATION,
+  // ledger BM-306). Review file: merge-receipts/verifier-b0101-research-ethics.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  // In-service: the school's named holder of the research capability.
+  | 'ResearchNamedHolder';
 
 const REPORT_CARD_DELIVERY_CONTROLLERS: readonly CompiledRoute['controller'][] =
   [
@@ -172,6 +181,18 @@ const NAMED_APPROVER_HANDLERS: ReadonlyArray<
   ],
   [OptionsController, 'mine', 'LinkedLearnerHandler'],
   [OptionsController, 'propose', 'LinkedLearnerHandler'],
+  // Feature 30 FR-102, feature 77 FR-035 to FR-037 (PENDING REGISTRATION,
+  // ledger BM-306). Review file: merge-receipts/verifier-b0101-research-ethics.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  [UniversityResearchEthicsController, 'recordApproval', 'ResearchNamedHolder'],
+  [UniversityResearchEthicsController, 'revokeApproval', 'ResearchNamedHolder'],
+  [UniversityResearchGrantsController, 'createGrant', 'ResearchNamedHolder'],
+  [UniversityResearchGrantsController, 'revokeGrant', 'ResearchNamedHolder'],
+  [UniversityResearchEthicsReadsController, 'requests', 'ResearchNamedHolder'],
+  [UniversityResearchEthicsReadsController, 'approvals', 'ResearchNamedHolder'],
+  [UniversityResearchGrantReadsController, 'projects', 'ResearchNamedHolder'],
+  [UniversityResearchGrantReadsController, 'grants', 'ResearchNamedHolder'],
+  [UniversityResearchGrantReadsController, 'recipients', 'ResearchNamedHolder'],
 ];
 
 function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {

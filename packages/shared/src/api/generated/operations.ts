@@ -17241,9 +17241,34 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/research/{id}/ethics-approvals/{approvalId}/revoke',
     tags: ['University'],
   },
+  UniversityResearchEthicsReadsController_approvals: {
+    method: 'GET',
+    path: '/api/v1/university/research/{id}/ethics-approvals',
+    tags: ['University'],
+  },
+  UniversityResearchEthicsReadsController_requests: {
+    method: 'GET',
+    path: '/api/v1/university/research/ethics/requests',
+    tags: ['University'],
+  },
   UniversityResearchExaminerController_appoint: {
     method: 'POST',
     path: '/api/v1/university/research/{id}/examiners',
+    tags: ['University'],
+  },
+  UniversityResearchGrantReadsController_grants: {
+    method: 'GET',
+    path: '/api/v1/university/research/{id}/grants',
+    tags: ['University'],
+  },
+  UniversityResearchGrantReadsController_projects: {
+    method: 'GET',
+    path: '/api/v1/university/research/grants/projects',
+    tags: ['University'],
+  },
+  UniversityResearchGrantReadsController_recipients: {
+    method: 'GET',
+    path: '/api/v1/university/research/{id}/grant-recipients',
     tags: ['University'],
   },
   UniversityResearchGrantsController_createGrant: {

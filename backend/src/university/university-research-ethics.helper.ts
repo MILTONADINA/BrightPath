@@ -88,6 +88,21 @@ export function approvalView(row: EthicsApprovalRow) {
   };
 }
 
+/**
+ * The write answer: the view, its school and the person who acted, which a
+ * stored answer is checked against before it is released again (FR-038).
+ */
+export function actedView(
+  row: EthicsApprovalRow & { organization_id: string },
+  actedBy: string,
+) {
+  return {
+    ...approvalView(row),
+    organization_id: row.organization_id,
+    acted_by: actedBy,
+  };
+}
+
 export function approvalDigest(
   projectId: string,
   scope: readonly string[],
@@ -104,8 +119,13 @@ export function approvalDigest(
   ]);
 }
 
-export function transitionDigest(action: string, approvalId: string): string {
-  return intentDigest([action, approvalId]);
+/** The transition intent names who acted: another person's replay conflicts. */
+export function transitionDigest(
+  action: string,
+  approvalId: string,
+  actorId: string,
+): string {
+  return intentDigest([action, approvalId, actorId]);
 }
 
 /** Maps a refused gate verdict to its stable domain error (FR-007, US-77.4). */

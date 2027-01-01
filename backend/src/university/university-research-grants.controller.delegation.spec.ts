@@ -3,7 +3,8 @@
 // exactly what its dependency returned, called once with the handler inputs.
 /* eslint-disable */
 import { UniversityResearchGrantsController } from './university-research-grants.controller';
-import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { actingResearchContext } from './research-actor-context.helper';
+import { researchGrantContext } from './research-grant-context.helper';
 
 const TENANT = '00000000-0000-4000-8000-0000000000a1';
 const ACTOR = '00000000-0000-4000-8000-0000000000a2';
@@ -87,7 +88,20 @@ describe('UniversityResearchGrantsController (generated delegation)', () => {
     const target = deps.service.createGrant;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(universityAuthorizationContext(req), id, dto);
+    expect(target).toHaveBeenCalledWith(actingResearchContext(researchGrantContext(req), req), id, dto);
+  });
+
+  it('revokeGrant delegates to service.revokeGrant', async () => {
+    const { deps, controller } = build();
+    const id: any = '00000000-0000-4000-8000-000000000001';
+    const grantId: any = '00000000-0000-4000-8000-000000000002';
+    const dto: any = { __arg: 'revokeGrant.dto' };
+    const req: any = makeReq();
+    const result = await (controller as any).revokeGrant(id, grantId, dto, req);
+    const target = deps.service.revokeGrant;
+    expect(result).toBe(target.sentinel);
+    expect(target).toHaveBeenCalledTimes(1);
+    expect(target).toHaveBeenCalledWith(actingResearchContext(researchGrantContext(req), req), id, grantId, dto);
   });
 
   it('participantDataAccess delegates to service.participantDataAccess', async () => {
@@ -98,6 +112,6 @@ describe('UniversityResearchGrantsController (generated delegation)', () => {
     const target = deps.service.participantDataAccess;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(universityAuthorizationContext(req), id);
+    expect(target).toHaveBeenCalledWith(researchGrantContext(req), id);
   });
 });

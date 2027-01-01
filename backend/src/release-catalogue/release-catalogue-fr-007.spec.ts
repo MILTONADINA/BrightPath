@@ -348,6 +348,24 @@ const PINNED: Record<string, string> = {
   'classes.class.read': 'GET /api/v1/classes/:id',
   'identity.session.principal.revoke_all':
     'POST /api/v1/security/sessions/:userId/revoke-all',
+  'university.research_ethics_approval.record':
+    'POST /api/v1/university/research/:id/ethics-approvals',
+  'university.research_ethics_approval.revoke':
+    'POST /api/v1/university/research/:id/ethics-approvals/:approvalId/revoke',
+  'university.research_data_grant.issue':
+    'POST /api/v1/university/research/:id/grants',
+  'university.research_data_grant.revoke':
+    'POST /api/v1/university/research/:id/grants/:grantId/revoke',
+  'university.research_ethics_request.read':
+    'GET /api/v1/university/research/ethics/requests',
+  'university.research_ethics_approval_page.read':
+    'GET /api/v1/university/research/:id/ethics-approvals',
+  'university.research_grant_project.read':
+    'GET /api/v1/university/research/grants/projects',
+  'university.research_data_grant_page.read':
+    'GET /api/v1/university/research/:id/grants',
+  'university.research_grant_recipient.read':
+    'GET /api/v1/university/research/:id/grant-recipients',
   // Feature 04 FR-026 school policy set-up, listed and on no release list.
   'classes.class_form.class_list': 'GET /api/v1/classes/form/classes',
   'classes.class_form.grade_level_list':

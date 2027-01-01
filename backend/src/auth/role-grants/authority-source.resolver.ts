@@ -161,6 +161,7 @@ export class AuthoritySourceResolver {
     capability: string,
     organizationId: string,
     act: ResearchAct = {},
+    tx?: RoleGrantClient,
   ): Promise<boolean> {
     const decision = await this.decide({
       capability,
@@ -169,6 +170,7 @@ export class AuthoritySourceResolver {
       schoolId: organizationId,
       drafterId: act.drafterId,
       withdraws: act.withdraws,
+      tx,
     });
     return decision.granted;
   }

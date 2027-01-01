@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import type { ResearchActorContext } from './research-actor-context.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -21,6 +23,7 @@ import {
   insertDataGrant,
   refuseGrant,
 } from './research-data-grant-issue.helper';
+import { ethicsDrafterFor } from './university-research-ethics-drafter.helper';
 import type {
   CreatePurposeGrantDto,
   RevokePurposeGrantDto,
@@ -47,9 +50,10 @@ export class UniversityResearchGrantsService {
    * no caller manufactures the purpose access the partition then accepts. The
    * holder must be a member of the same tenant covering the school (FR-024).
    * Every refusal is audited before any effect, without the holder or project.
+   * The project's researcher and protocol submitters are refused (FR-100).
    */
   async createGrant(
-    context: UniversityAuthorizationContext,
+    context: ResearchActorContext,
     projectId: string,
     dto: CreatePurposeGrantDto,
   ) {
@@ -60,6 +64,15 @@ export class UniversityResearchGrantsService {
       RESEARCH_CAPABILITY.GRANT_ISSUE,
       project.organizationId,
     );
+    // Feature 30 FR-100: nobody opens their own project's data.
+    const drafter = await ethicsDrafterFor(this.prisma, context, project);
+    if (drafter?.toLowerCase() === userId.toLowerCase())
+      await refuseGrant(
+        this.prisma,
+        context,
+        project.organizationId,
+        'DRAFTER_CANNOT_ISSUE',
+      );
     // One identity: the columns are uuid, which ignore letter case (INV-AUTHZ-358).
     if (dto.holder_user_id.toLowerCase() === userId.toLowerCase())
       await refuseGrant(
@@ -88,6 +101,7 @@ export class UniversityResearchGrantsService {
         committed.purpose !== dto.purpose ||
         committed.project_id !== project.id ||
         committed.holder_user_id !== dto.holder_user_id ||
+        committed.granted_by !== userId ||
         committed.valid_to?.getTime() !== validTo.getTime()
       )
         throw draftIntentConflict();
@@ -104,10 +118,14 @@ export class UniversityResearchGrantsService {
       },
     });
     if (live) return live;
-    return insertDataGrant(this.prisma, context, project, dto, {
-      now,
-      validTo,
-    });
+    return insertDataGrant(
+      this.prisma,
+      context,
+      project,
+      dto,
+      { now, validTo },
+      (tx) => this.fence(tx, context, project.organizationId),
+    );
   }
 
   /**
@@ -116,7 +134,7 @@ export class UniversityResearchGrantsService {
    * reads current grants only (research-data-grant-lifetime.helper.ts).
    */
   async revokeGrant(
-    context: UniversityAuthorizationContext,
+    context: ResearchActorContext,
     projectId: string,
     grantId: string,
     dto: RevokePurposeGrantDto,
@@ -133,6 +151,20 @@ export class UniversityResearchGrantsService {
       project,
       grantId,
       dto.intent_id,
+      (tx) => this.fence(tx, context, project.organizationId),
+    );
+  }
+
+  private fence(
+    tx: Prisma.TransactionClient,
+    context: ResearchActorContext,
+    organizationId: string,
+  ) {
+    return this.capability.fence(
+      tx,
+      context,
+      RESEARCH_CAPABILITY.GRANT_ISSUE,
+      organizationId,
     );
   }
 

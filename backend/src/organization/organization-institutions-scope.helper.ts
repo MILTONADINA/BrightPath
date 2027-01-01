@@ -21,6 +21,8 @@ export interface SetupActor {
   userId: string;
   /** This session proved a second factor; absent counts as not proven. */
   secondFactorProven?: boolean;
+  /** Provider session, for reading the second factor again under a lock. */
+  sessionId?: string | null;
 }
 
 export interface LeafContext extends SetupActor {
@@ -29,12 +31,17 @@ export interface LeafContext extends SetupActor {
 
 /** Tenant and actor come from the verified session, never the body. */
 export function setupActorOf(req: {
-  user?: { sub?: string | null; tenant_id?: string | null };
+  user?: {
+    sub?: string | null;
+    tenant_id?: string | null;
+    sessionId?: string | null;
+  };
 }): SetupActor {
   return {
     tenantId: requireTenantId(req.user?.tenant_id),
     userId: requireActorId(req.user?.sub),
     secondFactorProven: secondFactorProven(req),
+    sessionId: req.user?.sessionId ?? null,
   };
 }
 

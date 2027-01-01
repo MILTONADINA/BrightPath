@@ -7,7 +7,7 @@ import {
   TENANT_LEVEL_SETUP_CAPABILITIES,
 } from '../common/capabilities/institution-model-setup.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
-import type { SetupActor } from './organization-institutions-scope.helper';
+import type { Db, SetupActor } from './organization-institutions-scope.helper';
 
 export const INSTITUTION_SETUP_AUTHORITY = Symbol(
   'INSTITUTION_SETUP_AUTHORITY',
@@ -19,6 +19,8 @@ export interface InstitutionSetupAuthority {
     actor: SetupActor,
     capability: InstitutionSetupCapability,
     organizationId: string | null,
+    /** The writing transaction, when the answer is read again under a lock. */
+    tx?: Db,
   ): Promise<void>;
 }
 
@@ -34,6 +36,7 @@ export class StoredInstitutionSetupAuthority implements InstitutionSetupAuthorit
     actor: SetupActor,
     capability: InstitutionSetupCapability,
     organizationId: string | null,
+    tx: Db = this.prisma,
   ): Promise<void> {
     const held = TENANT_LEVEL_SETUP_CAPABILITIES.includes(capability)
       ? await this.isRecordedOwner(actor)
@@ -43,7 +46,7 @@ export class StoredInstitutionSetupAuthority implements InstitutionSetupAuthorit
           capability,
           actor.userId,
           new Date(),
-          this.prisma,
+          tx,
           actor.secondFactorProven === true,
         );
     if (!held) {

@@ -307,6 +307,7 @@ export class InstitutionModelTaxonomyPageDto {
   items!: InstitutionModelTaxonomyVersionResponseDto[];
   @ApiProperty({ nullable: true, type: Number }) next_before_version_no!:
     number | null;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
 }
 
 export class InstitutionModelPolicyVersionResponseDto {
@@ -329,6 +330,7 @@ export class InstitutionModelPolicyPageDto {
   items!: InstitutionModelPolicyVersionResponseDto[];
   @ApiProperty({ nullable: true, type: Number }) next_before_version_no!:
     number | null;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
 }
 
 export class InstitutionModelOperationAccessResponseDto {

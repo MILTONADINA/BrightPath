@@ -22,6 +22,7 @@ import {
 } from '../auth/role-grants/authority-source.spec-helper';
 import {
   providerSubject,
+  seedRoleLabels,
   signUp,
   startWholeChain,
   type SignedUp,
@@ -47,6 +48,8 @@ const env = {
   SUPABASE_SERVICE_ROLE_KEY: 'x'.repeat(40),
   SUPABASE_JWT_SECRET: 'x'.repeat(40),
   AUTH_JWKS_VALIDATION: 'dual',
+  // A replayed key is a refused insert, which can cost the connection.
+  RELEASE_AUTHORITY_PGLITE_MAX_CONNECTIONS: '2',
 };
 
 type Actor = {
@@ -236,7 +239,10 @@ function send(
     [method](`/api/v1/${path}`)
     .set('Authorization', `Bearer ${bearer(actor)}`)
     .set('Idempotency-Key', key);
-  return body ? call.send(body) : call;
+  return (body ? call.send(body) : call).on('response', (r) => {
+    if (r.status >= 500)
+      process.stdout.write(`DBG ${path} ${JSON.stringify(r.body)}\n`);
+  });
 }
 
 /**
@@ -271,10 +277,10 @@ async function give(
   );
 }
 
-const policy = () => ({
+const policy = (base = 0, from = '2026-01-01T00:00:00.000Z') => ({
   intent_id: randomUUID(),
-  base_version_no: null,
-  effective_from: '2026-01-01T00:00:00.000Z',
+  base_version_no: base,
+  effective_from: from,
   age: { age_of_majority_years: 18 },
   guardian: {
     minor_requires_guardian: true,
@@ -408,34 +414,168 @@ afterAll(async () => {
 const institution = (at: string, rest: string) =>
   `organization/institutions/${at}/${rest}`;
 
-describe('institution set-up by stored school grants', () => {
-  it('admits only a holder, at that school, after the second factor, once', async () => {
-    const at = school.organizationId;
-    const versions = () => prisma().institution_policy_versions.count();
-    await send(holder, 'put', institution(at, 'policy'), policy()).expect(403);
+const POLICY_DUTIES = [
+  'institution_model.policy_version.publish',
+  'institution_model.policy_version.read',
+  'institution_model.taxonomy_version.append',
+  'institution_model.taxonomy_version.read',
+];
 
-    for (const capability of [
-      'institution_model.policy_version.publish',
-      'institution_model.policy_version.read',
-      'institution_model.taxonomy_version.append',
-      'institution_model.taxonomy_version.read',
-    ])
-      await give(holder, capability);
+const policyVersions = () => prisma().institution_policy_versions.count();
+const policyDrafts = () => prisma().institution_policy_drafts.count();
+
+/** A second staff member of the school who holds the same duties. */
+async function secondHolder(): Promise<Actor> {
+  const other = await person(school.tenantId);
+  await send(admin, 'post', 'access/role-grants', {
+    intent_id: randomUUID(),
+    principal_id: other.id,
+    role: 'teacher',
+    organization_id: school.organizationId,
+  }).expect(201);
+  for (const capability of POLICY_DUTIES) await give(other, capability);
+  await elevate(other);
+  return other;
+}
+
+/** Runs `during` once, just before the next writing transaction begins. */
+function whileWaiting(during: () => Promise<unknown>): () => void {
+  const client = db.prisma as unknown as {
+    $transaction: (...args: unknown[]) => Promise<unknown>;
+  };
+  const real = client.$transaction;
+  const restore = () => {
+    client.$transaction = real;
+  };
+  client.$transaction = async (...args) => {
+    restore();
+    await during();
+    return real.apply(client, args);
+  };
+  return restore;
+}
+
+const endElevation = (actor: Actor) =>
+  prisma()
+    .$executeRaw`UPDATE public.auth_mfa_elevations SET revoked_at = now() WHERE subject_user_id = ${actor.id}::uuid`;
+
+const draftAt = (at: string) => institution(at, 'policy/drafts');
+const publishAt = (at: string) => institution(at, 'policy/publications');
+const approve = (draft: { id: string; draft_no: number }) => ({
+  intent_id: randomUUID(),
+  draft_id: draft.id,
+  draft_no: draft.draft_no,
+});
+
+describe('institution set-up by stored school grants', () => {
+  let second: Actor;
+
+  it('versions a school founded by sign-up from the type chosen there', async () => {
+    const rows = await prisma().institution_taxonomy_versions.findMany({
+      where: { organization_id: school.organizationId },
+    });
+    expect(rows).toEqual([
+      expect.objectContaining({
+        version_no: 1,
+        institution_type: 'SECONDARY',
+        source: 'school founding',
+        tenant_id: school.tenantId,
+        created_by: school.founder,
+      }),
+    ]);
+  });
+
+  it('takes two people, and a holder at that school, after the second factor, once', async () => {
+    const at = school.organizationId;
+    // No grant, and a role label alone.
+    await send(holder, 'post', draftAt(at), policy()).expect(403);
+    const labelled = await person(school.tenantId);
+    await seedRoleLabels(prisma(), labelled.id, school.tenantId, [
+      'school_admin',
+    ]);
+    await elevate(labelled);
+    await send(labelled, 'post', draftAt(at), policy()).expect(403);
+
+    for (const capability of POLICY_DUTIES) await give(holder, capability);
 
     // Without the second factor: refused, nothing written; the same key then works.
     const key = randomUUID();
     const body = policy();
-    const refused = await send(
-      holder,
-      'put',
-      institution(at, 'policy'),
-      body,
-      key,
-    );
-    expect([refused.status, await versions()]).toEqual([403, 0]);
+    const refused = await send(holder, 'post', draftAt(at), body, key);
+    expect([refused.status, await policyDrafts()]).toEqual([403, 0]);
+    expect(refused.body.error.code).toBe('SECURITY.STEP_UP.REQUIRED');
     await elevate(holder);
-    await send(holder, 'put', institution(at, 'policy'), body, key).expect(200);
-    expect(await versions()).toBe(1);
+    const drafted = await send(holder, 'post', draftAt(at), body, key).expect(
+      201,
+    );
+    const draft = drafted.body.data;
+    expect(draft.draft_no).toBe(1);
+    // The same intent again, and with other content without a fresh key.
+    await send(holder, 'post', draftAt(at), body, key).expect(201);
+    await send(holder, 'post', draftAt(at), {
+      ...body,
+      effective_from: '2026-02-01T00:00:00.000Z',
+    }).expect(409);
+    expect(await policyDrafts()).toBe(1);
+
+    // Never the drafter.
+    const own = await send(holder, 'post', publishAt(at), approve(draft));
+    expect([own.status, own.body.error.code]).toEqual([
+      403,
+      'SECURITY.VERSION.SELF_APPROVAL',
+    ]);
+
+    second = await secondHolder();
+    // Another person cannot take over the intent.
+    await send(second, 'post', draftAt(at), body).expect(409);
+
+    // The other person's newer draft: the reviewed number is stale, and the
+    // first drafter is still an author of what would be published.
+    const newer = await send(
+      second,
+      'post',
+      draftAt(at),
+      policy(0, '2026-03-01T00:00:00.000Z'),
+    ).expect(201);
+    await send(second, 'post', publishAt(at), approve(draft)).expect(409);
+    await send(holder, 'post', publishAt(at), approve(newer.body.data)).expect(
+      403,
+    );
+    await send(second, 'post', publishAt(at), approve(newer.body.data)).expect(
+      403,
+    );
+    expect(await policyVersions()).toBe(0);
+
+    const third = await secondHolder();
+    const shown = await send(
+      third,
+      'get',
+      institution(at, 'policy/draft'),
+    ).expect(200);
+    expect(shown.body.data.draft.draft_no).toBe(newer.body.data.draft_no);
+    const approval = approve(newer.body.data);
+    const publishKey = randomUUID();
+    await send(third, 'post', publishAt(at), approval, publishKey).expect(201);
+    await send(third, 'post', publishAt(at), approval, publishKey).expect(201);
+    await send(third, 'post', publishAt(at), approval).expect(201);
+    expect(await policyVersions()).toBe(1);
+    const [version] = await prisma().institution_policy_versions.findMany();
+    expect(version).toEqual(
+      expect.objectContaining({
+        drafted_by: second.id,
+        created_by: third.id,
+        version_no: 1,
+      }),
+    );
+    // A published draft is no longer offered.
+    const after = await send(
+      third,
+      'get',
+      institution(at, 'policy/draft'),
+    ).expect(200);
+    expect(after.body.data.draft).toBeNull();
+    // 0 is a base only while no version exists.
+    await send(holder, 'post', draftAt(at), policy(0)).expect(409);
 
     const history = await send(
       holder,
@@ -443,16 +583,26 @@ describe('institution set-up by stored school grants', () => {
       institution(at, 'policy/history'),
     ).expect(200);
     expect(history.body.data.items).toHaveLength(1);
+    expect(history.body.data.pagination).toBe('LIVE_KEYSET');
 
-    // Another school, no grant, support session.
+    // Another school, another tenant, no grant, support session.
     await send(holder, 'get', institution(sibling, 'policy/history')).expect(
       403,
     );
+    await send(holder, 'post', draftAt(sibling), policy()).expect(403);
+    const elsewhere = await signUp(prisma());
+    await send(
+      holder,
+      'post',
+      draftAt(elsewhere.organizationId),
+      policy(),
+    ).expect(403);
     await send(nobody, 'get', institution(at, 'policy/history')).expect(403);
     await send(
       { ...holder, actorSub: nobody.id },
-      'get',
-      institution(at, 'policy/history'),
+      'post',
+      draftAt(at),
+      policy(1),
     ).expect(403);
 
     // A release-restricted runtime answers not enabled.
@@ -469,7 +619,69 @@ describe('institution set-up by stored school grants', () => {
     }
   });
 
-  it('lets only the recorded tenant owner create an institution, after step-up', async () => {
+  it('reads the grant and second factor again after the lock, and on a replay', async () => {
+    const at = school.organizationId;
+    const publisher = await secondHolder();
+    const made = await send(
+      second,
+      'post',
+      draftAt(at),
+      policy(1, '2026-06-01T00:00:00.000Z'),
+    ).expect(201);
+    const approval = approve(made.body.data);
+    const key = randomUUID();
+
+    // The proof runs out while the publication waits.
+    let restore = whileWaiting(() => endElevation(publisher));
+    const lapsed = await send(publisher, 'post', publishAt(at), approval, key);
+    restore();
+    expect([lapsed.status, lapsed.body.error.code]).toEqual([
+      403,
+      'SECURITY.STEP_UP.REQUIRED',
+    ]);
+    expect(await policyVersions()).toBe(1);
+
+    await elevate(publisher);
+    await send(publisher, 'post', publishAt(at), approval, key).expect(201);
+    expect(await policyVersions()).toBe(2);
+
+    // The grant ends: the stored answer is not handed out again.
+    const withdraw = () =>
+      prisma().access_grants.updateMany({
+        where: { principal_id: publisher.id },
+        data: { status: 'REVOKED' },
+      });
+    await withdraw();
+    const replayed = await send(
+      publisher,
+      'post',
+      publishAt(at),
+      approval,
+      key,
+    );
+    expect(replayed.status).toBeGreaterThanOrEqual(403);
+    expect(replayed.body.success).toBe(false);
+
+    // The grant ends while a draft waits for the lock.
+    const leaver = await secondHolder();
+    restore = whileWaiting(() =>
+      prisma().access_grants.updateMany({
+        where: { principal_id: leaver.id },
+        data: { status: 'REVOKED' },
+      }),
+    );
+    const before = await policyDrafts();
+    await send(
+      leaver,
+      'post',
+      draftAt(at),
+      policy(2, '2026-09-01T00:00:00.000Z'),
+    ).expect(403);
+    restore();
+    expect(await policyDrafts()).toBe(before);
+  });
+
+  it('lets only the recorded tenant owner create an institution, and two people classify it', async () => {
     const body = {
       intent_id: randomUUID(),
       name: 'Second Campus',
@@ -490,7 +702,7 @@ describe('institution set-up by stored school grants', () => {
       key,
     ).expect(201);
 
-    // The new campus: its administrator, a hire, and two duties given there.
+    // The new campus: its administrator, two hires, and duties given there.
     const campus = made.body.data.organization_id as string;
     await seedGrant({
       principal: admin.id,
@@ -499,32 +711,92 @@ describe('institution set-up by stored school grants', () => {
       role: 'school_administrator',
     });
     await elevate(admin, 'ROLE_GRANT');
-    await send(admin, 'post', 'access/role-grants', {
-      intent_id: randomUUID(),
-      principal_id: holder.id,
-      role: 'teacher',
-      organization_id: campus,
-    }).expect(201);
-    const append = {
+    for (const staff of [holder, second])
+      await send(admin, 'post', 'access/role-grants', {
+        intent_id: randomUUID(),
+        principal_id: staff.id,
+        role: 'teacher',
+        organization_id: campus,
+      }).expect(201);
+    const drafts = institution(campus, 'taxonomy-drafts');
+    const publications = institution(campus, 'taxonomy-publications');
+    const draft = {
       intent_id: randomUUID(),
       base_version_no: 1,
       institution_type: 'SECONDARY',
     };
-    const at = institution(campus, 'taxonomy-versions');
-    await send(holder, 'post', at, append).expect(403);
-    for (const cap of ['append', 'read'])
-      await give(holder, `institution_model.taxonomy_version.${cap}`, campus);
+    await send(holder, 'post', drafts, draft).expect(403);
+    for (const staff of [holder, second])
+      for (const cap of ['append', 'read'])
+        await give(staff, `institution_model.taxonomy_version.${cap}`, campus);
     await elevate(holder);
-    await send(holder, 'post', at, append).expect(201);
+    await elevate(second);
+    const saved = await send(holder, 'post', drafts, draft).expect(201);
+    await send(holder, 'post', publications, approve(saved.body.data)).expect(
+      403,
+    );
+    const shown = await send(
+      second,
+      'get',
+      institution(campus, 'taxonomy-draft'),
+    ).expect(200);
+    await send(
+      second,
+      'post',
+      publications,
+      approve(shown.body.data.draft),
+    ).expect(201);
     // A tier the profile has not admitted stays refused (FR-003).
-    await send(holder, 'post', at, {
+    await send(holder, 'post', drafts, {
       intent_id: randomUUID(),
       base_version_no: 2,
       institution_type: 'UNIVERSITY',
     }).expect(404);
-    const listed = await send(holder, 'get', at).expect(200);
+    const listed = await send(
+      holder,
+      'get',
+      institution(campus, 'taxonomy-versions'),
+    ).expect(200);
     expect(listed.body.data.items).toHaveLength(2);
-    await send(nobody, 'get', at).expect(403);
+    expect(listed.body.data.pagination).toBe('LIVE_KEYSET');
+    await send(nobody, 'get', institution(campus, 'taxonomy-versions')).expect(
+      403,
+    );
+
+    // The sibling has no version at all: 0 opens its first.
+    await seedGrant({
+      principal: admin.id,
+      tenantId: school.tenantId,
+      organizationId: sibling,
+      role: 'school_administrator',
+    }).catch(() => undefined);
+    await elevate(admin, 'ROLE_GRANT');
+    for (const staff of [holder, second]) {
+      await send(admin, 'post', 'access/role-grants', {
+        intent_id: randomUUID(),
+        principal_id: staff.id,
+        role: 'teacher',
+        organization_id: sibling,
+      }).expect(201);
+      await give(staff, 'institution_model.taxonomy_version.append', sibling);
+      await elevate(staff);
+    }
+    const first = await send(
+      holder,
+      'post',
+      institution(sibling, 'taxonomy-drafts'),
+      {
+        intent_id: randomUUID(),
+        base_version_no: 0,
+        institution_type: 'PRIMARY',
+      },
+    ).expect(201);
+    await send(
+      second,
+      'post',
+      institution(sibling, 'taxonomy-publications'),
+      approve(first.body.data),
+    ).expect(201);
   });
 });
 

@@ -9,6 +9,11 @@ import { OrganizationOnboardingReadService } from './organization-onboarding-rea
 import { OrganizationInitService } from './organization-init.service';
 import { PrismaService } from '../prisma/prisma.service';
 
+// The founding classification has its own spec and whole-way test.
+jest.mock('./organization-institution-founding.helper', () => ({
+  recordFoundingClassification: jest.fn(),
+}));
+
 describe('OrganizationService', () => {
   let service: OrganizationService;
 

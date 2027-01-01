@@ -32,6 +32,7 @@ import {
   findMissingPolicyElements,
   resolvePolicyForSubject,
 } from './organization-institution-policy-resolver.helper';
+import type { PublicationApproval } from './organization-institution-approval.types';
 import { publishPolicyVersion } from './organization-institution-policy-publish.helper';
 import { policyView } from './organization-institutions-policy-view.helper';
 import {
@@ -77,6 +78,7 @@ export class OrganizationInstitutionPolicyService {
     organizationId: string,
     dto: InstitutionModelPublishPolicyDto,
     idempotencyKey: string,
+    approval?: PublicationApproval,
   ) {
     const ctx = await this.enter(actor, organizationId, CAP.POLICY_PUBLISH);
     const missing = findMissingPolicyElements(
@@ -89,6 +91,7 @@ export class OrganizationInstitutionPolicyService {
       dto,
       idempotencyKey,
       missing,
+      approval,
     );
   }
 
@@ -112,7 +115,11 @@ export class OrganizationInstitutionPolicyService {
         take: limit + 1,
       });
       const page = keysetPage(rows, limit);
-      return { ...page, items: page.items.map(policyView) };
+      return {
+        ...page,
+        items: page.items.map(policyView),
+        pagination: 'LIVE_KEYSET' as const,
+      };
     });
   }
 

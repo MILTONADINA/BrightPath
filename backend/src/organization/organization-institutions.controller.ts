@@ -34,13 +34,11 @@ import {
   setupActorOf,
 } from './organization-institutions-scope.helper';
 import {
-  InstitutionModelAppendTaxonomyDto,
   InstitutionModelCreateInstitutionDto,
   InstitutionModelInstitutionResponseDto,
   InstitutionModelKeysetQueryDto,
   InstitutionModelOperationAccessResponseDto,
   InstitutionModelTaxonomyPageDto,
-  InstitutionModelTaxonomyVersionResponseDto,
 } from './dto/organization-institutions.dto';
 
 const IDEMPOTENCY_HEADER = {
@@ -77,32 +75,6 @@ export class OrganizationInstitutionsController {
   ) {
     return this.institutions.create(
       setupActorOf(req),
-      dto,
-      requireIdempotencyKey(key ?? legacyKey),
-    );
-  }
-
-  @Post(':id/taxonomy-versions')
-  @UseGuards(StoredSchoolCapabilityGuard)
-  @StoredSchoolCapability(CAP.TAXONOMY_APPEND)
-  @HttpCode(201)
-  @ApiHeader(IDEMPOTENCY_HEADER)
-  @ApiParam({ name: 'id', format: 'uuid', description: 'Leaf organization id' })
-  @ApiOperation({
-    summary:
-      'Append a taxonomy version (classification only; enables no operation)',
-  })
-  @ApiCreatedResponse({ type: InstitutionModelTaxonomyVersionResponseDto })
-  appendTaxonomy(
-    @Req() req: AuthenticatedRequest,
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @Body() dto: InstitutionModelAppendTaxonomyDto,
-    @Headers('idempotency-key') key?: string,
-    @Headers('x-idempotency-key') legacyKey?: string,
-  ) {
-    return this.taxonomy.append(
-      setupActorOf(req),
-      id,
       dto,
       requireIdempotencyKey(key ?? legacyKey),
     );

@@ -28,6 +28,7 @@ import {
   loadLeaf,
   taxonomyView,
 } from './organization-institutions-scope.helper';
+import type { PublicationApproval } from './organization-institution-approval.types';
 import {
   appendTaxonomyVersion,
   latestTaxonomyVersion,
@@ -80,6 +81,7 @@ export class OrganizationInstitutionsTaxonomyService {
     organizationId: string,
     dto: InstitutionModelAppendTaxonomyDto,
     idempotencyKey: string,
+    approval?: PublicationApproval,
   ) {
     const ctx = await this.enter(
       actor,
@@ -93,6 +95,8 @@ export class OrganizationInstitutionsTaxonomyService {
       organizationId,
       dto,
       idempotencyKey,
+      undefined,
+      approval,
     );
   }
 
@@ -116,7 +120,11 @@ export class OrganizationInstitutionsTaxonomyService {
         take: limit + 1,
       });
       const page = keysetPage(rows, limit);
-      return { ...page, items: page.items.map(taxonomyView) };
+      return {
+        ...page,
+        items: page.items.map(taxonomyView),
+        pagination: 'LIVE_KEYSET' as const,
+      };
     });
   }
 

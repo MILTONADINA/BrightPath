@@ -26002,10 +26002,61 @@ model institution_taxonomy_versions {
   idempotency_key  String
   created_by       String   @db.Uuid
   created_at       DateTime @default(now()) @db.Timestamptz(6)
+  drafted_by       String?  @db.Uuid
+  draft_id         String?  @db.Uuid
+  source           String?
 
   @@unique([organization_id, version_no], map: "institution_taxonomy_versions_version_key")
   @@unique([tenant_id, intent_id], map: "institution_taxonomy_versions_intent_key")
   @@index([tenant_id, organization_id, version_no(sort: Desc)], map: "institution_taxonomy_versions_scope_idx")
+  @@schema("public")
+}
+
+/// Feature 62: a classification saved by one person for another to publish.
+model institution_taxonomy_drafts {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  draft_no         Int
+  base_version_no  Int
+  institution_type String
+  local_label      String?
+  intent_id        String   @db.Uuid
+  intent_digest    String
+  drafted_by       String   @db.Uuid
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([organization_id, draft_no], map: "institution_taxonomy_drafts_number_key")
+  @@unique([tenant_id, intent_id], map: "institution_taxonomy_drafts_intent_key")
+  @@index([tenant_id, organization_id, draft_no(sort: Desc)], map: "institution_taxonomy_drafts_scope_idx")
+  @@schema("public")
+}
+
+/// Feature 62: a policy saved by one person for another to publish.
+model institution_policy_drafts {
+  id                               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                        String    @db.Uuid
+  organization_id                  String    @db.Uuid
+  draft_no                         Int
+  base_version_no                  Int
+  effective_from                   DateTime  @db.Timestamptz(6)
+  effective_to                     DateTime? @db.Timestamptz(6)
+  age_of_majority_years            Int
+  minor_requires_guardian          Boolean
+  adult_guardian_access            String
+  calendar_ref                     String
+  timezone                         String
+  grading_scheme_ref               String
+  attendance_mode                  String
+  notify_guardian_of_minor_absence Boolean
+  intent_id                        String    @db.Uuid
+  intent_digest                    String
+  drafted_by                       String    @db.Uuid
+  created_at                       DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([organization_id, draft_no], map: "institution_policy_drafts_number_key")
+  @@unique([tenant_id, intent_id], map: "institution_policy_drafts_intent_key")
+  @@index([tenant_id, organization_id, draft_no(sort: Desc)], map: "institution_policy_drafts_scope_idx")
   @@schema("public")
 }
 
@@ -26027,6 +26078,8 @@ model institution_policy_versions {
   idempotency_key   String
   created_by        String    @db.Uuid
   created_at        DateTime  @default(now()) @db.Timestamptz(6)
+  drafted_by        String?   @db.Uuid
+  draft_id          String?   @db.Uuid
 
   @@unique([organization_id, version_no], map: "institution_policy_versions_version_key")
   @@unique([organization_id, effective_from], map: "institution_policy_versions_from_key")

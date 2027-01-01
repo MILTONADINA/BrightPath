@@ -25,11 +25,7 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
-import {
-  isImpersonatedRequest,
-  requestActorId,
-  requestTenantId,
-} from '../common/request-identity';
+import { requestActorId, requestTenantId } from '../common/request-identity';
 import {
   StoredSchoolCapability,
   StoredSchoolCapabilityGuard,
@@ -41,6 +37,7 @@ import {
   ApiProviderObservabilityReceiptListQueryDto,
   ApiProviderObservabilityReceiptPageDto,
 } from './dto/provider-callback-list.dto';
+import { provenSessionId } from './provider-callback-reconcile.helper';
 import { ProviderCallbackReconciliationService } from './provider-callback-reconciliation.service';
 import {
   ApiProviderObservabilityReceiptDto,
@@ -137,8 +134,7 @@ export class ProviderCallbackReceiptsController {
       params.id,
       dto,
       requestSchoolScope(req),
-      // A support session never carries this person's second factor.
-      isImpersonatedRequest(req) ? null : (req.user?.sessionId ?? null),
+      provenSessionId(req),
     );
   }
 }

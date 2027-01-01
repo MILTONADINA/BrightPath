@@ -8,12 +8,14 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { loadSessionElevation } from '../auth/mfa-session-proof.helper';
+import { requireRequestSnapshot } from '../auth/request-authorization-snapshot.helper';
 import { schoolsHolding } from '../auth/role-grants/school-capability-schools.helper';
 import { beforeWrite } from '../common/errors/before-write.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { refuseOnHistoryGuard } from '../common/history-guard-refusal.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { isImpersonatedRequest } from '../common/request-identity';
 import type { ApiProviderObservabilityReconcileDto } from './dto/provider-callback.dto';
 import {
   RECONCILABLE_STATES,
@@ -22,6 +24,23 @@ import {
   receiptNotFound,
   receiptSchoolWhere,
 } from './provider-callback-reconciliation.helper';
+
+/**
+ * The provider session the guards read this request's second factor against.
+ * A support session, or a request with no snapshot, proves none.
+ */
+export function provenSessionId(
+  req: Parameters<typeof isImpersonatedRequest>[0] & {
+    user?: { sub?: string | null };
+  },
+): string | null {
+  if (isImpersonatedRequest(req)) return null;
+  try {
+    return requireRequestSnapshot(req).sessionId;
+  } catch {
+    return null;
+  }
+}
 
 export interface ReconcileCommand {
   tenantId: string;
@@ -71,12 +90,10 @@ export async function reconcileInTx(
        WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid
        FOR UPDATE`);
     const scope = await liveScope(tx, command);
+    // An intent is unique per tenant, so another school's use of it is seen
+    // here and refused as reuse. Nothing of that row is answered.
     const prior = await tx.provider_callback_reconciliations.findFirst({
-      where: {
-        tenant_id: tenantId,
-        intent_id: dto.intent_id,
-        ...receiptSchoolWhere(scope),
-      },
+      where: { tenant_id: tenantId, intent_id: dto.intent_id },
       select: {
         receipt_id: true,
         outcome: true,

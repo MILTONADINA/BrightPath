@@ -29,6 +29,8 @@ let actor = '';
 let conditional = '';
 const sealedReceipt = randomUUID();
 const sealedRow = randomUUID();
+const provenReceipt = randomUUID();
+const endedReceipt = randomUUID();
 const CONTRACT = PROVIDER_CALLBACK_CATALOGUE[0];
 
 beforeAll(async () => {
@@ -135,6 +137,15 @@ beforeAll(async () => {
        ('${sealedReceipt}', '${tenantId}', '${school}', 'fixture.collection', 1, 'account-ref-1',
        'sandbox', 'event-2', '${'a'.repeat(64)}', 'key-1', '{}', 0, now(), now(), 'RECEIVED', '{}', 1)`,
   );
+  await prisma.$executeRawUnsafe(
+    `INSERT INTO public.provider_callback_receipts
+       (id, tenant_id, organization_id, provider_operation, contract_version, provider_account_ref,
+        environment, provider_event_id, raw_body_sha256, key_id, delivery_nonces, duplicate_count,
+        received_at, verified_at, state, retained_result, version)
+     SELECT added.id::uuid, '${tenantId}', '${school}', 'fixture.collection', 1, 'account-ref-1',
+       'sandbox', added.event, '${'a'.repeat(64)}', 'key-1', '{}', 0, now(), now(), 'RECEIVED', '{}', 1
+       FROM (VALUES ('${provenReceipt}', 'event-3'), ('${endedReceipt}', 'event-4')) AS added(id, event)`,
+  );
   // Another person is already recorded on the open reconciliation: sealed.
   await prisma.$executeRawUnsafe(
     `INSERT INTO public.provider_callback_reconciliations
@@ -206,6 +217,44 @@ it('a second factor the grant asks for is read in the writing transaction', asyn
   });
 });
 
+it('a live second factor of this session admits; one that has ended refuses, writing nothing', async () => {
+  await db.prisma.$executeRawUnsafe(
+    `INSERT INTO public.bff_session_principals (user_id, epoch)
+     VALUES ('${conditional}', 0) ON CONFLICT DO NOTHING`,
+  );
+  await db.prisma.$executeRawUnsafe(
+    `INSERT INTO public.auth_mfa_elevations
+       (subject_user_id, provider_session_id, factor_id, principal_epoch)
+     VALUES ('${conditional}', 'stepped-up', 'factor-1', 0)`,
+  );
+  const act = (receiptId: string) =>
+    service.reconcile(
+      tenantId,
+      conditional,
+      receiptId,
+      { ...command, intent_id: randomUUID() },
+      scope,
+      'stepped-up',
+    );
+  await expect(act(provenReceipt)).resolves.toMatchObject({
+    state: 'RECONCILED',
+  });
+  await db.prisma.$executeRawUnsafe(
+    `UPDATE public.auth_mfa_elevations SET revoked_at = clock_timestamp()
+      WHERE subject_user_id = '${conditional}'`,
+  );
+  await expect(act(endedReceipt)).rejects.toMatchObject({
+    code: 'SECURITY.STEP_UP.REQUIRED',
+    provenNoEffect: true,
+  });
+  await settle();
+  expect(
+    await db.prisma.provider_callback_reconciliations.count({
+      where: { tenant_id: tenantId, receipt_id: endedReceipt },
+    }),
+  ).toBe(0);
+});
+
 it('a sealed reconciliation actor is refused by the database as a stale receipt, changing nothing', async () => {
   await expect(
     service.reconcile(
@@ -226,6 +275,49 @@ it('a sealed reconciliation actor is refused by the database as a stale receipt,
       select: { state: true, version: true },
     }),
   ).toEqual({ state: 'RECEIVED', version: 1 });
+});
+
+it('an intent already used at another school of the tenant is refused as reuse', async () => {
+  const other = randomUUID();
+  const theirs = randomUUID();
+  const intent = randomUUID();
+  await db.prisma.$transaction(async (tx) => {
+    await tx.organizations.create({
+      data: { id: other, tenant_id: tenantId, name: 'Other', type: 'school' },
+    });
+    await tx.schools.create({
+      data: { tenant_id: tenantId, organization_id: other, name: 'Other' },
+    });
+  });
+  await db.prisma.$executeRawUnsafe(
+    `INSERT INTO public.provider_callback_receipts
+       (id, tenant_id, organization_id, provider_operation, contract_version, provider_account_ref,
+        environment, provider_event_id, raw_body_sha256, key_id, delivery_nonces, duplicate_count,
+        received_at, verified_at, state, retained_result, version)
+     VALUES ('${theirs}', '${tenantId}', '${other}', 'fixture.collection', 1, 'account-ref-1',
+       'sandbox', 'event-5', '${'a'.repeat(64)}', 'key-1', '{}', 0, now(), now(), 'RECEIVED', '{}', 1)`,
+  );
+  await db.prisma.provider_callback_reconciliations.create({
+    data: {
+      tenant_id: tenantId,
+      organization_id: other,
+      receipt_id: theirs,
+      kind: 'OPERATOR',
+      outcome: 'RECONCILED',
+      reason: 'recorded at the other school',
+      actor_id: actor,
+      intent_id: intent,
+    },
+  });
+  await expect(
+    service.reconcile(
+      tenantId,
+      actor,
+      sealedReceipt,
+      { ...command, intent_id: intent },
+      scope,
+    ),
+  ).rejects.toMatchObject({ status: 409, provenNoEffect: true });
 });
 
 it('a verified delivery is recorded once, then counted as duplicate or conflict', async () => {

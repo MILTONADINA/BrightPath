@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Button,
@@ -11,6 +11,7 @@ import {
 import { z } from 'zod';
 import { useAuth } from '@/contexts/AuthContext';
 import { backendApi } from '@/lib/api/backendApi';
+import { useContentIntent } from './useContentIntent';
 
 const path = '/sync/retention-rules';
 const LAWFUL_BASES = [
@@ -19,6 +20,12 @@ const LAWFUL_BASES = [
   'CONSENT',
   'PUBLIC_INTEREST',
 ] as const;
+const BASIS_NAMES: Record<(typeof LAWFUL_BASES)[number], string> = {
+  LEGAL_OBLIGATION: 'Legal obligation',
+  LEGITIMATE_INTEREST: 'Legitimate interest',
+  CONSENT: 'Consent',
+  PUBLIC_INTEREST: 'Public interest',
+};
 
 const ruleSchema = z.object({
   id: z.uuid(),
@@ -36,75 +43,73 @@ const failure = z.object({ response: z.object({ status: z.number() }) });
 
 type RuleState = z.infer<typeof stateSchema>;
 
-/**
- * J203 / BM-345: one intent id for one content. A lost answer, a trimmed
- * space or an edit that was undone resends the same id; other content, or
- * another acting school, gets a new one. The portal is online-only (LB-18).
- */
-function useStableIntent() {
-  const ref = useRef<{ digest: string; intentId: string } | null>(null);
-  const intentFor = useCallback((content: unknown) => {
-    const digest = JSON.stringify(content);
-    if (!ref.current || ref.current.digest !== digest) {
-      ref.current = { digest, intentId: crypto.randomUUID() };
-    }
-    return ref.current.intentId;
-  }, []);
-  return { intentFor };
-}
-
 function refusal(error: unknown) {
   const status = failure.safeParse(error).data?.response.status;
   if (status === 403) return 'Access denied. Ask your school about the retention rule grants.';
-  if (status === 404) return 'The school has no published retention rule yet.';
-  if (status === 409) return 'Another person must publish this draft, or the rule changed.';
+  if (status === 404) return 'This rule is no longer available.';
+  if (status === 409) return 'Another person must publish this draft, or the rule changed. The current rule is shown.';
   return 'Could not reach the retention rule. Check your connection.';
 }
 
 function RuleScreen() {
   const [state, setState] = useState<RuleState>();
-  const [note, setNote] = useState<string>();
+  const [note, setNote] = useState<{ done: boolean; text: string }>();
   const [busy, setBusy] = useState(false);
   const [periodDays, setPeriodDays] = useState(7);
-  const [lawfulBasis, setLawfulBasis] = useState<string>('LEGAL_OBLIGATION');
+  const [lawfulBasis, setLawfulBasis] = useState<(typeof LAWFUL_BASES)[number]>('LEGAL_OBLIGATION');
   const [basisReason, setBasisReason] = useState('');
   const [endReason, setEndReason] = useState('');
-  const { intentFor } = useStableIntent();
+  const sending = useRef(false);
+  const { intentFor, taken } = useContentIntent();
 
   function load() {
     return backendApi
       .get<unknown>(path)
       .then((response) => setState(stateSchema.parse(response.data)))
-      .catch((error: unknown) => setNote(refusal(error)));
+      .catch((error: unknown) => setNote({ done: false, text: refusal(error) }));
   }
   useEffect(() => {
     void load();
   }, []);
 
-  async function act(content: unknown, body: Record<string, unknown>, done: string) {
+  async function act(
+    step: 'draft' | 'publish' | 'terminate',
+    body: Record<string, unknown>,
+    done: string
+  ) {
+    if (sending.current) return;
+    sending.current = true;
+    const content = { step, ...body };
     const intentId = intentFor(content);
     setBusy(true);
     setNote(undefined);
     try {
       await backendApi.post(
-        path + String((content as { op?: string }).op ?? ''),
+        `${path}/${step}`,
         { ...body, intent_id: intentId },
-        { headers: { 'Idempotency-Key': intentId } },
+        { headers: { 'Idempotency-Key': intentId } }
       );
-      setNote(done);
-      await load();
+      taken(content);
+      setNote({ done: true, text: done });
+      if (step === 'draft') setBasisReason('');
+      if (step === 'terminate') setEndReason('');
     } catch (error: unknown) {
-      setNote(refusal(error));
-    } finally {
-      setBusy(false);
+      setNote({ done: false, text: refusal(error) });
     }
+    await load();
+    sending.current = false;
+    setBusy(false);
   }
 
   const draft = state?.versions.find((version) => version.state === 'draft');
 
   return (
     <Stack spacing={3}>
-      {note && <Alert severity={note.startsWith('Access') || note.startsWith('Could') ? 'error' : 'info'} role="status">{note}</Alert>}
+      {note && (
+        <Alert severity={note.done ? 'success' : 'error'} role="status">
+          {note.text}
+        </Alert>
+      )}
 
       <Paper variant="outlined" sx={{ p: 3 }}>
         <Stack spacing={1} aria-live="polite">
@@ -114,12 +119,14 @@ function RuleScreen() {
           {state?.live ? (
             <>
               <Typography>
-                Version {state.live.version}: {state.live.period_days} days, {state.live.lawful_basis}.
+                Version {state.live.version}: {state.live.period_days} days, {BASIS_NAMES[state.live.lawful_basis]}.
               </Typography>
               <Typography>{state.live.basis_reason}</Typography>
             </>
           ) : (
-            <Typography role="status">The school has no published retention rule yet.</Typography>
+            state && (
+              <Typography role="status">The school has no published retention rule yet.</Typography>
+            )
           )}
           {state?.versions.length ? (
             <Typography variant="body2">
@@ -138,7 +145,8 @@ function RuleScreen() {
             label="Period in whole days"
             type="number"
             value={periodDays}
-            inputProps={{ min: 1, max: 30 }}
+            helperText="1 to 30 days"
+            slotProps={{ htmlInput: { min: 1, max: 30 } }}
             onChange={(event) => setPeriodDays(Number(event.target.value))}
           />
           <Button onClick={() => setPeriodDays(7)}>Use 7 days</Button>
@@ -146,11 +154,11 @@ function RuleScreen() {
             label="Lawful basis"
             select
             value={lawfulBasis}
-            onChange={(event) => setLawfulBasis(event.target.value)}
+            onChange={(event) => setLawfulBasis(event.target.value as (typeof LAWFUL_BASES)[number])}
           >
             {LAWFUL_BASES.map((basis) => (
               <MenuItem key={basis} value={basis}>
-                {basis}
+                {BASIS_NAMES[basis]}
               </MenuItem>
             ))}
           </TextField>
@@ -161,30 +169,46 @@ function RuleScreen() {
           />
           <Button
             variant="outlined"
-            disabled={busy}
+            disabled={
+              busy ||
+              !basisReason.trim() ||
+              !Number.isInteger(periodDays) ||
+              periodDays < 1 ||
+              periodDays > 30
+            }
             onClick={() => {
               void act(
-                { op: '/draft', period_days: periodDays, lawful_basis: lawfulBasis, basis_reason: basisReason },
-                { period_days: periodDays, lawful_basis: lawfulBasis, basis_reason: basisReason },
-                'Draft saved. A different person must publish it.',
+                'draft',
+                {
+                  period_days: periodDays,
+                  lawful_basis: lawfulBasis,
+                  basis_reason: basisReason.trim(),
+                },
+                'Draft saved. A different person must publish it.'
               );
             }}
           >
             Draft the rule
           </Button>
           {draft && (
-            <Button
-              disabled={busy}
-              onClick={() => {
-                void act(
-                  { op: '/publish', rule_id: draft.id, reviewed_version: draft.version },
-                  { rule_id: draft.id, reviewed_version: draft.version },
-                  'Rule published.',
-                );
-              }}
-            >
-              Publish version {draft.version}
-            </Button>
+            <Stack spacing={1}>
+              <Typography>
+                Version {draft.version} waits for a second person: {draft.period_days} days,{' '}
+                {BASIS_NAMES[draft.lawful_basis]}. {draft.basis_reason}
+              </Typography>
+              <Button
+                disabled={busy}
+                onClick={() => {
+                  void act(
+                    'publish',
+                    { rule_id: draft.id, reviewed_version: draft.version },
+                    'Rule published.'
+                  );
+                }}
+              >
+                Publish version {draft.version}
+              </Button>
+            </Stack>
           )}
         </Stack>
       </Paper>
@@ -196,18 +220,19 @@ function RuleScreen() {
               End the rule
             </Typography>
             <TextField
-              label="Reason"
+              label="Reason for ending"
               value={endReason}
               onChange={(event) => setEndReason(event.target.value)}
             />
             <Button
               variant="outlined"
-              disabled={busy}
+              disabled={busy || !endReason.trim()}
               onClick={() => {
+                if (!state.live) return;
                 void act(
-                  { op: '/terminate', reason: endReason },
-                  { reason: endReason },
-                  'Rule ended. Kept reports expire on their own.',
+                  'terminate',
+                  { reason: endReason.trim(), reviewed_version: state.live.version },
+                  'Rule ended. Kept reports expire on their own.'
                 );
               }}
             >

@@ -7,10 +7,8 @@ import { OfflineBoundariesController } from '../offline/offline-boundaries.contr
 import { OfflineBoundariesHelper } from '../offline/offline-boundaries.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { DeliveryTestPrisma } from '../record-boundaries/report-cards/report-card-delivery.spec-helper';
-import { SyncRetainedReportController } from './sync-retained-report.controller';
-import { SyncRetainedReportService } from './sync-retained-report.service';
 
-describe('feature-27 FR-012 and feature-57 FR-032 refusal routes', () => {
+describe('feature-27 FR-012 refusal routes', () => {
   let app: INestApplication;
   const db = new DeliveryTestPrisma();
   const transaction = jest.spyOn(db, '$transaction');
@@ -18,10 +16,9 @@ describe('feature-27 FR-012 and feature-57 FR-032 refusal routes', () => {
   beforeAll(async () => {
     jest.spyOn(db, 'onModuleInit').mockResolvedValue();
     const module = await Test.createTestingModule({
-      controllers: [OfflineBoundariesController, SyncRetainedReportController],
+      controllers: [OfflineBoundariesController],
       providers: [
         OfflineBoundariesHelper,
-        SyncRetainedReportService,
         { provide: PrismaService, useValue: db },
       ],
     })
@@ -35,7 +32,7 @@ describe('feature-27 FR-012 and feature-57 FR-032 refusal routes', () => {
   });
   afterAll(() => app.close());
 
-  it.each(['/offline/boundaries', '/sync/retained-reports'])(
+  it.each(['/offline/boundaries'])(
     'POST %s answers the counsel refusal and ignores supplied values',
     async (path) => {
       const response = await request(app.getHttpServer())

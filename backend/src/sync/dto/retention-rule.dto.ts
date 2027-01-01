@@ -5,6 +5,7 @@ import {
   IsString,
   IsUUID,
   Max,
+  Matches,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -35,9 +36,13 @@ export class DraftRetentionRuleDto {
   @IsIn(LAWFUL_BASES as readonly string[])
   lawful_basis!: string;
 
-  @ApiProperty({ maxLength: 300, description: 'The short reason for the basis.' })
+  @ApiProperty({
+    maxLength: 300,
+    description: 'The short reason for the basis.',
+  })
   @IsString()
   @MaxLength(300)
+  @Matches(/\S/)
   basis_reason!: string;
 
   @ApiProperty({ format: 'uuid' })
@@ -50,7 +55,10 @@ export class PublishRetentionRuleDto {
   @IsUUID()
   rule_id!: string;
 
-  @ApiProperty({ minimum: 1, description: 'The reviewed version; a changed rule conflicts.' })
+  @ApiProperty({
+    minimum: 1,
+    description: 'The reviewed version; a changed rule conflicts.',
+  })
   @IsInt()
   @Min(1)
   reviewed_version!: number;
@@ -61,10 +69,22 @@ export class PublishRetentionRuleDto {
 }
 
 export class TerminateRetentionRuleDto {
-  @ApiProperty({ maxLength: 300, description: 'The reason the published rule ends.' })
+  @ApiProperty({
+    maxLength: 300,
+    description: 'The reason the published rule ends.',
+  })
   @IsString()
   @MaxLength(300)
+  @Matches(/\S/)
   reason!: string;
+
+  @ApiProperty({
+    minimum: 1,
+    description: 'The published version the person saw.',
+  })
+  @IsInt()
+  @Min(1)
+  reviewed_version!: number;
 
   @ApiProperty({ format: 'uuid' })
   @IsUUID()

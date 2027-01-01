@@ -24,11 +24,16 @@ import {
   StoredSchoolCapability,
   StoredSchoolCapabilityGuard,
 } from '../auth/role-grants/stored-school-capability.guard';
+import { requireRequestSnapshot } from '../auth/request-authorization-snapshot.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ruleSchool } from './retention-rule.helper';
 import { schoolGrantActor } from '../common/school-grant-actor.helper';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import { SyncRetainedReportCreateDto } from './dto/sync-retained-report-create.dto';
-import { SyncRetainedReportListQueryDto, SyncRetainedReportPageDto } from './dto/sync-retained-report-list.dto';
+import {
+  SyncRetainedReportListQueryDto,
+  SyncRetainedReportPageDto,
+} from './dto/sync-retained-report-list.dto';
 import { SyncRetainedReportParamsDto } from './dto/sync-retained-report-params.dto';
 import { SyncRetainedReportViewDto } from './dto/sync-retained-report-view.dto';
 import { RetainedReportDataGuard } from './retained-report-data.guard';
@@ -59,13 +64,19 @@ export class SyncRetainedReportController {
     summary: 'Keep a readable report under the live retention rule (FR-032)',
   })
   @ApiNotFoundResponse({
-    description: 'RELEASE.OPERATION.DISABLED while the school has no live rule.',
+    description:
+      'RELEASE.OPERATION.DISABLED while the school has no live rule.',
   })
   create(
     @Req() req: SchoolCapabilityRequest,
     @Body() dto: SyncRetainedReportCreateDto,
   ): Promise<SyncRetainedReportViewDto> {
-    return this.access!.retain(dto, schoolGrantActor(req), new Date());
+    const actor = schoolGrantActor(req);
+    return this.access!.retain(
+      dto,
+      actor,
+      ruleSchool(actor, requireRequestSnapshot(req).leafSchoolId),
+    );
   }
 
   @Get()

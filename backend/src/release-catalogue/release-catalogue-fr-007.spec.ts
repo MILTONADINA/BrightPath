@@ -74,6 +74,11 @@ const PINNED: Record<string, string> = {
   // supervisor ruling 2026-12-23, owner confirms before main
   'sync.retained_report.list': 'GET /api/v1/sync/retained-reports',
   'sync.retained_report.read': 'GET /api/v1/sync/retained-reports/:reportId',
+  'sync.retention_rule.draft': 'POST /api/v1/sync/retention-rules/draft',
+  'sync.retention_rule.publish': 'POST /api/v1/sync/retention-rules/publish',
+  'sync.retention_rule.state': 'GET /api/v1/sync/retention-rules',
+  'sync.retention_rule.terminate':
+    'POST /api/v1/sync/retention-rules/terminate',
   // Operator-roster operations (ledger BM-242, order O97).
   'saas.cancellation_terms.organizations':
     'GET /api/v1/platform/cancellation-terms/organizations',

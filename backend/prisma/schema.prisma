@@ -30034,8 +30034,10 @@ model sync_retained_reports {
   revoked_at        DateTime? @db.Timestamptz(6)
   created_at        DateTime  @default(now()) @db.Timestamptz(6)
   retention_rule_version Int?
+  intent_id         String?   @db.VarChar(128)
 
   @@unique([id, tenant_id])
+  @@unique([tenant_id, principal_id, intent_id], map: "sync_retained_reports_intent_key")
   @@index([tenant_id, principal_id, organization_id], map: "idx_sync_retained_reports_principal")
   @@schema("public")
 }

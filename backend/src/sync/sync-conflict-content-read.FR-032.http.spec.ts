@@ -943,6 +943,12 @@ const ROUTES: Record<string, string[]> = {
     'GET :reportId read',
     'POST / create',
   ],
+  RetentionRuleController: [
+    'GET / state',
+    'POST draft draft',
+    'POST publish publish',
+    'POST terminate terminate',
+  ],
   SyncRepairAdvisoryController: ['POST / acknowledge'],
   SyncDatasetPreloadController: [
     'GET datasets/:datasetId/preload preload',
@@ -1057,6 +1063,7 @@ const CONTROLLERS: Record<string, boolean> = {
   SyncOfflineController: false,
   SyncDatasetPreloadController: false,
   SyncRetainedReportController: false,
+  RetentionRuleController: false,
   SyncRepairAdvisoryController: false,
   TypedOperationIntakeController: false,
   NativeOfflineJourneysController: false,

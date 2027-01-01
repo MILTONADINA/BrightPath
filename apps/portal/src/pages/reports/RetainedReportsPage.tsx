@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Paper, Stack, Typography } from '@mui/material';
 import { z } from 'zod';
 import { useAuth } from '@/contexts/AuthContext';
 import { backendApi } from '@/lib/api/backendApi';
+import { useContentIntent } from './useContentIntent';
 import { namedPermissionLabels } from '@/pages/admin/role-grants/named-permissions.labels';
 
 const path = '/sync/retained-reports';
@@ -61,34 +62,25 @@ function timestamp(value: string) {
   return <time dateTime={value}>{new Date(value).toLocaleString()}</time>;
 }
 
-/**
- * J203 / BM-345: one intent id for one content. A lost answer, a trimmed
- * space or an edit that was undone resends the same id; other content, or
- * another acting school, gets a new one. The portal is online-only (LB-18).
- */
-function useStableIntent() {
-  const ref = useRef<{ digest: string; intentId: string } | null>(null);
-  const intentFor = useCallback((content: unknown) => {
-    const digest = JSON.stringify(content);
-    if (!ref.current || ref.current.digest !== digest) {
-      ref.current = { digest, intentId: crypto.randomUUID() };
-    }
-    return ref.current.intentId;
-  }, []);
-  return { intentFor };
-}
-
 // The kept kind is the one the service already names; the as-of identity is
 // PROVISIONAL until the owner rules on how a kept export is named.
 const KEEP_CONTENT = { report_kind: 'finance.export', as_of_identity: 'finance-export' };
+
+function keepRefusal(status?: number) {
+  if (status === 403) return 'Access denied. Keeping a report needs both report grants.';
+  if (status === 404) return 'The school has no published retention rule yet.';
+  if (status === 409) return 'This report could not be kept. Reload the page and try again.';
+  return 'Could not keep the report. Check your connection.';
+}
 
 // No query cache or persisted data: each selection is a new, audited open.
 function Picker() {
   const [selection, setSelection] = useState<Selection>({});
   const [result, setResult] = useState<Result>();
   const [keeping, setKeeping] = useState(false);
-  const [keepNote, setKeepNote] = useState<string>();
-  const { intentFor } = useStableIntent();
+  const sending = useRef(false);
+  const [keepNote, setKeepNote] = useState<{ kept: boolean; text: string }>();
+  const { intentFor, taken } = useContentIntent();
   function select(next: Selection) {
     setResult(undefined);
     setSelection(next);
@@ -115,6 +107,8 @@ function Picker() {
   }, [selection]);
 
   async function keep() {
+    if (sending.current) return;
+    sending.current = true;
     const intentId = intentFor(KEEP_CONTENT);
     setKeeping(true);
     setKeepNote(undefined);
@@ -122,18 +116,16 @@ function Picker() {
       await backendApi.post(
         path,
         { ...KEEP_CONTENT, intent_id: intentId },
-        { headers: { 'Idempotency-Key': intentId } },
+        { headers: { 'Idempotency-Key': intentId } }
       );
-      setKeepNote('Report kept for offline reading.');
+      taken(KEEP_CONTENT);
+      setKeepNote({ kept: true, text: 'Report kept for offline reading.' });
       select({});
     } catch (error: unknown) {
       const status = failure.safeParse(error).data?.response.status;
-      setKeepNote(
-        status === 404
-          ? 'The school has no published retention rule yet.'
-          : 'Could not keep the report. Check your connection.',
-      );
+      setKeepNote({ kept: false, text: keepRefusal(status) });
     } finally {
+      sending.current = false;
       setKeeping(false);
     }
   }
@@ -164,8 +156,8 @@ function Picker() {
   return (
     <Stack spacing={2}>
       {keepNote && (
-        <Alert severity={keepNote.startsWith('The school') ? 'info' : 'error'} role="status">
-          {keepNote}
+        <Alert severity={keepNote.kept ? 'success' : 'error'} role="status">
+          {keepNote.text}
         </Alert>
       )}
       <Button variant="outlined" disabled={keeping} onClick={() => { void keep(); }}>

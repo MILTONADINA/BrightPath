@@ -1,6 +1,9 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
+import { databaseNow } from '../approver-grants/approver-grants-clock.helper';
+import { lockSchoolGrants } from '../auth/role-grants/role-grant-rules.helper';
+import { holdsCapability } from '../auth/role-grants/school-capability-holding.helper';
+import { beforeWrite } from '../common/errors/before-write.helper';
 import type { schoolGrantActor } from '../common/school-grant-actor.helper';
 
 type RuleActor = ReturnType<typeof schoolGrantActor>;
@@ -23,19 +26,62 @@ export type RuleRow = {
 };
 
 /**
- * PROVISIONAL: the rule lane acts at the actor's one granted school. A
- * tenant-wide or multi-school scope is refused until the owner decides how
- * the lane picks a school.
+ * The school the session acts in, and only when the capability is held there.
+ * A session with no single acting school is refused; no other granted school
+ * is picked for it.
  */
-export function ruleSchool(actor: RuleActor): string {
-  const ids = actor.scope.organizationIds;
-  if (actor.scope.tenantWide || ids.length !== 1) {
-    throw new DomainException(
-      ErrorCode.TENANT_RESTRICTION_CONFLICT,
-      'The rule lane needs exactly one granted school.',
+export function ruleSchool(
+  actor: RuleActor,
+  actingSchoolId: string | null | undefined,
+): string {
+  if (
+    !actingSchoolId ||
+    actor.scope.tenantWide ||
+    !actor.scope.organizationIds.includes(actingSchoolId)
+  ) {
+    throw new ForbiddenException(
+      'The capability for this operation is not granted at the acting school.',
     );
   }
-  return ids[0];
+  return actingSchoolId;
+}
+
+/**
+ * Takes the lock every grant writer takes, then reads the time and every named
+ * capability again. A grant that ended while the request waited refuses here,
+ * before the first write, so the same key works once the grant is back. One
+ * lock per school also orders drafts, publications, endings and keeps.
+ */
+export function lockStillHolding(
+  tx: Prisma.TransactionClient,
+  actor: RuleActor,
+  schoolId: string,
+  capabilities: readonly string[],
+): Promise<Date> {
+  return beforeWrite(async () => {
+    await lockSchoolGrants(tx, actor.tenantId, schoolId);
+    const now = await databaseNow(tx);
+    for (const capability of capabilities) {
+      const held =
+        now !== null &&
+        (await holdsCapability(
+          actor.tenantId,
+          schoolId,
+          capability,
+          actor.userId,
+          now,
+          tx,
+        ));
+      if (!held) {
+        throw new ForbiddenException(
+          'The capability for this operation is not granted.',
+        );
+      }
+    }
+    if (!now)
+      throw new ForbiddenException('The current time is not available.');
+    return now;
+  });
 }
 
 export function ruleView(row: RuleRow) {

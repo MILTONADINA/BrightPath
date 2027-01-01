@@ -103,3 +103,34 @@ it('AC2 says honestly when the school has no published rule', async () => {
   await open();
   expect(await screen.findByText(/no published retention rule yet/)).toBeInTheDocument();
 });
+it('AC2 sends the same intent id after a lost answer and a new one after success', async () => {
+  http.get.mockResolvedValue({ data: { live: null, versions: [] } });
+  http.post.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ data: {} });
+  await open();
+  const draft = async () => {
+    await userEvent.clear(await screen.findByLabelText('Short reason'));
+    await userEvent.type(screen.getByLabelText('Short reason'), 'Audit');
+    await userEvent.click(screen.getByRole('button', { name: 'Draft the rule' }));
+  };
+  await draft();
+  expect(await screen.findByText(/Check your connection/)).toBeInTheDocument();
+  await draft();
+  expect(await screen.findByText(/Draft saved/)).toBeInTheDocument();
+  await draft();
+  await vi.waitFor(() => expect(http.post).toHaveBeenCalledTimes(3));
+  const ids = http.post.mock.calls.map((call) => call[1].intent_id);
+  expect(ids[0]).toBe(ids[1]);
+  expect(ids[2]).not.toBe(ids[1]);
+});
+it('AC2 ends the version on the screen, with a reason', async () => {
+  http.get.mockResolvedValue({ data: { live: liveRule, versions: [liveRule] } });
+  http.post.mockResolvedValue({ data: {} });
+  await open();
+  const end = await screen.findByRole('button', { name: 'End the published rule' });
+  expect(end).toBeDisabled();
+  await userEvent.type(screen.getByLabelText('Reason for ending'), 'Counsel');
+  await userEvent.click(end);
+  expect(await screen.findByText(/Rule ended/)).toBeInTheDocument();
+  expect(http.post.mock.calls[0][0]).toBe(`${api}/terminate`);
+  expect(http.post.mock.calls[0][1]).toMatchObject({ reason: 'Counsel', reviewed_version: 1 });
+});

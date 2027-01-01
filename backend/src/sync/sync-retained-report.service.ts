@@ -36,7 +36,6 @@ export interface SyncRetainedReportView {
 export class SyncRetainedReportService {
   constructor(private readonly prisma: PrismaService) {}
 
-
   async read(
     reportId: string,
     tenantId: string,

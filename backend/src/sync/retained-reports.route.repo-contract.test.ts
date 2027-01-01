@@ -7,6 +7,7 @@ import { AuditService } from '../audit/audit.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { attachSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
 import type { RequestAuthorizationSnapshot } from '../auth/request-authorization-snapshot.helper';
+import * as grantRules from '../auth/role-grants/role-grant-rules.helper';
 import { PROVISIONING_ENV } from '../auth/role-grants/testing/provisioned-owner.spec-helper';
 import {
   seedSchool,
@@ -243,7 +244,9 @@ beforeEach(async () => {
   caller = { sub: holder, tenant_id: tenantId };
   proven = true;
   // The rule lane is append-only; each act starts from a school with no rule.
-  await prisma.sync_retention_rules.deleteMany({ where: { tenant_id: tenantId } });
+  await prisma.sync_retention_rules.deleteMany({
+    where: { tenant_id: tenantId },
+  });
 });
 async function get(report?: string) {
   // Pace requests under the real short-window throttle.
@@ -350,7 +353,10 @@ let rulePublish = '';
 
 async function rulePeople() {
   if (!ruleDrafts) {
-    ruleDrafts = await staff('reports.retention.draft', 'reports.retention.publish');
+    ruleDrafts = await staff(
+      'reports.retention.draft',
+      'reports.retention.publish',
+    );
   }
   if (!rulePublish) rulePublish = await staff('reports.retention.publish');
 }
@@ -388,7 +394,11 @@ async function keepReport(identity: string, intent?: string) {
   await new Promise((resolve) => setTimeout(resolve, 270));
   const req = request(app.getHttpServer())
     .post(path)
-    .send({ report_kind: 'finance.export', as_of_identity: identity, intent_id: intent ?? randomUUID() });
+    .send({
+      report_kind: 'finance.export',
+      as_of_identity: identity,
+      intent_id: intent ?? randomUUID(),
+    });
   if (intent) req.set('Idempotency-Key', intent);
   return req;
 }
@@ -429,6 +439,7 @@ it('AC2 the author of a draft is not its judge, and the end stops new keeps', as
   await new Promise((resolve) => setTimeout(resolve, 270));
   const ended = await postTo(`${rulePath}/terminate`, {
     reason: 'Superseded by counsel',
+    reviewed_version: 1,
     intent_id: randomUUID(),
   });
   expect(ended.status).toBe(201);
@@ -482,25 +493,144 @@ it('AC2 the create lane refuses without the capability and for a support session
   caller = { sub: bare, tenant_id: tenantId };
   proven = true;
   await new Promise((resolve) => setTimeout(resolve, 270));
-  const noGrant = await request(app.getHttpServer())
-    .post(path)
-    .send({ report_kind: 'finance.export', as_of_identity: 'finance-q2', intent_id: randomUUID() });
+  const noGrant = await request(app.getHttpServer()).post(path).send({
+    report_kind: 'finance.export',
+    as_of_identity: 'finance-q2',
+    intent_id: randomUUID(),
+  });
   expect(noGrant.status).toBe(403);
   caller = { sub: holder, tenant_id: tenantId, actorSub: randomUUID() };
   proven = true;
   await new Promise((resolve) => setTimeout(resolve, 270));
-  const support = await request(app.getHttpServer())
-    .post(path)
-    .send({ report_kind: 'finance.export', as_of_identity: 'finance-q2', intent_id: randomUUID() });
+  const support = await request(app.getHttpServer()).post(path).send({
+    report_kind: 'finance.export',
+    as_of_identity: 'finance-q2',
+    intent_id: randomUUID(),
+  });
   expect(support.status).toBe(403);
 });
 
 async function revokeGrant(principal: string) {
   await prisma.access_grants.updateMany({
-    where: { tenant_id: tenantId, principal_id: principal, organization_id: school },
+    where: {
+      tenant_id: tenantId,
+      principal_id: principal,
+      organization_id: school,
+    },
     data: { status: 'REVOKED' },
   });
 }
+const settled = (ms: number) =>
+  new Promise((resolve) => setTimeout(resolve, ms));
+
+it('AC2 a person who only drafts reads the rule they drafted', async () => {
+  await rulePeople();
+  const drafter = await staff('reports.retention.draft');
+  expect((await draftRule(drafter)).status).toBe(201);
+  await settled(270);
+  const state = await request(app.getHttpServer()).get(rulePath);
+  expect(state.status).toBe(200);
+  expect(state.body.data.versions).toHaveLength(1);
+  const publish = await publishRule(state.body.data.versions[0].id, 1, drafter);
+  expect(publish.status).toBe(403);
+});
+
+it('AC2 the same draft intent sent again writes one version, other content is refused', async () => {
+  await rulePeople();
+  caller = { sub: ruleDrafts, tenant_id: tenantId };
+  const body = {
+    period_days: 7,
+    lawful_basis: 'CONSENT',
+    basis_reason: 'First',
+    intent_id: randomUUID(),
+  };
+  const first = await postTo(`${rulePath}/draft`, body);
+  const again = await postTo(`${rulePath}/draft`, body);
+  const other = await postTo(`${rulePath}/draft`, { ...body, period_days: 9 });
+  expect([first.status, again.status, other.status]).toEqual([201, 201, 409]);
+  expect(again.body.data.id).toBe(first.body.data.id);
+  expect(
+    await prisma.sync_retention_rules.count({ where: { tenant_id: tenantId } }),
+  ).toBe(1);
+});
+
+it('AC2 a newer rule ends the live one, and an unseen version is never ended', async () => {
+  await rulePeople();
+  const one = await draftRule(ruleDrafts, 7);
+  await publishRule(one.body.data.id, 1);
+  const two = await draftRule(ruleDrafts, 9);
+  expect((await publishRule(two.body.data.id, 2)).status).toBe(201);
+  const rows = await prisma.sync_retention_rules.findMany({
+    where: { tenant_id: tenantId },
+    orderBy: { version: 'asc' },
+    select: { state: true },
+  });
+  expect(rows.map((row) => row.state)).toEqual(['ended', 'live']);
+  caller = { sub: ruleDrafts, tenant_id: tenantId };
+  const stale = await postTo(`${rulePath}/terminate`, {
+    reason: 'Old screen',
+    reviewed_version: 1,
+    intent_id: randomUUID(),
+  });
+  expect(stale.status).toBe(409);
+});
+
+it('AC2 the table itself refuses a second live rule, a rewrite and a way back', async () => {
+  await rulePeople();
+  const one = await draftRule(ruleDrafts, 7);
+  await publishRule(one.body.data.id, 1);
+  const two = await draftRule(ruleDrafts, 9);
+  const change = (id: string, data: { state?: string; period_days?: number }) =>
+    prisma.sync_retention_rules.update({ where: { id }, data });
+  await expect(change(two.body.data.id, { state: 'live' })).rejects.toThrow();
+  await expect(change(one.body.data.id, { period_days: 30 })).rejects.toThrow();
+  await expect(change(one.body.data.id, { state: 'draft' })).rejects.toThrow();
+});
+
+it('AC2 a keep without the header is still kept once for its intent', async () => {
+  await rulePeople();
+  const draft = await draftRule(ruleDrafts, 7);
+  await publishRule(draft.body.data.id, 1);
+  caller = { sub: holder, tenant_id: tenantId };
+  const body = {
+    report_kind: 'finance.export',
+    as_of_identity: 'body-intent',
+    intent_id: randomUUID(),
+  };
+  const first = await postTo(path, body);
+  const again = await postTo(path, body);
+  const other = await postTo(path, { ...body, as_of_identity: 'another' });
+  expect([first.status, again.status, other.status]).toEqual([201, 201, 409]);
+  expect(again.body.data.reportId).toBe(first.body.data.reportId);
+});
+
+it('AC-D.3 a grant that ends after the guard, before the lock, writes nothing', async () => {
+  await rulePeople();
+  const draft = await draftRule(ruleDrafts, 7);
+  await publishRule(draft.body.data.id, 1);
+  const lock = jest
+    .spyOn(grantRules, 'lockSchoolGrants')
+    .mockImplementationOnce(async (tx) => {
+      // The one database connection is the writer's: end the grant on it. The
+      // refusal rolls this back with the rest, so the grant is there again.
+      await (tx as unknown as PrismaService).access_grants.updateMany({
+        where: { tenant_id: tenantId, principal_id: holder },
+        data: { status: 'REVOKED' },
+      });
+    });
+  const intent = randomUUID();
+  try {
+    expect((await keepReport('finance-race', intent)).status).toBe(403);
+    expect(lock).toHaveBeenCalledTimes(1);
+  } finally {
+    lock.mockRestore();
+  }
+  const where = { as_of_identity: 'finance-race' };
+  expect(await prisma.sync_retained_reports.count({ where })).toBe(0);
+  // Nothing was written, so the same intent works once the grant is back.
+  expect((await keepReport('finance-race', intent)).status).toBe(201);
+});
+
 async function regrantHolder() {
   // The role grant is the staff membership holdsCapability re-reads; the named
   // grants are the capabilities the write lane checks.

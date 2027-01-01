@@ -12,6 +12,7 @@ import {
   StoredSchoolCapability,
   StoredSchoolCapabilityGuard,
 } from '../auth/role-grants/stored-school-capability.guard';
+import { requireRequestSnapshot } from '../auth/request-authorization-snapshot.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { schoolGrantActor } from '../common/school-grant-actor.helper';
 import {
@@ -19,7 +20,15 @@ import {
   PublishRetentionRuleDto,
   TerminateRetentionRuleDto,
 } from './dto/retention-rule.dto';
+import { ruleSchool } from './retention-rule.helper';
 import { RetentionRuleService } from './retention-rule.service';
+
+/** The admitted person and the school their session acts in. */
+function acting(req: SchoolCapabilityRequest) {
+  const actor = schoolGrantActor(req);
+  const schoolId = ruleSchool(actor, requireRequestSnapshot(req).leafSchoolId);
+  return [actor, schoolId] as const;
+}
 
 /**
  * J203 / BM-345 (FR-032, addition): the rule lane. Every act runs on the
@@ -33,13 +42,17 @@ import { RetentionRuleService } from './retention-rule.service';
 export class RetentionRuleController {
   constructor(private readonly rules: RetentionRuleService) {}
 
+  /** Either duty reads the rule: the drafter must see what was drafted. */
   @Get()
   @UseGuards(StoredSchoolCapabilityGuard)
-  @StoredSchoolCapability('reports.retention.publish')
+  @StoredSchoolCapability(
+    'reports.retention.draft',
+    'reports.retention.publish',
+  )
   @ApiOperation({ summary: 'Read the school retention rule state (FR-032)' })
   @ApiOkResponse()
   state(@Req() req: SchoolCapabilityRequest) {
-    return this.rules.stateView(schoolGrantActor(req));
+    return this.rules.stateView(...acting(req));
   }
 
   @Post('draft')
@@ -51,7 +64,7 @@ export class RetentionRuleController {
     @Req() req: SchoolCapabilityRequest,
     @Body() dto: DraftRetentionRuleDto,
   ) {
-    return this.rules.draft(dto, schoolGrantActor(req));
+    return this.rules.draft(dto, ...acting(req));
   }
 
   @Post('publish')
@@ -66,7 +79,7 @@ export class RetentionRuleController {
     @Req() req: SchoolCapabilityRequest,
     @Body() dto: PublishRetentionRuleDto,
   ) {
-    return this.rules.publish(dto, schoolGrantActor(req));
+    return this.rules.publish(dto, ...acting(req));
   }
 
   @Post('terminate')
@@ -78,6 +91,6 @@ export class RetentionRuleController {
     @Req() req: SchoolCapabilityRequest,
     @Body() dto: TerminateRetentionRuleDto,
   ) {
-    return this.rules.terminate(dto, schoolGrantActor(req));
+    return this.rules.terminate(dto, ...acting(req));
   }
 }

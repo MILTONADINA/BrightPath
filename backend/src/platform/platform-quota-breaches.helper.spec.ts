@@ -48,7 +48,7 @@ describe('fetchQuotaBreaches', () => {
     const sql = sqlOf();
     expect(sql).toContain('JOIN tenant_subscription ts');
     expect(sql).toContain('JOIN plan_catalog pc ON ts.plan_id = pc.id');
-    expect(sql).toContain('JOIN plan_definitions pd ON pd.name = pc.name');
+    expect(sql).toContain('JOIN plan_definitions pd ON pd.tier = pc.name');
     expect(sql).toContain('pe.feature_key = qc.counter_key');
     expect(sql).toContain('qc.current_value > pe.limit_value');
   });

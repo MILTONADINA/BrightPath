@@ -433,7 +433,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
     it('quota breaches read the version in force, as the database view does', async () => {
       const tenant = await seedTenant(prisma);
       const catalog = await prisma.plan_catalog.create({
-        data: { name: 'Screens', display_name: 'Screens' },
+        data: { name: 'screens', display_name: 'Screens' },
       });
       await prisma.tenant_subscription.create({
         data: { tenant_id: tenant, plan_id: catalog.id, status: 'active' },

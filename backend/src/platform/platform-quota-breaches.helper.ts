@@ -39,8 +39,8 @@ type QuotaBreachRow = Omit<QuotaBreach, 'current_value'> & {
  * currently over.
  *
  * Entitlements are reached via the real tier source: plan_catalog carries no
- * `tier`, so we bridge tenant_subscription -> plan_catalog (by name) ->
- * plan_definitions.tier -> plan_entitlements.plan_tier.
+ * `tier`: its `name` stores the tier, so we bridge tenant_subscription ->
+ * plan_catalog.name = plan_definitions.tier -> plan_entitlements.plan_tier.
  *
  * The entitlement in force is picked by the rule of the database view
  * current_plan_entitlements: the highest version already effective.
@@ -63,7 +63,7 @@ export async function fetchQuotaBreaches(
         JOIN tenants t ON qc.tenant_id = t.id
         JOIN tenant_subscription ts ON ts.tenant_id = qc.tenant_id
         JOIN plan_catalog pc ON ts.plan_id = pc.id
-        JOIN plan_definitions pd ON pd.name = pc.name
+        JOIN plan_definitions pd ON pd.tier = pc.name
         JOIN (
           SELECT DISTINCT ON (e.plan_tier, e.feature_key)
             e.plan_tier, e.feature_key, e.limit_value

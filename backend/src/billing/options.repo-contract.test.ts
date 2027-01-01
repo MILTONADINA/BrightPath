@@ -209,6 +209,60 @@ it('AC2: subject publication to a linked proposal and one real enrolment on the 
     const old = randomUUID();
     await post(author, 'draft', { ...draft, id: old }).expect(201);
     await post(author, 'draft', { ...draft, id: groupId }).expect(201);
+    // J081-AC8: the acting school narrows, also for people who hold both.
+    const other = (await db.seedSchool(tenantId)).organizationId;
+    await db.sql('set session_replication_role = replica');
+    await db.sql('update organizations set is_active=true where id=$1', [
+      other,
+    ]);
+    await db.sql(
+      `insert into schools(tenant_id,organization_id,name,is_active) values($1,$2,'Other school',true)`,
+      [tenantId, other],
+    );
+    await db.sql(
+      `insert into access_grants(tenant_id,organization_id,scope_kind,principal_id,role,operations,effective_from,status,granted_by,intent_id,request_digest,grant_key)
+      select tenant_id,$1,scope_kind,principal_id,role,operations,effective_from,status,granted_by,gen_random_uuid(),request_digest,grant_key||'-other'
+      from access_grants where organization_id=$2`,
+      [other, organizationId],
+    );
+    await db.sql('set session_replication_role = default');
+    const atOther = (
+      actor: string,
+      act: string,
+      data: object,
+      intent = randomUUID(),
+    ) =>
+      request(server)
+        .post(`/subject-options/${act}`)
+        .set('x-as', actor)
+        .set('Idempotency-Key', randomUUID())
+        .send({ ...data, organizationId: other, intent_id: intent });
+    expect(
+      (
+        await request(server)
+          .get('/subject-options')
+          .set('x-as', author)
+          .query({ kind: 'drafts', organizationId: other })
+          .expect(200)
+      ).body.data,
+    ).toEqual([]);
+    await atOther(publisher, 'publish', {
+      id: groupId,
+      reason: 'Reviewed',
+    }).expect(404);
+    const drafted = await db.sql(
+      'select intent_id from school_option_intents where tenant_id=$1 and record_id=$2',
+      [tenantId, groupId],
+    );
+    await atOther(
+      author,
+      'draft',
+      { ...draft, id: randomUUID() },
+      drafted[0].intent_id as string,
+    )
+      .expect(409)
+      .expect(({ body }) => expect(body.message).toBe('INTENT_REUSED'));
+
     // J081-AC8: the intent row is this chain's own, kept once per intent.
     expect(
       await db.sql(
@@ -266,6 +320,9 @@ it('AC2: subject publication to a linked proposal and one real enrolment on the 
       );
     expect(await active()).toEqual([]);
     await membership(false);
+    await atOther(author, 'confirm', { id }).expect(404);
+    await atOther(author, 'withdraw', { id }).expect(404);
+    expect(await active()).toEqual([]);
     await post(author, 'confirm', { id }, confirm).expect(201);
     await post(author, 'confirm', { id }, confirm)
       .expect(({ body }) => expect(body).toEqual({ id }))

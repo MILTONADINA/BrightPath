@@ -317,6 +317,19 @@ describe('J081-AC8 a stored answer passes the live read', () => {
         .expect(({ body }) => expect(body.message).toBe('SELECTION_WITHDRAWN'));
     },
   );
+  it.each(writes)(
+    '%s: a replay after the session second factor ends is refused',
+    async (act) => {
+      const intent = randomUUID();
+      await send(WHO[act], act, BODIES[act], intent).expect(201);
+      now.state.sessionEnded = true;
+      await send(WHO[act], act, BODIES[act], intent)
+        .expect(403)
+        .expect(({ body }) =>
+          expect(body.code).toBe('SECURITY.STEP_UP.REQUIRED'),
+        );
+    },
+  );
   it('a stored answer is not given for another school', async () => {
     const intent = randomUUID();
     await send(drafter, 'draft', BODIES.draft, intent).expect(201);

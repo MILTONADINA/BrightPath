@@ -1,3 +1,4 @@
+import type { Request } from 'express';
 import {
   ExecutionContext,
   ForbiddenException,
@@ -6,6 +7,8 @@ import {
   Optional,
 } from '@nestjs/common';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { dutyProven } from './option-authority.helper';
 import { scope } from './options-read.helper';
 import { SUBJECT_CATALOGUE_APPROVER_FAMILY } from './subject-catalogue.ports';
 import type { SchoolCapabilityRequest } from '../auth/role-grants/school-capability.guard';
@@ -22,24 +25,31 @@ import { StepUpRefusal } from '../common/errors/step-up-refusal.exception';
 @Injectable()
 export class OptionDutyGuard {
   constructor(
+    private readonly db: PrismaService,
     @Optional()
     @Inject(WEB_CEREMONIES_RUNTIME)
     private readonly runtime: PurposeElevationRuntime | null = null,
   ) {}
 
   async canActivate(context: ExecutionContext) {
-    try {
-      await requirePurposeElevation(
-        this.runtime,
-        context.switchToHttp().getRequest(),
-        'SCHOOL_DUTY',
-      );
-    } catch {
+    const req = context
+      .switchToHttp()
+      .getRequest<Request & { user?: { sub?: string } }>();
+    // The same two reads the write repeats: a stored answer passes no weaker
+    // proof than the first write did.
+    const proven = await requirePurposeElevation(
+      this.runtime,
+      req,
+      'SCHOOL_DUTY',
+    ).then(
+      () => dutyProven(this.db, req.user?.sub ?? '', req, this.runtime),
+      () => false,
+    );
+    if (!proven)
       throw new StepUpRefusal(
         ErrorCode.SECURITY_STEP_UP_REQUIRED,
         'Verify your second factor for this school duty.',
       );
-    }
     return true;
   }
 }

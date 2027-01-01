@@ -7,6 +7,7 @@ import { resolveCeremonyContext } from '../auth/web-ceremonies/ceremony-context.
 import type { PurposeElevationRuntime } from '../auth/web-credentials/purpose-elevation.helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { StepUpRefusal } from '../common/errors/step-up-refusal.exception';
+import type { PrismaService } from '../prisma/prisma.service';
 import type { Scope, Tx } from './options-read.helper';
 
 /**
@@ -38,8 +39,8 @@ export async function recheck(
     );
 }
 
-async function dutyProven(
-  tx: Tx,
+export async function dutyProven(
+  tx: Tx | PrismaService,
   actor: string,
   request: Request,
   runtime: PurposeElevationRuntime | null,

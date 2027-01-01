@@ -54,6 +54,8 @@ export function world() {
   const state = {
     submittedBy: learner,
     proof: 'fresh',
+    /** The session's own elevation row, apart from the purpose elevation. */
+    sessionEnded: false,
     deleted: false,
     status: 'enrolled',
     isolation: 'read committed',
@@ -76,7 +78,7 @@ export function world() {
     state.trace.push(sql);
     if (sql.includes('auth_mfa_elevations'))
       return [
-        state.proof === 'fresh'
+        state.proof === 'fresh' && !state.sessionEnded
           ? {
               factor_id: 'factor',
               elevated_at: new Date(),

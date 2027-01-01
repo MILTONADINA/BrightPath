@@ -1,6 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { storedAnswer } from '../common/interceptors/stored-answer.helper';
 import { requireTertiaryDuty } from './tertiary-authority.helper';
 import {
   resolveTertiaryCtx,
@@ -25,6 +26,7 @@ export function replayDuty(capability: string) {
       actor,
       request.body.organization_id,
     );
+    const answer = storedAnswer(cached);
     return db.$transaction(async (tx) => {
       await requireTertiaryDuty(tx, ctx, capability);
       const scope = scopeWhere(ctx);
@@ -42,13 +44,13 @@ export function replayDuty(capability: string) {
           throw new ForbiddenException();
       }
       if (capability === 'tertiary.enrolment.create') {
-        if (!cached || typeof cached !== 'object')
+        if (!answer || typeof answer !== 'object')
           throw new ForbiddenException();
         const id =
-          'enrolment_id' in cached
-            ? cached.enrolment_id
-            : 'id' in cached
-              ? cached.id
+          'enrolment_id' in answer
+            ? answer.enrolment_id
+            : 'id' in answer
+              ? answer.id
               : null;
         if (typeof id !== 'string') throw new ForbiddenException();
         await eligibleEnrolment(tx, ctx, id);
@@ -58,16 +60,16 @@ export function replayDuty(capability: string) {
         capability === 'tertiary.offer.respond'
       ) {
         if (
-          !cached ||
-          typeof cached !== 'object' ||
-          !('case_id' in cached) ||
-          typeof cached.case_id !== 'string'
+          !answer ||
+          typeof answer !== 'object' ||
+          !('case_id' in answer) ||
+          typeof answer.case_id !== 'string'
         )
           throw new ForbiddenException();
         await requireOtherApplicant(
           tx,
           ctx,
-          await loadCase(tx, ctx, cached.case_id),
+          await loadCase(tx, ctx, answer.case_id),
         );
       }
       if (

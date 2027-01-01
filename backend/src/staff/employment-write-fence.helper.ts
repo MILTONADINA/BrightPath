@@ -8,6 +8,7 @@ import { holdsCapability } from '../auth/role-grants/school-capability-holding.h
 import type { EmploymentCapability } from '../common/capabilities/employment-relationships.capabilities';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { ReplayView } from '../common/interceptors/idempotency.interceptor';
+import { storedAnswer } from '../common/interceptors/stored-answer.helper';
 import type { EmploymentTx } from './employment-relationships.helper';
 
 /** Who acts, and in which provider session. */
@@ -70,7 +71,7 @@ export function employmentReplayView(
   capability: (answer: { partition?: string }) => EmploymentCapability,
 ): ReplayView {
   return async (prisma, tenantId, cached) => {
-    const answer = cached as {
+    const answer = storedAnswer(cached) as {
       organization_id?: string;
       acted_by?: string;
       partition?: string;

@@ -1,6 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import type { AcademicPublicationOperation } from '../common/capabilities/academic-publication.capabilities';
 import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { storedAnswer } from '../common/interceptors/stored-answer.helper';
 import {
   admitAcademicOperation,
   type AcademicPublicationRequest,
@@ -29,13 +30,14 @@ export const AcademicReplay = (
       async (tx) => {
         await checkAcademicWrite(tx, actor);
         if (operation === 'policy') {
+          const stored = storedAnswer(cached);
           if (
-            !cached ||
-            typeof cached !== 'object' ||
-            !('id' in cached) ||
-            typeof cached.id !== 'string' ||
+            !stored ||
+            typeof stored !== 'object' ||
+            !('id' in stored) ||
+            typeof stored.id !== 'string' ||
             !(await tx.academic_publication_policies.findFirst({
-              where: { ...policyScope(actor), id: cached.id },
+              where: { ...policyScope(actor), id: stored.id },
               select: { id: true },
             }))
           )

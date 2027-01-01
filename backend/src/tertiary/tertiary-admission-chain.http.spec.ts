@@ -543,3 +543,55 @@ it('J094-AC9 a person with grants at two schools reaches nothing of one from the
   expect(refused.status).toBe(409);
   expect(c.w.db.rows('tertiary_admission_decisions')).toHaveLength(0);
 });
+
+it('J094-AC10 the lists answer the school records and mark only what the reader may publish', async () => {
+  const programmes = await get(DRAFTER, 'admission-programmes').expect(200);
+  expect(programmes.body.data).toMatchObject([{ id: PROGRAMME, code: 'TEST' }]);
+  const body = { policy_kind: 'fee', body: VERSIONED };
+  const old = await draft('policy', body);
+  const newest = await draft('policy', body);
+  const offering = await draft('offering', OFFERING);
+  const publishable = async (who: string, kind: string) =>
+    new Map(
+      (await get(who, `${kind}-drafts`).expect(200)).body.data.map(
+        (row: { id: string; publishable: boolean }) => [
+          row.id,
+          row.publishable,
+        ],
+      ),
+    );
+  expect(await publishable(PUBLISHER, 'policy')).toEqual(
+    new Map([
+      [old.id, false],
+      [newest.id, true],
+    ]),
+  );
+  expect((await publishable(DRAFTER, 'policy')).get(newest.id)).toBe(false);
+  await publish('policy', newest).expect(201);
+  expect((await publishable(PUBLISHER, 'policy')).get(newest.id)).toBe(false);
+  expect((await publishable(PUBLISHER, 'offering')).get(offering.id)).toBe(
+    true,
+  );
+});
+
+it('J094-AC10 one case is read by its id, never by its own applicant', async () => {
+  const { offering } = await published();
+  const app = await post(CLERK, 'applications', application(offering));
+  await get(RESPONDER, `admissions/cases/${STRANGER}`).expect(404);
+  c.state.grants.set(c.applicantUser, new Set(['tertiary.offer.respond']));
+  await get(c.applicantUser, `admissions/cases/${app.body.id}`).expect(403);
+});
+
+it('J094-AC9 an incomplete policy or an offering that closes before it opens is not drafted', async () => {
+  await post(DRAFTER, 'policy-drafts', {
+    policy_kind: 'programme',
+    body: VERSIONED,
+    intent_id: intent(),
+  }).expect(422);
+  await post(DRAFTER, 'offering-drafts', {
+    ...OFFERING,
+    published_to: '2025-01-01T00:00:00Z',
+    intent_id: intent(),
+  }).expect(409);
+  expect(c.w.db.rows('tertiary_publication_drafts')).toHaveLength(0);
+});

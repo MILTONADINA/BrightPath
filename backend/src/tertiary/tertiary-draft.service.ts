@@ -10,7 +10,6 @@ import type {
   TertiaryPolicyDraftDto,
 } from './dto/tertiary-draft.dto';
 import type { TertiaryPageQueryDto } from './dto/tertiary-base.dto';
-import { priorIntent, refuseIntent, sameContent } from './tertiary-act.helper';
 import { beforeEffect, requireTertiaryDuty } from './tertiary-authority.helper';
 import {
   auditTertiary,
@@ -18,22 +17,22 @@ import {
   type TertiaryTx,
 } from './tertiary-db.helper';
 import {
-  applyDraft,
-  requirePublishable,
-} from './tertiary-draft-publish.helper';
+  publishDraft,
+  storeDraft,
+  type DraftInput,
+  type DraftSubject,
+} from './tertiary-draft-write.helper';
 import { listDrafts } from './tertiary-draft-list.helper';
 import { toJsonObject } from './tertiary-json.helper';
 import { policyBodyValid } from './tertiary-policy-bodies.helper';
 import { requireSchoolProgramme } from './tertiary-school-programme.helper';
 import {
   resolveTertiaryCtx,
-  scopeWhere,
-  tertiaryNotFound,
   type TertiaryActor,
   type TertiaryCtx,
 } from './tertiary-scope.helper';
 
-export type DraftSubject = 'policy' | 'offering';
+export type { DraftSubject };
 
 export const DRAFT_DUTY = {
   policy: 'tertiary.policy.publish',
@@ -83,52 +82,22 @@ export class TertiaryDraftService {
     organizationId: string,
     intentId: string,
     subject: DraftSubject,
-    input: {
-      subjectKey: string;
-      content: object;
-      check?: (tx: TertiaryTx, ctx: TertiaryCtx) => Promise<void>;
-    },
+    input: DraftInput,
   ) {
     const ctx = await resolveTertiaryCtx(this.prisma, actor, organizationId);
     const content = toJsonObject(
       JSON.parse(JSON.stringify(input.content)) as Record<string, unknown>,
     );
     return this.write(ctx, DRAFT_DUTY[subject], async (tx) => {
-      const prior = await priorIntent(tx, ctx, intentId);
-      if (prior.draft || prior.act) {
-        const d = prior.draft;
-        if (
-          !d ||
-          d.organization_id !== ctx.organizationId ||
-          d.author_id !== ctx.actorId ||
-          d.subject !== subject ||
-          !sameContent(d.content, content)
-        )
-          refuseIntent();
-        return { id: d.id, version: d.version_no, replayed: true };
-      }
-      await input.check?.(tx, ctx);
-      const where = {
-        ...scopeWhere(ctx),
+      return storeDraft(
+        tx,
+        ctx,
+        intentId,
         subject,
-        subject_key: input.subjectKey,
-      };
-      const latest = await tx.tertiary_publication_drafts.findFirst({
-        where,
-        orderBy: { version_no: 'desc' },
-        select: { version_no: true },
-      });
-      const created = await tx.tertiary_publication_drafts.create({
-        data: {
-          ...where,
-          version_no: (latest?.version_no ?? 0) + 1,
-          content,
-          author_id: ctx.actorId,
-          intent_id: intentId,
-        },
-      });
-      await this.record(tx, ctx, `tertiary_${subject}_draft`, created.id);
-      return { id: created.id, version: created.version_no, replayed: false };
+        input,
+        content,
+        (type, id) => this.record(tx, ctx, type, id),
+      );
     });
   }
 
@@ -143,52 +112,11 @@ export class TertiaryDraftService {
       actor,
       dto.organization_id,
     );
-    const content = { draft_version: dto.draft_version };
-    return this.write(ctx, DRAFT_DUTY[subject], async (tx) => {
-      const prior = await priorIntent(tx, ctx, dto.intent_id);
-      if (prior.draft || prior.act) {
-        const a = prior.act;
-        if (
-          !a ||
-          a.organization_id !== ctx.organizationId ||
-          a.actor_id !== ctx.actorId ||
-          a.act !== 'publish' ||
-          a.draft_id !== draftId ||
-          !sameContent(a.content, content)
-        )
-          refuseIntent();
-        return {
-          id: a.id,
-          draft_id: draftId,
-          result_id: a.result_id,
-          replayed: true,
-        };
-      }
-      const draft = await tx.tertiary_publication_drafts.findFirst({
-        where: { id: draftId, ...scopeWhere(ctx), subject },
-      });
-      if (!draft) throw beforeEffect(tertiaryNotFound('Draft'));
-      await requirePublishable(tx, ctx, draft, dto.draft_version);
-      const result = await applyDraft(tx, ctx, draft, dto.intent_id);
-      const act = await tx.tertiary_publication_acts.create({
-        data: {
-          ...scopeWhere(ctx),
-          act: 'publish',
-          draft_id: draftId,
-          result_id: result.id,
-          actor_id: ctx.actorId,
-          intent_id: dto.intent_id,
-          content,
-        },
-      });
-      await this.record(tx, ctx, `tertiary_${subject}_publication`, act.id);
-      return {
-        id: act.id,
-        draft_id: draftId,
-        result_id: result.id,
-        replayed: false,
-      };
-    });
+    return this.write(ctx, DRAFT_DUTY[subject], async (tx) =>
+      publishDraft(tx, ctx, subject, draftId, dto, (type, id) =>
+        this.record(tx, ctx, type, id),
+      ),
+    );
   }
 
   async list(

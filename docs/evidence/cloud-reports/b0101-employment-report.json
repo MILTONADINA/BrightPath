@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "head": "f5ccdd12b6421f21ffa18f66f273c5220b2111f6",
+  "head": "f715a647e0b54216b6327c75595db9c58e5eb50f",
   "head_note": "Last product commit; this report commit follows it.",
   "base": "origin/dev 487a994598, newest at start. origin/dev has since moved to dddcf09693; not merged.",
   "items": [
@@ -11,47 +11,54 @@
       "missing": [
         "A holder of only a partition write grant or only hr.linkage.verify cannot reach the screen: the menu entry and the employment probe need hr.employment.read (apps/portal/src/components/staff/employment/EmploymentTabsContainer.tsx probe query; hooks/useRoleNavigation/nav-bound-screens.ts).",
         "The possible-duplicates and recorded-links lists on the linkage tab still load the first page only (EmploymentTabsContainer.tsx signalsQuery, linkagesQuery).",
-        "The 'how it was shown' value and states show as plain words from the code values (LinkProposals.tsx)."
+        "The proof class and state show as the code words with spaces (apps/portal/src/components/staff/employment/LinkProposals.tsx)."
       ]
     },
     {
       "item": "2 staff-details mount passes held partitions and shows the link form to its holder",
-      "final": "yes",
-      "done": "apps/portal/src/pages/staff/StaffDetails.tsx and EmploymentRecordsPage.tsx pass useEmploymentGrants() (readable, writable, canLink). No new test renders StaffDetails with a held grant."
+      "final": "no",
+      "done": "apps/portal/src/pages/staff/StaffDetails.tsx passes useEmploymentGrants() (readable, writable, canLink).",
+      "missing": [
+        "On the staff record no employment is passed in (StaffDetails.tsx mount has no initialRecord), so the partition write form appears there only after an employment is recorded in that visit (EmploymentTabsContainer.tsx employmentId).",
+        "A holder of hr.linkage.verify without hr.employment.read gets the denied state from the probe and sees no link form (EmploymentTabsContainer.tsx probe).",
+        "No test renders StaffDetails with a held grant."
+      ]
     },
     {
       "item": "3 one test from an empty school through product routes, by a holder with no role row",
       "final": "yes",
       "done": "backend/src/staff/employment-ruled-acts.spec.ts AS-EC-AC4: staff record, grants, employment, partition value through routes.",
-      "limit": "The grant route's browser session and role-grant step-up are stood in with jest spies and a session_elevations row."
+      "limit": "The grant route's browser session and role-grant step-up are stood in with jest spies and a session_elevations row.",
+      "note": "'No role row' means no user_roles row. Every holder has a staff role grant at the school, which feature 30 FR-072 requires as membership (school-capability-holding.helper.ts isStaffMemberOfSchool)."
     },
     {
       "item": "ruled 1 cancel by another person with fresh step-up",
       "final": "yes",
-      "done": "employment-exit-cancel.helper.ts; RecentReauthGuard on the boundary controller; AS-EC-AC6."
+      "done": "employment-exit-cancel.helper.ts; RecentReauthGuard on the boundary controller; AS-EC-AC6. Same AS-EC-AC8 cases for cancel."
     },
     {
       "item": "ruled 2 two-person link of the reviewed version, one migration",
       "final": "yes",
-      "done": "employment-linkage-proposal.helper.ts; supabase/migrations/20270101000000_17_employment_linkage_and_partition_values.sql; AS-EC-AC7."
+      "done": "employment-linkage-proposal.helper.ts; supabase/migrations/20270101000000_17_employment_linkage_and_partition_values.sql; AS-EC-AC7. AS-EC-AC8 cases: grant withdrawn or factor lost during the wait, and no stored answer after withdrawal, for propose and confirm."
     },
     {
       "item": "ruled 3 partition values by that partition's grant, typed columns",
       "final": "yes",
-      "done": "employment-partition-write.service.ts; employment-partition-values.ts; AS-EC-AC4, AC5, AC8."
+      "done": "employment-partition-write.service.ts; employment-partition-values.ts; AS-EC-AC4, AC5, AC8. No stored partition answer after withdrawal."
     }
   ],
   "tests": {
-    "ruled_acts": "Tests: 12 passed, 12 total",
-    "red_first": "None recorded for employment-ruled-acts.spec.ts or the portal ruled-acts.test.tsx: both were written after the code.",
+    "ruled_acts": "Tests: 22 passed, 22 total",
+    "red_first": "None recorded for the ruled-acts specs (backend and portal): written after the code.",
     "mutation_proof": [
       "Disabling the fence refusal (employment-write-fence.helper.ts) : 1 failed, 11 passed. Restored.",
       "Disabling the author-cannot-confirm check (employment-linkage-proposal.helper.ts): 1 failed, 11 passed. Restored, 12 passed."
     ],
     "backend_src_staff": "Tests: 2033 passed, 2033 total (with the admission census spec)",
-    "backend_six_folders": "release-catalogue, release-authority, common, auth, school-capability-grants, staff: 52 failed, 24189 passed, 24241 total; every failing name also fails on origin/dev 487a994598 and only a SEC-F18 timing figure differs in text. Run before the column rename and portal commits.",
+    "backend_six_folders": "release-catalogue, release-authority, common, auth, school-capability-grants, staff at the head: 52 failed, 24199 passed, 24251 total; every failing name also fails on origin/dev 487a994598 and only a SEC-F18 timing figure differs in text. census-pins --check prints no REFUSED line.",
     "portal_full": "43 failed, 31051 passed, 31094 total; 41 also fail on origin/dev; the other 2 (US-16.3 staff details) were fixed, then src/pages/employment, src/pages/staff, src/tests/components/staff: 415 passed. Full suite not repeated after that.",
-    "types_and_lint": "backend tsc clean; portal typecheck ratchet PASS, 0 errors; eslint clean on changed files."
+    "types_and_lint": "backend tsc clean; portal typecheck ratchet PASS, 0 errors; eslint clean on changed files.",
+    "guard_level_refusals": "Label only, other tenant, no grant, support session, revoked and sibling school for every employment operation: backend/src/common/tenancy/G3.3.employment-rows.spec-helper.ts, driven by G3.3.first-half-operations.spec.ts (15 passed)."
   },
   "reds_by_name": {
     "caused_here_and_left": [
@@ -86,8 +93,14 @@
     "The compensation column is pay_amount_minor."
   ],
   "hand_written_lines": {
-    "added": 5361,
+    "added": 5503,
     "removed": 502,
     "method": "git diff --numstat origin/dev...HEAD without packages, openapi, operation catalogue, inventories, fixtures, wire inventory, pins"
-  }
+  },
+  "edited_lists": [
+    "FR-010.prototypeModulesAbsent.test.ts reviewed list A, navOperationBindings.ts and nav-bound-screens.ts gained /hr/employment-records (carried from b1231).",
+    "release-list-cites-registered-rows, US-39.3, FR-007 and G5.5 lists gained the four new pending, deny-only operations.",
+    "G3.3 rows and separation-of-duty entries for the employment operations, naming merge-receipts/verifier-b0101-employment.json.",
+    "/hr/employment-records is not added to NOT_IN_RELEASE_BUILD: hr.employment.read is a named-grant id, which the FR-010 named-grant test keeps out of a production build."
+  ]
 }

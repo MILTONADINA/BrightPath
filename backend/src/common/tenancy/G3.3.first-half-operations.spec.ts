@@ -598,6 +598,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'progression.policy.version.approve',
     'progression.policy.versions.list',
     'progression.policy.version.read',
+    'progression.policy.reference.add',
+    'progression.policy.references.list',
   ],
   SECTION_LINK: [
     'enrolment.cohort_section_link.publish',

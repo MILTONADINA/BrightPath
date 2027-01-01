@@ -1,3 +1,4 @@
+import type { Type } from '@nestjs/common';
 import { ContextIdFactory } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { createHash, randomUUID } from 'node:crypto';
@@ -9,6 +10,7 @@ import {
   startReleaseAuthorityDb,
   type ReleaseAuthorityDb,
 } from '../release-authority/testing/release-authority-pglite.fixtures';
+import { ProgressionPolicyReferencesService } from './progression-policy-references.service';
 import { ProgressionPolicyVersionsService } from './progression-policy-versions.service';
 
 /**
@@ -135,9 +137,14 @@ async function seed() {
 }
 
 async function publisher() {
+  return resolved(ProgressionPolicyVersionsService);
+}
+
+async function resolved<T>(service: Type<T>): Promise<T> {
   const moduleRef = await Test.createTestingModule({
     providers: [
       ProgressionPolicyVersionsService,
+      ProgressionPolicyReferencesService,
       NamedApproverService,
       { provide: PrismaService, useValue: db.prisma },
     ],
@@ -147,15 +154,70 @@ async function publisher() {
     { user: { tenant_id: tenantId } },
     contextId,
   );
-  return moduleRef.resolve(ProgressionPolicyVersionsService, contextId);
+  return moduleRef.resolve(service, contextId);
 }
 
-const record = {
-  reason_ref: 'school/decision-reason-1',
-  evidence_ref: 'school/recorded-evidence-1',
-  provenance_ref: 'school/evidence-source-1',
-};
 const actor = (actorId: string) => ({ tenantId, organizationId, actorId });
+const cited = { rule: '', evidence: '', notice: '', appeal: '' };
+const record = { reason_ref: '', evidence_ref: '', provenance_ref: '' };
+
+/** Every code a policy cites below comes from a row the product itself stored. */
+beforeAll(async () => {
+  const references = await resolved(ProgressionPolicyReferencesService);
+  for (const kind of ['rule', 'evidence', 'notice', 'appeal'] as const)
+    cited[kind] = (
+      await references.add(actor(drafter), {
+        intent_id: randomUUID(),
+        kind,
+        title: `School ${kind}`,
+        body: 'Kept in the school office',
+      })
+    ).code;
+  record.reason_ref = cited.evidence;
+  record.evidence_ref = cited.evidence;
+  record.provenance_ref = cited.evidence;
+});
+
+it('FR-012(f) stores references that are never edited or removed, one per request id, on PostgreSQL', async () => {
+  const references = await resolved(ProgressionPolicyReferencesService);
+  const input = {
+    intent_id: randomUUID(),
+    kind: 'rule' as const,
+    title: 'Rules for 2028',
+    body: 'Board minute 14',
+  };
+  const added = await references.add(actor(approver), input);
+  await expect(references.add(actor(approver), input)).resolves.toEqual(added);
+  await expect(
+    references.add(actor(unnamed), { ...input, intent_id: randomUUID() }),
+  ).rejects.toMatchObject({ code: 'PROGRESSION.CAPABILITY.NOT_GRANTED' });
+  const scope = { tenant_id: tenantId, organization_id: organizationId };
+  await expect(
+    db.prisma.progression_policy_references.updateMany({
+      where: { ...scope, id: added.id },
+      data: { title: 'Changed' },
+    }),
+  ).rejects.toThrow();
+  await expect(
+    db.prisma.progression_policy_references.deleteMany({
+      where: { ...scope, id: added.id },
+    }),
+  ).rejects.toThrow();
+  const page = await references.list(actor(drafter), {
+    kind: 'rule',
+    limit: 1,
+  });
+  expect(page).toMatchObject({
+    data: [{ code: added.code, title: 'Rules for 2028' }],
+    complete: false,
+  });
+  await expect(
+    references.list(actor(drafter), {
+      kind: 'rule',
+      before: page.next_cursor ?? undefined,
+    }),
+  ).resolves.toMatchObject({ data: [{ code: cited.rule }], complete: true });
+});
 
 it('drafts, refuses the drafter and an unnamed person, and is approved by a second named person on PostgreSQL', async () => {
   const service = await publisher();
@@ -164,10 +226,10 @@ it('drafts, refuses the drafter and an unnamed person, and is approved by a seco
     intent_id: randomUUID(),
     effective_from: '2027-01-01',
     effective_to: null,
-    rule_ref: 'school/rule-v1',
-    required_evidence: ['final_results'],
-    notice_ref: 'school/notice-v1',
-    appeal_ref: 'school/appeal-v1',
+    rule_ref: cited.rule,
+    required_evidence: [cited.evidence],
+    notice_ref: cited.notice,
+    appeal_ref: cited.appeal,
   });
   const [draft] = await db.prisma.progression_policy_versions.findMany({
     where: { tenant_id: tenantId, organization_id: organizationId },
@@ -228,10 +290,10 @@ it('lets a school-named person with no operation grant draft, read and list on P
     intent_id: randomUUID(),
     effective_from: '2028-01-01',
     effective_to: null,
-    rule_ref: 'school/rule-v2',
-    required_evidence: ['final_results'],
-    notice_ref: 'school/notice-v2',
-    appeal_ref: 'school/appeal-v2',
+    rule_ref: cited.rule,
+    required_evidence: [cited.evidence],
+    notice_ref: cited.notice,
+    appeal_ref: cited.appeal,
   });
   expect(drafted).toMatchObject({ version: 2, status: 'draft' });
   await expect(service.list(actor(approver))).resolves.toMatchObject({
@@ -244,10 +306,10 @@ it('lets a school-named person with no operation grant draft, read and list on P
       intent_id: randomUUID(),
       effective_from: '2029-01-01',
       effective_to: null,
-      rule_ref: 'school/rule-v3',
-      required_evidence: ['final_results'],
-      notice_ref: 'school/notice-v3',
-      appeal_ref: 'school/appeal-v3',
+      rule_ref: cited.rule,
+      required_evidence: [cited.evidence],
+      notice_ref: cited.notice,
+      appeal_ref: cited.appeal,
     }),
   ).rejects.toMatchObject({ code: 'PROGRESSION.CAPABILITY.NOT_GRANTED' });
 });

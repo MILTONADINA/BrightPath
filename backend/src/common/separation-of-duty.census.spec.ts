@@ -877,6 +877,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'progression.policy.version.draft',
   'progression.policy.versions.list',
   'progression.policy.version.read',
+  // A reference grants nothing until a policy citing it is approved.
+  'progression.policy.reference.add',
+  'progression.policy.references.list',
   // Wiring wave a2: read-only lists, no second actor.
   'university.programme.draft_list',
   'university.programme.list',

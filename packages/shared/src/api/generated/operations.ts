@@ -12312,6 +12312,26 @@ export const API_OPERATIONS = {
       'x-brightpath-operation': 'PROGRESSION_POLICY_READ',
     },
   },
+  ProgressionPolicyReferencesController_add: {
+    method: 'POST',
+    path: '/api/v1/progression/policy-references',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'ZERO_OR_ONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_REFERENCE_ADD',
+    },
+  },
+  ProgressionPolicyReferencesController_list: {
+    method: 'GET',
+    path: '/api/v1/progression/policy-references',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'NONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_REFERENCE_LIST',
+    },
+  },
   ProviderCallbackController_receive: {
     method: 'POST',
     path: '/api/v1/integrations/callbacks/{providerOperation}',

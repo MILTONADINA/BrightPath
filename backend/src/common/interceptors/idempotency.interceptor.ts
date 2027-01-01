@@ -73,6 +73,8 @@ export type ReplayView = (
   cached: unknown,
   /** The repeating request, after every guard of its route admitted it. */
   context?: ExecutionContext,
+  /** The repeating request, after every guard of its route admitted it. */
+  request: Request,
 ) => Promise<unknown>;
 
 export const ReplayedThrough = (view: ReplayView) =>

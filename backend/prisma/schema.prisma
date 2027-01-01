@@ -30153,7 +30153,7 @@ model sync_retention_intents {
 }
 
 /// J203 / BM-345 (FR-032, addition). Mirrors
-/// supabase/migrations/20261230031158_sync_retention_rules.sql. The two-person
+/// supabase/migrations/20261230031213_sync_retention_rules.sql. The two-person
 /// check, the append-only trigger and RLS live in the migration. PROVISIONAL
 /// until owner review of the lawful-basis list.
 model sync_retention_rules {

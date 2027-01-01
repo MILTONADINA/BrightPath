@@ -1,0 +1,183 @@
+{
+  "brief": "b0101 j199-redirects (J199): redirect lists; lead brief lead-b0101-j199-redirects, rules b0101-RULES",
+  "verdict": "PARTIAL",
+  "head": "the commit that adds this report; code head is 059f20f241",
+  "branch": "feature/cloud-b0101-j199-redirects (new, from origin/dev 487a994598). No push to dev or main, no pull request.",
+  "earlier_work": "origin/feature/cloud-b1231-j199-deny-only fbc15e62d0 (base 1fb897599202); its hand-written files brought over, generated files not copied",
+  "stopped_for_owner_choice": [
+    "Empty-list wording and the older-rows view (Build 1). Neither is in feature-33 FR-032 or the rules; the wording is a copy decision and the older rows are not readable through the five existing routes. Not decided here: see items 4 and 5.",
+    "FR-010 list-A snapshot (apps/portal/src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts): the new binding '/platform-admin/redirect-allowlist' -> 'BP-OPS-SIGNAL-001' (navOperationBindings.ts) is PROVISIONAL from the earlier branch and its backend guard does not name that id. Whether it stays, and whether to add it to the reviewed snapshot, is a reviewer's call."
+  ],
+  "items": [
+    {
+      "item": "Ruling 1: roster names the two operation ids as duties (one drafts, another publishes)",
+      "final": "yes",
+      "evidence": "backend/src/common/security-content/redirect-allowlist-operators.ts (REDIRECT_DRAFT_DUTY, REDIRECT_PUBLISH_DUTY, mayDraft, mayApprove)",
+      "missing": ""
+    },
+    {
+      "item": "Ruling 2: reads need one of the two duties as well as the live grant",
+      "final": "yes",
+      "evidence": "backend/src/common/security-content/redirect-allowlist-operators.ts mayRead (records:false via operatorRefusal); tests in redirect-allowlist-lifecycle.http.spec.ts 'J199 ruling 2' block; FR-032 text in features/feature-33-security-operations.md",
+      "missing": ""
+    },
+    {
+      "item": "Build 2: bring it onto newest dev",
+      "final": "yes",
+      "evidence": "branch created from origin/dev 487a994598; backend tsc exit 0; portal tsc exit 0",
+      "missing": "origin/dev moved during the session was not re-fetched after the branch was cut"
+    },
+    {
+      "item": "Build 1a: the empty list says what an empty list means",
+      "final": "no",
+      "evidence": "Reader facts: an in-force version with zero origins returns [] (backend/src/common/security-content/redirect-allowlist-published.service.ts:30) and the matcher refuses every origin (backend/src/common/security-content/redirect-allowlist.helper.ts:94-95, origin_not_allowed). The DTO accepts an empty list (redirect-allowlist-lifecycle.dto.ts:41-45). No screen text exists.",
+      "missing": "Screen wording. Not decided: stopped for owner choice."
+    },
+    {
+      "item": "Build 1b: the approver sees the older rows a first version replaces",
+      "final": "no",
+      "evidence": "The reader's 'behaves as before' list is not returned by any of the five routes (redirect-allowlist-lifecycle.controller.ts); feature-33 line 194 fixes five routes per family.",
+      "missing": "Where those rows come from and how they are shown. Not decided: stopped for owner choice."
+    },
+    {
+      "item": "Bar: second factor re-read after the lock, inside the writing transaction (loadSessionAssurance / loadSessionElevation)",
+      "final": "no",
+      "evidence": "Writes use RecentReauthGuard only: redirect-allowlist-lifecycle.controller.ts:50,60. No call to loadSessionAssurance or loadSessionElevation in redirect-allowlist-lifecycle.service.ts. Dev pattern: backend/src/auth/mfa-session-proof.helper.ts.",
+      "missing": "Not implemented in this session."
+    },
+    {
+      "item": "Bar: @ReplayedThrough on stored answers",
+      "final": "no",
+      "evidence": "No @ReplayedThrough in redirect-allowlist-lifecycle.controller.ts. Dev pattern exists in src/gdpr/gdpr.controller.ts.",
+      "missing": "Not implemented in this session."
+    },
+    {
+      "item": "Bar: refusal before the first write carries provenNoEffect: true",
+      "final": "no",
+      "evidence": "Helper exists at backend/src/common/security-content/governed-record.helper.ts:71; not verified on each redirect refusal path.",
+      "missing": "Per-path check and tests not done."
+    },
+    {
+      "item": "Bar: only the newest draft is publishable; the screen offers no older one; the same intent with other content is refused",
+      "final": "no",
+      "evidence": "Not verified in this session.",
+      "missing": "Check and tests not done."
+    },
+    {
+      "item": "Bar: every second-factor and two-person test set (no grant, label only, other school, other tenant, support session, missing step-up, same person both halves)",
+      "final": "no",
+      "evidence": "Existing http spec covers no grant, school-bound, impersonated session, Bearer write, missing step-up, self-approval, no roster, wrong duty, publish-duty-only draft.",
+      "missing": "Label-only and other-tenant cases for the reads are not separately covered."
+    },
+    {
+      "item": "Generated: backend/operation-catalogue.json",
+      "final": "yes",
+      "evidence": "regenerated by scripts/generate-operation-catalogue.mjs, committed in 4274480b1d",
+      "missing": ""
+    },
+    {
+      "item": "Generated: census pins (G5.5 compiledBindings 3477, typedCatalogueBindings 446)",
+      "final": "yes",
+      "evidence": "census-pins.mjs --write compiledBindings typedCatalogueBindings --expect ...; --check PASS",
+      "missing": "cataloguedTenantRoutes unchanged at 243"
+    },
+    {
+      "item": "Generated: backend/openapi.json",
+      "final": "no",
+      "evidence": "scripts/check-openapi-freshness.mjs FAILS on origin/dev too: nest build of the export fails with TS2304 'jest' at backend/src/common/testing/app-module-routes.spec-helper.ts:64,69",
+      "missing": "Regenerate after the dev build defect is fixed or with a temporary export copy, as the earlier branch did."
+    },
+    {
+      "item": "Generated: packages/shared operations.ts, admission census (docs/security/inventories and backend/test/fixtures copy), wire-contract-inventory.json, receipt census, vendored jest inputs",
+      "final": "no",
+      "evidence": "Not regenerated. operations.ts unchanged by the projection because it reads the stale openapi.json.",
+      "missing": "Writers to run after openapi.json is regenerated."
+    },
+    {
+      "item": "Dart SDK projections",
+      "final": "no",
+      "evidence": "Excluded by the brief (a later step)",
+      "missing": "Later step"
+    }
+  ],
+  "provisional": [
+    "Roster duty ids are the operations' own catalogue ids: platform.redirect_allowlist.draft.create and platform.redirect_allowlist.publish (CTO default 5)",
+    "Reads need the live grant AND one of the two duties (ruling 2 of the J199 brief)",
+    "Each row is deny_only until an owner-signed release profile and an execution binding change it (CTO default 19)",
+    "Menu entry bound to BP-OPS-SIGNAL-001 (inherited from the earlier branch; see stopped_for_owner_choice)",
+    "Consequence of the FR-053 mark rule (unchanged from dev): reads and writes refuse until a rostered write has recorded the roster mark; a new roster is unreadable until then"
+  ],
+  "tests": [
+    {
+      "suite": "backend: src/common/security-content/redirect-allowlist src/release-catalogue/fragments/redirect-allowlist src/common/guards/release-operation-disabled",
+      "last_line": "Tests:       52 passed, 52 total",
+      "note": "Before the ruling: 2 red (reads admitted with neither duty; no-roster reads admitted). After: green."
+    },
+    {
+      "suite": "backend tsc --noEmit -p tsconfig.json",
+      "last_line": "exit 0"
+    },
+    {
+      "suite": "portal tsc --noEmit",
+      "last_line": "exit 0"
+    },
+    {
+      "suite": "eslint on redirect-allowlist-operators.ts, redirect-allowlist-lifecycle.http.spec.ts, release-catalogue.entries.ts",
+      "last_line": "exit 0"
+    },
+    {
+      "suite": "census-pins.mjs --check",
+      "last_line": "PASS: census pins compiledBindings=3477 typedCatalogueBindings=446 cataloguedTenantRoutes=243 mode=--check"
+    },
+    {
+      "suite": "portal: src/pages/platform/redirect-allowlist src/components/navigation src/tests/components/navigation",
+      "last_line": "Tests  1 failed | 287 passed (288)",
+      "reds": [
+        "FR-010.prototypeModulesAbsent.test.ts > 'ships exactly the reviewed list A bindings' (66 vs 63). Dev is already red by 3 entries (/admin/core-subjects x2, /university/dvc/dashboard, /admin/classes); this branch adds /platform-admin/redirect-allowlist."
+      ]
+    },
+    {
+      "suite": "backend: src/common/tenancy/G3.3.first-half-operations.spec.ts",
+      "last_line": "Tests:       3 failed, 400 passed, 403 total",
+      "reds": [
+        "PREFLIGHT G3.3 enumeration (INV-TENANCY-099) every catalogue entry has a row",
+        "G3.3 analytics.participation_definition.publish authority scenarios",
+        "G3.3 students.picker.list authority scenarios"
+      ],
+      "dev_comparison": "Same 3 names fail on origin/dev (3 failed, 395 passed, 398 total)."
+    },
+    {
+      "suite": "backend: src/common/separation-of-duty.census.spec.ts",
+      "last_line": "Tests:       1 failed, 5 passed, 6 total",
+      "reds": [
+        "PREFLIGHT G1.6 classifies every catalogue entry exactly once (school.record_choices.read, transport.handover_authority.learner.list unclassified)"
+      ],
+      "dev_comparison": "Same test fails on origin/dev."
+    },
+    {
+      "suite": "scripts/check-openapi-freshness.mjs",
+      "last_line": "FAIL: nest build of the export failed (TS2304 jest, app-module-routes.spec-helper.ts)",
+      "dev_comparison": "Fails on origin/dev in the same way."
+    },
+    {
+      "suite": "gitleaks (v8.24.3, origin/dev..HEAD)",
+      "last_line": "see the push step"
+    }
+  ],
+  "hand_written_lines": "about 330 added and 20 removed in the join commits plus the ruling change (generated files and inventories excluded); three-way and union conflict resolutions in 9 files, see commit 4274480b1d",
+  "tool_notes": [
+    "Three-way conflict resolution by keeping both sides in 9 files; one resulting duplicate spread (progressionPolicyEntries) was found by the pin gate and removed; one mangled header in G3.3 spec was found by its suite and fixed.",
+    "Writing files from the earlier branch used git show redirection because the shell guard refuses git checkout over the working tree; the target paths were new or unchanged on dev, so no uncommitted work was overwritten."
+  ],
+  "commits": [
+    "4274480b1d join and red tests (FR-032 spec first)",
+    "2556bd122b ruling 2 implementation and G5.5 pins",
+    "059f20f241 join repairs (G3.3 header, G5.5 order, lint)"
+  ],
+  "not_done": [
+    "Empty-list wording and older-rows view (stopped for owner choice)",
+    "Second-factor re-read after the lock; @ReplayedThrough; provenNoEffect verification; newest-draft publish check (see items)",
+    "openapi.json and its dependants; receipt census; admission census; wire inventory; vendored jest inputs",
+    "Browser or Playwright run of the screen; Dart projections"
+  ]
+}

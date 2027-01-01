@@ -3,6 +3,11 @@ import { newIntentId } from '@/lib/domain-persistence/intent-id';
 
 // Feature 77 FR-001: candidates, not implied activations.
 export const families = ['BP-RESEARCH-001', 'BP-TVET-COMPETENCY-001'] as const;
+const names: Readonly<Record<string, string>> = {
+  'BP-RESEARCH-001': 'Research and supervision',
+  'BP-TVET-COMPETENCY-001': 'Vocational competency',
+};
+export const familyName = (id: string) => names[id] ?? id;
 export interface Activation {
   id: string;
   family: string;
@@ -16,11 +21,15 @@ export interface Activation {
 interface Page { items: Activation[]; next_cursor: string | null }
 const path = (school: string) => `/university/research-catalogue/${encodeURIComponent(school)}/activations`;
 
+/** Two families and single-use versions: a longer history is refused, never cut. */
+const HISTORY_CEILING = 5000;
+
 // A live activation can be older than the first page. Keep the server's page
 // boundaries and never report the live set from a partial or looping read.
 export async function history(school: string, signal: AbortSignal) {
   const pages: Activation[][] = [];
   const seen = new Set<string>();
+  let read = 0;
   let cursor: string | null = null;
   do {
     signal.throwIfAborted();
@@ -28,6 +37,8 @@ export async function history(school: string, signal: AbortSignal) {
       params: { limit: 100, ...(cursor ? { cursor } : {}) },
     });
     pages.push(data.items);
+    read += data.items.length;
+    if (read > HISTORY_CEILING) throw new Error('The catalogue history is too long to show');
     cursor = data.next_cursor;
     if (cursor === null) break;
     if (!cursor || seen.has(cursor)) throw new Error('Incomplete catalogue');
@@ -36,13 +47,24 @@ export async function history(school: string, signal: AbortSignal) {
   return pages;
 }
 
-export function activation(school: string, family: string, version: string, reason: string) {
-  return { url: path(school), body: { family, profile_version: version.trim(), reason: reason.trim(), intent_id: newIntentId() } };
+export interface Change { url: string; body: Record<string, string> & { intent_id: string } }
+
+/** One intent for one content: a retry, a trimmed space or an undone edit keeps it. */
+export function changesOf(school: string) {
+  const intents = new Map<string, string>();
+  const change = (url: string, content: Record<string, string>): Change => {
+    const key = JSON.stringify([url, content]);
+    const intent = intents.get(key) ?? newIntentId();
+    intents.set(key, intent);
+    return { url, body: { ...content, intent_id: intent } };
+  };
+  return {
+    activation: (family: string, version: string, reason: string) =>
+      change(path(school), { family, profile_version: version.trim(), reason: reason.trim() }),
+    revocation: (id: string, reason: string) =>
+      change(`${path(school)}/${encodeURIComponent(id)}/revoke`, { reason: reason.trim() }),
+  };
 }
-export function revocation(school: string, id: string, reason: string) {
-  return { url: `${path(school)}/${encodeURIComponent(id)}/revoke`, body: { reason: reason.trim(), intent_id: newIntentId() } };
-}
-export type Change = ReturnType<typeof activation | typeof revocation>;
 export function send({ url, body }: Change) {
   return backendApi.post(url, body, { headers: { 'Idempotency-Key': body.intent_id } });
 }

@@ -1,11 +1,15 @@
 import { createHash } from 'node:crypto';
 import { Logger, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { normalizeRole } from '../../auth/app-roles';
+import { requireRequestSnapshot } from '../../auth/request-authorization-snapshot.helper';
+import {
+  type CapabilityHoldingClient,
+  holdsCapability,
+  schoolsWhereCapabilityHeld,
+} from '../../auth/role-grants/school-capability-holding.helper';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
-import { requireActorId } from '../require-actor-id';
-import { requireTenantId } from '../require-tenant-id';
+import { requestGrantPrincipalId, requestTenantId } from '../request-identity';
 
 /**
  * Feature 62 (BPB-INSTITUTION-MODEL) separately authorized authorities:
@@ -18,14 +22,12 @@ import { requireTenantId } from '../require-tenant-id';
  * merchant authority, and composing is not dispatching. The ids below are the
  * proposed working ids; LB-09 assigns the final `catalogue_operation_id`.
  *
- * Grants are DENY-BY-DEFAULT. OWNER-GRANT-001 (which role holds which
- * capability) is undecided, so every list below is empty and every operation
- * here is denied for every caller. A role label never creates authority.
+ * Each id is also a school capability (feature 62, ITEM44-ORG-AUTHORITIES):
+ * a person holds it only through a named school grant, decided by the one
+ * reader of feature 30 FR-072. A role label never creates authority.
  *
- * Scope (ADR-006): a grant counts only when the role row names the EXACT leaf
- * organization (non-null, same tenant, not the group root). A null
- * organization_id row is never a wildcard here, and a group-root row grants no
- * operational leaf authority.
+ * Scope (ADR-006): a grant counts only at the EXACT leaf school it names. A
+ * group-root grant gives no operational leaf authority.
  */
 export const INSTITUTION_AUTHORITY_OPERATIONS = {
   NETWORK_REPORT_READ: 'institution-model.network-report.read',
@@ -44,26 +46,6 @@ export type InstitutionAuthorityOperation =
   (typeof INSTITUTION_AUTHORITY_OPERATIONS)[keyof typeof INSTITUTION_AUTHORITY_OPERATIONS];
 
 const OPS = INSTITUTION_AUTHORITY_OPERATIONS;
-
-/** Every list is empty until OWNER-GRANT-001 is decided: deny by default. */
-type GrantTable = Readonly<
-  Record<InstitutionAuthorityOperation, readonly string[]>
->;
-
-const none: readonly string[] = Object.freeze([] as string[]);
-
-export const INSTITUTION_AUTHORITY_GRANTS: GrantTable = Object.freeze({
-  [OPS.NETWORK_REPORT_READ]: none,
-  [OPS.STAFF_ASSIGNMENT_CREATE]: none,
-  [OPS.STAFF_ASSIGNMENT_REVOKE]: none,
-  [OPS.STAFF_ASSIGNMENT_READ]: none,
-  [OPS.COMMUNICATION_COMPOSE]: none,
-  [OPS.COMMUNICATION_DISPATCH]: none,
-  [OPS.MERCHANT_BINDING_PROPOSE]: none,
-  [OPS.MERCHANT_BINDING_APPROVE]: none,
-  [OPS.MERCHANT_BINDING_REVOKE]: none,
-  [OPS.MERCHANT_BINDING_READ]: none,
-});
 
 /**
  * FR-010: the operations a staff-to-leaf assignment may permit. An operation
@@ -88,14 +70,7 @@ export const ASSIGNMENT_GATED_OPERATIONS: ReadonlySet<InstitutionAuthorityOperat
 export const ADMITTED_MERCHANT_PROVIDER_OPERATIONS: readonly string[] =
   Object.freeze([] as string[]);
 
-let activeGrants: GrantTable = INSTITUTION_AUTHORITY_GRANTS;
 let activeAdmitted: readonly string[] = ADMITTED_MERCHANT_PROVIDER_OPERATIONS;
-
-export function grantedRolesFor(
-  operation: InstitutionAuthorityOperation,
-): readonly string[] {
-  return activeGrants[operation] ?? none;
-}
 
 export function isProviderOperationAdmitted(
   providerOperationId: string,
@@ -104,23 +79,20 @@ export function isProviderOperationAdmitted(
 }
 
 /**
- * Behaviour-test seam ONLY: lets a jest spec exercise the granted paths while
- * production grants stay empty. Throws outside a jest worker, so no runtime
- * code path can widen a grant. Returns a restore function.
+ * Behaviour-test seam ONLY: lets a jest spec exercise the admitted-provider
+ * paths while production admits none. Throws outside a jest worker, so no
+ * runtime code path can admit a provider. Returns a restore function.
  */
-export function overrideInstitutionAuthorityForTest(
-  grants: Partial<Record<InstitutionAuthorityOperation, readonly string[]>>,
-  admittedProviderOperations: readonly string[] = [],
+export function overrideAdmittedMerchantProvidersForTest(
+  admittedProviderOperations: readonly string[],
 ): () => void {
   if (!process.env.JEST_WORKER_ID) {
-    throw new Error('overrideInstitutionAuthorityForTest is test-only');
+    throw new Error('overrideAdmittedMerchantProvidersForTest is test-only');
   }
-  const previous = { grants: activeGrants, admitted: activeAdmitted };
-  activeGrants = Object.freeze({ ...INSTITUTION_AUTHORITY_GRANTS, ...grants });
+  const previous = activeAdmitted;
   activeAdmitted = Object.freeze([...admittedProviderOperations]);
   return () => {
-    activeGrants = previous.grants;
-    activeAdmitted = previous.admitted;
+    activeAdmitted = previous;
   };
 }
 
@@ -165,25 +137,42 @@ export function authorityError(
   );
 }
 
-/** Acting principal: tenant and user come only from the verified session. */
+/** Acting principal: every field comes only from the verified session. */
 export interface AuthorityActor {
   tenantId: string;
   userId: string;
+  /** True only when this session proved a second factor. */
+  secondFactorVerified?: boolean;
 }
 
-export function authorityActorOf(req: {
-  user?: { sub?: string | null; tenant_id?: string | null };
-}): AuthorityActor {
+type AuthorityRequest = Parameters<typeof requestGrantPrincipalId>[0] &
+  Parameters<typeof requestTenantId>[0];
+
+/** True only when this session's one snapshot proved a second factor. */
+function secondFactorProven(req: AuthorityRequest): boolean {
+  try {
+    const snapshot = requireRequestSnapshot(req);
+    return (
+      snapshot.subjectId === req.user?.sub &&
+      snapshot.mfa.sessionProven === true
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** Refuses an impersonated request before any read. */
+export function authorityActorOf(req: AuthorityRequest): AuthorityActor {
+  const userId = requestGrantPrincipalId(req);
   return {
-    tenantId: requireTenantId(req.user?.tenant_id),
-    userId: requireActorId(req.user?.sub),
+    tenantId: requestTenantId(req),
+    userId,
+    secondFactorVerified: secondFactorProven(req),
   };
 }
 
-type AuthorityDb = Pick<
-  Prisma.TransactionClient,
-  'organizations' | 'user_roles' | 'staff_leaf_assignments'
->;
+type AuthorityDb = CapabilityHoldingClient &
+  Pick<Prisma.TransactionClient, 'staff_leaf_assignments'>;
 
 const logger = new Logger('InstitutionAuthority');
 
@@ -195,19 +184,6 @@ export function logAuthorityDenial(
 ): void {
   const ref = createHash('sha256').update(reference).digest('hex').slice(0, 16);
   logger.warn(JSON.stringify({ operation, denial: denialClass, ref }));
-}
-
-/** True only when one of the roles is explicitly granted the operation. */
-export function isAuthorityGranted(
-  operation: InstitutionAuthorityOperation,
-  roles: readonly string[],
-): boolean {
-  const granted = grantedRolesFor(operation);
-  if (granted.length === 0) return false;
-  return roles.some((role) => {
-    const normalized = normalizeRole(role);
-    return normalized !== null && granted.includes(normalized);
-  });
 }
 
 /** 404 unless the id is a non-group (leaf) organization of the caller's tenant. */
@@ -223,26 +199,7 @@ export async function assertLeafOrganization(
   if (!leaf) throw new NotFoundException('School not found in tenant');
 }
 
-/** Roles from rows naming this exact leaf; null and group-root rows add nothing. */
-async function exactLeafRoles(
-  db: AuthorityDb,
-  actor: AuthorityActor,
-  organizationId: string,
-): Promise<string[]> {
-  const rows = await db.user_roles.findMany({
-    where: {
-      tenant_id: actor.tenantId,
-      user_id: actor.userId,
-      organization_id: organizationId,
-    },
-    select: { role: true },
-    distinct: ['role'],
-    take: 100,
-  });
-  return rows.map((row) => row.role);
-}
-
-/** Leaf + exact-leaf grant (+ current assignment for gated operations). */
+/** Leaf + named school grant (+ current assignment for gated operations). */
 export async function assertLeafAuthority(
   db: AuthorityDb,
   actor: AuthorityActor,
@@ -251,8 +208,16 @@ export async function assertLeafAuthority(
   at: Date = new Date(),
 ): Promise<void> {
   await assertLeafOrganization(db, actor.tenantId, organizationId);
-  const roles = await exactLeafRoles(db, actor, organizationId);
-  if (!isAuthorityGranted(operation, roles)) {
+  const held = await holdsCapability(
+    actor.tenantId,
+    organizationId,
+    operation,
+    actor.userId,
+    at,
+    db,
+    actor.secondFactorVerified === true,
+  );
+  if (!held) {
     logAuthorityDenial(operation, 'capability', organizationId);
     throw authorityError(
       'CAPABILITY_DENIED',
@@ -303,7 +268,7 @@ export function currentAssignmentWhere(
 }
 
 /**
- * FR-009: the leaves on which the caller holds an explicit grant for the
+ * FR-009: the leaves on which the caller holds the named grant for the
  * operation, intersected with non-group organizations of the tenant. A
  * group-root administrator with no leaf grant receives an empty list.
  */
@@ -312,24 +277,14 @@ export async function authorizedLeafIds(
   actor: AuthorityActor,
   operation: InstitutionAuthorityOperation,
 ): Promise<string[]> {
-  if (grantedRolesFor(operation).length === 0) return [];
-  const rows = await db.user_roles.findMany({
-    where: {
-      tenant_id: actor.tenantId,
-      user_id: actor.userId,
-      organization_id: { not: null },
-    },
-    select: { role: true, organization_id: true },
-    distinct: ['role', 'organization_id'],
-    take: 500,
-  });
-  const granted = [
-    ...new Set(
-      rows
-        .filter((row) => isAuthorityGranted(operation, [row.role]))
-        .map((row) => row.organization_id as string),
-    ),
-  ];
+  const granted = await schoolsWhereCapabilityHeld(
+    actor.tenantId,
+    operation,
+    actor.userId,
+    new Date(),
+    db,
+    actor.secondFactorVerified === true,
+  );
   if (granted.length === 0) return [];
   const leaves = await db.organizations.findMany({
     where: {

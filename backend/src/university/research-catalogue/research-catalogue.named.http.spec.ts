@@ -14,6 +14,7 @@ import { SupabaseGuard } from '../../auth/supabase.guard';
 import { BrightPathValidationPipe } from '../../common/validation/brightpath-validation.pipe';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ResearchCatalogueModule } from './research-catalogue.module';
+import { ResearchCatalogueService } from './research-catalogue.service';
 import { FakeDb, intent } from './research-catalogue.spec-helper';
 
 jest.mock('../../audit/integrity/audit-legacy-with-fact.helper', () => ({
@@ -100,6 +101,30 @@ describe('J022 FR-025 catalogue admission with access_grants only', () => {
     });
     await activate().expect(403);
     expect(catalogue.activations).toHaveLength(0);
+  });
+
+  it('AC-D a refusal before any write says so, and the same request works once the cause is gone', async () => {
+    w.nominated({ operations });
+    await activate().expect(201);
+    const next = {
+      ...body,
+      profile_version: 'v2',
+      intent_id: intent(4),
+    };
+    const write = jest.spyOn(ResearchCatalogueService.prototype, 'activate');
+    await http().post(path).send(next).expect(409);
+    await expect(write.mock.results[0].value).rejects.toMatchObject({
+      provenNoEffect: true,
+    });
+    write.mockRestore();
+    const [{ id }] = catalogue.activations;
+    await http()
+      .post(`${path}/${intent(9)}/revoke`)
+      .send(end)
+      .expect(404);
+    await http().post(`${path}/${id}/revoke`).send(end).expect(201);
+    await http().post(path).send(next).expect(201);
+    expect(catalogue.activations).toHaveLength(2);
   });
 
   it('fails closed when nomination lookup fails', async () => {

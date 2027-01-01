@@ -22,6 +22,8 @@ import {
   SchoolCapability,
   SchoolCapabilityGuard,
 } from '../auth/role-grants/school-capability.guard';
+import { AcademicDutyGuard } from '../auth/role-grants/academic-duty.guard';
+import { PolicySignatureGuard } from './policy-signature.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { ACADEMIC_PUBLICATION_THROTTLES } from './academic-publication-access';
@@ -65,6 +67,17 @@ export class AcademicPublicationPolicyController {
     return this.policies.current(await admitAcademicPolicy(this.prisma, req));
   }
 
+  @Get('drafts/open')
+  @UseGuards(AcademicDutyGuard)
+  @ApiOperation({
+    summary:
+      'Read the newest unsigned policy draft for a second person to sign, or null',
+  })
+  @ProjectedResponse(AcademicPublicationPolicyCurrentDto)
+  async openDraft(@Req() req: AcademicPublicationRequest) {
+    return this.policies.openDraft(await admitAcademicPolicy(this.prisma, req));
+  }
+
   @Get('template')
   @ApiOperation({
     summary: 'Read v1 prefill only; never stores or signs policy (D3/LB-07)',
@@ -76,6 +89,7 @@ export class AcademicPublicationPolicyController {
   }
 
   @Post('drafts')
+  @UseGuards(AcademicDutyGuard)
   @ApiOperation({
     summary:
       'Record an unsigned school assessment policy version (BP-ASSESSMENT-POLICY-001)',
@@ -92,6 +106,7 @@ export class AcademicPublicationPolicyController {
   }
 
   @Post('drafts/:id/sign')
+  @UseGuards(AcademicDutyGuard, PolicySignatureGuard)
   @ApiOperation({
     summary:
       'Sign school policy and atomically supersede prior signed version (BP-ASSESSMENT-POLICY-001)',

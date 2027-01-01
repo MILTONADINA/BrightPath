@@ -59,8 +59,18 @@ export async function requireCatalogueApprover(
   throw Object.assign(denial, { provenNoEffect: true });
 }
 
+/** Thrown before the first write only, so the same key works once the cause is gone. */
+const beforeAnyWrite = (code: ErrorCode, message: string) =>
+  Object.assign(new DomainException(code, message), { provenNoEffect: true });
+
 export const catalogueConflict = (message: string) =>
-  new DomainException(ErrorCode.RESEARCH_VERSION_CONFLICT, message);
+  beforeAnyWrite(ErrorCode.RESEARCH_VERSION_CONFLICT, message);
+
+export const activationNotFound = () =>
+  beforeAnyWrite(
+    ErrorCode.RESOURCE_NOT_FOUND,
+    'Research family activation not found',
+  );
 
 export const catalogueIntentConflict = () =>
   new DomainException(

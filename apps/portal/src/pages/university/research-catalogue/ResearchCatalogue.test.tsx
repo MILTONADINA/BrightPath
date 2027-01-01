@@ -35,6 +35,11 @@ async function open() {
   await userEvent.click(screen.getByRole('link', { name: 'Research catalogue' }));
 }
 
+async function choose(family: string) {
+  await userEvent.click(screen.getByRole('combobox', { name: 'Family' }));
+  await userEvent.click(await screen.findByRole('option', { name: family }));
+}
+
 beforeEach(() => { get.mockReset(); post.mockReset(); });
 
 describe('J022 FR-025–028', () => {
@@ -54,8 +59,9 @@ describe('J022 FR-025–028', () => {
     expect(get).toHaveBeenLastCalledWith(url, { params: { limit: 100, cursor: 'b' } });
     await userEvent.click(screen.getByRole('button', { name: 'Older' }));
     expect(screen.getByText('Earlier resolution')).toBeVisible();
-    await userEvent.selectOptions(screen.getByLabelText('Family'), 'BP-TVET-COMPETENCY-001');
-    await userEvent.selectOptions(screen.getByLabelText('Profile version'), 'v2');
+    await choose('Vocational competency');
+    await userEvent.click(screen.getByRole('combobox', { name: 'Profile version' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'v2' }));
     const reason = screen.getByLabelText('Activation reason');
     expect(reason).toHaveAttribute('maxlength', '500');
     await userEvent.type(reason, 'Approved');
@@ -79,5 +85,28 @@ describe('J022 FR-025–028', () => {
     expect(screen.queryByText('Activate')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('No activations yet.')).toBeVisible();
+  });
+
+  it('AC-D a refused or lost new version keeps the form and its one intent', async () => {
+    get.mockResolvedValue(result([row]));
+    post.mockRejectedValueOnce({ response: { status: 403 } }).mockRejectedValueOnce(new Error('lost')).mockResolvedValue({ data: row });
+    await open();
+    await screen.findByRole('group', { name: 'Research and supervision' });
+    await choose('Vocational competency');
+    await userEvent.type(screen.getByRole('combobox', { name: 'Profile version' }), '2027.1');
+    await userEvent.keyboard('{Escape}');
+    await userEvent.type(screen.getByLabelText('Activation reason'), 'Approved');
+    await userEvent.click(screen.getByRole('button', { name: 'Activate' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/named approver/i);
+    await userEvent.type(screen.getByLabelText('Activation reason'), ' ');
+    await userEvent.click(screen.getByRole('button', { name: 'Activate' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/outcome is unknown/i);
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await screen.findByText('Catalogue updated.');
+    expect(post).toHaveBeenCalledTimes(3);
+    expect(post.mock.calls[0][1]).toMatchObject({ family: 'BP-TVET-COMPETENCY-001', profile_version: '2027.1', reason: 'Approved' });
+    expect(post.mock.calls[1]).toEqual(post.mock.calls[0]);
+    expect(post.mock.calls[2]).toEqual(post.mock.calls[0]);
+    await waitFor(() => expect(screen.getByLabelText('Activation reason')).toHaveValue(''));
   });
 });

@@ -29,7 +29,14 @@ export const ACADEMIC_VERSION_PATHS = {
   assignments: "/academic/staff-assignments",
 } as const;
 
+const SubjectOptions = lazyWithRetry(
+  () => import("@/pages/academic/options/SubjectOptions"),
+  "SubjectOptions"
+);
+
 export const academicVersionRoutes: RouteObject[] = [
+  rbacRoute("/academic/options", SubjectOptions),
+  rbacRoute("/academic/selections", SubjectOptions),
   rbacRoute(ACADEMIC_VERSION_PATHS.calendars, CalendarVersionsPage),
   rbacRoute(ACADEMIC_VERSION_PATHS.cohorts, CohortVersionsPage),
   rbacRoute(ACADEMIC_VERSION_PATHS.assignments, StaffAssignmentsPage),

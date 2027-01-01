@@ -1,11 +1,10 @@
 import type { Prisma } from '@prisma/client';
-import { DomainException } from '../../common/errors/domain.exception';
-import { ErrorCode } from '../../common/errors/error-codes';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { isUniqueViolation } from '../university-research-review.helper';
 import type { ResearchCatalogueApproverPort } from './research-catalogue-approver.port';
 import {
   WITH_REVOCATION,
+  activationNotFound,
   activationView,
   auditCatalogueChange,
   catalogueConflict,
@@ -143,10 +142,7 @@ export function revokeActivation(
       include: WITH_REVOCATION,
     });
     if (!activation) {
-      throw new DomainException(
-        ErrorCode.RESOURCE_NOT_FOUND,
-        'Research family activation not found',
-      );
+      throw activationNotFound();
     }
     if (replayed) return activationView(activation);
     const now = await catalogueNow(tx);

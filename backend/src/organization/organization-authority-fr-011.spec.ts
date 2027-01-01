@@ -5,10 +5,8 @@
  * refused; compose and dispatch are distinct capabilities and authority is
  * rechecked before provider effect. Not yet run.
  */
-import {
-  INSTITUTION_AUTHORITY_OPERATIONS as OPS,
-  overrideInstitutionAuthorityForTest,
-} from '../common/capabilities/institution-model-authority.capabilities';
+import { overrideInstitutionAuthorityForTest } from './organization-authority.spec-fixture';
+import { INSTITUTION_AUTHORITY_OPERATIONS as OPS } from '../common/capabilities/institution-model-authority.capabilities';
 import { OrganizationCommunicationCompositionsService } from './organization-communication-compositions.service';
 import {
   LEAF_A,
@@ -27,8 +25,12 @@ const S2 = '30000000-0000-4000-8000-000000000022';
 const R1 = '30000000-0000-4000-8000-000000000031';
 const R2 = '30000000-0000-4000-8000-000000000032';
 const R_OTHER = '30000000-0000-4000-8000-000000000033';
-const author = { tenantId: TENANT, userId: AUTHOR };
-const dispatcher = { tenantId: TENANT, userId: DISPATCHER };
+const author = { tenantId: TENANT, userId: AUTHOR, secondFactorVerified: true };
+const dispatcher = {
+  tenantId: TENANT,
+  userId: DISPATCHER,
+  secondFactorVerified: true,
+};
 
 function consent(
   prisma: any,

@@ -20,6 +20,7 @@ import {
 } from '@nestjs/swagger';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { CanonicalParseUUIDPipe } from '../common/validation/canonical-uuid';
+import { AcademicDutyGuard } from '../auth/role-grants/academic-duty.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
@@ -77,6 +78,7 @@ export class EnrolmentPolicyController {
   }
 
   @Post()
+  @UseGuards(AcademicDutyGuard)
   @ApiOperation({
     summary:
       'Draft a new enrolment-prerequisite policy version for a school (idempotent by intent_id)',
@@ -102,6 +104,7 @@ export class EnrolmentPolicyController {
   }
 
   @Post(':id/publish')
+  @UseGuards(AcademicDutyGuard)
   @ApiOperation({
     summary:
       'Publish a draft enrolment-prerequisite policy; supersedes the previous published version (idempotent by intent_id)',

@@ -11,6 +11,7 @@ import { SCHOOL_CAPABILITIES } from '../auth/role-grants/school-capability.catal
 import type { PrismaService } from '../prisma/prisma.service';
 import {
   recordScreensPublishedTo,
+  ownOptionScreen,
   recordScreenVocabulary,
 } from './record-screen-publication.helper';
 import {
@@ -145,6 +146,14 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
       actingSchoolId,
       actorUserId,
     );
+    const linked = ownSession
+      ? await ownOptionScreen(
+          this.prisma as PrismaService,
+          tenantId,
+          actingSchoolId,
+          actorUserId,
+        )
+      : [];
     const owned = ownSession
       ? await tenantOwnerOperations(this.owners, this.prisma, {
           tenantId,
@@ -163,6 +172,7 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
       ...named,
       ...pending,
       ...records,
+      ...linked,
       ...owned,
       ...duties,
     ]);

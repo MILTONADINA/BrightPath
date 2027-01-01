@@ -158,7 +158,7 @@ async function main() {
   // Integration round 4: 176 measured by b84-integration-repairs-r4-measure-20261222.mjs,
   // adding only publication.policy.current.read; table pins await canonical inventory refresh.
     // dev's 385 + eight FR-017b owner rows + four FR-018b terms rows.
-  assert.equal(census.operations.length, 639);
+  assert.equal(census.operations.length, 719);
   // asset.alert.list adds stock_movements to the conservative import-closure census;
   // 302 = 238 + the tables reached by the scheduler.* entries' import closure. Measured 304: dev already measured 303
   // (this pin was stale at 302 on f2df2f0d68, matching preflight-g3-4.helper.mjs's 303), + learner_onboard_intents,
@@ -167,7 +167,7 @@ async function main() {
   // Measured coverage count: 316 (docs/evidence/b85-four-reds/measure.mjs).
   // f72f82cb42's own-session and journey-signal bindings reach eight existing
   // tables beyond 86ec3c0dc9's measured 308; no ACL/RLS assertion changes.
-  assert.equal(census.tables.length, 583);
+  assert.equal(census.tables.length, 631);
 
   const inputs = new Set(census.operations.flatMap((o) => o.sources));
   for (const path of [

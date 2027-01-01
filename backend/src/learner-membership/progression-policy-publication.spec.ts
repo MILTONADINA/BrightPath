@@ -509,7 +509,7 @@ describe('J165 governed progression policy publisher', () => {
     const f = await fixture();
     await f.name();
     await f.draft();
-    await f.draft();
+    await f.draft({ rule_ref: 'school/second-rule' });
     const first = await f.service.list(f.actor, 1);
     expect(first.data).toHaveLength(1);
     expect(first).toMatchObject({ next_cursor: 1, complete: false });

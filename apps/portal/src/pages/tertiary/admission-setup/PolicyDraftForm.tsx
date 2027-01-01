@@ -11,7 +11,10 @@ import { useSetupWrite } from './useSetupWrite';
 interface Field {
   key: string;
   label: string;
-  type?: 'number' | 'yesno';
+  type?: 'number';
+  /** A closed list: [value, label]. */
+  options?: [string, string][];
+  help?: string;
 }
 
 const VERSIONED: Field[] = [
@@ -35,17 +38,31 @@ const KINDS: Record<string, { label: string; fields: Field[] }> = {
   admission_number_format: {
     label: 'Admission number format',
     fields: [
-      { key: 'namespace', label: 'Number prefix' },
-      { key: 'include_year', label: 'Include the year', type: 'yesno' },
+      { key: 'namespace', label: 'Number prefix', help: 'Up to 12 capital letters and digits.' },
+      {
+        key: 'include_year',
+        label: 'Include the year',
+        options: [
+          ['yes', 'Yes'],
+          ['no', 'No'],
+        ],
+      },
       { key: 'sequence_pad', label: 'Digits in the sequence', type: 'number' },
-      { key: 'separator', label: 'Separator' },
+      {
+        key: 'separator',
+        label: 'Separator',
+        options: [
+          ['/', '/'],
+          ['-', '-'],
+        ],
+      },
     ],
   },
 };
 
 const value = (field: Field, raw: string) => {
   if (field.type === 'number') return Number(raw);
-  if (field.type === 'yesno') return raw === 'yes';
+  if (field.key === 'include_year') return raw === 'yes';
   return raw.trim();
 };
 
@@ -92,14 +109,18 @@ export function PolicyDraftForm({ organizationId }: { organizationId: string }) 
         <TextField
           key={field.key}
           required
-          select={field.type === 'yesno'}
-          type={field.type === 'number' ? 'number' : 'text'}
+          select={Boolean(field.options)}
+          type={field.type}
           label={field.label}
+          helperText={field.help}
           value={form[field.key] ?? ''}
           onChange={(e) => setForm((prev) => ({ ...prev, [field.key]: e.target.value }))}
         >
-          {field.type === 'yesno' && <MenuItem value="yes">Yes</MenuItem>}
-          {field.type === 'yesno' && <MenuItem value="no">No</MenuItem>}
+          {field.options?.map(([key, label]) => (
+            <MenuItem key={key} value={key}>
+              {label}
+            </MenuItem>
+          ))}
         </TextField>
       ))}
       {failure && (

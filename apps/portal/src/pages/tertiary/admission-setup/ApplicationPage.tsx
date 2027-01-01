@@ -5,14 +5,25 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Link from '@mui/material/Link';
+import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { EvidenceFileField, type ChosenFile } from './EvidenceFileField';
 import { PagedSelect } from './PagedSelect';
 import { SchoolPage } from './SchoolPage';
 import { useSetupWrite } from './useSetupWrite';
 
+/** The duties whose holder the case page admits. */
+const CASE_DUTIES = [
+  'tertiary.application.review',
+  'tertiary.offer.respond',
+  'tertiary.enrolment.create',
+];
+
 function ApplicationForm({ organizationId }: { organizationId: string }) {
   const online = useOnlineStatus();
+  const projection = useCapabilityProjection();
+  const opensCase =
+    projection.status === 'ready' && CASE_DUTIES.some((duty) => projection.admitted.has(duty));
   const [offering, setOffering] = useState('');
   const [applicant, setApplicant] = useState('');
   const [kind, setKind] = useState('');
@@ -65,9 +76,11 @@ function ApplicationForm({ organizationId }: { organizationId: string }) {
       {caseId && (
         <Alert severity="success">
           Application recorded.{' '}
-          <Link component={RouterLink} to={`/tertiary/admissions/${caseId}`}>
-            Open the application
-          </Link>
+          {opensCase && (
+            <Link component={RouterLink} to={`/tertiary/admissions/${caseId}`}>
+              Open the application
+            </Link>
+          )}
         </Alert>
       )}
       <Box>

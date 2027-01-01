@@ -9,7 +9,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
-const who = vi.hoisted(() => ({ org: '00000000-0000-4000-8000-000000000002' }));
+const who = vi.hoisted(() => ({
+  org: '00000000-0000-4000-8000-000000000002',
+  admitted: [] as string[],
+}));
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useCapabilityProjection: () => ({ status: 'ready', admitted: new Set(who.admitted) }),
+}));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: api }));
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 vi.mock('@/contexts/AuthContext', () => ({
@@ -78,6 +84,7 @@ const bodies = () => api.post.mock.calls.map((call) => call[1] as Record<string,
 
 beforeEach(() => {
   who.org = ORG;
+  who.admitted = ['tertiary.application.review'];
   api.get.mockReset().mockImplementation((url: string, config: { params: { organization_id: string } }) =>
     Promise.resolve(lists(url, config.params.organization_id)),
   );
@@ -123,6 +130,25 @@ describe('b0101 policies', () => {
     fireEvent.click(button);
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
     expect(bodies()[1].intent_id).toBe(bodies()[0].intent_id);
+  });
+});
+
+describe('b0101 admission number format', () => {
+  it('sends a separator picked from the two the server takes', async () => {
+    mount(() => <PoliciesPage />);
+    await pick('Policy kind', 'Admission number format');
+    type('Number prefix', 'NUR');
+    await pick('Include the year', 'Yes');
+    fireEvent.change(screen.getByRole('spinbutton', { name: /Digits/ }), { target: { value: '4' } });
+    await pick('Separator', '/');
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+    expect(bodies()[0].body).toEqual({
+      namespace: 'NUR',
+      include_year: true,
+      sequence_pad: 4,
+      separator: '/',
+    });
   });
 });
 
@@ -172,6 +198,15 @@ describe('b0101 application', () => {
     });
     const link = await screen.findByRole('link', { name: 'Open the application' });
     expect(link).toHaveAttribute('href', '/tertiary/admissions/new-1');
+  });
+
+  it('offers no case link to a person the case page does not admit', async () => {
+    who.admitted = ['tertiary.application.submit'];
+    mount(() => <ApplicationPage />);
+    await fill();
+    fireEvent.click(screen.getByRole('button', { name: 'Record application' }));
+    expect(await screen.findByText(/Application recorded/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Open the application' })).toBeNull();
   });
 
   it('keeps one intent through a lost answer', async () => {

@@ -11,7 +11,7 @@
         "Not on dev: no pull request by the brief.",
         "backend/src/release-catalogue/release-catalogue.entries.ts (purchaseEntry): BP-PROCUREMENT-{REQUEST,SUPPLIER,CURRENCY}-001 are not registered requirement rows; the six operations are pending (BM-242), on no release list, refused by release runtimes.",
         "merge-receipts/verifier-b0101-procurement-2.json is cited by the census entries and does not exist yet: independent verification is owed.",
-        "scripts/run-preflight-g3-4-postgres.mjs:174,178 and supabase/migrations/tests/preflight-g3-4.helper.mjs:362,386 keep dev's pins (453 operations, 504 tables); this branch adds operations and tables, so those pins are expected to move at landing. The preflight was not run.",
+        "scripts/run-preflight-g3-4-postgres.mjs:161,170 and supabase/migrations/tests/preflight-g3-4.helper.mjs:359,378 keep dev's pins (453 operations, 504 tables); this branch adds operations and tables, so those pins are expected to move at landing. The preflight was not run.",
         "Dart clients not regenerated (later step)."
       ]
     },
@@ -22,7 +22,7 @@
         "Not on dev: no pull request by the brief.",
         "backend/src/release-catalogue/release-catalogue.entries.ts (purchaseEntry): BP-PROCUREMENT-{REQUEST,SUPPLIER,CURRENCY}-001 are not registered requirement rows; the six operations are pending (BM-242), on no release list, refused by release runtimes.",
         "merge-receipts/verifier-b0101-procurement-2.json is cited by the census entries and does not exist yet: independent verification is owed.",
-        "scripts/run-preflight-g3-4-postgres.mjs:174,178 and supabase/migrations/tests/preflight-g3-4.helper.mjs:362,386 keep dev's pins (453 operations, 504 tables); this branch adds operations and tables, so those pins are expected to move at landing. The preflight was not run.",
+        "scripts/run-preflight-g3-4-postgres.mjs:161,170 and supabase/migrations/tests/preflight-g3-4.helper.mjs:359,378 keep dev's pins (453 operations, 504 tables); this branch adds operations and tables, so those pins are expected to move at landing. The preflight was not run.",
         "Dart clients not regenerated (later step)."
       ]
     },

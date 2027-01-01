@@ -125,6 +125,8 @@ const BOOTSTRAP_OPERATOR = [
   // P5-44: the country profile catalogue, roster duty plus live grant.
   'platform.country_profile.publish',
   'profile.budget.record',
+  // Feature 08 J124: either profile cell duty, with a live grant.
+  'profile.cells.draft_list',
   'profile.claims.check',
   'profile.claims.tenant_read',
   'profile.locale.admit',
@@ -377,6 +379,7 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
             id !== 'profile.claims.tenant_read' &&
             // Its duties admit only the recorded roster, like the read screen.
             id !== 'release.cohort_membership.draft_list' &&
+            id !== 'profile.cells.draft_list' &&
             id !== 'platform.performance.read' &&
             id !== 'ops.job_retention.manage' &&
             id !== 'ops.webhook_retention.manage',
@@ -638,6 +641,26 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
             {} as never,
           ),
           'release.cohort_membership',
+          who.sub,
+        ),
+      ),
+    // FR-010: the cell screen's own check, the roster drafter or approver.
+    'profile.cells.draft_list': (who, world) =>
+      admits(() =>
+        requireReader(
+          new RosterCohortProfileLifecycleAuthority(
+            new AuthoritySourceResolver(
+              prisma(world),
+              undefined,
+              undefined,
+              undefined,
+              { current: () => Promise.resolve(roster) },
+              marks,
+            ),
+            prisma(world),
+            {} as never,
+          ),
+          'release.profile_cells',
           who.sub,
         ),
       ),

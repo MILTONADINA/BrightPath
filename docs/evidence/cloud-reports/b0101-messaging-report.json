@@ -98,7 +98,7 @@
   "A message edited after approval is withheld."
  ],
  "notes": [
-  "backend/src/notifications/notification-preferences.controller.delegation.spec.ts has an unintended formatting change left uncommitted; comm-dispatch-state.controller.delegation.spec.ts has one committed.",
+  "backend/src/notifications/notification-preferences.controller.delegation.spec.ts and comm-dispatch-state.controller.delegation.spec.ts each carry an unintended formatting-only change, committed.",
   "The Dart clients were not regenerated.",
   "Generated files were rewritten by their writers, including the production admission census."
  ],

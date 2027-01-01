@@ -6,7 +6,6 @@ import {
   type OperatorRosterSource,
 } from '../../auth/role-grants/authority-source.ports';
 import { operatorRefusal } from '../../auth/role-grants/authority-source.operator.helper';
-import { holdsLivePlatformOperator } from '../../auth/role-grants/role-grant.resolver';
 import { PrismaService } from '../../prisma/prisma.service';
 import type {
   PlatformOperatorPort,
@@ -53,7 +52,10 @@ export class OperatorGrantPlatformOperators implements PlatformOperatorPort {
    * naming the person for one of the two duties. It records nothing: the roster
    * must already be the recorded mark (FR-053 / FR-094).
    */
-  async mayRead(_family: PlatformRecordFamily, personId: string): Promise<boolean> {
+  async mayRead(
+    _family: PlatformRecordFamily,
+    personId: string,
+  ): Promise<boolean> {
     for (const duty of [REDIRECT_DRAFT_DUTY, REDIRECT_PUBLISH_DUTY]) {
       if (await this.rosteredWithoutRecording(personId, duty)) return true;
     }
@@ -76,7 +78,10 @@ export class OperatorGrantPlatformOperators implements PlatformOperatorPort {
   }
 
   /** A read asks the same question without recording the roster order. */
-  private async rosteredWithoutRecording(personId: string, duty: string): Promise<boolean> {
+  private async rosteredWithoutRecording(
+    personId: string,
+    duty: string,
+  ): Promise<boolean> {
     const refusal = await operatorRefusal(
       { roster: this.roster, marks: this.marks },
       {

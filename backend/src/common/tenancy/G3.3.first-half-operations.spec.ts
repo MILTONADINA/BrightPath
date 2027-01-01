@@ -201,14 +201,12 @@ import { proveSubjectDesignation } from './G3.3.subject-designation-rows.spec-he
 
 import { proveCohortHolderRead } from './G3.3.cohort-holder-rows.spec-helper';
 
-const reflector = new Reflector();
-const PROVERS = {
-  LINKED_OPTION: proveLinkedOption,
-  SCHOOL_TYPE_OWNER: proveSchoolTypeOwner,
 import { proveRedirectAllowlistOperator } from './G3.3.redirect-allowlist-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
+  LINKED_OPTION: proveLinkedOption,
+  SCHOOL_TYPE_OWNER: proveSchoolTypeOwner,
   REDIRECT_OPERATOR: proveRedirectAllowlistOperator,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,

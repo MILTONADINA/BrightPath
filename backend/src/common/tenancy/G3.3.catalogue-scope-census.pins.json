@@ -1,5 +1,5 @@
 {
-  "cataloguedTenantRoutes": 245,
+  "cataloguedTenantRoutes": 268,
   "deciderCounts": {
     "AcademicHandlerAdmission": 2,
     "AdmissionsNamedApproverHandler": 12,
@@ -17,6 +17,7 @@
     "LegacyRefundDelegation": 1,
     "LinkedLearnerHandler": 2,
     "LmsAccessGuard": 2,
+    "LmsGovernanceGuard": 1,
     "LocalePolicyCapabilityGuard": 13,
     "NamedApproverOnWrite": 1,
     "NominationIssuerAuthority": 3,
@@ -24,6 +25,7 @@
     "ParticipationDefinitionApprover": 4,
     "ProgressionPolicyHandlerAdmission": 4,
     "ReportCardDeliveryRolesGuard": 6,
+    "RetainedReportDataGuard": 3,
     "RoleGrantsController": 2,
     "SchoolCapabilityGuard": 76,
     "SchoolGrantDoor": 4,
@@ -31,9 +33,11 @@
     "SectionLinkServiceAuthority": 2,
     "SecurityOperationsCapabilityGuard": 4,
     "SecurityRoundApproverHandler": 4,
+    "StoredSchoolCapabilityGuard": 4,
     "TimetableCapabilityGuard": 13,
     "TvetCompetencyReadGuard": 3,
     "TvetProducerNamedApprover": 2,
+    "UniversityCourseCatalogueGuard": 15,
     "WirePrerequisiteNamedApprover": 1
   }
 }

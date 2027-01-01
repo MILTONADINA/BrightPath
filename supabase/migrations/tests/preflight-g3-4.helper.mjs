@@ -375,7 +375,7 @@ export async function domainProof(t, domain) {
     // Integration 5 side: 319 = 318 + access_write_fences, counted by the closure since train 10
     // (dev b1381a0371; not at c898248525). Ledger BM-153: supervisor ruling 2026-12-23, owner
     // confirms before main. Review file: merge-receipts/verifier-inbox-pins-811e048e38.json.
-    assert.equal(census.tables.length, 513);
+    assert.equal(census.tables.length, 516);
 
     const rows = census.tables.filter((r) => r.domain === domain);
     assert.ok(rows.length > 0);

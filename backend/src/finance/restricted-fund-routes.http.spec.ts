@@ -6,6 +6,8 @@ import { linkFinanceContribution } from '../alumni/alumni-finance-link.helper';
  * except where a case names a role label.
  */
 import { INestApplication } from '@nestjs/common';
+import { FinanceRefundsLedgerService } from '../finance-adjustments/finance-refunds-ledger.service';
+import { SETTLEMENT } from '../finance-collection/ledger/ledger.spec-helper';
 import {
   API_REPLAY_RETENTION_ENV,
   API_REPLAY_WINDOW_ENV,
@@ -103,6 +105,95 @@ const correction = (delta: string, tag = 'one') => ({
 });
 
 describe('J175 the restricted fund lifecycle through its routes', () => {
+  it.each(['refund', 'allocation', 'race'])(
+    'AC1 conserves one settlement: %s',
+    async (order) => {
+      const app = await open({ linkedLedger: true });
+      const refunds = new FinanceRefundsLedgerService(app.prisma);
+      const scope = { tenantWide: false, organizationIds: [SCHOOL] };
+      const refund = async (amount = '600.00') => {
+        const row = await refunds.request(TENANT, scope, PERSON, {
+          settlement_id: SETTLEMENT,
+          amount,
+          currency: 'KES',
+          reason: 'Returned contribution',
+          intent_id: id(71),
+          destination_kind: 'cash',
+          custody_evidence_ref: 'voucher-1',
+        });
+        return refunds.decide(row.id, TENANT, scope, OTHER_PERSON, {
+          intent_id: id(72),
+          decision: 'apply',
+        });
+      };
+      const allocate = (amount = '70000') =>
+        app.call('post', ALLOCATE, ask(amount));
+      if (order === 'refund') {
+        await refund();
+        expect(
+          (
+            await app.call('get', `${ALLOCATE}/settlements`, {
+              organization_id: SCHOOL,
+            })
+          ).body.data,
+        ).toMatchObject([{ remaining_minor: '40000' }]);
+        expect((await allocate()).status).toBe(409);
+        expect((await allocate('40000')).status).toBe(201);
+      } else if (order === 'allocation') {
+        expect((await allocate()).status).toBe(201);
+        await expect(refund()).rejects.toBeDefined();
+        await refund('300.00');
+      } else {
+        await Promise.allSettled([allocate(), refund()]);
+        expect(app.allocations.length + app.adjustments.length).toBe(1);
+      }
+      if (order !== 'race') {
+        expect(app.allocations).toMatchObject([
+          { amount_minor: order === 'refund' ? 40000n : 70000n },
+        ]);
+        expect(app.adjustments).toMatchObject([{ status: 'applied' }]);
+      }
+    },
+  );
+  it('rejects an oversized purpose before reservation and accepts 200', async () => {
+    const purpose_ref = 'x'.repeat(200);
+    const app = await open({ funds: [fund({ purpose_ref })] });
+    const send = (purpose: string) =>
+      app.call(
+        'post',
+        ALLOCATE,
+        { ...ask('500'), purpose_ref: purpose },
+        'idem-0200',
+      );
+    expect((await send(`${purpose_ref}x`)).status).toBe(400);
+    expect((await send(`${purpose_ref}x`)).status).toBe(400);
+    expect((await send(purpose_ref)).status).toBe(201);
+    expect(app.allocations).toHaveLength(1);
+  });
+
+  it('pages school allocation history for correction only', async () => {
+    const app = await open({
+      grants: CORRECTOR,
+      allocations: [
+        allocated(1, 70000n),
+        { ...allocated(2, -500n), corrects_id: id(301) },
+        { ...allocated(3, 20n), organization_id: SIBLING },
+      ],
+    });
+    const query = { organization_id: SCHOOL, history: 'allocations', limit: 1 };
+    const path = `${FUNDS}/${FUND}`;
+    expect((await app.call('get', path, query)).body.allocations).toMatchObject(
+      { data: [{ id: id(301) }], next_cursor: id(301) },
+    );
+    expect(
+      (await app.call('get', path, { ...query, after: id(301) })).body
+        .allocations,
+    ).toMatchObject({ data: [{ corrects_id: id(301) }], next_cursor: null });
+    expect(
+      (await (await open({ grants: ALLOCATOR })).call('get', path, query))
+        .status,
+    ).toBe(403);
+  });
   it('AC2 rechecks revocation at the write and releases a refused intent', async () => {
     const grants = [...CORRECTOR];
     let revoke = true;
@@ -165,29 +256,13 @@ describe('J175 the restricted fund lifecycle through its routes', () => {
       grants: [...both(PERSON), ...both(OTHER_PERSON)],
       funds: [],
       linkGift: true,
+      linkedLedger: true,
     });
     const school = { organization_id: SCHOOL };
     const gift = await linkFinanceContribution(
       {
         prisma: app.prisma,
         audit: app.audit,
-        ports: {
-          relationshipFacts: async () => ({
-            alumnus_id: id(11),
-            status: 'current',
-          }),
-          schoolCalendar: async () => ({
-            timezone: 'Africa/Nairobi',
-            timezone_calendar_version: 'tz-1',
-          }),
-          financeSettlement: async () => ({
-            currency: 'KES',
-            status: 'settled',
-            amount: '1000.00',
-            settled_at: new Date('2026-12-01'),
-          }),
-          financeReference: async () => null,
-        },
       },
       {
         tenantId: TENANT,

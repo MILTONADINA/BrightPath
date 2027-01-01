@@ -252,7 +252,7 @@ describe('contribution controllers', () => {
     );
     await mc.linkFinance({ y: 1 } as never, req);
     expect(finance.linkFinanceContribution).toHaveBeenCalledWith(
-      { prisma, audit, ports: finance.UNCONFIGURED_FINANCE_LINK_PORTS },
+      { prisma, audit },
       ctx,
       { y: 1 },
     );

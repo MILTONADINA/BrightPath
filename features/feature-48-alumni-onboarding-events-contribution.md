@@ -846,6 +846,8 @@ Supervisor ruling 2026-12-23; the owner confirms before main.
 
 ### Restricted fund catalogue lifecycle (J175)
 
+PROVISIONAL round 2: AC1 serialize on the scoped source payment, including linked collection returns and net allocations in both directions. AC2 use the contribution finance link, then offer original allocations and linked corrections by school and fund in keyset pages to correctors only. AC3 purposes have a 200-character limit throughout; validate before reserving an intent. Only a pre-dispatch refusal is offline. A lost reply or indeterminate conflict keeps the original decision pending.
+
 PROVISIONAL (owner confirms before main). A `finance.fund.allocate` holder drafts a fund (name, purpose restriction, currency) and may edit only their own draft. A different person holding `finance.fund.correct` approves it; only an approved (`ACTIVE`) fund takes allocations. A `finance.fund.correct` holder closes it. An approved fund's purpose and currency never change. Either holder lists and reads. Approval compares the displayed draft version and requires a current session factor.
 
 **Money (FR-005, FR-006).** The finance ledger's currency exponent table (feature 18 FR-009) decides the minor digits of a fund allocation, of the settlement, refunds and reversals it is measured against, and of what the screen shows, never `Intl` or a fixed two. A fund is drafted or edited only in a currency the table lists. A settlement whose currency the table does not list, or whose amount does not fit that minor unit, is refused as not authentic.

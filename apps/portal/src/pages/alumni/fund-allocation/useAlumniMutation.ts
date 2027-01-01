@@ -63,10 +63,10 @@ export function useAlumniMutation<P, R>(
         identityRef.current = null;
         setState({ phase: 'done', result });
       } catch (error) {
-        let outcome = classifyAlumniOecError(error);
-        // An offline failure after a request may already have been sent once
-        // is still an unknown outcome, never a fresh "nothing happened".
-        if (!fresh && outcome.kind === 'offline') outcome = { kind: 'indeterminate' };
+        const classified = classifyAlumniOecError(error);
+        // A refusal to check status cannot resolve the earlier dispatch.
+        const outcome: AlumniOecOutcome = !fresh || classified.kind === 'error'
+          ? { kind: 'indeterminate' } : classified;
         if (outcome.kind === 'rejected' && outcome.code === 'SECURITY.STEP_UP.REQUIRED') {
           stepRetry.current = { payload, identity };
         }

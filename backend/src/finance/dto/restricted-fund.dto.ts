@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { RestrictedFundAllocationView } from './restricted-fund-allocation-response.dto';
 import { Type } from 'class-transformer';
 import {
   IsIn,
@@ -76,6 +77,20 @@ export class RestrictedFundListQueryDto extends RestrictedFundSchoolDto {
   after?: string;
 }
 
+export class RestrictedFundReadQueryDto extends RestrictedFundListQueryDto {
+  @ApiPropertyOptional({ enum: ['allocations'] })
+  @IsOptional()
+  @IsIn(['allocations'])
+  history?: 'allocations';
+}
+
+export class RestrictedFundHistoryPage {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+  @ApiProperty({ type: [RestrictedFundAllocationView] })
+  data!: RestrictedFundAllocationView[];
+  @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
+}
+
 export class RestrictedFundView {
   @ApiProperty() id!: string;
   @ApiProperty() name!: string;
@@ -87,6 +102,11 @@ export class RestrictedFundView {
   @ApiProperty({ type: String, nullable: true }) approved_by!: string | null;
   @ApiProperty({ type: String, nullable: true }) approved_at!: string | null;
   @ApiProperty({ type: String, nullable: true }) closed_at!: string | null;
+}
+
+export class RestrictedFundDetailView extends RestrictedFundView {
+  @ApiPropertyOptional({ type: RestrictedFundHistoryPage })
+  allocations?: RestrictedFundHistoryPage;
 }
 
 export class RestrictedFundPageView {

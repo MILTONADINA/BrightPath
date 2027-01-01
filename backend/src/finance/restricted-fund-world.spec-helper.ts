@@ -32,6 +32,7 @@ import { idempotencyStore } from '../identity/identity-invitation-pipeline.spec-
 import { PrismaService } from '../prisma/prisma.service';
 import { FinanceModule } from './finance.module';
 import { RestrictedFundsService } from './restricted-funds.service';
+import { ledgerStore } from '../finance-collection/ledger/ledger.spec-helper';
 
 export const TENANT = '00000000-0000-4000-8000-00000000000a';
 export const OTHER_TENANT = '00000000-0000-4000-8000-00000000000b';
@@ -189,6 +190,7 @@ export interface Gift {
   deleted?: boolean;
 }
 export const payment = (gift: Gift): Row => ({
+  student_id: id(13),
   id: id(100 + gift.n),
   tenant_id: gift.tenant ?? TENANT,
   organization_id: gift.school ?? SCHOOL,
@@ -208,6 +210,7 @@ export const family = (gift: Gift): Row => ({
   finance_settlement_id: id(100 + gift.n),
 });
 export const allocated = (n: number, amountMinor: bigint): Row => ({
+  created_at: new Date('2026-12-01'),
   id: id(300 + n),
   tenant_id: TENANT,
   organization_id: SCHOOL,
@@ -232,6 +235,7 @@ export interface World {
   factor?: boolean;
   funds?: Row[];
   linkGift?: boolean;
+  linkedLedger?: boolean;
   atTransaction?: () => void;
 }
 
@@ -247,7 +251,18 @@ export async function appOver(world: World) {
     factor: world.factor !== false,
     person: PERSON,
   };
+  const ledger = ledgerStore();
+  if (world.linkedLedger)
+    ledger.seedSettlement({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      source_payment_id: id(101),
+      amount: '1000.00',
+      student_id: id(13),
+      created_at: new Date('2026-12-01'),
+    });
   const models = {
+    ...ledger.tx,
     access_grants: table(world.grants ?? HOLDER),
     access_grant_revocations: table([]),
     organizations: table(
@@ -296,10 +311,34 @@ export async function appOver(world: World) {
     alumni_contribution_families: table(
       world.linkGift ? [] : gifts.map(family),
     ),
-    alumni: {
-      findFirst: () =>
-        Promise.resolve({ id: id(11), students: { organization_id: SCHOOL } }),
+    tenants: {
+      findUnique: () =>
+        Promise.resolve({
+          status: 'active',
+          is_active: true,
+          subscription_status: 'active',
+          timezone: 'Africa/Nairobi',
+        }),
     },
+    alumni: table([
+      {
+        id: id(11),
+        student_id: id(13),
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        status: 'active',
+        students: { tenant_id: TENANT, organization_id: SCHOOL },
+      },
+    ]),
+    alumni_identity_bindings: table([
+      {
+        id: id(12),
+        student_id: id(13),
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        version: 1,
+      },
+    ]),
     alumni_contribution_instants: table([]),
     alumni_fund_allocations: table(allocations),
     refunds: table(world.refunds ?? []),
@@ -310,17 +349,19 @@ export async function appOver(world: World) {
   /** The one read of this session's second factor (FR-014 snapshot). */
   const factorRead = (query: Prisma.Sql) =>
     Promise.resolve(
-      session.factor &&
-        !(session.expired && query.text.includes("interval '15 minutes'"))
-        ? [
-            {
-              factor_id: 'factor',
-              elevated_at: new Date(),
-              principal_epoch: 0,
-              has_verified_factor: true,
-            },
-          ]
-        : [],
+      query.text.includes('not_after')
+        ? [{ not_after: null }]
+        : session.factor &&
+            !(session.expired && query.text.includes("interval '15 minutes'"))
+          ? [
+              {
+                factor_id: 'factor',
+                elevated_at: new Date(),
+                principal_epoch: 0,
+                has_verified_factor: true,
+              },
+            ]
+          : [],
     );
   const base = requestSnapshotPrisma(TENANT, {
     ...models,
@@ -330,10 +371,14 @@ export async function appOver(world: World) {
   const $transaction = async (work: (tx: unknown) => Promise<unknown>) => {
     const held: Array<() => void> = [];
     const $queryRaw = async (
-      sql: TemplateStringsArray,
+      sql: TemplateStringsArray | Prisma.Sql,
       ...values: string[]
     ) => {
-      const text = sql.join('?').replace(/\s+/g, ' ').trim();
+      if ('strings' in sql) values = sql.values.map(String);
+      const text = ('strings' in sql ? sql.strings : sql)
+        .join('?')
+        .replace(/\s+/g, ' ')
+        .trim();
       statements.push(`${text} | ${values.join(',')}`);
       if (!text.includes('FOR UPDATE') && !text.includes('advisory_xact_lock'))
         return [{ id: values[0] }];
@@ -403,6 +448,7 @@ export async function appOver(world: World) {
   await app.init();
   return {
     app,
+    adjustments: ledger.tx.ledger_adjustments.rows,
     allocations,
     statements,
     funds,

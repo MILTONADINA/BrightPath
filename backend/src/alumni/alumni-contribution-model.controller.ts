@@ -49,10 +49,7 @@ import {
   contributionRouteContext,
   dispatchAccept,
 } from './alumni-contribution-engagement.helper';
-import {
-  linkFinanceContribution,
-  UNCONFIGURED_FINANCE_LINK_PORTS,
-} from './alumni-finance-link.helper';
+import { linkFinanceContribution } from './alumni-finance-link.helper';
 
 @ApiTags('Alumni')
 @ApiBearerAuth('supabase-jwt')
@@ -139,7 +136,6 @@ export class AlumniContributionModelController {
       {
         prisma: this.prisma,
         audit: this.audit,
-        ports: UNCONFIGURED_FINANCE_LINK_PORTS,
       },
       contributionRouteContext(req),
       body,

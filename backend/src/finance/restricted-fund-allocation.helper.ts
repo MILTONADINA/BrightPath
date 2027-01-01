@@ -1,3 +1,7 @@
+import {
+  lockSourcePayment,
+  settlementBalance,
+} from '../finance-collection/ledger/ledger-headroom.helper';
 import { checkFundWrite } from './restricted-fund-write.helper';
 import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -19,7 +23,6 @@ import {
   requestDigest,
 } from '../alumni/alumni-onboarding-events-contribution.helper';
 import {
-  NON_RESERVING_REFUND_STATES,
   settlementFacts,
   storableCurrency,
 } from './restricted-fund-settlement.helper';
@@ -41,25 +44,24 @@ interface LockedSettlement {
   netAllocatedMinor: bigint;
 }
 
-async function lockSettlement(
+export async function lockSettlement(
   tx: Tx,
   actor: AlumniOecActor,
   settlementId: string,
   contributionFamilyId: string,
 ): Promise<LockedSettlement | null> {
-  const locked = await tx.$queryRaw<{ id: string }[]>`
-    SELECT id FROM payments
-    WHERE id = ${settlementId}::uuid
-      AND tenant_id = ${actor.tenantId}::uuid
-      AND organization_id = ${actor.organizationId}::uuid
-      AND deleted_at IS NULL
-    FOR UPDATE`;
+  const locked = await lockSourcePayment(
+    tx,
+    actor.tenantId,
+    actor.organizationId,
+    settlementId,
+  );
   if (!locked.length) return null;
   const scope = {
     tenant_id: actor.tenantId,
     organization_id: actor.organizationId,
   };
-  const [payment, family, refunds, reversals, allocated] = await Promise.all([
+  const [payment, family, links] = await Promise.all([
     tx.payments.findFirst({
       where: { ...scope, id: settlementId, deleted_at: null },
       select: { amount: true, currency: true, status: true },
@@ -75,34 +77,39 @@ async function lockSettlement(
       },
       select: { id: true },
     }),
-    tx.refunds.findMany({
-      // Bounded by the single locked settlement.
-      where: {
-        tenant_id: actor.tenantId,
-        payment_id: settlementId,
-        deleted_at: null,
-        status: { notIn: NON_RESERVING_REFUND_STATES },
-      },
-      select: { amount: true, currency: true },
-      take: 1001,
-    }),
-    tx.payment_reversals.findMany({
-      where: { ...scope, payment_id: settlementId, status: 'applied' },
-      select: { amount: true, currency: true },
-      take: 1001,
-    }),
-    tx.alumni_fund_allocations.aggregate({
-      where: { ...scope, settlement_id: settlementId },
-      _sum: { amount_minor: true },
+    tx.collection_settlements.findMany({
+      where: { ...scope, source_payment_id: settlementId },
+      select: { id: true, currency: true, amount: true, state: true },
+      take: 2,
     }),
   ]);
   if (!payment) return null;
-  // Never compute a spendable balance from a truncated ledger.
-  if (refunds.length > 1000 || reversals.length > 1000)
-    throw domainError(ErrorCode.FINANCE_SETTLEMENT_NOT_AUTHENTIC);
+  const link = links[0];
+  const facts = settlementFacts(payment, !!family, []);
+  if (
+    !facts.authentic ||
+    links.length > 1 ||
+    (link &&
+      (link.currency !== facts.currency ||
+        !link.amount.eq(payment.amount) ||
+        !['captured', 'manual'].includes(link.state)))
+  )
+    return { facts: { ...facts, authentic: false }, netAllocatedMinor: 0n };
+  const balance = await settlementBalance(
+    tx,
+    {
+      ...scope,
+      id: link?.id ?? null,
+      source_payment_id: settlementId,
+      amount: payment.amount,
+      currency: facts.currency,
+    },
+    actor,
+  );
+  // Present the combined claims once to the existing allocation verdict.
   return {
-    facts: settlementFacts(payment, !!family, [...refunds, ...reversals]),
-    netAllocatedMinor: allocated._sum.amount_minor ?? 0n,
+    facts,
+    netAllocatedMinor: facts.settledMinor - balance.remainingMinor,
   };
 }
 
@@ -381,6 +388,30 @@ export async function correctFundAllocation(
   if ('refused' in outcome && outcome.refused !== undefined)
     return refuse(deps, actor, 'fund.correct', { code: outcome.refused });
   return project(outcome.row);
+}
+
+export async function allocationHistory(
+  tx: Pick<Tx, 'alumni_fund_allocations'>,
+  actor: AlumniOecActor,
+  fundId: string,
+  query: { after?: string; limit?: number },
+) {
+  const limit = Math.min(query.limit ?? 25, 100);
+  const rows = await tx.alumni_fund_allocations.findMany({
+    where: {
+      tenant_id: actor.tenantId,
+      organization_id: actor.organizationId,
+      fund_id: fundId,
+      ...(query.after && { id: { gt: query.after } }),
+    },
+    orderBy: { id: 'asc' },
+    take: limit + 1,
+  });
+  return {
+    pagination: 'LIVE_KEYSET' as const,
+    data: rows.slice(0, limit).map(project),
+    next_cursor: rows.length > limit ? rows[limit - 1].id : null,
+  };
 }
 
 /**

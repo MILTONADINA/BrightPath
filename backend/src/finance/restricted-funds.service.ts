@@ -4,18 +4,19 @@ import {
 } from './restricted-fund-write.helper';
 import { Injectable } from '@nestjs/common';
 import { Prisma, type restricted_funds } from '@prisma/client';
-import { fundView as view } from './restricted-fund-view.helper';
-import { AlumniOecAudit } from '../alumni/alumni-onboarding-events-contribution.helper';
+import { fundView as view, fundDetail } from './restricted-fund-view.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
   type AlumniOecActor,
+  AlumniOecAudit,
   domainError,
   notFound,
   refuse,
 } from '../alumni/alumni-onboarding-events-contribution.helper';
 import type {
   RestrictedFundDraftDto,
+  RestrictedFundReadQueryDto,
   RestrictedFundListQueryDto,
   RestrictedFundUpdateDto,
 } from './dto/restricted-fund.dto';
@@ -101,13 +102,16 @@ export class RestrictedFundsService {
       { status: 'CLOSED', closed_by: actor.userId, closed_at: new Date() },
     );
   }
-  async read(actor: AlumniOecActor, id: string) {
-    await this.require(actor, 'fund.read', READERS);
-    const row = await this.prisma.restricted_funds.findFirst({
-      where: { ...scopeOf(actor), id },
-    });
-    if (!row) throw notFound();
-    return view(row);
+  async read(
+    actor: AlumniOecActor,
+    id: string,
+    query?: RestrictedFundReadQueryDto,
+  ) {
+    const duties: Capability[] = query?.history
+      ? ['finance.fund.correct']
+      : READERS;
+    await this.require(actor, 'fund.read', duties);
+    return fundDetail(this.prisma, actor, id, query);
   }
   async list(actor: AlumniOecActor, query: RestrictedFundListQueryDto) {
     await this.require(actor, 'fund.read', READERS);

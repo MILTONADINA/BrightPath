@@ -57,6 +57,21 @@ describe('SL-8 an unknown outcome is not dropped', () => {
     }));
   });
 
+  it('keeps the first identity after disconnect and indeterminate conflicts', async () => {
+    post.mockImplementationOnce(async () => { setOnline(false); throw networkError(); })
+      .mockRejectedValueOnce(domainError(409, 'IDEMPOTENCY.OUTCOME.INDETERMINATE'))
+      .mockRejectedValueOnce(domainError(409, 'IDEMPOTENCY_OUTCOME_INDETERMINATE'))
+      .mockResolvedValueOnce(recorded);
+    await fillAndSubmit();
+    expect(await screen.findByText('Outcome unknown')).toBeInTheDocument();
+    setOnline(true);
+    for (let i = 1; i <= 3; i++) {
+      fireEvent.click(await screen.findByRole('button', { name: /check status/i }));
+      await waitFor(() => expect(post.mock.calls[i]).toEqual(post.mock.calls[0]));
+    }
+    expect(await screen.findByText(/allocated to Library books/)).toBeInTheDocument();
+  });
+
   it('locks the picker, and reopening the dialog keeps the same intent', async () => {
     post.mockRejectedValueOnce(networkError()).mockResolvedValueOnce(recorded);
     await fillAndSubmit();

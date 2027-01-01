@@ -35,6 +35,7 @@ import {
 } from '../alumni/alumni-oec-release.guard';
 import {
   RequiresFundGrant,
+  ValidateFundWrite,
   resolveFundActor,
   RestrictedFundStepUpGuard,
 } from './restricted-fund-access.helper';
@@ -80,6 +81,7 @@ export class RestrictedFundAllocationsController {
   ) {}
 
   @Post()
+  @ValidateFundWrite(RestrictedFundAllocationCreateDto)
   @RequiresFundGrant('finance.fund.allocate')
   @HttpCode(HttpStatus.CREATED)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
@@ -111,6 +113,7 @@ export class RestrictedFundAllocationsController {
   }
 
   @Post(':id/corrections')
+  @ValidateFundWrite(RestrictedFundAllocationCorrectionDto)
   @RequiresFundGrant('finance.fund.correct')
   @HttpCode(HttpStatus.CREATED)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })

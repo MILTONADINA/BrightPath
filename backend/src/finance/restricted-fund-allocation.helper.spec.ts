@@ -57,6 +57,10 @@ function makeDeps(state: {
         })),
       ),
     },
+    collection_settlements: { findMany: jest.fn(async () => []) },
+    finance_payment_disputes: {
+      aggregate: jest.fn(async () => ({ _sum: { amount: null } })),
+    },
     payment_reversals: { findMany: jest.fn(async () => []) },
     restricted_funds: {
       findFirst: jest.fn(async () => ({

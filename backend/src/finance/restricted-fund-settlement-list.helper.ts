@@ -1,3 +1,4 @@
+import { lockSettlement } from './restricted-fund-allocation.helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { allocationHeadroom } from '../common/graph-alumni-onboarding-events-contribution-policy-helper';
 import {
@@ -7,8 +8,6 @@ import {
 } from '../alumni/alumni-onboarding-events-contribution.helper';
 import {
   AUTHENTIC_PAYMENT_STATES,
-  NON_RESERVING_REFUND_STATES,
-  settlementFacts,
   storableCurrency,
 } from './restricted-fund-settlement.helper';
 import type { RestrictedFundSettlementOptionView } from './dto/restricted-fund-settlement.dto';
@@ -50,49 +49,22 @@ export async function listAllocatableSettlements(
   });
   const page = families.slice(0, limit);
   const ids = page.map((row) => row.finance_settlement_id as string);
-  const [payments, refunds, reversals, allocated] = await Promise.all([
-    deps.prisma.payments.findMany({
-      where: {
-        ...scope,
-        id: { in: ids },
-        deleted_at: null,
-        status: { in: AUTHENTIC_PAYMENT_STATES },
-      },
-      select: {
-        id: true,
-        receipt_number: true,
-        payment_date: true,
-        amount: true,
-        currency: true,
-        status: true,
-      },
-      take: 100,
-    }),
-    deps.prisma.refunds.groupBy({
-      by: ['payment_id', 'currency'],
-      where: {
-        tenant_id: tenantId,
-        payment_id: { in: ids },
-        deleted_at: null,
-        status: { notIn: NON_RESERVING_REFUND_STATES },
-      },
-      _sum: { amount: true },
-    }),
-    deps.prisma.payment_reversals.groupBy({
-      by: ['payment_id', 'currency'],
-      where: { ...scope, payment_id: { in: ids }, status: 'applied' },
-      _sum: { amount: true },
-    }),
-    deps.prisma.alumni_fund_allocations.groupBy({
-      by: ['settlement_id'],
-      where: { ...scope, settlement_id: { in: ids } },
-      _sum: { amount_minor: true },
-    }),
-  ]);
+  const payments = await deps.prisma.payments.findMany({
+    where: {
+      ...scope,
+      id: { in: ids },
+      deleted_at: null,
+      status: { in: AUTHENTIC_PAYMENT_STATES },
+    },
+    select: {
+      id: true,
+      receipt_number: true,
+      payment_date: true,
+      currency: true,
+    },
+    take: 100,
+  });
   const paymentOf = new Map(payments.map((row) => [row.id, row]));
-  const netOf = new Map(
-    allocated.map((row) => [row.settlement_id, row._sum.amount_minor ?? 0n]),
-  );
   const data: RestrictedFundSettlementOptionView[] = [];
   for (const family of page) {
     const settlementId = family.finance_settlement_id as string;
@@ -115,14 +87,12 @@ export async function listAllocatableSettlements(
       });
       continue;
     }
-    const outflows = [...refunds, ...reversals]
-      .filter((each) => each.payment_id === settlementId)
-      .map((each) => ({
-        amount: each._sum.amount!,
-        currency: each.currency,
-      }));
-    const facts = settlementFacts(payment, true, outflows);
-    const remaining = allocationHeadroom(facts, netOf.get(settlementId) ?? 0n);
+    const balance = await deps.prisma.$transaction((tx) =>
+      lockSettlement(tx, actor, settlementId, family.id),
+    );
+    if (!balance || balance.facts.currency !== row.currency) continue;
+    const { facts, netAllocatedMinor } = balance;
+    const remaining = allocationHeadroom(facts, netAllocatedMinor);
     if (!facts.authentic || remaining <= 0n) continue;
     data.push({
       ...row,

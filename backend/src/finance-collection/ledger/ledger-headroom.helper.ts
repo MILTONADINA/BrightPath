@@ -4,7 +4,12 @@ import type { ActorOrganizationScope } from '../../common/organization-scope.hel
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { invoiceOrganizationWhere } from '../../finance/finance-organization-scope.helper';
-import { minorExponent } from '../../finance-adjustments/finance-adjustments-money.helper';
+import {
+  fromMinorUnits,
+  minorExponent,
+  toMinorUnits,
+} from '../../finance-adjustments/finance-adjustments-money.helper';
+import { NON_RESERVING_REFUND_STATES } from '../../finance/restricted-fund-settlement.helper';
 import {
   LEDGER_CLOSED_OBLIGATION_STATUSES,
   LEDGER_CONCLUSIVE_SETTLEMENT_STATES,
@@ -325,6 +330,87 @@ export async function loadLedgerSettlement(
     },
   });
   if (!row) throw new NotFoundException('Settlement not found');
+  if (row.source_payment_id) {
+    const locked = await lockSourcePayment(
+      tx,
+      row.tenant_id,
+      row.organization_id,
+      row.source_payment_id,
+    );
+    if (!locked.length) throw new NotFoundException('Source payment not found');
+  }
+  const { netAllocated, returned, reserved, remainingMinor } =
+    await settlementBalance(tx, row, args);
+  return {
+    id: row.id,
+    organizationId: row.organization_id,
+    studentId: row.student_id,
+    payerRef: row.payer_ref,
+    amount: dec(row.amount),
+    currency: row.currency,
+    state: row.state as LedgerSettlementState,
+    origin: row.origin,
+    providerAccountRef: row.provider_account_ref,
+    netAllocated,
+    returned,
+    reserved,
+    unallocated:
+      remainingMinor < 0n
+        ? ZERO
+        : dec(fromMinorUnits(remainingMinor, row.currency)),
+  };
+}
+
+export async function lockSourcePayment(
+  tx: Tx,
+  tenant: string,
+  school: string,
+  id: string,
+) {
+  return tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM payments
+    WHERE id = ${id}::uuid
+      AND tenant_id = ${tenant}::uuid
+      AND organization_id = ${school}::uuid
+      AND deleted_at IS NULL
+    FOR UPDATE`;
+}
+
+/** Called under the scoped source payment lock. A standalone payment has no
+ * collection claims; a standalone collection has no payment-side holds. */
+export async function settlementBalance(
+  tx: Tx,
+  row: {
+    id: string | null;
+    tenant_id: string;
+    organization_id: string;
+    source_payment_id: string | null;
+    amount: Prisma.Decimal;
+    currency: string;
+  },
+  args: {
+    tenantId: string;
+    excludeAdjustmentId?: string;
+    excludeRefundId?: string;
+  },
+) {
+  const sourceHeld = await readSourcePaymentHolds(tx, {
+    tenantId: args.tenantId,
+    organizationId: row.organization_id,
+    paymentId: row.source_payment_id ?? null,
+    currency: row.currency,
+    excludeRefundId: args.excludeRefundId,
+  });
+  const minor = (amount: Prisma.Decimal) =>
+    toMinorUnits(amount.toFixed(), row.currency);
+  const settled = minor(dec(row.amount));
+  if (!row.id)
+    return {
+      netAllocated: ZERO,
+      returned: ZERO,
+      reserved: sourceHeld,
+      remainingMinor: settled - minor(sourceHeld),
+    };
   const scoped = {
     tenant_id: args.tenantId,
     organization_id: row.organization_id,
@@ -362,20 +448,13 @@ export async function loadLedgerSettlement(
       take: LEDGER_MAX_PENDING_RETURNS + 1,
     }),
   ]);
-  const corrected = await approvedCorrectionValue(tx, row);
+  const corrected = await approvedCorrectionValue(tx, { ...row, id: row.id });
   if (pendingRows.length > LEDGER_MAX_PENDING_RETURNS) {
     throw new DomainException(
       ErrorCode.FINANCE_HEADROOM_EXCEEDED,
       'Too many pending refunds or reversals on this settlement; decide them first',
     );
   }
-  const sourceHeld = await readSourcePaymentHolds(tx, {
-    tenantId: args.tenantId,
-    organizationId: row.organization_id,
-    paymentId: row.source_payment_id ?? null,
-    excludeRefundId: args.excludeRefundId,
-  });
-  const amount = dec(row.amount);
   const netAllocated = dec(allocated._sum.amount).minus(
     dec(unwound._sum.amount),
   );
@@ -388,24 +467,12 @@ export async function loadLedgerSettlement(
       ZERO,
     )
     .plus(sourceHeld);
-  const unallocated = amount
-    .minus(netAllocated)
-    .minus(returned)
-    .minus(reserved);
   return {
-    id: row.id,
-    organizationId: row.organization_id,
-    studentId: row.student_id,
-    payerRef: row.payer_ref,
-    amount,
-    currency: row.currency,
-    state: row.state as LedgerSettlementState,
-    origin: row.origin,
-    providerAccountRef: row.provider_account_ref,
     netAllocated,
     returned,
     reserved,
-    unallocated: unallocated.lt(ZERO) ? ZERO : unallocated,
+    remainingMinor:
+      settled - minor(netAllocated) - minor(returned) - minor(reserved),
   };
 }
 
@@ -461,20 +528,35 @@ export async function readSourcePaymentHolds(
     tenantId: string;
     organizationId: string;
     paymentId: string | null;
+    currency: string;
     excludeRefundId?: string;
   },
 ): Promise<Prisma.Decimal> {
   if (!args.paymentId) return ZERO;
-  const [refunds, disputes] = await Promise.all([
-    tx.refunds.aggregate({
+  const scope = {
+    tenant_id: args.tenantId,
+    organization_id: args.organizationId,
+  };
+  const [refunds, reversals, allocated, disputes] = await Promise.all([
+    tx.refunds.findMany({
       where: {
         tenant_id: args.tenantId,
         payment_id: args.paymentId,
         deleted_at: null,
-        status: { in: SOURCE_LIVE_REFUND_STATUSES },
+        status: { notIn: NON_RESERVING_REFUND_STATES },
         ...(args.excludeRefundId ? { id: { not: args.excludeRefundId } } : {}),
       },
-      _sum: { amount: true },
+      select: { amount: true, currency: true },
+      take: 1001,
+    }),
+    tx.payment_reversals.findMany({
+      where: { ...scope, payment_id: args.paymentId, status: 'applied' },
+      select: { amount: true, currency: true },
+      take: 1001,
+    }),
+    tx.alumni_fund_allocations.aggregate({
+      where: { ...scope, settlement_id: args.paymentId },
+      _sum: { amount_minor: true },
     }),
     tx.finance_payment_disputes.aggregate({
       where: {
@@ -486,7 +568,23 @@ export async function readSourcePaymentHolds(
       _sum: { amount: true },
     }),
   ]);
-  return dec(refunds._sum.amount).plus(dec(disputes._sum.amount));
+  const outflows = [...refunds, ...reversals];
+  if (
+    refunds.length > 1000 ||
+    reversals.length > 1000 ||
+    outflows.some((x) => x.currency !== args.currency)
+  )
+    throw new DomainException(
+      ErrorCode.FINANCE_SETTLEMENT_NOT_AUTHENTIC,
+      'Invalid source outflows',
+    );
+  const held = outflows.reduce(
+    (sum, x) => sum + toMinorUnits(x.amount.toFixed(), args.currency),
+    allocated._sum.amount_minor ?? 0n,
+  );
+  return dec(fromMinorUnits(held, args.currency)).plus(
+    dec(disputes._sum.amount),
+  );
 }
 
 /** Accepted, indeterminate or failed funds allocate and reverse nothing. */

@@ -5,7 +5,10 @@ import {
   Logger,
   NotFoundException,
   SetMetadata,
+  type Type,
+  UseGuards,
 } from '@nestjs/common';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { Reflector } from '@nestjs/core';
 import { isUUID } from 'class-validator';
 import {
@@ -23,6 +26,23 @@ import type { AlumniOecGrantResolver } from '../common/capabilities/alumni-onboa
 import { ErrorCode } from '../common/errors/error-codes';
 import { isImpersonatedRequest } from '../common/request-identity';
 import { PrismaService } from '../prisma/prisma.service';
+
+// Run the canonical DTO checks before the idempotency interceptor reserves a
+// key. Never infer no-effect from an exception after the handler has run.
+export function ValidateFundWrite(metatype: Type<object>) {
+  const pipe = new BrightPathValidationPipe();
+  return UseGuards({
+    async canActivate(context: ExecutionContext) {
+      const req = context
+        .switchToHttp()
+        .getRequest<{ body: unknown; params?: { id?: string } }>();
+      await pipe.transform(req.body, { type: 'body', metatype });
+      if (req.params?.id !== undefined && !isUUID(req.params.id))
+        throw new NotFoundException('Resource not found');
+      return true;
+    },
+  });
+}
 
 type FundGrant = 'finance.fund.allocate' | 'finance.fund.correct';
 const FUND_GRANTS = Symbol('fund-grants');

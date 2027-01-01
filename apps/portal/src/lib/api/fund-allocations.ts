@@ -162,6 +162,16 @@ export interface RestrictedFund {
   version: number;
 }
 
+export async function allocationHistory(school: string, fundId: string, after?: string) {
+  const { data } = await backendApi.get<{
+    allocations: { data: RestrictedFundAllocation[]; next_cursor: string | null };
+  }>(`/finance/restricted-funds/${encodeURIComponent(fundId)}`, {
+    params: { organization_id: school, history: 'allocations', limit: 25, ...(after && { after }) },
+  });
+  if (!data.allocations) throw new Error('Allocation history unavailable');
+  return data.allocations;
+}
+
 const MAX_FUND_PAGES = 10;
 
 /** Every approved fund of the school; more than the page bound is a failed read, not a short list. */

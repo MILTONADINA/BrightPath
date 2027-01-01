@@ -6,6 +6,7 @@ import { LEDGER_MINOR_EXPONENT } from '@/lib/api/financial/finance-adjustments/m
 import { alumniErrorCode, classifyAlumniOecError, newAlumniMutationIdentity } from '@/lib/api/alumni-onboarding';
 import { listFunds, saveFund, type FundAct, type RestrictedFund } from '@/lib/api/fund-allocations';
 import { useAlumniOnboardingCapabilities } from './capabilities';
+import AllocationHistory from './fund-allocation/AllocationHistory';
 import AllocateFundEntry from './fund-allocation/AllocateFundEntry';
 import { ReadFailure } from './fund-allocation/SettlementPicker';
 
@@ -28,6 +29,7 @@ function FundList({ school, person, draft, decide }: { school: string; person: s
     queryKey: ['restricted-funds', school, person, after],
     queryFn: () => listFunds(school, after), retry: false, gcTime: 0,
   });
+  const [history, setHistory] = useState<RestrictedFund | null>(null);
   const [name, setName] = useState('');
   const [purpose, setPurpose] = useState('');
   const [currency, setCurrency] = useState('');
@@ -72,6 +74,7 @@ function FundList({ school, person, draft, decide }: { school: string; person: s
   return <Stack spacing={2}>
     <Typography variant="h4" component="h1">Funds</Typography>
     <AllocateFundEntry />
+    {history && <AllocationHistory key={history.id} school={school} person={person} fund={history} close={() => setHistory(null)} />}
     {notice && <Alert role="status" severity="success">{notice}</Alert>}
     {error && <Alert severity="error" action={retry && <Button disabled={busy} onClick={() => void send(retry)}>{retry.act.kind === 'approve' ? 'Retry approval' : 'Retry request'}</Button>}>{error}</Alert>}
     {draft && <Stack component="form" spacing={2} onSubmit={event => {
@@ -90,6 +93,7 @@ function FundList({ school, person, draft, decide }: { school: string; person: s
       {query.data.data.map(fund => <Box key={fund.id} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 1 }}>
         <Typography component="h2" variant="h6">{fund.name}</Typography>
         <Typography>{fund.purpose_ref} · {fund.currency} · {fund.status}</Typography>
+        {decide && <Button disabled={!!history} onClick={() => setHistory(fund)}>Allocation history for {fund.name}</Button>}
         {decide && fund.status === 'DRAFT' && fund.created_by && fund.created_by !== person && button(fund, 'approve')}
         {decide && (fund.status === 'DRAFT' || fund.status === 'ACTIVE') && button(fund, 'close')}
       </Box>)}

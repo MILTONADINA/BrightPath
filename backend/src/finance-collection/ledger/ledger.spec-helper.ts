@@ -46,6 +46,8 @@ function matches(row: Row, where: Where = {}): boolean {
     ) {
       const c = cond as { in?: unknown[]; not?: unknown; gt?: unknown };
       if (c.in && !c.in.includes(value)) return false;
+      if ('notIn' in c && Array.isArray(c.notIn) && c.notIn.includes(value))
+        return false;
       if ('not' in c && value === c.not) return false;
       if ('gt' in c && !(cmp(value, c.gt) > 0)) return false;
       return true;
@@ -225,6 +227,11 @@ export function ledgerStore() {
     },
     refunds,
     payment_reversals: paymentReversals,
+    alumni_fund_allocations: {
+      aggregate: jest.fn(() =>
+        Promise.resolve({ _sum: { amount_minor: null } }),
+      ),
+    },
     finance_payment_disputes: disputes,
     finance_payment_dispute_events: disputeEvents,
     collection_settlements: settlements,

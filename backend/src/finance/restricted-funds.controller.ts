@@ -28,6 +28,7 @@ import {
 } from '../alumni/alumni-oec-release.guard';
 import {
   RequiresFundGrant,
+  ValidateFundWrite,
   resolveFundActor,
   RestrictedFundStepUpGuard,
 } from './restricted-fund-access.helper';
@@ -37,7 +38,8 @@ import {
   RestrictedFundDraftDto,
   RestrictedFundListQueryDto,
   RestrictedFundPageView,
-  RestrictedFundSchoolDto,
+  RestrictedFundReadQueryDto,
+  RestrictedFundDetailView,
   RestrictedFundUpdateDto,
   RestrictedFundVersionDto,
   RestrictedFundView,
@@ -61,6 +63,7 @@ export class RestrictedFundsController {
   }
 
   @Post()
+  @ValidateFundWrite(RestrictedFundDraftDto)
   @RequiresFundGrant('finance.fund.allocate')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Draft a restricted fund' })
@@ -72,6 +75,7 @@ export class RestrictedFundsController {
   }
 
   @Patch(':id')
+  @ValidateFundWrite(RestrictedFundUpdateDto)
   @RequiresFundGrant('finance.fund.allocate')
   @ApiOperation({ summary: 'Edit my own draft' })
   @ProjectedResponse(RestrictedFundView)
@@ -87,6 +91,7 @@ export class RestrictedFundsController {
   }
 
   @Post(':id/approve')
+  @ValidateFundWrite(RestrictedFundVersionDto)
   @RequiresFundGrant('finance.fund.correct')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Approve a draft as a second person' })
@@ -103,6 +108,7 @@ export class RestrictedFundsController {
   }
 
   @Post(':id/close')
+  @ValidateFundWrite(RestrictedFundVersionDto)
   @RequiresFundGrant('finance.fund.correct')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Close a fund to new allocations' })
@@ -132,12 +138,13 @@ export class RestrictedFundsController {
   @Get(':id')
   @RequiresFundGrant('finance.fund.allocate', 'finance.fund.correct')
   @ApiOperation({ summary: 'One restricted fund' })
-  @ProjectedResponse(RestrictedFundView)
+  @ProjectedResponse(RestrictedFundDetailView)
   async read(
     @Param('id', ParseUUIDPipe) id: string,
-    @Query() query: RestrictedFundSchoolDto,
+    @Query() query: RestrictedFundReadQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.funds.read(await this.actor(req, query.organization_id), id);
+    const actor = await this.actor(req, query.organization_id);
+    return this.funds.read(actor, id, query);
   }
 }

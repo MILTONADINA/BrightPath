@@ -13,6 +13,21 @@ beforeEach(() => {
   get.mockReset();
 });
 
+it('AC2 selects an earlier allocation from Funds and appends a linked correction', async () => {
+  const row = { id: 'a1', fund_id: 'f1', currency: 'KES', amount_minor: '70000', corrects_id: null, created_at: '2026-12-01' };
+  get.mockResolvedValueOnce({ data: { data: [{ id: 'f1', name: 'Books', status: 'ACTIVE' }] } })
+    .mockResolvedValue({ data: { allocations: { data: [row], next_cursor: null } } });
+  post.mockResolvedValue({ data: { ...row, id: 'a2', corrects_id: 'a1', amount_minor: '-500' } });
+  render(<QueryClientProvider client={new QueryClient()}><AlumniFunds /></QueryClientProvider>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Allocation history for Books' }));
+  fireEvent.click(await screen.findByRole('button', { name: /Correct allocation/ }));
+  fireEvent.change(screen.getByLabelText(/Change \(KES\)/), { target: { value: '-5' } });
+  fireEvent.change(screen.getByLabelText(/Reason for correction/), { target: { value: 'Entry error' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Append correction' }));
+  expect(await screen.findByText(/A linked correction/)).toBeVisible();
+  expect(post.mock.calls[0][0]).toBe('/finance/fund-allocations/a1/corrections');
+});
+
 it('AC1 drafts by name and purpose, hides self-approval and closes at the displayed version', async () => {
   get.mockResolvedValueOnce({ data: { data: [], next_cursor: null } }).mockResolvedValue({ data: { data: [
     { id: 'f1', name: 'Books', purpose_ref: 'Library', currency: 'KES', version: 1, status: 'DRAFT', created_by: 'reader' },

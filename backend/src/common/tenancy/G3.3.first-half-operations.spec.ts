@@ -198,9 +198,11 @@ import {
 import { proveRecordChoices } from './G3.3.choice-rows.spec-helper';
 
 import { proveCohortHolderRead } from './G3.3.cohort-holder-rows.spec-helper';
+import { proveRestrictedFund } from './G3.3.restricted-fund-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
+  RESTRICTED_FUND: proveRestrictedFund,
   LINKED_OPTION: proveLinkedOption,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,
@@ -283,6 +285,17 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  RESTRICTED_FUND: [
+    'finance.restricted_fund.draft',
+    'finance.restricted_fund.update',
+    'finance.restricted_fund.approve',
+    'finance.restricted_fund.close',
+    'finance.restricted_fund.list',
+    'finance.restricted_fund.read',
+    'finance.fund_allocation.settlement.list',
+    'finance.fund_allocation.create',
+    'finance.fund_allocation.correct',
+  ],
   STUDENTS_LIST_READ: ['students.picker.list'],
   // Feature 38 FR-015: no role; the stored named grant alone admits.
   // Feature 77 FR-025 to FR-028: the school-named approver, in the service.

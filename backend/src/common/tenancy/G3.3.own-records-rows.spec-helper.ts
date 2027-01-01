@@ -65,9 +65,7 @@ export const proveOwnRelationship: Prover = async (route) => {
   const rows = (read: () => object[]) => ({
     findMany: ({ where }: { where: Record<string, unknown> }) =>
       Promise.resolve(
-        read().filter((row) =>
-          matches(row as Record<string, unknown>, where),
-        ),
+        read().filter((row) => matches(row as Record<string, unknown>, where)),
       ),
     findFirst: () => Promise.resolve(null),
   });

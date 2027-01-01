@@ -6,7 +6,10 @@ import type { ExecutionContext } from '@nestjs/common';
 import { ForbiddenException } from '@nestjs/common';
 import { asPrisma, matches, type Row } from '../testing/in-memory-where';
 import { enforceParentChildAccess } from '../../students/students-profile-access.helper';
-import { ParentChildGuard, validateParentChildAccess } from './parent-child.guard';
+import {
+  ParentChildGuard,
+  validateParentChildAccess,
+} from './parent-child.guard';
 import { decideRelationshipRead } from './relationship-read-decision.helper';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';

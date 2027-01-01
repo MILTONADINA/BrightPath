@@ -61,7 +61,10 @@ export class OwnRecordsController {
   @OwnRecord('child')
   @ApiOperation({ summary: 'The learners the caller is a live guardian of' })
   @ProjectedResponse(OwnRecordChildPageDto)
-  children(@Req() req: OwnRecordRequest, @Query() query: OwnRecordPageQueryDto) {
+  children(
+    @Req() req: OwnRecordRequest,
+    @Query() query: OwnRecordPageQueryDto,
+  ) {
     return this.records.children(req.heldLearners!, query);
   }
 

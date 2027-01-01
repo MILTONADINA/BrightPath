@@ -505,12 +505,9 @@ const PINNED: Record<string, string> = {
   // Feature 30 FR-100 (b0101 own records): new bindings, no release admission.
   // Review file: merge-receipts/verifier-lead-b0101-own-records.json.
   // supervisor ruling 2026-12-23, owner confirms before main
-  'learner.own_fees.invoice_list':
-    'GET /api/v1/own-records/fees/invoices',
-  'learner.own_fees.payment_list':
-    'GET /api/v1/own-records/fees/payments',
-  'guardian.child.list':
-    'GET /api/v1/own-records/children',
+  'learner.own_fees.invoice_list': 'GET /api/v1/own-records/fees/invoices',
+  'learner.own_fees.payment_list': 'GET /api/v1/own-records/fees/payments',
+  'guardian.child.list': 'GET /api/v1/own-records/children',
   'guardian.child_fees.invoice_list':
     'GET /api/v1/own-records/children/:studentId/invoices',
   'guardian.child_fees.payment_list':

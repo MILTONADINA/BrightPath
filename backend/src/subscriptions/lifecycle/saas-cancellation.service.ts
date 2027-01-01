@@ -59,6 +59,7 @@ export class SaasCancellationService {
       effective_at: dto.effective_at,
       reason: dto.reason,
     });
+    let wrote = false;
     return this.prisma
       .$transaction(async (tx) => {
         const sub = await loadSubscriptionForTenant(tx, tenantId);
@@ -125,6 +126,7 @@ export class SaasCancellationService {
         const consequences = cancellationConsequences(
           await loadIntentFacts(tx, sub),
         );
+        wrote = true;
         const toVersion = await advanceSubscription(
           tx,
           sub,
@@ -166,6 +168,9 @@ export class SaasCancellationService {
         return this.view(record, false);
       }, SERIALIZABLE)
       .catch((error: unknown) => {
+        // A refusal before the first write releases the key.
+        if (!wrote && error instanceof DomainException)
+          Object.assign(error, { provenNoEffect: true });
         // BM-287: the database's own refusal (authority lost under the lock)
         // is a 403, not an internal error.
         if (

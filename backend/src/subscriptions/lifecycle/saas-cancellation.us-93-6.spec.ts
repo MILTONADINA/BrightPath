@@ -121,6 +121,7 @@ describe('US-93.6 / FR-011 cancellation', () => {
       ),
     ).rejects.toMatchObject({
       code: 'SUBSCRIPTION.EFFECTIVE_TIME_INVALID',
+      provenNoEffect: true,
     });
   });
 });

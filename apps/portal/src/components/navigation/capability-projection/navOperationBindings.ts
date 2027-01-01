@@ -207,6 +207,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // opens for any emergency duty (NAV_ALSO_ADMITS). Appended last.
   '/communication/moderation': 'communication.moderation.triage',
   '/communication/emergency': 'communication.emergency.initiate',
+  // Feature 93 BPR-6: answered only to the rostered operator. Appended last.
+  '/platform-admin/billing-periods': 'platform.billing_period.list',
 });
 
 /**

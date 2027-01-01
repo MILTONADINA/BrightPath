@@ -82,6 +82,8 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/owner/settings/domain',
   '/owner/settings/lifecycle',
   '/platform-admin/plan-features',
+  // Feature 93 BPR-6: its operation is on no release list.
+  '/platform-admin/billing-periods',
   '/settings/billing/standing',
   // Operator claims and signals (J023-J027): no release requirement names them.
   '/platform-admin/tenant-claims',

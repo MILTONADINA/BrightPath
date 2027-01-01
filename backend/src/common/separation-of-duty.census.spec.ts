@@ -934,6 +934,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'platform.plan_entitlements.draft',
   // The owner's read of the own contract.
   'owner.billing.contract_read',
+  // Feature 93 BPR-1/BPR-6: reads by one rostered operator; nothing is decided.
+  // Ledger BM-402; no accepted review on file.
+  'platform.billing_period.list',
+  'platform.billing_period.tenant_choices',
+  'platform.billing_period.school_choices',
   // Lanes 4 join: one actor. Owner-only, one roster entry or one named capability; no second actor in the text.
   'organization.school.create',
   'organization.school.rename',

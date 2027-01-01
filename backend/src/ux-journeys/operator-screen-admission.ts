@@ -4,7 +4,10 @@
  * for that capability and a live stored grant. It records nothing.
  */
 import { Inject, Injectable } from '@nestjs/common';
-import { authoritySourceOf } from '../common/capabilities/authority-sources.capabilities';
+import {
+  authoritySourceOf,
+  PLATFORM_BILLING_PERIOD_READ,
+} from '../common/capabilities/authority-sources.capabilities';
 import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
 import { operatorRefusal } from '../auth/role-grants/authority-source.operator.helper';
 import {
@@ -19,12 +22,15 @@ import { PrismaService } from '../prisma/prisma.service';
 /** A roster capability a screen can be offered for. */
 export type OperatorScreenCapability =
   | CohortProfileCapability
+  | typeof PLATFORM_BILLING_PERIOD_READ
   | 'release.cohort_membership.draft'
   | 'release.cohort_membership.publish';
 
 export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   Partial<Record<string, OperatorScreenCapability>>
 > = Object.freeze({
+  // Feature 93 BPR-6: the billing screen.
+  'platform.billing_period.list': PLATFORM_BILLING_PERIOD_READ,
   'profile.claims.tenant_read': 'profile.claims.read',
   'profile.claims.check': 'profile.claims.check',
   'profile.budget.record': 'profile.budget.record',

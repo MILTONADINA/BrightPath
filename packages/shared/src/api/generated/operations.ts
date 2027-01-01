@@ -11550,6 +11550,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/tenants/{tenantId}/administrator-invitations',
     tags: ['Identity'],
   },
+  PlatformBillingChoicesController_schools: {
+    method: 'GET',
+    path: '/api/v1/platform/billing-period-choices/tenants/{tenantId}/schools',
+    tags: ['Platform Billing'],
+  },
+  PlatformBillingChoicesController_tenants: {
+    method: 'GET',
+    path: '/api/v1/platform/billing-period-choices/tenants',
+    tags: ['Platform Billing'],
+  },
   PlatformBillingPeriodsController_list: {
     method: 'GET',
     path: '/api/v1/platform/tenants/{tenantId}/schools/{schoolId}/billing-periods',

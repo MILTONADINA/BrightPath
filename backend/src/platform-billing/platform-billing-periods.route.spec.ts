@@ -17,6 +17,15 @@ import {
   TENANT_A,
   TENANT_B,
 } from '../auth/role-grants/role-grants.spec-helper';
+import {
+  OPERATOR_ROSTER_MARK,
+  OPERATOR_ROSTER_SOURCE,
+} from '../auth/role-grants/authority-source.ports';
+import {
+  memoryRosterMark,
+  rosterFixture,
+} from '../auth/role-grants/authority-source.spec-helper';
+import { verifyOperatorRoster } from '../auth/role-grants/authority-operator-roster.helper';
 import { SupabaseStrategy } from '../auth/supabase.strategy';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { PrismaModule } from '../prisma/prisma.module';
@@ -88,6 +97,7 @@ async function world() {
   const snapshot = await written();
   const periods = periodTable([]);
   const events = table([], []);
+  const tenants = table([], []);
   const grants = grantStoreFake();
   grants.organizations.rows.push(
     ...[
@@ -131,6 +141,7 @@ async function world() {
   );
   const known: Record<string, unknown> = Object.assign(grants, {
     platform_billing_periods: periods,
+    tenants,
     platform_billing_period_events: events,
     user_roles: userRoles,
   });
@@ -164,7 +175,7 @@ async function world() {
     periods.rows.push(row);
     return row;
   };
-  return { grants, store, periods, events, snapshot, put };
+  return { grants, store, periods, events, tenants, snapshot, put };
 }
 
 import { undeclaredResponseKeys } from '../common/validation/response-projection';
@@ -174,6 +185,25 @@ describe('GET billing periods (feature 93 BPR-1 to BPR-5)', () => {
   let app: INestApplication;
   let w: Awaited<ReturnType<typeof world>>;
   const saved = { ...process.env };
+  /** The signed roster as installed; a test may replace it. */
+  let installed: unknown;
+  const roster = async (personId: string) => {
+    const signed = rosterFixture({
+      personId,
+      capabilities: ['platform.billing_period.read'],
+      issuedAt: new Date(Date.now() - 60_000),
+      expiresAt: new Date(Date.now() + 3_600_000),
+      entry: {
+        effective_from: new Date(Date.now() - 60_000).toISOString(),
+        expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+      },
+    }).current();
+    const marks = memoryRosterMark();
+    const verified = verifyOperatorRoster(signed, new Date());
+    if (!verified) throw new Error('the fixture roster must verify');
+    await marks.raise(verified, {} as never);
+    return { signed, marks };
+  };
 
   beforeEach(async () => {
     process.env.SUPABASE_URL = ISSUER;
@@ -185,12 +215,18 @@ describe('GET billing periods (feature 93 BPR-1 to BPR-5)', () => {
       reason: 'first operator',
     });
     expect(booted).toMatchObject({ ok: true });
+    const { signed, marks } = await roster(OPERATOR);
+    installed = signed;
     const moduleRef = await Test.createTestingModule({
       imports: [PrismaModule, PlatformBillingModule],
       providers: [SupabaseStrategy],
     })
       .overrideProvider(PrismaService)
       .useValue(w.store)
+      .overrideProvider(OPERATOR_ROSTER_SOURCE)
+      .useValue({ current: () => Promise.resolve(installed) })
+      .overrideProvider(OPERATOR_ROSTER_MARK)
+      .useValue(marks)
       .compile();
     app = moduleRef.createNestApplication();
     app.useGlobalPipes(new BrightPathValidationPipe());
@@ -275,6 +311,59 @@ describe('GET billing periods (feature 93 BPR-1 to BPR-5)', () => {
     }
     expect((await get(OWN)).status).toBe(403);
     expect(w.periods.findMany).not.toHaveBeenCalled();
+  });
+
+  const TENANTS = '/platform/billing-period-choices/tenants';
+  const SCHOOLS = `${TENANTS}/${scope.tenantId}/schools`;
+
+  it('BPR-AC2 refuses a live grant with no roster entry, on the read and both lists', async () => {
+    w.put(scope.tenantId, scope.schoolId, scope.firstStartsAt);
+    installed = (await roster(LABELLED)).signed;
+    for (const url of [OWN, TENANTS, SCHOOLS]) {
+      expect((await get(url)).status).toBe(403);
+      // Rostered, but no stored grant.
+      expect((await get(url, LABELLED)).status).toBe(403);
+    }
+    installed = null;
+    expect((await get(OWN)).status).toBe(403);
+    expect(w.periods.findMany).not.toHaveBeenCalled();
+  });
+
+  it('BPR-AC2 refuses a support session of the rostered operator', async () => {
+    const strategy = app.get(SupabaseStrategy);
+    const validate = strategy.validate.bind(strategy);
+    jest
+      .spyOn(strategy, 'validate')
+      .mockImplementation(async (...args: Parameters<typeof validate>) => ({
+        ...(await validate(...args)),
+        actorSub: LABELLED,
+      }));
+    for (const url of [OWN, TENANTS, SCHOOLS]) {
+      expect((await get(url)).status).toBe(403);
+    }
+    expect(w.periods.findMany).not.toHaveBeenCalled();
+  });
+
+  it('BPR-AC6 lists tenants and only that tenant’s schools, paged, at most 100', async () => {
+    w.tenants.rows.push(
+      { id: scope.tenantId, name: 'Acacia' },
+      { id: TENANT_B, name: 'Baobab' },
+    );
+    for (const school of w.grants.organizations.rows) school.name = 'School';
+    expect((await get(TENANTS)).body).toEqual({
+      pagination: 'LIVE_KEYSET',
+      items: [
+        { id: scope.tenantId, name: 'Acacia' },
+        { id: TENANT_B, name: 'Baobab' },
+      ],
+      next_cursor: null,
+    });
+    const schools = (await get(SCHOOLS)).body as { items: { id: string }[] };
+    expect(schools.items.map((i) => i.id).sort()).toEqual(
+      [scope.schoolId, SIBLING, EMPTY_SCHOOL].sort(),
+    );
+    expect((await get(`${TENANTS}?limit=101`)).status).toBe(400);
+    expect((await get(`${TENANTS}?cursor=x`)).status).toBe(400);
   });
 
   it('BPR-AC3 never crosses tenant or school and keeps a deactivated school readable', async () => {

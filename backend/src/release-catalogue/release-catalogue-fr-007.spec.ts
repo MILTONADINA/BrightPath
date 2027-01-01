@@ -127,6 +127,11 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/staff/schools/:schoolId/hr-assignments',
   'platform.tenant.subscription_activate':
     'POST /api/v1/platform/tenants/:tenantId/subscriptions',
+  // Feature 93 BPR-6. Ledger BM-402; no accepted review on file.
+  'platform.billing_period.school_choices':
+    'GET /api/v1/platform/billing-period-choices/tenants/:tenantId/schools',
+  'platform.billing_period.tenant_choices':
+    'GET /api/v1/platform/billing-period-choices/tenants',
   'platform.billing_period.list':
     'GET /api/v1/platform/tenants/:tenantId/schools/:schoolId/billing-periods',
   'platform.pricing.version.list': 'GET /api/v1/platform/pricing/versions',

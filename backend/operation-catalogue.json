@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:0c960b894d5445a68e720c85ee3e9a8fcce450487cfb196f98d890533d49b3fd",
-  "count": 3563,
+  "digest": "sha256:407ed95656bbcbf02f62812c6e0eb9064d596c8a072d535c488ca2c02af8e92c",
+  "count": 3566,
   "unclassified_count": 67,
   "operations": [
     {
@@ -15998,6 +15998,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/audit/integrity/audit-integrity.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/billing-period-choices/tenants",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/billing-period-choices/tenants",
+      "owning_module": "platform-billing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform-billing/platform-billing-choices.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/billing-period-choices/tenants/:tenantId/schools",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/billing-period-choices/tenants/:tenantId/schools",
+      "owning_module": "platform-billing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform-billing/platform-billing-choices.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/cancellation-terms/:tenantId/versions",

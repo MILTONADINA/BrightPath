@@ -202,6 +202,7 @@ import { proveSubjectDesignation } from './G3.3.subject-designation-rows.spec-he
 
 import { MODERATION_PROVERS } from './G3.3.moderation-rows.spec-helper';
 import { proveCohortHolderRead } from './G3.3.cohort-holder-rows.spec-helper';
+import { provePlatformBilling } from './G3.3.billing-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -241,6 +242,7 @@ const PROVERS = {
   OPERATOR_CLAIMS_READ: proveOperatorClaimsRead,
   OPERATOR_CHOICES: proveOperatorChoices,
   PLATFORM_PRICING: provePlatformPricing,
+  PLATFORM_BILLING: provePlatformBilling,
   OFFLINE_RECOVERY: proveOfflineRecovery,
   ASSET_ALERTS: proveAssetAlerts,
   ASSET_LOT: proveAssetLot,
@@ -671,6 +673,13 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'profile.operator_choices.profiles',
     'profile.operator_choices.cohorts',
     'release.cohort_membership.signed_change_list',
+  ],
+  // Feature 93 BPR-1/BPR-6: roster duty plus live operator grant.
+  // Ledger BM-402; no accepted review on file.
+  PLATFORM_BILLING: [
+    'platform.billing_period.list',
+    'platform.billing_period.tenant_choices',
+    'platform.billing_period.school_choices',
   ],
   PLATFORM_PRICING: [
     'platform.pricing.version.list',

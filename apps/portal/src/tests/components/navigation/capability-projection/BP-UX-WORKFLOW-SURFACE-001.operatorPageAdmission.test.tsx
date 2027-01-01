@@ -87,6 +87,7 @@ describe('INV-AUTHZ-343 operator page grant admission', () => {
     // operator claims and signals: J023–J027 exact publication vocabulary.
     expect(routeOperations()).toEqual([INVITE_OPERATION,
       'platform.plan_entitlements.list', // feature 36 J091
+      'platform.billing_period.list', // feature 93 BPR-6
       'profile.claims.tenant_read', 'profile.claims.check', 'profile.budget.record',
       'profile.locale.evidence_submit', 'profile.locale.admit',
       'ops.signal_inventory.draft', 'ops.signal_inventory.approve',

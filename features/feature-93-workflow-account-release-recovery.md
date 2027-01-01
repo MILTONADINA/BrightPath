@@ -148,7 +148,8 @@ The orders quoted here were given by the supervising session on 2026-12-22 and a
 
 `PROVISIONAL: awaiting the owner (cloud builder default 2026-12-23)`. These clauses refine `BP-SAAS-RENEW-001` with the one read of stored billing periods. They admit, enable and activate nothing, and the route stays outside every release profile.
 
-- **BPR-1** (FR-007; `INV-AUTHZ-044`). A platform operator who holds a live platform-operator grant in the grant store MAY read one school's stored billing periods at `GET /platform/tenants/{tenantId}/schools/{schoolId}/billing-periods`. The grant alone admits: a role label MUST NOT admit and MUST NOT be required. Without a live grant the request is refused before any billing row is read. No school-side reader is admitted, because no capability names one. The route writes nothing, bills nothing and computes no price.
+- **BPR-1** (FR-007; `INV-AUTHZ-044`; PROVISIONAL, ledger BM-402). A platform operator whom the signed operator roster names for `platform.billing_period.read` and who holds a live platform-operator grant in the grant store MAY read one school's stored billing periods at `GET /platform/tenants/{tenantId}/schools/{schoolId}/billing-periods`. Both are needed (feature 30 FR-088, FR-094): a grant alone, a roster entry alone or a role label MUST NOT admit, and a support session never does. Without them the request is refused before any billing row is read. No school-side reader is admitted, because no capability names one. The route writes nothing, bills nothing and computes no price.
+- **BPR-6** (PROVISIONAL). The billing screen takes its tenant and school only from two paged lists (names and ids, 100 at most) at `GET /platform/billing-period-choices/tenants` and `GET /platform/billing-period-choices/tenants/{tenantId}/schools`, admitted exactly as BPR-1. The menu offers the screen only to a person BPR-1 admits. The screen shows no paid or standing state: no payment journal backs it yet.
 - **BPR-2** (FR-006). Every read MUST predicate both the tenant and the school. A school that is not a school of that tenant is not found. The stored periods of a deactivated or archived school stay readable.
 - **BPR-3** (FR-011, exact money; `INV-TRUTH-001`). An amount, rate or minimum is the stored integer number of minor units, sent as a decimal string with its currency; nothing is recomputed, rounded or defaulted. A stored period that lacks its amount, currency, rate, minimum, learner count or invoice number MUST fail the read. A school with no periods answers an empty list; a failed read is an error, never an empty list.
 - **BPR-4** (FR-008). A period is reported paid only when its own recorded `paid` event exists.
@@ -159,10 +160,11 @@ Acceptance criteria (test `backend/src/platform-billing/platform-billing-periods
 | Criterion | Behaviour | Clause |
 |---|---|---|
 | BPR-AC1 | an operator whose grant the bootstrap ceremony wrote reads the periods the billing service stored, amounts exact, paid only where recorded | BPR-1, BPR-3, BPR-4 |
-| BPR-AC2 | no token, a role label without a grant, and a revoked operator grant are refused with no billing row read | BPR-1 |
+| BPR-AC2 | no token, a role label without a grant, a grant without a roster entry, a support session and a revoked operator grant are refused with no billing row read | BPR-1 |
 | BPR-AC3 | another tenant's school is not found and a sibling school's periods are not listed; a deactivated school's history stays readable | BPR-2 |
 | BPR-AC4 | no periods is an empty list; an unreadable stored period or a failed read is an error | BPR-3 |
 | BPR-AC5 | default 25, at most 100, keyset cursor; a larger limit or malformed cursor is refused | BPR-5 |
+| BPR-AC6 | the choice lists answer only a person BPR-1 admits, by name, keyset paged at 100 at most, and another tenant's school is never listed | BPR-6 |
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

@@ -12,8 +12,14 @@ export type AuthorityHolderClass =
   'SCHOOL_NAMED' | 'TENANT_OWNER' | 'PLATFORM_OPERATOR';
 export type AuthorityScope = 'SCHOOL' | 'TENANT' | 'PLATFORM';
 
+/** Feature 93 BPR-1 (PROVISIONAL): who reads stored billing periods. */
+export const PLATFORM_BILLING_PERIOD_READ = 'platform.billing_period.read';
+
 export type SourcedCapability =
-  CohortProfileCapability | ResearchCapabilityId | TenancyLifecycleCapability;
+  | CohortProfileCapability
+  | ResearchCapabilityId
+  | TenancyLifecycleCapability
+  | typeof PLATFORM_BILLING_PERIOD_READ;
 
 export interface AuthoritySourceEntry {
   holder: AuthorityHolderClass;
@@ -75,6 +81,10 @@ export const AUTHORITY_SOURCES: Readonly<
     holder: 'PLATFORM_OPERATOR',
     scope: 'PLATFORM',
     writes: true,
+  },
+  [PLATFORM_BILLING_PERIOD_READ]: {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
   },
   // FR-062: storing a draft approves nothing and needs no drafter of its own.
   'profile.locale.submit': {

@@ -91,7 +91,7 @@ const invoice = (n: number, studentId: string, over: Row = {}): Row => ({
   ...over,
 });
 
-const INVOICES = [
+export const INVOICES = [
   invoice(1, LEARNER),
   invoice(2, CHILD),
   invoice(3, STRANGER),
@@ -99,7 +99,7 @@ const INVOICES = [
   invoice(5, LEARNER, { tenant_id: OTHER_TENANT }),
 ];
 
-const PAYMENTS = [LEARNER, CHILD, STRANGER].map((studentId, n) => ({
+export const PAYMENTS = [LEARNER, CHILD, STRANGER].map((studentId, n) => ({
   id: id(200 + n),
   tenant_id: TENANT,
   student_id: studentId,
@@ -120,16 +120,40 @@ const where = (row: Row, clause?: Row) => {
   return row.status !== banned && matches(row, rest);
 };
 
+type Order = Array<Record<string, 'asc' | 'desc'>>;
+
+const ordered = (rows: Row[], orderBy: Order = [{ id: 'asc' }]) =>
+  [...rows].sort((a, b) => {
+    for (const entry of orderBy) {
+      const [[key, direction]] = Object.entries(entry);
+      const by = String(a[key]).localeCompare(String(b[key]));
+      if (by !== 0) return direction === 'asc' ? by : -by;
+    }
+    return 0;
+  });
+
+/** Like Prisma: a cursor is found by id among all rows, outside `where`. */
 const reader = (rows: () => Row[]) => ({
-  findMany: (args: { where?: Row; take?: number }) =>
-    Promise.resolve(
-      rows()
-        .filter((row) => where(row, args.where))
-        .sort((a, b) => String(a.id).localeCompare(String(b.id)))
-        .slice(0, args.take ?? 1000),
-    ),
+  findMany: (args: {
+    where?: Row;
+    take?: number;
+    skip?: number;
+    cursor?: { id: string };
+    orderBy?: Order | Order[number];
+  }) => {
+    const order = args.orderBy ? [args.orderBy].flat() : undefined;
+    const all = ordered(rows(), order);
+    const from = args.cursor
+      ? all.findIndex((row) => row.id === args.cursor!.id)
+      : 0;
+    const matched = (from < 0 ? [] : all.slice(from)).filter((row) =>
+      where(row, args.where),
+    );
+    const skip = args.skip ?? 0;
+    return Promise.resolve(matched.slice(skip, skip + (args.take ?? 1000)));
+  },
   findFirst: (args: { where?: Row }) =>
-    Promise.resolve(rows().find((row) => matches(row, args.where)) ?? null),
+    Promise.resolve(rows().find((row) => where(row, args.where)) ?? null),
   findUnique: () => Promise.resolve(null),
   count: () => Promise.resolve(0),
 });

@@ -14,9 +14,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { loadAppModule } from '../common/testing/app-module-routes.spec-helper';
 import { IDENTITY_RELATIONSHIPS_FLAG_ENV } from '../identity/learner-relationship-live-set.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import type { RoleCapability } from '../auth/role-grants/first-school-role.catalogue';
 import { relationshipHeldPublishedTo } from '../ux-journeys/relationship-held-publication.helper';
-import { StagingUxOperationGrants } from '../ux-journeys/staging-release-catalogue.adapter';
 import { SearchService } from '../search/search.service';
 
 import {
@@ -34,6 +32,8 @@ import {
   prisma,
   type Row,
   resetWorld,
+  INVOICES,
+  PAYMENTS,
 } from './own-records.world.spec-helper';
 
 let app: INestApplication;
@@ -158,6 +158,40 @@ describe('a learner reads own fees with no role row', () => {
     ).toEqual(['R-0']);
   });
 
+  let added: Row[] | null = null;
+  afterEach(() => {
+    added?.pop();
+    added = null;
+  });
+
+  it.each([0, 1])(
+    'pages %s by keyset; a foreign cursor answers like an unknown one',
+    async (route) => {
+      // A second own row, so a foreign anchor would have something to answer.
+      const rows = [INVOICES, PAYMENTS][route] as Row[];
+      rows.push({ ...rows[0], id: id(99) });
+      added = rows;
+      const first = await get(`${SELF[route]}?limit=1`);
+      const page = first.body.data ?? first.body;
+      const rest = await get(
+        `${SELF[route]}?limit=1&after=${page.next_cursor}`,
+      );
+      expect(rest.status).toBe(200);
+      expect(
+        (rest.body.data?.items ?? rest.body.items).map((r: Row) => r.id),
+      ).toEqual([id(99)]);
+      const unknown = await get(`${SELF[route]}?after=${id(999)}`);
+      // The stranger's rows and the other tenant's row of this learner.
+      for (const foreign of [id(103), id(105), id(202)]) {
+        const answer = await get(`${SELF[route]}?after=${foreign}`);
+        expect(answer.status).toBe(unknown.status);
+        expect(answer.body.data ?? answer.body).toEqual(
+          unknown.body.data ?? unknown.body,
+        );
+      }
+    },
+  );
+
   it.each([
     ['withdrawn', () => (own().current_status = 'withdrawn')],
     ['graduated', () => (own().current_status = 'graduated')],
@@ -214,6 +248,8 @@ describe('a guardian reads a child with no role row', () => {
   it.each([
     ['ended state', () => (link().state = 'ended')],
     ['revoked state', () => (link().state = 'revoked')],
+    ['superseded state', () => (link().state = 'superseded')],
+    ['a held state, unknown to the model', () => (link().state = 'held')],
     ['disputed state', () => (link().state = 'disputed')],
     ['past its end', () => (link().effective_to = new Date('2026-02-01'))],
     ['payer purpose only', () => (link().purpose = 'payer')],
@@ -227,6 +263,28 @@ describe('a guardian reads a child with no role row', () => {
     expect(await statuses(GUARDED)).toEqual(all(GUARDED, 403));
   });
 
+  it('a release-restricted runtime serves and publishes nothing', async () => {
+    const before = process.env.VERCEL;
+    process.env.VERCEL = '1';
+    try {
+      const paths = [...SELF, ...GUARDED];
+      for (const status of await statuses(paths)) {
+        expect([403, 503]).toContain(status);
+      }
+      expect(
+        await relationshipHeldPublishedTo(
+          prisma as PrismaService,
+          TENANT,
+          SCHOOL,
+          PERSON,
+        ),
+      ).toEqual([]);
+    } finally {
+      if (before === undefined) delete process.env.VERCEL;
+      else process.env.VERCEL = before;
+    }
+  });
+
   it('refuses while the relationship model is off', async () => {
     process.env[IDENTITY_RELATIONSHIPS_FLAG_ENV] = 'off';
     try {
@@ -234,57 +292,5 @@ describe('a guardian reads a child with no role row', () => {
     } finally {
       process.env[IDENTITY_RELATIONSHIPS_FLAG_ENV] = 'on';
     }
-  });
-});
-
-describe('the menu is published by the same reading', () => {
-  const LEARNER_ID = 'BP-LEARNER-OWN-FEES-READ-001';
-  const GUARDIAN_ID = 'BP-GUARDIAN-CHILD-FEES-READ-001';
-  const published = (school: string | null) =>
-    relationshipHeldPublishedTo(
-      prisma as PrismaService,
-      TENANT,
-      school,
-      PERSON,
-    );
-
-  it.each([
-    ['both live', () => undefined, [LEARNER_ID, GUARDIAN_ID]],
-    [
-      'departed learner',
-      () => (own().current_status = 'withdrawn'),
-      [GUARDIAN_ID],
-    ],
-    ['ended link', () => (link().state = 'ended'), [LEARNER_ID]],
-    ['disputed link', () => (link().state = 'disputed'), [LEARNER_ID]],
-  ])('%s', async (_name, change, expected) => {
-    change();
-    expect(await published(SCHOOL)).toEqual(expected);
-  });
-
-  it('publishes nothing at another school or for another tenant', async () => {
-    expect(await published(OTHER_SCHOOL)).toEqual([]);
-    expect(
-      await relationshipHeldPublishedTo(
-        prisma as PrismaService,
-        OTHER_TENANT,
-        null,
-        PERSON,
-      ),
-    ).toEqual([]);
-  });
-
-  it('the projection asks only for the own session', async () => {
-    const grants = (ownSession: boolean) =>
-      new StagingUxOperationGrants(
-        prisma as never,
-        new Set<RoleCapability>(['BP-STATEMENT-VIEW-001']),
-      ).grantedOperations(TENANT, PERSON, 'portal', SCHOOL, ownSession);
-    expect([...(await grants(true))]).toEqual(
-      expect.arrayContaining([LEARNER_ID, GUARDIAN_ID]),
-    );
-    expect([...(await grants(false))]).not.toEqual(
-      expect.arrayContaining([LEARNER_ID]),
-    );
   });
 });

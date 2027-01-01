@@ -45,8 +45,20 @@ export class OwnRecordsService {
     query: OwnRecordPageQueryDto,
   ): Promise<OwnRecordInvoicePageDto> {
     const size = sizeOf(query);
+    const where = { ...this.scope(held), status: { not: 'draft' as const } };
+    // Prisma resolves a cursor by id alone: an id outside this reader's rows
+    // must answer like an unknown one, never anchor the page.
+    if (
+      query.after &&
+      !(await this.prisma.invoices.findFirst({
+        where: { ...where, id: query.after },
+        select: { id: true },
+      }))
+    ) {
+      return { pagination: 'LIVE_KEYSET', next_cursor: null, items: [] };
+    }
     const rows = await this.prisma.invoices.findMany({
-      where: { ...this.scope(held), status: { not: 'draft' } },
+      where,
       select: {
         id: true,
         invoice_number: true,
@@ -80,8 +92,18 @@ export class OwnRecordsService {
     query: OwnRecordPageQueryDto,
   ): Promise<OwnRecordPaymentPageDto> {
     const size = sizeOf(query);
+    const where = this.scope(held);
+    if (
+      query.after &&
+      !(await this.prisma.payments.findFirst({
+        where: { ...where, id: query.after },
+        select: { id: true },
+      }))
+    ) {
+      return { pagination: 'LIVE_KEYSET', next_cursor: null, items: [] };
+    }
     const rows = await this.prisma.payments.findMany({
-      where: this.scope(held),
+      where,
       select: {
         id: true,
         receipt_number: true,

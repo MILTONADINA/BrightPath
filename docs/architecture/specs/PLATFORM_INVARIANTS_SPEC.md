@@ -21097,6 +21097,7 @@ relationship and no role row who is refused.
 and a former guardian kept reading.
 
 **Enforced by:** `backend/src/own-records/own-records.INV-AUTHZ-616.http.spec.ts`,
+`backend/src/own-records/own-records.publication.INV-AUTHZ-616.spec.ts`,
 `backend/src/common/guards/departed-learner-self.INV-AUTHZ-616.spec.ts`,
 discovered by backend Jest, and
 `apps/portal/src/tests/capability-ids/relationship-held-ids.INV-AUTHZ-616.test.ts`.

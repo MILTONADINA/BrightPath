@@ -12,7 +12,7 @@
    "where": [
     "backend/src/tenancy-lifecycle/settlement-currency.helper.ts:11",
     "backend/src/tenancy-lifecycle/subscription-activation.service.ts:169",
-    "supabase/migrations/20261230031200_subscription_terms_held_payment.sql"
+    "supabase/migrations/20261230031300_subscription_terms_held_payment.sql"
    ],
    "tests": [
     "backend/src/platform/plan-screens.repo-contract.test.ts:1288"
@@ -23,7 +23,7 @@
    "final": "yes",
    "missing": null,
    "where": [
-    "supabase/migrations/20261230031201_plan_money_meaning.sql"
+    "supabase/migrations/20261230031301_plan_money_meaning.sql"
    ],
    "tests": [
     "backend/src/platform/plan-screens.repo-contract.test.ts:1058",
@@ -35,7 +35,7 @@
    "final": "yes",
    "missing": null,
    "where": [
-    "supabase/migrations/20261230031201_plan_money_meaning.sql",
+    "supabase/migrations/20261230031301_plan_money_meaning.sql",
     "apps/portal/src/components/owner/plan-money.ts"
    ],
    "tests": [
@@ -162,7 +162,7 @@
  "pin_only_reds_for_landing": [
   "G5.5 release-operation-disabled census: typed bindings 378 to 381, compiled bindings 3467 to 3470 in the emergency-disable test, and one pin comparison",
   "census-pins --check: 0 REFUSED; STALE compiledBindings 3472 to 3475, typedCatalogueBindings 441 to 444",
-  "migrations 20261230031046, 031047, 031200, 031201 are provisional numbers"
+  "migrations 20261230031258, 031047, 031200, 031201 are provisional numbers"
  ],
  "decider_census": "FeatureWriteGuard and PlanEntitlementWriteGuard are not registered as deciders: their catalogue entries have scope_kind PUBLICATION and the decider census counts TENANT_SCHOOL_RESOURCE entries only. Their operations have rows in the G3.3 first-half and separation-of-duty censuses.",
  "inherited_from_base_branch": [

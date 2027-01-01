@@ -29,6 +29,16 @@ import { universityTestRequest } from './university-test-context.spec-helper';
  * Refusals are logged as a reason counter only: no user, actor, session,
  * tenant, school or project identifier.
  */
+// The policy routes also read the acting school (request snapshot) after the
+// impersonation refusal; this census does not model it. Proven in
+// research-policy-faults.J020.spec.ts.
+jest.mock('./examination-policies/policy-live-authority.helper', () => ({
+  ...jest.requireActual<object>(
+    './examination-policies/policy-live-authority.helper',
+  ),
+  assertActingPolicySchool: () => Promise.resolve(),
+}));
+
 const DIR = __dirname;
 const PROJECT = '11111111-1111-4111-8111-111111111111';
 const SECRET_IDS = [

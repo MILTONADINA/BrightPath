@@ -19,6 +19,7 @@
  * the Nest runtime.
  */
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
+import { researchActScreenEntries } from './research-act-screen.entries';
 
 function operatorChoiceRead(
   id: string,
@@ -13578,6 +13579,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...ALUMNI_OUTCOMES_CATALOGUE_ENTRIES,
   ...observabilityReplayEntries(),
   ...researchHolderScreenEntries(),
+  ...researchActScreenEntries(BACKEND_ARTIFACT_MEMBER, DENIAL_SIGNAL),
 ];
 
 // J115, BM-242: DISABLED, pending a requirement for subject designation.

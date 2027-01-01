@@ -106,4 +106,19 @@ export const APPROVER_DUTY_FAMILIES = {
     id: 'university.research_data_grant.issue',
     operation: 'university.research_data_grant.issue',
   },
+  // The supervision and examination screens' ways in (J012 to J014), each the
+  // pending id of its own route row. Ledger BM-402
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'university.research_supervisor_assignment': {
+    id: 'university.research_supervisor_assignment.record',
+    operation: 'university.research_supervisor_assignment.record',
+  },
+  'university.research_examiner_appointment': {
+    id: 'university.research_examiner_appointment.record',
+    operation: 'university.research_examiner_appointment.record',
+  },
+  'university.research_result_issue': {
+    id: 'university.research_result.issue',
+    operation: 'university.research_result.issue',
+  },
 } as const;

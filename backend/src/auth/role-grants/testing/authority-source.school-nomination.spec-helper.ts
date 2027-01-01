@@ -55,6 +55,9 @@ const holds = (value: unknown, condition: unknown): boolean => {
     return same(value ?? null, condition);
   return Object.entries(condition).every(([operator, bound]) => {
     if (operator === 'in') return (bound as unknown[]).includes(value);
+    if (operator === 'notIn') return !(bound as unknown[]).includes(value);
+    if (operator === 'gt' && typeof bound === 'string')
+      return String(value) > bound;
     if (operator === 'not') return !same(value ?? null, bound);
     if (operator === 'gt') return (value as Date) > (bound as Date);
     if (operator === 'lte') return (value as Date) <= (bound as Date);
@@ -263,7 +266,7 @@ const projects = {
     where,
   }: {
     where: {
-      id: { in: string[] };
+      id?: { in?: string[]; gt?: string };
       tenant_id: string;
       student_program_enrollments: {
         is: { programs: { is: { organization_id: string } } };
@@ -271,7 +274,7 @@ const projects = {
     };
   }) =>
     Promise.resolve(
-      where.id.in
+      (where.id?.in ?? [...schoolOf.keys()])
         .filter(
           (id) =>
             where.tenant_id === TENANT &&
@@ -281,6 +284,7 @@ const projects = {
         .sort()
         .map((id) => ({
           id,
+          proposal_version: 1,
           title: id === PROJECT ? 'Soil study' : 'Water study',
           status: 'active',
           supervisor_id: SUPERVISOR,

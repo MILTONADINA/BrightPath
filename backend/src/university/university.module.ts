@@ -113,6 +113,8 @@ import { UniversityResearchProposalVersionService } from './university-research-
 import { UniversityResearchProposalVersionController } from './university-research-proposal-version.controller';
 import { UniversityResearchEthicsService } from './university-research-ethics.service';
 import { UniversityResearchEthicsController } from './university-research-ethics.controller';
+import { UniversityResearchActReadsController } from './university-research-act-reads.controller';
+import { UniversityResearchActReadsService } from './university-research-act-reads.service';
 import { UniversityResearchEthicsReadsController } from './university-research-ethics-reads.controller';
 import { UniversityResearchEthicsReadsService } from './university-research-ethics-reads.service';
 import { UniversityResearchGrantReadsController } from './university-research-grant-reads.controller';
@@ -196,6 +198,7 @@ const UNIVERSITY_CONTROLLERS = [
   UniversityResearchEthicsController,
   UniversityResearchEthicsReadsController,
   UniversityResearchGrantReadsController,
+  UniversityResearchActReadsController,
   UniversityResearchSupervisorController,
   UniversityResearchSupervisionReadController,
   UniversityResearchConflictsController,
@@ -266,6 +269,7 @@ const UNIVERSITY_CONTROLLERS = [
     UniversityResearchProposalVersionService,
     UniversityResearchEthicsService,
     UniversityResearchEthicsReadsService,
+    UniversityResearchActReadsService,
     UniversityResearchGrantReadsService,
     UniversityResearchSupervisorService,
     UniversityResearchSupervisionReadService,

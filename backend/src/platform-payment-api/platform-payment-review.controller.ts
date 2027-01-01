@@ -7,28 +7,32 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { Roles, UserRole } from '../auth/roles.decorator';
-import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { RequireMfaProof } from '../auth/mfa-proof.decorator';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { ProjectResponseOnto } from '../common/validation/response-projection';
-import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
+import {
+  PlatformPaymentDuty,
+  PlatformPaymentOperatorGuard,
+} from './platform-payment-operator.guard';
 import {
   PlatformPaymentReviewPageDto,
   PlatformPaymentReviewQueryDto,
 } from './dto/platform-payment.dto';
 import { PlatformPaymentReviewService } from './platform-payment-review.service';
 
-/** INV-AUTHZ-044: a live operator grant, never the role label alone. */
+/** Signed roster duty plus live operator grant, never a role label. */
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
 @Controller('platform/payments')
-@UseGuards(SupabaseGuard, RolesGuard, PlatformOperatorGrantGuard)
-@Roles(UserRole.PLATFORM_ADMIN)
+@UseGuards(SupabaseGuard, PlatformPaymentOperatorGuard)
+@RequireMfaProof()
 @SkipSubscription()
 export class PlatformPaymentReviewController {
   constructor(private readonly review: PlatformPaymentReviewService) {}
 
+  @PlatformPaymentDuty('platform.payment.review')
   @ProjectResponseOnto(PlatformPaymentReviewPageDto)
   @Get('review')
   @Header('Cache-Control', 'no-store')

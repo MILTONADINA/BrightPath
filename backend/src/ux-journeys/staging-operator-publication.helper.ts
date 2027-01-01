@@ -10,7 +10,6 @@ import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 import type { PublishedOperation } from '../common/graph-ux-journeys-policy-helper';
 import { IDENTITY_REQUIREMENT_IDS } from '../identity/identity-requirement-gate';
-import { PlatformPaymentReviewController } from '../platform-payment-api/platform-payment-review.controller';
 import { assertRouteRequirementAdmitted } from '../identity/identity-route-admission.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import type { ReleaseAdmissionSet } from '../release-authority/staging-boot-policy.loader';
@@ -55,11 +54,6 @@ const ROLE_RULED_ROUTES: Readonly<
     controller: TenantRestrictionController,
     handlers: ['restrict', 'lift'],
   },
-  // Feature 93 R-7: the review route needs the platform_admin role row too.
-  'platform.payment.review_list': {
-    controller: PlatformPaymentReviewController,
-    handlers: ['list'],
-  },
 });
 
 /** The route gate's own term for an operator route operation. */
@@ -74,10 +68,6 @@ function routeGateAdmits(
   // gate, so their screens are vocabulary here; who is answered is decided per
   // person by the roster and the stored grant (operator-screen-admission.ts).
   if (entry && entry.catalogue_operation_id in OPERATOR_SCREEN_CAPABILITIES)
-    return true;
-  // Feature 93: a pending requirement with no release gate. Its routes answer
-  // outside a release-restricted runtime, where this publication is empty.
-  if (entry?.catalogue_operation_id === 'platform.payment.review_list')
     return true;
   const requirement = IDENTITY_REQUIREMENT_IDS.find(
     (id) => id === entry?.requirement_id,

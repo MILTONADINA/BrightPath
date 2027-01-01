@@ -6,9 +6,9 @@
  * then walked to the real guard or check that admits it.
  */
 import type { ExecutionContext, INestApplication } from '@nestjs/common';
-import { PlatformPaymentReviewController } from '../platform-payment-api/platform-payment-review.controller';
-import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import { Logger } from '@nestjs/common';
+import { PlatformPaymentOperatorGuard } from '../platform-payment-api/platform-payment-operator.guard';
+import { PlatformPaymentReviewController } from '../platform-payment-api/platform-payment-review.controller';
 import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -108,6 +108,8 @@ const BOOTSTRAP_OPERATOR = [
   // operator claims and signals: J023–J027, rostered operator with a live grant.
   'ops.signal_inventory.approve',
   'ops.signal_inventory.draft',
+  // Feature 93 H-1: rostered operator with a live grant. Ledger BM-242.
+  'platform.payment.review_list',
   'profile.budget.record',
   'profile.claims.check',
   'profile.claims.tenant_read',
@@ -358,6 +360,7 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
         BOOTSTRAP_OPERATOR.filter(
           (id) =>
             id !== 'profile.claims.tenant_read' &&
+            id !== 'platform.payment.review_list' &&
             // Its duties admit only the recorded roster, like the read screen.
             id !== 'release.cohort_membership.draft_list',
         ),
@@ -389,13 +392,7 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
       { user_id: OPERATOR, tenant_id: null, role: 'platform_admin' },
     ];
     await expect(answered(operator, { userRoles })).resolves.toEqual(
-      [
-        ...BOOTSTRAP_OPERATOR,
-        'BP-TENANT-RESTRICT-001',
-        // Reason: feature 93 R-7, the payment review page's entry. Ledger BM-242.
-        // supervisor ruling 2026-12-23, owner confirms before main
-        'platform.payment.review_list',
-      ].sort(),
+      [...BOOTSTRAP_OPERATOR, 'BP-TENANT-RESTRICT-001'].sort(),
     );
   });
 
@@ -571,12 +568,21 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
           prisma(world),
         ).canActivate(context(who)),
       ),
+    // Feature 93: the route's own guard, roster duty and live grant.
     'platform.payment.review_list': (who, world) =>
-      admits(async () => {
-        const asked = context(who, PlatformPaymentReviewController, 'list');
-        await new RolesGuard(new Reflector(), prisma(world)).canActivate(asked);
-        await new PlatformOperatorGrantGuard(prisma(world)).canActivate(asked);
-      }),
+      admits(() =>
+        new PlatformPaymentOperatorGuard(
+          new AuthoritySourceResolver(
+            prisma(world),
+            undefined,
+            undefined,
+            undefined,
+            { current: () => Promise.resolve(roster) },
+            marks,
+          ),
+          new Reflector(),
+        ).canActivate(context(who, PlatformPaymentReviewController, 'list')),
+      ),
     [INVITE]: async (who, world) =>
       (await admits(() =>
         new PlatformInvitationGate(staging()).canActivate(context(who)),

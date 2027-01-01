@@ -63,6 +63,8 @@ function platformPaymentOperation(
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: spec.binding,
     client_versions: [],
+    // An operator row no release list names only ever denies.
+    ...(operator ? { deny_only: true as const } : {}),
     requirement_id: spec.own
       ? `BP-PLATFORM-${spec.own}-001`
       : PLATFORM_PAYMENT_REQUIREMENT,

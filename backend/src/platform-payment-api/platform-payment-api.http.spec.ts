@@ -11,7 +11,7 @@ import {
   signed,
   stripeEvent,
 } from '../platform-payments/platform-payment.spec-helper';
-import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
+import { PlatformPaymentOperatorGuard } from './platform-payment-operator.guard';
 import { PlatformPaymentCallbackController } from './platform-payment-callback.controller';
 import { PlatformPaymentEvidence } from './platform-payment-evidence';
 import { PlatformPaymentReviewController } from './platform-payment-review.controller';
@@ -463,19 +463,18 @@ describe('platform payment routes', () => {
   describe('PPR-AC7 operator review list', () => {
     const operator = actor({ role: 'platform_admin', operatorGrant: true });
 
-    it('needs the platform role and a live grant', async () => {
+    it('is guarded by the operator duty and live grant, not by a role', async () => {
       const made = await unbound();
-      const noRole = await get(made, REVIEW, actor({ operatorGrant: true }));
-      const noGrant = await get(
+      const labelOnly = await get(
         made,
         REVIEW,
         actor({ role: 'platform_admin' }),
       );
-      expect([noRole.status, noGrant.status]).toEqual([403, 403]);
+      expect(labelOnly.status).toBe(403);
       expect(made.stores.touches).toEqual([]);
       expect(
         Reflect.getMetadata(GUARDS_METADATA, PlatformPaymentReviewController),
-      ).toContain(PlatformOperatorGrantGuard);
+      ).toContain(PlatformPaymentOperatorGuard);
     });
 
     it('pages with a bound cursor and refuses a forged one or a large page', async () => {

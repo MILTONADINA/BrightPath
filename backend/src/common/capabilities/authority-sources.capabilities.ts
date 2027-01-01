@@ -5,6 +5,7 @@
  * admits nothing to a release.
  */
 import type { CohortProfileCapability } from './cohort-profiles.capabilities';
+import type { PlatformPaymentOperatorDuty } from './platform-payment.capabilities';
 import type { ResearchCapabilityId } from './research-supervision.capabilities';
 import type { TenancyLifecycleCapability } from './tenancy-lifecycle.capabilities';
 
@@ -13,7 +14,10 @@ export type AuthorityHolderClass =
 export type AuthorityScope = 'SCHOOL' | 'TENANT' | 'PLATFORM';
 
 export type SourcedCapability =
-  CohortProfileCapability | ResearchCapabilityId | TenancyLifecycleCapability;
+  | CohortProfileCapability
+  | ResearchCapabilityId
+  | TenancyLifecycleCapability
+  | PlatformPaymentOperatorDuty;
 
 export interface AuthoritySourceEntry {
   holder: AuthorityHolderClass;
@@ -137,6 +141,19 @@ export const AUTHORITY_SOURCES: Readonly<
   'tenant.lifecycle.read': ownerOfNamedTenant,
   // Authority only; the effect stays refused (FR-048).
   'tenant.delete': ownerOfNamedTenant,
+  // Feature 93 H-5: the drafter is held by the stored exit, and the database
+  // refuses an approval by that person.
+  'platform.payment.review': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
+  'platform.payment.exit.draft': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+    writes: true,
+  },
+  'platform.payment.exit.approve': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+    writes: true,
+  },
   'saas.suspend': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
   'saas.trial.start': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
   'saas.catalog.manage': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },

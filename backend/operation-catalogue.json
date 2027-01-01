@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:7ac4752ffd932d1633a9b4ec04f48d94106f80e48b3c9c88562d34e81969e328",
+  "digest": "sha256:8971352481876fa28afa434da9cde215ec206df0cf4e4651a5079331248fbad2",
   "count": 3573,
   "unclassified_count": 67,
   "operations": [
@@ -16354,8 +16354,7 @@
       "owning_module": "platform-payment-api",
       "auth_class": "supabase-session",
       "guards": [
-        "PlatformOperatorGrantGuard",
-        "RolesGuard",
+        "PlatformPaymentOperatorGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -40761,8 +40760,7 @@
       "owning_module": "platform-payment-api",
       "auth_class": "supabase-session",
       "guards": [
-        "PlatformOperatorGrantGuard",
-        "RolesGuard",
+        "PlatformPaymentOperatorGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -40776,8 +40774,7 @@
       "owning_module": "platform-payment-api",
       "auth_class": "supabase-session",
       "guards": [
-        "PlatformOperatorGrantGuard",
-        "RolesGuard",
+        "PlatformPaymentOperatorGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -40791,8 +40788,7 @@
       "owning_module": "platform-payment-api",
       "auth_class": "supabase-session",
       "guards": [
-        "PlatformOperatorGrantGuard",
-        "RolesGuard",
+        "PlatformPaymentOperatorGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,

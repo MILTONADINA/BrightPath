@@ -12,6 +12,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import axios from 'axios';
+import { SCHOOL_GRANT_DOOR_KEY } from '../auth/role-grants/school-grant-door.helper';
 import { ROLES_KEY } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -45,7 +46,12 @@ import {
 } from '../platform-payments/platform-payment.spec-helper';
 import { StripePlatformPaymentAdapter } from '../platform-payments/stripe-platform-payment.adapter';
 import { StripeSandboxSubscriptionInitiation } from '../platform-payments/stripe-sandbox-subscription';
-import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
+import {
+  OPERATOR_ROSTER_MARK,
+  OPERATOR_ROSTER_SOURCE,
+  type OperatorRosterSource,
+} from '../auth/role-grants/authority-source.ports';
+import { memoryRosterMark } from '../auth/role-grants/authority-source.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { PlatformPaymentApiModule } from './platform-payment-api.module';
 import {
@@ -57,6 +63,7 @@ import {
   type PlatformSchoolReach,
   UNBOUND_PLATFORM_PAYMENT_PROVIDERS,
 } from './platform-payment-api.ports';
+import { PlatformPaymentOperatorGuard } from './platform-payment-operator.guard';
 import { mountPlatformPaymentRawBody } from './platform-payment-raw-body';
 
 export const ORG_A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -462,7 +469,14 @@ const rolesStub: CanActivate = {
       context.getHandler(),
       context.getClass(),
     ]);
-    if (!required?.includes(found.role)) throw new ForbiddenException();
+    // A school route declares no role; this stand-in treats `owner` as the
+    // person who holds its grant. The real door is proven in guards.http.
+    const byGrant = new Reflector().getAllAndOverride<string>(
+      SCHOOL_GRANT_DOOR_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+    const admitted = byGrant ? ['owner'] : (required ?? []);
+    if (!admitted.includes(found.role)) throw new ForbiddenException();
     context
       .switchToHttp()
       .getRequest<{ organizationScope: unknown }>().organizationScope = {
@@ -505,7 +519,11 @@ export interface TestPlatformApp {
  */
 export async function platformApp(
   binding: PlatformPaymentProviderBinding = UNBOUND_PLATFORM_PAYMENT_PROVIDERS,
-  real?: { prisma: object; session: CanActivate },
+  real?: {
+    prisma: object;
+    session: CanActivate;
+    roster: OperatorRosterSource;
+  },
   siblings: Type[] = [],
 ): Promise<TestPlatformApp> {
   const stores = new MemoryPlatformStores();
@@ -532,12 +550,19 @@ export async function platformApp(
     })
     .overrideGuard(SupabaseGuard)
     .useValue(real?.session ?? authStub);
-  if (real) builder.overrideProvider(PrismaService).useValue(real.prisma);
+  if (real)
+    builder
+      .overrideProvider(PrismaService)
+      .useValue(real.prisma)
+      .overrideProvider(OPERATOR_ROSTER_SOURCE)
+      .useValue(real.roster)
+      .overrideProvider(OPERATOR_ROSTER_MARK)
+      .useValue(memoryRosterMark());
   else
     builder
       .overrideGuard(RolesGuard)
       .useValue(rolesStub)
-      .overrideGuard(PlatformOperatorGrantGuard)
+      .overrideGuard(PlatformPaymentOperatorGuard)
       .useValue(grantStub);
   const module = await builder.compile();
   const app = module.createNestApplication({ logger: false });

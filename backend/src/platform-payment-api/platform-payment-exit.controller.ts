@@ -17,14 +17,17 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { Roles, UserRole } from '../auth/roles.decorator';
-import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { RequireMfaProof } from '../auth/mfa-proof.decorator';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { DurableMutation } from '../common/durable-process/durable-mutation.decorator';
 import { requestGrantPrincipalId } from '../common/request-identity';
 import { ProjectResponseOnto } from '../common/validation/response-projection';
-import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
+import {
+  PlatformPaymentDuty,
+  PlatformPaymentOperatorGuard,
+} from './platform-payment-operator.guard';
 import {
   DraftPlatformExitDto,
   PlatformExitIntentDto,
@@ -35,16 +38,17 @@ import {
 import { PlatformPaymentParamDto } from './dto/platform-payment.dto';
 import { PlatformPaymentExitService } from './platform-payment-exit.service';
 
-/** INV-AUTHZ-044: a live operator grant; a support session decides nothing. */
+/** Signed roster duty plus live operator grant; no support session. */
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
 @Controller('platform/payments')
-@UseGuards(SupabaseGuard, RolesGuard, PlatformOperatorGrantGuard)
-@Roles(UserRole.PLATFORM_ADMIN)
+@UseGuards(SupabaseGuard, PlatformPaymentOperatorGuard)
+@RequireMfaProof()
 @SkipSubscription()
 export class PlatformPaymentExitController {
   constructor(private readonly exits: PlatformPaymentExitService) {}
 
+  @PlatformPaymentDuty('platform.payment.exit.draft')
   @ProjectResponseOnto(PlatformExitResultDto)
   @Post(':paymentId/held-exits')
   @HttpCode(HttpStatus.OK)
@@ -66,6 +70,7 @@ export class PlatformPaymentExitController {
     );
   }
 
+  @PlatformPaymentDuty('platform.payment.exit.approve')
   @ProjectResponseOnto(PlatformExitResultDto)
   @Post('held-exits/:exitId/approval')
   @HttpCode(HttpStatus.OK)
@@ -83,6 +88,7 @@ export class PlatformPaymentExitController {
     return this.exits.approve(requestGrantPrincipalId(req), params.exitId);
   }
 
+  @PlatformPaymentDuty('platform.payment.exit.draft')
   @ProjectResponseOnto(PlatformExitResultDto)
   @Post('held-exits/:exitId/return')
   @HttpCode(HttpStatus.OK)

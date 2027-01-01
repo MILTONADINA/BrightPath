@@ -9,6 +9,10 @@ import {
 } from '@nestjs/common';
 import request from 'supertest';
 import {
+  INSTALLED_TARGET,
+  rosterFixture,
+} from '../auth/role-grants/authority-source.spec-helper';
+import {
   grantStoreFake,
   seedGrant,
   seedOperator,
@@ -80,6 +84,24 @@ pays(HOLDER, ORG_A);
 member(ELSEWHERE, ORG_B);
 pays(ELSEWHERE, ORG_B);
 member(STAFF, ORG_A);
+const ROSTER_ONLY = LABEL_ONLY;
+const roster = rosterFixture({
+  target: INSTALLED_TARGET,
+  issuedAt: new Date(Date.now() - 60_000),
+  expiresAt: new Date(Date.now() + 3_600_000),
+  rawEntries: [OPERATOR, ROSTER_ONLY].map((person_id) => ({
+    person_id,
+    capabilities: [
+      'platform.payment.review',
+      'platform.payment.exit.draft',
+      'platform.payment.exit.approve',
+    ],
+    effective_from: new Date(Date.now() - 60_000).toISOString(),
+    expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+    revoked: false,
+  })),
+});
+
 for (const principal_id of [OPERATOR, GRANT_ONLY])
   seedOperator(store, { principal_id, purposes: [], operations: [] });
 
@@ -91,7 +113,7 @@ const labels = table(
   ]
     .map((row) => ({ ...row, organization_id: ORG_A as string | null }))
     .concat(
-      [OPERATOR, LABEL_ONLY].map((user_id) => ({
+      [LABEL_ONLY, GRANT_ONLY].map((user_id) => ({
         user_id,
         tenant_id: null as never,
         role: 'platform_admin',
@@ -154,6 +176,7 @@ beforeAll(async () => {
   ({ app, stores } = await platformApp(UNBOUND_PLATFORM_PAYMENT_PROVIDERS, {
     prisma,
     session,
+    roster,
   }));
 });
 afterAll(() => app.close());
@@ -200,19 +223,20 @@ describe('PPR-AC10 the stored grant admits at its own school', () => {
       expect((await read(who).set('x-support', '1')).status).toBe(403);
   });
 
-  it('role-label case: admits the owner', async () => {
-    expect((await read(OWNER)).status).toBe(200);
+  it('role-label case: the owner label alone admits nothing', async () => {
+    expect((await read(OWNER)).status).toBe(403);
   });
 
   it('role-label case: a bursar label alone admits nothing', async () => {
     expect((await read(BURSAR)).status).toBe(403);
   });
 
-  it('PPR-AC7: admits a live operator grant and refuses the label alone', async () => {
+  it('PPR-AC7: admits roster duty plus live grant and refuses either alone', async () => {
     const list = (who: string) =>
       request(app.getHttpServer()).get(REVIEW).set('x-person', who);
     expect((await list(OPERATOR)).status).toBe(200);
-    expect((await list(LABEL_ONLY)).status).toBe(403);
+    expect((await list(ROSTER_ONLY)).status).toBe(403);
+    expect((await list(GRANT_ONLY)).status).toBe(403);
   });
 
   it('keeps the operator review list from every school person', async () => {
@@ -272,7 +296,7 @@ describe('PPR-AC12 the stored grant lists bills and publishes a quote', () => {
   });
 });
 
-describe('PPR-AC14 the held-exit routes admit a live operator grant only', () => {
+describe('PPR-AC14 the held-exit routes admit a rostered live operator only', () => {
   const DRAFT = `/api/v1/platform/payments/${expected.paymentId}/held-exits`;
   const EXIT = '/api/v1/platform/payments/held-exits/' + INTENT;
   const calls = [
@@ -295,7 +319,7 @@ describe('PPR-AC14 the held-exit routes admit a live operator grant only', () =>
     expect(stores.touches).toEqual([]);
   });
 
-  it('refuses a live grant without the label, and a support session', async () => {
+  it('refuses a live grant off the roster, and a support session', async () => {
     stores.touches = [];
     for (const [url, body] of calls) {
       expect((await post(GRANT_ONLY, url, body)).status).toBe(403);
@@ -305,7 +329,7 @@ describe('PPR-AC14 the held-exit routes admit a live operator grant only', () =>
     expect(stores.touches).toEqual([]);
   });
 
-  it('admits a live operator grant with the platform_admin label on all three', async () => {
+  it('admits the rostered live operator without any label on all three', async () => {
     await new PlatformPaymentJournalLedger(stores.journal, runtime).reserve(
       expected,
       'stripe',

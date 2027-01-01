@@ -1,6 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { PlatformPaymentSettlementBinding } from '../platform-payment-settlement/platform-payment-settlement.binding';
-import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
+import { RoleGrantsModule } from '../auth/role-grants/role-grants.module';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 import {
   PLATFORM_PAYMENT_BINDING,
@@ -12,6 +12,7 @@ import { PlatformPaymentCallbackService } from './platform-payment-callback.serv
 import { PlatformPaymentComposition } from './platform-payment-composition';
 import { PlatformPaymentExitController } from './platform-payment-exit.controller';
 import { PlatformPaymentExitService } from './platform-payment-exit.service';
+import { PlatformPaymentOperatorGuard } from './platform-payment-operator.guard';
 import { PlatformPaymentEvidence } from './platform-payment-evidence';
 import { PlatformPaymentRedrive } from './platform-payment-redrive';
 import { PlatformPaymentReviewController } from './platform-payment-review.controller';
@@ -33,6 +34,7 @@ import { PlatformPaymentController } from './platform-payment.controller';
  */
 @Global()
 @Module({
+  imports: [RoleGrantsModule],
   controllers: [
     PlatformPaymentBillController,
     PlatformPaymentCallbackController,
@@ -51,7 +53,7 @@ import { PlatformPaymentController } from './platform-payment.controller';
       provide: PLATFORM_PAYMENT_BINDING,
       useFactory: () => platformPaymentSandboxBinding(process.env),
     },
-    PlatformOperatorGrantGuard,
+    PlatformPaymentOperatorGuard,
     SubscriptionCacheService,
     PlatformPaymentSettlementBinding,
     PlatformPaymentComposition,

@@ -87,10 +87,23 @@ const COMMERCIAL: Row[] = [
   ['saas.catalog.manage', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
   ['saas.catalog.approve', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
   ['saas.cancellation_terms.draft', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
-  ['saas.cancellation_terms.publish', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  [
+    'saas.cancellation_terms.publish',
+    'PLATFORM_OPERATOR',
+    'PLATFORM',
+    'ADMITS',
+  ],
+];
+
+// Feature 93 H-5 (PROVISIONAL): the platform payment operator duties.
+const PAYMENT: Row[] = [
+  ['platform.payment.review', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  ['platform.payment.exit.draft', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  ['platform.payment.exit.approve', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
 ];
 
 const ROWS: Row[] = [
+  ...PAYMENT,
   ...RESEARCH,
   ...PROFILE,
   ...OPS,

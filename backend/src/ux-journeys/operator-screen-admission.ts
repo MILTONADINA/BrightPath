@@ -6,6 +6,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { authoritySourceOf } from '../common/capabilities/authority-sources.capabilities';
 import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
+import type { PlatformPaymentOperatorDuty } from '../common/capabilities/platform-payment.capabilities';
 import { operatorRefusal } from '../auth/role-grants/authority-source.operator.helper';
 import {
   OPERATOR_ROSTER_MARK,
@@ -19,6 +20,7 @@ import { PrismaService } from '../prisma/prisma.service';
 /** A roster capability a screen can be offered for. */
 export type OperatorScreenCapability =
   | CohortProfileCapability
+  | PlatformPaymentOperatorDuty
   | 'release.cohort_membership.draft'
   | 'release.cohort_membership.publish';
 
@@ -32,6 +34,8 @@ export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   'profile.locale.admit': 'profile.locale.admit',
   'ops.signal_inventory.draft': 'ops.signal_inventory.draft',
   'ops.signal_inventory.approve': 'ops.signal_inventory.approve',
+  // Feature 93 H-1: the payment review screen.
+  'platform.payment.review_list': 'platform.payment.review',
   // FR-011: the drafter and the publisher both work on this screen.
   'release.cohort_membership.draft_list': 'release.cohort_membership.draft',
 });

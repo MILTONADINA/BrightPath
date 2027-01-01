@@ -133,7 +133,10 @@ describe('platform payment release-catalogue entries', () => {
         expect.objectContaining({
           allow: false,
           code: 'RELEASE.OPERATION.DISABLED',
-          reason: 'NOT_ADMITTED',
+          // Operator rows are deny-only and answer as unlisted.
+          reason: binding.includes('/platform/payments/')
+            ? 'UNLISTED_BINDING'
+            : 'NOT_ADMITTED',
         }),
       ]);
   });

@@ -11,9 +11,6 @@ const OPERATIONS = {
   programmes: API_OPERATIONS.TertiaryRuleReadsController_programmes,
   versions: API_OPERATIONS.TertiaryRuleReadsController_versions,
   engagement: API_OPERATIONS.TertiaryRuleReadsController_engagement,
-  draftProgramme: API_OPERATIONS.TertiaryRuleLifecycleController_draftProgrammeRule,
-  draftEngagement: API_OPERATIONS.TertiaryRuleLifecycleController_draftEngagementRule,
-  publish: API_OPERATIONS.TertiaryRuleLifecycleController_publish,
 };
 
 export interface Page<T> {
@@ -54,21 +51,4 @@ export async function readRules<T>(
   const url = OPERATIONS[key].path.replace('/api/v1', '');
   const { data } = await backendApi.request({ method: 'GET', url, params });
   return unwrapEnvelope<T>(data);
-}
-
-export async function writeRules(
-  key: 'draftProgramme' | 'draftEngagement' | 'publish',
-  body: Record<string, unknown>,
-  intentId: string,
-  draftId = ''
-): Promise<void> {
-  const url = OPERATIONS[key].path
-    .replace('/api/v1', '')
-    .replace('{draftId}', encodeURIComponent(draftId));
-  await backendApi.request({
-    method: 'POST',
-    url,
-    data: { ...body, intent_id: intentId },
-    headers: { 'Idempotency-Key': intentId },
-  });
 }

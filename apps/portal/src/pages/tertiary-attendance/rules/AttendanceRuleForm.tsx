@@ -11,7 +11,6 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { Failure } from '@/pages/record-screens/RecordStates';
-import { writeRules } from './ruleApi';
 import { COUNTED, EXCUSED } from './ruleLabels';
 import { useRuleAction } from './useRuleAction';
 
@@ -28,9 +27,7 @@ export function AttendanceRuleForm({
   const [counted, setCounted] = useState<string[]>(['present', 'late']);
   const [share, setShare] = useState('');
   const [excused, setExcused] = useState('');
-  const draft = useRuleAction<Record<string, unknown>>((body, intentId) =>
-    writeRules('draftProgramme', body, intentId)
-  );
+  const draft = useRuleAction<Record<string, unknown> & { draftId?: string }>('draftProgramme');
   const percent = Number(share);
   const ready =
     counted.length > 0 && !!excused && Number.isInteger(percent) && percent >= 1 && percent <= 100;

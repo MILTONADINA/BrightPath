@@ -12,7 +12,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { AcademicEmpty, AcademicLoading } from '@/pages/academic/versions/AcademicVersionStates';
 import { Failure } from '@/pages/record-screens/RecordStates';
-import { writeRules, type RuleVersion } from './ruleApi';
+import type { RuleVersion } from './ruleApi';
 import { useRuleAction } from './useRuleAction';
 import type { useRulePages } from './useRulePages';
 
@@ -43,10 +43,7 @@ export function RuleVersions({
     organization_id: string;
     version_no: number;
     reason: string;
-  }>(
-    ({ draftId, ...body }, intentId) => writeRules('publish', body, intentId, draftId),
-    () => setReason('')
-  );
+  }>('publish', () => setReason(''));
   const publishable = versions.rows.some((v) => v.can_publish);
 
   return (

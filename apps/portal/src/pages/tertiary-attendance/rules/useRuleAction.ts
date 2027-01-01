@@ -1,27 +1,17 @@
-/**
- * One intent id for one content: a second send, a factor step-up, a lost answer
- * and an edit that is undone all keep it. Only a confirmed success retires it.
- * The content names the school, so another school never shares an id.
- */
-import { useRef } from 'react';
+/** One save of a screen: a second click while it is sent does nothing. */
+import { useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { newAcademicIntentId } from '@/lib/api/academic-versions';
+import { ruleWriter, type RuleWriteKey } from './ruleWrite';
 
-export function useRuleAction<V extends object>(
-  run: (variables: V, intentId: string) => Promise<void>,
+export function useRuleAction<V extends { draftId?: string }>(
+  key: RuleWriteKey,
   onDone?: () => void
 ) {
   const queryClient = useQueryClient();
-  const intents = useRef(new Map<string, string>());
+  const [write] = useState(ruleWriter);
   const inFlight = useRef(false);
   const mutation = useMutation({
-    mutationFn: async (variables: V) => {
-      const content = JSON.stringify(variables);
-      const id = intents.current.get(content) ?? newAcademicIntentId();
-      intents.current.set(content, id);
-      await run(variables, id);
-      intents.current.delete(content);
-    },
+    mutationFn: ({ draftId, ...body }: V) => write(key, body, draftId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['tertiary-rules'] });
       onDone?.();

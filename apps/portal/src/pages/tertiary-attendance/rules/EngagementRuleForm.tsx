@@ -8,7 +8,6 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { Failure } from '@/pages/record-screens/RecordStates';
-import { writeRules } from './ruleApi';
 import { useRuleAction } from './useRuleAction';
 
 export function EngagementRuleForm({ school, online }: { school: string; online: boolean }) {
@@ -17,9 +16,7 @@ export function EngagementRuleForm({ school, online }: { school: string; online:
   const [cohort, setCohort] = useState('5');
   const [biasChecked, setBiasChecked] = useState(false);
   const [withdrawn, setWithdrawn] = useState(false);
-  const draft = useRuleAction<Record<string, unknown>>((body, intentId) =>
-    writeRules('draftEngagement', body, intentId)
-  );
+  const draft = useRuleAction<Record<string, unknown> & { draftId?: string }>('draftEngagement');
   const size = Number(cohort);
   const ready =
     !!purpose.trim() &&

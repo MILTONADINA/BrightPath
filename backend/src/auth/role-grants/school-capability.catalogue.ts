@@ -476,7 +476,11 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'recognition.definition.author': { spec: '63:38', mfa: 'NONE' },
   'record-boundaries.report-card.issue': { spec: '31:72', mfa: 'REQUIRED' },
   'record-boundaries.report-card.reissue': { spec: '31:72', mfa: 'REQUIRED' },
-  'record-boundaries.report-card.release': { spec: '31:91', mfa: 'REQUIRED' },
+  'record-boundaries.report-card.release': {
+    spec: '31:91',
+    mfa: 'REQUIRED',
+    requirement: 'BP-REPORT-CARD-RELEASE-001',
+  },
   'recruitment.application.review': { spec: '32:188', mfa: 'NONE' },
   'recruitment.check.manage': { spec: '32:36', mfa: 'NONE' },
   'recruitment.conversion.complete': { spec: '32:196', mfa: 'REQUIRED' },

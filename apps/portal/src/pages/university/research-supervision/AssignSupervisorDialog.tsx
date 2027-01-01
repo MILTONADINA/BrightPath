@@ -13,8 +13,7 @@
  * is shown as pending, never as a default.
  */
 import { useState, type ReactElement } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import Autocomplete from '@mui/material/Autocomplete';
+import { useQueryClient } from '@tanstack/react-query';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
@@ -37,8 +36,9 @@ import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import HighlightOffIcon from '@mui/icons-material/HighlightOff';
 import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutline';
-import { fetchDeptStaff } from '@/lib/api/university/dashboards';
-import type { StaffMember } from '@/lib/api/university/types-vc';
+import { fetchActPeople } from '@/lib/api/university/research-acts';
+import { useActingSchool } from '@/pages/academic/enrolment/useActingSchool';
+import { ActChoiceField } from '../research-examination/ActChoiceField';
 import {
   assignResearchSupervisor,
   RESEARCH_REASON_MAX,
@@ -76,13 +76,10 @@ export interface AssignSupervisorDialogProps {
   onAssigned: (assignment: ResearchSupervisorAssignmentView) => void;
 }
 
-function staffLabel(member: StaffMember): string {
-  return member.users?.email ?? `Staff ${member.id.slice(0, 8)}`;
-}
-
 export function AssignSupervisorDialog(props: AssignSupervisorDialogProps) {
   const { open, projectId, projectTitle, currentVersion, online, onClose, onAssigned } = props;
-  const [supervisor, setSupervisor] = useState<StaffMember | null>(null);
+  const [supervisorId, setSupervisorId] = useState('');
+  const school = useActingSchool().organizationId;
   const [role, setRole] = useState<ResearchSupervisorRole>('supervisor');
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -90,22 +87,21 @@ export function AssignSupervisorDialog(props: AssignSupervisorDialogProps) {
   const [assigned, setAssigned] = useState<ResearchSupervisorAssignmentView | null>(null);
   const { intentFor, settle } = useResearchIntent();
   const queryClient = useQueryClient();
-  const staffQuery = useQuery({ queryKey: ['research-supervision', 'staff'], queryFn: () => fetchDeptStaff(''), enabled: open });
 
   const trimmed = reason.trim();
-  const canSubmit = online && !submitting && supervisor !== null && currentVersion !== null && trimmed.length > 0 && trimmed.length <= RESEARCH_REASON_MAX;
+  const canSubmit = online && !submitting && supervisorId !== '' && currentVersion !== null && trimmed.length > 0 && trimmed.length <= RESEARCH_REASON_MAX;
 
   const submit = async () => {
-    if (!canSubmit || supervisor === null || currentVersion === null) return;
-    const payload = { supervisor_id: supervisor.id, role, proposal_version: currentVersion, reason: trimmed };
+    if (!canSubmit || currentVersion === null) return;
+    const payload = { supervisor_id: supervisorId, role, proposal_version: currentVersion, reason: trimmed };
     setSubmitting(true);
     try {
-      const view = await assignResearchSupervisor(projectId, { intent_id: intentFor(JSON.stringify(payload)), ...payload });
+      const view = await assignResearchSupervisor(projectId, { intent_id: intentFor(JSON.stringify([school, projectId, payload])), ...payload });
       settle();
       setAssigned(view);
       setResult({ kind: 'assigned' });
       onAssigned(view);
-      void queryClient.invalidateQueries({ queryKey: supervisionCapacityKey(projectId, supervisor.id) });
+      void queryClient.invalidateQueries({ queryKey: supervisionCapacityKey(projectId, supervisorId) });
     } catch (error) {
       setResult({ kind: 'refused', error: parseResearchError(error) });
     } finally {
@@ -128,17 +124,16 @@ export function AssignSupervisorDialog(props: AssignSupervisorDialogProps) {
           ) : (
             <Typography variant="body2">This assignment binds proposal version {currentVersion}.</Typography>
           )}
-          <Autocomplete
-            options={staffQuery.data ?? []}
-            loading={staffQuery.isLoading}
-            value={supervisor}
-            onChange={(_event, value) => setSupervisor(value)}
-            getOptionLabel={staffLabel}
-            isOptionEqualToValue={(a, b) => a.id === b.id}
-            renderInput={(params) => <TextField {...params} label="Supervisor" required />}
-          />
-          {staffQuery.isError ? (
-            <ResearchErrorAlert error={parseResearchError(staffQuery.error)} title="Could not load staff" onRetry={() => void staffQuery.refetch()} />
+          {open && school ? (
+            <ActChoiceField
+              label="Supervisor"
+              noun="staff"
+              empty="No staff member may supervise this project."
+              listKey={[school, projectId, 'supervisor']}
+              fetchPage={(cursor) => fetchActPeople(school, projectId, 'supervisor', cursor)}
+              value={supervisorId}
+              onPick={setSupervisorId}
+            />
           ) : null}
           <FormControl>
             <FormLabel id="assign-role-label">Role</FormLabel>
@@ -168,8 +163,8 @@ export function AssignSupervisorDialog(props: AssignSupervisorDialogProps) {
               </ListItem>
             ))}
           </List>
-          {supervisor ? (
-            <SupervisionCapacityGauge key={supervisor.id} projectId={projectId} supervisorId={supervisor.id} title="Chosen supervisor's capacity" />
+          {supervisorId ? (
+            <SupervisionCapacityGauge key={supervisorId} projectId={projectId} supervisorId={supervisorId} title="Chosen supervisor's capacity" />
           ) : (
             <Typography variant="caption" color="text.secondary">
               Choose a supervisor to see their capacity under the current programme rule. Capacity is checked again when you assign.

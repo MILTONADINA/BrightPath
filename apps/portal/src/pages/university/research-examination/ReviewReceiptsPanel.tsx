@@ -15,10 +15,13 @@ import {
 import { useExaminationSubmit } from './useExaminationSubmit';
 import { toExaminationFailure, type ExaminationFailure } from './examination-errors';
 import { formatInstantUtc, isExplicitInstant, isUuid } from './examination-form';
+import { ActChoiceField } from './ActChoiceField';
+import { fetchActRecords } from '@/lib/api/university/research-acts';
 import { ExaminationFailureAlert, ExaminationStatusChip } from './ExaminationFeedback';
 import { reviewStateLabel } from './ReviewReceiptsPanel.helpers';
 
 interface Props {
+  school: string;
   projectId: string;
   online: boolean;
   appointmentId: string;
@@ -32,7 +35,7 @@ interface Body {
 }
 
 /** FR-013 / US-77.6: durable review receipts with due dates and pending states. */
-export function ReviewReceiptsPanel({ projectId, online, appointmentId, onAppointmentIdChange }: Props) {
+export function ReviewReceiptsPanel({ school, projectId, online, appointmentId, onAppointmentIdChange }: Props) {
   const [state, setState] = useState<ResearchReviewState | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadFailure, setLoadFailure] = useState<ExaminationFailure | null>(null);
@@ -79,19 +82,22 @@ export function ReviewReceiptsPanel({ projectId, online, appointmentId, onAppoin
       <Typography id="review-receipts-heading" variant="h6" component="h2" gutterBottom>
         Review receipts and deadlines
       </Typography>
-      <TextField
-        label="Examiner appointment id"
-        value={appointmentId}
-        onChange={(event) => onAppointmentIdChange(event.target.value)}
-        error={appointmentId.length > 0 && !validAppointment}
-        helperText={appointmentId.length > 0 && !validAppointment ? 'Enter the appointment id (UUID).' : ' '}
-        sx={{ maxWidth: 520, width: '100%' }}
-        disabled={mutation.locked}
-      />
+      <Box sx={{ maxWidth: 520 }}>
+        <ActChoiceField
+          label="Examiner appointment"
+          noun="appointments"
+          empty="No examiner is appointed to this project."
+          listKey={[school, projectId, 'appointment']}
+          fetchPage={(cursor) => fetchActRecords(school, projectId, 'appointment', cursor)}
+          value={appointmentId}
+          onPick={onAppointmentIdChange}
+          disabled={mutation.locked}
+        />
+      </Box>
 
       {!validAppointment && (
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          No examiner appointment selected. Appoint an examiner or enter an appointment id to see its review state.
+          No examiner appointment selected. Appoint an examiner or pick an appointment to see its review state.
         </Typography>
       )}
       {loading && (

@@ -10,12 +10,15 @@ import {
   type ResearchExaminationDecision,
 } from '@/lib/api/university/research-examination';
 import { useExaminationSubmit } from './useExaminationSubmit';
-import { LIMITS, isUuid, nonBlank } from './examination-form';
+import { LIMITS, nonBlank } from './examination-form';
+import { ActChoiceField } from './ActChoiceField';
+import { fetchActRecords } from '@/lib/api/university/research-acts';
 import { ReasonListField, type ReasonEntry } from './ReasonListField';
 import { reasonsComplete } from './ReasonListField.helpers';
 import { ExaminationFailureAlert, ExaminationPendingAuthority, ExaminationStatusChip } from './ExaminationFeedback';
 
 interface Props {
+  school: string;
   projectId: string;
   online: boolean;
   /** The defence returned by the backend in this session, when there is one. */
@@ -36,7 +39,7 @@ interface Body {
  * none is invented here: the label is checked against the bound version on
  * submit, and an unconfigured vocabulary keeps the decision pending.
  */
-export function DecisionPanel({ projectId, online, defence, onIssued }: Props) {
+export function DecisionPanel({ school, projectId, online, defence, onIssued }: Props) {
   const [defenceId, setDefenceId] = useState(defence?.id ?? '');
   const [label, setLabel] = useState('');
   const [reasons, setReasons] = useState<ReasonEntry[]>([{ text: '', source_ref: '' }]);
@@ -55,10 +58,10 @@ export function DecisionPanel({ projectId, online, defence, onIssued }: Props) {
   );
   const mutation = useExaminationSubmit<Body, ResearchExaminationDecision>(send);
 
-  const boundDefence = defence && defence.id === defenceId.trim() ? defence : null;
+  const boundDefence = defence && defence.id === defenceId ? defence : null;
   const notAttended = boundDefence !== null && boundDefence.attendance !== 'attended';
   const valid =
-    isUuid(defenceId) && nonBlank(label, LIMITS.decisionLabel) && reasonsComplete(reasons, LIMITS.reason);
+    defenceId !== '' && nonBlank(label, LIMITS.decisionLabel) && reasonsComplete(reasons, LIMITS.reason);
   const canSubmit = online && valid && !notAttended && !mutation.submitting && !mutation.locked;
   const issued = mutation.status === 'succeeded' ? mutation.result : null;
 
@@ -79,13 +82,15 @@ export function DecisionPanel({ projectId, online, defence, onIssued }: Props) {
       )}
 
       <Stack spacing={2} sx={{ maxWidth: 640, mt: 2 }}>
-        <TextField
-          label="Defence record id"
+        <ActChoiceField
+          label="Defence record"
+          noun="defence records"
+          empty="No defence is recorded for this project."
+          listKey={[school, projectId, 'defence']}
+          fetchPage={(cursor) => fetchActRecords(school, projectId, 'defence', cursor)}
           value={defenceId}
-          onChange={(event) => setDefenceId(event.target.value)}
-          error={defenceId.length > 0 && !isUuid(defenceId)}
+          onPick={setDefenceId}
           disabled={mutation.locked}
-          required
         />
         <Box aria-live="polite">
           <Typography variant="body2">
@@ -115,7 +120,7 @@ export function DecisionPanel({ projectId, online, defence, onIssued }: Props) {
             disabled={!canSubmit}
             onClick={() =>
               void mutation.submit({
-                defence_record_id: defenceId.trim(),
+                defence_record_id: defenceId,
                 label: label.trim(),
                 reasons: reasons.map((reason) => reason.text.trim()),
               })

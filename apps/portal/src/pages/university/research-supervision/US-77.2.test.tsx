@@ -8,7 +8,8 @@ import { PROJECT_ID, STAFF_ID, apiError, renderWithQuery, version } from './rese
 // proposal version is kept; a supervisor is assigned only when qualified,
 // conflict-free and within capacity, bound to the examined version.
 
-const { post, get, online, staffId } = vi.hoisted(() => ({
+const { post, get, online, staffId, school } = vi.hoisted(() => ({
+  school: { id: 'school-1' as string | null },
   post: vi.fn(),
   get: vi.fn(),
   online: { value: true },
@@ -16,14 +17,16 @@ const { post, get, online, staffId } = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { post, get } }));
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => online.value }));
-vi.mock('@/lib/api/university/dashboards', () => ({
-  fetchDeptStaff: vi.fn().mockResolvedValue([{ id: staffId, users: { email: 'ada@uni.test' } }]),
+vi.mock('@/pages/academic/enrolment/useActingSchool', () => ({
+  useActingSchool: () => ({ organizationId: school.id, personId: 'me', ownGrants: { isLoading: false } }),
 }));
 
 const PROJECT = { id: PROJECT_ID, title: 'Soil salinity in coastal farms', status: 'proposal', proposal_version: 1, programme_id: '44444444-4444-4444-8444-444444444444', relationship_role: 'supervisor', proposal_date: null, submission_date: null };
 
 function routeGets(versions = [version(1), version(2)]) {
   get.mockImplementation((url: string) => {
+    if (url.endsWith('/people')) return Promise.resolve({ data: { items: [{ id: staffId, label: 'ada@uni.test' }], next_cursor: null } });
+    if (url.endsWith('/acts/projects')) return Promise.resolve({ data: { items: [], next_cursor: null } });
     if (url === '/university/research/supervision/assigned') return Promise.resolve({ data: { items: [PROJECT], limit: 25, next_cursor: null } });
     if (url.endsWith('/proposal-versions')) return Promise.resolve({ data: { items: versions, limit: 100, offset: 0 } });
     if (url.endsWith('/supervision-capacity'))
@@ -48,6 +51,7 @@ describe('US-77.2 versioned proposals and conflict-checked supervisors', () => {
   beforeEach(() => {
     post.mockReset();
     get.mockReset();
+    school.id = 'school-1';
     online.value = true;
   });
 
@@ -59,18 +63,21 @@ describe('US-77.2 versioned proposals and conflict-checked supervisors', () => {
   });
 
   it('shows the empty state when no students are assigned', async () => {
+    school.id = null; // the assigned list alone; the assign section has its own test
     get.mockResolvedValueOnce({ data: [] });
     renderWithQuery(<ResearchSupervisionPage />);
     expect(await screen.findByText(/no research students are assigned to you/i)).toBeInTheDocument();
   });
 
   it('shows a denied page when the list is refused', async () => {
+    school.id = null; // the assigned list alone; the assign section has its own test
     get.mockRejectedValueOnce(apiError(403, 'AUTH.FORBIDDEN'));
     renderWithQuery(<ResearchSupervisionPage />);
     expect(await screen.findByText(/access denied/i)).toBeInTheDocument();
   });
 
   it('shows an error with the correlation id when the list fails', async () => {
+    school.id = null; // the assigned list alone; the assign section has its own test
     get.mockRejectedValueOnce(apiError(500, 'INTERNAL_SERVER_ERROR', null, 'corr-77'));
     renderWithQuery(<ResearchSupervisionPage />);
     expect(await screen.findByText(/correlation id: corr-77/i)).toBeInTheDocument();

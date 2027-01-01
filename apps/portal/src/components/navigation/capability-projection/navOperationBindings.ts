@@ -279,6 +279,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Feature 41 FR-009e: the person the school named for a research act (J011, J015).
   '/university/research/ethics': 'university.research_ethics_approval.record:APPROVE',
   '/university/research/data-grants': 'university.research_data_grant.issue:APPROVE',
+  // Feature 77 FR-040 (J012 to J014); the result duty is in NAV_ALSO_ADMITS.
+  '/university/research/supervision': 'university.research_supervisor_assignment.record:APPROVE',
+  '/university/research/examination': 'university.research_examiner_appointment.record:APPROVE',
 });
 
 // J111: keep the staging-only grant out of the release vocabulary. Both the
@@ -306,6 +309,7 @@ export const SURFACE_BINDINGS: Readonly<Record<string, string>> = Object.freeze(
  * FeePolicyDraftReadAuthority, any emergency duty of feature 09 FR-024.a).
  */
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]>> = Object.freeze({
+  '/university/research/examination': 'university.research_result.issue:APPROVE',
   '/tertiary/registration-rules': [
     'tertiary.registration_policy.publish',
     'tertiary.late_transition_policy.draft',

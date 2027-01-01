@@ -20,9 +20,12 @@ import { LIMITS, nonBlank } from './examination-form';
 import { ReasonListField, type ReasonEntry } from './ReasonListField';
 import { reasonsComplete } from './ReasonListField.helpers';
 import { ExaminationFailureAlert, ExaminationStatusChip } from './ExaminationFeedback';
+import { usePagedRows } from '../research-approvals/usePagedRows';
+import { fetchActRecords, type ActChoice } from '@/lib/api/university/research-acts';
 import { awardProjectionText } from './ResultIssuancePanel.helpers';
 
 interface Props {
+  school: string;
   projectId: string;
   online: boolean;
 }
@@ -37,10 +40,14 @@ export const NOT_GRADUATION_NOTICE =
  * source-bound reasons. The result never grants graduation; the award projection
  * the backend records is shown in plain language.
  */
-export function ResultIssuancePanel({ projectId, online }: Props) {
+export function ResultIssuancePanel({ school, projectId, online }: Props) {
   const [outcome, setOutcome] = useState('');
   const [reasons, setReasons] = useState<ReasonEntry[]>([{ text: '', source_ref: '' }]);
   const [confirming, setConfirming] = useState(false);
+  const sources = usePagedRows<ActChoice>(
+    ['research-act', school, projectId, 'source'],
+    (cursor) => fetchActRecords(school, projectId, 'source', cursor),
+  );
 
   const send = useCallback(
     (intentId: string, body: Body) => issueResearchResult(projectId, { intent_id: intentId, ...body }),
@@ -83,8 +90,17 @@ export function ResultIssuancePanel({ projectId, online }: Props) {
           max={LIMITS.reasonsMax}
           textMax={LIMITS.reason}
           sourceMax={LIMITS.sourceRef}
+          sources={(sources.data?.pages.flatMap((each) => each.items) ?? []).map((item) => ({
+            value: `examination-decision:${item.id}`,
+            label: item.label,
+          }))}
           disabled={mutation.locked}
         />
+        {sources.hasNextPage && (
+          <Button onClick={() => void sources.fetchNextPage()} sx={{ alignSelf: 'flex-start' }}>
+            Show more records to cite
+          </Button>
+        )}
         <Box>
           <Button variant="contained" onClick={() => setConfirming(true)} disabled={!canSubmit}>
             Issue result

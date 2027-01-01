@@ -593,10 +593,13 @@
     "university.research_decision.read",
     "university.research_decision.record",
     "university.research_ethics_approval.record:APPROVE",
+    "university.research_examiner_appointment.record:APPROVE",
     "university.research_policy.draft",
     "university.research_policy.publish",
     "university.research_policy.read",
+    "university.research_result.issue:APPROVE",
     "university.research_supervisor.record",
+    "university.research_supervisor_assignment.record:APPROVE",
     "webhook.configure",
     "webhook.history.read",
     "webhook.replay",
@@ -611,7 +614,10 @@
   "approver_duties": {
     "cohort_section_link": "BP-ENROLMENT-SECTION-LINK-001:APPROVE",
     "'university.research_ethics_approval'": "university.research_ethics_approval.record:APPROVE",
-    "'university.research_data_grant_issue'": "university.research_data_grant.issue:APPROVE"
+    "'university.research_data_grant_issue'": "university.research_data_grant.issue:APPROVE",
+    "'university.research_supervisor_assignment'": "university.research_supervisor_assignment.record:APPROVE",
+    "'university.research_examiner_appointment'": "university.research_examiner_appointment.record:APPROVE",
+    "'university.research_result_issue'": "university.research_result.issue:APPROVE"
   },
   "pending_admissions": {
     "hire": {

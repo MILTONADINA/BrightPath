@@ -13,6 +13,9 @@ import { PROJECT_ID, REVIEW_ID, apiError, renderWithQuery, version } from './res
 
 const { post, get } = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { post, get } }));
+vi.mock('@/pages/academic/enrolment/useActingSchool', () => ({
+  useActingSchool: () => ({ organizationId: 'school-1', personId: 'me', ownGrants: { isLoading: false } }),
+}));
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 vi.mock('@/lib/api/university/dashboards', () => ({ fetchDeptStaff: vi.fn().mockResolvedValue([]) }));
 
@@ -25,6 +28,7 @@ describe('US-77.3 reasoned proposal review', () => {
     post.mockReset();
     get.mockReset();
     get.mockImplementation((url: string) => {
+      if (url.endsWith('/acts/projects')) return Promise.resolve({ data: { items: [], next_cursor: null } });
       if (url === '/university/research/supervision/assigned') return Promise.resolve({ data: { items: [PROJECT], limit: 25, next_cursor: null } });
       if (url.endsWith('/proposal-versions')) return Promise.resolve({ data: { items: [version(1), version(2), version(3)], limit: 100, offset: 0 } });
       if (url.endsWith('/feedback')) return Promise.reject(apiError(403, 'RESEARCH.AUTHORITY.MISSING', { pendingDecision: 'feedback audience grant' }));

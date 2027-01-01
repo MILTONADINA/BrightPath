@@ -1,12 +1,10 @@
 import { useCallback, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 import Step from '@mui/material/Step';
 import StepButton from '@mui/material/StepButton';
 import Stepper from '@mui/material/Stepper';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import type {
@@ -14,7 +12,10 @@ import type {
   ResearchExaminationDecision,
   ResearchExaminerAppointment,
 } from '@/lib/api/university/research-examination';
-import { isUuid } from './examination-form';
+import { useActingSchool } from '@/pages/academic/enrolment/useActingSchool';
+import { fetchActProjects } from '@/lib/api/university/research-acts';
+import { ResearchEmptyState } from '../research-supervision/ResearchStates';
+import { ActChoiceField } from './ActChoiceField';
 import { ExaminationOfflineBanner } from './ExaminationFeedback';
 import { ExaminerAppointmentPanel } from './ExaminerAppointmentPanel';
 import { ReviewReceiptsPanel } from './ReviewReceiptsPanel';
@@ -37,31 +38,57 @@ const STEPS = [
  * the NestJS backend, and the backend decides authority for each step.
  */
 export default function ResearchExaminationPage() {
+  const { organizationId, ownGrants } = useActingSchool();
+  if (organizationId) return <Examination key={organizationId} school={organizationId} />;
+  if (ownGrants.isLoading) return null;
+  return <ResearchEmptyState title="No school to act in" body="This screen needs one school that you act in." />;
+}
+
+function Examination({ school }: { school: string }) {
   const online = useOnlineStatus();
-  const [params, setParams] = useSearchParams();
-  const projectId = (params.get('project') ?? '').trim();
-  const [draftProject, setDraftProject] = useState(projectId);
+  const queryClient = useQueryClient();
+  const [projectId, setProjectId] = useState('');
   const [active, setActive] = useState(0);
   const [appointment, setAppointment] = useState<ResearchExaminerAppointment | null>(null);
   const [appointmentId, setAppointmentId] = useState('');
   const [defence, setDefence] = useState<ResearchDefenceRecord | null>(null);
   const [decision, setDecision] = useState<ResearchExaminationDecision | null>(null);
 
-  const onAppointed = useCallback((value: ResearchExaminerAppointment) => {
-    setAppointment(value);
-    setAppointmentId(value.id);
-  }, []);
-  const onDefence = useCallback((value: ResearchDefenceRecord) => setDefence(value), []);
-  const onDecision = useCallback((value: ResearchExaminationDecision) => setDecision(value), []);
+  /** A new record must appear in the lists the later steps pick from. */
+  const refresh = useCallback(
+    () => void queryClient.invalidateQueries({ queryKey: ['research-act', school] }),
+    [queryClient, school],
+  );
+  const onAppointed = useCallback(
+    (value: ResearchExaminerAppointment) => {
+      setAppointment(value);
+      setAppointmentId(value.id);
+      refresh();
+    },
+    [refresh],
+  );
+  const onDefence = useCallback(
+    (value: ResearchDefenceRecord) => {
+      setDefence(value);
+      refresh();
+    },
+    [refresh],
+  );
+  const onDecision = useCallback(
+    (value: ResearchExaminationDecision) => {
+      setDecision(value);
+      refresh();
+    },
+    [refresh],
+  );
 
-  const openProject = () => {
-    if (!isUuid(draftProject)) return;
+  const openProject = (id: string) => {
     setAppointment(null);
     setAppointmentId('');
     setDefence(null);
     setDecision(null);
     setActive(0);
-    setParams({ project: draftProject.trim() });
+    setProjectId(id);
   };
 
   const stepState = [
@@ -85,40 +112,29 @@ export default function ResearchExaminationPage() {
       <ExaminationOfflineBanner online={online} />
 
       <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
-        <Box
-          component="form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            openProject();
-          }}
-          sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'flex-start' }}
-        >
-          <TextField
-            label="Research project id"
-            value={draftProject}
-            onChange={(event) => setDraftProject(event.target.value)}
-            error={draftProject.length > 0 && !isUuid(draftProject)}
-            helperText={draftProject.length > 0 && !isUuid(draftProject) ? 'Enter the project id (UUID).' : ' '}
-            sx={{ flex: '1 1 320px' }}
-          />
-          <Button type="submit" variant="outlined" disabled={!isUuid(draftProject)} sx={{ mt: 1 }}>
-            Open project
-          </Button>
-        </Box>
-        {isUuid(projectId) && (
+        <ActChoiceField
+          label="Research project"
+          noun="projects"
+          empty="No project of this school is waiting for an act of yours."
+          listKey={[school, 'examination']}
+          fetchPage={(cursor) => fetchActProjects(school, 'examination', cursor)}
+          value={projectId}
+          onPick={openProject}
+        />
+        {projectId !== '' && (
           <Box sx={{ mt: 1 }}>
             <DeadlineStateSummary key={projectId} projectId={projectId} online={online} />
           </Box>
         )}
       </Paper>
 
-      {!isUuid(projectId) ? (
+      {projectId === '' ? (
         <Paper variant="outlined" sx={{ p: 4, textAlign: 'center' }}>
           <Typography variant="h6" component="p">
             No research project selected
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Enter a research project id to manage its examination.
+            Pick a research project to manage its examination.
           </Typography>
         </Paper>
       ) : (
@@ -143,10 +159,11 @@ export default function ResearchExaminationPage() {
           <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 } }}>
             {/* Panels stay mounted so an unconfirmed attempt keeps its intent across step changes. */}
             <Box hidden={active !== 0}>
-              <ExaminerAppointmentPanel projectId={projectId} online={online} onAppointed={onAppointed} />
+              <ExaminerAppointmentPanel school={school} projectId={projectId} online={online} onAppointed={onAppointed} />
             </Box>
             <Box hidden={active !== 1}>
               <ReviewReceiptsPanel
+                school={school}
                 projectId={projectId}
                 online={online}
                 appointmentId={appointmentId}
@@ -154,13 +171,13 @@ export default function ResearchExaminationPage() {
               />
             </Box>
             <Box hidden={active !== 2}>
-              <DefenceRecordPanel projectId={projectId} online={online} onRecorded={onDefence} />
+              <DefenceRecordPanel school={school} projectId={projectId} online={online} onRecorded={onDefence} />
             </Box>
             <Box hidden={active !== 3}>
-              <DecisionPanel projectId={projectId} online={online} defence={defence} onIssued={onDecision} />
+              <DecisionPanel school={school} projectId={projectId} online={online} defence={defence} onIssued={onDecision} />
             </Box>
             <Box hidden={active !== 4}>
-              <ResultIssuancePanel projectId={projectId} online={online} />
+              <ResultIssuancePanel school={school} projectId={projectId} online={online} />
             </Box>
           </Paper>
         </Box>

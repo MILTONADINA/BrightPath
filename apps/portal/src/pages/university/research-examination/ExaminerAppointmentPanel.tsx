@@ -9,17 +9,18 @@ import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import {
   appointResearchExaminer,
   type ResearchExaminerAppointment,
 } from '@/lib/api/university/research-examination';
 import { useExaminationSubmit } from './useExaminationSubmit';
-import { isUuid } from './examination-form';
+import { ActChoiceField } from './ActChoiceField';
+import { fetchActPeople } from '@/lib/api/university/research-acts';
 import { ExaminationFailureAlert, ExaminationStatusChip } from './ExaminationFeedback';
 
 interface Props {
+  school: string;
   projectId: string;
   online: boolean;
   onAppointed: (appointment: ResearchExaminerAppointment) => void;
@@ -36,7 +37,7 @@ interface Body {
  * refusal is shown as a plain-language reason and nothing is shown as appointed.
  * The examiner identity comes back only as a minimised reference.
  */
-export function ExaminerAppointmentPanel({ projectId, online, onAppointed }: Props) {
+export function ExaminerAppointmentPanel({ school, projectId, online, onAppointed }: Props) {
   const [examinerId, setExaminerId] = useState('');
   const [external, setExternal] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -51,12 +52,12 @@ export function ExaminerAppointmentPanel({ projectId, online, onAppointed }: Pro
   );
   const mutation = useExaminationSubmit<Body, ResearchExaminerAppointment>(send);
 
-  const valid = isUuid(examinerId);
+  const valid = examinerId !== '';
   const canSubmit = online && valid && !mutation.submitting;
 
   const confirm = () => {
     setConfirming(false);
-    void mutation.submit({ examiner_id: examinerId.trim(), external });
+    void mutation.submit({ examiner_id: examinerId, external });
   };
 
   const appointed = mutation.status === 'succeeded' ? mutation.result : null;
@@ -71,14 +72,15 @@ export function ExaminerAppointmentPanel({ projectId, online, onAppointed }: Pro
         examiner never replaces the examined submission and gives no wider access to research data.
       </Typography>
       <Stack spacing={2} sx={{ maxWidth: 520 }}>
-        <TextField
-          label="Examiner staff id"
+        <ActChoiceField
+          label="Examiner"
+          noun="staff"
+          empty="No staff member may examine this project."
+          listKey={[school, projectId, 'examiner']}
+          fetchPage={(cursor) => fetchActPeople(school, projectId, 'examiner', cursor)}
           value={examinerId}
-          onChange={(event) => setExaminerId(event.target.value)}
+          onPick={setExaminerId}
           disabled={mutation.locked}
-          error={examinerId.length > 0 && !valid}
-          helperText={examinerId.length > 0 && !valid ? 'Enter the examiner staff id (UUID).' : ' '}
-          required
         />
         <FormControlLabel
           control={

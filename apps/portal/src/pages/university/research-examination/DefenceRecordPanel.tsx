@@ -15,10 +15,13 @@ import {
   type ResearchDefenceRecord,
 } from '@/lib/api/university/research-examination';
 import { useExaminationSubmit } from './useExaminationSubmit';
-import { LIMITS, isUuid, nonBlank } from './examination-form';
+import { LIMITS, nonBlank } from './examination-form';
+import { ActChoiceField } from './ActChoiceField';
+import { fetchActRecords } from '@/lib/api/university/research-acts';
 import { ExaminationFailureAlert, ExaminationStatusChip } from './ExaminationFeedback';
 
 interface Props {
+  school: string;
   projectId: string;
   online: boolean;
   onRecorded: (defence: ResearchDefenceRecord) => void;
@@ -43,7 +46,7 @@ const ATTENDANCE_LABEL: Record<ResearchDefenceAttendance, string> = {
  * accommodation kept separate from the schedule, and the programme decision
  * vocabulary version bound to it. Recording a defence never produces a result.
  */
-export function DefenceRecordPanel({ projectId, online, onRecorded }: Props) {
+export function DefenceRecordPanel({ school, projectId, online, onRecorded }: Props) {
   const [intervalId, setIntervalId] = useState('');
   const [attendance, setAttendance] = useState<ResearchDefenceAttendance | ''>('');
   const [accommodation, setAccommodation] = useState('');
@@ -62,7 +65,7 @@ export function DefenceRecordPanel({ projectId, online, onRecorded }: Props) {
 
   const accommodationValue = noAccommodation ? RESEARCH_NO_ACCOMMODATION : accommodation.trim();
   const valid =
-    isUuid(intervalId) &&
+    intervalId !== '' &&
     attendance !== '' &&
     nonBlank(accommodationValue, LIMITS.accommodation) &&
     nonBlank(vocabularyVersion, LIMITS.vocabularyVersion);
@@ -72,7 +75,7 @@ export function DefenceRecordPanel({ projectId, online, onRecorded }: Props) {
   const submit = () => {
     if (attendance === '') return;
     void mutation.submit({
-      defence_interval_id: intervalId.trim(),
+      defence_interval_id: intervalId,
       attendance,
       accommodation: accommodationValue,
       vocabulary_version: vocabularyVersion.trim(),
@@ -89,14 +92,15 @@ export function DefenceRecordPanel({ projectId, online, onRecorded }: Props) {
         alone never produces a result.
       </Typography>
       <Stack spacing={2} sx={{ maxWidth: 520 }}>
-        <TextField
-          label="School-local defence interval id"
+        <ActChoiceField
+          label="Scheduled defence time"
+          noun="defence times"
+          empty="No defence time is scheduled for this project."
+          listKey={[school, projectId, 'interval']}
+          fetchPage={(cursor) => fetchActRecords(school, projectId, 'interval', cursor)}
           value={intervalId}
-          onChange={(event) => setIntervalId(event.target.value)}
-          error={intervalId.length > 0 && !isUuid(intervalId)}
-          helperText="The interval recorded for this defence in the school's time zone."
+          onPick={setIntervalId}
           disabled={mutation.locked}
-          required
         />
         <TextField
           select

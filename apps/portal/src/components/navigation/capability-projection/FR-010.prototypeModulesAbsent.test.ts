@@ -336,6 +336,10 @@ describe('FR-010 prototype modules stay absent', () => {
       // pages, offered to the person the school named. Pending registration.
       ['/university/research/ethics', 'university.research_ethics_approval.record:APPROVE'],
       ['/university/research/data-grants', 'university.research_data_grant.issue:APPROVE'],
+      // Reviewed (feature 77 FR-040, J012 to J014): supervision and examination,
+      // offered to the person the school named. Pending registration.
+      ['/university/research/supervision', 'university.research_supervisor_assignment.record:APPROVE'],
+      ['/university/research/examination', 'university.research_examiner_appointment.record:APPROVE'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

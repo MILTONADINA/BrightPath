@@ -14,8 +14,8 @@ const { post, get, staffId } = vi.hoisted(() => ({
   staffId: '22222222-2222-4222-8222-222222222222',
 }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { post, get } }));
-vi.mock('@/lib/api/university/dashboards', () => ({
-  fetchDeptStaff: vi.fn().mockResolvedValue([{ id: staffId, users: { email: 'ada@uni.test' } }]),
+vi.mock('@/pages/academic/enrolment/useActingSchool', () => ({
+  useActingSchool: () => ({ organizationId: 'school-1', personId: 'me', ownGrants: { isLoading: false } }),
 }));
 
 async function fillAndSubmit(reason = 'Methods expertise matches the proposal') {
@@ -44,6 +44,10 @@ describe('FR-004 supervisor approval binds version and reason; ineligible or con
   beforeEach(() => {
     post.mockReset();
     get.mockReset();
+    get.mockImplementation(async (url: string) => {
+      if (url.endsWith('/people')) return { data: { items: [{ id: staffId, label: 'ada@uni.test' }], next_cursor: null } };
+      throw apiError(404, 'RESOURCE.NOT_FOUND', null, 'req-gauge');
+    });
   });
 
   it('keeps Assign disabled without a proposal version and says it is waiting for one', () => {

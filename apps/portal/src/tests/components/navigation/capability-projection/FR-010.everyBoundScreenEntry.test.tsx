@@ -135,6 +135,9 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   // J011, J015: the research approval screens are on no release list.
   '/university/research/ethics',
   '/university/research/data-grants',
+  // J012 to J014: the supervision and examination screens are on no release list.
+  '/university/research/supervision',
+  '/university/research/examination',
 ];
 
 /**

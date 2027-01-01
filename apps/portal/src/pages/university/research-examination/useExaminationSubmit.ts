@@ -18,7 +18,8 @@ interface Attempt<B> {
  * action. When the outcome is unknown (no response, a 408 or a 5xx), the form is locked
  * and only `retry` is offered: it resends the same intent and the same body, so
  * the backend returns the committed record instead of writing a second one.
- * A definitive refusal releases the intent; the next submit gets a new one.
+ * The same content keeps its intent through a refusal, a step-up and an undone
+ * edit; only a confirmed success releases it.
  */
 export function useExaminationSubmit<B, R>(
   send: (intentId: string, body: B) => Promise<R>,
@@ -27,6 +28,8 @@ export function useExaminationSubmit<B, R>(
   const [failure, setFailure] = useState<ExaminationFailure | null>(null);
   const [result, setResult] = useState<R | null>(null);
   const attempt = useRef<Attempt<B> | null>(null);
+  /** One intent per content, dropped only once the server confirms it (FR-038). */
+  const intents = useRef<Record<string, string>>({});
   const [locked, setLocked] = useState(false);
 
   const run = useCallback(
@@ -36,6 +39,7 @@ export function useExaminationSubmit<B, R>(
       setFailure(null);
       try {
         const value = await send(current.intentId, current.body);
+        delete intents.current[JSON.stringify(current.body)];
         attempt.current = null;
         setLocked(false);
         setResult(value);
@@ -57,7 +61,9 @@ export function useExaminationSubmit<B, R>(
   const submit = useCallback(
     (body: B) => {
       if (attempt.current && locked) return run(attempt.current);
-      return run({ intentId: newResearchIntentId(), body });
+      const key = JSON.stringify(body);
+      intents.current[key] ??= newResearchIntentId();
+      return run({ intentId: intents.current[key], body });
     },
     [locked, run],
   );

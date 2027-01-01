@@ -46,6 +46,7 @@ import {
   ResearchOfflineBanner,
 } from './ResearchStates';
 import { SupervisionProjectPanel } from './SupervisionProjectPanel';
+import { AssignSupervisorSection } from './AssignSupervisorSection';
 
 const SUPERVISION_PROJECTS_KEY = ['research-supervision', 'assigned'] as const;
 
@@ -133,6 +134,7 @@ export default function ResearchSupervisionPage() {
           </Box>
         </Box>
       ) : null}
+      <AssignSupervisorSection online={online} />
     </Box>
   );
 }

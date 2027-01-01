@@ -13,6 +13,9 @@ import { PROJECT_ID, STAFF_ID, apiError, renderWithQuery, version } from './rese
 
 const { post, get } = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { post, get } }));
+vi.mock('@/pages/academic/enrolment/useActingSchool', () => ({
+  useActingSchool: () => ({ organizationId: 'school-1', personId: 'me', ownGrants: { isLoading: false } }),
+}));
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 vi.mock('@/lib/api/university/dashboards', () => ({ fetchDeptStaff: vi.fn().mockResolvedValue([]) }));
 
@@ -96,6 +99,7 @@ describe('US-77.2 capacity gauge and assigned students', () => {
 
   it('lists assigned students from the paged relationship route and loads the next page by cursor', async () => {
     get.mockImplementation((url: string, config?: { params?: Record<string, unknown> }) => {
+      if (url.endsWith('/acts/projects')) return Promise.resolve({ data: { items: [], next_cursor: null } });
       if (url === '/university/research/supervision/assigned') {
         return config?.params?.cursor === PROJECT_ID
           ? Promise.resolve({ data: { items: [project(OTHER_ID, 'Second study')], limit: 25, next_cursor: null } })

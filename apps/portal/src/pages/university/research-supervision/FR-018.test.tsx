@@ -18,8 +18,8 @@ const { post, get, staffId } = vi.hoisted(() => ({
   staffId: '22222222-2222-4222-8222-222222222222',
 }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { post, get } }));
-vi.mock('@/lib/api/university/dashboards', () => ({
-  fetchDeptStaff: vi.fn().mockResolvedValue([{ id: staffId, users: { email: 'ada@uni.test' } }]),
+vi.mock('@/pages/academic/enrolment/useActingSchool', () => ({
+  useActingSchool: () => ({ organizationId: 'school-1', personId: 'me', ownGrants: { isLoading: false } }),
 }));
 
 function capacityView(overrides: Record<string, unknown> = {}) {
@@ -41,7 +41,8 @@ describe('FR-018 capacity and rule are decided by the backend at assignment', ()
     post.mockReset();
     get.mockReset();
     get.mockImplementation((url: string) =>
-      url.endsWith('/supervision-capacity') ? Promise.resolve({ data: capacityView() }) : Promise.reject(apiError(404, 'RESOURCE.NOT_FOUND')),
+      url.endsWith('/people') ? Promise.resolve({ data: { items: [{ id: staffId, label: 'ada@uni.test' }], next_cursor: null } })
+        : url.endsWith('/supervision-capacity') ? Promise.resolve({ data: capacityView() }) : Promise.reject(apiError(404, 'RESOURCE.NOT_FOUND')),
     );
   });
 
@@ -70,7 +71,9 @@ describe('FR-018 capacity and rule are decided by the backend at assignment', ()
   });
 
   it('shows a missing programme rule in the gauge as pending with no capacity number', async () => {
-    get.mockImplementation(() => Promise.resolve({ data: capacityView({ state: 'RULE_MISSING', rule: null, remaining: null, active_count: 2 }) }));
+    get.mockImplementation((url: string) =>
+      Promise.resolve(url.endsWith('/people') ? { data: { items: [{ id: staffId, label: 'ada@uni.test' }], next_cursor: null } } : { data: capacityView({ state: 'RULE_MISSING', rule: null, remaining: null, active_count: 2 }) }),
+    );
     const user = userEvent.setup();
     renderWithQuery(
       <AssignSupervisorDialog open projectId={PROJECT_ID} projectTitle="P" currentVersion={1} online onClose={() => undefined} onAssigned={() => undefined} />,
@@ -83,7 +86,9 @@ describe('FR-018 capacity and rule are decided by the backend at assignment', ()
   });
 
   it('never ignores a declared conflict: the gauge warns in words before an attempt', async () => {
-    get.mockImplementation(() => Promise.resolve({ data: capacityView({ conflicts: { declared_with_student: true } }) }));
+    get.mockImplementation((url: string) =>
+      Promise.resolve(url.endsWith('/people') ? { data: { items: [{ id: staffId, label: 'ada@uni.test' }], next_cursor: null } } : { data: capacityView({ conflicts: { declared_with_student: true } }) }),
+    );
     const user = userEvent.setup();
     renderWithQuery(
       <AssignSupervisorDialog open projectId={PROJECT_ID} projectTitle="P" currentVersion={1} online onClose={() => undefined} onAssigned={() => undefined} />,

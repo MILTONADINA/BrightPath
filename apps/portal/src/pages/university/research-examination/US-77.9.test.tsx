@@ -1,14 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { ResultIssuancePanel } from './ResultIssuancePanel';
 import { awardProjectionText } from './ResultIssuancePanel.helpers';
-import { PROJECT, networkLoss } from './examination-test-support';
+import { PROJECT, networkLoss, SCHOOL, actList, pick } from './examination-test-support';
+import { renderWithQuery } from '../research-supervision/research-supervision.test-utils';
 
 // US-77.9 (BP-BLUEPRINT-0604-AC-001): research approval is not graduation. Only
 // the research result is recorded; no award is shown as granted.
 
-const { post } = vi.hoisted(() => ({ post: vi.fn() }));
-vi.mock('@/lib/api/backendApi', () => ({ backendApi: { post, get: vi.fn() } }));
+const { post, get } = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }));
+vi.mock('@/lib/api/backendApi', () => ({ backendApi: { post, get } }));
 
 const result = (award_projection: string) => ({
   data: {
@@ -23,10 +24,10 @@ const result = (award_projection: string) => ({
   },
 });
 
-function issueApproved() {
+async function issueApproved() {
   fireEvent.change(screen.getByLabelText(/^outcome/i), { target: { value: 'Approved' } });
   fireEvent.change(screen.getByLabelText(/^reason 1/i), { target: { value: 'Approved by examiners' } });
-  fireEvent.change(screen.getByLabelText(/source for reason 1/i), { target: { value: 'Minute 7' } });
+  await pick(/source for reason 1/i, /examination decision pass/i);
   fireEvent.click(screen.getByRole('button', { name: /issue result/i }));
   const issueButtons = screen.getAllByRole('button', { name: /issue result/i });
   fireEvent.click(issueButtons[issueButtons.length - 1]);
@@ -35,6 +36,7 @@ function issueApproved() {
 describe('US-77.9 research approval is not graduation', () => {
   beforeEach(() => {
     post.mockReset();
+    get.mockImplementation(async (url, config) => actList(url, config?.params));
   });
 
   it('never describes any award projection as a granted award', () => {
@@ -46,8 +48,8 @@ describe('US-77.9 research approval is not graduation', () => {
 
   it('records the approved result while prerequisites are incomplete and shows graduation not granted', async () => {
     post.mockResolvedValueOnce(result('prerequisites_incomplete'));
-    render(<ResultIssuancePanel projectId={PROJECT} online />);
-    issueApproved();
+    renderWithQuery(<ResultIssuancePanel school={SCHOOL} projectId={PROJECT} online />);
+    await issueApproved();
     await waitFor(() => expect(screen.getByText(/result issued: version 2/i)).toBeInTheDocument());
     expect(screen.getByText(/graduation not granted by this result/i)).toBeInTheDocument();
     expect(screen.getByText(/prerequisites are still incomplete/i)).toBeInTheDocument();
@@ -55,15 +57,15 @@ describe('US-77.9 research approval is not graduation', () => {
 
   it('shows an unconfigured graduation rule as a pending award', async () => {
     post.mockResolvedValueOnce(result('rule_not_configured'));
-    render(<ResultIssuancePanel projectId={PROJECT} online />);
-    issueApproved();
+    renderWithQuery(<ResultIssuancePanel school={SCHOOL} projectId={PROJECT} online />);
+    await issueApproved();
     await waitFor(() => expect(screen.getByText(/the award stays pending/i)).toBeInTheDocument());
   });
 
   it('retries an unconfirmed issuance with the same intent so one result version remains', async () => {
     post.mockRejectedValueOnce(networkLoss()).mockResolvedValueOnce(result('rule_not_configured'));
-    render(<ResultIssuancePanel projectId={PROJECT} online />);
-    issueApproved();
+    renderWithQuery(<ResultIssuancePanel school={SCHOOL} projectId={PROJECT} online />);
+    await issueApproved();
     await waitFor(() =>
       expect(screen.getAllByRole('alert').some((el) => /could not confirm/i.test(el.textContent ?? ''))).toBe(true),
     );
@@ -73,7 +75,7 @@ describe('US-77.9 research approval is not graduation', () => {
   });
 
   it('disables issuance offline', () => {
-    render(<ResultIssuancePanel projectId={PROJECT} online={false} />);
+    renderWithQuery(<ResultIssuancePanel school={SCHOOL} projectId={PROJECT} online={false} />);
     fireEvent.change(screen.getByLabelText(/^outcome/i), { target: { value: 'Approved' } });
     expect(screen.getByRole('button', { name: /issue result/i })).toBeDisabled();
   });

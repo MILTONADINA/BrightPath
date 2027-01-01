@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { ReviewReceiptsPanel } from './ReviewReceiptsPanel';
 import { reviewStateLabel } from './ReviewReceiptsPanel.helpers';
-import { APPOINTMENT, MINIMISED, PROJECT, backendRefusal } from './examination-test-support';
+import { APPOINTMENT, MINIMISED, PROJECT, backendRefusal, SCHOOL, actList } from './examination-test-support';
+import { renderWithQuery } from '../research-supervision/research-supervision.test-utils';
 import type { ResearchReviewState } from '@/lib/api/university/research-examination';
 
 // FR-013 (BP-BLUEPRINT-0601-001): review and receipt states and deadlines are
@@ -20,9 +21,16 @@ const pending = (reason: ResearchReviewState['reason'], overdue = false): Resear
   examiner: MINIMISED,
 });
 
+/** The review-state read answers `state`; the pick list answers as usual. */
+function stateIs(state: ResearchReviewState) {
+  get.mockImplementation(async (url, config) =>
+    url.endsWith('/review-state') ? { data: state } : actList(url, config?.params),
+  );
+}
+
 function renderPanel(online = true) {
-  return render(
-    <ReviewReceiptsPanel projectId={PROJECT} online={online} appointmentId={APPOINTMENT} onAppointmentIdChange={vi.fn()} />,
+  return renderWithQuery(
+    <ReviewReceiptsPanel school={SCHOOL} projectId={PROJECT} online={online} appointmentId={APPOINTMENT} onAppointmentIdChange={vi.fn()} />,
   );
 }
 
@@ -30,6 +38,7 @@ describe('FR-013 review receipts and pending states', () => {
   beforeEach(() => {
     post.mockReset();
     get.mockReset();
+    get.mockImplementation(async (url, config) => actList(url, config?.params));
   });
 
   it('maps only state completed to complete', () => {
@@ -41,7 +50,7 @@ describe('FR-013 review receipts and pending states', () => {
   });
 
   it('reads the review state and shows a lost receipt as pending with its UTC due date', async () => {
-    get.mockResolvedValueOnce({ data: pending('receipt_missing', true) });
+    stateIs(pending('receipt_missing', true));
     renderPanel();
     await waitFor(() => expect(screen.getByText("Waiting for the examiner's confirmation")).toBeInTheDocument());
     expect(get).toHaveBeenCalledWith(`/university/research/${PROJECT}/examiners/${APPOINTMENT}/review-state`);
@@ -51,16 +60,18 @@ describe('FR-013 review receipts and pending states', () => {
   });
 
   it('shows an omitted viva as pending', async () => {
-    get.mockResolvedValueOnce({ data: pending('viva_missing') });
+    stateIs(pending('viva_missing'));
     renderPanel();
     await waitFor(() => expect(screen.getByText(/waiting for the required viva/i)).toBeInTheDocument());
   });
 
   it('refuses a deadline without an explicit offset and posts a receipt event with its intent', async () => {
-    get.mockResolvedValueOnce({ data: pending('receipt_missing') });
+    stateIs(pending('receipt_missing'));
     post.mockResolvedValueOnce({ data: { ...pending(undefined), state: 'completed', reason: undefined } });
     renderPanel();
-    await waitFor(() => expect(get).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(get).toHaveBeenCalledWith(expect.stringContaining('/review-state')),
+    );
 
     const due = screen.getByLabelText(/review due/i);
     fireEvent.change(due, { target: { value: '2026-12-01T17:00' } });
@@ -79,7 +90,10 @@ describe('FR-013 review receipts and pending states', () => {
   });
 
   it('shows a load error with its correlation id', async () => {
-    get.mockRejectedValueOnce(backendRefusal(404, 'NOT_FOUND', undefined, 'req-404'));
+    get.mockImplementation(async (url, config) => {
+      if (url.endsWith('/review-state')) throw backendRefusal(404, 'NOT_FOUND', undefined, 'req-404');
+      return actList(url, config?.params);
+    });
     renderPanel();
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/not found/i));
     expect(screen.getByRole('alert')).toHaveTextContent('req-404');
@@ -87,7 +101,7 @@ describe('FR-013 review receipts and pending states', () => {
 
   it('does not read or write while offline', () => {
     renderPanel(false);
-    expect(get).not.toHaveBeenCalled();
+    expect(get).not.toHaveBeenCalledWith(expect.stringContaining('/review-state'));
     expect(screen.getByRole('button', { name: /record receipt event/i })).toBeDisabled();
   });
 });

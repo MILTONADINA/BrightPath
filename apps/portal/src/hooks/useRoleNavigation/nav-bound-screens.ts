@@ -126,6 +126,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Locale Settings", href: "/settings/locale", icon: ListAltIcon },
   { label: "Ethics Approvals", href: "/university/research/ethics", icon: AssessmentIcon },
   { label: "Research Data Grants", href: "/university/research/data-grants", icon: AssessmentIcon },
+  { label: "Supervision", href: "/university/research/supervision", icon: AssessmentIcon },
+  { label: "Examination", href: "/university/research/examination", icon: AssessmentIcon },
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
   { label: "School types", href: "/owner/schools/institution-type", icon: AccountBalanceIcon },

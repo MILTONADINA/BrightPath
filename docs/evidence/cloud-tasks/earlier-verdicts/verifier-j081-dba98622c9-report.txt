@@ -1,0 +1,514 @@
+VERDICT: ACCEPT
+
+J081 FINAL: NO.
+
+The two previous HIGH defects are closed. I found no new HIGH in the J081 repair at dba98622c9. The merge verdict follows the specified HIGH-only rule; it does not mean the product journey is complete or every check is green.
+
+HIGH
+
+None found in the reviewed delta.
+
+MEDIUM
+
+M1. An empty school cannot populate its subject picker.
+backend/src/locale-policy/locale-policy-operations.catalogue.ts:240–262
+backend/src/locale-policy/locale-policy-admission.guard.ts:69–79
+backend/src/billing/options-read.helper.ts:47–52
+
+The picker now reads the correct school subject versions. However, the product's subject creation and reading routes returned 404 even outside a restricted runtime. The successful downstream journey required fixture subject effects.
+
+Smallest repair: resolve the outstanding BP-GLOBAL-AC-005 and BP-GLOBAL-AC-006 applicability decisions for BP-ACADEMIC-SUBJECT-001 through the authorized process, then prove subject creation through the product screen. Do not bypass the admission guard.
+
+M2. The linked learner menu still depends on a role label.
+backend/src/ux-journeys/record-screen-publication.helper.ts:49–61
+apps/portal/src/hooks/useCapabilities/useCapabilities.ts:69–74
+apps/portal/src/hooks/useCapabilities/roles-academic.ts:150
+apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:130–131
+
+A linked learner with the student label sees “My subject choices.” A linked learner alone does not. Even with a school grant and academic.options.mine in the projection, the label-free learner does not receive the own-record menu entry.
+
+Smallest repair: derive the own-record projection from the verified active learner link and make the portal route gate recognize that projected operation without requiring a student label. Preserve the development/test boundary.
+
+M3. X-01 is a new executable test failure, not a generated inventory.
+apps/portal/src/routes/student.routes.tsx:101–103
+apps/portal/src/routes/release-profile-routes.ts:61–77
+apps/portal/src/tests/routes/student-release-absent.test.tsx:15–33,83–85
+
+HEAD registers 18 learner routes against 17 listed. origin/dev registers and lists 17. The missing entry is /student/subject-options.
+
+The checked-in branch protection workflow names Local gates as required for dev, and its mirror runs the portal Vitest shards. Therefore the repository-defined check would expose this failure. I did not query live GitHub rulesets.
+
+Smallest repair: add the route to both the explicit ABSENT profile and the X-01 expected routes. Keep the count assertion and G5.5 unchanged.
+
+M4. A school without a named approver receives no actionable invitation prompt.
+backend/src/billing/option-duty.guard.ts:46–54
+backend/src/billing/options.service.ts:86–94
+apps/portal/src/pages/academic/options/SubjectOptions.tsx:113–119
+
+With zero active nominees, the new publisher guard returns generic forbidden before the service can return INVITE_AND_NAME_APPROVER. Naming the approver then permits the same intent exactly once.
+
+Smallest repair: preserve the pre-replay nomination check and return the stable actionable refusal from that guard. Test the actual HTTP refusal through the portal error handler.
+
+LOW
+
+No additional standalone LOW defect. The previous subject-name finding is closed for active subjects. A retired subject remains visible as its historical code in an existing group, but confirmation correctly refuses it.
+
+AC1 — PASS for the tested J081 HTTP authority boundary
+
+Admitting cases: real route, access_grants only: yes for staff. The independent Nest/Prisma probe used zero user_roles rows and an in-process PGlite database. Authentication and ceremony inputs were test-controlled; this was not a complete production bootstrap.
+
+Guard order:
+
+  list: SupabaseGuard → SchoolCapabilityGuard
+  draft/select/confirm/withdraw: SupabaseGuard → SchoolCapabilityGuard → OptionDutyGuard → DurableMutationContractGuard
+  publish: the same chain with OptionPublisherGuard before DurableMutationContractGuard
+  mine: SupabaseGuard → OptionLearnerGuard
+  propose: SupabaseGuard → DurableMutationContractGuard → OptionLearnerGuard
+
+The school guard checks the scoped stored grant. The duty guard checks fresh SCHOOL_DUTY. The publisher guard checks the current school nomination. The learner guard checks the live profile link. The durable guard checks the mutation contract.
+
+Missing grants, labels alone, sibling schools, foreign tenants and support sessions were refused. Missing and expired duty proofs were refused on all five staff writes. The read routes do not require SCHOOL_DUTY under J081-AC5.
+
+AC2 — PASS within the exercised scope
+
+The option queries use tenant and school scope. Academic years are tenant-level records; subject enrolments obtain school scope through the independently checked student and linked option records.
+
+Both self-publication and self-confirmation were refused in a second session. The own-record reads and writes refused another learner, sibling school, foreign tenant, support session and removed link.
+
+AC3 — PASS within the exercised scope
+
+Refused intents succeeded after the relevant condition was corrected. Replays did not duplicate enrolments. Locked withdrawal refused, then the same intent succeeded after unlocking. Revoking the staff grant blocked all five staff replays.
+
+The publication race produced one success, one stale-draft refusal and one current version. The confirmation race left one active enrolment and one link. The independent PGlite transport used one database connection, so this is not proof of simultaneous execution on two independent PostgreSQL connections.
+
+AC4 — J081 FINAL NO
+
+  Draft from an empty school: NO — subject creation is disabled.
+  Named publication: functional with populated inputs.
+  Staff selection, confirmation and withdrawal: functional with populated inputs.
+  Learner proposal: functional for a linked student-labelled session; not complete for the label-free linked actor.
+  Entire menu-to-enrolment journey without fixtures: NO.
+
+AC5 — Answers to the five questions
+
+1. Previous seven findings
+
+  1. Missing/expired SCHOOL_DUTY — CLOSED.
+  2. Deleted grade membership — CLOSED, including legacy active status.
+  3. Named publisher rejected by isolation — CLOSED.
+  4. Product cannot supply its inputs — PARTIAL. Correct source, unavailable product writer.
+  5. Learner menu and release boundary — PARTIAL. Release exclusion fixed; label-free navigation remains incomplete, and X-01 fails.
+  6. Missing classifications and response projections — CLOSED for J081. All eight rows are covered by the narrow enumeration and all eight handlers are projected. The unrelated census failures remain.
+  7. Subject codes without names — CLOSED for active subjects. The UI displays the school name and code and submits the code.
+
+2. Subject eligibility
+
+  Sibling-school subject: not offered; forced draft refused 422.
+  Retired subject: not offered; forced draft refused 422. Retirement after publication also prevented confirmation.
+  Untaught active subject: allowed under the provisional rule. French was confirmed with zero class sections and produced one active subject enrolment. Publication makes it optional; a teaching assignment is not a prerequisite under features/feature-02-academic-structure.md:658.
+
+3. Named publication
+
+  The legitimate different named person published at READ COMMITTED. The series lock preceded the version lookup. Concurrent HTTP publication attempts left one current version, and the newer draft alone won the subsequent version race.
+
+4. Learner menu and X-01
+
+  Own-record protection and release exclusion worked in the tested cases. The menu remains conditional on the student role path. X-01 is a real new test failure, not an automatically regenerated list. See M2 and M3.
+
+5. Empty-school completion
+
+  NO. The missing product subject feed alone prevents completion, independently of the learner menu issue.
+
+AC6 — Reds and verification
+
+New red:
+  X-01 — 18 registered versus 17 listed.
+
+Inherited or unchanged failure causes:
+  FR-010 — the same two unrelated extra bindings on both refs.
+  G1.6 — school.record_choices.read missing on both refs.
+  FR-006 — 3,173 unprojected handlers against 3,151 on both refs.
+  G3.3 — the same 55 missing names in the independent enumeration, none belonging to J081.
+
+The comparison used Git objects from origin/dev and HEAD without switching branches. I did not claim a complete origin/dev suite run.
+
+Both surface type checks exited zero. The targeted HTTP, journey, approver projection, portal component, release-route, retry, receipt and release-contract tests passed as recorded below.
+
+Limits: the complete G3.3 and options persistence repo-contract fixtures start database servers, which this job prohibited. I used the in-process persistence probe and deciding-guard enumeration instead. No live ruleset, hosted service, full gate run or independent multi-connection PostgreSQL race was checked.
+
+The detached checkout remains clean. No files changed, no commits made.
+
+```json
+{
+  "status": "done",
+  "summary": "VERDICT: ACCEPT\nJ081 FINAL NO. The two prior HIGH findings are closed. The remaining product dependencies, label-free learner navigation, actionable approver refusal and new X-01 red are MEDIUM. The verdict is bounded to the J081 repair, not release approval.",
+  "claims": [
+    {
+      "kind": "fact",
+      "claim": "Reviewed detached dba98622c9 against the local origin/dev reference; final checkout is clean.",
+      "evidence_command": "git rev-parse HEAD origin/dev; git diff --check HEAD^ HEAD; printf 'HEAD=%s origin/dev=%s detached=%s porcelain entries=%s\\n' \"$(git rev-parse --short=10 HEAD)\" \"$(git rev-parse --short=10 origin/dev)\" \"$(git rev-parse --abbrev-ref HEAD)\" \"$(git status --porcelain | wc -l | tr -d ' ')\"; git status --porcelain",
+      "evidence_log_line": "HEAD=dba98622c9 origin/dev=7e919396be detached=HEAD porcelain entries=0"
+    },
+    {
+      "kind": "fact",
+      "claim": "The J081 repair did not change SQL migrations; the pre-existing session elevation migration matches the excluded second-factor lane.",
+      "evidence_command": "nice -n 10 node - (Git object comparison of HEAD^, HEAD, 69b588e3d6 and 27d01a9c67)",
+      "evidence_log_line": "J081 repair SQL change count=0 option SQL changed from 69b588e3d6=false session migration different from 27d01a9c67=false"
+    },
+    {
+      "kind": "pass",
+      "claim": "The independent in-process migration replay completed without a database listener.",
+      "evidence_command": "printf '%s\\n' \"$JINIT\" \"$JSEED\" \"$JHTTP\" \"$JSTART\" \"$JADMIT\" \"$JTRIAL\" \"$JEND\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "PGlite in process, no database listener; files=825 failures=0"
+    },
+    {
+      "kind": "fact",
+      "claim": "The independent admitting fixture had stored grants only, no role rows and no teaching classes.",
+      "evidence_command": "printf '%s\\n' \"$JINIT\" \"$JSEED\" \"$JHTTP\" \"$JSTART\" \"$JADMIT\" \"$JTRIAL\" \"$JEND\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "J081 fixture grants=7 user_roles=0 class_sections=0"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1 real route guard chains were enumerated for all eight operations with no role rows.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only - (independent JHTTP/JEXTRA BillingModule HTTP probe)",
+      "evidence_log_line": "Grant-only roleRows=0 route guards=list:SupabaseGuard>SchoolCapabilityGuard;mine:SupabaseGuard>OptionLearnerGuard;confirm:SupabaseGuard>SchoolCapabilityGuard>OptionDutyGuard>DurableMutationContractGuard;draft:SupabaseGuard>SchoolCapabilityGuard>OptionDutyGuard>DurableMutationContractGuard;propose:SupabaseGuard>DurableMutationContractGuard>OptionLearnerGuard;publish:SupabaseGuard>SchoolCapabilityGuard>OptionDutyGuard>OptionPublisherGuard>DurableMutationContractGuard;select:SupabaseGuard>SchoolCapabilityGuard>OptionDutyGuard>DurableMutationContractGuard;withdraw:SupabaseGuard>SchoolCapabilityGuard>OptionDutyGuard>DurableMutationContractGuard"
+    },
+    {
+      "kind": "pass",
+      "claim": "Staff read admission and negative scope matrix; purpose elevation applies to writes rather than these reads.",
+      "evidence_command": "printf '%s\\n' \"$JINIT\" \"$JSEED\" \"$JHTTP\" \"$JSTART\" \"$JADMIT\" \"$JTRIAL\" \"$JEND\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "GET /subject-options students grant/none/label/sibling/foreign/support/missing/expired=200/403/403/404/403/403/200/200"
+    },
+    {
+      "kind": "pass",
+      "claim": "A stored administrator label without a grant did not authorize the read or any of the five staff writes.",
+      "evidence_command": "printf '%s\\n' \"$JINIT\" \"$JSEED\" \"$JHTTP\" \"$JSTART\" \"$JADMIT\" \"$JTRIAL\" \"$JEND\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "Stored label-only administrator list/draft/publish/select/confirm/withdraw=403/403/403/403/403/403 grants=0"
+    },
+    {
+      "kind": "pass",
+      "claim": "Previous finding 1: draft rejects missing and expired duty, allows the fresh retry once, and refuses expired replay.",
+      "evidence_command": "printf '%s\\n' \"$JINIT\" \"$JSEED\" \"$JHTTP\" \"$JSTART\" \"$JADMIT\" \"$JTRIAL\" \"$JEND\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "POST draft same intent none/label/sibling/foreign/support/missing/expired/fresh/replay/expired-replay=403/403/404/403/403/403/403/201/201/403:SECURITY.STEP_UP.REQUIRED draft rows=1"
+    },
+    {
+      "kind": "pass",
+      "claim": "Previous finding 1: the remaining four staff writes refuse the negative authority and elevation matrix.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only - (independent JHTTP/JEXTRA BillingModule HTTP probe)",
+      "evidence_log_line": "POST authority none/label/sibling/foreign/support/missing/expired={\"publish\":\"403/403/404/403/403/403/403\",\"select\":\"403/403/404/403/403/403/403\",\"confirm\":\"403/403/404/403/403/403/403\",\"withdraw\":\"403/403/404/403/403/403/403\"}"
+    },
+    {
+      "kind": "pass",
+      "claim": "Previous finding 2: soft-deleted membership prevented selection, proposal and confirmation; restoration allowed one proposal without enrolment.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only - (independent JHTTP/JEXTRA BillingModule HTTP probe)",
+      "evidence_log_line": "Deleted select/propose/confirm=422/422/422:YEAR_OR_COHORT restored same-intent propose/replay=201/201 proposals=1 active=0"
+    },
+    {
+      "kind": "pass",
+      "claim": "Withdrawn membership refused; legacy active membership succeeded on the same intent; replay did not duplicate; a changed body conflicted.",
+      "evidence_command": "printf '%s\\n' \"$JINIT\" \"$JSEED\" \"$JHTTP\" \"$JSTART\" \"$JADMIT\" \"$JTRIAL\" \"$JEND\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "Same select intent withdrawn/legacy-active/repeat/changed-body=422:YEAR_OR_COHORT/201/201/409:IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST active rows=1"
+    },
+    {
+      "kind": "pass",
+      "claim": "Previous finding 3: the legitimate named publisher succeeds at READ COMMITTED; the author's second session and sibling nominee fail; the HTTP race leaves one publication.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only - (independent JHTTP/JEXTRA BillingModule HTTP probe)",
+      "evidence_log_line": "Publication author-session2=403:SELF_PUBLICATION sibling-nominee=403:Forbidden resource named race=201/409:STALE_DRAFT publications=1 current=1 trace=[\"SET TRANSACTION ISOLATION LEVEL READ COMMITTED\",\"series-lock\",\"version\",\"publication\",\"SET TRANSACTION ISOLATION LEVEL READ COMMITTED\",\"series-lock\",\"version\"]"
+    },
+    {
+      "kind": "pass",
+      "claim": "Only the newest draft was visible and publishable; there was one current version after the second publication.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only - (independent JHTTP/JEXTRA BillingModule HTTP probe)",
+      "evidence_log_line": "Series v2 drafts=201/201 visible=1 onlyNewest=true race older/newer=409:STALE_DRAFT/201 versions=2 current=[2]"
+    },
+    {
+      "kind": "pass",
+      "claim": "Publication replay rechecks the nomination independently of continued list access.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only - (independent JHTTP/JEXTRA BillingModule HTTP probe)",
+      "evidence_log_line": "Publish replay before/after nomination removal=201/403:Forbidden resource B still allowed list=200"
+    },
+    {
+      "kind": "finding",
+      "claim": "M4: zero nominees produces a generic refusal without the invitation marker; naming the approver permits one effect.",
+      "evidence_command": "printf '%s\\n' \"$JINIT\" \"$JSEED\" \"$JHTTP\" \"$JSTART\" \"$JADMIT\" \"$JTRIAL\" \"$JEND\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "Active school nominees=0 publish=403:Forbidden resource prompt marker=false prior publications=0 after naming same intent/replay=201/201 effects=1"
+    },
+    {
+      "kind": "finding",
+      "claim": "The early guard returns a boolean while the UI expects the service's stable invitation refusal.",
+      "evidence_command": "nice -n 10 node - (Git source comparison of option-duty.guard.ts:50, SubjectOptions.tsx:117 and options.service.ts:94)",
+      "evidence_log_line": "Guard return this.approvers.isNamedApprover( UI message.includes('INVITE_AND_NAME_APPROVER') service throw new ForbiddenException('INVITE_AND_NAME_APPROVER');"
+    },
+    {
+      "kind": "finding",
+      "claim": "M1 and prior finding 4: the ordinary subject-version product route remains disabled even in a nonrestricted runtime.",
+      "evidence_command": "printf '%s\\n' \"$JINIT\" \"$JSEED\" \"$JHTTP\" \"$JSTART\" \"$JADMIT\" \"$JTRIAL\" \"$JEND\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "NODE_ENV=test restricted=false BP-ACADEMIC-SUBJECT-001 activatable=false GET /academic/subject-versions=404:RELEASE.OPERATION.DISABLED POST /academic/subject-versions=404:RELEASE.OPERATION.DISABLED"
+    },
+    {
+      "kind": "finding",
+      "claim": "The product creation refusal leaves the picker empty.",
+      "evidence_command": "printf '%s\\n' \"$JINIT\" \"$JSEED\" \"$JHTTP\" \"$JSTART\" \"$JADMIT\" \"$JTRIAL\" \"$JEND\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "Subject create=404:RELEASE.OPERATION.DISABLED picker=[]"
+    },
+    {
+      "kind": "fact",
+      "claim": "The two pending applicability cells prevent activation of the subject operations in development.",
+      "evidence_command": "NODE_ENV=development nice -n 10 node -r ts-node/register/transpile-only - (locale-policy-operations.catalogue requirementActivatable probe)",
+      "evidence_log_line": "development BP-ACADEMIC-SUBJECT-001: pending=BP-GLOBAL-AC-005,BP-GLOBAL-AC-006 activatable=false affected=LOCALE_SUBJECT_CREATE,LOCALE_SUBJECT_SUPERSEDE,LOCALE_SUBJECT_ARCHIVE,LOCALE_SUBJECT_READ"
+    },
+    {
+      "kind": "pass",
+      "claim": "After prerequisite fixture effects, only local active French was offered; sibling and archived subjects were rejected.",
+      "evidence_command": "printf '%s\\n' \"$JINIT\" \"$JSEED\" \"$JHTTP\" \"$JSTART\" \"$JADMIT\" \"$JTRIAL\" \"$JEND\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "Fixture subject effects, GET picker=[{\"id\":\"FR\",\"name\":\"French\"}]; sibling/archived draft=422/422"
+    },
+    {
+      "kind": "pass",
+      "claim": "After prerequisite fixtures, the six tested staff picker lists returned data to grant-only staff.",
+      "evidence_command": "printf '%s\\n' \"$JINIT\" \"$JSEED\" \"$JHTTP\" \"$JSTART\" \"$JADMIT\" \"$JTRIAL\" \"$JEND\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "Grant-only pickers schools/years/grades/subjects/groups/learners=1/1/1/1/1/2 user_roles=0 group keys=cohort,exclusions,id,maximum,minimum,name,prerequisites,subjectNames,subjects,version,year"
+    },
+    {
+      "kind": "fact",
+      "claim": "The provisional rule requires active open school-derived subjects and makes inclusion by the named publisher the optionality decision.",
+      "evidence_command": "NODE_ENV=development nice -n 10 node -r ts-node/register/transpile-only - (Git source extraction of features/feature-02-academic-structure.md:658)",
+      "evidence_log_line": "J081 subject rule: use active, open academic subject versions and their live school-derived subject rows, not the separate catalogue. Inclusion by the named publisher makes the subject optional in this group. Display the school name of the subject alongside its code."
+    },
+    {
+      "kind": "pass",
+      "claim": "An untaught subject was confirmed once without any class sections; removing the link blocked proposal replay.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only - (independent JHTTP/JEXTRA BillingModule HTTP probe)",
+      "evidence_log_line": "Unlinked propose replay=403:LEARNER_SCOPE confirm same-intent retry/racer/replay=201/201/201 active=1 links=1 classes=0 subjects=[{\"subject_code\":\"FR\"}]"
+    },
+    {
+      "kind": "fact",
+      "claim": "A retired subject remained as a code in the historical published group, but was absent from the picker and refused at confirmation.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only - (independent JHTTP/JEXTRA BillingModule HTTP probe)",
+      "evidence_log_line": "After retiring published French: picker=[] groups=[[\"FR\"]] confirm=422:SCHOOL_SUBJECT_REQUIRED active=0"
+    },
+    {
+      "kind": "finding",
+      "claim": "M2 and prior finding 5: the learner menu works for a linked student-labelled session but not the label-free linked actor, even when mine is projected with a school grant.",
+      "evidence_command": "printf '%s\\n' \"$JINIT\" \"$JSEED\" \"$JHTTP\" \"$JNAV\" \"$JEND\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "GET capabilities -> fetchCapabilityProjection -> canAccessRoute -> filterNavigation: staff=Subject option groups,Learner subject choices; linked alone=none; linked + school grant (mine projected=true)=Subject option groups,Learner subject choices; linked student=My subject choices; production=none; unlinked student=none"
+    },
+    {
+      "kind": "fact",
+      "claim": "The own screen projection requires a resolved school and the portal grant registry lacks the learner path.",
+      "evidence_command": "nice -n 10 node - (Git source comparison of record-screen-publication.helper.ts:55, useCapabilities.ts:74 and navOperationBindings.ts)",
+      "evidence_log_line": "Guarded learner menu: if (restricted() || !tenant || !school || !actor) return []; return routeAdmittedByGrant(route, projection); learner path in navOperationBindings=false"
+    },
+    {
+      "kind": "pass",
+      "claim": "Own learner read was limited to the linked record.",
+      "evidence_command": "printf '%s\\n' \"$JINIT\" \"$JSEED\" \"$JHTTP\" \"$JSTART\" \"$JADMIT\" \"$JTRIAL\" \"$JEND\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "GET mine students linked/otherLearner/sibling/foreign/support/unlinked=200/403/403/403/403/403 linked student count=1"
+    },
+    {
+      "kind": "pass",
+      "claim": "Proposals were refused for other learners, siblings, foreign tenants, support and unlinked sessions.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only - (independent JHTTP/JEXTRA BillingModule HTTP probe)",
+      "evidence_log_line": "POST propose other/sibling/foreign/support/unlinked=403/403/403/403/403"
+    },
+    {
+      "kind": "pass",
+      "claim": "A proposer who subsequently acquired staff authority could not confirm their own proposal in a second session.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only - (independent JHTTP/JEXTRA BillingModule HTTP probe)",
+      "evidence_log_line": "Withdraw=201 propose=201 then grant to proposer: GET staff=200 2nd session confirm=403:SELF_CONFIRMATION active=0 roleRows=0 projected=[200,\"BP-ACADEMIC-SUBJECT-001\",\"BP-ENROLMENT-CREATE-001\",\"academic.options.mine\"]"
+    },
+    {
+      "kind": "pass",
+      "claim": "Withdrawal after unlocking and renewed selection produced one effect per successful intent.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only - (independent JHTTP/JEXTRA BillingModule HTTP probe)",
+      "evidence_log_line": "Withdraw locked/unlocked same intent/replay=422:ENROLMENT_LOCKED_OR_CHANGED/201/201 active=0 select same intent/replay=201/201 active=1"
+    },
+    {
+      "kind": "pass",
+      "claim": "The five staff replay paths refused after loss of the school grant.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only - (independent JHTTP/JEXTRA BillingModule HTTP probe)",
+      "evidence_log_line": "Replay after loss of school grant draft/publish/select/confirm/withdraw=403/403/403/403/403"
+    },
+    {
+      "kind": "fact",
+      "claim": "Tenant-level academic years and student-linked enrolment records have no independent organization_id column.",
+      "evidence_command": "NODE_ENV=development nice -n 10 node -r ts-node/register/transpile-only - (Git schema model inspection)",
+      "evidence_log_line": "academic_years: tenant_id=true organization_id=false student_id=false; student_enrollments: tenant_id=true organization_id=false student_id=true; student_subject_enrollments: tenant_id=true organization_id=false student_id=true"
+    },
+    {
+      "kind": "fact",
+      "claim": "Option scope uses tenant and organization; the learner predicate also requires active nondeleted membership and ownership where applicable.",
+      "evidence_command": "nice -n 10 node - (Git extraction of options-read.helper.ts:36,134 and option-enrolment.helper.ts:13–18)",
+      "evidence_log_line": "Scope: where: Prisma.sql`tenant_id=${tenant}::uuid and organization_id=${school}::uuid`,; year: Prisma.sql`select id,name from academic_years where tenant_id=${tenant}::uuid`,; live student: tenant_id: tenant, organization_id: school, id: d.studentId, deleted_at: null, current_status: 'active', ...(s.own ? { profile_id: actor } : {}),"
+    },
+    {
+      "kind": "pass",
+      "claim": "Previous finding 6: all eight J081 deciding-guard rows matched the compiled billing routes.",
+      "evidence_command": "printf '%s\\n' \"$JMOCK\" \"$JG33\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "G3.3 BillingModule real deciding-guard rows matched 8: list,mine,confirm,draft,propose,publish,select,withdraw"
+    },
+    {
+      "kind": "fact",
+      "claim": "The independent G3.3 comparison found identical missing names across both refs, and none were J081.",
+      "evidence_command": "printf '%s\\n' \"$JBASEPAIR\" | nice -n 10 node -",
+      "evidence_log_line": "G3.3 enumeration: origin/dev missing=55 HEAD missing=55 identical names=true J081 missing=[] HEAD extra=[] duplicate=0 J081=8"
+    },
+    {
+      "kind": "pass",
+      "claim": "Previous finding 7: the learner response contains the active subject's school name beside its wire code.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only - (independent JHTTP/JEXTRA BillingModule HTTP probe)",
+      "evidence_log_line": "Learner groups=[{\"name\":\"Languages\",\"subjects\":[\"FR\"],\"subjectNames\":[\"French\"],\"version\":1}]"
+    },
+    {
+      "kind": "fact",
+      "claim": "The UI test asserts name/code display, one send after two presses and a code-valued request; its menu candidate predicate is stubbed.",
+      "evidence_command": "nice -n 10 node - (Git extraction of SubjectOptions.test.tsx:40,52,54–56,58)",
+      "evidence_log_line": "UI proof: addBoundScreenNavItems(item => items.push(item), () => true); fireEvent.click(await screen.findByRole('checkbox', { name: 'French language (French)' })); fireEvent.click(submit); fireEvent.click(submit); expect(backendApi.post).toHaveBeenCalledTimes(1); expect.objectContaining({ subjects: ['French'], studentId: 'learner', groupId: 'group' }),"
+    },
+    {
+      "kind": "fail",
+      "claim": "M3: the X-01 registered-route test fails on HEAD.",
+      "evidence_command": "(cd ../apps/portal && NO_COLOR=1 nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache src/tests/routes/student-release-absent.test.tsx)",
+      "evidence_log_line": "AssertionError: expected 18 to be 17 // Object.is equality"
+    },
+    {
+      "kind": "finding",
+      "claim": "The X-01 mismatch is new relative to origin/dev and the missing explicit ABSENT route is the J081 learner path.",
+      "evidence_command": "printf '%s\\n' \"$JBASEPAIR\" | nice -n 10 node -",
+      "evidence_log_line": "origin/dev X-01 registered=17 listed=17 unlisted=[] missing ABSENT=[] | HEAD X-01 registered=18 listed=17 unlisted=[\"/student/subject-options\"] missing ABSENT=[\"/student/subject-options\"]"
+    },
+    {
+      "kind": "fact",
+      "claim": "The checked-in required-context declaration includes Local gates for dev and the mirror aggregates portal Vitest failures.",
+      "evidence_command": "nice -n 10 node - (Git inspection of branch-protection-check.yml, code-quality-gates.yml and scripts/ci-local-gates.sh)",
+      "evidence_log_line": "Checked-in required context: Local gates (mirror of scripts/ci-local-gates.sh) pull_request_bases: ['main', 'dev'], PR trigger=true mirror=true portal Vitest shards=3 fail on exit=true"
+    },
+    {
+      "kind": "pass",
+      "claim": "The assembled release route sweep passed.",
+      "evidence_command": "(cd ../apps/portal && NO_COLOR=1 nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache --reporter=verbose src/tests/release/release-route-table.G5.5.test.tsx)",
+      "evidence_log_line": "      Tests  4 passed (4)"
+    },
+    {
+      "kind": "fail",
+      "claim": "The exact reviewed staff navigation binding test remains red.",
+      "evidence_command": "(cd ../apps/portal && NO_COLOR=1 nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts)",
+      "evidence_log_line": "AssertionError: expected [ …(60) ] to deeply equal [ …(58) ]"
+    },
+    {
+      "kind": "fact",
+      "claim": "The two remaining FR-010 mismatches are the same on both refs, not the new option bindings.",
+      "evidence_command": "printf '%s\\n' \"$JBASEPAIR\" | nice -n 10 node -",
+      "evidence_log_line": "origin/dev FR-010 actual=58 reviewed=56 extra=/university/dvc/dashboard,/admin/classes remaining order=true | HEAD FR-010 actual=60 reviewed=58 extra=/university/dvc/dashboard,/admin/classes remaining order=true"
+    },
+    {
+      "kind": "fail",
+      "claim": "The G1.6 census still fails its complete classification assertion.",
+      "evidence_command": "NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --silent --runTestsByPath src/common/separation-of-duty.census.spec.ts",
+      "evidence_log_line": "Tests:       1 failed, 5 passed, 6 total"
+    },
+    {
+      "kind": "fact",
+      "claim": "The same unrelated school.record_choices.read entry is missing on both refs while all eight option operations are classified on HEAD.",
+      "evidence_command": "printf '%s\\n' \"$JBASEPAIR\" | nice -n 10 node -",
+      "evidence_log_line": "origin/dev G1.6 missing=[\"school.record_choices.read\"] extra=[] duplicate=0 J081=0 | HEAD G1.6 missing=[\"school.record_choices.read\"] extra=[] duplicate=0 J081=8"
+    },
+    {
+      "kind": "fail",
+      "claim": "The FR-006 route-wide projection ceiling assertion remains red.",
+      "evidence_command": "NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --silent --runTestsByPath src/common/validation/response-projection-route-wide.spec.ts",
+      "evidence_log_line": "    Received:    3173"
+    },
+    {
+      "kind": "fact",
+      "claim": "origin/dev has the same unprojected handler count above the unchanged ceiling.",
+      "evidence_command": "printf '%s\\n' \"$JCOMPARE\" | nice -n 10 node -",
+      "evidence_log_line": "origin/dev FR-006 unprojected=3173 ceiling=3151 option projected=0 option unprojected=0"
+    },
+    {
+      "kind": "fact",
+      "claim": "All eight option handlers are projected on HEAD, adding zero unprojected handlers.",
+      "evidence_command": "printf '%s\\n' \"$JCOMPARE\" | nice -n 10 node -",
+      "evidence_log_line": "HEAD FR-006 unprojected=3173 ceiling=3151 option projected=8 option unprojected=0"
+    },
+    {
+      "kind": "pass",
+      "claim": "Backend options HTTP tests passed.",
+      "evidence_command": "NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --verbose --runTestsByPath src/billing/options.http.spec.ts",
+      "evidence_log_line": "Tests:       9 passed, 9 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Backend options journey tests passed.",
+      "evidence_command": "NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --silent --runTestsByPath src/billing/options.journey.spec.ts",
+      "evidence_log_line": "Tests:       24 passed, 24 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Approver and record-screen publication tests passed.",
+      "evidence_command": "NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --silent --runTestsByPath src/ux-journeys/record-screen-publication.approvers.spec.ts",
+      "evidence_log_line": "Tests:       25 passed, 25 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "The release-list registration repo contract passed.",
+      "evidence_command": "NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 node_modules/.bin/jest -c jest.repo-contract.config.js --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --silent --runTestsByPath src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts",
+      "evidence_log_line": "Tests:       132 passed, 132 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Nonrestricted locale-policy admission tests passed.",
+      "evidence_command": "NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --silent --runTestsByPath src/locale-policy/locale-policy.ADM-1.non-restricted-admission.spec.ts",
+      "evidence_log_line": "Tests:       14 passed, 14 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Portal subject-option component tests passed.",
+      "evidence_command": "(cd ../apps/portal && NO_COLOR=1 nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache --reporter=verbose src/pages/academic/options/SubjectOptions.test.tsx)",
+      "evidence_log_line": "      Tests  2 passed (2)"
+    },
+    {
+      "kind": "pass",
+      "claim": "The five selected J081 second-factor resend tests passed.",
+      "evidence_command": "(cd ../apps/portal && NO_COLOR=1 nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache --reporter=verbose src/lib/api/second-factor-resend.INV-AUTHZ-610.test.ts -t J081)",
+      "evidence_log_line": "      Tests  5 passed | 12 skipped (17)"
+    },
+    {
+      "kind": "pass",
+      "claim": "The four selected J081 staff sidebar and route-binding cases passed.",
+      "evidence_command": "(cd ../apps/portal && NO_COLOR=1 nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache --reporter=verbose src/tests/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx -t '/academic/options|/academic/selections')",
+      "evidence_log_line": "      Tests  4 passed | 109 skipped (113)"
+    },
+    {
+      "kind": "pass",
+      "claim": "The portal subject-option receipt tests passed.",
+      "evidence_command": "(cd ../apps/portal && NO_COLOR=1 nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache src/tests/receipts/subject-option.g52.test.ts)",
+      "evidence_log_line": "      Tests  5 passed (5)"
+    },
+    {
+      "kind": "pass",
+      "claim": "Backend nonincremental type check succeeded.",
+      "evidence_command": "NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 node_modules/.bin/tsc --noEmit --incremental false --pretty false (pipefail and exit-status capture)",
+      "evidence_log_line": "backend tsc exit=0"
+    },
+    {
+      "kind": "pass",
+      "claim": "Portal application type check succeeded.",
+      "evidence_command": "NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 node_modules/.bin/tsc -p tsconfig.app.json --noEmit --tsBuildInfoFile /dev/null --pretty false (pipefail and exit-status capture)",
+      "evidence_log_line": "portal tsc exit=0"
+    },
+    {
+      "kind": "fact",
+      "claim": "The options persistence repo-contract fixture and complete G3.3 scheduler fixture require database-server processes; those full executions were excluded by the job limit.",
+      "evidence_command": "NODE_ENV=development nice -n 10 node -r ts-node/register/transpile-only - (Git fixture-source inspection)",
+      "evidence_log_line": "Server fixtures: const db = await startLifecycleDatabase(); join(__dirname, 'locale-policy-pglite.server.mjs'), | schedulerMatrix = await createSchedulerAuthorityMatrix(); const db = await startReleaseAuthorityDb(); [join(__dirname, 'release-authority-pglite.server.mjs')],"
+    }
+  ],
+  "changed_files": [],
+  "commits": [],
+  "open_questions": [
+    "The outstanding BP-GLOBAL-AC-005 and BP-GLOBAL-AC-006 subject applicability cells require authorized disposition; no activation was attempted.",
+    "Independent multi-connection PostgreSQL contention and live GitHub required-context enforcement remain outside this read-only verification."
+  ]
+}
+```

@@ -9,7 +9,7 @@
 1. J071: a registration for a published offering by the student, or by the registrar's grant, inside its window, under the registration policy, with prerequisites and capacity checked under the lock.
 2. J072: a course grade goes through the grade lifecycle dev has (draft, review, approval by another person, publication); no second way to write a grade.
 3. J073: the university transcript is built from published course grades and the published semesters; the student sees their own, the registrar's grant issues a numbered copy.
-4. J081: check of a learner's option group against the published rules; look first at dev (the learner subject options screen landed there): only what is missing.
+4. J081 is NOT yours (another session repairs it); skip it. Was: check of a learner's option group against the published rules; look first at dev (the learner subject options screen landed there): only what is missing.
 5. Semesters and enrolment (J094) and offerings (J086) are built by other sessions at the same time: use what dev has, and name in the report what waits for them.
 
 Before you build an item, look for its table, route and screen on your base: what is there and right stays; build only what is missing, and say in the report what was there.

@@ -26,3 +26,10 @@ An edit to a gate, workflow, baseline, allowlist, release profile, `enabled-scre
 
 ## Report
 `docs/evidence/cloud-reports/<brief name>-report.json`: verdict DONE or PARTIAL, head, per item FINAL yes or no with what is missing (file:line), tests with last lines, PROVISIONAL points, hand-written lines, reds by name. No questions field.
+
+## Added 2027-01-01 00:25: what every check of the night found
+- The session's second factor is read again after the lock with `loadSessionAssurance` or `loadSessionElevation` (backend/src/auth/mfa-session-proof.helper.ts) and the transaction; the request's snapshot is not proof. A proof that ran out during the wait refuses, with no row and a free key.
+- Each act (draft, publish, end) stores its own intent with person, school, act and content in the writing transaction; the same intent with other content is refused, also without the header.
+- Only the newest draft in the version that was read is published, by another person; the screen offers no older one. The acting school narrows every read and update, also for a person with grants at two schools. Where a stored person (learner, applicant, party) equals the actor, they never decide their own case, also when an optional link is empty.
+- A guard of your own is registered as decider (backend/src/common/tenancy/G3.3.catalogue-scope-census.spec-helper.ts) with a driven row in G3.3.first-half-operations.spec.ts and its operations in separation-of-duty.census.spec.ts; each entry names `merge-receipts/verifier-<brief name>.json` and "supervisor ruling 2026-12-23, owner confirms before main". `node scripts/census-pins.mjs --check` prints no REFUSED line.
+- Never start jest or vitest from `node -e`.

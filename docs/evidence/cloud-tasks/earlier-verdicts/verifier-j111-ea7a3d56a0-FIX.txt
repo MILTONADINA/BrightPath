@@ -1,0 +1,418 @@
+VERDICT: FIX
+
+J111 FINAL: NO. The catalogue authorization finding is closed. The currency and no-effect findings are only partially closed. A paid callback activated a mixed-currency school contract, a template changed currency without changing its amount, and recoverable refusals still stranded request keys.
+
+HIGH
+
+1. Mixed-currency activation remains possible.
+   backend/src/tenancy-lifecycle/subscription-activation.service.ts:154–196
+   backend/src/tenancy-lifecycle/subscription-entitlement.helper.ts:141–159
+
+   An approved KES offer entered pending_evidence before its second feature was published in USD. Fresh acceptance correctly refused it, but the payment callback activated it and the owner received an in-force contract.
+
+   Repair: enforce the currency invariant in the settlement transaction before changing terms to active. Preserve the payment evidence for reconciliation rather than silently discarding it.
+
+2. Stored plans can change monetary meaning.
+   supabase/migrations/20261230031047_plan_feature_prices.sql:77–81,93–105,115–116
+
+   Republishing a KES feature in USD left an active template containing both currencies. A status-only update changed another template from KES 10.00 to USD 10.00. A direct currency-only SQL update also succeeded.
+
+   Repair: bind templates to immutable priced feature versions, or prevent incompatible republication and reject currency changes without explicit repricing. Validate currency-only updates too.
+
+3. Three-decimal money is rounded incorrectly.
+   apps/portal/src/components/owner/plan-money.ts:17–31
+   apps/portal/src/components/owner/CustomPlanBuilder.tsx:128–165
+   backend/src/tenancy-lifecycle/dto/feature-catalogue.dto.ts:67
+
+   TND 1500.51 × 1.5 produced 2250.77 monthly and 27009.24 annually instead of 2250.765 and 27009.180. The draft endpoint also rejected TND 1.235.
+
+   Repair: retain the ledger exponent throughout storage, multiplication, discounting and presentation. Reject unsupported precision explicitly until that is implemented.
+
+4. Recoverable refusals still strand intents.
+   backend/src/platform/plan-entitlement.service.ts:146–150
+   backend/src/tenancy-lifecycle/feature-catalogue.service.ts:129–130
+
+   Both draft and publication against a temporarily inactive tier returned 409 with zero effects. After reactivation, the same keyed request still returned 409; the identical unkeyed request succeeded. Retirement before initial publication reproduced the same defect.
+
+   Repair: distinguish proven no-effect SQL refusals from uncertain write outcomes. Release only the former after rollback is established.
+
+MEDIUM
+
+- backend/src/ux-journeys/staging-operator-publication.helper.ts:60–75: the actual staging projection publishes the catalogue entry but not platform.plan_entitlements.list. The operator cannot complete the requested journey from the menu. Add the exact authorized plan-screen projection, without opening a release row.
+- backend/src/tenancy-lifecycle/commercial-offer.service.ts:186–198: the tenant offer list still advertises an offer that activation correctly excludes. Apply the same eligibility test.
+- apps/portal/src/tests/components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.operatorPageAdmission.test.tsx:88: one new red. The exact operator vocabulary expects ten entries and receives eleven. Add the reviewed catalogue entry to this assertion; do not weaken it.
+- apps/portal/src/components/owner/CustomPlanBuilder.tsx:105–121,185–192: seat-only pricing can be saved without a persisted currency. Derive currency from every priced component or require a priced feature.
+
+LOW
+
+- The USD backfill matches the previous portal constant. It remains provisional; that constant does not establish the historical currency of every stored price.
+
+AC1–AC6
+
+AC1 PASS. Real HTTP routes with the application’s 17 global guards, persisted grants, no operator role rows, signed roster and stored MFA evidence. Identity-provider/session inputs were synthetic. The negative admission matrix refused unauthorized callers.
+
+AC2 PARTIAL. Two-person refusals, owner isolation and contract pagination passed. Mixed-currency settlement remains open.
+
+AC3 FAIL. The original transaction-authority and withdrawn-price retry scenarios now pass, including duplicate requests. Other recoverable SQL refusals still strand their keys.
+
+AC4 NO. The generated portal API operations completed feature draft, publication, both product pickers, plan draft and publication through HTTP. The actual menu projection still omits the plan entry.
+
+AC5. All nine questions are addressed in the findings and evidence below. The revised roster expectations and both shrink-only baseline removals are justified. No previously applied executable SQL changed.
+
+AC6. Focused backend: 289 passed. Focused portal: 171 passed. Broader selections exposed four inherited backend failures and one new portal assertion failure. No full-suite, hosted-service, Docker or database-server verification was performed. The standalone plan-screens repo-contract test uses a database server, so its cases were exercised independently in-process instead.
+
+Worktree clean. No changes or commits.
+
+```json
+{
+  "status": "done",
+  "summary": "VERDICT: FIX\nJ111 FINAL: NO. Catalogue read authority is closed. Currency and no-effect closure remain incomplete: a mixed-currency pending school offer activated, a status-only template update relabelled money, TND calculations lost precision, and recoverable SQL refusals stranded keys. The actual staging menu omits the plan entry. One new portal census red; four inherited backend reds. Read-only checkout clean.",
+  "claims": [
+    {
+      "kind": "fact",
+      "claim": "Verified the requested detached candidate.",
+      "evidence_command": "git rev-parse HEAD origin/dev",
+      "evidence_log_line": "ea7a3d56a0a9baade33f8e78fbc9b916c22ec11a"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC1: in-process migration replay had zero failures; the HTTP harness used 17 global guards and two stored operator grants with no role labels.",
+      "evidence_command": "Node REPL proc_c35413de965a: chain.files.length, chain.failures.length, app.config.getGlobalGuards(), persisted access_grants and user_roles counts",
+      "evidence_log_line": "J111 admission ground {\"migrations\":829,\"failures\":0,\"guards\":17,\"operators\":2,\"labels\":0,\"sessionIntake\":\"function\",\"provider\":\"function\"}"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q1/Q2: catalogue list, draft and publication refused no-grant, role-only, school, foreign-tenant, impersonated, missing-proof, expired-proof and never-rostered principals.",
+      "evidence_command": "Node REPL proc_c35413de965a: testMatrix(matrixF,[...labels,['never rostered',O],['stored label',roleOnly]])",
+      "evidence_log_line": "catalogue list/draft/publish no grant=403/403/403 only label=403/403/403 school A=403/403/403 school B=403/403/403 tenant spoof=403/403/403 support=403/403/403 support marker=403/403/403 no proof=403/403/403 old proof=403/403/403 never rostered=403/403/403 stored label=403/403/403"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q2: ended grant, loss of both duties, older roster and altered same-number roster refused all three routes. A newer valid roster preview read without advancing the mark.",
+      "evidence_command": "Node REPL proc_c35413de965a: matrixF(), expire(), issue(), marks.read()",
+      "evidence_log_line": "catalogue HTTP list/draft/publish ended=403/403/403 duties lost=403/403/403 older=403/403/403 altered=403/403/403 newer GET=200 mark=2"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q2/Q8: either signed duty reads, and only its own write is admitted. The replacement for the live-grant-alone expectation strengthens refusal.",
+      "evidence_command": "Node REPL proc_c35413de965a: issue(sequence,[duties[0]]), issue(sequence,[duties[1]]) with catalogue HTTP requests",
+      "evidence_log_line": "draft duty read/draft/publish 200 201 403 publisher duty read/draft/publish 200 403 201 first preview mark 3 last write mark 5"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1: all five plan routes refused the negative principal and assurance matrix.",
+      "evidence_command": "Node REPL proc_c35413de965a: testMatrix(()=>matrixP(pid),labels)",
+      "evidence_log_line": "plan HTTP list/choices/id/draft/publish no grant=403/403/403/403/403 only label=403/403/403/403/403 school A=403/403/403/403/403 school B=403/403/403/403/403 tenant spoof=403/403/403/403/403 support=403/403/403/403/403 support marker=403/403/403/403/403 no proof=403/403/403/403/403 old proof=403/403/403/403/403"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC2: the drafter cannot publish either feature or plan through a second session.",
+      "evidence_command": "Node REPL proc_c35413de965a: replayChecks()",
+      "evidence_log_line": "drafter second session feature and plan publish 403/403"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1/Q6: expired grant refused stored feature and plan draft replays.",
+      "evidence_command": "Node REPL proc_c35413de965a: replayChecks()",
+      "evidence_log_line": "expired grant keyed retry feature / plan 403/403"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1/Q6: both keyed plan retries checked fresh MFA again.",
+      "evidence_command": "Node REPL proc_c35413de965a: POST plan draft and publication with missing, expired and fresh session assurance",
+      "evidence_log_line": "plan keyed replay after proof change missing=403/403 expired=403/403 fresh=201/201"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q1/Q3: the earlier mixed-template insert, mixed-template update and mixed-offer draft scenarios are fixed.",
+      "evidence_command": "Node REPL proc_c35413de965a: templates.create(), templates.update(), offers.createDraft() with mix",
+      "evidence_log_line": "KES/USD template insert CURRENCY_MIXED update CURRENCY_MIXED offer draft CURRENCY_MIXED"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q3: publication of a previously unknown USD feature after drafting prevented approval, direct SQL approval, activation choices and fresh acceptance.",
+      "evidence_command": "Node REPL proc_c35413de965a: sendFeature('usd.later','USD'), offers.approve(), SQL UPDATE, choices.listForActivation(), act.activate()",
+      "evidence_log_line": "> late USD 201/201 approval CURRENCY_MIXED direct SQL CURRENCY_MIXED activation choices 0 fresh acceptance mixed_currency owner offers undefined"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH Q3: the pending-evidence settlement path persisted an active subscription with KES and USD features. Recheck eligibility before settlement.",
+      "evidence_command": "Node REPL proc_c35413de965a: act.reconcileCallback(cbD) and joined tenant_subscription_terms, tenant_subscription, commercial_offers and plan_feature_catalog query",
+      "evidence_log_line": "pending callback activated persisted [{\"state\":\"active\",\"subscription\":\"active\",\"charged\":\"KES\",\"features\":[\"KES\",\"USD\"]}] repeat ignored"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH Q3: reproduced with an actual price-list school offer, not just a generic commercial offer.",
+      "evidence_command": "Node REPL proc_c35413de965a: payTerms(E), act.activate(), sendFeature('late.school','USD','3.00'), act.reconcileCallback()",
+      "evidence_log_line": "school offer KES pending_evidence late publish 201/201 activation choices 0 callback activated"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH Q3: after the callback the school's owner saw the mixed contract in force.",
+      "evidence_command": "Node REPL proc_c35413de965a: plApi.readContract() and pr.tenant_subscription.findFirst()",
+      "evidence_log_line": "paid school owner contract true kes.labs,late.school subscription active"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH Q3: feature republication in another currency left an active template containing KES and USD. Bind immutable price versions or prevent incompatible republication.",
+      "evidence_command": "Node REPL proc_c35413de965a: sendFeature('same.rate','KES','10.00'), templates.create(), sendFeature('same.rate','USD','25.00'), joined template query",
+      "evidence_log_line": "initial 201/201 KES reprice 201/201 template read [{\"status\":\"active\",\"currency\":\"KES\",\"amount\":\"1510.50\",\"features\":[\"KES\",\"USD\"]}]"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH Q3: a status-only update relabelled the stored amount from KES to USD.",
+      "evidence_command": "Node REPL proc_c35413de965a: templates.update(tOther.id,{status:'active'})",
+      "evidence_log_line": "status-only update KES 10.00 => active USD 10.00"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH Q3: a direct currency-only SQL update bypassed the template trigger.",
+      "evidence_command": "Node REPL proc_c35413de965a: UPDATE plan_templates SET currency='USD' WHERE id=$1 RETURNING currency, pricing->>'base_monthly'",
+      "evidence_log_line": "SQL currency-only update KES to USD 1500.50 selected feature currency KES"
+    },
+    {
+      "kind": "finding",
+      "claim": "Q3: the plan-entitlement route also allowed priced KES and USD features to be published on the same tier and price-list version. This observation alone does not establish a mixed charge.",
+      "evidence_command": "Node REPL proc_c35413de965a: plan draft/publish HTTP and plan_entitlements joined to plan_entitlement_drafts and plan_feature_catalog",
+      "evidence_log_line": "plan tier KES+USD draft/publish 201 201 rows [{\"plan_tier\":\"screens\",\"features\":[\"KES\",\"USD\"],\"price_lists\":1}]"
+    },
+    {
+      "kind": "finding",
+      "claim": "MEDIUM Q3: the tenant-facing offer list advertises a mixed offer excluded from the activation choices.",
+      "evidence_command": "Node REPL proc_c35413de965a: offers.offersForTenant(D.tenant) and choices.listForActivation(D.tenant)",
+      "evidence_log_line": "tenant offer available mixed id present true activation choices 0"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q4: the builder and formatter correctly converted the sampled KES, UGX, MGA, SOS and two-decimal-compatible TND catalogue prices without assuming USD.",
+      "evidence_command": "Node REPL proc_c35413de965a: transpiled CustomPlanBuilder, plan-money and formatCurrency with HTTP catalogue rows",
+      "evidence_log_line": "builder actual amounts KES 150050 => KSh 1,500.5; UGX 1003 => USh 1,003; MGA 150051 => MGA 1,500.51; SOS 150051 => SOS 1,500.51; TND 1500510 => TND 1,500.51"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q4: different feature, seat and add-on currencies produced alerts without a save action.",
+      "evidence_command": "Node REPL proc_c35413de965a: quote([pick('KES'),pick('USD')]), quote(one('KES'),'USD'), quote(one('KES'),null,'USD')",
+      "evidence_log_line": "multiple currencies feature pair / seats / addon [{\"type\":\"alert\",\"canSave\":false},{\"type\":\"alert\",\"canSave\":false},{\"type\":\"alert\",\"canSave\":false}] posts 0"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q4: UGX totals were whole units after multiplier and annual discount.",
+      "evidence_command": "Node REPL proc_c35413de965a: quote(one('UGX'),null,null,1.2,15)",
+      "evidence_log_line": "UGX x1.2 annual -15% {\"priced\":[\"UGX\"],\"currency\":\"UGX\",\"monthly\":\"1204.00\",\"annual\":\"12281.00\"} TND x1.5 {\"priced\":[\"TND\"],\"currency\":\"TND\",\"monthly\":\"2250.77\",\"annual\":\"27009.24\"}"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH Q4: TND multiplier calculation loses the third decimal, changing both monthly and annual money. Use currency-specific integer minor units.",
+      "evidence_command": "Node REPL proc_c35413de965a: quote(one('TND'),null,null,1.5) compared to BigInt(pick('TND').price_minor)*3n/2n and annual multiplication",
+      "evidence_log_line": "TND x1.5 actual monthly / yearly 2250.77 27009.24 exact minor monthly / yearly 2250765n 27009180n"
+    },
+    {
+      "kind": "finding",
+      "claim": "Q4: the HTTP DTO rejected a three-decimal TND price; a fractional UGX price was correctly rejected.",
+      "evidence_command": "Node REPL proc_c35413de965a: currencyPosts()",
+      "evidence_log_line": "> feature HTTP ugx.ok:201/201 mga.ok:201/201 sos.ok:201/201 tnd.ok:201/201 tnd.precise:draft-400:Validation failed ugx.penny:draft-422:Amount is not exactly representable in the currency minor unit"
+    },
+    {
+      "kind": "finding",
+      "claim": "MEDIUM Q4: the builder emitted a seat-only quote whose stored template currency was null.",
+      "evidence_command": "Node REPL proc_c35413de965a: quote([], 'USD').onSaveTemplate() and templates.create() with the captured body",
+      "evidence_log_line": "seat-only builder {\"name\":\"\",\"version\":1,\"status\":\"draft\",\"features\":{},\"parameters\":{\"max_seats\":500},\"pricing\":{\"base_monthly\":\"500.00\",\"base_annual\":\"6000.00\"}} template currency null"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q5/Q7: all four builder catalogues and the contract admitted the recorded owner, refused another tenant header, support, ended ownership and OWNER label alone. The second school returned only its own contract.",
+      "evidence_command": "Node REPL proc_c35413de965a: ownersCheck()",
+      "evidence_log_line": "owner B, A header, support, ended A, stored label 200/200/200/200/200 403/403/403/403/403 403/403/403/403/403 403/403/403/403/403 403/403/403/403/403 B contract other.school A exact true"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q5/Q7: the feature response contains only key, name, price_minor and currency; the owner contract returned every true switch over pages of 100 and 32, including the legacy key.",
+      "evidence_command": "Node REPL proc_c35413de965a: ownersCheck()",
+      "evidence_log_line": "owner A response {\"key\":\"kes.labs\",\"name\":\"kes.labs\",\"price_minor\":\"150050\",\"currency\":\"KES\"} pages 100 32 true keys exact true legacy true"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q6: inspected beforeAnyWrite sites precede the respective domain mutations. The missing coverage is other proven no-effect refusals, not a marker placed after a successful domain write.",
+      "evidence_command": "Node REPL proc_c35413de965a: linesOf() on feature-catalogue.service.ts, plan-entitlement.service.ts and commercial-offer.service.ts",
+      "evidence_log_line": "no-effect sites / first mutator {\"feature\":[92,100,126,129],\"plan\":[100,139,149],\"offers\":[76,83,130,131]}"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q1/Q6: original feature transaction refusals and absent-price plan refusals recovered with the same intent. Racing plan requests persisted one draft and one publication.",
+      "evidence_command": "Node REPL proc_c35413de965a: denyTx, same-intent post retries, race(), SQL effect counts",
+      "evidence_log_line": "> earlier retry cases {\"featureDraft\":[403,201],\"featurePublication\":[403,201],\"planDraft\":[409,201,201],\"planPublication\":[409,201,201],\"records\":[{\"feature_rows\":2,\"drafts\":1,\"publications\":1}]}"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q6: after price withdrawal both keyed and unkeyed draft/publication replays returned 409.",
+      "evidence_command": "Node REPL proc_c35413de965a: replayChecks()",
+      "evidence_log_line": "withdrawn price HTTP keyed/unkeyed: draft 409/409 publish 409/409"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH AC3/Q6: inactive-tier draft refusal stranded a zero-effect key after the tier became active.",
+      "evidence_command": "Node REPL proc_c35413de965a: statusPlan('inactive'), post(p,tempInput), statusPlan('active'), keyed and unkeyed retries, existsByIntent()",
+      "evidence_log_line": "> inactive tier 409 draft rows 0 reactivated same key 409 draft rows 0 identical unkeyed 201 draft rows 1"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH AC3/Q6: publication independently stranded a zero-effect key under the same temporary tier condition.",
+      "evidence_command": "Node REPL proc_c35413de965a: statusPlan(), post(routeP,intentP), nPub()",
+      "evidence_log_line": "inactive tier publication 409 SAAS.ENTITLEMENT.CONFLICT rows 0 active keyed 409 A previous request with this idempotency key did not record an outcome. Confirm whether it applied before retrying with a new key. rows 0 unkeyed 201 rows 1"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH AC3/Q6: feature retirement also stranded its initial zero-effect refusal after the prerequisite feature was published.",
+      "evidence_command": "Node REPL proc_c35413de965a: post(f,retireWait), sendFeature('wait.publish'), keyed and unkeyed retirement retries",
+      "evidence_log_line": "RETIRE initial 409 publication 201/201 keyed retry 409 A previous request with this idempotency key did not record an outcome. Confirm whether it applied before retrying with a new key. same body without header 201 DRAFT,DRAFT,PUBLISHED"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC3: racing feature draft and publication requests persisted one draft and one publication.",
+      "evidence_command": "Node REPL proc_c35413de965a: race(f,dr), race(pub(rrid),rri), effects(dr.key)",
+      "evidence_log_line": "> race feature 201/201 201/201 effects DRAFT,PUBLISHED"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC3: feature workspace double-submit and simulated elevation retry used one broker call and one intent.",
+      "evidence_command": "Node REPL proc_c35413de965a: workspaceRetry()",
+      "evidence_log_line": "feature double submit and simulated elevation retry true/false broker 1 sends 2 unique intents 1"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC2: unpriced drafts stayed unpublished and out of choices; only the latest feature draft published.",
+      "evidence_command": "Node REPL proc_c35413de965a: unpriced feature HTTP requests, plApi.listChoices('feature'), two successive feature drafts and publication attempts",
+      "evidence_log_line": "> unpriced draft/publish 201 409 in choices false older/latest 409/201"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q8: both shrink-only baselines removed exactly one BillingCatalogController row and added none.",
+      "evidence_command": "Node REPL proc_c35413de965a: [primaryB,apiB].map(deltaB), comparing 19fafbe34e with HEAD",
+      "evidence_log_line": "> baseline removed/added/removed billing [controller,openapi] [[1,0,1],[1,0,1]]"
+    },
+    {
+      "kind": "fact",
+      "claim": "Q8: the provisional USD backfill agrees with the previous declared portal catalogue currency; it is not independent proof of every historical row's denomination.",
+      "evidence_command": "Node REPL proc_c35413de965a: git show of migration and 19fafbe34e portal platform-billing.ts",
+      "evidence_log_line": "legacy backfill UPDATE public.plan_addon_catalog SET currency = 'USD'; UPDATE public.plan_parameter_catalog SET currency = 'USD'; previous constant export const PLAN_CATALOG_CURRENCY = \"USD\" as const;"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC4/Q9: generated portal API paths and response parsers completed the feature and plan journey through HTTP, using both product pickers and a different publisher.",
+      "evidence_command": "Node REPL proc_c35413de965a: flow() with generated API_OPERATIONS, feature-catalogue.ts and plan-features.ts over Supertest",
+      "evidence_log_line": "> > portal parsers via HTTP feature draft/list/publish, both pickers, plan draft/list/read/publish 201/200/201/200/200/201/200/200/201 { match: true, second: true }"
+    },
+    {
+      "kind": "finding",
+      "claim": "MEDIUM AC4/Q9: J111 FINAL NO. The actual staging menu projection admits the catalogue by duty but omits the plan list, even with all identity requirements admitted.",
+      "evidence_command": "Node REPL proc_c35413de965a: stage({admitted:new Set(allIds)})",
+      "evidence_log_line": "plan requirement platform.plan_entitlements.list identity? false all identity requirements admitted, staging publishes platform.feature_catalogue.list"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q8: the revised catalogue staging expectation is justified for the duty holder, not for an unrostered operator or a principal without a grant.",
+      "evidence_command": "Node REPL proc_c35413de965a: projection(M,vocab), projection(O,vocab), projection(N,both)",
+      "evidence_log_line": "menu vocabulary and operator projection {\"planPublished\":false,\"cataloguePublished\":true,\"holder\":[\"platform.feature_catalogue.list\"],\"noDuty\":[],\"noGrant\":[]}"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6: focused backend authority, catalogue, staging, billing, offer and activation suites passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/ux-journeys/staging-operator-projection.INV-AUTHZ-045.spec.ts src/ux-journeys/staging-release-catalogue.adapter.spec.ts src/ux-journeys/platform-operator-operations.helper.spec.ts src/tenancy-lifecycle/feature-catalogue.service.spec.ts src/tenancy-lifecycle/activation-offers.BP-SAAS-ACTIVATE-001.spec.ts src/auth/role-grants/authority-source.capabilities.spec.ts src/billing/billing-catalog.service.spec.ts src/tenancy-lifecycle/commercial-offer.FR-009.spec.ts src/tenancy-lifecycle/subscription-activation.FR-007.spec.ts src/tenancy-lifecycle/first-school-entitlement.spec.ts src/tenancy-lifecycle/subscription-activation-entitlement.FR-006.spec.ts",
+      "evidence_log_line": "Tests:       289 passed, 289 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6: seven focused portal suites passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache src/tests/components/owner/CustomPlanBuilder.test.tsx src/tests/components/owner/OwnerPlanConfigPanel.test.tsx src/tests/components/owner/OwnerPlanPricingSummary.test.tsx src/tests/components/owner/PlanTemplatesTab.test.tsx src/tests/feature-catalogue.test.ts src/tests/pages/owner/OrganizationBilling.test.tsx src/tests/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx",
+      "evidence_log_line": "      Tests  171 passed (171)"
+    },
+    {
+      "kind": "pass",
+      "claim": "Release-registration repo-contract suite passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest -c jest.repo-contract.config.js --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts",
+      "evidence_log_line": "Tests:       147 passed, 147 total"
+    },
+    {
+      "kind": "fail",
+      "claim": "AC6: broader backend census selection returned four failed tests, investigated separately against origin/dev.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/ux-journeys/staging-operator-projection.INV-AUTHZ-045.spec.ts src/ux-journeys/staging-release-catalogue.adapter.spec.ts src/ux-journeys/platform-operator-operations.helper.spec.ts src/tenancy-lifecycle/feature-catalogue.service.spec.ts src/tenancy-lifecycle/activation-offers.BP-SAAS-ACTIVATE-001.spec.ts src/auth/role-grants/authority-source.capabilities.spec.ts src/billing/billing-catalog.service.spec.ts src/common/separation-of-duty.census.spec.ts src/common/guards/release-operation-disabled.census.G5.5.spec.ts src/common/tenancy/G3.3.first-half-operations.spec.ts src/release-catalogue/release-catalogue-fr-007.spec.ts src/release-catalogue/release-catalogue-us-39.3.spec.ts",
+      "evidence_log_line": "Tests:       4 failed, 671 passed, 675 total"
+    },
+    {
+      "kind": "fact",
+      "claim": "INHERITED: separation-of-duty classification and G3.3 missing-row census fail on the base as well. The G3.3 missing sets match exactly.",
+      "evidence_command": "Node REPL proc_c35413de965a: censusChecks('origin/dev'), censusChecks('HEAD') using git show and transpiled census declarations",
+      "evidence_log_line": "origin/dev vs HEAD: classifies every catalogue entry exactly once [\"transport.handover_authority.learner.list\",\"school.record_choices.read\"] [\"school.record_choices.read\"] G3.3 every catalogue entry has a row missing 55 55 same IDs true"
+    },
+    {
+      "kind": "fact",
+      "claim": "INHERITED: the origin/dev students.picker.list scenario requires a guard not declared on the controller.",
+      "evidence_command": "Node REPL proc_c35413de965a: gProbe() using the origin/dev teacher-grant prover",
+      "evidence_log_line": "> origin/dev students.picker.list GET /api/v1/students/picker: StudentsListReadGuard is not declared"
+    },
+    {
+      "kind": "fact",
+      "claim": "INHERITED: origin/dev analytics.participation_definition.publish rejects the now-past evaluation fixture.",
+      "evidence_command": "Node REPL proc_c35413de965a: gProbe() using the origin/dev wave-a2 prover",
+      "evidence_log_line": "origin/dev analytics.participation_definition.publish 422 INDICATOR.DEFINITION.LATER_EVALUATIONS_ONLY expected ADMIT:mine"
+    },
+    {
+      "kind": "fact",
+      "claim": "The student and analytics implementations and their two scenario helpers are unchanged from origin/dev.",
+      "evidence_command": "git diff --quiet origin/dev..HEAD -- src/common/tenancy/G3.3.teacher-grant-rows.spec-helper.ts src/common/tenancy/G3.3.wave-a2-rows.spec-helper.ts src/students src/analytics && printf 'origin/dev == HEAD: students, analytics and both G3.3 scenario helpers\\n'",
+      "evidence_log_line": "origin/dev == HEAD: students, analytics and both G3.3 scenario helpers"
+    },
+    {
+      "kind": "fail",
+      "claim": "NEW AC6 portal failure: BP-UX-WORKFLOW-SURFACE-001.operatorPageAdmission.test.tsx:88, binds the invitation page to the operation the backend publishes for it.",
+      "evidence_command": "nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache src/tests/components/owner/CustomPlanBuilder.test.tsx src/tests/components/owner/OwnerPlanConfigPanel.test.tsx src/tests/components/owner/OwnerPlanPricingSummary.test.tsx src/tests/components/owner/PlanTemplatesTab.test.tsx src/tests/feature-catalogue.test.ts src/tests/pages/owner/OrganizationBilling.test.tsx src/tests/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx src/tests/components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.operatorPageAdmission.test.tsx",
+      "evidence_log_line": "      Tests  1 failed | 177 passed (178)"
+    },
+    {
+      "kind": "fact",
+      "claim": "The same named portal vocabulary assertion's actual and expected values match on origin/dev.",
+      "evidence_command": "Node REPL proc_c35413de965a: compareMenu('origin/dev')",
+      "evidence_log_line": "origin/dev binds the invitation page: 10 10 exact true excess []"
+    },
+    {
+      "kind": "finding",
+      "claim": "MEDIUM AC6: platform.feature_catalogue.list is the only excess operation on HEAD.",
+      "evidence_command": "Node REPL proc_c35413de965a: compareMenu('HEAD')",
+      "evidence_log_line": "HEAD binds the invitation page: 11 10 exact false excess [\"platform.feature_catalogue.list\"]"
+    },
+    {
+      "kind": "fact",
+      "claim": "The existing tenancy-lifecycle migration differs only in generated review comments, not executable SQL.",
+      "evidence_command": "git diff --quiet --ignore-matching-lines='^--' origin/dev..HEAD -- ../supabase/migrations/20261110124452_36_tenancy_lifecycle.sql && printf '20261110124452_36_tenancy_lifecycle.sql: only SQL comments differ from origin/dev\\n'",
+      "evidence_log_line": "20261110124452_36_tenancy_lifecycle.sql: only SQL comments differ from origin/dev"
+    },
+    {
+      "kind": "pass",
+      "claim": "Generated migration-review declarations are current.",
+      "evidence_command": "nice -n 10 node ../scripts/add-migration-review-declarations.mjs --check",
+      "evidence_log_line": "PASS: migration review declarations - 293 files, 0 differ from scripts/migration-review-declarations.json"
+    },
+    {
+      "kind": "fact",
+      "claim": "Probe scope: real Nest guards and in-process PGlite, with synthetic session intake and portal hook fixtures rather than a live identity provider or full browser.",
+      "evidence_command": "Node REPL proc_c35413de965a: scope and shutdown diagnostic",
+      "evidence_log_line": "scope Nest 17 guards; intake fixture true in-process PGlite true portal hooks fixture function real roster mark PrismaOperatorRosterMark"
+    },
+    {
+      "kind": "fact",
+      "claim": "The independent HTTP harness, connection pool and in-process database were closed.",
+      "evidence_command": "Node REPL proc_c35413de965a: app.close(), pr.$disconnect(), pgPool.end(), db.close()",
+      "evidence_log_line": "Probe closed: Nest listening false PG pool ended true PGlite closed true"
+    },
+    {
+      "kind": "fact",
+      "claim": "Final worktree is clean.",
+      "evidence_command": "git status --porcelain; test -z \"$(git status --porcelain)\" && printf 'git status --porcelain: clean\\n'",
+      "evidence_log_line": "git status --porcelain: clean"
+    }
+  ],
+  "changed_files": [],
+  "commits": [],
+  "open_questions": []
+}
+```

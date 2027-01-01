@@ -1,3 +1,7 @@
+import {
+  adoptCarriedSnapshot,
+  carrySnapshot,
+} from '../../auth/request-authorization-snapshot.helper';
 /**
  * features/feature-09 FR-024.b: the case decides the school. Real guard chain;
  * only the session and the database are replaced. The moderator holds
@@ -547,5 +551,38 @@ describe('FR-024.b the case decides the school', () => {
       const errors = await validate(plainToInstance(dto, {}));
       expect(errors.map((e) => e.property)).toContain('reviewed_version');
     }
+  });
+
+  it('the acting school narrows the list and the case of a two-school holder', async () => {
+    grantAll(SCHOOL);
+    grantAll(SIBLING);
+    const here = world.report({ conversationSchool: SCHOOL });
+    const there = world.report({ conversationSchool: SIBLING });
+    const acting = { sub: MODERATOR, tenant_id: world.tenant };
+    carrySnapshot(acting, {
+      kind: 'request',
+      subjectId: MODERATOR,
+      leafSchoolId: SIBLING,
+      mfa: { sessionProven: false },
+    } as never);
+    const http = async () => {
+      await app?.close();
+      const session: CanActivate = {
+        canActivate: (context: ExecutionContext) => {
+          const req = context.switchToHttp().getRequest<{ user: object }>();
+          req.user = acting;
+          adoptCarriedSnapshot(req as never);
+          return true;
+        },
+      };
+      @Module({ providers: [{ provide: APP_GUARD, useValue: session }] })
+      class Acting {}
+      app = await moduleOver(world, [CommunicationModule, Acting], acting);
+      return request(app.getHttpServer() as Parameters<typeof request>[0]);
+    };
+    const all = await (await http()).get(LIST);
+    expect(listed(all.body as never)).toEqual([there]);
+    expect((await (await http()).get(`${LIST}/${here}`)).status).toBe(404);
+    expect((await (await http()).get(`${LIST}/${there}`)).status).toBe(200);
   });
 });

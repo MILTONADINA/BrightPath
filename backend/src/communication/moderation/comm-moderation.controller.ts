@@ -7,6 +7,7 @@ import {
   Post,
   Req,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -29,6 +30,7 @@ import {
 } from '../dto/comm-moderation.dto';
 import { moderationReplayView } from './comm-moderation-replay-view.helper';
 import { CommModerationService } from './comm-moderation.service';
+import { ModerationActingSchoolInterceptor } from './comm-moderation-acting-school.interceptor';
 import { moderationCaller } from './comm-moderation-caller.helper';
 
 /**
@@ -45,6 +47,7 @@ import { moderationCaller } from './comm-moderation-caller.helper';
 })
 @Controller('communication/moderation/cases/:reportId')
 @UseGuards(SupabaseGuard)
+@UseInterceptors(ModerationActingSchoolInterceptor)
 export class CommModerationController {
   constructor(private readonly moderation: CommModerationService) {}
 

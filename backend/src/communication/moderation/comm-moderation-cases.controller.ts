@@ -1,4 +1,11 @@
-import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Query,
+  Req,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -16,6 +23,7 @@ import {
   CommModerationCaseListResponseDto,
 } from './comm-moderation-case-list.dto';
 import { CommModerationCaseListService } from './comm-moderation-case-list.service';
+import { ModerationActingSchoolInterceptor } from './comm-moderation-acting-school.interceptor';
 import { moderationCaller } from './comm-moderation-caller.helper';
 
 /**
@@ -32,6 +40,7 @@ import { moderationCaller } from './comm-moderation-caller.helper';
 @ApiBadRequestResponse({ description: 'Validation failed or invalid cursor' })
 @Controller('communication/moderation/cases')
 @UseGuards(SupabaseGuard)
+@UseInterceptors(ModerationActingSchoolInterceptor)
 @Throttle({ long: { ttl: 60000, limit: 60 } })
 export class CommModerationCasesController {
   constructor(private readonly cases: CommModerationCaseListService) {}

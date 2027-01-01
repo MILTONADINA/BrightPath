@@ -11,6 +11,7 @@ import {
   type CaseOrigin,
   type CaseSchoolClient,
 } from './comm-moderation-school.helper';
+import { moderationActingSchool } from './comm-moderation-acting-school.interceptor';
 import {
   moderationSchools,
   type ModerationGrantDb,
@@ -51,6 +52,8 @@ export async function heldModerationSchools(
       throw Object.assign(error, { provenNoEffect: true as const });
     schools = [];
   }
+  const acting = moderationActingSchool();
+  if (acting) schools = schools.filter((school) => school === acting);
   if (schools.length === 0) {
     logger.warn(`Denied capability ${ask.capability}`);
     throw new ForbiddenException(COMM_CAPABILITY_NOT_GRANTED);

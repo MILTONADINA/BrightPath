@@ -8,6 +8,7 @@ import {
   Post,
   Req,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -32,6 +33,7 @@ import {
 } from '../dto/comm-moderation.dto';
 import { moderationReplayView } from './comm-moderation-replay-view.helper';
 import { CommModerationService } from './comm-moderation.service';
+import { ModerationActingSchoolInterceptor } from './comm-moderation-acting-school.interceptor';
 import { moderationCaller } from './comm-moderation-caller.helper';
 
 /**
@@ -55,6 +57,7 @@ import { moderationCaller } from './comm-moderation-caller.helper';
 @ApiBadRequestResponse({ description: 'Validation failed' })
 @Controller('communication/moderation/decisions/:decisionId')
 @UseGuards(SupabaseGuard)
+@UseInterceptors(ModerationActingSchoolInterceptor)
 @Throttle({ long: { ttl: 60000, limit: 60 } })
 export class CommModerationDecisionsController {
   constructor(private readonly moderation: CommModerationService) {}

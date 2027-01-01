@@ -5,6 +5,7 @@ import {
   ParseUUIDPipe,
   Req,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -19,6 +20,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../../auth/supabase.guard';
+import { ModerationActingSchoolInterceptor } from './comm-moderation-acting-school.interceptor';
 import { moderationCaller } from './comm-moderation-caller.helper';
 import { CommModerationRemedyTargetsResponseDto } from './comm-moderation-remedy-targets.dto';
 import { CommModerationRemedyTargetsService } from './comm-moderation-remedy-targets.service';
@@ -38,6 +40,7 @@ import { CommModerationRemedyTargetsService } from './comm-moderation-remedy-tar
 @ApiConflictResponse({ description: 'The case has no successful appeal' })
 @Controller('communication/moderation/decisions/:decisionId')
 @UseGuards(SupabaseGuard)
+@UseInterceptors(ModerationActingSchoolInterceptor)
 @Throttle({ long: { ttl: 60000, limit: 60 } })
 export class CommModerationRemedyTargetsController {
   constructor(private readonly targets: CommModerationRemedyTargetsService) {}

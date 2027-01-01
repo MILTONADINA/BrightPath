@@ -10034,7 +10034,7 @@
         "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:29",
         "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:46",
         "apps/portal/src/pages/academic/enrolment/CohortLinkDraftForm.tsx:15",
-        "apps/portal/src/pages/academic/versions/academic-choice-hooks.ts:68",
+        "apps/portal/src/pages/academic/versions/academic-choice-hooks.ts:69",
         "apps/portal/src/lib/api/academic-choices.ts:35"
       ],
       "allowlist_reason": null
@@ -15130,7 +15130,7 @@
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
         "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:49",
-        "apps/portal/src/pages/academic/versions/academic-choice-hooks.ts:68",
+        "apps/portal/src/pages/academic/versions/academic-choice-hooks.ts:69",
         "apps/portal/src/lib/api/academic-choices.ts:35"
       ],
       "allowlist_reason": null
@@ -15155,7 +15155,7 @@
         "apps/portal/src/pages/academic/versions/ClassTeachersPanel.tsx:45",
         "apps/portal/src/pages/academic/versions/ClassTeachersPanel.tsx:99",
         "apps/portal/src/pages/academic/versions/ClassTeachersPanel.tsx:91",
-        "apps/portal/src/pages/academic/versions/academic-choice-hooks.ts:79",
+        "apps/portal/src/pages/academic/versions/academic-choice-hooks.ts:80",
         "apps/portal/src/lib/api/academic-setup.ts:35"
       ],
       "allowlist_reason": null

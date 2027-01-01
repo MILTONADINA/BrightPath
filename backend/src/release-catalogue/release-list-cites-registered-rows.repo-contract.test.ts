@@ -53,6 +53,27 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/platform/feature-catalogue/:id/publications',
     ledger: 'BM-346',
   },
+  // J143/J144/J190 BM-242: school review has no registered requirement; disabled.
+  // Review: merge-receipts/verifier-codex-old-governance-a9a6d453e8.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'lms.governance.record.sources',
+    requirement: 'lms.governance.record.sources',
+    binding: 'GET /api/v1/lms/governance/:family/sources',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.governance.record.history',
+    requirement: 'lms.governance.record.history',
+    binding: 'GET /api/v1/lms/governance/:family/versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.governance.record.publish',
+    requirement: 'lms.governance.record.publish',
+    binding: 'POST /api/v1/lms/governance/:family/versions',
+    ledger: 'BM-242',
+  },
   // J081 BM-242: no registered subject option operations. Do not extend a release list.
   // Review:
   // supervisor ruling 2026-12-23, owner confirms before main
@@ -340,6 +361,18 @@ const PENDING_REGISTRATION = [
     operation: 'progression.policy.version.read',
     requirement: 'BP-PROGRESSION-POLICY-001',
     binding: 'GET /api/v1/progression/policy-versions/:id',
+    ledger: 'BM-111',
+  },
+  {
+    operation: 'progression.policy.reference.add',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'POST /api/v1/progression/policy-references',
+    ledger: 'BM-111',
+  },
+  {
+    operation: 'progression.policy.references.list',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'GET /api/v1/progression/policy-references',
     ledger: 'BM-111',
   },
   // PENDING REGISTRATION: the cohort-to-section link (feature 96 FR-013.a), one

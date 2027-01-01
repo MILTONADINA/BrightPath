@@ -70,6 +70,8 @@ function school(
     type: 'school',
     is_active: true,
     archived_at: null,
+    parent_organization_id: null,
+    schools: { tenant_id: tenantId, is_active: true },
   });
   person(w, nominee, tenantId, id);
   seedNomination(
@@ -137,7 +139,12 @@ const EFFECTS = [
   'conduct_safety_assignments',
 ];
 
-describe.each(KINDS)('%s through the built wave m module', (kind) => {
+// FR-028: purpose issue and renewal are two-person acts on their own routes.
+const CEREMONIES = KINDS.filter(
+  (kind) => kind !== 'purpose.issue' && kind !== 'purpose.renew',
+);
+
+describe.each(CEREMONIES)('%s through the built wave m module', (kind) => {
   let app: INestApplication;
   let w: ReturnType<typeof prepare>;
   let caller: { sub: string; tenant_id: string };

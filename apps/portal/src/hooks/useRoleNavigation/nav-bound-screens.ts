@@ -16,6 +16,7 @@ import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import EditNoteIcon from "@mui/icons-material/EditNote";
 import EventAvailableIcon from "@mui/icons-material/EventAvailable";
 import FactCheckIcon from "@mui/icons-material/FactCheck";
+import GavelIcon from "@mui/icons-material/Gavel";
 import ForwardToInboxIcon from "@mui/icons-material/ForwardToInbox";
 import GradingIcon from "@mui/icons-material/Grading";
 import GroupsIcon from "@mui/icons-material/Groups";
@@ -96,6 +97,10 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Custom domain", href: "/owner/settings/custom-domain", icon: DomainIcon },
   { label: "Service history", href: "/owner/settings/lifecycle", icon: ListAltIcon },
   { label: "Cancel service", href: "/owner/settings/cancellation", icon: UndoIcon },
+  // Feature 60: shown only to the person the school named for the family.
+  { label: "Conduct Access Grants", href: "/admin/conduct/purpose-grants", icon: GavelIcon },
+  { label: "Conduct Safety Authority", href: "/admin/conduct/safety-assignments", icon: GavelIcon },
+  { label: "Conduct Policy", href: "/admin/conduct/policy", icon: GavelIcon },
 ];
 
 export function addBoundScreenNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {

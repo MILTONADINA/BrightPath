@@ -17,6 +17,7 @@ import {
   versionConflict,
   type ConductCeremonyKind,
 } from './conduct-authority-ceremony.helper';
+import { provenNoEffectOnRefusal } from './conduct-live-approver.helper';
 import { loadAssignmentForDecider } from './conduct-authority-target.helper';
 
 /** J142: the unique appointment tuple stays live; every transition has a CAS and immutable receipt. */
@@ -165,7 +166,7 @@ export class ConductSafetyAssignmentService {
 
   private async conflictOnDuplicate<T>(run: () => Promise<T>): Promise<T> {
     try {
-      return await run();
+      return await provenNoEffectOnRefusal(run);
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&

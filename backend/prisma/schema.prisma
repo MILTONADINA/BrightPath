@@ -17080,6 +17080,39 @@ model conduct_purpose_withdrawals {
 }
 
 /// Durable ceremony receipt, append-only event and atomic audit binding.
+model conduct_assignment_proposals {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  organization_id   String    @db.Uuid
+  kind              String
+  subject_user_id   String    @db.Uuid
+  partition         String?
+  measure_id        String?   @db.Uuid
+  expires_at        DateTime? @db.Timestamptz(6)
+  reason_code       String
+  drafted_by        String    @db.Uuid
+  drafted_at        DateTime  @default(now()) @db.Timestamptz(6)
+  intent_id         String    @db.Uuid
+  request_digest    String    @db.VarChar(64)
+  version           Int       @default(1)
+  approved_by       String?   @db.Uuid
+  approved_at       DateTime? @db.Timestamptz(6)
+  approve_intent_id String?   @db.Uuid
+  approve_digest    String?   @db.VarChar(64)
+  grant_id          String?   @db.Uuid
+  ended_by          String?   @db.Uuid
+  ended_at          DateTime? @db.Timestamptz(6)
+  end_intent_id     String?   @db.Uuid
+  end_digest        String?   @db.VarChar(64)
+
+  @@unique([tenant_id, intent_id], map: "conduct_assignment_proposals_intent_key")
+  @@unique([tenant_id, approve_intent_id], map: "conduct_assignment_proposals_approve_key")
+  @@unique([tenant_id, end_intent_id], map: "conduct_assignment_proposals_end_key")
+  @@index([tenant_id, organization_id, kind, id], map: "idx_conduct_assignment_proposals_school")
+  @@index([tenant_id, subject_user_id, kind, id], map: "idx_conduct_assignment_proposals_subject")
+  @@schema("public")
+}
+
 model conduct_authority_events {
   id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id          String   @db.Uuid

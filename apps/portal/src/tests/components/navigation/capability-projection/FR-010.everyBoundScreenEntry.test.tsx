@@ -96,6 +96,11 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/academic/selections',
   '/platform-admin/cohort-members',
   '/platform-admin/cancellation-terms',
+  // Feature 60 FR-023 / FR-024: their reads cite ids pending registration.
+  '/admin/conduct/purpose-grants',
+  '/admin/conduct/safety-assignments',
+  // Feature 60 FR-025: a named school grant; its route is on no release list.
+  '/admin/conduct/policy',
 ];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */

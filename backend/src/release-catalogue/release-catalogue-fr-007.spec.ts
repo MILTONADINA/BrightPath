@@ -803,6 +803,39 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/communication/quiet-hours-policies/drafts',
   'communication.quiet_hours.list':
     'GET /api/v1/communication/quiet-hours-policies',
+  'conduct.policy.publish': 'POST /api/v1/disciplinary/conduct-policy-versions',
+  'conduct.safety_assignment.list':
+    'GET /api/v1/disciplinary/conduct/schools/:organizationId/safety-assignments',
+  'conduct.purpose_grant.list':
+    'GET /api/v1/disciplinary/conduct/schools/:organizationId/purpose-grants',
+  'conduct.authority_candidate.list':
+    'GET /api/v1/disciplinary/conduct/schools/:organizationId/authority-candidates',
+  'conduct.assignment_draft.list':
+    'GET /api/v1/disciplinary/conduct/schools/:organizationId/assignment-drafts',
+  'conduct.assignment_draft.create':
+    'POST /api/v1/disciplinary/conduct/schools/:organizationId/assignment-drafts',
+  'conduct.assignment_draft.approve':
+    'POST /api/v1/disciplinary/conduct/schools/:organizationId/assignment-drafts/:id/approvals',
+  'conduct.safety_measure.list':
+    'GET /api/v1/disciplinary/conduct/schools/:organizationId/safety-measures',
+  'conduct.measure_responsibility.list':
+    'GET /api/v1/disciplinary/conduct/schools/:organizationId/measure-responsibilities',
+  'conduct.measure_responsibility.end':
+    'POST /api/v1/disciplinary/conduct/schools/:organizationId/measure-responsibilities/:id/endings',
+  'conduct.measure_responsibility.own_list':
+    'GET /api/v1/disciplinary/conduct/my-safety-measures',
+  'conduct.purpose_grant.issue':
+    'POST /api/v1/disciplinary/conduct/purpose-grants',
+  'conduct.purpose_grant.renew':
+    'POST /api/v1/disciplinary/conduct/purpose-grants/:id/renewals',
+  'conduct.purpose_grant.withdraw':
+    'POST /api/v1/disciplinary/conduct/purpose-grants/:id/withdrawals',
+  'conduct.safety_assignment.appoint':
+    'POST /api/v1/disciplinary/conduct/safety-assignments',
+  'conduct.safety_assignment.revoke':
+    'POST /api/v1/disciplinary/conduct/safety-assignments/:id/revocations',
+  'conduct.safety_assignment.reinstate':
+    'POST /api/v1/disciplinary/conduct/safety-assignments/:id/reinstatements',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

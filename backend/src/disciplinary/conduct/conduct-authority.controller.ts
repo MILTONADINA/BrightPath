@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Param,
   ParseUUIDPipe,
   Post,
@@ -17,18 +18,25 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../../auth/supabase.guard';
-import { ReleaseOperationDisabled } from '../../common/decorators/release-operation-disabled.decorator';
 import { ProjectResponseOnto } from '../../common/validation/response-projection';
 import { PrismaService } from '../../prisma/prisma.service';
 import { conductAuthorityActor } from './conduct-authority-actor.helper';
 import {
   ConductAuthorityCeremonyDto,
   ConductAuthorityReceiptDto,
-  IssueConductPurposeDto,
-  RenewConductPurposeDto,
 } from './conduct-authority.dto';
 import { ConductPurposeGrantService } from './conduct-purpose-grant.service';
 import { CONDUCT_MUTATION_THROTTLE } from './conduct-throttle';
+
+/** Feature 60 FR-028: one person alone gives no access. */
+function secondPersonRequired(): never {
+  throw Object.assign(
+    new ForbiddenException({
+      code: 'CONDUCT.AUTHORITY.SECOND_PERSON_REQUIRED',
+    }),
+    { provenNoEffect: true as const },
+  );
+}
 
 @ApiTags('Disciplinary')
 @ApiBearerAuth('supabase-jwt')
@@ -49,7 +57,6 @@ import { CONDUCT_MUTATION_THROTTLE } from './conduct-throttle';
 @Controller('disciplinary/conduct')
 @UseGuards(SupabaseGuard)
 @Throttle(CONDUCT_MUTATION_THROTTLE)
-@ReleaseOperationDisabled('conduct.authority.catalogue_pending')
 @ProjectResponseOnto(ConductAuthorityReceiptDto)
 export class ConductAuthorityController {
   constructor(
@@ -59,36 +66,21 @@ export class ConductAuthorityController {
 
   @Post('purpose-grants')
   @ApiOperation({
-    summary:
-      'Issue an immutable purpose grant under the school-named issuer mandate',
+    summary: 'Refused: a purpose grant is drafted and approved by two people',
   })
-  @ApiResponse({ status: 201, type: ConductAuthorityReceiptDto })
-  async issuePurpose(
-    @Req() req: AuthenticatedRequest,
-    @Body() dto: IssueConductPurposeDto,
-  ) {
-    return this.purposes.issue(
-      await conductAuthorityActor(this.prisma, req),
-      dto,
-    );
+  @ApiResponse({ status: 403, description: 'A second person is required' })
+  issuePurpose(): never {
+    return secondPersonRequired();
   }
 
   @Post('purpose-grants/:id/renewals')
   @ApiOperation({
-    summary: 'Renew by creating a new independently authorized purpose grant',
+    summary: 'Refused: draft a new grant for a second person to approve',
   })
   @ApiParam({ name: 'id', format: 'uuid', type: 'string' })
-  @ApiResponse({ status: 201, type: ConductAuthorityReceiptDto })
-  async renewPurpose(
-    @Req() req: AuthenticatedRequest,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: RenewConductPurposeDto,
-  ) {
-    return this.purposes.renew(
-      await conductAuthorityActor(this.prisma, req),
-      id,
-      dto,
-    );
+  @ApiResponse({ status: 403, description: 'A second person is required' })
+  renewPurpose(): never {
+    return secondPersonRequired();
   }
 
   @Post('purpose-grants/:id/withdrawals')

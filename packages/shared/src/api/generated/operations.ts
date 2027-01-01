@@ -4245,6 +4245,41 @@ export const API_OPERATIONS = {
     path: '/api/v1/disciplinary/hearings/{id}/appeals',
     tags: ['Disciplinary'],
   },
+  ConductAssignmentController_approve: {
+    method: 'POST',
+    path: '/api/v1/disciplinary/conduct/schools/{organizationId}/assignment-drafts/{id}/approvals',
+    tags: ['Disciplinary'],
+  },
+  ConductAssignmentController_draft: {
+    method: 'POST',
+    path: '/api/v1/disciplinary/conduct/schools/{organizationId}/assignment-drafts',
+    tags: ['Disciplinary'],
+  },
+  ConductAssignmentController_end: {
+    method: 'POST',
+    path: '/api/v1/disciplinary/conduct/schools/{organizationId}/measure-responsibilities/{id}/endings',
+    tags: ['Disciplinary'],
+  },
+  ConductAssignmentReadController_drafts: {
+    method: 'GET',
+    path: '/api/v1/disciplinary/conduct/schools/{organizationId}/assignment-drafts',
+    tags: ['Disciplinary'],
+  },
+  ConductAssignmentReadController_measures: {
+    method: 'GET',
+    path: '/api/v1/disciplinary/conduct/schools/{organizationId}/safety-measures',
+    tags: ['Disciplinary'],
+  },
+  ConductAssignmentReadController_mine: {
+    method: 'GET',
+    path: '/api/v1/disciplinary/conduct/my-safety-measures',
+    tags: ['Disciplinary'],
+  },
+  ConductAssignmentReadController_responsibilities: {
+    method: 'GET',
+    path: '/api/v1/disciplinary/conduct/schools/{organizationId}/measure-responsibilities',
+    tags: ['Disciplinary'],
+  },
   ConductAuthorityController_issuePurpose: {
     method: 'POST',
     path: '/api/v1/disciplinary/conduct/purpose-grants',
@@ -4258,6 +4293,16 @@ export const API_OPERATIONS = {
   ConductAuthorityController_withdrawPurpose: {
     method: 'POST',
     path: '/api/v1/disciplinary/conduct/purpose-grants/{id}/withdrawals',
+    tags: ['Disciplinary'],
+  },
+  ConductAuthorityReadController_candidates: {
+    method: 'GET',
+    path: '/api/v1/disciplinary/conduct/schools/{organizationId}/authority-candidates',
+    tags: ['Disciplinary'],
+  },
+  ConductAuthorityReadController_purposeGrants: {
+    method: 'GET',
+    path: '/api/v1/disciplinary/conduct/schools/{organizationId}/purpose-grants',
     tags: ['Disciplinary'],
   },
   ConductCaseFactController_listFacts: {

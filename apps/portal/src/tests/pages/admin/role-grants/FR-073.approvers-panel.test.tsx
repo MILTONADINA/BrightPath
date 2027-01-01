@@ -281,6 +281,24 @@ describe('the school approvers panel', () => {
     expect(screen.queryByRole('heading', { name: 'Security · round assignments' })).toBeNull();
   });
 
+  it('FR-022 (feature 60): the conduct families are named on this panel, no screen of their own', async () => {
+    mocks.families = ['conduct.purpose_grants', 'conduct.safety_appointments', 'conduct.retention_appointments'];
+    mocks.post.mockResolvedValueOnce({ data: nomination({ family: 'conduct.purpose_grants' }) });
+    mount('/admin/role-grants');
+    await openApprovers();
+    await familyRow('Conduct · safety appointments');
+    await familyRow('Conduct · retention appointments');
+    fireEvent.click(screen.getByRole('button', { name: 'Name an approver for Conduct · purpose grants' }));
+    const dialog = await screen.findByRole('dialog', { name: /Name an approver/ });
+    await waitFor(() => expect(within(dialog).getByRole('option', { name: 'Pat Nominee' })).toBeInTheDocument());
+    fireEvent.change(within(dialog).getByLabelText(/^Person/), { target: { value: PERSON } });
+    fireEvent.change(within(dialog).getByLabelText(/^Until/), { target: { value: '2027-12-01' } });
+    fireEvent.change(within(dialog).getByLabelText(/^Reason/), { target: { value: 'Board appointment' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Name approver' }));
+    await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(1));
+    expect(mocks.post.mock.calls[0][1]).toMatchObject({ family: 'conduct.purpose_grants', person_id: PERSON });
+  });
+
   it('FR-073 (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): a person who is not a school administrator does not see the tab', async () => {
     // Admitted to revoke only: the administrator's own grant has loaded (its sibling tab shows), yet no Approvers tab.
     mocks.admitted = ['BP-GRANT-REVOKE-001'];

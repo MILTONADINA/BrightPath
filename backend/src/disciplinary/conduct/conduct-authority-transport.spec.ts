@@ -16,7 +16,6 @@ import {
   actor,
   ACTOR,
   dto,
-  inOneYear,
   nominationFor,
   RECIPIENT,
   SCHOOL,
@@ -85,50 +84,36 @@ async function appFor(
   return app;
 }
 
-it('transports exact purpose issue/renew/withdraw DTOs, server identity and minimal published receipts', async () => {
+it('transports the purpose withdrawal and refuses one-person issue and renewal', async () => {
   const w = world(),
     app = await appFor(w);
   try {
-    const issued = await request(app.getHttpServer())
-      .post('/disciplinary/conduct/purpose-grants')
-      .send({
-        ...dto(),
-        principal_id: RECIPIENT,
-        partition: 'witness',
-        expires_at: inOneYear().toISOString(),
-      })
-      .expect(201);
-    const id = String(issued.body.id);
-    expect(issued.body).toEqual({ id, version: 1 });
-    const renewed = await request(app.getHttpServer())
-      .post(`/disciplinary/conduct/purpose-grants/${id}/renewals`)
-      .send({
-        ...dto(2),
-        expected_version: 1,
-        expires_at: inOneYear().toISOString(),
-      })
-      .expect(201);
-    expect(renewed.body).toEqual({ id: expect.any(String), version: 2 });
+    for (const path of ['purpose-grants', `purpose-grants/${uid(20)}/renewals`])
+      await request(app.getHttpServer())
+        .post(`/disciplinary/conduct/${path}`)
+        .send({ ...dto() })
+        .expect(403);
+    const id = uid(20);
+    w.db.seed('conduct_purpose_grants', {
+      id,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      principal_id: RECIPIENT,
+      partition: 'witness',
+      version: 1,
+    });
     const withdrawn = await request(app.getHttpServer())
       .post(`/disciplinary/conduct/purpose-grants/${id}/withdrawals`)
       .send({ ...dto(3), expected_version: 1 })
       .expect(201);
     expect(withdrawn.body).toEqual({ id, version: 1 });
-    expect(w.db.rows('conduct_purpose_grants')[0]).toMatchObject({
-      principal_id: RECIPIENT,
-      partition: 'witness',
-      granted_by: ACTOR,
-      organization_id: SCHOOL,
-      tenant_id: TENANT,
-    });
-    for (const [handler, response] of [
-      ['issuePurpose', issued.body],
-      ['renewPurpose', renewed.body],
-      ['withdrawPurpose', withdrawn.body],
-    ] as const)
-      expect(
-        routeResponseMismatches(ConductAuthorityController, handler, response),
-      ).toEqual([]);
+    expect(
+      routeResponseMismatches(
+        ConductAuthorityController,
+        'withdrawPurpose',
+        withdrawn.body,
+      ),
+    ).toEqual([]);
   } finally {
     await app.close();
   }
@@ -192,24 +177,17 @@ it.each(['conduct_safety_authority', 'conduct_retention_operator'])(
 it('DTOs reject unknown fields, spoofed actors, wrong types, unbounded versions and non-UUID paths before effects', async () => {
   const w = world(),
     app = await appFor(w);
-  const body = {
-    ...dto(),
-    principal_id: RECIPIENT,
-    partition: 'witness',
-    expires_at: inOneYear().toISOString(),
-  };
+  const body = dto();
   try {
     for (const changed of [
       { ...body, actor_id: RECIPIENT },
       { ...body, organization_id: 'not-a-uuid' },
       { ...body, expected_version: -1 },
       { ...body, expected_authority_version: '1' },
-      { ...body, partition: 'all' },
-      { ...body, expires_at: 'invalid' },
       { ...body, reason_code: 'Narrative text' },
     ]) {
       await request(app.getHttpServer())
-        .post('/disciplinary/conduct/purpose-grants')
+        .post(`/disciplinary/conduct/purpose-grants/${uid(20)}/withdrawals`)
         .send(changed)
         .expect(400);
     }
@@ -228,7 +206,7 @@ it('DTOs reject unknown fields, spoofed actors, wrong types, unbounded versions 
   }
 });
 
-it('all six routes are release-disabled before any authentication, domain query or mutation', async () => {
+it('all six routes answer behind the release admission guard outside a restricted runtime (FR-026)', async () => {
   const w = world(),
     app = await appFor(w, true);
   try {
@@ -240,11 +218,14 @@ it('all six routes are release-disabled before any authentication, domain query 
       `safety-assignments/${uid(20)}/revocations`,
       `safety-assignments/${uid(20)}/reinstatements`,
     ]) {
-      const result = await request(app.getHttpServer())
+      // An empty body reaches validation: no release refusal stands before it.
+      await request(app.getHttpServer())
         .post(`/disciplinary/conduct/${path}`)
         .send({})
-        .expect(404);
-      expect(result.body.code).toBe('RELEASE.OPERATION.DISABLED');
+        // One-person issue and renewal are refused before validation (FR-028).
+        .expect(
+          path === 'purpose-grants' || path.endsWith('renewals') ? 403 : 400,
+        );
     }
     expect(w.db.queries).toEqual([]);
     expect(w.db.rows('audit_logs')).toEqual([]);
@@ -261,8 +242,11 @@ it('actor custody uses only the server session proof, flags impersonation and re
     await conductAuthorityActor(w.db.client(), {
       user: { sub: ACTOR, tenant_id: TENANT },
     }),
-  ).toEqual(actor);
-  expect(await conductAuthorityActor(w.db.client(), req)).toEqual(actor);
+  ).toEqual({ ...actor, sessionId: null });
+  expect(await conductAuthorityActor(w.db.client(), req)).toEqual({
+    ...actor,
+    sessionId: session,
+  });
   w.db.seed('session_reauth_proofs', {
     tenant_id: TENANT,
     user_id: ACTOR,
@@ -272,6 +256,7 @@ it('actor custody uses only the server session proof, flags impersonation and re
   });
   expect(await conductAuthorityActor(w.db.client(), req)).toEqual({
     ...actor,
+    sessionId: session,
     mfaVerified: true,
   });
   expect(

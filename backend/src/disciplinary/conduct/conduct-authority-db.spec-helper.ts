@@ -82,6 +82,9 @@ function condition(value: unknown, cond: unknown): boolean {
     if (op === 'is')
       return value != null && matches(record(value), record(operand));
     if (op === 'has') return Array.isArray(value) && value.includes(operand);
+    // To-one relation filter: a row without the relation does not match.
+    if (op === 'is')
+      return value != null && matches(record(value), record(operand));
     if (op === 'not')
       return operand === null ? value != null : !condition(value, operand);
     if (op === 'none')
@@ -127,6 +130,8 @@ export class ConductAuthorityDb {
   queries: { table: string; args: Args }[] = [];
   sqlCalls: Prisma.Sql[] = [];
   isolation = 'read committed';
+  /** True when the session holds a live provider second-factor elevation. */
+  elevated = false;
   private tail = Promise.resolve();
   rows(name: string): Row[] {
     return (this.tables[name] ??= []);
@@ -235,15 +240,29 @@ export class ConductAuthorityDb {
             // The database clock the named-approver check reads after its lock.
             if (p === '$queryRaw')
               return (query?: readonly string[] | Prisma.Sql) =>
-                // The published duty rules (feature 82): this world has none.
-                Promise.resolve(
-                  (query && 'sql' in query
-                    ? query.sql
-                    : query?.join('')
-                  )?.includes('access_duty_')
-                    ? []
-                    : [{ epoch_ms: Date.now(), isolation: this.isolation }],
-                );
+                query &&
+                'sql' in query &&
+                query.sql.includes('auth_mfa_elevations')
+                  ? Promise.resolve(
+                      this.elevated
+                        ? [
+                            {
+                              factor_id: uid(900),
+                              elevated_at: new Date(),
+                              principal_epoch: 1,
+                            },
+                          ]
+                        : [],
+                    )
+                  : // The published duty rules (feature 82): this world has none.
+                    Promise.resolve(
+                      (query && 'sql' in query
+                        ? query.sql
+                        : query?.join('')
+                      )?.includes('access_duty_')
+                        ? []
+                        : [{ epoch_ms: Date.now(), isolation: this.isolation }],
+                    );
             if (p === '$executeRaw')
               return (query: Prisma.Sql) => {
                 this.sqlCalls.push(query);
@@ -286,6 +305,8 @@ export function world() {
     type: 'school',
     is_active: true,
     archived_at: null,
+    parent_organization_id: null,
+    schools: { tenant_id: TENANT, is_active: true },
   });
   db.seed('public_users', {
     id: RECIPIENT,

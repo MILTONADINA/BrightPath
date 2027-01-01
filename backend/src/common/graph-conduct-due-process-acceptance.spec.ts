@@ -2147,6 +2147,7 @@ describe('graph conduct-due-process acceptance', () => {
     const incomplete = await new ConductPolicyVersionService(
       db.client(),
     ).create(TENANT_A, MASTER, {
+      intent_id: '30000000-0000-4000-8000-000000000744',
       organization_id: S1,
       jurisdiction: 'KE',
       effective_from: '2026-11-05T00:00:00Z',
@@ -2164,6 +2165,7 @@ describe('graph conduct-due-process acceptance', () => {
       TENANT_A,
       MASTER,
       {
+        intent_id: '30000000-0000-4000-8000-000000000745',
         organization_id: S1,
         jurisdiction: 'KE',
         effective_from: '2026-11-06T00:00:00Z',

@@ -283,6 +283,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // grants the backend checks again on every call (StoredCommCapabilityGrants).
       ['/communication/moderation', 'communication.moderation.triage'],
       ['/communication/emergency', 'communication.emergency.initiate'],
+      // Reviewed (b0101): PaymentsReceipts reads only GET /finance/payments,
+      // admitted by the named school grant finance.report.view.
+      ['/finance/payments', 'finance.report.view'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

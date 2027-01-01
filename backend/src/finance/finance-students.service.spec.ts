@@ -218,6 +218,7 @@ describe('FinanceStudentsService', () => {
         },
       ],
       meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+      pagination: 'LIVE_KEYSET',
     });
   });
 

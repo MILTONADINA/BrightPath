@@ -1,4 +1,4 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import {
   IsISO8601,
   IsOptional,
@@ -21,8 +21,14 @@ import {
  * a call like `?status=pending&method=mpesa` validates cleanly — binding the
  * whole query to PaginationQueryDto alone rejects these as non-whitelisted
  * (400) under the global forbidNonWhitelisted ValidationPipe.
+ * The list pages forward by cursor only, so `page`, `before` and `sort` are
+ * refused (400) rather than accepted and ignored.
  */
-export class PaymentsQueryDto extends PaginationQueryDto {
+export class PaymentsQueryDto extends OmitType(PaginationQueryDto, [
+  'page',
+  'before',
+  'sort',
+] as const) {
   @ApiPropertyOptional({ description: 'Filter by student id', format: 'uuid' })
   @IsOptional()
   @IsUUID()

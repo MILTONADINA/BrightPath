@@ -128,6 +128,34 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'alumni.metric_values_evidence.publish',
       'alumni.metric_values_evidence.read',
       'alumni.metric_values_evidence.submit',
+      // Ledger BM-242 (b0101 screens finance), deny-only; no verifier has run.
+      'finance.fee_choice_academic_year.list',
+      // Ledger BM-242 (b0101 screens finance), deny-only; no verifier has run.
+      'finance.fee_choice_fee_structure.list',
+      // Ledger BM-242 (b0101 screens finance), deny-only; no verifier has run.
+      'finance.fee_choice_grade_level.list',
+      // Ledger BM-242 (b0101 screens finance), deny-only; no verifier has run.
+      'finance.fee_choice_school.list',
+      // Ledger BM-242 (b0101 screens finance), deny-only; no verifier has run.
+      'finance.fee_choice_term.list',
+      // Finance screen reads (B1231): ledger BM-242, supervisor ruling
+      // 2026-12-23, owner confirms before main; no verifier has run.
+      'finance.fee_draft.list',
+      'finance.fee_draft.read',
+      'finance.fee_item.list',
+      // Ledger BM-242 (b0101 screens finance), deny-only; no verifier has run.
+      'finance.invoice_export.read',
+      'finance.obligation_batch.read',
+      'finance.obligation_batch_item.list',
+      'finance.outstanding_invoice.list',
+      // Ledger BM-242 (b0101 screens finance), deny-only; no verifier has run.
+      'finance.payment.list',
+      // Ledger BM-242 (b0101 screens finance), deny-only; no verifier has run.
+      'finance.payment_export.list',
+      'finance.settlement_allocation.list',
+      // Ledger BM-242 (b0101 screens finance), deny-only; no verifier has run.
+      'finance.statement.read',
+      'finance.statement_student.list',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.

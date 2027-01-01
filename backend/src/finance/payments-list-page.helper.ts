@@ -1,3 +1,4 @@
+import { LIVE_KEYSET } from '../common/dto/keyset-list-mode.dto';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { PaymentsQueryDto } from './dto/payments-query.dto';
@@ -42,6 +43,7 @@ export async function findPaymentsList(
         nextCursor: null,
         generation: '0'.repeat(32),
       },
+      pagination: LIVE_KEYSET,
     };
   }
 
@@ -114,7 +116,10 @@ export async function findPaymentsList(
           : null;
         return { ...row, students: student, invoices: invoice };
       });
-      return toGenerationBoundPage(safeRows, limit, total, generation);
+      return {
+        ...toGenerationBoundPage(safeRows, limit, total, generation),
+        pagination: LIVE_KEYSET,
+      };
     },
     {
       isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,

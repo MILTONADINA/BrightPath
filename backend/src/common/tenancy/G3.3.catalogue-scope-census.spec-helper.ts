@@ -7,6 +7,7 @@ import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.
 import { StoredSchoolCapabilityGuard } from '../../auth/role-grants/stored-school-capability.guard';
 import { RetainedReportDataGuard } from '../../sync/retained-report-data.guard';
 import { StoredSchoolCapabilityGuard } from '../../auth/role-grants/stored-school-capability.guard';
+import { FinanceStudentStatementGuard } from '../../finance/finance-student-statement.guard';
 import { SCHOOL_GRANT_DOOR_KEY } from '../../auth/role-grants/school-grant-door.helper';
 import { ROLES_KEY } from '../../auth/roles.decorator';
 import { RolesGuard } from '../../auth/roles.guard';
@@ -231,9 +232,12 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
       return 'RetainedReportDataGuard';
     return 'StoredSchoolCapabilityGuard';
   }
-  if (guards.includes(SchoolCapabilityGuard)) return 'SchoolCapabilityGuard';
-  if (guards.includes(StoredSchoolCapabilityGuard))
-    return 'StoredSchoolCapabilityGuard';
+  // The statement guard is SchoolCapabilityGuard with the finance refusal shape.
+  if (
+    guards.includes(SchoolCapabilityGuard) ||
+    guards.includes(FinanceStudentStatementGuard)
+  )
+    return 'SchoolCapabilityGuard';
   if (
     guards.includes(RecruitmentCapabilityGuard) ||
     guards.includes(RecruitmentReadCapabilityGuard)

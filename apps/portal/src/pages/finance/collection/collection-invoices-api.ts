@@ -2,11 +2,12 @@
  * FR-022: the eligible obligations of one settlement are the learner's
  * outstanding invoices. GET finance/students/:studentId/invoices/unpaid
  * (FinanceStudentFinanceController.getStudentUnpaidInvoices) returns the
- * complete, tenant- and school-scoped set of the learner's invoices in an
- * outstanding status as raw rows; Prisma decimals arrive as strings. The
+ * tenant- and school-scoped invoices of the learner in an outstanding status
+ * as keyset pages of at most 100 raw rows, all of which are read here; Prisma decimals arrive as strings. The
  * server still enforces payer, learner, currency and headroom on allocation.
  */
 import { backendApi } from '@/lib/api/backend-api-client';
+import { fetchAllRows } from '@/lib/api/pagination';
 import { collectionRead } from './collection-online-only';
 
 /** The fields of the raw invoice row the allocation picker reads. */
@@ -27,8 +28,13 @@ const learnerOutstandingInvoicesPath = (studentId: string) =>
 export async function listLearnerOutstandingInvoices(
   studentId: string,
 ): Promise<LearnerOutstandingInvoice[]> {
-  const { data } = await collectionRead(() =>
-    backendApi.get<LearnerOutstandingInvoice[]>(learnerOutstandingInvoicesPath(studentId)),
+  return fetchAllRows<LearnerOutstandingInvoice>(
+    (after) =>
+      collectionRead(() =>
+        backendApi.get<LearnerOutstandingInvoice[]>(learnerOutstandingInvoicesPath(studentId), {
+          params: { limit: 100, ...(after ? { after } : {}) },
+        }),
+      ),
+    { resource: 'Outstanding invoices' },
   );
-  return data;
 }

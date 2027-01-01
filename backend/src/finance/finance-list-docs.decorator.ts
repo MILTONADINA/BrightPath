@@ -4,6 +4,7 @@ import {
   InvoiceListPageResponseDto,
   PaymentListPageResponseDto,
 } from './dto/finance-list-response.dto';
+import { StatementStudentPageResponseDto } from './dto/statement-student-page-response.dto';
 
 export const ApiFinanceInvoiceList = () =>
   applyDecorators(
@@ -15,4 +16,10 @@ export const ApiFinancePaymentList = () =>
   applyDecorators(
     ApiOperation({ summary: 'List all payments' }),
     ApiOkResponse({ type: PaymentListPageResponseDto }),
+  );
+
+export const ApiPaginatedStatementStudentList = () =>
+  applyDecorators(
+    ApiOperation({ summary: 'Students with contact details for statements' }),
+    ApiOkResponse({ type: StatementStudentPageResponseDto }),
   );

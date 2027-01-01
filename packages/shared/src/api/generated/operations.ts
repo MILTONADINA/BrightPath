@@ -5985,6 +5985,31 @@ export const API_OPERATIONS = {
     path: '/api/v1/finance/due-policies',
     tags: ['Finance'],
   },
+  FinanceFeeChoiceController_academicYears: {
+    method: 'GET',
+    path: '/api/v1/finance/fee-choices/academic-years',
+    tags: ['Finance'],
+  },
+  FinanceFeeChoiceController_feeStructures: {
+    method: 'GET',
+    path: '/api/v1/finance/fee-choices/fee-structures',
+    tags: ['Finance'],
+  },
+  FinanceFeeChoiceController_gradeLevels: {
+    method: 'GET',
+    path: '/api/v1/finance/fee-choices/grade-levels',
+    tags: ['Finance'],
+  },
+  FinanceFeeChoiceController_schools: {
+    method: 'GET',
+    path: '/api/v1/finance/fee-choices/schools',
+    tags: ['Finance'],
+  },
+  FinanceFeeChoiceController_terms: {
+    method: 'GET',
+    path: '/api/v1/finance/fee-choices/terms',
+    tags: ['Finance'],
+  },
   FinanceFeeItemController_create: {
     method: 'POST',
     path: '/api/v1/finance/fee-items',

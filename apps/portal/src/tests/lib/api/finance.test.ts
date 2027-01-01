@@ -234,11 +234,28 @@ describe('Finance API Service', () => {
   });
 
   describe('fetchStudentInvoicesForMatch', () => {
-    it('calls GET /finance/students/:studentId/invoices/unpaid', async () => {
-      mockGet.mockResolvedValueOnce({ data: [{ id: 'i1', invoice_number: 'INV-001' }] });
+    it('reads every keyset page of GET /finance/students/:studentId/invoices/unpaid', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          data: {
+            data: [{ id: 'i1' }],
+            meta: { hasMore: true, nextCursor: 'c1', total: 2, limit: 100 },
+          },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            data: [{ id: 'i2' }],
+            meta: { hasMore: false, nextCursor: null, total: 2, limit: 100 },
+          },
+        });
       const result = await fetchStudentInvoicesForMatch('st1');
-      expect(mockGet).toHaveBeenCalledWith('/finance/students/st1/invoices/unpaid');
-      expect(result).toEqual([{ id: 'i1', invoice_number: 'INV-001' }]);
+      expect(mockGet).toHaveBeenNthCalledWith(1, '/finance/students/st1/invoices/unpaid', {
+        params: { limit: 100 },
+      });
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/finance/students/st1/invoices/unpaid', {
+        params: { limit: 100, after: 'c1' },
+      });
+      expect(result).toEqual([{ id: 'i1' }, { id: 'i2' }]);
     });
   });
 

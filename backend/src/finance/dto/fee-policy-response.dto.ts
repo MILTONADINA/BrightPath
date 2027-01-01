@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { LiveKeysetModeDto } from '../../common/dto/keyset-list-mode.dto';
 import { IsOptional, IsString, MaxLength } from 'class-validator';
 
 /** One fee policy version as returned by every fee-policy operation (a full row). */
@@ -78,7 +79,7 @@ export class FeePolicyPageMetaResponseDto {
   @ApiProperty({ type: String, nullable: true }) nextCursor!: string | null;
 }
 
-export class FeePolicyPageResponseDto {
+export class FeePolicyPageResponseDto extends LiveKeysetModeDto {
   @ApiProperty({ type: [FeePolicyVersionReadResponseDto] })
   data!: FeePolicyVersionReadResponseDto[];
   @ApiProperty({ type: FeePolicyPageMetaResponseDto })

@@ -258,6 +258,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
 export const SURFACE_BINDINGS: Readonly<Record<string, string>> = Object.freeze({
   ...NAV_OPERATION_BINDINGS,
   '/platform-admin/feature-catalogue': 'platform.feature_catalogue.list',
+  // b0101: the payment list (GET /finance/payments) admits the named school
+  // grant finance.report.view, which its release requirement publishes.
+  '/finance/payments': 'finance.report.view',
 });
 
 /**

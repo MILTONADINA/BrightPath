@@ -122,6 +122,12 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/communication/emergency',
 ];
 
+/**
+ * Named-grant screens whose address is in a production build because a release
+ * requirement lists the grant (b0101 screens-finance, PROVISIONAL).
+ */
+const NAMED_IN_BUILD: readonly string[] = ['/finance/payments'];
+
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */
 const SCREENS = Object.entries(NAV_OPERATION_BINDINGS)
   .filter(([href]) => !href.includes('/:') && !(href in NO_ENTRY))
@@ -241,7 +247,7 @@ describe('FR-010.a every bound screen is offered to the person who holds its cap
 
   it('offers no named-grant screen in a production build', () => {
     const hrefs = offered(emittable(NAMED.map(({ id }) => id)), 'production');
-    for (const { href } of NAMED) {
+    for (const { href } of NAMED.filter((row) => !NAMED_IN_BUILD.includes(row.href))) {
       expect(hrefs).not.toContain(href);
       expect(portalRouteInBuild(href, 'production')).toBe(false);
     }

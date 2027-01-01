@@ -1,3 +1,4 @@
+import { LIVE_KEYSET } from '../../common/dto/keyset-list-mode.dto';
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
 import {
@@ -157,6 +158,7 @@ export async function listSettlementAllocations(
         ? encodeListCursor(page[page.length - 1].id, binding)
         : null,
       complete: !hasMore,
+      pagination: LIVE_KEYSET,
       settlement: toSettlementSummary(settlement),
     };
   });

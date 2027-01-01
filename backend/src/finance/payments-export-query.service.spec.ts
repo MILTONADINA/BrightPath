@@ -163,6 +163,7 @@ describe('PaymentsExportQueryService', () => {
         nextCursor: null,
         generation: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
       },
+      pagination: 'LIVE_KEYSET',
     });
   });
 
@@ -193,6 +194,7 @@ describe('PaymentsExportQueryService', () => {
         nextCursor: null,
         generation: '00000000000000000000000000000000',
       },
+      pagination: 'LIVE_KEYSET',
     });
     expect(prisma.$transaction).not.toHaveBeenCalled();
     expect(prisma.payments.findMany).not.toHaveBeenCalled();

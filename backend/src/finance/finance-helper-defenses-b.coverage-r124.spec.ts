@@ -516,6 +516,7 @@ describe('R124 finance helper defensive branches B', () => {
           nextCursor: null,
           generation: '00000000000000000000000000000000',
         },
+        pagination: 'LIVE_KEYSET',
       });
     });
 

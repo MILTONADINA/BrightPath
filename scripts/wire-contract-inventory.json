@@ -1,12 +1,12 @@
 {
   "totals": {
-    "fields": 493,
+    "fields": 497,
     "decimal": 201,
-    "date": 292,
+    "date": 296,
     "mappedFields": 45,
     "mappings": 50,
-    "unmapped": 448,
-    "handlersWithResponseDto": 1059
+    "unmapped": 452,
+    "handlersWithResponseDto": 1061
   },
   "mapped": [
     {
@@ -513,7 +513,7 @@
       "property": "support_end",
       "dtoFile": "backend/src/tertiary/dto/tertiary-progression-response.dto.ts",
       "projected": false,
-      "handler": "backend/src/tertiary/tertiary-progression.controller.ts:51"
+      "handler": "backend/src/tertiary/tertiary-progression.controller.ts:55"
     },
     {
       "model": "tertiary_progression_decisions",
@@ -523,7 +523,7 @@
       "property": "support_start",
       "dtoFile": "backend/src/tertiary/dto/tertiary-progression-response.dto.ts",
       "projected": false,
-      "handler": "backend/src/tertiary/tertiary-progression.controller.ts:51"
+      "handler": "backend/src/tertiary/tertiary-progression.controller.ts:55"
     }
   ],
   "unmapped": [
@@ -2898,35 +2898,35 @@
       "table": "semesters",
       "field": "add_drop_deadline",
       "kind": "Date",
-      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:77"
+      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:91"
     },
     {
       "model": "semesters",
       "table": "semesters",
       "field": "end_date",
       "kind": "Date",
-      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:77"
+      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:91"
     },
     {
       "model": "semesters",
       "table": "semesters",
       "field": "registration_end",
       "kind": "Date",
-      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:77"
+      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:91"
     },
     {
       "model": "semesters",
       "table": "semesters",
       "field": "registration_start",
       "kind": "Date",
-      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:77"
+      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:91"
     },
     {
       "model": "semesters",
       "table": "semesters",
       "field": "start_date",
       "kind": "Date",
-      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:77"
+      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:91"
     },
     {
       "model": "sports_team_members",
@@ -3146,6 +3146,20 @@
       "serializer": "backend/src/academic/program-enrollments.service.ts:66"
     },
     {
+      "model": "student_program_enrollments",
+      "table": "student_program_enrollments",
+      "field": "end_date",
+      "kind": "Date",
+      "serializer": "backend/src/academic/program-enrollments.service.ts:66"
+    },
+    {
+      "model": "student_program_enrollments",
+      "table": "student_program_enrollments",
+      "field": "start_date",
+      "kind": "Date",
+      "serializer": "backend/src/academic/program-enrollments.service.ts:66"
+    },
+    {
       "model": "student_subject_combinations",
       "table": "student_subject_combinations",
       "field": "enrolled_date",
@@ -3304,77 +3318,77 @@
       "table": "tertiary_academic_period_versions",
       "field": "add_drop_end",
       "kind": "Date",
-      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:30"
+      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:31"
     },
     {
       "model": "tertiary_academic_period_versions",
       "table": "tertiary_academic_period_versions",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:30"
+      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:31"
     },
     {
       "model": "tertiary_academic_period_versions",
       "table": "tertiary_academic_period_versions",
       "field": "end_date",
       "kind": "Date",
-      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:30"
+      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:31"
     },
     {
       "model": "tertiary_academic_period_versions",
       "table": "tertiary_academic_period_versions",
       "field": "exam_end",
       "kind": "Date",
-      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:30"
+      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:31"
     },
     {
       "model": "tertiary_academic_period_versions",
       "table": "tertiary_academic_period_versions",
       "field": "exam_start",
       "kind": "Date",
-      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:30"
+      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:31"
     },
     {
       "model": "tertiary_academic_period_versions",
       "table": "tertiary_academic_period_versions",
       "field": "mid_break_end",
       "kind": "Date",
-      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:30"
+      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:31"
     },
     {
       "model": "tertiary_academic_period_versions",
       "table": "tertiary_academic_period_versions",
       "field": "mid_break_start",
       "kind": "Date",
-      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:30"
+      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:31"
     },
     {
       "model": "tertiary_academic_period_versions",
       "table": "tertiary_academic_period_versions",
       "field": "registration_end",
       "kind": "Date",
-      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:30"
+      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:31"
     },
     {
       "model": "tertiary_academic_period_versions",
       "table": "tertiary_academic_period_versions",
       "field": "registration_start",
       "kind": "Date",
-      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:30"
+      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:31"
     },
     {
       "model": "tertiary_academic_period_versions",
       "table": "tertiary_academic_period_versions",
       "field": "result_publication_date",
       "kind": "Date",
-      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:30"
+      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:31"
     },
     {
       "model": "tertiary_academic_period_versions",
       "table": "tertiary_academic_period_versions",
       "field": "start_date",
       "kind": "Date",
-      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:30"
+      "serializer": "backend/src/grades/grades-enrollments-period.helper.ts:31"
     },
     {
       "model": "tertiary_browse_policies",
@@ -3438,6 +3452,20 @@
       "field": "effective_from",
       "kind": "Date",
       "serializer": "backend/src/university/university-registration-draft.service.ts:100"
+    },
+    {
+      "model": "tertiary_semester_links",
+      "table": "tertiary_semester_links",
+      "field": "end_date",
+      "kind": "Date",
+      "serializer": "backend/src/university/period-publication.helper.ts:147"
+    },
+    {
+      "model": "tertiary_semester_links",
+      "table": "tertiary_semester_links",
+      "field": "start_date",
+      "kind": "Date",
+      "serializer": "backend/src/university/period-publication.helper.ts:147"
     },
     {
       "model": "tertiary_waitlist_policies",

@@ -116,6 +116,7 @@ export async function decidePrerequisites(
         student_id: studentId,
         course_key: { in: rule.prerequisites },
         rule_version: rule.version,
+        withdrawn_at: null,
       },
       // Unique per (leaf, student, course_key, rule_version): one row per course key.
       take: rule.prerequisites.length,

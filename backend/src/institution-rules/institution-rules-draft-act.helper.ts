@@ -26,8 +26,14 @@ export type ActingContext = InstitutionRulesContext & {
 
 export type DraftAct = 'draft' | 'publish' | 'reject' | 'withdraw';
 
+/** Another module's live read: the acting person, the school and the factor. */
+export type LiveAuthority = (
+  tx: Prisma.TransactionClient,
+  ctx: ActingContext,
+) => Promise<void>;
+
 export interface ActInput<T> {
-  capability: InstitutionRulesCapability;
+  capability: InstitutionRulesCapability | LiveAuthority;
   act: DraftAct;
   intentId: string;
   /** Everything the caller sent that the intent stands for. */
@@ -53,8 +59,9 @@ export function intentConflict(): never {
 async function assertStillHeld(
   tx: Prisma.TransactionClient,
   ctx: ActingContext,
-  capability: InstitutionRulesCapability,
+  capability: InstitutionRulesCapability | LiveAuthority,
 ): Promise<void> {
+  if (typeof capability === 'function') return capability(tx, ctx);
   const elevation = await loadSessionElevation(tx, ctx.userId, ctx.sessionId);
   const held = await holdsCapability(
     ctx.tenantId,

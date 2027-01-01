@@ -49,14 +49,14 @@ const stored = (draft: StoredDraft) => ({
   created_by: draft.author_id,
 });
 
-interface VersionTable {
+export interface VersionTable {
   resourceType: string;
   action: string;
   findPublished: (
     db: Db,
     scope: Scope,
     draftId: string,
-  ) => Promise<VersionRow | null>;
+  ) => Promise<Pick<VersionRow, 'id' | 'version_no'> | null>;
   findLatest: (
     db: Db,
     scope: Scope,

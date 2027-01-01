@@ -7,8 +7,12 @@ import type { ActingContext } from './institution-rules-draft-act.helper';
 import {
   VERSION_TABLES,
   type DraftFamily,
+  type VersionTable,
 } from './institution-rules-drafts.families';
 import { versionConflict } from './institution-rules-scope.helper';
+
+/** The two reads a decision needs of the table a draft publishes into. */
+export type DraftVersions = Pick<VersionTable, 'findPublished' | 'findLatest'>;
 
 const scopeOf = (ctx: ActingContext) => ({
   tenant_id: ctx.tenantId,
@@ -26,15 +30,15 @@ function conflict(message: string): never {
 export async function decidableDraft(
   tx: Prisma.TransactionClient,
   ctx: ActingContext,
-  family: DraftFamily,
+  family: string,
   draftId: string,
+  versions: DraftVersions = VERSION_TABLES[family as DraftFamily],
 ) {
   const scope = scopeOf(ctx);
   const draft = await tx.tvet_rule_drafts.findFirst({
     where: { ...scope, id: draftId, family },
   });
   if (!draft) throw new NotFoundException('Not found');
-  const versions = VERSION_TABLES[family];
   const ended = await tx.tvet_rule_draft_endings.findFirst({
     where: { ...scope, draft_id: draftId },
   });
@@ -69,8 +73,9 @@ export async function decidableDraft(
 export async function storedOutcome(
   tx: Prisma.TransactionClient,
   ctx: ActingContext,
-  family: DraftFamily,
+  family: string,
   draftId: string,
+  versions: DraftVersions = VERSION_TABLES[family as DraftFamily],
 ): Promise<InstitutionRulesDraftOutcomeDto> {
   const scope = scopeOf(ctx);
   const answer = {
@@ -79,11 +84,7 @@ export async function storedOutcome(
     acted_by: ctx.userId,
     replayed: true,
   };
-  const version = await VERSION_TABLES[family].findPublished(
-    tx,
-    scope,
-    draftId,
-  );
+  const version = await versions.findPublished(tx, scope, draftId);
   if (version)
     return {
       ...answer,

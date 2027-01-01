@@ -228,8 +228,15 @@ const UNIVERSITY_CONTROLLERS = [
   UniversityCourseCatalogueReadController,
 ];
 
+import { UniversityRecordsModule } from './records/records.module';
+
 @Module({
-  imports: [PrismaModule, RoleGrantsModule, RegistrationRulesModule],
+  imports: [
+    UniversityRecordsModule,
+    PrismaModule,
+    RoleGrantsModule,
+    RegistrationRulesModule,
+  ],
   controllers: [...UNIVERSITY_CONTROLLERS],
   providers: [
     UniversityService,

@@ -116,7 +116,7 @@ export async function loadRegistrationSources(
       select: { publication_version: true },
     }),
     tx.tertiary_achievement_evidence.count({
-      where: { ...leaf, student_id: studentId },
+      where: { ...leaf, student_id: studentId, withdrawn_at: null },
     }),
     readCompleteSet(
       'the course versions of the requested courses',
@@ -162,6 +162,7 @@ export async function loadRegistrationSources(
               course_key: { in: coreqKeys },
               passed: true,
               grade_state: 'published',
+              withdrawn_at: null,
             },
             select: { id: true, course_key: true },
             orderBy: { id: 'asc' },

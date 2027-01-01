@@ -18896,8 +18896,14 @@ model tertiary_lecturer_qualifications {
   effective_from  DateTime  @db.Date
   effective_to    DateTime? @db.Date
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  draft_id String? @db.Uuid
+  subject_id String? @db.Uuid
+  version_no Int?
+  withdrawn_at DateTime? @db.Timestamptz(6)
+  withdrawn_by String? @db.Uuid
+  withdrawal_reason String?
 
-  @@unique([tenant_id, organization_id, staff_id, programme_key, effective_from], map: "tertiary_lecturer_qualifications_key")
+  @@unique([tenant_id, draft_id], map: "tertiary_lecturer_qualifications_draft")
   @@schema("public")
 }
 
@@ -18909,8 +18915,13 @@ model tertiary_delivery_providers {
   admitted_from   DateTime  @db.Date
   revoked_at      DateTime? @db.Timestamptz(6)
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  draft_id String? @db.Uuid
+  subject_id String? @db.Uuid
+  version_no Int?
+  withdrawn_by String? @db.Uuid
+  withdrawal_reason String?
 
-  @@unique([tenant_id, organization_id, provider_code], map: "tertiary_delivery_providers_key")
+  @@unique([tenant_id, draft_id], map: "tertiary_delivery_providers_draft")
   @@schema("public")
 }
 
@@ -19052,8 +19063,15 @@ model tertiary_achievement_evidence {
   transfer_equivalency_id String?  @db.VarChar(64)
   transfer_corrected      Boolean  @default(false)
   created_at              DateTime @default(now()) @db.Timestamptz(6)
+  draft_id String? @db.Uuid
+  subject_id String? @db.Uuid
+  withdrawn_at DateTime? @db.Timestamptz(6)
+  withdrawn_by String? @db.Uuid
+  withdrawal_reason String?
 
   @@unique([tenant_id, organization_id, student_id, course_key, achievement_version], map: "tertiary_achievement_evidence_version_key")
+
+  @@unique([tenant_id, draft_id], map: "tertiary_achievement_evidence_draft")
   @@schema("public")
 }
 
@@ -19066,8 +19084,14 @@ model tertiary_prerequisite_waivers {
   rule_version    Int
   approved        Boolean
   created_at      DateTime @default(now()) @db.Timestamptz(6)
+  draft_id String? @db.Uuid
+  subject_id String? @db.Uuid
+  version_no Int?
+  withdrawn_at DateTime? @db.Timestamptz(6)
+  withdrawn_by String? @db.Uuid
+  withdrawal_reason String?
 
-  @@unique([tenant_id, organization_id, student_id, course_key, rule_version], map: "tertiary_prerequisite_waivers_key")
+  @@unique([tenant_id, draft_id], map: "tertiary_prerequisite_waivers_draft")
   @@schema("public")
 }
 

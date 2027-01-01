@@ -227,7 +227,30 @@ describe('the owner picks the institution type (SV-8, SV-AC9)', () => {
         { provide: OPERATOR_ROSTER_SOURCE, useValue: {} },
         { provide: OPERATOR_ROSTER_MARK, useValue: {} },
         { provide: WEB_CEREMONIES_RUNTIME, useValue: runtime },
-        { provide: PrismaService, useValue: db.prisma },
+        {
+          provide: PrismaService,
+          // Keep the single PGlite socket usable after a duplicate reservation:
+          // PostgreSQL decides uniqueness; only a skipped insert is answered as
+          // Prisma's unique violation (as in academic-publication-policy.p1-58).
+          useValue: db.prisma.$extends({
+            query: {
+              idempotency_keys: {
+                async create({ args }) {
+                  const [row] =
+                    await db.prisma.idempotency_keys.createManyAndReturn({
+                      data: args.data,
+                      skipDuplicates: true,
+                    });
+                  if (!row)
+                    throw Object.assign(new Error('Duplicate reservation'), {
+                      code: 'P2002',
+                    });
+                  return row;
+                },
+              },
+            },
+          }),
+        },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -289,10 +312,14 @@ describe('the owner picks the institution type (SV-8, SV-AC9)', () => {
     reason: 'Registered as a primary school',
     ...over,
   });
-  const pick = (schoolId: string, payload: ReturnType<typeof body>) =>
+  const pick = (
+    schoolId: string,
+    payload: ReturnType<typeof body>,
+    key: string = payload.intent_id,
+  ) =>
     server()
       .post(`${PATH}/${schoolId}`)
-      .set('idempotency-key', payload.intent_id)
+      .set('idempotency-key', key)
       .send(payload);
 
   const rows = async () =>
@@ -366,6 +393,16 @@ describe('the owner picks the institution type (SV-8, SV-AC9)', () => {
     await pick(home.schoolId, { ...chosen, reason: 'Something else' }).expect(
       409,
     );
+    // Past the stored answers, under another key: the record itself knows the
+    // intent, answers it once more and refuses it with other content.
+    const direct = await pick(home.schoolId, chosen, randomUUID()).expect(201);
+    expect(direct.body).toEqual(first.body);
+    const reused = await pick(
+      home.schoolId,
+      { ...chosen, reason: 'Something else' },
+      randomUUID(),
+    ).expect(409);
+    expect(reused.body.code).not.toBe('INSTITUTION.VERSION.CONFLICT');
     const again = await pick(
       home.schoolId,
       body({ institution_type: 'SECONDARY' }),

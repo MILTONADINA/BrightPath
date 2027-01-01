@@ -11,7 +11,7 @@ import { requestGrantPrincipalId } from '../common/request-identity';
 import { requireTenantId } from '../common/require-tenant-id';
 import { LOCALE_POLICY_OPERATION_KEY } from './locale-policy-admission.guard';
 import { LocalePolicyCapabilityService } from './locale-policy-capability.service';
-import { LOCALE_NAMED_GRANT_ONLY_KEY } from './locale-policy-named-grant.decorator';
+import { LOCALE_EITHER_GRANT_KEY } from './locale-policy-either-grant.decorator';
 import {
   localePolicyOperation,
   type LocalePolicyOperationId,
@@ -63,23 +63,32 @@ export class LocalePolicyCapabilityGuard implements CanActivate {
     // LG-4: the real person; an impersonated request is refused before any read.
     const actorId = requestGrantPrincipalId(req);
     const needed = id ? localePolicyOperation(id).capability : null;
-    // SV-4: a route that shares a role-held id but asks the named grant alone.
-    const namedOnly =
-      this.reflector.getAllAndOverride<unknown>(LOCALE_NAMED_GRANT_ONLY_KEY, [
+    const roleHeld = id ? ROLE_HELD[id] : undefined;
+    // SV-4: the one read that either stored grant opens.
+    const either =
+      this.reflector.getAllAndOverride<unknown>(LOCALE_EITHER_GRANT_KEY, [
         context.getClass(),
       ]) === true;
-    const roleHeld = id && !namedOnly ? ROLE_HELD[id] : undefined;
     let schools: string[] = [];
-    if (needed)
-      schools = roleHeld
-        ? await this.capability.organizationsWith(
+    if (needed && roleHeld)
+      schools = await this.capability.organizationsWith(
+        tenantId,
+        actorId,
+        needed,
+        false,
+        roleHeld,
+      );
+    if (needed && (!roleHeld || either))
+      schools = [
+        ...new Set([
+          ...schools,
+          ...(await this.capability.organizationsWith(
             tenantId,
             actorId,
             needed,
-            false,
-            roleHeld,
-          )
-        : await this.capability.organizationsWith(tenantId, actorId, needed);
+          )),
+        ]),
+      ];
     if (schools.length === 0) {
       this.logger.warn(`capability_denied op=${id ?? 'undeclared'}`);
       throw new ForbiddenException(

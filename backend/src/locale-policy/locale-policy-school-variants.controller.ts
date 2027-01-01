@@ -17,7 +17,7 @@ import {
   localePolicyNotFound,
   type LocalePolicyRequest,
 } from './locale-policy-request';
-import { LocalePolicyNamedGrantOnly } from './locale-policy-named-grant.decorator';
+import { LocalePolicyEitherGrant } from './locale-policy-either-grant.decorator';
 import {
   LocalePolicyRead,
   LocalePolicySchoolRoutes,
@@ -50,12 +50,12 @@ type ChoicesPage = Omit<SchoolSchemaVariantPageDto, 'institution_type'>;
 
 @Controller('academic/institution-schema-variants')
 @LocalePolicySchoolRoutes()
-@LocalePolicyNamedGrantOnly()
+@LocalePolicyEitherGrant()
 export class LocalePolicySchoolVariantsController {
   constructor(private readonly prisma: PrismaService) {}
 
-  // Same named academic.level.read grant as the level setup list (not
-  // the role-held level structure inForce handler). No control-plane access.
+  // The named academic.level.read grant, or the administrator grant that opens
+  // the level screen this list fills. No control-plane access.
   @Get('in-force')
   @LocalePolicyRead(
     'LOCALE_LEVEL_STRUCTURE_READ',

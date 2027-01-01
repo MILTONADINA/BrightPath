@@ -36,7 +36,9 @@ describe('school schema variant list (SV-4, SV-AC5)', () => {
   let sibling: { tenantId: string; organizationId: string };
   let foreign: { tenantId: string; organizationId: string };
   let holder: string;
-  let staffOnly: string;
+  let administrator: string;
+  let former: string;
+  let teacher: string;
   const variants: Record<string, string> = {};
 
   async function replica<T>(work: () => Promise<T>): Promise<T> {
@@ -148,7 +150,9 @@ describe('school schema variant list (SV-4, SV-AC5)', () => {
     sibling = await school(home.tenantId);
     foreign = await school();
     holder = await person(home, ['academic.level.read']);
-    staffOnly = await person(home, []);
+    administrator = await person(home, []);
+    former = await person(home, []);
+    teacher = await person(home, ['academic.subject.read']);
     await publish('current');
     await publish('other-type', { types: ['UNIVERSITY'] });
     await publish('future', { from: at(5) });
@@ -234,8 +238,23 @@ describe('school schema variant list (SV-4, SV-AC5)', () => {
     await read(holder, home.organizationId, {}, { limit: 101 }).expect(400);
   });
 
-  it('refuses a staff member with no named grant', async () => {
-    await read(staffOnly, home.organizationId).expect(403);
+  it('gives the administrator whose grant opens Class Levels the same list, at that school only', async () => {
+    const res = await read(administrator, home.organizationId).expect(200);
+    expect(codes(res.body)).toEqual(['current', 'replacement']);
+    for (const other of [sibling, foreign]) {
+      await read(administrator, other.organizationId).expect(404);
+    }
+  });
+
+  it('refuses a teacher and an administrator whose grant has ended', async () => {
+    await read(teacher, home.organizationId).expect(403);
+    await replica(() =>
+      db.sql(
+        `UPDATE public.access_grants SET status = 'REVOKED' WHERE principal_id = $1`,
+        [former],
+      ),
+    );
+    await read(former, home.organizationId).expect(403);
   });
 
   it('refuses a person without grants, including a role label alone', async () => {

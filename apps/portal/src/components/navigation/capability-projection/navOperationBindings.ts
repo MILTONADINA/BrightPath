@@ -236,9 +236,6 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // opens for any emergency duty (NAV_ALSO_ADMITS). Appended last.
   '/communication/moderation': 'communication.moderation.triage',
   '/communication/emergency': 'communication.emergency.initiate',
-  // Feature 49 FR-019: both receipt pages call only routes under this grant.
-  '/alumni/outcomes/receipts/enter': 'alumni.outcomes.metric.activate',
-  '/alumni/outcomes/receipts/verify': 'alumni.outcomes.metric.activate',
 });
 
 /**

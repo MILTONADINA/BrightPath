@@ -23,6 +23,7 @@ import {
   StoredSchoolCapability,
   StoredSchoolCapabilityGuard,
 } from '../auth/role-grants/stored-school-capability.guard';
+import { AcademicPeriodKeyPipe } from './dto/academic-period-key.pipe';
 import { periodContext } from './period-publication.helper';
 import { TertiaryPageQueryDto } from '../tertiary/dto/tertiary-base.dto';
 import {
@@ -115,15 +116,12 @@ export class TertiaryAcademicPeriodController {
   })
   @ApiResponse({ status: 403, description: 'Forbidden' })
   async listVersions(
-    @Param('periodKey') periodKey: string,
+    @Param('periodKey', AcademicPeriodKeyPipe) periodKey: string,
     @Query() query: AcademicPeriodQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const items = await this.reads.listVersions(
-      periodContext(req),
-      periodKey,
-      query,
-    );
+    const ctx = periodContext(req);
+    const items = await this.reads.listVersions(ctx, periodKey, query);
     return { pagination: 'STATIC_BOUNDED', items };
   }
 
@@ -141,7 +139,7 @@ export class TertiaryAcademicPeriodController {
   @ApiResponse({ status: 403, description: 'Forbidden' })
   @ApiResponse({ status: 404, description: 'No version takes effect that day' })
   effectiveOn(
-    @Param('periodKey') periodKey: string,
+    @Param('periodKey', AcademicPeriodKeyPipe) periodKey: string,
     @Query() query: AcademicPeriodQueryDto,
     @Req() req: RoleScopedRequest,
   ) {

@@ -25,6 +25,21 @@ function cmp(a: unknown, b: unknown): number {
   return x < y ? -1 : x > y ? 1 : 0;
 }
 
+/** The raw reads of a duty check: this session's factor, and database time. */
+function rawRows(query?: { sql?: string }): unknown[] {
+  const sql = query?.sql ?? '';
+  if (sql.includes('has_verified_factor'))
+    return [
+      {
+        factor_id: 'factor-1',
+        elevated_at: new Date(),
+        principal_epoch: 0,
+        has_verified_factor: true,
+      },
+    ];
+  return sql.includes('clock_timestamp()') ? [{ now: new Date() }] : [];
+}
+
 export function matches(row: Row, where: Row = {}): boolean {
   return Object.entries(where).every(([key, cond]) => {
     if (key === 'OR') return (cond as Row[]).some((c) => matches(row, c));
@@ -161,7 +176,8 @@ export function buildTertiaryPrisma(tables: Tables, counter = { n: 0 }) {
     {},
     {
       get: (_t, name: string) => {
-        if (name === '$queryRaw') return () => Promise.resolve([]);
+        if (name === '$queryRaw')
+          return (query?: { sql?: string }) => Promise.resolve(rawRows(query));
         if (name === '$executeRaw') return () => Promise.resolve(1);
         // The chained audit fact (feature 15 FR-003): empty head, recorded append.
         if (name === 'audit_facts') return auditFacts;

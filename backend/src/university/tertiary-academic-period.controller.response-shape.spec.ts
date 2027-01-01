@@ -107,6 +107,8 @@ describe('INV-CONTRACT-023 tertiary academic period responses match their publis
       ...universityTestRequest(TENANT, 'user-1', 'registrar', null),
       organizationScope: { tenantWide: false, organizationIds: [SCHOOL] },
     };
+    // The second factor is read from this session inside the write.
+    Object.assign(req.user!, { sessionId: 'session-1' });
     const proof = {
       kind: 'request',
       subjectId: 'user-1',

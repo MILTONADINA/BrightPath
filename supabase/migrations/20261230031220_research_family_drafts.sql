@@ -19,6 +19,8 @@ CREATE TABLE public.research_family_drafts (
 CREATE INDEX research_family_drafts_latest_idx ON public.research_family_drafts
   (tenant_id, organization_id, family, revision DESC);
 ALTER TABLE public.research_family_drafts ENABLE ROW LEVEL SECURITY;
+CREATE POLICY research_family_drafts_no_client ON public.research_family_drafts
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 REVOKE ALL ON TABLE public.research_family_drafts FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT, INSERT ON TABLE public.research_family_drafts TO service_role;
 CREATE TRIGGER research_family_drafts_append_only BEFORE UPDATE OR DELETE ON public.research_family_drafts

@@ -80,22 +80,34 @@ BEGIN
 END;
 $$;
 
-DO $$
-DECLARE name text;
-BEGIN
-  FOREACH name IN ARRAY ARRAY['tvet_rule_drafts',
-    'tvet_rule_draft_endings', 'tvet_rule_draft_intents'] LOOP
-    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', name);
-    EXECUTE format('REVOKE ALL ON public.%I FROM anon, authenticated, service_role', name);
-    EXECUTE format('GRANT SELECT, INSERT ON public.%I TO service_role', name);
-    EXECUTE format('CREATE POLICY %I ON public.%I FOR ALL TO anon, authenticated USING (false) WITH CHECK (false)',
-      name || '_no_client', name);
-    EXECUTE format('CREATE TRIGGER %I BEFORE UPDATE OR DELETE ON public.%I FOR EACH ROW EXECUTE FUNCTION public.tvet_rule_drafts_append_only()',
-      name || '_immutable', name);
-    EXECUTE format('CREATE TRIGGER %I BEFORE TRUNCATE ON public.%I FOR EACH STATEMENT EXECUTE FUNCTION public.tvet_rule_drafts_append_only()',
-      name || '_no_truncate', name);
-  END LOOP;
-END;
-$$;
+ALTER TABLE public.tvet_rule_drafts ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.tvet_rule_drafts FROM anon, authenticated, service_role;
+GRANT SELECT, INSERT ON public.tvet_rule_drafts TO service_role;
+CREATE POLICY tvet_rule_drafts_no_client ON public.tvet_rule_drafts
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE TRIGGER tvet_rule_drafts_immutable BEFORE UPDATE OR DELETE ON public.tvet_rule_drafts
+  FOR EACH ROW EXECUTE FUNCTION public.tvet_rule_drafts_append_only();
+CREATE TRIGGER tvet_rule_drafts_no_truncate BEFORE TRUNCATE ON public.tvet_rule_drafts
+  FOR EACH STATEMENT EXECUTE FUNCTION public.tvet_rule_drafts_append_only();
+
+ALTER TABLE public.tvet_rule_draft_endings ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.tvet_rule_draft_endings FROM anon, authenticated, service_role;
+GRANT SELECT, INSERT ON public.tvet_rule_draft_endings TO service_role;
+CREATE POLICY tvet_rule_draft_endings_no_client ON public.tvet_rule_draft_endings
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE TRIGGER tvet_rule_draft_endings_immutable BEFORE UPDATE OR DELETE ON public.tvet_rule_draft_endings
+  FOR EACH ROW EXECUTE FUNCTION public.tvet_rule_drafts_append_only();
+CREATE TRIGGER tvet_rule_draft_endings_no_truncate BEFORE TRUNCATE ON public.tvet_rule_draft_endings
+  FOR EACH STATEMENT EXECUTE FUNCTION public.tvet_rule_drafts_append_only();
+
+ALTER TABLE public.tvet_rule_draft_intents ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.tvet_rule_draft_intents FROM anon, authenticated, service_role;
+GRANT SELECT, INSERT ON public.tvet_rule_draft_intents TO service_role;
+CREATE POLICY tvet_rule_draft_intents_no_client ON public.tvet_rule_draft_intents
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE TRIGGER tvet_rule_draft_intents_immutable BEFORE UPDATE OR DELETE ON public.tvet_rule_draft_intents
+  FOR EACH ROW EXECUTE FUNCTION public.tvet_rule_drafts_append_only();
+CREATE TRIGGER tvet_rule_draft_intents_no_truncate BEFORE TRUNCATE ON public.tvet_rule_draft_intents
+  FOR EACH STATEMENT EXECUTE FUNCTION public.tvet_rule_drafts_append_only();
 
 COMMIT;

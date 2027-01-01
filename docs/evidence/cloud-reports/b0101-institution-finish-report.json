@@ -12,6 +12,7 @@
       "missing": [
         "backend/src/auth/platform-operator-authority.INV-AUTHZ-350.spec.ts:118-124 is red: the three /platform/country-evidence-records routes are @SkipRoles behind CountryProfilePublishGuard (backend/src/settings/country-evidence.controller.ts). That pin is an exception list, so no entry was added. Needed: GET and POST /api/v1/platform/country-evidence-records and POST /api/v1/platform/country-evidence-records/:id/verification. The existing country-profiles entry came from commit b68211026e",
         "scripts/migration-rls-control-plane-allowlist.json has no PLATFORM_CATALOGUE entry for country_evidence_records (an allowlist, not edited). The table has no tenant_id, which the bar asks of a table, because a platform operator record has no tenant. Red until ruled: the three 'G3.4 ... non-bypass-role whole-chain proof' tests (unclassified country_evidence_records)",
+        "country_evidence_records has no accepted closed catalogue class: 'node scripts/check-migration-review.mjs' SCOPE_INVALID - MISSING_TENANT_WITHOUT_CLOSED_CLASS and 'node scripts/check-domain-persistence-contract.mjs' NEW FR-014 MISSING_TENANT_WITHOUT_CLOSED_CLASS (supabase/migrations/20270101080000_11_country_evidence_records.sql:5-6). The header names PLATFORM_CATALOGUE in prose only; the class needs an owner and an independent review recorded in backend/src/common/domain-persistence-contract/scope-class.helper.ts, and no review exists. check-migration-review also fails on other migrations of the lane",
         "tests not written for verify alone: role label only; the stored answer after the grant is revoked (tested on draft, same guard); a refused verify retried with the same key",
         "no test reaches the evidence records from the menu as a person holding only the grant (they sit on the existing country profile page)"
       ]
@@ -36,13 +37,14 @@
     "backend jest src/settings (at head)": "Tests: 694 passed, 694 total",
     "school-institution-type.route.spec": "6 of 6 passed",
     "backend jest touched folders and release-catalogue (before the last two commits)": "41 of 1685 suites, 84 of 26543 tests failed; base 42 of 1685, 85 of 26540; the one new name is INV-AUTHZ-350 below",
-    "portal full suite (before the last commit, which is backend only)": "31579 tests, 31544 passed, 35 failed; the failing files on base: 37 failed; no new name",
     "portal country-profiles and SchoolInstitutionType tests (at head)": "Tests 14 passed (14)",
     "shared": "Tests 25 passed (25)",
     "typecheck": "backend tsc --noEmit exit 0; portal typecheck 0 errors",
     "lint": "no errors on changed files",
     "gitleaks origin/dev..HEAD": "no leaks found",
-    "census-pins --check": "FAIL: stale pins, no REFUSED line (pins move at landing; compiledBindings 3632, base 3629; typedCatalogueBindings 715, base 712)"
+    "census-pins --check": "FAIL: stale pins, no REFUSED line (pins move at landing; compiledBindings 3632, base 3629; typedCatalogueBindings 715, base 712)",
+    "portal full suite": "31579 tests, 31544 passed, 35 failed; the failing files on base: 37 failed; no new name. It overlapped the edits of commit 8a03ff6614 (the type dialog and two portal tests); those two test files were re-run after it (14 of 14) and the census failures were diffed against base again",
+    "backend lint, gate 15a": "21 errors, 25 warnings on the whole backend; direct eslint on the changed files: no error. No base count: the base run was stopped at this gate"
   },
   "gates": {
     "method": "ci-local-gates.sh with CI_LOCAL_GATES_PREFLIGHT=report; 11 preconditions missing here (semgrep, shellcheck, lua, deno, dart, flutter, trivy, docker, portal Playwright Chromium, ssh-keygen, backend receipt). It did not print GATES: it reached the two-hour limit after gate 21. Gates 22-59 were run from a scratch copy without the shared helper functions, which also stopped at its time limit",
@@ -51,6 +53,7 @@
       "G3.4 academic, finance and identity-platform non-bypass-role whole-chain proofs",
       "fixed here: gate 1 (country-profiles.service.ts over 200 lines)"
     ],
+    "base_comparison": "the base gate run was stopped at gate 15a. Nothing after that gate was compared by running it on base: the later reds (J145, duplicate versions, restore notes and the rest) were judged not ours by the files they name. Only the vacuous-test ratchets and six gate 30 test files were run on both",
     "also_red_not_new_by_name_or_count": [
       "god-file: navOperationBindings.ts",
       "unbounded findMany: lms-governed-world.spec-helper.ts:89",
@@ -208,5 +211,16 @@
       "src/tests/security/portal-csv-guard.test.ts :: SEC-013 static guard and hostile canaries reject raw CSV joins across portal source",
       "src/tests/wave-e/attendance-wrappers.openapi.test.ts :: attendance wrappers against the published contract covers every backend-calling export of the two wrapper modules"
     ]
-  }
+  },
+  "mutation_proofs": [
+    "removed the in-transaction assertGranted in school-institution-type.service.ts: 'record and second factor' red (201, one draft); restored",
+    "removed assertStillPublisher in country-evidence.service.ts locked(): 'two operators for an evidence record' red at the draft that should have lapsed; restored (the verify half was not reached in that run)"
+  ],
+  "spec_lists_entries_added": [
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts DENY_ONLY_BINDINGS",
+    "backend/src/common/separation-of-duty.census.spec.ts",
+    "backend/src/release-catalogue/release-catalogue-us-39.3.spec.ts",
+    "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts",
+    "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts"
+  ]
 }

@@ -49,6 +49,8 @@ import { TertiaryPrerequisiteEvaluationController } from './tertiary-prerequisit
 import { UniversityTertiaryWaitlistController } from './tertiary-waitlist.controller';
 import { TertiaryRegistrationSubmitController } from './tertiary-registration-submit.controller';
 import { UniversityRegistrationSubmitService } from './university-registration-submit.service';
+import { TertiaryTranscriptController } from './tertiary-transcript.controller';
+import { TertiaryTranscriptService } from './tertiary-transcript.service';
 import { TertiaryRegistrationLearnerController } from './tertiary-registration-learner.controller';
 import { UniversityRegistrationGrantGate } from './university-registration-grant.helper';
 import { UniversityRegistrationAdmittedCommitService } from './university-registration-admitted-commit.service';
@@ -227,6 +229,7 @@ const UNIVERSITY_CONTROLLERS = [
   UniversityTertiaryWaitlistController,
   TertiaryRegistrationSubmitController,
   TertiaryRegistrationLearnerController,
+  TertiaryTranscriptController,
   TertiaryWaitlistResponseController,
   UniversityCourseCatalogueController,
   UniversityCourseCatalogueReadController,
@@ -295,6 +298,7 @@ const UNIVERSITY_CONTROLLERS = [
     UniversityRegistrationCoverageService,
     UniversityTertiaryRegistrationService,
     UniversityRegistrationTransitionService,
+    TertiaryTranscriptService,
     UniversityAcademicPeriodService,
     UniversityAcademicPeriodReadService,
     UniversityRegistrationEvaluateService,

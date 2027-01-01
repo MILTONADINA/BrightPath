@@ -147,6 +147,7 @@ import { proveSchoolTypeOwner } from './G3.3.school-type-rows.spec-helper';
 import { proveSchoolCapabilityRead } from './G3.3.school-capability-read-rows.spec-helper';
 import { proveRetainedReport } from './G3.3.retained-report-rows.spec-helper';
 import { proveRetentionRules } from './G3.3.retention-rule-rows.spec-helper';
+import { proveOwnTranscript } from './G3.3.own-transcript-rows.spec-helper';
 import { proveRegistrationLearner } from './G3.3.registration-learner-rows.spec-helper';
 import { proveTertiarySchool } from './G3.3.tertiary-rows.spec-helper';
 import {
@@ -277,6 +278,7 @@ const PROVERS = {
   LMS_GOVERNED: proveLmsGoverned,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
+  TRANSCRIPT_OWN: proveOwnTranscript,
   OWN_RESEARCH: proveOwnResearch,
   RECRUITMENT_STORED_GRANT: proveRecruitmentStoredGrant,
   BODY_SCHOOL_GRANT: proveBodySchoolGrant,
@@ -498,6 +500,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'alumni.evidence_receipt.verify',
   ],
   SCHOOL_GRANT_DOOR: [
+    // J073 transcript routes. No accepted review on file; ledger BM-402.
+    'tertiary.transcript.read',
+    'tertiary.transcript_copy.read',
+    'tertiary.transcript_copy.issue',
     // J071 staff registration routes. No accepted review on file; ledger BM-402.
     'tertiary.registration.commit',
     'tertiary.registration.submit',
@@ -647,6 +653,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'tertiary.registration.own_submit',
     'tertiary.registration.own_withdraw',
   ],
+  // J073 FR-030. No accepted review on file; ledger BM-402.
+  TRANSCRIPT_OWN: ['tertiary.transcript.own_read'],
   LINKED_OPTION: ['academic.options.mine', 'academic.options.propose'],
   SCHOOL: [
     // J109/J110: school grant routes; BM-242.

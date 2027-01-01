@@ -11188,6 +11188,57 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       semantic_digest: `sem.v1:${id}`,
     };
   }),
+  // J073 (feature 90 FR-030). BM-402 pending, no release admission,
+  // no accepted review on file; owner confirms before main.
+  ...(
+    [
+      ['transcript.own_read', 'GET', 'university/transcripts/own'],
+      ['transcript.read', 'GET', 'university/transcripts/:studentId'],
+      ['transcript_copy.read', 'GET', 'university/transcripts/copies/:copyId'],
+      [
+        'transcript_copy.issue',
+        'POST',
+        'university/transcripts/:studentId/copies',
+      ],
+    ] as const
+  ).map(([action, method, path]): CatalogueEntry => {
+    const write = method === 'POST';
+    const own = action === 'transcript.own_read';
+    const id = `tertiary.${action}`;
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+      binding: `${method} /api/v1/${path}`,
+      client_versions: [],
+      requirement_id: id,
+      acceptance_ids: [id],
+      scope_kind: 'TENANT_SCHOOL_RESOURCE',
+      authentication_class: 'USER',
+      dependencies: [],
+      data_class: 'TENANT_LEARNER_RECORD',
+      effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: write ? 'INTENT_ID' : 'NONE',
+      gates: [
+        'supabase-session',
+        'tenant-school-predicate',
+        own ? 'own-record-relationship' : 'school-capability',
+        'manifest-admission',
+        ...(write ? ['intent-idempotency'] : []),
+      ],
+      audit_policy: write
+        ? 'atomic-record-version-and-audit'
+        : 'denial-audited-no-payload',
+      signals: [DENIAL_SIGNAL],
+      recovery_path: write ? 'repeat the same intent' : 'repeat the read',
+      purpose: `${action} of a course transcript`,
+      resource_scope: 'one learner record at one school',
+      duty_separation: 'nobody issues a copy of their own record',
+      projection: 'published course grades in published semesters',
+      effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  }),
   // J143/J144/J190: school review only, pending registration, no release list.
   ...(['sources', 'history', 'publish'] as const).map(
     (action): CatalogueEntry => {

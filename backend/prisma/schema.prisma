@@ -32207,3 +32207,24 @@ model lms_governed_record_items {
   @@unique([tenant_id, organization_id, record_id, item_kind, contribution_id], map: "lms_governed_record_items_key")
   @@schema("public")
 }
+
+/// J073 FR-030: append-only numbered transcript copies. Backend only.
+model tertiary_transcript_copies {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  student_id      String   @db.Uuid
+  copy_number     Int
+  content         Json
+  content_sha256  String   @db.VarChar(64)
+  issued_by       String   @db.Uuid
+  intent_id       String   @db.VarChar(128)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, copy_number], map: "tertiary_transcript_copies_number_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_transcript_copies_intent_key")
+  @@index([tenant_id, organization_id, student_id], map: "idx_tertiary_transcript_copies_student")
+  @@index([organization_id], map: "idx_tertiary_transcript_copies_org")
+  @@index([student_id], map: "idx_tertiary_transcript_copies_student_fk")
+  @@schema("public")
+}

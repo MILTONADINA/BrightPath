@@ -3,6 +3,7 @@ import { LmsGovernedRecordsController } from '../../lms/governed-records/lms-gov
 import { SecurityGuardRoundsController } from '../../security-ops/security-guard-rounds.controller';
 import { SecurityRoundPickersController } from '../../security-ops/security-round-pickers.controller';
 import { TvetCompetencyReadGuard } from '../../tvet/competency/tvet-competency-read.guard';
+import { TertiaryTranscriptController } from '../../university/tertiary-transcript.controller';
 import { TertiaryRegistrationLearnerController } from '../../university/tertiary-registration-learner.controller';
 import { OptionsController } from '../../billing/options.controller';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
@@ -255,6 +256,7 @@ const NAMED_APPROVER_HANDLERS: ReadonlyArray<
   [TertiaryRegistrationLearnerController, 'evaluate', 'LinkedLearnerHandler'],
   [TertiaryRegistrationLearnerController, 'submit', 'LinkedLearnerHandler'],
   [TertiaryRegistrationLearnerController, 'withdraw', 'LinkedLearnerHandler'],
+  [TertiaryTranscriptController, 'own', 'LinkedLearnerHandler'],
   [OptionsController, 'mine', 'LinkedLearnerHandler'],
   [OptionsController, 'propose', 'LinkedLearnerHandler'],
 ];

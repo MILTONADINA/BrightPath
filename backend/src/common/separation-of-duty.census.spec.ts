@@ -700,6 +700,12 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
       'src/university/tertiary-registration-transition.grant.http.spec.ts',
     ],
   },
+  // J073: nobody issues a transcript copy of their own record. No accepted
+  // review on file; ledger BM-402.
+  {
+    id: 'tertiary.transcript_copy.issue',
+    proofs: ['src/university/tertiary-transcript.http.spec.ts'],
+  },
   // J143/J144/J190: only another holder publishes or withdraws the draft.
   // Review file: merge-receipts/verifier-codex-old-governance-land.json.
   // supervisor ruling 2026-12-23, owner confirms before main
@@ -1300,6 +1306,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'tertiary.registration.own_evaluate',
   'tertiary.registration.own_submit',
   'tertiary.registration.own_withdraw',
+  // J073 transcript reads. No accepted review on file; ledger BM-402.
+  'tertiary.transcript.own_read',
+  'tertiary.transcript.read',
+  'tertiary.transcript_copy.read',
   // Wave c2 assignment history: reads by the school-named approver.
   'boarding.welfare_assignments.history',
   'boarding.placement_assignments.history',

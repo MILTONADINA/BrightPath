@@ -28,6 +28,29 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/platform/feature-catalogue/:id/publications',
   // J158/J159 BM-242 pending: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
+  'tertiary.registration.add': 'POST /api/v1/tertiary/registrations/add',
+  'tertiary.registration.commit': 'POST /api/v1/tertiary/registrations',
+  'tertiary.registration.correct':
+    'POST /api/v1/tertiary/registrations/correct',
+  'tertiary.registration.drop': 'POST /api/v1/tertiary/registrations/drop',
+  'tertiary.registration.evaluate':
+    'POST /api/v1/tertiary/registrations/evaluate',
+  'tertiary.registration.own_evaluate':
+    'POST /api/v1/tertiary/my-registrations/evaluate',
+  'tertiary.registration.own_submit':
+    'POST /api/v1/tertiary/my-registrations/submit',
+  'tertiary.registration.own_withdraw':
+    'POST /api/v1/tertiary/my-registrations/withdraw',
+  'tertiary.registration.submit': 'POST /api/v1/tertiary/registrations/submit',
+  'tertiary.registration.swap': 'POST /api/v1/tertiary/registrations/swap',
+  'tertiary.registration.withdraw':
+    'POST /api/v1/tertiary/registrations/withdraw',
+  'tertiary.transcript.own_read': 'GET /api/v1/university/transcripts/own',
+  'tertiary.transcript.read': 'GET /api/v1/university/transcripts/:studentId',
+  'tertiary.transcript_copy.issue':
+    'POST /api/v1/university/transcripts/:studentId/copies',
+  'tertiary.transcript_copy.read':
+    'GET /api/v1/university/transcripts/copies/:copyId',
   'tertiary.registration_rules.history':
     'GET /api/v1/tertiary/registration-rules/:family',
   'tertiary.registration_rules.record':

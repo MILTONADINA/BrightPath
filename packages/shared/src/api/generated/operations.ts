@@ -14312,6 +14312,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/staffing/schools/{organizationId}/subject-assignments/versions/{versionId}/publication',
     tags: ['HOD'],
   },
+  SubjectCatalogueController_draft: {
+    method: 'POST',
+    path: '/api/v1/subject-catalogue/drafts',
+    tags: ['Subject catalogue'],
+  },
+  SubjectCatalogueController_list: {
+    method: 'GET',
+    path: '/api/v1/subject-catalogue/drafts',
+    tags: ['Subject catalogue'],
+  },
+  SubjectCatalogueController_publish: {
+    method: 'POST',
+    path: '/api/v1/subject-catalogue/drafts/{draftId}/publish',
+    tags: ['Subject catalogue'],
+  },
   SubjectsAdminController_create: {
     method: 'POST',
     path: '/api/v1/academic/subjects',

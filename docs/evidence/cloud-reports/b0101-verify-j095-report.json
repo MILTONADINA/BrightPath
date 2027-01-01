@@ -9,13 +9,13 @@
   "findings": [
     {
       "severity": "HIGH",
-      "file": "backend/src/activities/activities-sports-facade.spec.ts:750; backend/src/activities/activities-sports-team.helper.ts:108",
+      "file": "backend/src/activities/activities-sports-facade.spec.ts:750; backend/src/activities/activities-sports-team.helper.ts:109",
       "scenario": "Removed test. Dev asserts the coach lookup is tenant scoped and that an in-tenant coach is created. The head removes the three coach tests and no replacement creates a team with a real coach. Removing tenant_id, organization_id or deleted_at from the coach lookup leaves src/activities green (718/718 each time). On dev, removing tenant_id reds 2 tests. The code at this head is correct; its proof is gone.",
       "repair": "In activities-sports-team.routes.spec.ts: create a team with a real acting-school coach (201) and assert the exact where clause {id, tenant_id, organization_id, deleted_at: null}; add refused cases with real sibling-school, other-tenant and deleted staff rows. The staff double must filter only on the keys it is given, so a dropped key admits the row."
     },
     {
       "severity": "MEDIUM",
-      "file": "backend/src/activities/activities-sports-team.helper.ts:108; backend/src/departments/school-records/record-choice-reads.helper.ts (staff)",
+      "file": "backend/src/activities/activities-sports-team.helper.ts:109; backend/src/departments/school-records/record-choice-reads.helper.ts (staff)",
       "scenario": "A terminated (termination_date 2026-06-01) or suspended staff member of the acting school is accepted as coach: 201 on PostgreSQL 16. The product ends employment through employment_status without deleted_at, and FR-024 says 'live staff member'. coach_id was not found to grant any authority. The picker also offers them.",
       "repair": "Use liveStaffWhere (teacher/teaching-assignee.helper.ts:42) in the create, and in the coach picker; test terminated and suspended."
     },
@@ -26,10 +26,16 @@
       "repair": "node scripts/generate-portal-capability-ids.mjs --write (adds 3 lines; both tests then pass)."
     },
     {
-      "severity": "MEDIUM",
-      "file": "backend/src/activities/activities-sports.controller.ts:104; activities-sports.service.ts (getSportsTeams include students)",
-      "scenario": "The new grant door lets a person with only the grant (label accountant) read GET /activities/sports/teams, which returns the captain's first and last name, including a learner of a sibling school. Teams are tenant records and operator roles already see this. No product writer of captain_id was found and client roles cannot write the table, so only existing data is exposed. No other tenant's team is returned. PROVISIONAL rating.",
+      "severity": "HIGH",
+      "file": "backend/src/activities/activities-sports.controller.ts:104; backend/src/activities/activities-sports.service.ts:47",
+      "scenario": "PROVISIONAL (narrower choice). A person with only the grant (label accountant) is refused GET /activities/sports/teams without it and answered 200 with it, and the answer carries the captain's first and last name, including a learner of a sibling school. This diff opens that read to a new group. Mitigations: teams are tenant records; operator role labels already read this on dev; no product writer of captain_id was found and migrations give client roles no write, so only existing data is exposed; no other tenant's team is returned.",
       "repair": "Omit students for a caller admitted by the grant, or keep only captains of the held schools."
+    },
+    {
+      "severity": "MEDIUM",
+      "file": "backend/src/activities/activities-sports-team.routes.spec.ts",
+      "scenario": "Missing bar tests: no route test for another tenant or for a missing step-up (the Prisma double always answers a proven factor and every grant has mfa_condition NONE), nor for a grant ended by effective_to or a revocation row, nor for no acting school. All refused in the probe, so only the proof is missing.",
+      "repair": "Add one route test for each."
     },
     {
       "severity": "LOW",
@@ -54,20 +60,32 @@
       "file": "supabase/migrations/20261230031051_sports_team_create.sql",
       "scenario": "Sorts before dev's newest 20261230031136 because dev moved after numbering.",
       "repair": "Renumber at landing."
+    },
+    {
+      "severity": "LOW",
+      "file": "backend/src/activities/activities-sports-team.helper.ts:80",
+      "scenario": "Behind the lock the grant is read again, but the second-factor proof is the request's snapshot taken before the wait (rules fault 1). The catalogue row asks no factor, so it matters only for a grant that asks one.",
+      "repair": "Read the factor again in the writing transaction, or record the platform snapshot as accepted."
+    },
+    {
+      "severity": "LOW",
+      "file": "backend/src/activities/activities-sports.service.ts:19",
+      "scenario": "The request-scoped ActingSchoolCapabilities makes ActivitiesSportsService, its facade and the controllers that inject the facade (sports, writes, houses, house points) per request. No non-spec consumer outside the activities controllers was found.",
+      "repair": "None needed."
     }
   ],
   "answers": {
-    "AC1": "Holds on the real ActivitiesModule, RolesGuard and PostgreSQL 16 (probe, not committed). Holder 201. 403: labels teacher, admin, games_master, principal without the grant; grant only at sibling school; grant only in another tenant; tenant header spoof; effective_to past; revocation row; grant requiring a factor (SECURITY.STEP_UP.REQUIRED); no acting school; support session POST. An aged step-up was not probed.",
+    "AC1": "Holds. Builder's route tests in activities-sports-team.routes.spec.ts: admitted ST-AC-1; no grant ST-AC-3a; role label with another grant ST-AC-3a2; other school ST-AC-3b; support session ST-AC-3d. Other tenant and missing step-up have no builder test: proved by my probe (see probe_lines). An aged step-up was not probed.",
     "AC2": "Create, replay and duplicate reads carry tenant_id; coach lookup carries tenant and school (activities-sports-team.helper.ts:87,95,108). The team row has no school by design (FR-020). No two-person act in this item.",
     "AC3": "Yes. Revoked while waiting on the lock, then re-granted: same intent 201, with and without Idempotency-Key. Concurrent same intent: 201,201, one row. Concurrent same content, two intents: 201,409, one row. Exception: LOW step-up finding.",
     "AC4": "J095 FINAL yes.",
     "AC6": "No red in src/release-catalogue, src/common, departments/school-records or auth/role-grants that dev lacks, by name. Portal: 2 reds dev lacks (capability-id freshness). src/activities green.",
     "Q1": "Judged origin/dev...785381b156, 31 files.",
     "Q2": "Yes: see AC1. Ended grant covered by effective_to and revocation.",
-    "Q3": "Yes. A separate PostgreSQL session held the per-tenant advisory lock, the request was seen waiting, the grant was revoked: 403, no team added, same intent then 201 (helper.ts:74-85). The second-factor proof is the request's snapshot, not a new read.",
+    "Q3": "Yes. A separate PostgreSQL session held the per-tenant advisory lock, the request was seen waiting, the grant was revoked: 403 ACTIVITY.CAPABILITY.NOT_GRANTED, no team added, same intent then 201.",
     "Q4": "One team and the same answer, also with the stored row deleted; 403 with no grant; other content under the same intent 409. A holder at a sibling school is answered the team (LOW).",
     "Q5": "Sibling-school coach 404, learner id 404, deleted staff 404. Terminated and suspended staff 201 (MEDIUM).",
-    "Q6": "NAV_ALSO_ADMITS lists the grant for /records/learners; the dialog test reaches New team when every record list is refused. Only name, sport and season are typed; the coach is picked from a paged list; one intent id per content. Only NewTeamDialog calls the create; client roles have no write on public.sports_teams (migrations 20260817011500, 20260822132000).",
+    "Q6": "NAV_ALSO_ADMITS lists the grant for /records/learners; the dialog test reaches New team when every record list is refused. Only name, sport and season are typed; the coach is picked from a paged list; one intent id per content. Only NewTeamDialog calls the create; client roles have no write on public.sports_teams as read from migrations 20260817011500 and 20260822132000, not run.",
     "Q7": "FINAL yes."
   },
   "items": [
@@ -79,7 +97,7 @@
     }
   ],
   "provisional": [
-    "MEDIUM rating of the captain-name read through the new grant door.",
+    "HIGH rating of the captain-name read through the new grant door.",
     "MEDIUM rating of the terminated-coach acceptance (no authority found on coach_id)."
   ],
   "commands": [
@@ -182,7 +200,8 @@
       "raw SQL call sites pass a closed allow-list to the guard \u203a subject delete counts nothing and deletes nothing when the guard refuses",
       "raw SQL call sites pass a closed allow-list to the guard \u203a subject delete guards each dependent table against the closed list",
       "wave a2 admitting case through the real route \u203a analytics.participation_definition.publish admits a holder of access_grants rows only, and no one without them"
-    ]
+    ],
+    "census_note": "The 3 census tests are red on dev too; at head with the id list regenerated their payload names academic.options.mine only, not the new capability."
   },
   "not_checked": [
     "Full migration replay, and RLS behaviour on a real Supabase schema (probe schema came from Prisma; some statements of it failed to apply).",
@@ -191,5 +210,33 @@
     "repo-contract tests, Flutter, the whole suites, a browser run of the screen.",
     "Issuing the grant through the grants route by HTTP (its DTO accepts every catalogue id).",
     "The claim that a school switch remounts the page."
+  ],
+  "probe_lines": [
+    "holder + real acting-school coach => 201",
+    "label only teacher / admin / games_master / principal => 403 FORBIDDEN (each)",
+    "grant only at sibling school, acting at A => 403 ACTIVITY.CAPABILITY.NOT_GRANTED",
+    "grant only in another tenant => 403 FORBIDDEN",
+    "tenant header spoof => 403 Tenant context mismatch",
+    "effective_to past => 403; revocation row => 403",
+    "grant needs factor, none proven => 403 SECURITY.STEP_UP.REQUIRED",
+    "no acting school (two schools) => 403 ACTIVITY.CAPABILITY.NOT_GRANTED",
+    "support session POST => 403; GET by an operator-label user in that session => 200 (role door, as on dev)",
+    "coach sibling school / learner id / deleted => 404 Coach not found",
+    "coach terminated / suspended => 201",
+    "request waiting on the lock: 1; grant revoked while waiting => 403; teams added: 0",
+    "same intent after re-grant => 201; again => 201, same id",
+    "concurrent same intent: 201,201 ids 1 rows 1",
+    "concurrent same content, two intents: 201,409 rows 1",
+    "same intent other content => 409",
+    "same intent + content by holder at sibling school => 201, first school's team",
+    "same intent by person without grant => 403",
+    "with Idempotency-Key: first 201, replay 201, stored row deleted 201 same id, grant ended everywhere 403, after a grant at school B was added 409 key reused",
+    "with key: refused behind lock 403, same key after re-grant => 201",
+    "with key: factor needed at acting school only => 403 STEP_UP, same key again => 409 IDEMPOTENCY_OUTCOME_INDETERMINATE",
+    "GET by grant-only holder => 200, other tenant's team absent, captain of sibling school named; without grant => 403"
+  ],
+  "must_repair_before_merge": [
+    "Restore coach-lookup tests (predicates and a successful coach create).",
+    "Do not give a grant-only caller the captain names of another school."
   ]
 }

@@ -257,6 +257,10 @@ export const SCHOOL_CAPABILITIES: Readonly<
     mfa: 'REQUIRED',
     requirement: 'BP-FIN-EXPORT-001',
   },
+  'reports.retained.read': { spec: '57:FR-035', mfa: 'REQUIRED' },
+  // J203 / BM-345: all rule acts require proof; end authority is PROVISIONAL.
+  'reports.retention.draft': { spec: '57:FR-032', mfa: 'REQUIRED' },
+  'reports.retention.publish': { spec: '57:FR-032', mfa: 'REQUIRED' },
   'finance.fund.allocate': { spec: '48:210', mfa: 'REQUIRED' },
   'finance.fund.correct': { spec: '48:211', mfa: 'REQUIRED' },
   'finance.plan.agree': { spec: '18:251', mfa: 'REQUIRED' },

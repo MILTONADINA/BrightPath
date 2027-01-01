@@ -54,6 +54,25 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/lms/governance/:family/versions',
     ledger: 'BM-242',
   },
+  // J203 BM-371: a school's retention rule and keeping a report. No registered
+  // row names these operations; each is on no release list.
+  // Review: merge-receipts/verifier-j203-land.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'sync.retained_report.create',
+    requirement: 'BP-RETAINED-REPORT-CREATE-001',
+    binding: 'POST /api/v1/sync/retained-reports',
+    ledger: 'BM-371',
+  },
+  ...['state', 'draft', 'publish', 'terminate'].map((act) => ({
+    operation: `sync.retention_rule.${act}`,
+    requirement: `BP-RETENTION-RULE-${act.toUpperCase()}-001`,
+    binding:
+      act === 'state'
+        ? 'GET /api/v1/sync/retention-rules'
+        : `POST /api/v1/sync/retention-rules/${act}`,
+    ledger: 'BM-371',
+  })),
   // J081 BM-242: no registered subject option operations. Do not extend a release list.
   // Review:
   // supervisor ruling 2026-12-23, owner confirms before main
@@ -898,6 +917,20 @@ const PENDING_REGISTRATION = [
   // registered ids are BP-SAAS-CATALOG-001 and BP-SAAS-ACTIVATE-001, which a
   // provisional row never borrows; each route has its own id and stays
   // disabled. Review: the verifier's report file, not yet written.
+  // J203, BM-242: no registered id for these retention acts. Review: merge-receipts/verifier-j203-a0f5c956d8.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'sync.retained_report.list',
+    requirement: 'BP-RETAINED-REPORT-LIST-001',
+    binding: 'GET /api/v1/sync/retained-reports',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'sync.retained_report.read',
+    requirement: 'BP-RETAINED-REPORT-READ-001',
+    binding: 'GET /api/v1/sync/retained-reports/:reportId',
+    ledger: 'BM-242',
+  },
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     operation: 'platform.pricing.version.list',

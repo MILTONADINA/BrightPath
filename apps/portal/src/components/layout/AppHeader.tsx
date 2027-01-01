@@ -10,6 +10,7 @@
 import Box from "@mui/material/Box";
 import { Button } from "@/components/ui/button";
 import LogoutIcon from "@mui/icons-material/Logout";
+import ArticleIcon from "@mui/icons-material/Article";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import PersonIcon from "@mui/icons-material/Person";
 import SecurityIcon from "@mui/icons-material/Security";
@@ -176,6 +177,19 @@ export function AppHeader() {
                 <SettingsIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
                 <Box component="span" sx={{ fontSize: { xs: '1.125rem', sm: '0.875rem' } }}>Settings</Box>
               </DropdownMenuItem>
+              {portalRouteInBuild("/retained-reports") && (
+                <DropdownMenuItem onClick={() => { void navigate("/retained-reports"); }}>
+                  <ArticleIcon sx={{ mr: 1 }} />
+                  Retained reports
+                </DropdownMenuItem>
+              )}
+              {/* J203 / BM-345: the rule lane, for a holder of the stored grant. */}
+              {portalRouteInBuild("/retention-rules") && (
+                <DropdownMenuItem onClick={() => { void navigate("/retention-rules"); }}>
+                  <ArticleIcon sx={{ mr: 1 }} />
+                  Retention rule
+                </DropdownMenuItem>
+              )}
               {/* Feature 42 FR-010.a: offered only where the build serves the page. */}
               {portalRouteInBuild("/security/mfa") && (
                 <DropdownMenuItem

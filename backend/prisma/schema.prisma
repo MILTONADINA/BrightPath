@@ -30074,9 +30074,56 @@ model sync_retained_reports {
   expires_at        DateTime  @db.Timestamptz(6)
   revoked_at        DateTime? @db.Timestamptz(6)
   created_at        DateTime  @default(now()) @db.Timestamptz(6)
+  retention_rule_version Int?
+  intent_id         String?   @db.VarChar(128)
 
   @@unique([id, tenant_id])
+  @@unique([tenant_id, principal_id, intent_id], map: "sync_retained_reports_intent_key")
   @@index([tenant_id, principal_id, organization_id], map: "idx_sync_retained_reports_principal")
+  @@schema("public")
+}
+
+/// FR-035: outcome_id identifies the rule version or report to project live.
+model sync_retention_intents {
+  tenant_id       String @db.Uuid
+  organization_id String @db.Uuid
+  principal_id    String @db.Uuid
+  intent_id       String @db.Uuid
+  operation       String @db.VarChar(16)
+  request_digest  String @db.Char(64)
+  outcome_id      String @db.Uuid
+
+  @@id([tenant_id, intent_id])
+  @@schema("public")
+}
+
+/// J203 / BM-345 (FR-032, addition). Mirrors
+/// supabase/migrations/20261230031158_sync_retention_rules.sql. The two-person
+/// check, the append-only trigger and RLS live in the migration. PROVISIONAL
+/// until owner review of the lawful-basis list.
+model sync_retention_rules {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String    @db.Uuid
+  organization_id  String    @db.Uuid
+  version          Int
+  period_days      Int
+  lawful_basis     String    @db.VarChar(40)
+  basis_reason     String    @db.VarChar(300)
+  state            String    @db.VarChar(16)
+  drafted_by       String?   @db.Uuid
+  approved_by      String?   @db.Uuid
+  approved_at      DateTime? @db.Timestamptz(6)
+  valid_from       DateTime? @db.Timestamptz(6)
+  valid_to         DateTime? @db.Timestamptz(6)
+  terminated_by    String?   @db.Uuid
+  terminate_reason String?   @db.VarChar(300)
+  intent_id        String?   @db.VarChar(128)
+  request_digest   String?   @db.VarChar(64)
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([tenant_id, organization_id, version])
+  @@index([tenant_id, organization_id, state], map: "idx_sync_retention_rules_school")
   @@schema("public")
 }
 

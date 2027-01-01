@@ -6,7 +6,7 @@
   },
   "activation": "OWNER_SIGNED_ADR012_A2_REQUIRED; inventory is not release approval",
   "operation_count": 92,
-  "catalogued_count": 19,
+  "catalogued_count": 20,
   "operations": [
     {
       "binding": "DELETE /api/v1/notifications/device-token",
@@ -870,10 +870,10 @@
     {
       "binding": "GET /api/v1/sync/retained-reports/:reportId",
       "operation": "backend:GET /api/v1/sync/retained-reports/:reportId",
-      "catalogue_operation_id": null,
-      "catalogued": false,
-      "operation_class": null,
-      "verdict": "REFUSED_UNCATALOGUED",
+      "catalogue_operation_id": "sync.retained_report.read",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "REFUSED_NOT_INSTALLED_NATIVE",
       "sources": [
         {
           "file": "apps/flutter/lib/core/offline/pull/retained_report_client.dart",

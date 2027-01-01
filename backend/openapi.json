@@ -194348,6 +194348,16 @@
       "post": {
         "operationId": "SyncRetainedReportController_create",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncRetainedReportCreateDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": "Success",
@@ -194388,7 +194398,7 @@
             "description": "Forbidden"
           },
           "404": {
-            "description": "RELEASE.OPERATION.DISABLED (COUNSEL_POLICY_REQUIRED)."
+            "description": "RELEASE.OPERATION.DISABLED while the school has no live rule."
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -194399,7 +194409,83 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Create a retained report (not available)",
+        "summary": "Keep a readable report under the live retention rule (FR-032)",
+        "tags": [
+          "Sync"
+        ]
+      },
+      "get": {
+        "operationId": "SyncRetainedReportController_list",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SyncRetainedReportPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the caller retained reports (max 100)",
         "tags": [
           "Sync"
         ]
@@ -194422,7 +194508,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -194469,6 +194555,268 @@
           }
         ],
         "summary": "Read a retained offline report as-of identity; lock and purge at expiry or revocation (FR-005)",
+        "tags": [
+          "Sync"
+        ]
+      }
+    },
+    "/api/v1/sync/retention-rules": {
+      "get": {
+        "operationId": "RetentionRuleController_state",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RetentionRuleStateDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the school retention rule state (FR-032)",
+        "tags": [
+          "Sync"
+        ]
+      }
+    },
+    "/api/v1/sync/retention-rules/draft": {
+      "post": {
+        "operationId": "RetentionRuleController_draft",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftRetentionRuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RetentionRuleViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a retention rule version (FR-032)",
+        "tags": [
+          "Sync"
+        ]
+      }
+    },
+    "/api/v1/sync/retention-rules/publish": {
+      "post": {
+        "operationId": "RetentionRuleController_publish",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishRetentionRuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RetentionRuleViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a drafted rule; a different person, with a second factor",
+        "tags": [
+          "Sync"
+        ]
+      }
+    },
+    "/api/v1/sync/retention-rules/terminate": {
+      "post": {
+        "operationId": "RetentionRuleController_terminate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TerminateRetentionRuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RetentionRuleStateDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "End the published rule with a reason (FR-032)",
         "tags": [
           "Sync"
         ]
@@ -365413,6 +365761,30 @@
           "updated_at"
         ]
       },
+      "SyncRetainedReportCreateDto": {
+        "type": "object",
+        "properties": {
+          "report_kind": {
+            "type": "string",
+            "enum": [
+              "finance.export"
+            ]
+          },
+          "as_of_identity": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "report_kind",
+          "as_of_identity",
+          "intent_id"
+        ]
+      },
       "SyncRetainedReportViewDto": {
         "type": "object",
         "properties": {
@@ -365446,6 +365818,11 @@
             "enum": [
               false
             ]
+          },
+          "retentionRuleVersion": {
+            "type": "number",
+            "nullable": true,
+            "description": "The rule version stored at keep time; null on older rows."
           }
         },
         "required": [
@@ -365455,7 +365832,266 @@
           "asOfObservedAt",
           "expiresAt",
           "readAuthority",
-          "currentDataImplied"
+          "currentDataImplied",
+          "retentionRuleVersion"
+        ]
+      },
+      "ReadableExportDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "as_of": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "as_of"
+        ]
+      },
+      "SyncRetainedReportListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "report_kind": {
+            "type": "string"
+          },
+          "as_of_observed_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "report_kind",
+          "as_of_observed_at"
+        ]
+      },
+      "SyncRetainedReportPageDto": {
+        "type": "object",
+        "properties": {
+          "exports": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadableExportDto"
+            }
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncRetainedReportListItemDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "exports",
+          "pagination",
+          "items",
+          "nextCursor"
+        ]
+      },
+      "RetentionRuleViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "live",
+              "ended"
+            ]
+          },
+          "period_days": {
+            "type": "number"
+          },
+          "lawful_basis": {
+            "type": "string"
+          },
+          "basis_reason": {
+            "type": "string"
+          },
+          "drafted_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "approved_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "approved_at": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "valid_from": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "valid_to": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "terminated_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "terminate_reason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "state",
+          "period_days",
+          "lawful_basis",
+          "basis_reason",
+          "drafted_by",
+          "approved_by",
+          "approved_at",
+          "valid_from",
+          "valid_to",
+          "terminated_by",
+          "terminate_reason"
+        ]
+      },
+      "RetentionRuleStateDto": {
+        "type": "object",
+        "properties": {
+          "live": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RetentionRuleViewDto"
+              }
+            ]
+          },
+          "versions": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RetentionRuleViewDto"
+            }
+          }
+        },
+        "required": [
+          "live",
+          "versions"
+        ]
+      },
+      "DraftRetentionRuleDto": {
+        "type": "object",
+        "properties": {
+          "period_days": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 30,
+            "description": "The retention period in whole days; the form presets 7."
+          },
+          "lawful_basis": {
+            "type": "string",
+            "enum": [
+              "LEGAL_OBLIGATION",
+              "LEGITIMATE_INTEREST",
+              "CONSENT",
+              "PUBLIC_INTEREST"
+            ]
+          },
+          "basis_reason": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "The short reason for the basis."
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "period_days",
+          "lawful_basis",
+          "basis_reason",
+          "intent_id"
+        ]
+      },
+      "PublishRetentionRuleDto": {
+        "type": "object",
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reviewed_version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The reviewed version; a changed rule conflicts."
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "rule_id",
+          "reviewed_version",
+          "intent_id"
+        ]
+      },
+      "TerminateRetentionRuleDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "The reason the published rule ends."
+          },
+          "reviewed_version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The published version the person saw."
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "reason",
+          "reviewed_version",
+          "intent_id"
         ]
       },
       "SyncRepairAdvisoryDto": {

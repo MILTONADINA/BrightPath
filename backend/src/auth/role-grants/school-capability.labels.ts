@@ -240,6 +240,9 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'payroll.recovery': 'Recover payroll after a failed run or payment',
   },
   Finance: {
+    'reports.retained.read': 'Read retained reports',
+    'reports.retention.draft': 'Draft the school retention rule',
+    'reports.retention.publish': 'Publish the school retention rule',
     'finance.correction.append': 'Propose finance corrections',
     'finance.correction.approve': 'Approve finance corrections',
     'finance.export.generate': 'Create finance export files',

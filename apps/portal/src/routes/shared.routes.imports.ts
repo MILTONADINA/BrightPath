@@ -114,6 +114,8 @@ export const PrivacySettingsPage = lazyWithRetry(() => import("@/pages/settings/
 // Security
 export const SessionManagementDashboard = lazyWithRetry(() => import("@/pages/security/SessionManagementDashboard"), "SessionManagementDashboard");
 export const ImpersonationAuditDashboard = lazyWithRetry(() => import("@/pages/security/ImpersonationAuditDashboard"), "ImpersonationAuditDashboard");
+export const RetainedReportsPage = lazyWithRetry(() => import("@/pages/reports/RetainedReportsPage"), "RetainedReportsPage");
+export const RetentionRulePage = lazyWithRetry(() => import("@/pages/reports/RetentionRulePage"), "RetentionRulePage");
 export const MFASettingsPage = lazyWithRetry(() => import("@/pages/security/MFASettingsPage"), "MFASettingsPage");
 
 // Activities

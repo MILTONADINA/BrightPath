@@ -25,6 +25,22 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/tertiary/academic-periods/drafts',
   'tertiary.academic_period.effective':
     'GET /api/v1/tertiary/academic-periods/:periodKey/effective',
+  'tertiary.policy.draft': 'POST /api/v1/tertiary/policy-drafts',
+  'tertiary.policy.drafts': 'GET /api/v1/tertiary/policy-drafts',
+  'tertiary.policy.publish':
+    'POST /api/v1/tertiary/policy-drafts/:id/publication',
+  'tertiary.programme.draft': 'POST /api/v1/tertiary/offering-drafts',
+  'tertiary.programme.drafts': 'GET /api/v1/tertiary/offering-drafts',
+  'tertiary.programme.publish':
+    'POST /api/v1/tertiary/offering-drafts/:id/publication',
+  'tertiary.programme.offerings': 'GET /api/v1/tertiary/programme-offerings',
+  'tertiary.programme.choices': 'GET /api/v1/tertiary/admission-programmes',
+  'tertiary.applicant.choices': 'GET /api/v1/tertiary/applicants',
+  'tertiary.application.read': 'GET /api/v1/tertiary/admissions/cases/:id',
+  'tertiary.application.submit': 'POST /api/v1/tertiary/applications',
+  'tertiary.application.review':
+    'POST /api/v1/tertiary/applications/:id/decisions',
+  'tertiary.offer.respond': 'POST /api/v1/tertiary/offers/:id/responses',
   'tertiary.academic_period.publish':
     'POST /api/v1/tertiary/academic-periods/versions',
   'tertiary.academic_period.versions':

@@ -174,7 +174,10 @@ export async function chain(): Promise<Chain> {
     .overrideGuard(SupabaseGuard)
     .useValue({
       canActivate(context: ExecutionContext) {
-        const req = context.switchToHttp().getRequest();
+        const req = context.switchToHttp().getRequest<{
+          headers: Record<string, string>;
+          user?: { sub?: string };
+        }>();
         const sub = String(req.headers['x-person']);
         req.user = {
           sub,
@@ -186,7 +189,6 @@ export async function chain(): Promise<Chain> {
           roles: ['school_administrator', 'registrar', 'super_admin'],
         };
         attachSnapshot(req, {
-          kind: 'request',
           subjectId: sub,
           tenantId: state.tenant,
           leafSchoolId: SCHOOL,
@@ -204,7 +206,13 @@ export async function chain(): Promise<Chain> {
     })
     .compile();
   const app = module.createNestApplication();
-  app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
+  app.useGlobalPipes(
+    new ValidationPipe({
+      transform: true,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    }),
+  );
   await app.init();
   return { app, w, state, learner, applicantUser };
 }

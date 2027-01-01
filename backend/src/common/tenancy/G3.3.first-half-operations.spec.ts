@@ -302,6 +302,22 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'tertiary.academic_period.publish',
     'tertiary.academic_period.versions',
     'tertiary.academic_period.effective',
+    // b0101 admission chain, the same stored-grant door.
+    // Review: merge-receipts/verifier-b0101-admission-chain.json;
+    // supervisor ruling 2026-12-23, owner confirms before main.
+    'tertiary.policy.draft',
+    'tertiary.policy.drafts',
+    'tertiary.policy.publish',
+    'tertiary.programme.draft',
+    'tertiary.programme.drafts',
+    'tertiary.programme.publish',
+    'tertiary.programme.offerings',
+    'tertiary.programme.choices',
+    'tertiary.applicant.choices',
+    'tertiary.application.read',
+    'tertiary.application.submit',
+    'tertiary.application.review',
+    'tertiary.offer.respond',
   ],
   // Feature 24 SV-8: the recorded owner of the tenant, in the handler.
   SCHOOL_TYPE_OWNER: [

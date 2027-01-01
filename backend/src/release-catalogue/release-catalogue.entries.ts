@@ -1750,6 +1750,84 @@ const ACADEMIC_SCREEN_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
 
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   tertiarySchoolEntry(
+    'tertiary.policy.draft',
+    'POST /api/v1/tertiary/policy-drafts',
+    'POLICY-DRAFT',
+    'save a tertiary policy draft',
+  ),
+  tertiarySchoolEntry(
+    'tertiary.policy.drafts',
+    'GET /api/v1/tertiary/policy-drafts',
+    'POLICY-DRAFTS',
+    'list tertiary policy drafts',
+  ),
+  tertiarySchoolEntry(
+    'tertiary.policy.publish',
+    'POST /api/v1/tertiary/policy-drafts/:id/publication',
+    'POLICY-PUBLISH',
+    'publish a policy drafted by another person',
+  ),
+  tertiarySchoolEntry(
+    'tertiary.programme.draft',
+    'POST /api/v1/tertiary/offering-drafts',
+    'PROGRAMME-DRAFT',
+    'save a programme offering draft',
+  ),
+  tertiarySchoolEntry(
+    'tertiary.programme.drafts',
+    'GET /api/v1/tertiary/offering-drafts',
+    'PROGRAMME-DRAFTS',
+    'list programme offering drafts',
+  ),
+  tertiarySchoolEntry(
+    'tertiary.programme.publish',
+    'POST /api/v1/tertiary/offering-drafts/:id/publication',
+    'PROGRAMME-PUBLISH',
+    'publish an offering drafted by another person',
+  ),
+  tertiarySchoolEntry(
+    'tertiary.programme.offerings',
+    'GET /api/v1/tertiary/programme-offerings',
+    'PROGRAMME-OFFERINGS',
+    'list published programme offerings',
+  ),
+  tertiarySchoolEntry(
+    'tertiary.programme.choices',
+    'GET /api/v1/tertiary/admission-programmes',
+    'PROGRAMME-CHOICES',
+    'list the school programmes',
+  ),
+  tertiarySchoolEntry(
+    'tertiary.applicant.choices',
+    'GET /api/v1/tertiary/applicants',
+    'APPLICANT-CHOICES',
+    'list people an application can name',
+  ),
+  tertiarySchoolEntry(
+    'tertiary.application.read',
+    'GET /api/v1/tertiary/admissions/cases/:id',
+    'APPLICATION-READ',
+    'read one admission case',
+  ),
+  tertiarySchoolEntry(
+    'tertiary.application.submit',
+    'POST /api/v1/tertiary/applications',
+    'APPLICATION-SUBMIT',
+    'record an application',
+  ),
+  tertiarySchoolEntry(
+    'tertiary.application.review',
+    'POST /api/v1/tertiary/applications/:id/decisions',
+    'APPLICATION-REVIEW',
+    'record an admission decision',
+  ),
+  tertiarySchoolEntry(
+    'tertiary.offer.respond',
+    'POST /api/v1/tertiary/offers/:id/responses',
+    'OFFER-RESPOND',
+    'record an answer to an offer',
+  ),
+  tertiarySchoolEntry(
     'tertiary.enrolment.offers',
     'GET /api/v1/tertiary/enrolments/offers',
     'ENROLMENT-OFFERS',

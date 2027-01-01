@@ -9,15 +9,31 @@ import {
   type Prover,
 } from './G3.3.row-kit.spec-helper';
 
+const DUTIES: readonly (readonly [RegExp, string])[] = [
+  [/\/enrolments/, 'tertiary.enrolment.create'],
+  [/^POST .*\/academic-periods\/versions$/, 'tertiary.academic_period.publish'],
+  [/\/academic-periods/, 'tertiary.academic_period.draft'],
+  [/\/policy-drafts/, 'tertiary.policy.publish'],
+  [/\/offering-drafts|\/admission-programmes/, 'tertiary.programme.publish'],
+  [
+    /\/programme-offerings|\/applicants|\/applications$/,
+    'tertiary.application.submit',
+  ],
+  [/\/decisions$|\/admissions\/cases/, 'tertiary.application.review'],
+  [/\/offers\/:id\/responses$/, 'tertiary.offer.respond'],
+];
+
+function capabilityOf(binding: string): string {
+  const found = DUTIES.find(([pattern]) => pattern.test(binding));
+  if (!found) throw new Error(`no duty recorded for ${binding}`);
+  return found[1];
+}
+
 /** J094: the grant guard decides a set of schools; the handler narrows it to the requested one. */
 export const proveTertiarySchool: Prover = async (route) => {
   requireGuard(route, SupabaseGuard);
   requireGuard(route, StoredSchoolCapabilityGuard);
-  const capability = route.binding.includes('/enrolments')
-    ? 'tertiary.enrolment.create'
-    : route.binding.endsWith('/versions') && route.binding.startsWith('POST ')
-      ? 'tertiary.academic_period.publish'
-      : 'tertiary.academic_period.draft';
+  const capability = capabilityOf(route.binding);
   let revoked = false;
   const guard = await fromModule(StoredSchoolCapabilityGuard, {
     organizations: { findFirst: () => ({ id: 'school' }) },

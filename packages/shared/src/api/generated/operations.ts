@@ -14941,6 +14941,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/tertiary/applications',
     tags: ['Tertiary'],
   },
+  TertiaryAdmissionListsController_applicants: {
+    method: 'GET',
+    path: '/api/v1/tertiary/applicants',
+    tags: ['Tertiary'],
+  },
+  TertiaryAdmissionListsController_offerings: {
+    method: 'GET',
+    path: '/api/v1/tertiary/programme-offerings',
+    tags: ['Tertiary'],
+  },
+  TertiaryAdmissionListsController_oneCase: {
+    method: 'GET',
+    path: '/api/v1/tertiary/admissions/cases/{id}',
+    tags: ['Tertiary'],
+  },
+  TertiaryAdmissionListsController_programmes: {
+    method: 'GET',
+    path: '/api/v1/tertiary/admission-programmes',
+    tags: ['Tertiary'],
+  },
   TertiaryAdmissionReadController_admissionIdentifier: {
     method: 'GET',
     path: '/api/v1/tertiary/admissions/enrolments/{id}/admission-identifier',
@@ -15224,6 +15244,36 @@ export const API_OPERATIONS = {
   TertiaryDeferralController_status: {
     method: 'GET',
     path: '/api/v1/tertiary/learners/{learnerRef}/programme-status',
+    tags: ['Tertiary'],
+  },
+  TertiaryDraftController_draftOffering: {
+    method: 'POST',
+    path: '/api/v1/tertiary/offering-drafts',
+    tags: ['Tertiary'],
+  },
+  TertiaryDraftController_draftPolicy: {
+    method: 'POST',
+    path: '/api/v1/tertiary/policy-drafts',
+    tags: ['Tertiary'],
+  },
+  TertiaryDraftController_offeringDrafts: {
+    method: 'GET',
+    path: '/api/v1/tertiary/offering-drafts',
+    tags: ['Tertiary'],
+  },
+  TertiaryDraftController_policyDrafts: {
+    method: 'GET',
+    path: '/api/v1/tertiary/policy-drafts',
+    tags: ['Tertiary'],
+  },
+  TertiaryDraftController_publishOffering: {
+    method: 'POST',
+    path: '/api/v1/tertiary/offering-drafts/{id}/publication',
+    tags: ['Tertiary'],
+  },
+  TertiaryDraftController_publishPolicy: {
+    method: 'POST',
+    path: '/api/v1/tertiary/policy-drafts/{id}/publication',
     tags: ['Tertiary'],
   },
   TertiaryEnrolmentController_allocate: {

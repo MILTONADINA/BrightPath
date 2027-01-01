@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:3fc1dc354dc4e8353fb3f07f00d26352d0011b508dfb37471d2104f08e0f3ed1",
-  "count": 3561,
+  "digest": "sha256:aeb21c7b3a644b341c52e733bf45e5077ec8c216e104ed2b21c39479884b9fc2",
+  "count": 3571,
   "unclassified_count": 67,
   "operations": [
     {
@@ -20403,6 +20403,20 @@
       "source": "backend/src/university/tertiary-academic-period.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/tertiary/admission-programmes",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/admission-programmes",
+      "owning_module": "tertiary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tertiary/tertiary-admission-lists.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/tertiary/admissions/cases",
       "surface": "backend-http",
       "method": "GET",
@@ -20415,6 +20429,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/tertiary/tertiary-admission-read.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tertiary/admissions/cases/:id",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/admissions/cases/:id",
+      "owning_module": "tertiary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tertiary/tertiary-admission-lists.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/tertiary/admissions/cases/:id/offer",
@@ -20452,7 +20480,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -20485,6 +20513,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/attendance/tertiary-attendance-policy.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tertiary/applicants",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/applicants",
+      "owning_module": "tertiary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tertiary/tertiary-admission-lists.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/tertiary/applications/:id/packet",
@@ -20864,6 +20906,20 @@
       "source": "backend/src/university/tertiary-offering-browse.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/tertiary/offering-drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/offering-drafts",
+      "owning_module": "tertiary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tertiary/tertiary-draft.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/tertiary/policies",
       "surface": "backend-http",
       "method": "GET",
@@ -20876,6 +20932,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/tertiary/tertiary-policy.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tertiary/policy-drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/policy-drafts",
+      "owning_module": "tertiary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tertiary/tertiary-draft.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tertiary/programme-offerings",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/programme-offerings",
+      "owning_module": "tertiary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tertiary/tertiary-admission-lists.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/tertiary/programmes/published",
@@ -45325,6 +45409,34 @@
       "source": "backend/src/university/tertiary-lecturer-workload.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/tertiary/offering-drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tertiary/offering-drafts",
+      "owning_module": "tertiary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tertiary/tertiary-draft.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tertiary/offering-drafts/:id/publication",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tertiary/offering-drafts/:id/publication",
+      "owning_module": "tertiary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tertiary/tertiary-draft.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/tertiary/offering-publications",
       "surface": "backend-http",
       "method": "POST",
@@ -45365,6 +45477,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/tertiary/tertiary-policy.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tertiary/policy-drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tertiary/policy-drafts",
+      "owning_module": "tertiary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tertiary/tertiary-draft.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tertiary/policy-drafts/:id/publication",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tertiary/policy-drafts/:id/publication",
+      "owning_module": "tertiary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tertiary/tertiary-draft.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/tertiary/prerequisite-evaluations",

@@ -1,17 +1,24 @@
 import { Logger, ValidationPipe, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
+import type { Request } from 'express';
 import request from 'supertest';
 import { approverOperation } from '../approver-grants/approver-families';
+import { attachSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ErrorCode } from '../common/errors/error-codes';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { BRIGHTPATH_VALIDATION_PIPE_OPTIONS } from '../common/validation/brightpath-validation.pipe';
 import { PrismaService } from '../prisma/prisma.service';
 import { LEARNER_MEMBERSHIP_ENABLED_OPERATIONS } from './learner-membership-operations';
+import {
+  policyReferenceReplay,
+  policyVersionReplay,
+} from './progression-policy-replay.helper';
 import { ProgressionPolicyModule } from './progression-policy.module';
 import {
   buildProgressionPolicyWorld,
+  policySnapshotFor,
   sessionGuard,
   type PolicyPerson,
   NAMED_POLICY_OPERATION,
@@ -65,7 +72,13 @@ async function fixture(options: { nobodyNamed?: boolean } = {}) {
     return who;
   };
   const drafter = register('drafter', p.person());
+  register('label', p.labelOnly());
   const approver = register('approver', p.person());
+  register('second', { ...drafter, session: 'session-2' });
+  for (const [label, who] of Object.entries({ drafter, approver })) {
+    register(`${label}-expired`, { ...who, proofUntil: Date.now() - 1 });
+    register(`${label}-missing`, { ...who, proofUntil: null });
+  }
   const unnamed = register('unnamed', p.person());
   const namedOnly = register('namedOnly', p.person());
   const administrator = register('administrator', p.person());
@@ -100,7 +113,7 @@ async function fixture(options: { nobodyNamed?: boolean } = {}) {
     .overrideProvider(PrismaService)
     .useValue(p.world.prisma)
     .overrideGuard(SupabaseGuard)
-    .useValue(sessionGuard(people))
+    .useValue(sessionGuard(people, Date.now() + 60_000))
     .overrideProvider(LEARNER_MEMBERSHIP_ENABLED_OPERATIONS)
     .useValue(
       new Set([
@@ -108,6 +121,8 @@ async function fixture(options: { nobodyNamed?: boolean } = {}) {
         'PROGRESSION_POLICY_APPROVE',
         'PROGRESSION_POLICY_LIST',
         'PROGRESSION_POLICY_READ',
+        'PROGRESSION_POLICY_REFERENCE_ADD',
+        'PROGRESSION_POLICY_REFERENCE_LIST',
       ]),
     )
     .compile();
@@ -121,7 +136,10 @@ async function fixture(options: { nobodyNamed?: boolean } = {}) {
     request(app.getHttpServer())
       .post(path)
       .set('x-test-person', as)
-      .set('Idempotency-Key', randomUUID())
+      .set(
+        'Idempotency-Key',
+        'intent_id' in body ? String(body.intent_id) : randomUUID(),
+      )
       .send(body);
   const get = (as: string, path: string) =>
     request(app.getHttpServer()).get(path).set('x-test-person', as);
@@ -148,6 +166,33 @@ async function fixture(options: { nobodyNamed?: boolean } = {}) {
     versions,
   };
 }
+
+it('FR-012(g) requires live proof, deduplicates lost answers and separates sessions', async () => {
+  const f = await fixture();
+  const body = draftBody();
+  await f.post('label', BASE, body).expect(403);
+  for (const suffix of ['missing', 'expired'])
+    await f.post(`drafter-${suffix}`, BASE, body).expect(403);
+  expect(f.versions()).toHaveLength(0);
+  const first = await f.post('drafter', BASE, body).expect(201);
+  const id = String(first.body.id);
+  expect(await f.draft()).toBe(id);
+  expect(f.versions()).toHaveLength(1);
+  const approval = approvalBody();
+  for (const caller of ['second', 'approver-expired', 'approver-missing'])
+    await f.approve(caller, id, approval).expect(403);
+  await f.approve('approver', id, approval).expect(201);
+  expect((await f.get('drafter', `${BASE}/${id}`)).body.status).toBe(
+    'approved',
+  );
+});
+
+it('FR-012(g) changed evidence supersedes the older draft for approval', async () => {
+  const f = await fixture();
+  const id = await f.draft();
+  expect(await f.draft({ evidence_ref: 'school/new' })).not.toBe(id);
+  await f.approve('approver', id).expect(422);
+});
 
 const code = (response: { body: { error?: { code?: string } } }) =>
   response.body.error?.code;
@@ -429,5 +474,233 @@ describe('FR-012 (e) intent, idempotency key and paging', () => {
       404,
       ErrorCode.PROGRESSION_RESOURCE_NOT_FOUND,
     ]);
+  });
+});
+
+describe('FR-012 (f) the school keeps its own references', () => {
+  const REFERENCES = '/progression/policy-references';
+  const reference = (over: Record<string, unknown> = {}) => ({
+    intent_id: randomUUID(),
+    kind: 'rule',
+    title: 'Progression rules 2027',
+    body: 'Signed copy in the head teacher office, file 12',
+    ...over,
+  });
+  const cited = (f: Awaited<ReturnType<typeof fixture>>, as: string) =>
+    Promise.all(
+      (['rule', 'evidence', 'notice', 'appeal'] as const).map(async (kind) => {
+        const made = await f.post(as, REFERENCES, reference({ kind }));
+        expect([kind, made.status]).toEqual([kind, 201]);
+        return [kind, String(made.body.code)] as const;
+      }),
+    ).then((pairs) => {
+      const by = Object.fromEntries(pairs) as Record<
+        'rule' | 'evidence' | 'notice' | 'appeal',
+        string
+      >;
+      return {
+        record: {
+          reason_ref: by.evidence,
+          evidence_ref: by.evidence,
+          provenance_ref: by.evidence,
+        },
+        policy: {
+          rule_ref: by.rule,
+          required_evidence: [by.evidence],
+          notice_ref: by.notice,
+          appeal_ref: by.appeal,
+        },
+      };
+    });
+  const empty = async () => {
+    const f = await fixture();
+    f.world.prisma.tables.progression_policy_references = [];
+    return f;
+  };
+
+  it('starts from nothing: a reference of each kind, a draft that cites them, the approval by a second person', async () => {
+    const f = await empty();
+    const refused = await f.post('drafter', BASE, draftBody());
+    expect(refused.status).toBe(400);
+    expect(f.versions()).toHaveLength(0);
+    const own = await cited(f, 'drafter');
+    const id = await f.draft({ ...own.record, ...own.policy });
+    const approved = await f.approve(
+      'approver',
+      id,
+      approvalBody({ ...own.record }),
+    );
+    expect([approved.status, approved.body.status]).toEqual([201, 'approved']);
+    expect(f.world.audits('progression.policy.reference.added')).toHaveLength(
+      4,
+    );
+  });
+
+  it('shows and accepts nothing of a sibling school or another tenant', async () => {
+    const f = await empty();
+    const own = await cited(f, 'drafter');
+    for (const who of ['sibling', 'foreign']) {
+      expect((await f.get(who, REFERENCES)).body).toMatchObject({
+        data: [],
+        complete: true,
+      });
+      const theirs = await cited(f, who);
+      for (const body of [
+        draftBody({ ...theirs.record, ...theirs.policy, ...own.record }),
+        draftBody({ ...theirs.record, ...own.policy }),
+      ])
+        expect([who, (await f.post(who, BASE, body)).status]).toEqual([
+          who,
+          400,
+        ]);
+    }
+    expect(f.versions()).toHaveLength(0);
+  });
+
+  it('refuses a reference of another kind in every place, and a decision record that is not evidence', async () => {
+    const f = await empty();
+    const own = await cited(f, 'drafter');
+    const right = { ...own.record, ...own.policy };
+    for (const wrong of [
+      { rule_ref: right.notice_ref },
+      { notice_ref: right.appeal_ref },
+      { appeal_ref: right.rule_ref },
+      { required_evidence: [right.rule_ref] },
+      { reason_ref: right.rule_ref },
+      { evidence_ref: right.notice_ref },
+      { provenance_ref: right.appeal_ref },
+    ]) {
+      const response = await f.post(
+        'drafter',
+        BASE,
+        draftBody({ ...right, ...wrong }),
+      );
+      expect([Object.keys(wrong), response.status]).toEqual([
+        Object.keys(wrong),
+        400,
+      ]);
+    }
+    expect(f.versions()).toHaveLength(0);
+    const id = await f.draft(right);
+    const response = await f.approve(
+      'approver',
+      id,
+      approvalBody({ ...own.record, evidence_ref: right.rule_ref }),
+    );
+    expect(response.status).toBe(400);
+    expect(f.versions()[0].status).toBe('draft');
+  });
+
+  it('is added only by a person who may draft, with a fresh second factor, as themself', async () => {
+    const f = await empty();
+    for (const who of [
+      'label',
+      'unnamed',
+      'administrator',
+      'impersonating',
+      'noSchool',
+      'drafter-missing',
+      'drafter-expired',
+    ])
+      expect([
+        who,
+        (await f.post(who, REFERENCES, reference())).status,
+      ]).toEqual([who, 403]);
+    for (const extra of ['tenant_id', 'organization_id', 'added_by', 'code'])
+      expect([
+        extra,
+        (
+          await f.post(
+            'drafter',
+            REFERENCES,
+            reference({ [extra]: f.otherTenant }),
+          )
+        ).status,
+      ]).toEqual([extra, 400]);
+    for (const blank of [{ title: '  ' }, { body: ' ' }, { kind: 'policy' }])
+      expect(
+        (await f.post('drafter', REFERENCES, reference(blank))).status,
+      ).toBe(400);
+    for (const who of ['label', 'unnamed', 'administrator', 'impersonating'])
+      expect([who, (await f.get(who, REFERENCES)).status]).toEqual([who, 403]);
+    expect(f.world.prisma.rows('progression_policy_references')).toEqual([]);
+  });
+
+  it('answers a repeat with the first record and refuses other content under the same id', async () => {
+    const f = await empty();
+    const body = reference();
+    const first = await f.post('drafter', REFERENCES, body);
+    const again = await f.post('drafter', REFERENCES, body);
+    expect([again.status, again.body]).toEqual([201, first.body]);
+    const changed = await f.post('drafter', REFERENCES, {
+      ...body,
+      title: 'Other rules',
+    });
+    expect([changed.status, code(changed)]).toEqual([
+      409,
+      ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
+    ]);
+    expect(f.world.prisma.rows('progression_policy_references')).toHaveLength(
+      1,
+    );
+  });
+
+  it('pages newest first by kind, at most 100, and never repeats or drops one', async () => {
+    const f = await empty();
+    for (let index = 0; index < 5; index += 1)
+      await f.post(
+        'drafter',
+        REFERENCES,
+        reference({
+          kind: index % 2 ? 'notice' : 'rule',
+          title: `Reference ${index}`,
+        }),
+      );
+    expect((await f.get('drafter', `${REFERENCES}?limit=101`)).status).toBe(
+      400,
+    );
+    const titles: string[] = [];
+    let cursor = '';
+    do {
+      const page = await f.get(
+        'drafter',
+        `${REFERENCES}?kind=rule&limit=2${cursor}`,
+      );
+      titles.push(...page.body.data.map((row: { title: string }) => row.title));
+      expect(page.body.complete).toBe(page.body.next_cursor === null);
+      cursor = page.body.next_cursor
+        ? `&cursor=${page.body.next_cursor}`
+        : 'end';
+    } while (cursor !== 'end');
+    expect(titles).toEqual(['Reference 4', 'Reference 2', 'Reference 0']);
+  });
+});
+
+describe('FR-012 (e) a stored answer stays in the school it was given in', () => {
+  it('reads out a version and a reference only to a session acting in their school', async () => {
+    const f = await fixture();
+    const id = await f.draft();
+    const reference = f.world.prisma.rows('progression_policy_references')[0];
+    const prisma = f.app.get(PrismaService);
+    const acting = (who: PolicyPerson) => {
+      const session = { user: { sub: who.id, tenant_id: who.tenantId } };
+      attachSnapshot(session, policySnapshotFor(who));
+      return session as unknown as Request;
+    };
+    const elsewhere = { ...f.drafter, schoolId: f.world.ids.sibling };
+    for (const [view, record] of [
+      [policyVersionReplay, id],
+      [policyReferenceReplay, reference.id],
+    ] as const) {
+      const stored = { success: true, data: { id: record } };
+      await expect(
+        view(prisma, f.drafter.tenantId, stored, acting(f.drafter)),
+      ).resolves.toBe(stored);
+      await expect(
+        view(prisma, f.drafter.tenantId, stored, acting(elsewhere)),
+      ).rejects.toMatchObject({
+        code: ErrorCode.PROGRESSION_RESOURCE_NOT_FOUND,
+      });
+    }
   });
 });

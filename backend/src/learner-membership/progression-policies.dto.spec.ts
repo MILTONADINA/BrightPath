@@ -25,14 +25,14 @@ describe('progression policy route inputs', () => {
 
   it('has no unvalidated, unbounded or uncapped input', async () => {
     const { findings, routes, dtos } = await featureDtoFindings(controllers);
-    expect(routes).toHaveLength(4);
+    expect(routes).toHaveLength(6);
     expect(dtos.size).toBeGreaterThanOrEqual(3);
     expect(findings).toEqual([]);
     expect((await vocabularyFindings(routes)).findings).toEqual([]);
   });
 
-  it('has exactly one list', () => {
-    expect(listHandlers(controllers)).toHaveLength(1);
+  it('has exactly two lists', () => {
+    expect(listHandlers(controllers)).toHaveLength(2);
   });
 
   it('projects every response onto its published view', () => {

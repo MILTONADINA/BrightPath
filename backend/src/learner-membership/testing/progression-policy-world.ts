@@ -13,15 +13,43 @@ import { buildLearnerMembershipWorld } from './learner-membership-world';
  */
 export const NAMED_POLICY_OPERATION = approverOperation('progression.policy');
 
+/** What the policy specs cite, stored in the acting school as a person would add it. */
+const CITED_REFERENCES = {
+  rule: [
+    'school/progression/rules-v1',
+    'school/progression/rules-v2',
+    'school/other-rule',
+    'school/second-rule',
+    'other-rule',
+  ],
+  evidence: [
+    'final_results',
+    'school/decision-reason-1',
+    'school/recorded-evidence-1',
+    'school/evidence-source-1',
+    'school/new',
+    'school/other-source',
+    'school/other-evidence',
+    'r'.repeat(200),
+    'e'.repeat(200),
+    'p'.repeat(200),
+  ],
+  notice: ['school/notice-v1', 'notice'],
+  appeal: ['school/appeal-v1', 'appeal'],
+};
+
 export interface PolicyPerson {
   id: string;
   tenantId: string;
   /** The server-resolved leaf school of this person's requests. */
   schoolId: string | null;
   impersonatedBy?: string;
+  session?: string;
+  proofUntil?: number | null;
 }
 
 interface Membership {
+  role?: string;
   id: string;
   tenant_id: string;
   organization_id: string;
@@ -91,10 +119,29 @@ export function buildProgressionPolicyWorld(
     });
   }
 
+  /** Stores what the specs cite in one more school, `mark` keeping codes apart. */
+  const citeIn = (tenantId: string, schoolId: string, mark = '') =>
+    Object.entries(CITED_REFERENCES)
+      .flatMap(([kind, codes]) => codes.map((code) => ({ kind, code })))
+      .forEach(({ kind, code }, index) =>
+        prisma.seed('progression_policy_references', {
+          tenant_id: tenantId,
+          organization_id: schoolId,
+          reference_no: index + 1,
+          kind,
+          code: `${mark}${code}`,
+          title: code,
+          body: code,
+          intent_id: randomUUID(),
+        }),
+      );
+  citeIn(ids.tenant, ids.school);
+
   const person = (
     tenantId: string = ids.tenant,
     schoolId: string = ids.school,
     id: string = randomUUID(),
+    labelOnly = false,
   ): PolicyPerson => {
     prisma.seed('profiles', {
       id,
@@ -103,10 +150,11 @@ export function buildProgressionPolicyWorld(
       status: 'active',
       archived_at: null,
     });
-    if (options.grantOnly)
+    if (options.grantOnly && !labelOnly)
       grantRow({ id, tenantId, schoolId }, schoolId, { role: 'teacher' });
     else
       memberships.push({
+        role: 'school_administrator',
         id: randomUUID(),
         tenant_id: tenantId,
         organization_id: schoolId,
@@ -182,7 +230,9 @@ export function buildProgressionPolicyWorld(
     world,
     otherTenant,
     otherTenantSchool,
+    citeIn,
     person,
+    labelOnly: () => person(ids.tenant, ids.school, randomUUID(), true),
     name,
     grantDrafting,
     grantRow,
@@ -204,7 +254,7 @@ export function policySnapshotFor(
     revoked: false,
     capabilities: new Set<string>(),
     takenAt: new Date().toISOString(),
-    sessionId: 'session-1',
+    sessionId: who.session ?? 'session-1',
     profile: {
       found: true,
       status: 'active',
@@ -223,7 +273,7 @@ export function policySnapshotFor(
     roleRows: [],
     mfa: {
       requireMfa: false,
-      sessionProven: false,
+      sessionProven: (who.proofUntil ?? 0) > Date.now(),
       hasVerifiedFactor: false,
       factor: null,
     },
@@ -234,6 +284,7 @@ export function policySnapshotFor(
 /** Stands in for SupabaseGuard: the header picks which verified session calls. */
 export function sessionGuard(
   people: ReadonlyMap<string, PolicyPerson>,
+  defaultProofUntil = 0,
 ): CanActivate {
   return {
     canActivate(context: ExecutionContext): boolean {
@@ -246,7 +297,9 @@ export function sessionGuard(
         tenant_id: who.tenantId,
         ...(who.impersonatedBy ? { actorSub: who.impersonatedBy } : {}),
       };
-      attachSnapshot(request, policySnapshotFor(who));
+      const proofUntil =
+        who.proofUntil === undefined ? defaultProofUntil : who.proofUntil;
+      attachSnapshot(request, policySnapshotFor({ ...who, proofUntil }));
       return true;
     },
   };

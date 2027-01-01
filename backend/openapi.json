@@ -9431,6 +9431,187 @@
         ]
       }
     },
+    "/api/v1/organization/school-institution-types": {
+      "get": {
+        "operationId": "SchoolInstitutionTypeController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Cursor: the last school of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchoolInstitutionTypePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LIFECYCLE.OPERATION.NOT_GRANTED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the owner’s schools with their institution type (max 100)",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
+    "/api/v1/organization/school-institution-types/{id}": {
+      "post": {
+        "operationId": "SchoolInstitutionTypeController_pick",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Leaf organization id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchoolInstitutionTypePickDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchoolInstitutionTypeViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LIFECYCLE.OPERATION.NOT_GRANTED"
+          },
+          "404": {
+            "description": "School not found in the caller tenant"
+          },
+          "409": {
+            "description": "INSTITUTION.VERSION.CONFLICT or intent reuse"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Pick the institution type of an unclassified school",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
     "/api/v1/organization/schools": {
       "post": {
         "operationId": "SchoolCreateController_create",
@@ -94553,6 +94734,119 @@
         ]
       }
     },
+    "/api/v1/transport/handover-authorities/learners": {
+      "get": {
+        "operationId": "TransportHandoverAuthoritiesController_learners",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Part of a name or of an admission number",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/HandoverLearnerPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Learners the holder may issue an authority for",
+        "tags": [
+          "Transport handover authorities"
+        ]
+      }
+    },
     "/api/v1/transport/handover-authorities": {
       "post": {
         "operationId": "TransportHandoverAuthoritiesController_issue",
@@ -129133,6 +129427,122 @@
         "tags": [
           "TVET"
         ]
+      },
+      "get": {
+        "operationId": "TvetCompetencyReadsController_attempts",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitKey",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "description": "Leaf school the request is scoped to",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "unit_version_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TvetCompetencyAttemptPageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted"
+          },
+          "404": {
+            "description": "Not found in this tenant and school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Attempts of a learner for a unit version, newest first",
+        "tags": [
+          "TVET"
+        ]
       }
     },
     "/api/v1/tvet/attempts/{attemptId}/components": {
@@ -129597,6 +130007,195 @@
           }
         ],
         "summary": "Record a human award decision; corrections and withdrawals supersede",
+        "tags": [
+          "TVET"
+        ]
+      },
+      "get": {
+        "operationId": "TvetCompetencyReadsController_awardDecisions",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "description": "Leaf school the request is scoped to",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "program_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TvetCompetencyAwardDecisionPageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted"
+          },
+          "404": {
+            "description": "Not found in this tenant and school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Award decisions of a learner, newest first",
+        "tags": [
+          "TVET"
+        ]
+      }
+    },
+    "/api/v1/tvet/competency-rule-versions/{ruleVersionId}": {
+      "get": {
+        "operationId": "TvetCompetencyReadsController_ruleVersion",
+        "parameters": [
+          {
+            "name": "ruleVersionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "description": "Leaf school the request is scoped to",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TvetCompetencyRuleVersionView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted"
+          },
+          "404": {
+            "description": "Not found in this tenant and school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "One approved competency rule version",
         "tags": [
           "TVET"
         ]
@@ -159569,7 +160168,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NewFacultyDto"
+                "$ref": "#/components/schemas/CreateFacultyDto"
               }
             }
           }
@@ -159582,7 +160181,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "School duty and second factor required"
+            "description": "Forbidden - admin only"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -159656,7 +160255,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RenameFacultyDto"
+                "$ref": "#/components/schemas/UpdateFacultyDto"
               }
             }
           }
@@ -159669,7 +160268,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "School duty and second factor required"
+            "description": "Forbidden - admin only"
           },
           "404": {
             "description": "Faculty not found"
@@ -159683,7 +160282,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Rename a faculty",
+        "summary": "Update a faculty",
         "tags": [
           "University"
         ]
@@ -159822,7 +160421,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NewDepartmentDto"
+                "$ref": "#/components/schemas/CreateDepartmentDto"
               }
             }
           }
@@ -159835,7 +160434,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "School duty and second factor required"
+            "description": "Forbidden - admin only"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -159909,7 +160508,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RenameDepartmentDto"
+                "$ref": "#/components/schemas/UpdateDepartmentDto"
               }
             }
           }
@@ -159922,7 +160521,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "School duty and second factor required"
+            "description": "Forbidden - admin only"
           },
           "404": {
             "description": "Department not found"
@@ -159936,7 +160535,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Rename a department",
+        "summary": "Update a department",
         "tags": [
           "University"
         ]
@@ -159961,7 +160560,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "School duty and second factor required"
+            "description": "Forbidden - admin only"
           },
           "404": {
             "description": "Department not found"
@@ -160809,14 +161408,14 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Course offering created"
+          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
-          },
-          "409": {
-            "description": "The course has no department, so nothing is created"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -164535,52 +165134,11 @@
               "default": 100,
               "type": "number"
             }
-          },
-          {
-            "name": "kind",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "schools",
-                "faculties"
-              ]
-            }
           }
         ],
         "responses": {
           "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/StructureOptionsPageDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
+            "description": ""
           },
           "401": {
             "description": "Unauthorized"
@@ -164597,7 +165155,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Get a keyset page of managed schools or faculties",
+        "summary": "Get a keyset page of active faculties",
         "tags": [
           "University"
         ]
@@ -164630,36 +165188,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/StructureOptionsPageDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
+            "description": ""
           },
           "401": {
             "description": "Unauthorized"
@@ -165520,445 +166049,6 @@
         "summary": "Resolve the academic period version effective on a calendar date (FR-002)",
         "tags": [
           "Tertiary Academic Periods"
-        ]
-      }
-    },
-    "/api/v1/tertiary/offering-section-mappings/schools/{organizationId}": {
-      "get": {
-        "operationId": "TertiaryOfferingSectionMappingController_list",
-        "parameters": [
-          {
-            "name": "organizationId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "description": "next_cursor",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/OfferingSectionMappingPageView"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "No named grant, or support session"
-          },
-          "404": {
-            "description": "Not found in this school"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List the mappings in force of one school (FR-021)",
-        "tags": [
-          "Tertiary Offerings"
-        ]
-      },
-      "post": {
-        "operationId": "TertiaryOfferingSectionMappingController_create",
-        "parameters": [
-          {
-            "name": "organizationId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateOfferingSectionMappingDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/OfferingSectionMappingView"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "No named grant, or support session"
-          },
-          "404": {
-            "description": "Not found in this school"
-          },
-          "409": {
-            "description": "Already mapped or reused intent"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Map an offering to a class section (FR-021)",
-        "tags": [
-          "Tertiary Offerings"
-        ]
-      }
-    },
-    "/api/v1/tertiary/offering-section-mappings/schools/{organizationId}/offerings": {
-      "get": {
-        "operationId": "TertiaryOfferingSectionMappingController_offerings",
-        "parameters": [
-          {
-            "name": "organizationId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "description": "next_cursor",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/MappingChoicePageView"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "No named grant, or support session"
-          },
-          "404": {
-            "description": "Not found in this school"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List the offerings that can be mapped (FR-021)",
-        "tags": [
-          "Tertiary Offerings"
-        ]
-      }
-    },
-    "/api/v1/tertiary/offering-section-mappings/schools/{organizationId}/class-sections": {
-      "get": {
-        "operationId": "TertiaryOfferingSectionMappingController_classSections",
-        "parameters": [
-          {
-            "name": "organizationId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "description": "next_cursor",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/MappingChoicePageView"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "No named grant, or support session"
-          },
-          "404": {
-            "description": "Not found in this school"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List the class sections that can be mapped (FR-021)",
-        "tags": [
-          "Tertiary Offerings"
-        ]
-      }
-    },
-    "/api/v1/tertiary/offering-section-mappings/schools/{organizationId}/{id}/end": {
-      "post": {
-        "operationId": "TertiaryOfferingSectionMappingController_end",
-        "parameters": [
-          {
-            "name": "organizationId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EndOfferingSectionMappingDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/OfferingSectionMappingView"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "No named grant, or support session"
-          },
-          "404": {
-            "description": "Not found in this school"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "End a mapping; a repeat answers it (FR-021)",
-        "tags": [
-          "Tertiary Offerings"
         ]
       }
     },
@@ -167397,645 +167487,6 @@
         "summary": "Accept or decline one open waitlist offer before it expires; nobody is enrolled (FR-015)",
         "tags": [
           "Tertiary Registration"
-        ]
-      }
-    },
-    "/api/v1/university/course-catalogue/drafts": {
-      "post": {
-        "operationId": "UniversityCourseCatalogueController_createDraft",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateCourseCatalogueDraftDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/CourseCatalogueDraftView"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Department or course not found"
-          },
-          "409": {
-            "description": "Code in use or a draft exists"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Draft a course or its next version",
-        "tags": [
-          "University course catalogue"
-        ]
-      },
-      "get": {
-        "operationId": "UniversityCourseCatalogueReadController_drafts",
-        "parameters": [
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 100,
-              "type": "number"
-            }
-          },
-          {
-            "name": "department_id",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/CourseCatalogueDraftPage"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Open course drafts",
-        "tags": [
-          "University course catalogue"
-        ]
-      }
-    },
-    "/api/v1/university/course-catalogue/drafts/{draftId}": {
-      "put": {
-        "operationId": "UniversityCourseCatalogueController_editDraft",
-        "parameters": [
-          {
-            "name": "draftId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EditCourseCatalogueDraftDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/CourseCatalogueDraftView"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "409": {
-            "description": "Stale, not open or code in use"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Edit an open course draft",
-        "tags": [
-          "University course catalogue"
-        ]
-      }
-    },
-    "/api/v1/university/course-catalogue/drafts/{draftId}/discard": {
-      "post": {
-        "operationId": "UniversityCourseCatalogueController_discard",
-        "parameters": [
-          {
-            "name": "draftId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/CourseCatalogueDiscardedView"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "409": {
-            "description": "Not open or not a new course"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Discard your own draft of a new course",
-        "tags": [
-          "University course catalogue"
-        ]
-      }
-    },
-    "/api/v1/university/course-catalogue/drafts/{draftId}/publish": {
-      "post": {
-        "operationId": "UniversityCourseCatalogueController_publish",
-        "parameters": [
-          {
-            "name": "draftId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CourseCatalogueRevisionDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/CourseCatalogueDraftView"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Draft not found"
-          },
-          "409": {
-            "description": "Stale, retired or code in use"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Publish a draft written by another person",
-        "tags": [
-          "University course catalogue"
-        ]
-      }
-    },
-    "/api/v1/university/course-catalogue/courses/{courseId}/retire": {
-      "post": {
-        "operationId": "UniversityCourseCatalogueController_retire",
-        "parameters": [
-          {
-            "name": "courseId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/CourseCatalogueRetiredView"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Course not found"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Retire a published course; history is kept",
-        "tags": [
-          "University course catalogue"
-        ]
-      }
-    },
-    "/api/v1/university/course-catalogue/courses": {
-      "get": {
-        "operationId": "UniversityCourseCatalogueReadController_courses",
-        "parameters": [
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 100,
-              "type": "number"
-            }
-          },
-          {
-            "name": "department_id",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/CourseCatalogueCoursePage"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Published and retired courses, with figures",
-        "tags": [
-          "University course catalogue"
-        ]
-      }
-    },
-    "/api/v1/university/course-catalogue/departments": {
-      "get": {
-        "operationId": "UniversityCourseCatalogueReadController_departments",
-        "parameters": [
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 100,
-              "type": "number"
-            }
-          },
-          {
-            "name": "department_id",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/CourseCatalogueDepartmentPage"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Departments of the schools the caller acts for",
-        "tags": [
-          "University course catalogue"
         ]
       }
     },
@@ -170396,6 +169847,194 @@
         "x-brightpath-capabilities": [],
         "x-brightpath-effect": "NONE",
         "x-brightpath-operation": "PROGRESSION_POLICY_READ"
+      }
+    },
+    "/api/v1/progression/policy-references": {
+      "post": {
+        "description": "Needs a person the school named for progression.policy, or the school-issued progression.policy.approve operation grant. A reference is never edited: add another to replace it.",
+        "operationId": "ProgressionPolicyReferencesController_add",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated key (8 to 128 URL-safe characters) bound to this operation, the caller and the request content. Send the same key with the same body to retry.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgressionPolicyReferenceAddDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The stored reference",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProgressionPolicyReferenceViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROGRESSION.CAPABILITY.NOT_GRANTED, PROGRESSION.DECIDER.CONFLICT or PROGRESSION.APPEAL.SAME_REVIEWER"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED when the release profile does not admit the operation; otherwise PROGRESSION.RESOURCE.NOT_FOUND, identical for an absent and an out-of-scope id"
+          },
+          "409": {
+            "description": "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST (same key or intent_id, different request; nothing written), IDEMPOTENCY_OUTCOME_INDETERMINATE (an earlier attempt has no recorded outcome; read the resource before using a new key), or a domain conflict named by its code"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Add one reference a progression policy of the school may cite",
+        "tags": [
+          "Learner membership"
+        ],
+        "x-brightpath-capabilities": [],
+        "x-brightpath-effect": "ZERO_OR_ONE",
+        "x-brightpath-operation": "PROGRESSION_POLICY_REFERENCE_ADD"
+      },
+      "get": {
+        "description": "Newest first, at most 100 a page, optionally of one kind. Needs the same person as drafting.",
+        "operationId": "ProgressionPolicyReferencesController_list",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "rule",
+                "evidence",
+                "notice",
+                "appeal"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "next_cursor of the previous page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of references",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProgressionPolicyReferencePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROGRESSION.CAPABILITY.NOT_GRANTED, PROGRESSION.DECIDER.CONFLICT or PROGRESSION.APPEAL.SAME_REVIEWER"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED when the release profile does not admit the operation; otherwise PROGRESSION.RESOURCE.NOT_FOUND, identical for an absent and an out-of-scope id"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the progression policy references of the school",
+        "tags": [
+          "Learner membership"
+        ],
+        "x-brightpath-capabilities": [],
+        "x-brightpath-effect": "NONE",
+        "x-brightpath-operation": "PROGRESSION_POLICY_REFERENCE_LIST"
       }
     },
     "/api/v1/university/faculties/{id}/versions": {
@@ -173289,74 +172928,6 @@
         "summary": "Paginated teacher options for timetable editing",
         "tags": [
           "Timetables"
-        ]
-      }
-    },
-    "/api/v1/timetables/options/offerings": {
-      "get": {
-        "operationId": "TimetableOfferingOptionsController_offerings",
-        "parameters": [
-          {
-            "name": "class_section_id",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/TimetableOfferingOptionsView"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "TIMETABLE.CAPABILITY_DENIED"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Offerings mapped to one class section of the drafter school",
-        "tags": [
-          "Timetable versions"
         ]
       }
     },
@@ -177017,6 +176588,99 @@
         "summary": "Propose, publish or retire a catalogue version (platform operator only)",
         "tags": [
           "Settings: Country Profiles"
+        ]
+      }
+    },
+    "/api/v1/academic/institution-schema-variants/in-force": {
+      "get": {
+        "operationId": "LocalePolicySchoolVariantsController_list",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "description": "Target school (ADR-006 leaf); checked against your scope",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Cursor: the last id of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchoolSchemaVariantPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability missing for this school"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED, or unknown/foreign/sibling-school record (identical body)"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List published schema choices for school setup (max 100)",
+        "tags": [
+          "Locale Policy"
         ]
       }
     },
@@ -201302,6 +200966,267 @@
         ]
       }
     },
+    "/api/v1/lms/governance/{family}/sources": {
+      "get": {
+        "operationId": "LmsGovernanceController_sources",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "lms_capability_profile",
+                "lms_external_resource_registry",
+                "lms_transfer_limits"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/GovernanceChoices"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List school evidence available for review",
+        "tags": [
+          "LMS Governance"
+        ]
+      }
+    },
+    "/api/v1/lms/governance/{family}/versions": {
+      "get": {
+        "operationId": "LmsGovernanceController_history",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "lms_capability_profile",
+                "lms_external_resource_registry",
+                "lms_transfer_limits"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsGovernanceHistoryPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Immutable school review history, newest first",
+        "tags": [
+          "LMS Governance"
+        ]
+      },
+      "post": {
+        "operationId": "LmsGovernanceController_publish",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "lms_capability_profile",
+                "lms_external_resource_registry",
+                "lms_transfer_limits"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LmsGovernancePublishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsGovernanceVersionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Stale evidence, conflict or self approval"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft, publish or withdraw a school review, not a release admission",
+        "tags": [
+          "LMS Governance"
+        ]
+      }
+    },
     "/api/v1/offline/preload/authorize": {
       "post": {
         "operationId": "LmsOfflineExperienceController_authorize",
@@ -213147,6 +213072,271 @@
         "summary": "Auto-enroll a student into all core subjects",
         "tags": [
           "Students"
+        ]
+      }
+    },
+    "/api/v1/subject-catalogue/drafts": {
+      "post": {
+        "operationId": "SubjectCatalogueController_draft",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftSubjectCatalogueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SubjectCatalogueDraftResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Not scoped to this school"
+          },
+          "404": {
+            "description": "SUBJECT_CATALOGUE_SCHOOL_NOT_FOUND"
+          },
+          "409": {
+            "description": "SUBJECT_CATALOGUE_KEY_REUSED"
+          },
+          "422": {
+            "description": "SUBJECT_CATALOGUE_SUBJECT_UNKNOWN"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a core-subject designation",
+        "tags": [
+          "Subject catalogue"
+        ]
+      },
+      "get": {
+        "operationId": "SubjectCatalogueController_list",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "description": "Leaf school (ADR-006).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor from the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Keyset page, at most 100 rows",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SubjectCataloguePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Not scoped to this school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List a school drafts and their publications",
+        "tags": [
+          "Subject catalogue"
+        ]
+      }
+    },
+    "/api/v1/subject-catalogue/drafts/{draftId}/publish": {
+      "post": {
+        "operationId": "SubjectCatalogueController_publish",
+        "parameters": [
+          {
+            "name": "draftId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubjectCatalogueSchoolDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SubjectCatalogueVersionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "SUBJECT_CATALOGUE_SELF_PUBLISH_REFUSED or SUBJECT_CATALOGUE_APPROVER_REQUIRED"
+          },
+          "404": {
+            "description": "SUBJECT_CATALOGUE_DRAFT_NOT_FOUND"
+          },
+          "409": {
+            "description": "SUBJECT_CATALOGUE_STALE_BASE, _ALREADY_PUBLISHED, _KEY_REUSED or _CHANGED_CONCURRENTLY"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a draft as the school-named approver",
+        "tags": [
+          "Subject catalogue"
         ]
       }
     },
@@ -236957,6 +237147,137 @@
           "created_at"
         ]
       },
+      "SchoolInstitutionTypeItemDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "institution_type": {
+            "type": "string",
+            "enum": [
+              "PRE_PRIMARY",
+              "PRIMARY",
+              "SECONDARY",
+              "COLLEGE",
+              "POLYTECHNIC",
+              "TVET",
+              "UNIVERSITY"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "organization_id",
+          "name",
+          "institution_type"
+        ]
+      },
+      "SchoolInstitutionTypeMetaDto": {
+        "type": "object",
+        "properties": {
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "complete": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "nextCursor",
+          "complete"
+        ]
+      },
+      "SchoolInstitutionTypePageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchoolInstitutionTypeItemDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/SchoolInstitutionTypeMetaDto"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "pagination"
+        ]
+      },
+      "SchoolInstitutionTypePickDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "institution_type": {
+            "type": "string",
+            "enum": [
+              "PRE_PRIMARY",
+              "PRIMARY",
+              "SECONDARY",
+              "COLLEGE",
+              "POLYTECHNIC",
+              "TVET",
+              "UNIVERSITY"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "institution_type",
+          "reason"
+        ]
+      },
+      "SchoolInstitutionTypeViewDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "institution_type": {
+            "type": "string",
+            "enum": [
+              "PRE_PRIMARY",
+              "PRIMARY",
+              "SECONDARY",
+              "COLLEGE",
+              "POLYTECHNIC",
+              "TVET",
+              "UNIVERSITY"
+            ]
+          },
+          "version_no": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "organization_id",
+          "institution_type",
+          "version_no"
+        ]
+      },
       "TenancyLifecycleCreateSchoolDto": {
         "type": "object",
         "properties": {
@@ -248925,8 +249246,10 @@
               "SCHEDULED",
               "ACTIVE",
               "ENDED",
-              "WITHDRAWN"
-            ]
+              "WITHDRAWN",
+              "NOT_ACTIVE"
+            ],
+            "description": "NOT_ACTIVE: not ended or withdrawn, but the person is not now an active member of the school, so it counts for nothing until they are"
           },
           "withdrawn_at": {
             "type": "string",
@@ -295356,6 +295679,53 @@
           "cost"
         ]
       },
+      "HandoverLearnerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "admission_number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "full_name",
+          "admission_number"
+        ]
+      },
+      "HandoverLearnerPageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandoverLearnerDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pagination",
+          "data",
+          "next_cursor"
+        ]
+      },
       "IssueHandoverAuthorityDto": {
         "type": "object",
         "properties": {
@@ -322948,6 +323318,292 @@
           "created_at"
         ]
       },
+      "TvetCompetencyVocabularyView": {
+        "type": "object",
+        "properties": {
+          "competent": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notYetCompetent": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "competent",
+          "notYetCompetent"
+        ]
+      },
+      "TvetCompetencyComponentView": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "evidenceForms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "key",
+          "evidenceForms"
+        ]
+      },
+      "TvetCompetencyCompositionView": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "all",
+              "any",
+              "at_least"
+            ]
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "n": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "components"
+        ]
+      },
+      "TvetCompetencyAccommodationRuleView": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "componentKey": {
+            "type": "string"
+          },
+          "evidenceForm": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "componentKey",
+          "evidenceForm"
+        ]
+      },
+      "TvetCompetencyAssessorAuthorityView": {
+        "type": "object",
+        "properties": {
+          "requireQualification": {
+            "type": "boolean"
+          },
+          "requireIndependence": {
+            "type": "boolean"
+          },
+          "requireSecondAssessor": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "requireQualification",
+          "requireIndependence",
+          "requireSecondAssessor"
+        ]
+      },
+      "TvetCompetencyAttemptPolicyView": {
+        "type": "object",
+        "properties": {
+          "maxAttempts": {
+            "type": "integer"
+          },
+          "windowDays": {
+            "type": "integer",
+            "nullable": true
+          },
+          "minIntervalDays": {
+            "type": "integer",
+            "nullable": true
+          },
+          "costRequired": {
+            "type": "boolean"
+          },
+          "safetyPreconditions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "appealRoute": {
+            "type": "string"
+          },
+          "remedialSupport": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "maxAttempts",
+          "windowDays",
+          "minIntervalDays",
+          "costRequired",
+          "safetyPreconditions",
+          "appealRoute",
+          "remedialSupport"
+        ]
+      },
+      "TvetCompetencyAwardRuleView": {
+        "type": "object",
+        "properties": {
+          "requiredUnitKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "requiredUnitKeys"
+        ]
+      },
+      "TvetCompetencyRuleVersionView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "vocabulary": {
+            "$ref": "#/components/schemas/TvetCompetencyVocabularyView"
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TvetCompetencyComponentView"
+            }
+          },
+          "composition": {
+            "$ref": "#/components/schemas/TvetCompetencyCompositionView"
+          },
+          "accommodations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TvetCompetencyAccommodationRuleView"
+            }
+          },
+          "assessorAuthority": {
+            "$ref": "#/components/schemas/TvetCompetencyAssessorAuthorityView"
+          },
+          "attemptPolicy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TvetCompetencyAttemptPolicyView"
+              }
+            ]
+          },
+          "awardRule": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TvetCompetencyAwardRuleView"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "vocabulary",
+          "components",
+          "composition",
+          "accommodations",
+          "assessorAuthority",
+          "attemptPolicy",
+          "awardRule"
+        ]
+      },
+      "TvetCompetencyAttemptPageView": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 100
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "data": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TvetCompetencyAttemptView"
+            }
+          }
+        },
+        "required": [
+          "pagination",
+          "limit",
+          "next_cursor",
+          "data"
+        ]
+      },
+      "TvetCompetencyAwardDecisionPageView": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 100
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "data": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TvetCompetencyAwardDecisionView"
+            }
+          }
+        },
+        "required": [
+          "pagination",
+          "limit",
+          "next_cursor",
+          "data"
+        ]
+      },
       "TvetCompetencyCreateProgrammeReferenceDto": {
         "type": "object",
         "properties": {
@@ -341260,7 +341916,7 @@
           "term_id"
         ]
       },
-      "NewFacultyDto": {
+      "CreateFacultyDto": {
         "type": "object",
         "properties": {
           "organization_id": {
@@ -341277,6 +341933,22 @@
             "type": "string",
             "description": "Faculty code (uppercase letters and numbers only)",
             "maxLength": 50
+          },
+          "dean_id": {
+            "type": "string",
+            "description": "Dean identifier",
+            "format": "uuid"
+          },
+          "description": {
+            "type": "string",
+            "description": "Faculty description",
+            "maxLength": 2000
+          },
+          "established_year": {
+            "type": "number",
+            "description": "Year the faculty was established",
+            "minimum": 1900,
+            "maximum": 2100
           }
         },
         "required": [
@@ -341285,20 +341957,43 @@
           "faculty_code"
         ]
       },
-      "RenameFacultyDto": {
+      "UpdateFacultyDto": {
         "type": "object",
         "properties": {
           "faculty_name": {
             "type": "string",
             "description": "Faculty name",
             "maxLength": 255
+          },
+          "faculty_code": {
+            "type": "string",
+            "description": "Faculty code (uppercase letters and numbers only)",
+            "maxLength": 50
+          },
+          "dean_id": {
+            "type": "string",
+            "description": "Dean identifier",
+            "format": "uuid",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "description": "Faculty description",
+            "maxLength": 2000
+          },
+          "established_year": {
+            "type": "number",
+            "description": "Year the faculty was established",
+            "minimum": 1900,
+            "maximum": 2100
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "Whether the faculty is active"
           }
-        },
-        "required": [
-          "faculty_name"
-        ]
+        }
       },
-      "NewDepartmentDto": {
+      "CreateDepartmentDto": {
         "type": "object",
         "properties": {
           "name": {
@@ -341315,6 +342010,16 @@
             "type": "string",
             "description": "Faculty identifier",
             "format": "uuid"
+          },
+          "description": {
+            "type": "string",
+            "description": "Department description",
+            "maxLength": 1000
+          },
+          "chair_id": {
+            "type": "string",
+            "description": "Department chair identifier",
+            "format": "uuid"
           }
         },
         "required": [
@@ -341323,18 +342028,40 @@
           "faculty_id"
         ]
       },
-      "RenameDepartmentDto": {
+      "UpdateDepartmentDto": {
         "type": "object",
         "properties": {
           "name": {
             "type": "string",
             "description": "Department name",
             "maxLength": 200
+          },
+          "code": {
+            "type": "string",
+            "description": "Department code (uppercase letters and numbers only)",
+            "maxLength": 20
+          },
+          "faculty_id": {
+            "type": "string",
+            "description": "Faculty identifier",
+            "format": "uuid"
+          },
+          "description": {
+            "type": "string",
+            "description": "Department description",
+            "maxLength": 1000
+          },
+          "chair_id": {
+            "type": "string",
+            "description": "Department chair identifier",
+            "format": "uuid",
+            "nullable": true
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "Whether the department is active"
           }
-        },
-        "required": [
-          "name"
-        ]
+        }
       },
       "UniversityThesisStudentDto": {
         "type": "object",
@@ -344418,83 +345145,6 @@
           "award_contributes"
         ]
       },
-      "StructureOptionDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "code": {
-            "type": "string"
-          },
-          "organization_id": {
-            "type": "string"
-          },
-          "faculty_id": {
-            "type": "string"
-          },
-          "is_active": {
-            "type": "boolean"
-          },
-          "faculty": {
-            "type": "object",
-            "nullable": true
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ]
-      },
-      "StructurePageInfoDto": {
-        "type": "object",
-        "properties": {
-          "hasMore": {
-            "type": "boolean"
-          },
-          "nextCursor": {
-            "type": "string",
-            "nullable": true
-          },
-          "total": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "hasMore",
-          "nextCursor",
-          "total"
-        ]
-      },
-      "StructureOptionsPageDto": {
-        "type": "object",
-        "properties": {
-          "pagination": {
-            "type": "string",
-            "enum": [
-              "LIVE_KEYSET"
-            ]
-          },
-          "items": {
-            "maxItems": 100,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/StructureOptionDto"
-            }
-          },
-          "pageInfo": {
-            "$ref": "#/components/schemas/StructurePageInfoDto"
-          }
-        },
-        "required": [
-          "pagination",
-          "items",
-          "pageInfo"
-        ]
-      },
       "RegistrationCoverageMappingsDto": {
         "type": "object",
         "properties": {
@@ -345355,153 +346005,6 @@
           "resultPublicationDate",
           "effectiveFrom",
           "version"
-        ]
-      },
-      "OfferingSectionMappingView": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "offering_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "offering_label": {
-            "type": "string"
-          },
-          "class_section_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "class_section_name": {
-            "type": "string"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "ended_at": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          }
-        },
-        "required": [
-          "id",
-          "offering_id",
-          "offering_label",
-          "class_section_id",
-          "class_section_name",
-          "created_at",
-          "ended_at"
-        ]
-      },
-      "OfferingSectionMappingPageView": {
-        "type": "object",
-        "properties": {
-          "next_cursor": {
-            "type": "string",
-            "nullable": true
-          },
-          "pagination": {
-            "type": "string",
-            "enum": [
-              "LIVE_KEYSET"
-            ]
-          },
-          "items": {
-            "maxItems": 100,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OfferingSectionMappingView"
-            }
-          }
-        },
-        "required": [
-          "next_cursor",
-          "pagination",
-          "items"
-        ]
-      },
-      "MappingChoiceView": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "label": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "label"
-        ]
-      },
-      "MappingChoicePageView": {
-        "type": "object",
-        "properties": {
-          "next_cursor": {
-            "type": "string",
-            "nullable": true
-          },
-          "pagination": {
-            "type": "string",
-            "enum": [
-              "LIVE_KEYSET"
-            ]
-          },
-          "items": {
-            "maxItems": 100,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MappingChoiceView"
-            }
-          }
-        },
-        "required": [
-          "next_cursor",
-          "pagination",
-          "items"
-        ]
-      },
-      "CreateOfferingSectionMappingDto": {
-        "type": "object",
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "maxLength": 128,
-            "description": "Replay key of this act"
-          },
-          "offering_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "class_section_id": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "intent_id",
-          "offering_id",
-          "class_section_id"
-        ]
-      },
-      "EndOfferingSectionMappingDto": {
-        "type": "object",
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "maxLength": 128,
-            "description": "Replay key of this act"
-          }
-        },
-        "required": [
-          "intent_id"
         ]
       },
       "TertiaryRegistrationAccommodationClaimDto": {
@@ -347103,423 +347606,6 @@
           "seat_reoffered",
           "enrolled",
           "reserved"
-        ]
-      },
-      "CreateCourseCatalogueDraftDto": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "maxLength": 32,
-            "example": "CSC101"
-          },
-          "name": {
-            "type": "string",
-            "maxLength": 200
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 2000
-          },
-          "credits": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 100
-          },
-          "lecture_hours": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1000
-          },
-          "lab_hours": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1000
-          },
-          "tutorial_hours": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1000
-          },
-          "intent_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Idempotency key"
-          },
-          "course_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "The course a new version is drafted for; omit for a new one"
-          },
-          "department_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Required for a new course; a version keeps its department"
-          }
-        },
-        "required": [
-          "code",
-          "name",
-          "credits",
-          "intent_id"
-        ]
-      },
-      "CourseCatalogueDraftView": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "course_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "department_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "version": {
-            "type": "number"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "draft",
-              "published"
-            ]
-          },
-          "revision": {
-            "type": "number"
-          },
-          "code": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string",
-            "nullable": true
-          },
-          "credits": {
-            "type": "number"
-          },
-          "lecture_hours": {
-            "type": "number"
-          },
-          "lab_hours": {
-            "type": "number"
-          },
-          "tutorial_hours": {
-            "type": "number"
-          },
-          "written_by_me": {
-            "type": "boolean",
-            "description": "The caller wrote or edited this draft"
-          },
-          "can_discard": {
-            "type": "boolean",
-            "description": "The caller began this open first version"
-          }
-        },
-        "required": [
-          "id",
-          "course_id",
-          "department_id",
-          "version",
-          "state",
-          "revision",
-          "code",
-          "name",
-          "description",
-          "credits",
-          "lecture_hours",
-          "lab_hours",
-          "tutorial_hours",
-          "written_by_me",
-          "can_discard"
-        ]
-      },
-      "EditCourseCatalogueDraftDto": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "maxLength": 32,
-            "example": "CSC101"
-          },
-          "name": {
-            "type": "string",
-            "maxLength": 200
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 2000
-          },
-          "credits": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 100
-          },
-          "lecture_hours": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1000
-          },
-          "lab_hours": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1000
-          },
-          "tutorial_hours": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1000
-          },
-          "expected_revision": {
-            "type": "number",
-            "minimum": 1,
-            "description": "The draft revision last read"
-          }
-        },
-        "required": [
-          "code",
-          "name",
-          "credits",
-          "expected_revision"
-        ]
-      },
-      "CourseCatalogueDiscardedView": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "discarded"
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "state"
-        ]
-      },
-      "CourseCatalogueRevisionDto": {
-        "type": "object",
-        "properties": {
-          "expected_revision": {
-            "type": "number",
-            "minimum": 1,
-            "description": "The draft revision last read"
-          }
-        },
-        "required": [
-          "expected_revision"
-        ]
-      },
-      "CourseCatalogueRetiredView": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "retired"
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "state"
-        ]
-      },
-      "CourseCatalogueCourseView": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "department_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "code": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string",
-            "nullable": true
-          },
-          "credits": {
-            "type": "number"
-          },
-          "lecture_hours": {
-            "type": "number"
-          },
-          "lab_hours": {
-            "type": "number"
-          },
-          "tutorial_hours": {
-            "type": "number"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "published",
-              "retired"
-            ]
-          },
-          "version": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "id",
-          "department_id",
-          "code",
-          "name",
-          "description",
-          "credits",
-          "lecture_hours",
-          "lab_hours",
-          "tutorial_hours",
-          "state",
-          "version"
-        ]
-      },
-      "CourseCatalogueCountsView": {
-        "type": "object",
-        "properties": {
-          "published": {
-            "type": "number"
-          },
-          "drafts": {
-            "type": "number"
-          },
-          "retired": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "published",
-          "drafts",
-          "retired"
-        ]
-      },
-      "CourseCatalogueCoursePage": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "maxItems": 100,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CourseCatalogueCourseView"
-            }
-          },
-          "next_cursor": {
-            "type": "string",
-            "nullable": true
-          },
-          "counts": {
-            "$ref": "#/components/schemas/CourseCatalogueCountsView"
-          },
-          "pagination": {
-            "type": "string",
-            "enum": [
-              "LIVE_KEYSET"
-            ]
-          }
-        },
-        "required": [
-          "items",
-          "next_cursor",
-          "counts",
-          "pagination"
-        ]
-      },
-      "CourseCatalogueDraftPage": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "maxItems": 100,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CourseCatalogueDraftView"
-            }
-          },
-          "next_cursor": {
-            "type": "string",
-            "nullable": true
-          },
-          "pagination": {
-            "type": "string",
-            "enum": [
-              "LIVE_KEYSET"
-            ]
-          }
-        },
-        "required": [
-          "items",
-          "next_cursor",
-          "pagination"
-        ]
-      },
-      "CourseCatalogueDepartmentView": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "code": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "code",
-          "name"
-        ]
-      },
-      "CourseCatalogueDepartmentPage": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "maxItems": 100,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CourseCatalogueDepartmentView"
-            }
-          },
-          "next_cursor": {
-            "type": "string",
-            "nullable": true
-          },
-          "pagination": {
-            "type": "string",
-            "enum": [
-              "LIVE_KEYSET"
-            ]
-          }
-        },
-        "required": [
-          "items",
-          "next_cursor",
-          "pagination"
         ]
       },
       "ResearchCatalogueActivationDto": {
@@ -349522,6 +349608,117 @@
           "complete"
         ]
       },
+      "ProgressionPolicyReferenceAddDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rule",
+              "evidence",
+              "notice",
+              "appeal"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "What the record says, or where the school keeps it"
+          }
+        },
+        "required": [
+          "intent_id",
+          "kind",
+          "title",
+          "body"
+        ]
+      },
+      "ProgressionPolicyReferenceViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference_no": {
+            "type": "number"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rule",
+              "evidence",
+              "notice",
+              "appeal"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "description": "What a policy version cites"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "reference_no",
+          "kind",
+          "code",
+          "title",
+          "body",
+          "created_at"
+        ]
+      },
+      "ProgressionPolicyReferencePageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "data": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgressionPolicyReferenceViewDto"
+            }
+          },
+          "next_cursor": {
+            "type": "number",
+            "nullable": true
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "True when no further page exists"
+          }
+        },
+        "required": [
+          "pagination",
+          "data",
+          "next_cursor",
+          "complete"
+        ]
+      },
       "InstitutionModelFacultyVersionCreateDto": {
         "type": "object",
         "properties": {
@@ -350802,10 +350999,6 @@
           "retained": {
             "type": "boolean"
           },
-          "section_notice": {
-            "type": "string",
-            "description": "Set when a registered offering has no section mapped"
-          },
           "version_conflicts": {
             "type": "array",
             "items": {
@@ -351843,37 +352036,6 @@
           "max_slots_per_version",
           "max_slots_per_request",
           "created_at"
-        ]
-      },
-      "TimetableOfferingOptionView": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "label": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "label"
-        ]
-      },
-      "TimetableOfferingOptionsView": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "maxItems": 100,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/TimetableOfferingOptionView"
-            }
-          }
-        },
-        "required": [
-          "items"
         ]
       },
       "ReplaceTimetableEntryDto": {
@@ -353954,6 +354116,92 @@
           "intent_id"
         ]
       },
+      "SchoolSchemaVariantDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "curriculum",
+              "calendar",
+              "accreditor"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "code",
+          "version",
+          "effective_from"
+        ]
+      },
+      "LocalePolicyPageMetaDto": {
+        "type": "object",
+        "properties": {
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "True when this page is the last page (declared completeness)"
+          }
+        },
+        "required": [
+          "complete"
+        ]
+      },
+      "SchoolSchemaVariantPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchoolSchemaVariantDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/LocalePolicyPageMetaDto"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "institution_type": {
+            "type": "string",
+            "nullable": true,
+            "description": "The type listed for; null when the school is not classified"
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "pagination",
+          "institution_type"
+        ]
+      },
       "LocalePolicyLevelInputDto": {
         "type": "object",
         "properties": {
@@ -354144,23 +354392,6 @@
           "effective_from",
           "levels",
           "base_version_no"
-        ]
-      },
-      "LocalePolicyPageMetaDto": {
-        "type": "object",
-        "properties": {
-          "nextCursor": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "complete": {
-            "type": "boolean",
-            "description": "True when this page is the last page (declared completeness)"
-          }
-        },
-        "required": [
-          "complete"
         ]
       },
       "LocalePolicyLevelStructurePageDto": {
@@ -369365,6 +369596,157 @@
           "reply_version"
         ]
       },
+      "GovernanceChoice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "label"
+        ]
+      },
+      "GovernanceChoices": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GovernanceChoice"
+            }
+          },
+          "after": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pagination",
+          "items"
+        ]
+      },
+      "LmsGovernanceVersionDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "sourceVersion": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "type": "string"
+          },
+          "ownDraft": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "version",
+          "sourceId",
+          "sourceVersion",
+          "label",
+          "state",
+          "reason",
+          "recordedAt",
+          "ownDraft"
+        ]
+      },
+      "LmsGovernanceHistoryPageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LmsGovernanceVersionDto"
+            }
+          },
+          "before": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "pagination",
+          "items"
+        ]
+      },
+      "LmsGovernancePublishDto": {
+        "type": "object",
+        "properties": {
+          "schoolId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "baseVersion": {
+            "type": "number"
+          },
+          "sourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceVersion": {
+            "type": "number"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "publish",
+              "withdraw"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "schoolId",
+          "intentId",
+          "baseVersion",
+          "sourceId",
+          "sourceVersion",
+          "action",
+          "reason"
+        ]
+      },
       "LmsOfflinePreloadAuthorizeDto": {
         "type": "object",
         "properties": {
@@ -376412,6 +376794,242 @@
             "description": "Student's class id"
           }
         }
+      },
+      "DraftSubjectCatalogueDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Leaf school (ADR-006)."
+          },
+          "subject_code": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "is_core": {
+            "type": "boolean"
+          },
+          "base_version": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Published version this draft replaces (0 when none)."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "organization_id",
+          "subject_code",
+          "is_core",
+          "base_version",
+          "reason"
+        ]
+      },
+      "SubjectCatalogueDraftResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject_code": {
+            "type": "string"
+          },
+          "is_core": {
+            "type": "boolean"
+          },
+          "base_version": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "drafted_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "subject_code",
+          "is_core",
+          "base_version",
+          "reason",
+          "drafted_by",
+          "created_at"
+        ]
+      },
+      "SubjectCatalogueSchoolDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Leaf school (ADR-006)."
+          }
+        },
+        "required": [
+          "organization_id"
+        ]
+      },
+      "SubjectCatalogueVersionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject_code": {
+            "type": "string"
+          },
+          "is_core": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "subject_code",
+          "is_core",
+          "version"
+        ]
+      },
+      "SubjectCatalogueChoiceDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "SubjectCatalogueListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject_code": {
+            "type": "string"
+          },
+          "is_core": {
+            "type": "boolean"
+          },
+          "base_version": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "drafted_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "published_version": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "subject_code",
+          "is_core",
+          "base_version",
+          "reason",
+          "drafted_by",
+          "created_at",
+          "published_version"
+        ]
+      },
+      "SubjectCataloguePageMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "SubjectCataloguePageDto": {
+        "type": "object",
+        "properties": {
+          "subjects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubjectCatalogueChoiceDto"
+            }
+          },
+          "subjectsOverflow": {
+            "type": "boolean"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubjectCatalogueListItemDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/SubjectCataloguePageMetaDto"
+          }
+        },
+        "required": [
+          "subjects",
+          "subjectsOverflow",
+          "pagination",
+          "data",
+          "meta"
+        ]
       },
       "CreateExamPeriodDto": {
         "type": "object",

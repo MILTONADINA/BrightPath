@@ -67,13 +67,6 @@ function renderPage() {
   );
 }
 
-/** No history is read and no empty list is claimed. */
-async function expectHistoryNotAvailable() {
-  expect(await screen.findByText(/full decision history is not available/i)).toBeInTheDocument();
-  expect(screen.queryByText('No award decision has been recorded.')).toBeNull();
-  expect(mockGet.mock.calls.filter(([url]) => String(url).endsWith('/awards/decisions'))).toEqual([]);
-}
-
 const ELIGIBLE = {
   result: 'eligible',
   ruleVersionId: RULE_ID,
@@ -94,7 +87,7 @@ describe('US-91.7 awards are decided, never automatic', () => {
     renderPage();
     expect(await screen.findByText('No award rule in force')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Record decision' })).toBeDisabled();
-    await expectHistoryNotAvailable();
+    expect(await screen.findByText('No award decision has been recorded.')).toBeInTheDocument();
     expect(mockPost).not.toHaveBeenCalled();
   });
 
@@ -102,7 +95,7 @@ describe('US-91.7 awards are decided, never automatic', () => {
     serve(ELIGIBLE);
     renderPage();
     expect(await screen.findByText(`Eligible under rule ${RULE_ID.slice(0, 8)}`)).toBeInTheDocument();
-    await expectHistoryNotAvailable();
+    expect(await screen.findByText('No award decision has been recorded.')).toBeInTheDocument();
     expect(mockPost).not.toHaveBeenCalled();
   });
 
@@ -124,28 +117,20 @@ describe('US-91.7 awards are decided, never automatic', () => {
     expect(await screen.findByText(/Award decision recorded/)).toBeInTheDocument();
   });
 
-  // The history read is not available, so the only base decision the screen can
-  // name is one recorded in this session.
   it('a correction appends a record that supersedes the current decision', async () => {
     const user = userEvent.setup();
+    decisions = [AWARD];
     serve(ELIGIBLE);
-    mockPost.mockResolvedValueOnce({ data: AWARD }).mockResolvedValueOnce({
+    mockPost.mockResolvedValue({
       data: { ...AWARD, id: 'd2000000-0000-4000-8000-000000000002', decision: 'correct', supersedes: AWARD.id },
     });
     renderPage();
-    await user.click(await screen.findByRole('button', { name: 'Record decision' }));
-    await choose(user, 'Decision', 'Award');
-    fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: AWARD.reason } });
-    await user.click(screen.getByRole('button', { name: 'Record decision' }));
-    await screen.findByText(/Award decision recorded/);
-    await user.click(screen.getByRole('button', { name: 'Close' }));
     expect(await screen.findByText('Current')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Record decision' }));
     await choose(user, 'Decision', 'Correct');
     fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: 'Name corrected' } });
     await user.click(screen.getByRole('button', { name: 'Record decision' }));
-    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(2));
-    expect(mockPost.mock.calls[1][1]).toMatchObject({ decision: 'correct', base_decision_id: AWARD.id });
-    expect(mockGet.mock.calls.filter(([url]) => String(url).endsWith('/awards/decisions'))).toEqual([]);
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+    expect(mockPost.mock.calls[0][1]).toMatchObject({ decision: 'correct', base_decision_id: AWARD.id });
   });
 });

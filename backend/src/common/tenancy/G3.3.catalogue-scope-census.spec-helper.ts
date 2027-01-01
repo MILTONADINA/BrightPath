@@ -1,3 +1,4 @@
+import { TvetCompetencyReadGuard } from '../../tvet/competency/tvet-competency-read.guard';
 import { OptionsController } from '../../billing/options.controller';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
@@ -35,6 +36,7 @@ import { AlumniDirectoryDisclosurePolicyController } from '../../alumni/governed
 import { AlumniCostApprovalController } from '../../alumni/governed-policies/cost-approval.controller';
 import { AlumniWirePrerequisitesController } from '../../alumni-outcomes/alumni-wire-prerequisites.controller';
 import { ProgressionPoliciesController } from '../../learner-membership/progression-policies.controller';
+import { ProgressionPolicyReferencesController } from '../../learner-membership/progression-policy-references.controller';
 import { BoardingPlacementAssignmentsController } from '../../boarding/boarding-placement-assignments.controller';
 import { BoardingWelfareAssignmentsController } from '../../boarding/boarding-welfare-assignments.controller';
 import { HrStaffAssignmentsController } from '../../staff/hr-staff-assignments.controller';
@@ -50,6 +52,7 @@ import { ReportCardDeliveryPolicyController } from '../../record-boundaries/repo
 import { DepartmentMembershipController } from '../../departments/school-records/department-membership.controller';
 import { SubjectAssignmentController } from '../../hod/subject-assignments/subject-assignment.controller';
 import { MilestoneDefinitionController } from '../../institution/services/milestone-definitions/milestone-definition.controller';
+import { LmsGovernanceGuard } from '../../lms/governance/lms-governance.guard';
 import { LearnerRecordController } from '../../students/learner-records/learner-record.controller';
 import { UniversityCourseCatalogueGuard } from '../../university/university-course-catalogue.guard';
 import { OwnerContractController } from '../../platform/owner-contract.controller';
@@ -65,6 +68,12 @@ type Decider =
   | 'SchoolCapabilityGuard'
   // RolesGuard with no role declared: only its school-grant door admits.
   | 'SchoolGrantDoor'
+  | 'TvetCompetencyReadGuard'
+  // J143/J144/J190: live capability and live second factor of the named school,
+  // read again by the service after the school grant lock.
+  // Review file: merge-receipts/verifier-codex-old-governance-land.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  | 'LmsGovernanceGuard'
   | 'FinanceCollectionCapabilityGuard'
   | 'FinanceAdjustmentsAdmissionGuard'
   | 'LocalePolicyCapabilityGuard'
@@ -192,6 +201,9 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     !Reflect.getMetadata(ROLES_KEY, r.controller)
   )
     return 'SchoolGrantDoor';
+  if (guards.includes(TvetCompetencyReadGuard))
+    return 'TvetCompetencyReadGuard';
+  if (guards.includes(LmsGovernanceGuard)) return 'LmsGovernanceGuard';
   if (guards.includes(FinanceCollectionCapabilityGuard))
     return 'FinanceCollectionCapabilityGuard';
   if (guards.includes(FinanceAdjustmentsAdmissionGuard))
@@ -259,7 +271,10 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'NamedApproverOnWrite';
   if (r.controller === ParticipationDefinitionController)
     return 'ParticipationDefinitionApprover';
-  if (r.controller === ProgressionPoliciesController)
+  if (
+    r.controller === ProgressionPoliciesController ||
+    r.controller === ProgressionPolicyReferencesController
+  )
     return 'ProgressionPolicyHandlerAdmission';
   if (SCHOOL_RECORD_CONTROLLERS.includes(r.controller))
     return 'SchoolRecordPortAuthority';

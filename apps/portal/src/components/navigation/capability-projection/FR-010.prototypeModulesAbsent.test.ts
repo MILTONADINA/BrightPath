@@ -125,6 +125,7 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/tenants/:id/restriction', 'BP-TENANT-RESTRICT-001'],
       ['/platform-admin/tenants/:id/lifecycle', 'BP-SAAS-ACTIVATE-001'],
       ['/platform-admin/signals', 'BP-OPS-SIGNAL-001'],
+      ['/settings/locale-policy/schema-variants', 'academic.level.read'],
       ['/platform-admin/cancellation-terms', 'BP-SAAS-ACTIVATE-001'],
       // Reviewed (list A academic setup, school_administrator): each screen calls only
       // its operation's routes — /academic/calendars, /academic/level-structures (+ the
@@ -173,6 +174,11 @@ describe('FR-010 prototype modules stay absent', () => {
       // three record screens call only their record routes and the record
       // choices; no role admits, each route asks the grant or nomination.
       ['/records/learners', 'activity.result.record'],
+      // J143/J144/J190 BM-242: LMS school reviews only; each family is guarded
+      // by its own named school grant and factor. No release list changes.
+      // Review: merge-receipts/verifier-codex-old-governance-a9a6d453e8.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/records/lms-governance', 'lms.governance.lms_capability_profile.manage'],
       ['/records/staff', 'department.manage'],
       ['/records/participation-indicators', 'analytics.participation_definition.version_list'],
       // Reviewed FR-009e (CTO ruling 2026-12-23): the tenant owner's screens.
@@ -189,6 +195,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // decide again on the server.
       ['/settings/billing/standing', 'tenant.lifecycle.read'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // Reviewed (feature 38 FR-015.b): TransportHandoverAuthorities calls only
+      // /transport/handover-authorities routes, each @AdmitsSchoolGrant of this named grant.
+      ['/transport/handover-authorities', 'transport.handover_authority.manage'],
       // Reviewed (feature 33 AC-MENU-IR): SecurityIncidentReview lists through
       // GET /security-ops/incidents, @RequireSecurityCapability('security.incident.review').
       ['/security/incidents', 'security.incident.review'],
@@ -213,6 +222,8 @@ describe('FR-010 prototype modules stay absent', () => {
       // BM-242 J103: scoped structure routes only. merge-receipts/verifier-j103-902cfa1542.json
       // supervisor ruling 2026-12-23, owner confirms before main
       ['/university/academic-structure', 'academic.structure.manage'],
+      // Feature 24 SV-8: the school type pick asks the owner's school-record authority.
+      ['/owner/schools/institution-type', 'school.rename'],
       // operator claims and signals: J023–J027 exact operator routes, not school grants.
       ['/platform-admin/tenant-claims', 'profile.claims.tenant_read'],
       ['/platform-admin/check-claims', 'profile.claims.check'],

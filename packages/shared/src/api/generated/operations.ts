@@ -9445,6 +9445,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/lms/forums/{forumId}/posts',
     tags: ['LMS'],
   },
+  LmsGovernanceController_history: {
+    method: 'GET',
+    path: '/api/v1/lms/governance/{family}/versions',
+    tags: ['LMS Governance'],
+  },
+  LmsGovernanceController_publish: {
+    method: 'POST',
+    path: '/api/v1/lms/governance/{family}/versions',
+    tags: ['LMS Governance'],
+  },
+  LmsGovernanceController_sources: {
+    method: 'GET',
+    path: '/api/v1/lms/governance/{family}/sources',
+    tags: ['LMS Governance'],
+  },
   LmsMaterialContentController_read: {
     method: 'GET',
     path: '/api/v1/lms/materials/{id}/content',
@@ -9748,6 +9763,11 @@ export const API_OPERATIONS = {
   LocalePolicyRightsController_read: {
     method: 'GET',
     path: '/api/v1/privacy/rights-cases/{id}',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicySchoolVariantsController_list: {
+    method: 'GET',
+    path: '/api/v1/academic/institution-schema-variants/in-force',
     tags: ['Locale Policy'],
   },
   LocalePolicySettingsController_view: {
@@ -12237,6 +12257,26 @@ export const API_OPERATIONS = {
       'x-brightpath-operation': 'PROGRESSION_POLICY_READ',
     },
   },
+  ProgressionPolicyReferencesController_add: {
+    method: 'POST',
+    path: '/api/v1/progression/policy-references',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'ZERO_OR_ONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_REFERENCE_ADD',
+    },
+  },
+  ProgressionPolicyReferencesController_list: {
+    method: 'GET',
+    path: '/api/v1/progression/policy-references',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'NONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_REFERENCE_LIST',
+    },
+  },
   ProviderCallbackController_receive: {
     method: 'POST',
     path: '/api/v1/integrations/callbacks/{providerOperation}',
@@ -13312,6 +13352,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/access/duty-rules/school/drafts/{id}/publications',
     tags: ['Access - Duty rules'],
   },
+  SchoolInstitutionTypeController_list: {
+    method: 'GET',
+    path: '/api/v1/organization/school-institution-types',
+    tags: ['Organization'],
+  },
+  SchoolInstitutionTypeController_pick: {
+    method: 'POST',
+    path: '/api/v1/organization/school-institution-types/{id}',
+    tags: ['Organization'],
+  },
   SchoolMoveController_move: {
     method: 'POST',
     path: '/api/v1/organization/schools/{id}/move',
@@ -14312,6 +14362,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/staffing/schools/{organizationId}/subject-assignments/versions/{versionId}/publication',
     tags: ['HOD'],
   },
+  SubjectCatalogueController_draft: {
+    method: 'POST',
+    path: '/api/v1/subject-catalogue/drafts',
+    tags: ['Subject catalogue'],
+  },
+  SubjectCatalogueController_list: {
+    method: 'GET',
+    path: '/api/v1/subject-catalogue/drafts',
+    tags: ['Subject catalogue'],
+  },
+  SubjectCatalogueController_publish: {
+    method: 'POST',
+    path: '/api/v1/subject-catalogue/drafts/{draftId}/publish',
+    tags: ['Subject catalogue'],
+  },
   SubjectsAdminController_create: {
     method: 'POST',
     path: '/api/v1/academic/subjects',
@@ -15271,31 +15336,6 @@ export const API_OPERATIONS = {
     path: '/api/v1/tertiary/offering-publications',
     tags: ['Tertiary Offerings'],
   },
-  TertiaryOfferingSectionMappingController_classSections: {
-    method: 'GET',
-    path: '/api/v1/tertiary/offering-section-mappings/schools/{organizationId}/class-sections',
-    tags: ['Tertiary Offerings'],
-  },
-  TertiaryOfferingSectionMappingController_create: {
-    method: 'POST',
-    path: '/api/v1/tertiary/offering-section-mappings/schools/{organizationId}',
-    tags: ['Tertiary Offerings'],
-  },
-  TertiaryOfferingSectionMappingController_end: {
-    method: 'POST',
-    path: '/api/v1/tertiary/offering-section-mappings/schools/{organizationId}/{id}/end',
-    tags: ['Tertiary Offerings'],
-  },
-  TertiaryOfferingSectionMappingController_list: {
-    method: 'GET',
-    path: '/api/v1/tertiary/offering-section-mappings/schools/{organizationId}',
-    tags: ['Tertiary Offerings'],
-  },
-  TertiaryOfferingSectionMappingController_offerings: {
-    method: 'GET',
-    path: '/api/v1/tertiary/offering-section-mappings/schools/{organizationId}/offerings',
-    tags: ['Tertiary Offerings'],
-  },
   TertiaryPolicyController_list: {
     method: 'GET',
     path: '/api/v1/tertiary/policies',
@@ -15575,11 +15615,6 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/timetables/{id}/activate',
     tags: ['Timetables'],
-  },
-  TimetableOfferingOptionsController_offerings: {
-    method: 'GET',
-    path: '/api/v1/timetables/options/offerings',
-    tags: ['Timetable versions'],
   },
   TimetableOptionsController_classes: {
     method: 'GET',
@@ -15986,6 +16021,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/transport/handover-authorities',
     tags: ['Transport handover authorities'],
   },
+  TransportHandoverAuthoritiesController_learners: {
+    method: 'GET',
+    path: '/api/v1/transport/handover-authorities/learners',
+    tags: ['Transport handover authorities'],
+  },
   TransportHandoverAuthoritiesController_list: {
     method: 'GET',
     path: '/api/v1/transport/handover-authorities',
@@ -16239,6 +16279,21 @@ export const API_OPERATIONS = {
   TvetCompetencyProgrammesController_createReference: {
     method: 'POST',
     path: '/api/v1/tvet/programs/{programId}/unit-references',
+    tags: ['TVET'],
+  },
+  TvetCompetencyReadsController_attempts: {
+    method: 'GET',
+    path: '/api/v1/tvet/students/{studentId}/units/{unitKey}/attempts',
+    tags: ['TVET'],
+  },
+  TvetCompetencyReadsController_awardDecisions: {
+    method: 'GET',
+    path: '/api/v1/tvet/students/{studentId}/awards/decisions',
+    tags: ['TVET'],
+  },
+  TvetCompetencyReadsController_ruleVersion: {
+    method: 'GET',
+    path: '/api/v1/tvet/competency-rule-versions/{ruleVersionId}',
     tags: ['TVET'],
   },
   TvetCompetencyUnitsController_createVersion: {
@@ -16665,46 +16720,6 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/university/vc/stats',
     tags: ['University'],
-  },
-  UniversityCourseCatalogueController_createDraft: {
-    method: 'POST',
-    path: '/api/v1/university/course-catalogue/drafts',
-    tags: ['University course catalogue'],
-  },
-  UniversityCourseCatalogueController_discard: {
-    method: 'POST',
-    path: '/api/v1/university/course-catalogue/drafts/{draftId}/discard',
-    tags: ['University course catalogue'],
-  },
-  UniversityCourseCatalogueController_editDraft: {
-    method: 'PUT',
-    path: '/api/v1/university/course-catalogue/drafts/{draftId}',
-    tags: ['University course catalogue'],
-  },
-  UniversityCourseCatalogueController_publish: {
-    method: 'POST',
-    path: '/api/v1/university/course-catalogue/drafts/{draftId}/publish',
-    tags: ['University course catalogue'],
-  },
-  UniversityCourseCatalogueController_retire: {
-    method: 'POST',
-    path: '/api/v1/university/course-catalogue/courses/{courseId}/retire',
-    tags: ['University course catalogue'],
-  },
-  UniversityCourseCatalogueReadController_courses: {
-    method: 'GET',
-    path: '/api/v1/university/course-catalogue/courses',
-    tags: ['University course catalogue'],
-  },
-  UniversityCourseCatalogueReadController_departments: {
-    method: 'GET',
-    path: '/api/v1/university/course-catalogue/departments',
-    tags: ['University course catalogue'],
-  },
-  UniversityCourseCatalogueReadController_drafts: {
-    method: 'GET',
-    path: '/api/v1/university/course-catalogue/drafts',
-    tags: ['University course catalogue'],
   },
   UniversityCoursesReadController_listCourseOfferings: {
     method: 'GET',

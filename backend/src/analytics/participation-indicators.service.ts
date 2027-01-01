@@ -5,7 +5,6 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
-  IndicatorDefinitionFacts,
   IndicatorValue,
   ParticipationSource,
   SourceReading,
@@ -14,87 +13,33 @@ import {
 } from './participation-indicator.helper';
 import {
   AnalyticsFieldDenialCounter,
-  CollectionAvailability,
   PARTICIPATION_COLLECTION,
   assertAnalyticsResponseShape,
   assertCollectionActive,
   collectAllowlistedFields,
 } from './lms-analytics-policy-guard.helper';
+import {
+  IndicatorWriteGate,
+  saveInOrder,
+} from './participation-indicator-write.gate';
 import { INDICATOR_VALUE_ALLOWLIST } from './lms-analytics-recognition.helper';
 import { assertIndicatorQuery } from './participation-indicator-query.helper';
 
-/** Tenant and school-leaf predicate; the class is checked on every read (FR-011). */
-export interface IndicatorScope {
-  tenantId: string;
-  organizationId: string;
-}
+import type {
+  IndicatorPage,
+  IndicatorQuery,
+  IndicatorRow,
+  IndicatorScope,
+  ParticipationIndicatorStore,
+} from './participation-indicator.store-port';
 
-export interface IndicatorQuery {
-  classId: string;
-  definitionId: string;
-  from: Date;
-  to: Date;
-  limit: number;
-  cursor: string | null;
-  requestedFields?: readonly string[];
-}
-
-export interface IndicatorRow extends IndicatorValue {
-  valueId: string;
-  studentId: string;
-}
-
-export interface IndicatorPage {
-  rows: IndicatorRow[];
-  nextCursor: string | null;
-}
-
-/**
- * Persistence port. Every method takes the scope and must predicate tenant_id
- * and organization_id. `isStaffAssignedToClass` is the staff-assignment check:
- * a teacher sees a class only with a current assignment.
- */
-export interface ParticipationIndicatorStore {
-  isStaffAssignedToClass(
-    scope: IndicatorScope,
-    actorId: string,
-    classId: string,
-  ): Promise<boolean>;
-  /** FR-004 / LB-07: the school's collection state (no default when unconfigured). */
-  collectionAvailability(
-    scope: IndicatorScope,
-    collectionCode: string,
-  ): Promise<CollectionAvailability>;
-  findDefinition(
-    scope: IndicatorScope,
-    definitionId: string,
-  ): Promise<IndicatorDefinitionFacts | null>;
-  /** Keyset page of learner ids in the class, ordered by id, after `cursor`. */
-  findClassLearnerIds(
-    scope: IndicatorScope,
-    classId: string,
-    cursor: string | null,
-    limit: number,
-  ): Promise<string[]>;
-  readSource(
-    scope: IndicatorScope,
-    studentId: string,
-    source: ParticipationSource,
-    window: { start: Date; end: Date },
-  ): Promise<SourceReading>;
-  /** Inserts the value once per (definition, student, window) and returns its id. */
-  saveIndicatorValue(
-    scope: IndicatorScope,
-    row: {
-      definitionId: string;
-      studentId: string;
-      windowStart: Date;
-      windowEnd: Date;
-      value: number | null;
-      completeness: IndicatorValue['completeness'];
-    },
-  ): Promise<string>;
-}
+export type {
+  IndicatorPage,
+  IndicatorQuery,
+  IndicatorRow,
+  IndicatorScope,
+  ParticipationIndicatorStore,
+} from './participation-indicator.store-port';
 
 export const PARTICIPATION_INDICATOR_STORE = Symbol(
   'PARTICIPATION_INDICATOR_STORE',
@@ -108,6 +53,11 @@ export class ParticipationIndicatorsService {
   constructor(
     @Inject(PARTICIPATION_INDICATOR_STORE)
     private readonly store: ParticipationIndicatorStore,
+    // The module binds the gate that reads the grant again; a bare unit
+    // construction saves directly.
+    private readonly gate: IndicatorWriteGate = {
+      save: (scope, _writer, rows, into) => saveInOrder(into, scope, rows),
+    },
   ) {}
 
   /**
@@ -120,6 +70,7 @@ export class ParticipationIndicatorsService {
     actorId: string,
     query: IndicatorQuery,
     now: Date,
+    sessionId: string | null = null,
   ): Promise<IndicatorPage> {
     assertIndicatorQuery(query, this.denials);
     const assigned = await this.store.isStaffAssignedToClass(
@@ -148,7 +99,7 @@ export class ParticipationIndicatorsService {
       query.limit + 1,
     );
     const pageIds = ids.slice(0, query.limit);
-    const rows: IndicatorRow[] = [];
+    const values: IndicatorValue[] = [];
     for (const studentId of pageIds) {
       const readings: Partial<Record<ParticipationSource, SourceReading>> = {};
       for (const input of definition.inputs) {
@@ -160,17 +111,25 @@ export class ParticipationIndicatorsService {
           window,
         );
       }
-      const value = buildIndicatorValue(definition, window, readings);
-      const valueId = await this.store.saveIndicatorValue(scope, {
+      values.push(buildIndicatorValue(definition, window, readings));
+    }
+    const valueIds = await this.gate.save(
+      scope,
+      { actorId, sessionId },
+      values.map((value, at) => ({
         definitionId: definition.id,
-        studentId,
+        studentId: pageIds[at],
         windowStart: window.start,
         windowEnd: window.end,
         value: value.value,
         completeness: value.completeness,
-      });
+      })),
+      this.store,
+    );
+    const rows: IndicatorRow[] = [];
+    for (const [at, value] of values.entries()) {
+      const row = { ...value, valueId: valueIds[at], studentId: pageIds[at] };
       // FR-004: every field must pass the allowlist, or the row is refused.
-      const row = { ...value, valueId, studentId };
       const kept = collectAllowlistedFields(
         'participation.indicators',
         row,

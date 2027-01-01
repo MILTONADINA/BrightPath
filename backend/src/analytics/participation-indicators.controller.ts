@@ -89,6 +89,7 @@ export class ParticipationIndicatorsController {
           : undefined,
       },
       new Date(),
+      req.user?.sessionId ?? null,
     );
   }
 }

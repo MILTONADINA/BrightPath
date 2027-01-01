@@ -86,6 +86,10 @@ import { ParticipationIndicatorContestsController } from './participation-indica
 import { AnalyticsCapabilityGrantSource } from './analytics-capability.guard';
 import { StoredSupportCueGrantSource } from './stored-support-cue-grant.source';
 import {
+  IndicatorWriteGate,
+  StoredIndicatorWriteGate,
+} from './participation-indicator-write.gate';
+import {
   ParticipationContestsService,
   PARTICIPATION_CONTEST_STORE,
 } from './participation-contests.service';
@@ -182,6 +186,7 @@ import { DiagnosticsProfileRefresherService } from '../common/monitoring/diagnos
     },
     ParticipationIndicatorsService,
     LearnerIndicatorViewService,
+    { provide: IndicatorWriteGate, useClass: StoredIndicatorWriteGate },
     {
       provide: PARTICIPATION_INDICATOR_STORE,
       useClass: ParticipationIndicatorPrismaStore,

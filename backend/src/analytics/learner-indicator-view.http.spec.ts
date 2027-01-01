@@ -254,6 +254,38 @@ describe('FR-023 one learner indicator view (J062)', () => {
     },
   );
 
+  const classRead = (http: Awaited<ReturnType<typeof over>>) =>
+    http.get(
+      `/analytics/participation/indicators?classId=${MINE}&definitionId=${APPROVED}` +
+        '&from=2026-09-01T00:00:00.000Z&to=2026-09-30T00:00:00.000Z',
+    );
+
+  it('stores nothing when the grant ends while the class read waits', async () => {
+    const w = world();
+    w.rows('participation_indicator_values').splice(0);
+    const grant = w.named(TEACHER);
+    const http = await over(w);
+    w.db.$executeRaw = () => {
+      w.revoke(grant);
+      return Promise.resolve(1);
+    };
+    const res = await classRead(http);
+    expect(res.status).toBe(403);
+    expect(w.rows('participation_indicator_values')).toEqual([]);
+  });
+
+  it('gives a later reader nothing without their own live grant', async () => {
+    const w = world();
+    w.rows('participation_indicator_values').splice(0);
+    const grant = w.named(TEACHER);
+    const http = await over(w);
+    expect((await classRead(http)).status).toBe(200);
+    const stored = w.rows('participation_indicator_values').length;
+    w.revoke(grant);
+    expect((await classRead(http)).status).toBe(403);
+    expect(w.rows('participation_indicator_values')).toHaveLength(stored);
+  });
+
   it('lists only the learners the teacher teaches', async () => {
     const res = await (await over(holding(TEACHER))).get(TEACH);
     expect(res.body.data.map((r: Row) => r.id)).toEqual([TAUGHT]);

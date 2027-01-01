@@ -170,6 +170,7 @@ export class ParticipationIndicatorPrismaStore implements ParticipationIndicator
       value: number | null;
       completeness: IndicatorValue['completeness'];
     },
+    tx: Prisma.TransactionClient = this.prisma,
   ): Promise<string> {
     const key = {
       tenant_id: scope.tenantId,
@@ -179,16 +180,14 @@ export class ParticipationIndicatorPrismaStore implements ParticipationIndicator
       window_start: row.windowStart,
       window_end: row.windowEnd,
     };
-    const existing = await this.prisma.participation_indicator_values.findFirst(
-      {
-        where: key,
-        select: { id: true },
-      },
-    );
+    const existing = await tx.participation_indicator_values.findFirst({
+      where: key,
+      select: { id: true },
+    });
     if (existing) return existing.id;
     // A JSON round trip yields the plain-JSON object the column stores.
     const completeness: unknown = JSON.parse(JSON.stringify(row.completeness));
-    const created = await this.prisma.participation_indicator_values.create({
+    const created = await tx.participation_indicator_values.create({
       data: {
         ...key,
         value: row.value,

@@ -78,10 +78,11 @@ String configuredOpenIntent({
   required String cohortId,
   required String date,
   required String configuredSessionId,
-}) => _uuid.v5(
-  Namespace.url.value,
-  'attendance-open:$cohortId:$date:$configuredSessionId',
-);
+}) =>
+    _uuid.v5(
+      Namespace.url.value,
+      'attendance-open:$cohortId:$date:$configuredSessionId',
+    );
 
 /// The configured_session_id to open, or null when it cannot be chosen
 /// safely: no published policy, an unknown requested id, or several sessions

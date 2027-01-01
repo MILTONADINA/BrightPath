@@ -138,6 +138,16 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 
 ---
 
+### Register screen and stored attendance intents (P4-35)
+
+PROVISIONAL (the owner may change each before main).
+
+- Where the release profile admits `attendance_records.upsert`, the native register screen saves only through the typed intents: a new register as a mark, a register read from `GET /attendance/records` as a correction carrying that read's record id and version. Its marks come from that same read. Where the profile does not admit it (the shipped gate), the screen is unchanged and commits online through the configured session; no intent is stored.
+- A stored intent is never sent by another route. While the server answers "not configured" the phone keeps it and the screen says "Saved on this phone. It will be sent later."
+- A refused or conflicted intent keeps its marks on screen with its plain reason, and stays in the saved-work list. Once the server's register has moved on, the screen shows the server's marks beside the reason.
+- While an intent is unsettled the register is read-only, so one class and day has at most one waiting intent. After a commit it stays read-only until the register is read again.
+- A correction whose record id the phone does not hold is refused. The choices offered are present and absent only, because the school's policy cannot be read without a connection.
+
 ## Assumptions
 
 - Offline is per journey and per surface; these rows do not make every operation queueable (PRODUCT_SPEC offline table preface). Native Flutter with Drift/SQLite is the primary offline surface; PWA offline is supplemental and profile-scoped.
@@ -361,6 +371,46 @@ Follow-up rows (b1229 P4 35, ledger BM-203 to BM-205), proved in `apps/flutter/t
 - BM-203: a locked intent holds its record until it settles. A later edit of the same record is not sent while the earlier intent is locked; other records still send; after the earlier intent opens again it goes first. A committed row holds nothing.
 - BM-204: a sealed request opens only under its own principal, tenant and school: a key context lacking any one of the three does not open it, nor does another account on the same phone.
 - BM-205: the sealer reads the local-store key once per database open (ADR-011 "Use"), in addition to the read the open itself makes. It keeps the HKDF extract output, not the store key, for that open. A refused read is not remembered; a key erased while the database is open is noticed at the next open.
+
+### PROVISIONAL (2026-12-31, b1229 b3 P4-35): the native typed-intent journey
+
+The journey a staff member walks for one offline-captured record, and what each step may claim. Nothing here admits an operation: the native release gate stays disabled and `sync.replay` stays unadmitted, so in the shipped build the journey stops at step 1 with a refusal. Catalogue row ids: the existing `BP-OFFLINE-*` rows; no new id is minted.
+
+1. **Capture** (patrol round, or a grade). Production gate: refused before anything is retained or reported as saved. Under an admitting gate (test override only) one sealed intent is retained before the screen says "saved on this device".
+2. **Way in.** The home of each role that captures a catalogued record (teacher, security, management) shows the Offline entry. The management home keeps it when its dashboard read fails, which is what happens without a connection (BP-OFFLINE-STATUS-UX-001).
+3. **See it.** Home, Offline, "Needs attention": the retained intent of the signed-in principal, tenant and school is named with its state; another principal's intent is not (BP-OFFLINE-INTENT-001, FR-007, FR-023). No id is typed at any step.
+4. **Send.** On reconnect the dispatcher sends it under its `intent_id` and applies the typed result; a committed intent leaves the waiting list (BP-OFFLINE-SEND-001).
+5. **Server.** While `sync.replay` is unadmitted, `POST /sync/intents`, `POST /sync/intents/batch` and `GET /sync/intents/:intentId/status` answer `RELEASE.OPERATION.DISABLED` to an otherwise authorised teacher and write nothing; a person without a write role is refused `403`. Under them, the intent service on the replayed migration chain commits one attendance record once, answers a replay alike, and refuses a teacher without the stored capture grant and a caller of another tenant.
+
+Proved in `apps/flutter/test/features/offline_attention/native_intent_journey_test.dart` (steps 1 to 4) and `backend/src/sync/sync-native-intent-journey.postgres.repo-contract.test.ts` (step 5). The server commit in step 5 is a service-level proof with a role-label teacher, not admission through the route.
+
+### PROVISIONAL (2026-12-31, b1231 P4-35): admission of stored intents, and attendance intents
+
+CTO ruling, recorded as given; an owner may change it. Catalogue row ids: the existing `BP-OFFLINE-*` rows; no new id is minted.
+
+**Rows and criteria**
+
+- **A-1 (BP-OFFLINE-SEND-001, BP-OFFLINE-JOURNEY-ADMISSION-001): no own right.** `sync.replay` grants nothing and needs no grant of its own on the three intent routes. A stored intent MUST be admitted by exactly the rule of its online operation (role or grant, school, record scope), checked again when it is sent. Accept: a granted teacher is admitted; without the grant, for another school, with a role the online route does not admit, or in a support session (send, batch and status) the answer refuses and nothing is written.
+- **A-2: a grant that ended.** A grant that ended between capture and send refuses; the phone keeps the intent under "Needs attention" with a plain reason.
+- **A-3: release-restricted runtime.** It keeps answering `RELEASE.OPERATION.DISABLED` on all three routes until `sync.replay` is on its admitted list.
+- **A-4: the other sync write routes are unchanged.** The generic envelope and `/sync/record` routes keep the profile gate.
+- **A-7 (J053, INV-TIME-001): attendance day.** Both single and batch sends MUST reject a register after today in the tenant's configured timezone with `ATTENDANCE.DATE.INVALID`, without reserving the intent or writing marks. The same intent may be sent when that day begins locally, even before UTC midnight.
+- **A-8 (J053, PROVISIONAL): stored capture grant.** An assigned teacher with only a live capture grant can send and recover the status of their own register. If the staff entry cannot resolve one school, refuse. The entry grants no other operation. Check school and assignment again before replay and inside the write.
+- **A-5: one effect.** One intent sent twice (retry, double tap, two requests) has one effect.
+- **B-1 (BP-OFFLINE-INTENT-001): attendance typed intents.** `apps/flutter` authors a mark and a correction of a register as one `attendance_records.upsert` intent of a whole set of marks; a correction carries the `base_version` the sender saw and never goes without one.
+- **B-2 (BP-OFFLINE-CONFLICT-001, FR-032): never overwritten silently.** A register somebody else changed meanwhile is answered as a conflict, left unchanged, and shown to the sender with a plain reason. A correction of a committed register needs a reason that an offline record does not carry, so it is a conflict too (PROVISIONAL, owner question).
+- **C-1: device proof is a launch step, not done here.** Before the native release profile is enabled, prove on a real phone: the Android Keystore / iOS Keychain custody of the local-store key, SQLCipher at rest, capture offline, process death, reconnect and send, and the "Needs attention" reasons. No host test stands in for it.
+
+**Sending (PROVISIONAL, b1231 default 14; INV-AUTHZ-597).**
+
+- **A-6 (BP-OFFLINE-SEND-001): one way in.** Every intent MUST be served by the feature 56 replay dispatch, on `POST /sync/intents` and per item on `POST /sync/intents/batch`. Its reservation, its effect and its completion record commit together. A single send without its `Idempotency-Key` (the record's own `idempotency_key`) or without an `intent_id` MUST be refused before any read of the record. Accept: a stored intent is sent, applied once and replayed once.
+- A refused or conflicted intent MUST leave no reservation, so a later send is judged again; a conflict is retained once and answers alike.
+- Until the replay window and retention are configured (`BP_API_REPLAY_RETENTION_MS`, O-56-1) every send is refused `IDEMPOTENCY.WINDOW.NOT_CONFIGURED`; a batch item answers PENDING, so the phone keeps the intent.
+- **J053 (PROVISIONAL):** Recommend `BP_API_REPLAY_RETENTION_MS=2592000000` (30 days) at deployment, not as a code default. Retention must strictly exceed the configured replay window.
+
+The native release gate on the phone stays disabled.
+
+Proved in `backend/src/sync/sync-intent-admission.postgres.repo-contract.test.ts` (A-1 to A-6, B-2 server side) and `apps/flutter/test/features/attendance/attendance_intent_journey_test.dart` (A-2 and B-1, B-2 on the phone).
 
 ### Decisions applied 2026-10-09
 

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/offline/intent/intent_record.dart';
+import '../../core/offline/intent/intent_save_outcome.dart';
 import '../../core/offline/unified_attention/unified_offline_counts.dart';
 import '../../l10n/l10n_context.dart';
 import '../offline/presentation/offline_work_labels.dart';
@@ -11,9 +13,12 @@ import 'attention_copy.dart';
 /// outbox row, or work still waiting). It names the work and its state; it
 /// offers no action and never a delete.
 class SavedWorkTile extends StatelessWidget {
-  const SavedWorkTile({super.key, required this.item});
+  const SavedWorkTile({super.key, required this.item, this.stopped});
 
   final OfflineWorkRow item;
+
+  /// Why the server stopped this typed intent, when it did.
+  final IntentState? stopped;
 
   @override
   Widget build(BuildContext context) {
@@ -22,9 +27,16 @@ class SavedWorkTile extends StatelessWidget {
     final label = offlineOperationLabel(l10n, item.operationId);
     final state = offlineWorkStateLabel(l10n, item.state);
     final waiting = item.state == OfflineWorkState.waiting;
+    final reason = item.state == OfflineWorkState.needsAttention
+        ? switch (stopped) {
+            null => null,
+            final state => intentAttentionMessage(state),
+          }
+        : null;
     return Semantics(
       container: true,
-      label: '$label. $state. $attentionNotSaved',
+      label: '$label. $state. $attentionNotSaved'
+          '${reason == null ? '' : ' $reason'}',
       excludeSemantics: true,
       child: Card(
         key: ValueKey('attention-work-${item.intentId}'),
@@ -47,6 +59,7 @@ class SavedWorkTile extends StatelessWidget {
                     Text(label, style: theme.textTheme.titleMedium),
                     Text(state),
                     Text(attentionNotSaved, style: theme.textTheme.bodySmall),
+                    if (reason != null) Text(reason),
                   ],
                 ),
               ),

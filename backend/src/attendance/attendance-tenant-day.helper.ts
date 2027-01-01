@@ -27,7 +27,7 @@ import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
  * `YYYY-MM-DD`, so its ISO date part IS the submitted calendar day.
  */
 export async function assertNotFutureTenantDay(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, 'tenants'>,
   tenantId: string,
   date: Date,
 ): Promise<void> {

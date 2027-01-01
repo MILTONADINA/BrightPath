@@ -90,8 +90,9 @@ Future<List<OfflineWorkRow>> readOperationRecords(
 Future<List<OfflineWorkRow>> readTypedIntents(
   AppDatabase db,
   IntentPartition partition,
-  IntentPayloadSealer sealer,
-) async {
+  IntentPayloadSealer sealer, {
+  Map<String, IntentState>? stopped,
+}) async {
   if (!await _tableExists(db, db.offlineIntents.actualTableName)) {
     return const [];
   }
@@ -110,6 +111,9 @@ Future<List<OfflineWorkRow>> readTypedIntents(
     if (stored == IntentState.committed) continue;
     // The store's own definition of a locked row; the payload is discarded.
     final opened = await openIntentRow(row, partition, opener);
+    if (opened is! LockedIntent && stored.needsAttention) {
+      stopped?[row.intentId] = stored;
+    }
     out.add(
       (
         intentId: row.intentId,

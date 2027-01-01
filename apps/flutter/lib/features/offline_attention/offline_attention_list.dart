@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/offline/intent/intent_record.dart';
 import '../../core/offline/sync_attention_state.dart';
 import '../../core/offline/unified_attention/unified_offline_counts.dart';
 import '../offline/presentation/screens/offline_section_entries.dart';
@@ -49,6 +50,10 @@ class OfflineAttentionList extends StatelessWidget {
   Widget build(BuildContext context) {
     final others = _others;
     final unread = saved.read == OfflineWorkRead.incomplete;
+    final counts = saved.counts;
+    final stopped = counts is UnifiedOfflineCounts
+        ? counts.stoppedIntents
+        : const <String, IntentState>{};
     if (cards.isEmpty && others.isEmpty && !unread && apart == null) {
       return saved.read == OfflineWorkRead.checking
           ? const AttentionLoadingView()
@@ -57,7 +62,8 @@ class OfflineAttentionList extends StatelessWidget {
     final rows = <Widget>[
       if (unread) OfflineWorkUnavailableNotice(onRetry: onRetry),
       for (final item in cards) card(item),
-      for (final item in others) SavedWorkTile(item: item),
+      for (final item in others)
+        SavedWorkTile(item: item, stopped: stopped[item.intentId]),
       if (apart != null) apart!,
     ];
     return ListView.separated(

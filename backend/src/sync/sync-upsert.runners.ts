@@ -44,6 +44,8 @@ import {
   gradeWithdrawnConflict,
   isGradeWithdrawalRefusal,
 } from './sync-grade-withdrawal';
+import { assignedCaptureSchool } from '../attendance/attendance-class-ownership.helper';
+import { assertNotFutureTenantDay } from '../attendance/attendance-tenant-day.helper';
 import { ATTENDANCE_RECORD_STATUS } from '../attendance/attendance-record-status';
 import { atTimestampVersion } from '../common/timestamp-version';
 import { NO_TARGET_ANSWER, SyncTargetAdmitted } from './sync-target-admitted';
@@ -145,6 +147,7 @@ export async function upsertAttendance(
   tenantId: string,
   roles?: string[],
   admitted: SyncTargetAdmitted = NO_TARGET_ANSWER,
+  captureSchool?: string,
 ): Promise<SyncUpsertResult> {
   // INV-AUTHZ-037: only an approver may push status 'approved' (update or create).
   assertCanApproveAttendance(dto.status, roles);
@@ -178,13 +181,21 @@ export async function upsertAttendance(
         // the object-level permission decision.
         // FR-016: the class's school leaf scopes every statement below, and an
         // existing register stamped with another (or no) school is refused.
-        const organizationId = await resolveMarkableClassLeaf(
-          prisma,
-          userId,
-          authorizedClassId,
-          tenantId,
-          roles,
-        );
+        const organizationId = captureSchool
+          ? await assignedCaptureSchool(
+              tx,
+              userId,
+              authorizedClassId,
+              tenantId,
+              captureSchool,
+            )
+          : await resolveMarkableClassLeaf(
+              prisma,
+              userId,
+              authorizedClassId,
+              tenantId,
+              roles,
+            );
         if (existing) {
           assertAttendanceLeaf(organizationId, existing.organization_id);
         }
@@ -197,6 +208,7 @@ export async function upsertAttendance(
           dto.status,
           roles,
         );
+        await assertNotFutureTenantDay(tx, tenantId, new Date(dto.date));
         // Admitted for the persisted target: only now may an answer depend on
         // whether the record exists (sync-target-admitted).
         await admitted();

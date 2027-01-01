@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/time/tenant_clock_provider.dart';
 import '../../dashboard/domain/dashboard_clock.dart';
 import '../../dashboard/screens/dashboard_scaffold.dart';
+import '../../offline/presentation/widgets/offline_entry_tile.dart';
 import 'conduct_report_screen.dart';
 import '../widgets/security_outage_panel.dart';
 import 'security_recent_activity.dart';
@@ -90,6 +91,9 @@ class SecurityHomeScreen extends ConsumerWidget {
           color: theme.colorScheme.secondary,
           onTap: () => context.push('/security/visitors/new'),
         ),
+        const SizedBox(height: 12),
+        // Patrol rounds are kept on this device: the way to that saved work.
+        const OfflineEntryTile(),
         const SizedBox(height: 24),
         DashboardSection(
           title: 'Recent Activity',

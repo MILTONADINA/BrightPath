@@ -57,6 +57,7 @@ function serverVersionOf(
     : {};
 }
 
+// An unconfigured replay window reserves nothing: the device keeps the intent.
 function classifyByDomainCode(code: ErrorCode): SyncBatchItemStatus | null {
   switch (code) {
     case ErrorCode.SYNC_AUTHORITY_CHANGED:
@@ -67,6 +68,7 @@ function classifyByDomainCode(code: ErrorCode): SyncBatchItemStatus | null {
       return 'CONFLICTED';
     case ErrorCode.SYNC_DEPENDENCY_MISSING:
     case ErrorCode.SYNC_QUEUE_FULL:
+    case ErrorCode.IDEMPOTENCY_WINDOW_NOT_CONFIGURED:
       return 'PENDING';
     case ErrorCode.SYNC_BASE_VERSION_REQUIRED:
       return 'REJECTED';

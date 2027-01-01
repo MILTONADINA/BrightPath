@@ -111,8 +111,14 @@ describe('AC3 registered default bindings', () => {
     ).resolves.toBeNull();
   });
 
-  it('with only release opened, the default receipt reader still refuses', async () => {
+  it('with only release opened, an unverified receipt is still refused', async () => {
     const h = await build();
+    // FR-019: the stored reader finds no receipt and no verification.
+    const none = { findFirst: jest.fn().mockResolvedValue(null) };
+    Object.assign(h.tx, {
+      alumni_evidence_receipts: none,
+      alumni_evidence_receipt_verifications: none,
+    });
     const module = await registered(h, [[EVIDENCE_RELEASE_ADMISSION, open]]);
     const service = await module.resolve(GovernedAlumniEvidenceService);
     await expect(

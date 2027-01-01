@@ -31,6 +31,13 @@ import {
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { SchoolCapabilityGrantsModule } from '../school-capability-grants/school-capability-grants.module';
 import { AlumniOutcomesModule } from './alumni-outcomes.module';
+import { approverOperation } from '../approver-grants/approver-families';
+import type { Prisma } from '@prisma/client';
+import { NAMED_EVIDENCE_APPROVER } from './governed-evidence/evidence-contract';
+import * as holding from '../auth/role-grants/school-capability-holding.helper';
+import { ApproverGrantsHttpModule } from '../approver-grants/approver-grants-http.module';
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { IdempotencyInterceptor } from '../common/interceptors/idempotency.interceptor';
 
 jest.setTimeout(180_000);
 
@@ -42,13 +49,16 @@ jest.mock('../auth/bff-request-intake.guard', () => ({
 // The provider's assurance read: whether THIS session proved a second factor.
 jest.mock('../auth/mfa-session-proof.helper', () => ({
   ...jest.requireActual<object>('../auth/mfa-session-proof.helper'),
-  loadSessionAssurance: () =>
-    Promise.resolve({
-      elevation: acting.proven
+  loadSessionAssurance: () => {
+    const proven = acting.proven && !(acting.lapses && acting.reads > 0);
+    acting.reads += 1;
+    return Promise.resolve({
+      elevation: proven
         ? { factorId: 'factor', elevatedAt: new Date(), principalEpoch: 1 }
         : null,
-      hasVerifiedFactor: acting.proven,
-    }),
+      hasVerifiedFactor: proven,
+    });
+  },
 }));
 
 const DAY = 86_400_000;
@@ -66,6 +76,8 @@ let acting = {
   actorSub: undefined as string | undefined,
   browser: true,
   proven: false,
+  lapses: false,
+  reads: 0,
 };
 
 beforeAll(async () => {
@@ -111,11 +123,35 @@ beforeAll(async () => {
         exports: [WEB_CEREMONIES_RUNTIME],
       },
       SchoolCapabilityGrantsModule,
+      ApproverGrantsHttpModule,
       AlumniOutcomesModule,
     ],
+    providers: [{ provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor }],
   })
     .overrideProvider(PrismaService)
     .useValue(prisma)
+    // Stand-in: the real approver adapter needs a second, read committed
+    // connection beside the serializable publication, and PGlite has one. This
+    // reads the same nomination grant the product route wrote, on the writing
+    // transaction.
+    .overrideProvider(NAMED_EVIDENCE_APPROVER)
+    .useValue({
+      isNamedApprover: async (
+        school: string,
+        family: string,
+        who: string,
+        tx: Prisma.TransactionClient = prisma,
+      ) =>
+        (await tx.access_grants.count({
+          where: {
+            organization_id: school,
+            principal_id: who,
+            role: null,
+            status: 'ACTIVE',
+            operations: { equals: [approverOperation(family)] },
+          },
+        })) > 0,
+    })
     .overrideGuard(SupabaseGuard)
     .useValue({
       async canActivate(context: ExecutionContext) {
@@ -284,6 +320,8 @@ async function signIn(
     providerSessionId: randomUUID(),
     actorSub: undefined,
     browser: true,
+    lapses: false,
+    reads: 0,
   };
   if (!elevated) return;
   if ((await factors.active(userId)).length === 0) {
@@ -320,6 +358,8 @@ function as(w: World, userId: string, proven = false): void {
     providerSessionId: randomUUID(),
     actorSub: undefined,
     proven,
+    lapses: false,
+    reads: 0,
   };
 }
 
@@ -463,6 +503,7 @@ describe('stored holders of the alumni outcome operations, from an empty school'
     const unproven = await post('/alumni/outcomes/evidence/metric-values', {
       organization_id: w.a,
       receipt_id: randomUUID(),
+      intent_id: randomUUID(),
     }).expect(403);
     expect(JSON.stringify(unproven.body)).toContain('STEP_UP');
     as(w, w.staff, true);
@@ -480,6 +521,7 @@ describe('stored holders of the alumni outcome operations, from an empty school'
       const refused = await post(`/alumni/outcomes/evidence/${family}`, {
         organization_id: w.a,
         receipt_id: randomUUID(),
+        intent_id: randomUUID(),
       }).expect(503);
       expect(refused.body.code).toBe('ALUMNI.EVIDENCE.UNAVAILABLE');
     }
@@ -506,5 +548,268 @@ describe('stored holders of the alumni outcome operations, from an empty school'
     } finally {
       delete process.env.VERCEL_ENV;
     }
+  });
+});
+
+describe('FR-019 receipts: one holder enters, another verifies, over HTTP', () => {
+  const base = '/alumni/outcomes/receipts';
+  let r: World;
+  let author: string;
+  let enterer: string;
+  let verifier: string;
+  let definitionId: string;
+  let receipt: { id: string; data_digest: string };
+
+  const entry = (intent: string = randomUUID()) => ({
+    organization_id: r.a,
+    intent_id: intent,
+    family: 'METRIC_VALUES',
+    definition_id: definitionId,
+    reason_code: 'FIRST_RECORD',
+  });
+  const act = (digest?: string) => ({
+    organization_id: r.a,
+    intent_id: randomUUID(),
+    ...(digest && { reviewed_digest: digest }),
+  });
+  const count = () =>
+    prisma.alumni_evidence_receipts.count({
+      where: { tenant_id: r.tenantId },
+    });
+
+  /** School records: 11 in a job, 11 with an ended job, 11 with none. */
+  async function records(): Promise<void> {
+    for (let i = 0; i < 33; i += 1) {
+      const student = await prisma.students.create({
+        data: {
+          tenant_id: r.tenantId,
+          organization_id: r.a,
+          first_name: 'Fixture',
+          last_name: `Alumnus ${i}`,
+          admission_number: `R-${i}`,
+        },
+      });
+      const alumnus = await prisma.alumni.create({
+        data: {
+          tenant_id: r.tenantId,
+          organization_id: r.a,
+          student_id: student.id,
+          graduation_year: 2020,
+        },
+      });
+      await prisma.alumni_field_visibility_grants.create({
+        data: {
+          tenant_id: r.tenantId,
+          organization_id: r.a,
+          alumni_id: alumnus.id,
+          field: 'EMPLOYER',
+          audience: 'STAFF',
+          purpose: 'RESEARCH',
+          window_start: new Date(Date.now() - DAY),
+          window_end: new Date(Date.now() + 365 * DAY),
+          version: 1,
+          intent_id: randomUUID(),
+        },
+      });
+      if (i < 22) {
+        await prisma.alumni_employment.create({
+          data: {
+            tenant_id: r.tenantId,
+            alumni_id: alumnus.id,
+            company_name: 'Fixture Ltd',
+            is_current: i < 11,
+          },
+        });
+      }
+    }
+  }
+
+  beforeAll(async () => {
+    r = await world();
+    author = await person(r.tenantId, [r.a]);
+    enterer = await person(r.tenantId, [r.a]);
+    verifier = await person(r.tenantId, [r.a]);
+    for (const holder of [author, enterer, verifier]) {
+      expect(
+        (await issue(r, 'alumni.outcomes.metric.activate', holder)).status,
+      ).toBe(201);
+    }
+    await signIn(r.tenantId, r.admin);
+    await post(`/access/schools/${r.a}/approvers`, {
+      intent_id: randomUUID(),
+      family: 'METRIC_VALUES',
+      person_id: verifier,
+      effective_to: new Date(Date.now() + 30 * DAY).toISOString(),
+      reason: 'Named by the head of school',
+    }).expect(201);
+    as(r, author, true);
+    const made = await post('/alumni/outcomes/metrics', {
+      organization_id: r.a,
+      intent_id: randomUUID(),
+      name: 'In recorded employment',
+      event_inventory_ref: 'alumni employment records',
+      purpose: 'RESEARCH',
+      legal_basis_ref: 'basis-1',
+      population: 'alumni of the school',
+      denominator_rule: 'alumni who consented',
+      nonresponse_rule: 'no job recorded',
+      window: 'current',
+      retention: 'one year',
+      min_cohort: 10,
+      access_rule: 'staff',
+      correction_route: 'office',
+      kill_switch_owner_ref: 'head',
+    }).expect(201);
+    definitionId = String(made.body.id);
+    await records();
+  });
+
+  it('refuses entry without the grant, by label, other school or support', async () => {
+    const labelled = await person(r.tenantId, [r.a]);
+    await prisma.user_roles.create({
+      data: {
+        user_id: labelled,
+        tenant_id: r.tenantId,
+        organization_id: r.a,
+        role: 'admin',
+      },
+    });
+    for (const who of [r.staff, labelled]) {
+      as(r, who, true);
+      await post(base, entry()).expect(403);
+    }
+    as(r, enterer, true);
+    await post(base, { ...entry(), organization_id: r.b }).expect(403);
+    acting.actorSub = randomUUID();
+    await post(base, entry()).expect(403);
+    as(w, w.staff, true);
+    await post(base, entry()).expect(403);
+    expect(await count()).toBe(0);
+  });
+
+  it('asks for the second factor, also when it lapses after the guard', async () => {
+    const body = entry();
+    const key = randomUUID();
+    as(r, enterer);
+    const first = await post(base, body, key).expect(403);
+    expect(JSON.stringify(first.body)).toContain('STEP_UP');
+    as(r, enterer, true);
+    acting.lapses = true;
+    const lapsed = await post(base, body, key).expect(403);
+    expect(JSON.stringify(lapsed.body)).toContain('STEP_UP');
+    expect(await count()).toBe(0);
+    as(r, enterer, true);
+    const entered = await post(base, body, key).expect(201);
+    receipt = entered.body;
+    expect(entered.body.status).toBe('ENTERED');
+    // The same intent again, with and without the header.
+    as(r, enterer, true);
+    await post(base, body).expect(201);
+    expect(await count()).toBe(1);
+    as(r, enterer, true);
+    const reused = await post(base, { ...body, reason_code: 'REFRESH' });
+    expect(reused.status).toBe(409);
+  });
+
+  it('reads the grant again inside the writing transaction', async () => {
+    const real = holding.holdsCapability;
+    const spy = jest
+      .spyOn(holding, 'holdsCapability')
+      .mockImplementation((...args) =>
+        args[5] === prisma ? real(...args) : Promise.resolve(false),
+      );
+    as(r, enterer, true);
+    await post(base, entry()).expect(403);
+    spy.mockRestore();
+    expect(await count()).toBe(1);
+  });
+
+  it('verifies only by another named approver at the reviewed digest', async () => {
+    const path = `${base}/${receipt.id}/verify`;
+    as(r, enterer, true);
+    await post(path, act(receipt.data_digest)).expect(403);
+    as(r, author, true);
+    await post(path, act(receipt.data_digest)).expect(403);
+    as(r, verifier, true);
+    await post(path, act('0'.repeat(64))).expect(409);
+    const done = await post(path, act(receipt.data_digest)).expect(201);
+    expect(done.body.status).toBe('VERIFIED');
+  });
+
+  it('submits, then publishes by a person who is not an author', async () => {
+    const path = '/alumni/outcomes/evidence/metric-values';
+    as(r, enterer, true);
+    await post(path, { ...act(), receipt_id: receipt.id }).expect(201);
+    as(r, enterer, true);
+    await post(
+      `${path}/${receipt.id}/publish`,
+      act(receipt.data_digest),
+    ).expect(403);
+    as(r, verifier, true);
+    const key = randomUUID();
+    const body = act(receipt.data_digest);
+    const out = await post(`${path}/${receipt.id}/publish`, body, key).expect(
+      201,
+    );
+    expect(out.body.state).toBe('AVAILABLE');
+    const values = await prisma.alumni_metric_values.findFirst({
+      where: { tenant_id: r.tenantId, id: receipt.id },
+    });
+    expect([
+      String(values?.numerator),
+      String(values?.denominator),
+      values?.nonresponse_count,
+    ]).toEqual(['11', '33', 11]);
+    // The stored answer goes only to a person who still holds the grant.
+    await prisma.access_grants.updateMany({
+      where: {
+        tenant_id: r.tenantId,
+        principal_id: verifier,
+        role: null,
+        operations: { has: 'alumni.outcomes.metric.activate' },
+      },
+      data: { status: 'REVOKED' },
+    });
+    as(r, verifier, true);
+    await post(`${path}/${receipt.id}/publish`, body, key).expect(403);
+  });
+
+  it('refuses a verification once the records changed', async () => {
+    as(r, enterer, true);
+    const next = await post(base, entry()).expect(201);
+    await prisma.alumni_employment.updateMany({
+      where: { tenant_id: r.tenantId, is_current: true },
+      data: { is_current: false },
+    });
+    // The verifier's capability was revoked above: a second approver verifies.
+    const second = await person(r.tenantId, [r.a]);
+    expect(
+      (await issue(r, 'alumni.outcomes.metric.activate', second)).status,
+    ).toBe(201);
+    await signIn(r.tenantId, r.admin);
+    await post(`/access/schools/${r.a}/approvers`, {
+      intent_id: randomUUID(),
+      family: 'METRIC_VALUES',
+      person_id: second,
+      effective_to: new Date(Date.now() + 30 * DAY).toISOString(),
+      reason: 'Named by the head of school',
+    }).expect(201);
+    as(r, second, true);
+    const refused = await post(
+      `${base}/${next.body.id}/verify`,
+      act(next.body.data_digest),
+    ).expect(409);
+    expect(refused.body.code).toMatch(/ALUMNI\./);
+  });
+
+  it('lists receipts and measures to the holder of this school only', async () => {
+    as(r, enterer, true);
+    const list = await get(`${base}?organization_id=${r.a}`).expect(200);
+    expect(list.body.data.length).toBe(2);
+    const measures = await get(
+      `${base}/measures?organization_id=${r.a}`,
+    ).expect(200);
+    expect(measures.body.data).toHaveLength(1);
+    await get(`${base}?organization_id=${r.b}`).expect(403);
   });
 });

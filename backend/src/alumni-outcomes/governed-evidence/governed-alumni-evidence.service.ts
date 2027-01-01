@@ -19,6 +19,8 @@ import {
   submitEvidence,
 } from './evidence-steps';
 
+import type { StepRunner } from '../receipts/publication-steps.helper';
+
 /**
  * Controlled server lifecycle (creator, then school-named reviewer), not a
  * generic CRUD or ready-flag endpoint. Pattern:
@@ -40,10 +42,13 @@ export class GovernedAlumniEvidenceService {
     ctx: AlumniOutcomesContext,
     family: EvidenceFamily,
     receiptId: string,
+    runner: StepRunner = (_tx, run) => run(),
   ) {
     await this.admit(ctx, family);
     return serializableStep(this.prisma, (tx) =>
-      submitEvidence(tx, ctx, family, receiptId, this.bindings()),
+      runner(tx, () =>
+        submitEvidence(tx, ctx, family, receiptId, this.bindings()),
+      ),
     );
   }
 
@@ -51,14 +56,17 @@ export class GovernedAlumniEvidenceService {
     ctx: AlumniOutcomesContext,
     family: EvidenceFamily,
     submissionId: string,
+    runner: StepRunner = (_tx, run) => run(),
   ) {
     await this.admit(ctx, family);
     return withHeldApprover(this.approvers, (approvers) =>
       serializableStep(this.prisma, (tx) =>
-        publishEvidence(tx, ctx, family, submissionId, {
-          ...this.bindings(),
-          approvers,
-        }),
+        runner(tx, () =>
+          publishEvidence(tx, ctx, family, submissionId, {
+            ...this.bindings(),
+            approvers,
+          }),
+        ),
       ),
     );
   }

@@ -27,7 +27,6 @@ import {
   EvidenceReleaseAdmission,
   NAMED_EVIDENCE_APPROVER,
   NamedEvidenceApprover,
-  UnavailableEvidenceReceipts,
 } from './governed-evidence/evidence-contract';
 import { GovernedAlumniEvidenceService } from './governed-evidence/governed-alumni-evidence.service';
 import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
@@ -37,6 +36,9 @@ import { evidenceReleaseAdmission } from './governed-evidence/evidence-release-a
 import { AlumniMetricValuesEvidenceController } from './alumni-metric-values-evidence.controller';
 import { AlumniGeographyEvidenceController } from './alumni-geography-evidence.controller';
 import { AlumniJourneyEvidenceController } from './alumni-journey-evidence.controller';
+import { AlumniEvidenceReceiptsController } from './receipts/alumni-evidence-receipts.controller';
+import { AlumniEvidenceReceiptsService } from './receipts/alumni-evidence-receipts.service';
+import { StoredEvidenceReceiptReader } from './receipts/stored-evidence-receipt.reader';
 
 /**
  * Feature 49 (BPB-ALUMNI-OUTCOMES-INTERNATIONAL). Every route is behind
@@ -57,6 +59,7 @@ import { AlumniJourneyEvidenceController } from './alumni-journey-evidence.contr
     AlumniMetricValuesEvidenceController,
     AlumniGeographyEvidenceController,
     AlumniJourneyEvidenceController,
+    AlumniEvidenceReceiptsController,
   ],
   providers: [
     AlumniOutcomesActivationGuard,
@@ -67,13 +70,14 @@ import { AlumniJourneyEvidenceController } from './alumni-journey-evidence.contr
     AlumniRegulatorSubmissionsService,
     AlumniJourneysService,
     AlumniWiresService,
+    AlumniEvidenceReceiptsService,
     {
       provide: ALUMNI_OUTCOME_GRANT_READER,
       useClass: NoAlumniOutcomeGrantsReader,
     },
-    // Governed evidence: no verified receipt reader exists, so the reader
-    // refuses; the approver is the school-named grant (FR-018), request scoped.
-    { provide: EVIDENCE_RECEIPT_READER, useClass: UnavailableEvidenceReceipts },
+    // Governed evidence: the reader answers only for a receipt a second
+    // person verified (FR-019); the approver is the school-named grant (FR-018), request scoped.
+    { provide: EVIDENCE_RECEIPT_READER, useClass: StoredEvidenceReceiptReader },
     {
       provide: NAMED_EVIDENCE_APPROVER,
       inject: [NamedApproverService, PrismaService],

@@ -31396,3 +31396,46 @@ model provider_operation_decision_drafts {
   @@index([tenant_id, organization_id, id], map: "idx_provider_operation_decision_drafts_scope")
   @@schema("public")
 }
+
+model alumni_evidence_receipts {
+  id                       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                String   @db.Uuid
+  organization_id          String   @db.Uuid
+  family                   String   @db.VarChar(20)
+  definition_id            String   @db.Uuid
+  definition_version       Int
+  supersedes_submission_id String?  @db.Uuid
+  snapshot_at              DateTime @db.Timestamptz(6)
+  reason_code              String   @db.VarChar(20)
+  data_digest              String   @db.VarChar(64)
+  entered_by               String   @db.Uuid
+  created_at               DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id, entered_by], map: "alumni_evidence_receipts_author_key")
+  @@schema("public")
+}
+
+model alumni_evidence_receipt_verifications {
+  receipt_id      String   @id @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  entered_by      String   @db.Uuid
+  verified_by     String   @db.Uuid
+  verified_at     DateTime @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model alumni_evidence_act_intents {
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String   @db.Uuid
+  actor_id        String   @db.Uuid
+  act             String   @db.VarChar(20)
+  request_digest  String   @db.VarChar(64)
+  result_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, intent_id])
+  @@schema("public")
+}

@@ -5,6 +5,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -16,7 +17,19 @@ export class AlumniEvidenceSchoolDto {
   organization_id!: string;
 }
 
-export class AlumniEvidenceSubmitDto extends AlumniEvidenceSchoolDto {
+export class AlumniEvidenceActDto extends AlumniEvidenceSchoolDto {
+  @ApiProperty({ format: 'uuid', description: 'One per act and content' })
+  @IsUUID()
+  intent_id!: string;
+}
+
+export class AlumniEvidencePublishDto extends AlumniEvidenceActDto {
+  @ApiProperty({ description: 'The receipt digest the approver reviewed' })
+  @Matches(/^[a-f0-9]{64}$/)
+  reviewed_digest!: string;
+}
+
+export class AlumniEvidenceSubmitDto extends AlumniEvidenceActDto {
   @ApiProperty({
     format: 'uuid',
     description: 'Identity of a verified receipt; no values come from here',

@@ -13,6 +13,8 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { StoredSchoolCapabilityGuard } from '../auth/role-grants/stored-school-capability.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { receiptReplayView } from './receipts/receipt-replay.view';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import { ALUMNI_OUTCOMES_CAPABILITIES as CAP } from '../common/capabilities/alumni-outcomes.capabilities';
 import {
@@ -24,6 +26,7 @@ import { GovernedAlumniEvidenceService } from './governed-evidence/governed-alum
 import {
   AlumniEvidenceListQueryDto,
   AlumniEvidencePageDto,
+  AlumniEvidencePublishDto,
   AlumniEvidencePublicationResultDto,
   AlumniEvidenceSchoolDto,
   AlumniEvidenceSubjectParamDto,
@@ -31,6 +34,10 @@ import {
   AlumniEvidenceSubmitDto,
   AlumniEvidenceVersionDto,
 } from './dto/alumni-outcomes-evidence.dto';
+import {
+  publishRunner,
+  submitRunner,
+} from './receipts/publication-steps.helper';
 
 const ROW = 'BP-BLUEPRINT-0728-001';
 const FAMILY = 'GEOGRAPHY';
@@ -53,25 +60,37 @@ export class AlumniGeographyEvidenceController {
   constructor(private readonly evidence: GovernedAlumniEvidenceService) {}
 
   @Post()
+  @ReplayedThrough(receiptReplayView('SUBMIT'))
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.METRIC_ACTIVATE })
   @ApiOperation({ summary: 'Submit a verified receipt for review' })
   @ProjectedResponse(AlumniEvidenceSubmissionResultDto, { created: true })
   submit(@Body() dto: AlumniEvidenceSubmitDto, @Req() req: RoleScopedRequest) {
     const ctx = resolveAlumniOutcomesContext(req, dto.organization_id);
-    return this.evidence.submit(ctx, FAMILY, dto.receipt_id);
+    return this.evidence.submit(
+      ctx,
+      FAMILY,
+      dto.receipt_id,
+      submitRunner(req, ctx, FAMILY, dto),
+    );
   }
 
   @Post(':id/publish')
+  @ReplayedThrough(receiptReplayView('PUBLISH'))
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.METRIC_ACTIVATE })
   @ApiOperation({ summary: 'A different named approver publishes it' })
   @ProjectedResponse(AlumniEvidencePublicationResultDto, { created: true })
   publish(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: AlumniEvidenceSchoolDto,
+    @Body() dto: AlumniEvidencePublishDto,
     @Req() req: RoleScopedRequest,
   ) {
     const ctx = resolveAlumniOutcomesContext(req, dto.organization_id);
-    return this.evidence.publish(ctx, FAMILY, id);
+    return this.evidence.publish(
+      ctx,
+      FAMILY,
+      id,
+      publishRunner(req, ctx, FAMILY, id, dto),
+    );
   }
 
   @Get()

@@ -1,3 +1,5 @@
+import type { ExecutionContext } from '@nestjs/common';
+import type { Request } from 'express';
 import type { ReplayView } from '../../common/interceptors/idempotency.interceptor';
 import { WORK_LEAVE_CAPABILITIES as CAP } from '../../common/capabilities/work-and-leave.capabilities';
 import {
@@ -8,6 +10,12 @@ import {
 } from './work-leave-access.helper';
 import { actorOf } from './work-leave-deps.provider';
 import { StoredWorkLeaveGrantSource } from './work-leave-stored-grants';
+
+/** No context is no person: the stored answer is withheld. */
+function requestOf(context: ExecutionContext | undefined): Request {
+  if (!context) throw notFound();
+  return context.switchToHttp().getRequest<Request>();
+}
 
 /** A stored answer passes the live read its route passed (J097). The stored row
  * and its effect stay; a refusal only withholds the answer. */
@@ -23,8 +31,9 @@ export const decisionReplayView: ReplayView = async (
   prisma,
   tenantId,
   cached,
-  request,
+  context,
 ) => {
+  const request = requestOf(context);
   const actor = actorOf(request);
   const deps = {
     prisma,
@@ -45,8 +54,9 @@ export const ownRequestReplayView: ReplayView = async (
   prisma,
   tenantId,
   cached,
-  request,
+  context,
 ) => {
+  const request = requestOf(context);
   const staff = await findSelfStaff(prisma, actorOf(request));
   const row = await prisma.leave_requests.findFirst({
     where: { id: bodyOf(cached).id, tenant_id: tenantId, staff_id: staff.id },

@@ -200,6 +200,10 @@ afterEach(async () => {
 });
 afterAll(() => jest.restoreAllMocks());
 
+/** The replay view is handed the execution context of the repeating request. */
+const contextOf = (req: unknown) =>
+  ({ switchToHttp: () => ({ getRequest: () => req }) }) as never;
+
 describe('J097 the decision by somebody else', () => {
   it('a holder of the stored grant alone approves, and the ledger is debited', async () => {
     world.rows('user_roles').length = 0;
@@ -301,12 +305,12 @@ describe('J097 the decision by somebody else', () => {
     );
     const cached = { leave_request_id: REQUEST };
     const prisma = world.db as never;
-    await expect(decisionReplayView(prisma, TENANT, cached, req)).resolves.toBe(
+    await expect(decisionReplayView(prisma, TENANT, cached, contextOf(req))).resolves.toBe(
       cached,
     );
     world.revoke(grant);
     await expect(
-      decisionReplayView(prisma, TENANT, cached, req),
+      decisionReplayView(prisma, TENANT, cached, contextOf(req)),
     ).rejects.toMatchObject({ status: 403 });
   });
 });
@@ -423,11 +427,11 @@ describe('J097 refusals and stored answers', () => {
     const prisma = world.db as never;
     const cached = { id: REQUEST };
     await expect(
-      ownRequestReplayView(prisma, TENANT, cached, caller()),
+      ownRequestReplayView(prisma, TENANT, cached, contextOf(caller())),
     ).rejects.toMatchObject({ status: 404 });
     world.rows('leave_requests')[0].staff_id = OWN_STAFF;
     await expect(
-      ownRequestReplayView(prisma, TENANT, cached, caller()),
+      ownRequestReplayView(prisma, TENANT, cached, contextOf(caller())),
     ).resolves.toBe(cached);
   });
 });

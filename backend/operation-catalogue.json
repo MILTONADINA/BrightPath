@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:5d6bf519e79fdc1dc35c3b119e62d7421ce6bc258c6a1093a8f2ee7e283cf148",
-  "count": 3557,
+  "digest": "sha256:86338547d61dfbbee4c7579ca251ec2a46d6ad71c4805e98b8a9b31aaed34c72",
+  "count": 3558,
   "unclassified_count": 67,
   "operations": [
     {
@@ -1987,6 +1987,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/misc/misc-enrollment-history.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/academic/grade-level-schools",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic/grade-level-schools",
+      "owning_module": "academic-grade-level-setup.controller",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic-grade-level-setup.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/academic/grade-levels",
@@ -26006,14 +26020,14 @@
       "surface": "backend-http",
       "method": "POST",
       "path": "/api/v1/academic/grade-levels",
-      "owning_module": "academic-grade-levels.controller",
+      "owning_module": "academic-grade-level-setup.controller",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/academic-grade-levels.controller.ts"
+      "source": "backend/src/academic-grade-level-setup.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/academic/level-structures",

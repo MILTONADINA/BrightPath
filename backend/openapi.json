@@ -29667,46 +29667,6 @@
       }
     },
     "/api/v1/academic/grade-levels": {
-      "post": {
-        "operationId": "AcademicGradeLevelsController_createGradeLevel",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AcademicCreateGradeLevelDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Grade level created"
-          },
-          "400": {
-            "description": "Validation failed"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create a new grade level",
-        "tags": [
-          "Academic"
-        ]
-      },
       "get": {
         "operationId": "AcademicGradeLevelsController_findAllGradeLevels",
         "parameters": [
@@ -29714,59 +29674,65 @@
             "name": "limit",
             "required": false,
             "in": "query",
-            "description": "Number of items per page",
             "schema": {
               "minimum": 1,
               "maximum": 100,
-              "default": 25,
-              "type": "integer"
+              "default": 100,
+              "type": "number"
             }
           },
           {
             "name": "after",
             "required": false,
             "in": "query",
-            "description": "Cursor for forward pagination (opaque string from previous response)",
+            "description": "Opaque continuation cursor from meta.nextCursor",
             "schema": {
               "maxLength": 2048,
               "type": "string"
             }
           },
           {
-            "name": "before",
+            "name": "organization_id",
             "required": false,
             "in": "query",
-            "description": "Cursor for backward pagination",
             "schema": {
-              "maxLength": 2048,
-              "type": "string"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number (1-based) — use for offset pagination on admin screens",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100000,
-              "type": "integer"
-            }
-          },
-          {
-            "name": "sort",
-            "required": false,
-            "in": "query",
-            "description": "Sort field and direction (e.g., created_at:desc)",
-            "schema": {
-              "example": "created_at:desc",
+              "format": "uuid",
               "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "List of grade levels"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/GradeLevelPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -29784,6 +29750,46 @@
           }
         ],
         "summary": "List all grade levels for the current tenant",
+        "tags": [
+          "Academic"
+        ]
+      },
+      "post": {
+        "operationId": "AcademicGradeLevelSetupController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GradeLevelSetupCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Grade level created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted"
+          },
+          "409": {
+            "description": "Intent reused or code taken"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a grade level (idempotent by intent_id)",
         "tags": [
           "Academic"
         ]
@@ -29913,6 +29919,85 @@
           }
         ],
         "summary": "Delete a grade level",
+        "tags": [
+          "Academic"
+        ]
+      }
+    },
+    "/api/v1/academic/grade-level-schools": {
+      "get": {
+        "operationId": "AcademicGradeLevelSetupController_schools",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/GradeLevelSchoolPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Schools whose grade levels the caller sets up",
         "tags": [
           "Academic"
         ]
@@ -251390,48 +251475,31 @@
           }
         }
       },
-      "AcademicCreateGradeLevelDto": {
+      "GradeLevelPageDto": {
         "type": "object",
         "properties": {
-          "organization_id": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "maxItems": 100
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "pagination": {
             "type": "string",
-            "description": "Organization ID",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string",
-            "description": "Grade level name",
-            "example": "Grade 1",
-            "maxLength": 100
-          },
-          "code": {
-            "type": "string",
-            "description": "Grade level code",
-            "example": "G1",
-            "maxLength": 20
-          },
-          "level": {
-            "type": "number",
-            "description": "Numeric level",
-            "example": 1
-          },
-          "education_level": {
-            "type": "string",
-            "description": "Education level",
-            "example": "primary",
-            "maxLength": 50
-          },
-          "is_active": {
-            "type": "boolean",
-            "description": "Whether the grade level is active",
-            "default": true
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
-          "name",
-          "code",
-          "level",
-          "education_level"
+          "data",
+          "meta",
+          "pagination"
         ]
       },
       "AcademicUpdateGradeLevelDto": {
@@ -251466,6 +251534,109 @@
             "description": "Whether the grade level is active"
           }
         }
+      },
+      "GradeLevelSchoolDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "GradeLevelSchoolMetaDto": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "GradeLevelSchoolPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GradeLevelSchoolDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/GradeLevelSchoolMetaDto"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "pagination"
+        ]
+      },
+      "GradeLevelSetupCreateDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Grade 1",
+            "maxLength": 100
+          },
+          "code": {
+            "type": "string",
+            "example": "G1",
+            "maxLength": 20
+          },
+          "level": {
+            "type": "number",
+            "example": 1
+          },
+          "education_level": {
+            "type": "string",
+            "example": "primary",
+            "maxLength": 50
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "name",
+          "code",
+          "level",
+          "education_level"
+        ]
       },
       "CreateProgramDto": {
         "type": "object",

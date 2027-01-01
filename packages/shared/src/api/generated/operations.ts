@@ -185,9 +185,14 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic/enrollment',
     tags: ['Academic Enrollment'],
   },
-  AcademicGradeLevelsController_createGradeLevel: {
+  AcademicGradeLevelSetupController_create: {
     method: 'POST',
     path: '/api/v1/academic/grade-levels',
+    tags: ['Academic'],
+  },
+  AcademicGradeLevelSetupController_schools: {
+    method: 'GET',
+    path: '/api/v1/academic/grade-level-schools',
     tags: ['Academic'],
   },
   AcademicGradeLevelsController_findAllGradeLevels: {

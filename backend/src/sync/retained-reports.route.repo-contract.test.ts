@@ -495,6 +495,48 @@ it('AC2 the create lane refuses without the capability and for a support session
   expect(support.status).toBe(403);
 });
 
+async function revokeGrant(principal: string) {
+  await prisma.access_grants.updateMany({
+    where: { tenant_id: tenantId, principal_id: principal, organization_id: school },
+    data: { status: 'REVOKED' },
+  });
+}
+async function regrantHolder() {
+  // The role grant is the staff membership holdsCapability re-reads; the named
+  // grants are the capabilities the write lane checks.
+  await grant(holder, school, 'teacher', ['BP-ATTENDANCE-COMMIT-001']);
+  await grant(holder, school, null, [permission]);
+  await grant(holder, school, null, [underlying]);
+}
+
+it('AC-D.1 a grant that ended while the request waited refuses with zero rows', async () => {
+  await rulePeople();
+  const draft = await draftRule(ruleDrafts, 7);
+  await publishRule(draft.body.data.id, 1);
+  await revokeGrant(holder);
+  const kept = await keepReport('finance-ended');
+  expect(kept.status).toBe(403);
+  expect(
+    await prisma.sync_retained_reports.count({
+      where: { as_of_identity: 'finance-ended' },
+    }),
+  ).toBe(0);
+  await regrantHolder();
+});
+
+it('AC-D.2 a person who lost the grant gets the refusal on replay, not the old answer', async () => {
+  await rulePeople();
+  const draft = await draftRule(ruleDrafts, 7);
+  await publishRule(draft.body.data.id, 1);
+  const intent = randomUUID();
+  const kept = await keepReport('finance-replay', intent);
+  expect(kept.status).toBe(201);
+  await revokeGrant(holder);
+  const replay = await keepReport('finance-replay', intent);
+  expect(replay.status).toBe(403);
+  await regrantHolder();
+});
+
 it('AC3 the rule catalogue rows validate beside the retained reads', () => {
   const rows = RELEASE_CATALOGUE_ENTRIES.filter((row) =>
     row.binding.includes(rulePath),

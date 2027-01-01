@@ -22,6 +22,8 @@ export interface CommDispatchInput {
   message_ref: string;
   audience_ref: string;
   channels: ['sms'];
+  /** The digest of the previewed words; changed words are refused 409. */
+  reviewed_digest: string;
 }
 
 export interface CommDispatchAccepted {

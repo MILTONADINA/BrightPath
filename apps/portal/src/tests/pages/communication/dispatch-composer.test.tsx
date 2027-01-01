@@ -18,6 +18,9 @@ import DispatchComposer from '@/pages/communication/dispatch/DispatchComposer';
 const MESSAGE = '22222222-2222-4222-8222-222222222222';
 const AUDIENCE = '44444444-4444-4444-8444-444444444444';
 
+const SCHOOL = '11111111-1111-4111-8111-111111111111';
+const DIGEST = 'a'.repeat(64);
+
 const ACCEPTED: CommDispatchAccepted = {
   message_id: '99999999-9999-4999-8999-999999999999',
   intent_id: 'ignored-in-test',
@@ -29,6 +32,8 @@ const ACCEPTED: CommDispatchAccepted = {
 function composer() {
   return render(
     <DispatchComposer
+      schoolId={SCHOOL}
+      reviewedDigest={DIGEST}
       messageRef={MESSAGE}
       audienceRef={AUDIENCE}
       messagePreview="Parents evening is on Friday."
@@ -96,6 +101,8 @@ describe('FR-023 dispatch composer', () => {
     await screen.findByRole('button', { name: 'Retry' });
     view.rerender(
       <DispatchComposer
+        schoolId={SCHOOL}
+        reviewedDigest={DIGEST}
         messageRef={AUDIENCE}
         audienceRef={AUDIENCE}
         messagePreview="Meeting at noon."
@@ -115,6 +122,8 @@ describe('FR-023 dispatch composer', () => {
     await screen.findByRole('button', { name: 'Retry' });
     view.rerender(
       <DispatchComposer
+        schoolId={SCHOOL}
+        reviewedDigest={DIGEST}
         messageRef={MESSAGE}
         audienceRef={MESSAGE}
         messagePreview="Meeting Friday."

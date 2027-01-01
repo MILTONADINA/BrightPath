@@ -202,6 +202,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // P1-3: ClassesManagement reads /classes/form/* and posts /classes, both under
   // the BP-ACADEMIC-COHORT-001 school grant. Appended last: no grant home moves.
   '/admin/classes': 'BP-ACADEMIC-COHORT-001',
+  // Feature 09 FR-023: the send screen's reads and the send ask this stored grant.
+  '/communication/send': 'communication.dispatch',
 });
 
 /**

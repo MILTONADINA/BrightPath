@@ -2,11 +2,11 @@
  * features/feature-09 FR-023 (BP-COMMS-PROVIDER-CHANNEL-001). The conversation dispatch
  * action. A message is shown as accepted only after the server answers; while the
  * request is pending, or after it fails, nothing is shown as accepted. One intent id
- * is kept per message, so a retry of the same message reuses it and the server returns
- * the same operations instead of sending twice.
+ * is kept per school and reviewed content, also after the form is left and opened
+ * again, so a retry returns the same operations instead of sending twice.
  */
 
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
@@ -18,25 +18,44 @@ import {
   type CommDispatchAccepted,
 } from '@/lib/api/comm-dispatch-accept';
 
+const intents = new Map<string, string>();
+
+function intentFor(request: string): string {
+  const id = intents.get(request) ?? crypto.randomUUID();
+  intents.set(request, id);
+  return id;
+}
+
+const isChangedContent = (error: unknown) => {
+  const data = (error as { response?: { data?: { code?: string; error?: { code?: string } } } })
+    ?.response?.data;
+  return (data?.error?.code ?? data?.code) === 'COMM_DISPATCH_CONTENT_CHANGED';
+};
+
 export interface DispatchComposerProps {
+  schoolId: string;
+  reviewedDigest: string;
   messageRef: string;
   audienceRef: string;
   messagePreview: string;
   onAccepted?: (result: CommDispatchAccepted) => void;
+  /** The words changed after the preview: nothing was sent. */
+  onContentChanged?: () => void;
 }
 
-type ComposerStatus = 'idle' | 'sending' | 'accepted' | 'failed';
+type ComposerStatus = 'idle' | 'sending' | 'accepted' | 'failed' | 'changed';
 
 export default function DispatchComposer({
+  schoolId,
+  reviewedDigest,
   messageRef,
   audienceRef,
   messagePreview,
   onAccepted,
+  onContentChanged,
 }: DispatchComposerProps) {
   const [status, setStatus] = useState<ComposerStatus>('idle');
   const [accepted, setAccepted] = useState<CommDispatchAccepted | null>(null);
-  const intentRef = useRef<string>(crypto.randomUUID());
-  const intentRequestRef = useRef<string | null>(null);
 
   const trimmed = messagePreview.trim();
   const canSend =
@@ -49,24 +68,24 @@ export default function DispatchComposer({
     event.preventDefault();
     if (!canSend) return;
     // References are opaque selectors; the server resolves every authority input.
-    const request = JSON.stringify([messageRef, audienceRef]);
-    if (intentRequestRef.current !== request) {
-      intentRef.current = crypto.randomUUID();
-      intentRequestRef.current = request;
-    }
+    const intentId = intentFor(JSON.stringify([schoolId, messageRef, audienceRef, reviewedDigest]));
     setStatus('sending');
     try {
       const result = await acceptCommDispatch({
-        intent_id: intentRef.current,
+        intent_id: intentId,
         message_ref: messageRef,
         audience_ref: audienceRef,
         channels: ['sms'],
+        reviewed_digest: reviewedDigest,
       });
       setAccepted(result);
       setStatus('accepted');
       onAccepted?.(result);
-    } catch {
-      setStatus('failed');
+    } catch (error) {
+      if (isChangedContent(error)) {
+        setStatus('changed');
+        onContentChanged?.();
+      } else setStatus('failed');
     }
   }
 
@@ -92,6 +111,11 @@ export default function DispatchComposer({
         ) : null}
         {status === 'failed' ? (
           <Alert severity="error">Not confirmed. Retry sends the same message once.</Alert>
+        ) : null}
+        {status === 'changed' ? (
+          <Alert severity="warning">
+            The words changed after you read them. Nothing was sent. Read them again.
+          </Alert>
         ) : null}
         {status === 'accepted' && accepted ? (
           <Alert severity="success">

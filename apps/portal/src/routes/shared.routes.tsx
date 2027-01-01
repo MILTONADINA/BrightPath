@@ -36,7 +36,8 @@ import {
   LocaleSettingsPage, TranslationsManager, CountryPresetPage, ValidationRulesPage, PrivacySettingsPage,
   SessionManagementDashboard, MFASettingsPage, Profile, SubscriptionRequired, AssignmentSubmissions,
   AssignmentsDashboard, DiscussionForums, ForumDetail, QuizExaminerKeyView, MarkAttendance,
-  ModerationWorkspacePage, EmergencyConsolePage, DispatchStatusPage, CommunicationPreferencesPage,
+  ModerationWorkspacePage, EmergencyConsolePage, DispatchStatusPage,
+  DispatchSendPage, CommunicationPreferencesPage,
   IntegrationsSettings, LearnerOnboardPage,
 } from "./shared.routes.imports";
 
@@ -177,6 +178,7 @@ export const sharedRoutes: RouteObject[] = [
   // features/feature-09: emergency is a separate route, never linked from compose
   rbacRoute("/communication/moderation", ModerationWorkspacePage),
   rbacRoute("/communication/emergency", EmergencyConsolePage),
+  rbacRoute("/communication/send", DispatchSendPage),
   rbacRoute("/communication/dispatches/:id", DispatchStatusPage),
   rbacRoute("/communication/preferences", CommunicationPreferencesPage),
 

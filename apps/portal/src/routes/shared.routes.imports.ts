@@ -204,6 +204,7 @@ export const SubscriptionRequired = lazyWithRetry(() => import("@/pages/Subscrip
 export const ModerationWorkspacePage = lazyWithRetry(() => import("@/pages/communication/moderation/ModerationWorkspacePage"), "ModerationWorkspacePage");
 export const EmergencyConsolePage = lazyWithRetry(() => import("@/pages/communication/emergency/EmergencyConsolePage"), "EmergencyConsolePage");
 export const DispatchStatusPage = lazyWithRetry(() => import("@/pages/communication/dispatch/DispatchStatusPage"), "DispatchStatusPage");
+export const DispatchSendPage = lazyWithRetry(() => import("@/pages/communication/dispatch/DispatchSendPage"), "DispatchSendPage");
 export const CommunicationPreferencesPage = lazyWithRetry(() => import("@/pages/communication/preferences/CommunicationPreferencesPage"), "CommunicationPreferencesPage");
 
 // Feature 73: integrations settings, also the fixed delegated-OAuth return route (OAUTH_RETURN_ROUTE).

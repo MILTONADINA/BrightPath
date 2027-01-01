@@ -14,6 +14,7 @@ describe('dispatch acceptance transport', () => {
       message_ref: '22222222-2222-4222-8222-222222222222',
       audience_ref: '33333333-3333-4333-8333-333333333333',
       channels: ['sms'],
+      reviewed_digest: 'a'.repeat(64),
     };
     const accepted = { message_id: 'message', operation_refs: ['operation'] };
     vi.mocked(backendApi.post).mockResolvedValue({ data: accepted });

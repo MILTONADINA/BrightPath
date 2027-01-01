@@ -1,5 +1,5 @@
 /**
- * b0101: answer an offer, then enrol, from the case. Real panel, transport stub
+ * b0101, G5.2 / INV-VERIFY-191: answer an offer, then enrol. Real panel, transport stub
  * only. Unknown outcome (5xx, 408, lost answer) keeps the intent; a coded 4xx
  * refusal ends it; changed content takes a new one and an undone edit gets the
  * first one back.
@@ -94,7 +94,7 @@ describe('b0101 offer answer from the case', () => {
   });
 
   it.each([
-    ['a lost answer', new Error('network')],
+    ['a lost answer', new Error('Network Error')],
     ['a 500', answered(500)],
     ['a 408', answered(408)],
     ['an abandoned step-up', answered(403, 'SECURITY.STEP_UP.REQUIRED')],
@@ -108,7 +108,7 @@ describe('b0101 offer answer from the case', () => {
   });
 
   it('takes a new intent for changed content and the first one back for an undone edit', async () => {
-    api.post.mockRejectedValue(new Error('network'));
+    api.post.mockRejectedValue(new Error('Network Error'));
     mount();
     await choose('Accept');
     await send(1);
@@ -156,7 +156,7 @@ describe('b0101 enrolment from the case', () => {
   };
 
   it('keeps one intent through a lost answer, then reports the enrolment', async () => {
-    api.post.mockRejectedValueOnce(new Error('network')).mockResolvedValue({ data: { id: 'enrolment-1' } });
+    api.post.mockRejectedValueOnce(new Error('Network Error')).mockResolvedValue({ data: { id: 'enrolment-1' } });
     const onEnrolled = mount();
     await enrol(1);
     await enrol(2);

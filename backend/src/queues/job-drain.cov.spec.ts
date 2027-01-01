@@ -113,6 +113,11 @@ function build() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  (fencedJobUpdate as jest.Mock).mockImplementation(
+    async (db, _job, _data, extra) => {
+      if (extra) await extra(db);
+    },
+  );
   (loadDrainPolicy as jest.Mock).mockResolvedValue(null);
   (recheckGateOrBlock as jest.Mock).mockResolvedValue({ open: true });
   (claimLeasedJobs as jest.Mock)
@@ -170,6 +175,8 @@ describe('JobDrainService.drain policy and outcomes', () => {
           payload: {},
           last_error: 'GUARDIAN_ACCESS_PAUSED',
         }),
+        expect.any(Function),
+        true,
       );
       expect(prisma.audit_logs.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
@@ -201,6 +208,8 @@ describe('JobDrainService.drain policy and outcomes', () => {
             last_error: 'GUARDIAN_ACCESS_PAUSED',
             payload: {},
           }),
+          expect.any(Function),
+          true,
         );
       } finally {
         (isExternalDelivery as jest.Mock).mockReturnValue(false);

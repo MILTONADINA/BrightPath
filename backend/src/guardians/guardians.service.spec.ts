@@ -320,6 +320,9 @@ describe('GuardiansService', () => {
       await expect(
         service.remove('g-1', 'tenant-1', TENANT_WIDE),
       ).resolves.toEqual({ count: 1 });
+      expect(mockPrismaService.guardians.deleteMany).toHaveBeenCalledWith({
+        where: { id: 'g-1', tenant_id: 'tenant-1' },
+      });
     });
 
     it('should throw NotFoundException when removing nonexistent guardian', async () => {

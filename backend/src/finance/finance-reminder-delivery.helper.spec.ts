@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+import { effectHarness } from '../common/api-replay/api-replay-effect.spec-helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -744,6 +745,7 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
 
   function claimPrisma() {
     const prisma = {
+      audit_logs: { create: jest.fn() },
       $queryRaw: jest.fn(),
       $executeRaw: jest.fn().mockResolvedValue(1),
       invoices: {
@@ -815,13 +817,103 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
       return { id: 'log-held', status: 'pending' };
     });
     const result = await sendResolvedInvoiceReminder(
-      prisma as never, { functions: { invoke } } as never,
-      TENANT, INVOICE, { channel: 'sms' }, 'idem-0001',
+      prisma as never,
+      { functions: { invoke } } as never,
+      TENANT,
+      INVOICE,
+      { channel: 'sms' },
+      'idem-0001',
     );
     expect(held).toBe(true);
     expect(invoke).not.toHaveBeenCalled();
+    expect(prisma.audit_logs.create).toHaveBeenCalledTimes(1);
     expect(result.status).toBe('failed');
   });
+
+  it('AC2 a hold between phone checks suppresses even the first SMS', async () => {
+    const prisma = claimPrisma();
+    prisma.students.findFirst.mockResolvedValue({
+      first_name: 'A',
+      last_name: 'B',
+    });
+    prisma.student_guardians.findMany.mockResolvedValue(
+      ['0712345678', '0712345679'].map((phone_primary) => ({
+        guardians: { phone_primary, sms_opt_in: true, email_opt_in: false },
+      })),
+    );
+    prisma.fee_reminder_logs.create.mockResolvedValue({ id: DISPATCH });
+    const read = prisma.$queryRaw.getMockImplementation();
+    let checks = 0;
+    prisma.$queryRaw.mockImplementation((query) =>
+      query.strings?.join(' ').includes('bp_guardian_barred')
+        ? Promise.resolve([{ guardian_hold: ++checks > 1 }])
+        : read?.(query),
+    );
+    const invoke = jest.fn();
+    await sendResolvedInvoiceReminder(
+      prisma as never,
+      { functions: { invoke } } as never,
+      TENANT,
+      INVOICE,
+      { channel: 'sms' },
+    );
+    expect(checks).toBeGreaterThan(1);
+    expect(invoke).not.toHaveBeenCalled();
+    expect(prisma.audit_logs.create).toHaveBeenCalled();
+  });
+
+  it.each(['headroom', 'profile', 'marker'] as const)(
+    'AC2 email hold at %s stops the provider and is audited',
+    async (step) => {
+      const h = effectHarness();
+      const prisma = Object.assign(claimPrisma(), {
+        audit_logs: h.prisma.audit_logs,
+        api_replay_external_effects: h.prisma.api_replay_external_effects,
+        api_replay_effect_events: h.prisma.api_replay_effect_events,
+      });
+      setLockedInvoice(prisma, { organization_id: O });
+      prisma.fee_reminder_logs.create.mockResolvedValue({
+        id: DISPATCH,
+        status: 'queued',
+      });
+      const read = prisma.$queryRaw.getMockImplementation();
+      const point = {
+        headroom: h.headroom.reserve,
+        profile: h.profile.isOperationEnabled,
+        marker: h.prisma.api_replay_external_effects.updateMany,
+      }[step];
+      prisma.$queryRaw.mockImplementation((query) =>
+        query.strings?.join(' ').includes('bp_guardian_barred')
+          ? Promise.resolve([
+              {
+                guardian_hold:
+                  Boolean(point?.mock.calls.length) &&
+                  query.values[4].includes('guardian@example.test'),
+              },
+            ])
+          : read?.(query),
+      );
+      h.prisma.$queryRaw = prisma.$queryRaw;
+      const result = await sendResolvedInvoiceReminder(
+        prisma as never,
+        { functions: { invoke: jest.fn() } } as never,
+        T,
+        INVOICE,
+        { channel: 'email' },
+        undefined,
+        undefined,
+        { boundary: h.service, actorId: ACTOR },
+      );
+      expect(point).toHaveBeenCalled();
+      expect(h.provider.initiate).not.toHaveBeenCalled();
+      expect(prisma.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          action: 'finance.reminder_contact_withheld',
+        }),
+      });
+      expect(result.status).toBe('failed');
+    },
+  );
 
   it('REGRESSION: quotes the LEDGER debt, not the unmaintained balance column', async () => {
     // `balance` is writer-maintained, but reminders still derive from the

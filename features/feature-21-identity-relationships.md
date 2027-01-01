@@ -92,6 +92,12 @@ learner or another person's link. Pending registration, no release admission.
 "Reviewer" is a current staff member holding the school's stored `guardian_review`
 grant who is neither the guardian nor the learner of that link.
 
+PROVISIONAL clarification: that nomination, staff membership and the learner's
+current school apply equally to stored answers, with or without a request key.
+A refusal proven to precede the first write frees the key. The administrator
+linking a guardian must find a link to a current learner at that school or,
+separately, establish that the guardian has no links at all.
+
 | Case | Action | Who | Result |
 | --- | --- | --- | --- |
 | none or proposed | hold, with reason and evidence | one reviewer | held: access stops on the next request |
@@ -129,6 +135,11 @@ struck from fee reminders and report cards; a queued announcement naming no
 learner is dropped, with an audit row, for a held person left with no other linked
 learner. A write the database fence refuses answers 409 with the sentence that
 points to Guardian reviews.
+
+Check the actual recipients after the last database step before provider
+delivery and audit late suppression. A queued dispatch claim and the final
+hold check are ordered together against holds; only a live claimant can
+record withholding, in the same transaction as the failure.
 
 Pickup (CTO ruling on the 20ae7ef394 findings, PROVISIONAL): a hold also
 suspends the person's boarding pickup authorisations, and the handover itself

@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { beforeWrite } from '../common/errors/before-write.helper';
 import { releasePickup } from './guardian-hold-pickup.helper';
+import { lockGuardianDispatch } from './guardian-hold-recipient.helper';
 import { ConflictException, ForbiddenException, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { GuardianReviewDto } from './dto/guardian-review.dto';
@@ -97,7 +99,7 @@ function next(row: CaseRow, body: GuardianReviewDto, actor: string) {
   };
   // A release gives access back, so never by the person who held.
   if (body.action === 'release_pickup') {
-    if (state !== 'held') throw stale();
+    if (state !== 'held' && state !== 'ended') throw stale();
     if (row.companions.length)
       throw companionChanged(row.companions[0].guardian);
     if (row.participated) denyReview();
@@ -171,9 +173,9 @@ async function record(
   body: GuardianReviewDto,
   digest: string,
   { row, fresh }: { row: CaseRow; fresh: boolean },
+  after = next(row, body, scope.actor),
 ): Promise<{ state: string; pair: HeldPair; wasHeld: boolean }> {
   const { tenant, school, actor } = scope;
-  const after = next(row, body, actor);
   const version = row.version + 1;
   const heldAt =
     body.action === 'hold'
@@ -308,11 +310,26 @@ export async function decideCase(
   body: GuardianReviewDto,
   digest: string,
 ) {
-  const found = await target(tx, scope, body);
+  const { found, after } = await beforeWrite(async () => {
+    const selected = await target(tx, scope, body);
+    if (body.action === 'hold' || body.action === 'confirm_end')
+      await lockGuardianDispatch(tx, scope.tenant, 'hold');
+    if (
+      body.action === 'lift' &&
+      (await heldElsewhere(tx, scope, selected.row))
+    )
+      denyReview();
+    return { found: selected, after: next(selected.row, body, scope.actor) };
+  });
   const { row } = found;
-  if (body.action === 'lift' && (await heldElsewhere(tx, scope, row)))
-    denyReview();
-  const { state, pair, wasHeld } = await record(tx, scope, body, digest, found);
+  const { state, pair, wasHeld } = await record(
+    tx,
+    scope,
+    body,
+    digest,
+    found,
+    after,
+  );
   if (body.action === 'hold') {
     await takeAccessAway(tx, pair);
     await holdSameContact(tx, scope, body, digest, row);

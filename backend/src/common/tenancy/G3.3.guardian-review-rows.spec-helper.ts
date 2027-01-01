@@ -76,20 +76,19 @@ export const proveGuardianReview: Prover = async (route) => {
       GuardianReviewService,
       {
         provide: NamedApproverService,
-        useFactory: () =>
-          new NamedApproverService(w.prisma, { user } as never),
+        useFactory: () => new NamedApproverService(w.prisma, { user }),
       },
     ]);
     const school = attempt.school ?? SCHOOL;
     const answer = await outcome(() =>
       writes
-        ? controller.decide({ user } as never, school, {
+        ? controller.decide({ user }, school, {
             action: 'lift',
             case_id: randomUUID(),
             expected_version: 1,
             intent_id: randomUUID(),
           })
-        : controller.list({ user } as never, school, { view: 'links' }),
+        : controller.list({ user }, school, { view: 'links' }),
     );
     const read = seen.some((s) => s.sql?.includes('public.students'));
     return `${answer} target=${read}`;
@@ -130,10 +129,7 @@ export const provePausedAccess: Prover = async (route) => {
   ]);
   const actual = {
     positive: await outcome(() =>
-      controller.paused(
-        { user: { sub: ADMIN, tenant_id: TENANT } } as never,
-        {},
-      ),
+      controller.paused({ user: { sub: ADMIN, tenant_id: TENANT } }, {}),
     ),
     binds: [...new Set((seen[0]?.values ?? []).slice(0, 3))].join(' '),
   };

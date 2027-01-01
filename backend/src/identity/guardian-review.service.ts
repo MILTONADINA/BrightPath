@@ -1,5 +1,7 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { isUUID } from 'class-validator';
+import { beforeWrite } from '../common/errors/before-write.helper';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { databaseNow } from '../approver-grants/approver-grants-clock.helper';
 import { isStaffMemberOfSchool } from '../auth/role-grants/school-capability-holding.helper';
@@ -120,24 +122,51 @@ export class GuardianReviewService {
     });
   }
 
-  decide(scope: ReviewScope, body: GuardianReviewDto) {
+  checkDecisionScope(scope: ReviewScope, body?: GuardianReviewDto) {
     return this.prisma.$transaction(async (tx) => {
       await this.authorize(tx, scope);
-      const digest = relationshipRequestDigest('guardian.review', scope.actor, {
-        school: scope.school,
-        ...body,
-      });
-      const [prior] = await tx.$queryRaw<
-        { request_digest: string; state: string }[]
-      >(Prisma.sql`
+      const id = body?.case_id || body?.learner_id;
+      // Invalid identifiers cannot match a cached valid request. Leave them to the pipe.
+      if (typeof id !== 'string' || !isUUID(id)) return;
+      const learner = body?.case_id
+        ? Prisma.sql`(SELECT learner_id FROM public.guardian_link_cases
+            WHERE tenant_id=${scope.tenant}::uuid AND id=${id}::uuid)`
+        : Prisma.sql`${id}::uuid`;
+      const [current] = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
+        SELECT id FROM public.students WHERE tenant_id=${scope.tenant}::uuid
+          AND organization_id=${scope.school}::uuid AND id=${learner}
+          AND deleted_at IS NULL FOR SHARE`);
+      if (!current)
+        throw new ConflictException({ code: 'GUARDIAN_REVIEW_CONFLICT' });
+    });
+  }
+
+  decide(scope: ReviewScope, body: GuardianReviewDto) {
+    return this.prisma.$transaction(async (tx) => {
+      const { digest, prior } = await beforeWrite(async () => {
+        await this.authorize(tx, scope);
+        const digest = relationshipRequestDigest(
+          'guardian.review',
+          scope.actor,
+          {
+            school: scope.school,
+            ...body,
+          },
+        );
+        const [prior] = await tx.$queryRaw<
+          { request_digest: string; state: string }[]
+        >(Prisma.sql`
         SELECT e.request_digest, c.state FROM public.guardian_link_case_events e
         JOIN public.guardian_link_cases c ON c.tenant_id=e.tenant_id AND c.id=e.case_id
         JOIN public.students s ON s.tenant_id=c.tenant_id AND s.id=c.learner_id
         WHERE e.tenant_id=${scope.tenant}::uuid AND s.organization_id=${scope.school}::uuid
           AND coalesce(e.deciding_school_id,e.organization_id)=${scope.school}::uuid
-          AND e.intent_id=${body.intent_id}::uuid FOR SHARE OF s`);
+          AND s.deleted_at IS NULL AND e.intent_id=${body.intent_id}::uuid FOR SHARE OF s`);
+        if (prior && prior.request_digest !== digest)
+          throw new ConflictException();
+        return { digest, prior };
+      });
       if (!prior) return decideCase(tx, scope, body, digest);
-      if (prior.request_digest !== digest) throw new ConflictException();
       return { outcome: prior.state };
     });
   }

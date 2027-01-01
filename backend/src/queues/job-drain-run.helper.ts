@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import {
   guardianBarred,
+  lockGuardianDispatch,
   GUARDIAN_PAUSED_REASON,
 } from '../identity/guardian-hold-recipient.helper';
 import { PrismaService } from '../prisma/prisma.service';
@@ -29,6 +30,38 @@ import { QueuedIntentAuthorityGate } from './queued-intent-authority.helper';
 import { refuseUnmodelledExecution } from '../release-authority/release-authority-execution-boundary.helper';
 
 export type DrainOutcome = 'done' | 'failed' | 'retry' | 'blocked' | 'lost';
+
+class PausedRecipient extends Error {}
+
+async function withholdJob(deps: DrainJobDeps, job: LeasedJob) {
+  await fencedJobUpdate(
+    deps.prisma,
+    job,
+    {
+      status: 'failed',
+      attempts: job.attempts + 1,
+      last_error: GUARDIAN_PAUSED_REASON,
+      payload: {},
+      ...RELEASED_LEASE,
+    },
+    async (tx) => {
+      if (job.tenant_id)
+        await tx.audit_logs.create({
+          data: {
+            tenant_id: job.tenant_id,
+            action: 'notification.withheld',
+            resource_type: 'job_queue',
+            resource_id: job.id,
+            status: 'success',
+            changes: { reason: GUARDIAN_PAUSED_REASON },
+          },
+        });
+    },
+    true,
+  );
+  deps.logger.warn(GUARDIAN_PAUSED_REASON);
+  return 'failed' as const;
+}
 
 export interface DrainJobDeps {
   prisma: PrismaService;
@@ -80,6 +113,7 @@ export async function runDrainJob(
     if (!gate.open) return 'blocked';
     if ((await deps.intentAuthority.admit(job)) !== 'execute') return 'failed'; // FR-003 (system jobs pass)
     if (isExternalDelivery(job)) {
+      let checkClaim: Parameters<typeof fencedJobUpdate>[3];
       if (
         admitted.kind === 'tenant' &&
         (admitted.queue === 'email' || admitted.queue === 'sms')
@@ -93,44 +127,30 @@ export async function runDrainJob(
           : Array.isArray(to)
             ? to
             : [to];
+        const tenant = job.tenant_id;
         if (
-          !job.tenant_id ||
+          !tenant ||
           !addresses.length ||
           !addresses.every(
             (address): address is string => typeof address === 'string',
-          ) ||
-          (await guardianBarred(
-            deps.prisma,
-            job.tenant_id,
+          )
+        )
+          return await withholdJob(deps, job);
+        const barred = (db: Parameters<typeof guardianBarred>[0]) =>
+          guardianBarred(
+            db,
+            tenant,
             null,
             null,
             typeof recipientId === 'string' ? recipientId : null,
             addresses,
-          ))
-        ) {
-          // Recorded first: a message that vanishes without a trace is worse
-          // than the same record twice after a retry.
-          if (job.tenant_id)
-            await deps.prisma.audit_logs.create({
-              data: {
-                tenant_id: job.tenant_id,
-                action: 'notification.withheld',
-                resource_type: 'job_queue',
-                resource_id: job.id,
-                status: 'success',
-                changes: { reason: GUARDIAN_PAUSED_REASON },
-              },
-            });
-          await fencedJobUpdate(deps.prisma, job, {
-            status: 'failed',
-            attempts: job.attempts + 1,
-            last_error: GUARDIAN_PAUSED_REASON,
-            payload: {},
-            ...RELEASED_LEASE,
-          });
-          deps.logger.warn(GUARDIAN_PAUSED_REASON);
-          return 'failed';
-        }
+          );
+        if (await barred(deps.prisma)) return await withholdJob(deps, job);
+        checkClaim = async (tx) => {
+          await lockGuardianDispatch(tx, tenant, 'dispatch');
+          // Throw inside the marker transaction: a late hold rolls it back.
+          if (await barred(tx)) throw new PausedRecipient();
+        };
       }
       return await dispatchExternalDeliveryOnce(
         deps.prisma,
@@ -141,7 +161,11 @@ export async function runDrainJob(
           deps.logger.error(message);
           reportPermanentFailure(deps.logger, deps.sentry, job, message);
         },
-      );
+        checkClaim,
+      ).catch((error: unknown) => {
+        if (error instanceof PausedRecipient) return withholdJob(deps, job);
+        throw error;
+      });
     }
     const result = await deps.dispatch(job, admitted);
     await persistJobCompletion(deps.prisma, job, result);

@@ -1,6 +1,6 @@
 import {
   GUARDIAN_PAUSED_REASON,
-  guardianBarred,
+  withholdDelivery,
   heldContacts,
 } from '../identity/guardian-hold-recipient.helper';
 import { createHash } from 'crypto';
@@ -54,6 +54,7 @@ export type ReminderDeliveryOutcome = {
 };
 
 export interface ReminderPayload {
+  withholdPhones?: (addresses: string[]) => Promise<boolean>;
   channel: string;
   emails?: string[];
   phones?: string[];
@@ -270,6 +271,9 @@ async function deliverPhoneReminder(
           .update(recipientIdentity)
           .digest('hex')
           .slice(0, 24);
+        const targets =
+          payload.channel === 'sms' ? [recipientIdentity] : phones;
+        if (await payload.withholdPhones?.(targets)) return false;
         const result = await payload.relay!.functions.invoke(functionName, {
           body,
           headers: {
@@ -445,12 +449,24 @@ export async function sendResolvedInvoiceReminder(
   const log = claimed;
   const claimedOutstanding = claimed.balance ?? '0.00';
   // A hold placed after the claim counts too: ask again right before sending.
-  const stillAllowed = (addresses?: string[]) =>
-    withoutHeldNow(prisma, tenantId, claimed.studentId ?? null, addresses);
+  const withheld = (addresses: string[]) =>
+    withholdDelivery(
+      prisma,
+      tenantId,
+      claimed.studentId ?? null,
+      addresses,
+      log.id,
+    );
+  const recipients: string[] = [];
+  const contacts = channel === 'email' ? claimed.emails : claimed.phones;
+  for (const address of contacts ?? []) {
+    if (!(await withheld([address]))) recipients.push(address);
+  }
   const outcome = await deliverInvoiceReminder({
     channel,
-    emails: await stillAllowed(claimed.emails),
-    phones: await stillAllowed(claimed.phones),
+    emails: channel === 'email' ? recipients : [],
+    phones: channel === 'email' ? [] : recipients,
+    withholdPhones: withheld,
     tenantId,
     invoiceId,
     dispatchId: log.id,
@@ -485,22 +501,6 @@ export async function sendResolvedInvoiceReminder(
     ...(outcome.message ? { message: outcome.message } : {}),
     ...(reportingPending ? { reporting_pending: true } : {}),
   };
-}
-
-async function withoutHeldNow(
-  prisma: PrismaService,
-  tenantId: string,
-  learnerId: string | null,
-  addresses: string[] = [],
-): Promise<string[]> {
-  const allowed: string[] = [];
-  for (const address of addresses) {
-    const held = await guardianBarred(prisma, tenantId, learnerId, null, null, [
-      address,
-    ]);
-    if (!held) allowed.push(address);
-  }
-  return allowed;
 }
 
 type DispatchClaimInput = {
@@ -876,6 +876,7 @@ function reminderEmailEffect(
         actorId: effectActor.actorId,
       },
       intentId: log.id,
+      reminderLearner: log.studentId,
     },
   };
 }

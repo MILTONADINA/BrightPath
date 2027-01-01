@@ -104,7 +104,12 @@ export async function releasePickup(
     JOIN public.guardian_link_cases mine ON mine.tenant_id=h.tenant_id AND mine.id=h.case_id
     WHERE h.tenant_id=${p.tenant}::uuid AND h.case_id=${p.caseId}::uuid
       AND h.row_id=${id}::uuid AND h.source IN ('boarding','handover')
-      AND mine.state='held' AND mine.learner_id=${p.learner}::uuid
+      AND mine.learner_id=${p.learner}::uuid
+      AND (mine.state='held' OR (mine.state='ended' AND h.source='boarding' AND EXISTS (
+        SELECT 1 FROM public.boarding_recipient_authorizations b
+        JOIN public.guardian_link_case_events e ON e.tenant_id=b.tenant_id AND e.case_id=mine.id
+        WHERE b.tenant_id=h.tenant_id AND b.id=h.row_id AND b.student_id=mine.learner_id
+          AND b.organization_id=${p.school}::uuid AND e.action='confirm_end' AND b.authorized_at>e.recorded_at)))
       AND NOT EXISTS (SELECT 1 FROM public.guardian_link_held_rows shared
         JOIN public.guardian_link_case_events e ON e.tenant_id=shared.tenant_id AND e.case_id=shared.case_id
         WHERE shared.tenant_id=h.tenant_id AND shared.row_id=h.row_id AND shared.source=h.source

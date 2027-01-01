@@ -131,9 +131,13 @@ const SUSPENDED_PICKUPS = Prisma.sql`(
       WHERE h.tenant_id=x.tenant_id AND h.case_id=x.id AND h.source='boarding'
         AND b.student_id=x.learner_id AND b.organization_id=x.current_school
         AND b.recipient_user_id IS NULL AND b.status='held'
+        AND (x.state='held' OR EXISTS (SELECT 1 FROM public.guardian_link_case_events e
+          WHERE e.tenant_id=x.tenant_id AND e.case_id=x.id AND e.action='confirm_end'
+            AND b.authorized_at>e.recorded_at))
     UNION SELECT a.id, a.recipient_ref::text FROM public.guardian_link_held_rows h
       JOIN public.transport_handover_authorities a ON a.tenant_id=h.tenant_id AND a.id=h.row_id
       WHERE h.tenant_id=x.tenant_id AND h.case_id=x.id AND h.source='handover'
+        AND x.state='held'
         AND a.student_id=x.learner_id AND a.organization_id=x.current_school
         AND (a.valid_to IS NULL OR a.valid_to > now())
         AND a.recipient_ref !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'

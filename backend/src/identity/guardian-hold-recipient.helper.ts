@@ -8,6 +8,21 @@ export const GUARDIAN_PAUSED_REASON = 'GUARDIAN_ACCESS_PAUSED';
 
 type Reader = Pick<Prisma.TransactionClient, '$queryRaw'>;
 
+/** Address-only jobs cannot lock one learner. Order their short claim transaction
+ * with hold writers in the same tenant, never with the provider network call. */
+export async function lockGuardianDispatch(
+  tx: Prisma.TransactionClient,
+  tenant: string,
+  mode: 'hold' | 'dispatch',
+) {
+  const key = Prisma.sql`hashtextextended('guardian.dispatch:' || ${tenant}::uuid::text, 0)`;
+  await tx.$executeRaw(
+    mode === 'hold'
+      ? Prisma.sql`SELECT pg_advisory_xact_lock(${key})`
+      : Prisma.sql`SELECT pg_advisory_xact_lock_shared(${key})`,
+  );
+}
+
 export async function heldForLearner(
   db: Reader,
   tenant: string,
@@ -32,6 +47,31 @@ export async function guardianBarred(
 }
 
 const digits = (phone: string) => phone.replace(/\D/g, '').slice(-9);
+
+/** One snapshot for the exact provider envelope. Never log contact values. */
+export async function withholdDelivery(
+  db: Pick<Prisma.TransactionClient, '$queryRaw' | 'audit_logs'>,
+  tenant: string,
+  learner: string | null,
+  addresses: string[],
+  effectId: string,
+) {
+  if (!(await guardianBarred(db, tenant, learner, null, null, addresses)))
+    return false;
+  await db.audit_logs.create({
+    data: {
+      tenant_id: tenant,
+      action: learner
+        ? 'finance.reminder_contact_withheld'
+        : 'notification.withheld',
+      resource_type: learner ? 'student' : 'api_replay_external_effect',
+      resource_id: learner ?? effectId,
+      status: 'success',
+      changes: { reason: GUARDIAN_PAUSED_REASON, count: addresses.length },
+    },
+  });
+  return true;
+}
 
 /** The held people's own addresses, to strike out of free-text contacts. */
 export async function heldContacts(

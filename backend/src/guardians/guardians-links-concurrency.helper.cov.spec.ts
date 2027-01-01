@@ -1,5 +1,4 @@
 import { NotFoundException } from '@nestjs/common';
-import { lockLiveStudent } from '../common/lock-live-student.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { GuardianRelationship } from './dto/link-guardian.dto';
 import { bumpGuardianRelationshipEnd } from './guardian-authority-bump.helper';

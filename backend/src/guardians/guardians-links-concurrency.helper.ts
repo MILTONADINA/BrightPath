@@ -7,7 +7,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { lockLiveStudent } from '../common/lock-live-student.helper';
 import { LinkGuardianToStudentDto } from './dto/link-guardian.dto';
-import { linkSchool } from './guardian-link-admin.guard';
+import {
+  linkSchool,
+  requireLinkableGuardian,
+} from './guardian-link-admin.guard';
+import { beforeWrite } from '../common/errors/before-write.helper';
 import { guardianReviewRequired } from './guardian-review-required';
 import {
   guardianStudentLinkWhere,
@@ -53,7 +57,24 @@ export async function createGuardianStudentLink(
 
   return prisma.$transaction(async (tx) => {
     await lockLiveStudent(tx, linkDto.student_id, tenantId);
-    if (actor) await linkSchool(tx, tenantId, actor, linkDto.student_id);
+    if (actor)
+      await beforeWrite(async () => {
+        const school = await linkSchool(
+          tx,
+          tenantId,
+          actor,
+          linkDto.student_id,
+        );
+        // Serialize competing first attachments; take a fresh snapshot after waiting.
+        await tx.$queryRaw`SELECT id FROM public.guardians WHERE tenant_id=${tenantId}::uuid
+        AND id=${linkDto.guardian_id}::uuid FOR UPDATE`;
+        await requireLinkableGuardian(
+          tx,
+          tenantId,
+          school,
+          linkDto.guardian_id,
+        );
+      });
     const currentStudent = await tx.students.findFirst({
       where: {
         id: linkDto.student_id,

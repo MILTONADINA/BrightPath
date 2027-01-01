@@ -1,8 +1,11 @@
 import {
   Body,
+  type CanActivate,
   Controller,
+  type ExecutionContext,
   Get,
   HttpCode,
+  Injectable,
   Param,
   ParseUUIDPipe,
   Post,
@@ -43,6 +46,26 @@ function scope(req: RoleScopedRequest, school: string) {
   };
 }
 
+/** Runs after proof but before the global response cache. */
+@Injectable()
+class ReviewDecisionGuard implements CanActivate {
+  constructor(private readonly reviews: GuardianReviewService) {}
+
+  async canActivate(context: ExecutionContext) {
+    const req = context.switchToHttp().getRequest<
+      RoleScopedRequest & {
+        params: { organizationId: string };
+        body?: GuardianReviewDto;
+      }
+    >();
+    await this.reviews.checkDecisionScope(
+      scope(req, req.params.organizationId),
+      req.body,
+    );
+    return true;
+  }
+}
+
 @ApiTags('Identity')
 @ApiBearerAuth('supabase-jwt')
 @ApiForbiddenResponse({ description: 'Named guardian reviewer required' })
@@ -65,6 +88,7 @@ export class GuardianReviewController {
   }
 
   @Post()
+  @UseGuards(ReviewDecisionGuard)
   @HttpCode(200)
   @ApiOperation({
     summary: 'Hold a guardian link, or decide it as a second reviewer',

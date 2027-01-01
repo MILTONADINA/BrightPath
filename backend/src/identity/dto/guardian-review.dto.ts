@@ -76,8 +76,11 @@ const newCase = (body: GuardianReviewDto) => !body.case_id;
 
 export class GuardianCompanionDto {
   @ApiProperty() @IsUUID() case_id!: string;
-  @ApiProperty() @IsInt() @Min(1)
-  @Max(2147483647) expected_version!: number;
+  @ApiProperty()
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  expected_version!: number;
 }
 
 export class GuardianReviewDto {

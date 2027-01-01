@@ -10,6 +10,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { attachSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
 import { SessionSecondFactorModule } from '../auth/role-grants/session-second-factor';
 import { MfaPolicyGuard } from '../auth/mfa-policy.guard';
+import { IdempotencyInterceptor } from '../common/interceptors/idempotency.interceptor';
 import { PrismaService } from '../prisma/prisma.service';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
 import {
@@ -163,6 +164,7 @@ describe('P3-34 guardian hold', () => {
       next();
     });
     app.useGlobalGuards(module.get(MfaPolicyGuard));
+    app.useGlobalInterceptors(new IdempotencyInterceptor(db.prisma));
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
@@ -277,6 +279,74 @@ describe('P3-34 guardian hold', () => {
       }).expect(403);
     },
   );
+
+  it.each(['nomination', 'staff', 'transfer'])(
+    'AC1 rechecks %s on both replay paths',
+    async (change) => {
+      const body = {
+        action: 'hold',
+        ...pair,
+        ...reason,
+        intent_id: randomUUID(),
+      };
+      const keyed = () => post(body).set('Idempotency-Key', `idem-${change}`);
+      const switchAccess = async (allowed: boolean) => {
+        if (change === 'transfer') {
+          await sql(
+            `UPDATE students SET organization_id='${allowed ? SCHOOL_A : SCHOOL_B}' WHERE id='${STUDENT}'`,
+          );
+          return;
+        }
+        await sql('ALTER TABLE access_grants DISABLE TRIGGER USER');
+        try {
+          await sql(`UPDATE access_grants SET effective_from=now() ${allowed ? '-' : '+'} interval '1 hour'
+          WHERE principal_id='${HOLDER}' AND organization_id='${SCHOOL_A}' AND role IS ${change === 'staff' ? 'NOT ' : ''}NULL`);
+        } finally {
+          await sql('ALTER TABLE access_grants ENABLE TRIGGER USER');
+        }
+      };
+      try {
+        if (change === 'nomination') {
+          await switchAccess(false);
+          await keyed().expect(403);
+          await switchAccess(true);
+        }
+        await keyed().expect(200);
+        await post(body).expect(200, { outcome: 'held' });
+        await switchAccess(false);
+        for (const send of [keyed, () => post(body)]) {
+          for (let i = 0; i < 2; i++)
+            await send().expect(change === 'transfer' ? 409 : 403);
+        }
+        expect(
+          await count(
+            'guardian_link_case_events',
+            `intent_id='${body.intent_id}'`,
+          ),
+        ).toBe(1);
+      } finally {
+        await switchAccess(true);
+      }
+    },
+  );
+
+  it('AC1 a refused link lookup releases the reserved key before any write', async () => {
+    const body = {
+      action: 'hold',
+      ...pair,
+      ...reason,
+      intent_id: randomUUID(),
+      party_id: SECOND_RECORD,
+    };
+    const send = () => post(body).set('Idempotency-Key', 'idem-lookup');
+    await record(SECOND_RECORD, null, null);
+    await send().expect(409);
+    await send().expect(409);
+    expect(await count('guardian_link_case_events', 'true')).toBe(0);
+    await sql(linkSql(SECOND_RECORD));
+    await send().expect(200, { outcome: 'held' });
+    expect(await count('guardian_link_case_events', 'true')).toBe(1);
+  });
 
   it('H4 withdrawal preserves proposer history', async () => {
     await hold().expect(200);
@@ -1087,6 +1157,10 @@ describe('P3-34 guardian hold', () => {
       );
     await pickup(unknown);
     await pickup(GUARDIAN);
+    await pickup(SECOND);
+    await sql(`UPDATE users SET email_verified_at=now() WHERE id='${SECOND}'`);
+    expect((await check(SECOND)).authorities).toHaveLength(1);
+    expect((await check(unknown)).authorities).toEqual([]);
     expect((await check(GUARDIAN)).authorities).toHaveLength(1);
     await hold().expect(200);
     expect((await check(unknown)).authorities).toEqual([]);
@@ -1110,20 +1184,49 @@ describe('P3-34 guardian hold', () => {
   it('M2 only a stored administrator can create the link', async () => {
     await record(SECOND_RECORD, null, null);
     const create = () =>
-      request(app.getHttpServer()).post('/guardians/link').send({
-        student_id: STUDENT,
-        guardian_id: SECOND_RECORD,
-        relationship: 'mother',
-      });
+      request(app.getHttpServer())
+        .post('/guardians/link')
+        .set('Idempotency-Key', 'idem-link')
+        .send({
+          student_id: STUDENT,
+          guardian_id: SECOND_RECORD,
+          relationship: 'mother',
+        });
+    await create().expect(403);
     await create().expect(403);
     await sql(`INSERT INTO access_grants (principal_id,tenant_id,organization_id,scope_kind,role,operations,effective_from,status,granted_by,intent_id,request_digest,grant_key)
          VALUES ('${HOLDER}','${T1}','${SCHOOL_A}','SCHOOL','school_administrator',ARRAY['students.read'],now() - interval '1 day','ACTIVE','${NOBODY}','${randomUUID()}',repeat('a',64),repeat('8',64))`);
     session.actorSub = SECOND;
     await create().expect(403);
+    await create().expect(403);
     as(HOLDER);
     proof = 'missing';
     await create().expect(403);
+    await create().expect(403);
+    proof = 'expired';
+    await create().expect(403);
+    await create().expect(403);
     proof = 'live';
+    await sql(`INSERT INTO student_guardians (tenant_id,student_id,guardian_id,relationship)
+      VALUES ('${T1}','${OTHER_STUDENT}','${SECOND_RECORD}','mother')`);
+    try {
+      await sql(
+        `UPDATE students SET organization_id='${SCHOOL_B}' WHERE id='${OTHER_STUDENT}'`,
+      );
+      for (let i = 0; i < 2; i++) {
+        await create().expect(404);
+        expect((await list('links').expect(200)).body.items).not.toContainEqual(
+          expect.objectContaining({ party_id: SECOND_RECORD }),
+        );
+      }
+    } finally {
+      await sql(
+        `UPDATE students SET organization_id='${SCHOOL_A}' WHERE id='${OTHER_STUDENT}'`,
+      );
+    }
+    await sql(
+      `DELETE FROM student_guardians WHERE guardian_id='${SECOND_RECORD}'`,
+    );
     await create().expect(201);
     expect(await links()).toBe(2);
   });
@@ -1262,6 +1365,32 @@ describe('P3-34 guardian hold', () => {
       )
     )[0].id;
 
+  it('FR-015 an issued, school-verified recipient reference is not an arbitrary card', async () => {
+    const check = (ref: string) =>
+      db.prisma.$transaction((tx) =>
+        loadAuthoritiesLocked(
+          tx,
+          { tenant_id: T1, organization_id: SCHOOL_A },
+          STUDENT,
+          ref,
+        ),
+      );
+    await pickup('UNVERIFIED');
+    expect((await check('UNVERIFIED')).authorities).toEqual([]);
+    await transport().issue(desk as never, [SCHOOL_A], {
+      intent_id: randomUUID(),
+      student_id: STUDENT,
+      recipient_ref: 'SCHOOL-CARD',
+      valid_from: new Date(Date.now() - 60000).toISOString(),
+      valid_to: new Date(Date.now() + 3600000).toISOString(),
+      verification_ref: 'desk register',
+      reason: 'school verified recipient',
+    });
+    expect((await check('SCHOOL-CARD')).authorities).toHaveLength(1);
+    await hold().expect(200);
+    expect((await check('SCHOOL-CARD')).authorities).toEqual([]);
+  });
+
   it('a revocation or dispute made during the hold outlives the lift', async () => {
     await clearAuthorisations();
     await pickup('CARD-77');
@@ -1342,6 +1471,27 @@ describe('P3-34 guardian hold', () => {
     }).expect(200);
     await post(liftOf(await main())).expect(200);
     expect(await links()).toBe(2);
+  });
+
+  it('M5 only a new anonymous boarding authorisation can be released after ending', async () => {
+    await clearAuthorisations();
+    await sql(authorisation(null, 'Old'));
+    await hold().expect(200);
+    const old = ((await current()) as Held).suspended_pickups![0].pickup_id;
+    await (await act(SECOND, 'propose_end', reason)).req.expect(200);
+    await (await act(THIRD, 'confirm_end')).req.expect(200);
+    await sql(authorisation(null, 'New'));
+    const pickups = ((await current()) as Held).suspended_pickups!;
+    expect(pickups.map((p) => p.name)).toEqual(['New']);
+    const fresh = pickups.find((p) => p.name === 'New')!.pickup_id;
+    await (
+      await act(THIRD, 'release_pickup', { pickup_id: old })
+    ).req.expect(409);
+    await (
+      await act(THIRD, 'release_pickup', { pickup_id: fresh })
+    ).req.expect(200);
+    expect(await authorisations('active')).toBe(1);
+    expect(await authorisations('held')).toBe(1);
   });
 
   it('a pickup added without an account during a hold waits for a reviewer', async () => {

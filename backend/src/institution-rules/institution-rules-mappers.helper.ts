@@ -38,12 +38,18 @@ function base(row: BaseRow, replayed: boolean) {
   };
 }
 
+/** J160-AUTHORITY-DATA: present only where the version stores one. */
+/** Versions written before J160-AUTHORITY-DATA hold no document date. */
+const documentDate = (value: Date | null | undefined): string | null =>
+  value ? iso(value).slice(0, 10) : null;
+
 export function toVocabularyResponse(
   row: BaseRow & {
     accreditor_id: string;
     accreditor_name: string;
     competencies: unknown;
     result_terms: unknown;
+    source_document_date?: Date | null;
   },
   replayed = false,
 ): InstitutionRulesVocabularyVersionResponseDto {
@@ -53,6 +59,7 @@ export function toVocabularyResponse(
     accreditor_name: row.accreditor_name,
     competencies: storedCompetencies(row.competencies),
     result_terms: storedResultTerms(row.result_terms),
+    source_document_date: documentDate(row.source_document_date),
   };
 }
 
@@ -62,6 +69,7 @@ export function toRegulatorResponse(
     regulator_name: string;
     jurisdiction_country: string;
     effective_from: Date;
+    source_document_date?: Date | null;
   },
   replayed = false,
 ): InstitutionRulesRegulatorVersionResponseDto {
@@ -71,11 +79,13 @@ export function toRegulatorResponse(
     regulator_name: row.regulator_name,
     jurisdiction_country: row.jurisdiction_country,
     effective_from: iso(row.effective_from).slice(0, 10),
+    source_document_date: documentDate(row.source_document_date),
   };
 }
 
 export function toCertificationResponse(
   row: BaseRow & {
+    source_document_date?: Date | null;
     programme_id: string;
     regulator_authority_version_id: string;
     accreditor_vocabulary_version_id: string;
@@ -89,6 +99,7 @@ export function toCertificationResponse(
     regulator_authority_version_id: row.regulator_authority_version_id,
     accreditor_vocabulary_version_id: row.accreditor_vocabulary_version_id,
     composition_rule: row.composition_rule as CompositionRule,
+    source_document_date: documentDate(row.source_document_date),
   };
 }
 

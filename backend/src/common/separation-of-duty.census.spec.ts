@@ -167,6 +167,13 @@ const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   },
 ];
 
+/**
+ * J160 authority data: drafted by one person, published or rejected by another.
+ * merge-receipts/verifier-b0101-j160-grants.json; supervisor ruling 2026-12-23,
+ * owner confirms before main.
+ */
+const AUTHORITY_DRAFT_PROOF =
+  'src/institution-rules/institution-rules-drafts.repo-contract.test.ts';
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   // J022 FR-029: another named approver than the drafter activates.
@@ -177,6 +184,42 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: [
       'src/university/research-catalogue/research-catalogue.named.http.spec.ts',
     ],
+  },
+  {
+    id: 'tvet.regulator_authority_draft.create',
+    proofs: [AUTHORITY_DRAFT_PROOF],
+  },
+  {
+    id: 'tvet.regulator_authority_draft.publish',
+    proofs: [AUTHORITY_DRAFT_PROOF],
+  },
+  {
+    id: 'tvet.regulator_authority_draft.end',
+    proofs: [AUTHORITY_DRAFT_PROOF],
+  },
+  {
+    id: 'tvet.accreditor_vocabulary_draft.create',
+    proofs: [AUTHORITY_DRAFT_PROOF],
+  },
+  {
+    id: 'tvet.accreditor_vocabulary_draft.publish',
+    proofs: [AUTHORITY_DRAFT_PROOF],
+  },
+  {
+    id: 'tvet.accreditor_vocabulary_draft.end',
+    proofs: [AUTHORITY_DRAFT_PROOF],
+  },
+  {
+    id: 'tvet.certification_rule_draft.create',
+    proofs: [AUTHORITY_DRAFT_PROOF],
+  },
+  {
+    id: 'tvet.certification_rule_draft.publish',
+    proofs: [AUTHORITY_DRAFT_PROOF],
+  },
+  {
+    id: 'tvet.certification_rule_draft.end',
+    proofs: [AUTHORITY_DRAFT_PROOF],
   },
   ...['draft', 'publish', 'propose', 'confirm', 'select', 'withdraw'].map(
     (act) => ({
@@ -595,6 +638,15 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // J160 authority data reads.
+  'tvet.regulator_authority_draft.list',
+  'tvet.accreditor_vocabulary_draft.list',
+  'tvet.certification_rule_draft.list',
+  'tvet.regulator_authority_version.list',
+  'tvet.accreditor_vocabulary_version.list',
+  'tvet.certification_rule_version.list',
+  'tvet.certification_rule_programme.list',
+  'university.curriculum_rule_version.list',
   // Feature 91 reads: they record and decide nothing.
   'tvet.competency.rule_version.read',
   'tvet.competency.attempt.list',

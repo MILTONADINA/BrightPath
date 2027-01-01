@@ -879,6 +879,41 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/communication/quiet-hours-policies/drafts',
   'communication.quiet_hours.list':
     'GET /api/v1/communication/quiet-hours-policies',
+  // J160-AUTHORITY-DATA (pending registration, on no release list).
+  'tvet.regulator_authority_draft.create':
+    'POST /api/v1/tvet/regulators/:id/authority-drafts',
+  'tvet.accreditor_vocabulary_draft.create':
+    'POST /api/v1/tvet/accreditors/:id/vocabulary-drafts',
+  'tvet.certification_rule_draft.create':
+    'POST /api/v1/tvet/programmes/:id/certification-rule-drafts',
+  'tvet.regulator_authority_draft.publish':
+    'POST /api/v1/tvet/regulator-authority-drafts/:draftId/publications',
+  'tvet.regulator_authority_draft.end':
+    'POST /api/v1/tvet/regulator-authority-drafts/:draftId/endings',
+  'tvet.accreditor_vocabulary_draft.publish':
+    'POST /api/v1/tvet/accreditor-vocabulary-drafts/:draftId/publications',
+  'tvet.accreditor_vocabulary_draft.end':
+    'POST /api/v1/tvet/accreditor-vocabulary-drafts/:draftId/endings',
+  'tvet.certification_rule_draft.publish':
+    'POST /api/v1/tvet/certification-rule-drafts/:draftId/publications',
+  'tvet.certification_rule_draft.end':
+    'POST /api/v1/tvet/certification-rule-drafts/:draftId/endings',
+  'tvet.regulator_authority_draft.list':
+    'GET /api/v1/tvet/regulator-authority-drafts',
+  'tvet.accreditor_vocabulary_draft.list':
+    'GET /api/v1/tvet/accreditor-vocabulary-drafts',
+  'tvet.certification_rule_draft.list':
+    'GET /api/v1/tvet/certification-rule-drafts',
+  'tvet.certification_rule_programme.list':
+    'GET /api/v1/tvet/certification-rule-programmes',
+  'tvet.regulator_authority_version.list':
+    'GET /api/v1/tvet/regulator-authority-versions',
+  'tvet.accreditor_vocabulary_version.list':
+    'GET /api/v1/tvet/accreditor-vocabulary-versions',
+  'tvet.certification_rule_version.list':
+    'GET /api/v1/tvet/programmes/:id/certification-rule-versions',
+  'university.curriculum_rule_version.list':
+    'GET /api/v1/university/programmes/:id/curriculum-rule-versions',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

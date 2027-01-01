@@ -10,7 +10,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
 const get = vi.fn();
-vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get: (...a: unknown[]) => get(...a) } }));
+vi.mock('@/lib/api/backend-api-client', () => ({
+  backendApi: { get: (...a: unknown[]) => get(...a) },
+}));
 
 import { AccreditorVocabularySelector } from './AccreditorVocabularySelector';
 import { RegulatorAuthoritySelector } from './RegulatorAuthoritySelector';
@@ -40,9 +42,25 @@ describe('US-62.4 authority rule screens', () => {
   it('BP-BLUEPRINT-0498-AC-001: lists two accreditors with their own versions and selects none', async () => {
     get.mockResolvedValue(
       page([
-        { ...base, id: 'v-a', version_no: 3, accreditor_id: 'a', accreditor_name: 'Accreditor A', competencies: [], result_terms: [{ term: 'met', label: 'Met' }] },
-        { ...base, id: 'v-b', version_no: 1, accreditor_id: 'b', accreditor_name: 'Accreditor B', competencies: [], result_terms: [{ term: 'proficient', label: 'Proficient' }] },
-      ]),
+        {
+          ...base,
+          id: 'v-a',
+          version_no: 3,
+          accreditor_id: 'a',
+          accreditor_name: 'Accreditor A',
+          competencies: [],
+          result_terms: [{ term: 'met', label: 'Met' }],
+        },
+        {
+          ...base,
+          id: 'v-b',
+          version_no: 1,
+          accreditor_id: 'b',
+          accreditor_name: 'Accreditor B',
+          competencies: [],
+          result_terms: [{ term: 'proficient', label: 'Proficient' }],
+        },
+      ])
     );
     const onChange = vi.fn();
     wrap(<AccreditorVocabularySelector organizationId={ORG} value={null} onChange={onChange} />);
@@ -79,7 +97,7 @@ describe('US-62.4 authority rule screens', () => {
             not_awarded_term: 'not_certified',
           },
         },
-      ]),
+      ])
     );
     wrap(<CompositionRuleDisplay organizationId={ORG} programmeId={PROGRAMME} />);
     expect(await screen.findByText('Any one of these is enough:')).toBeInTheDocument();
@@ -103,11 +121,14 @@ describe('US-62.4 authority rule screens', () => {
           programme_id: PROGRAMME,
           duration: { value: '18', unit: 'months' },
           credit: { system: 'Fixture', total_required: '95.5', unit_label: 'units' },
-          grading: { scale_name: 'Fixture', bands: [{ label: 'A', minimum: '75', maximum: '100', passing: true }] },
+          grading: {
+            scale_name: 'Fixture',
+            bands: [{ label: 'A', minimum: '75', maximum: '100', passing: true }],
+          },
           practical: { required: true, minimum_hours: 310 },
           attachment: { required: false, minimum_weeks: null },
         },
-      ]),
+      ])
     );
     wrap(<CurriculumRuleHistory organizationId={ORG} programmeId={PROGRAMME} />);
     const table = await screen.findByRole('table', { name: 'Curriculum rule versions' });

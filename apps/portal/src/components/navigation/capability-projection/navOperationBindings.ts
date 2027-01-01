@@ -211,6 +211,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/university/research-catalogue': 'university.research_catalogue.activation_list',
   '/tertiary/academic-periods': 'tertiary.academic_period.draft',
   '/tertiary/enrolments': 'tertiary.enrolment.create',
+  // J160-AUTHORITY-DATA: AuthorityRulesPage, for the people the school gave it.
+  '/tvet/authority-rules': 'tvet.regulator_authority.read',
 });
 
 /**
@@ -239,6 +241,14 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]
     'staffing.department_membership.version.list',
     'staffing.subject_assignment.version.list',
     'institution.milestone_definition.version.list',
+  ],
+  // Every other capability whose records the authority rules screen shows.
+  '/tvet/authority-rules': [
+    'tvet.regulator_authority.version',
+    'tvet.accreditor_vocabulary.read',
+    'tvet.accreditor_vocabulary.version',
+    'tvet.certification_rule.read',
+    'university.curriculum_rule.read',
   ],
 });
 

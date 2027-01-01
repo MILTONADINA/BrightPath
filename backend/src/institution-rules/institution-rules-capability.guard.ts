@@ -18,7 +18,9 @@ import { INSTITUTION_RULES_CAPABILITY_GRANTS } from '../common/capabilities/inst
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
+import { isImpersonatedRequest } from '../common/request-identity';
 import { ACADEMIC_PROGRAMME_APPROVER_FAMILY } from './academic-programme.ports';
+import { STORED_RULE_CAPABILITIES } from './institution-rules-stored-grants';
 import type { InstitutionRulesRequest } from './institution-rules-scope.helper';
 
 export const INSTITUTION_RULES_CAPABILITY_KEY = 'institution-rules:capability';
@@ -66,10 +68,14 @@ export class InstitutionRulesCapabilityGuard implements CanActivate {
       .getRequest<InstitutionRulesRequest>();
     const tenantId = request.user?.tenant_id;
     const actorId = request.user?.sub;
+    // A support session holds none of the stored J160 grants.
+    const support =
+      STORED_RULE_CAPABILITIES.has(required ?? '') &&
+      isImpersonatedRequest(request);
     const organizationIds =
-      required && this.grants && tenantId && actorId
+      required && this.grants && tenantId && actorId && !support
         ? leavesGrantingRule(
-            await this.grants.grantsFor(tenantId, actorId),
+            await this.grants.grantsFor(tenantId, actorId, required),
             required,
           )
         : [];

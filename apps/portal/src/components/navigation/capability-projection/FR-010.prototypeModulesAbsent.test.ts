@@ -239,6 +239,11 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
       ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
       ['/platform-admin/cohort-members', 'release.cohort_membership.draft_list'],
+      // Reason: J160-AUTHORITY-DATA, the authority rules screen. The id is the
+      // school capability its reads are guarded by. Ledger BM-242.
+      // Review: docs/evidence/cloud-reports/b0101-j160-grants-report.json.
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/tvet/authority-rules', 'tvet.regulator_authority.read'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

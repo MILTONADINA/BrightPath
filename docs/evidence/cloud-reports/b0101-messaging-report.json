@@ -1,0 +1,106 @@
+{
+ "verdict": "PARTIAL",
+ "base": "dddcf09693f278b72dfd6df36542a306b592c42a",
+ "branch": "feature/cloud-b0101-messaging",
+ "head": "793f037833f2b5270309e095b3f44bd9368aeacd (last code commit; the report commit follows it)",
+ "items": {
+  "P5-36": {
+   "FINAL": "no",
+   "built": [
+    "Report-card email send asks the stored communication.message.send grant at the learner's school, reads it and the second factor again after the lock, and a stored answer passes the same live read (backend/src/notifications/report-card-email-authz.helper.ts)."
+   ],
+   "missing": [
+    "Every send is still refused by the publication rule (no learner or guardian audience): backend/src/notifications/report-card-email.service.ts at assertLearnerGradesPublished. No screen, so AC1 is not met.",
+    "Still DenyAll on this base, left to lane-2-closing: backend/src/communication/audiences/comm-audience.module.ts:26, backend/src/communication/quiet-hours-policy/comm-quiet-hours-policy.module.ts:26.",
+    "Still DenyAll by default: backend/src/communication/outbox/comm-outbox-worker.service.ts:82, backend/src/notifications/notification-push-admission.helper.ts:31, backend/src/communication/voice/voice-contact.module.ts:36, backend/src/messages/messages.module.ts:65.",
+    "Practice provider adapter clause not built and not verified: SMS on dev answers SMS_NOT_CONFIGURED in production (backend/src/communication/sms/sms-sender-dispatch.helper.ts:97); no practice adapter was found for conversation dispatch.",
+    "No whole-way test from an empty school."
+   ]
+  },
+  "P5-37": {
+   "FINAL": "no",
+   "built": [
+    "Screen /communication/send from the menu: pick a published message, audience and exclusions with reasons, send, sent list with state.",
+    "Four desk reads under communication/dispatch-desk; reviewed_digest required at send; live grant and factor read after the locks."
+   ],
+   "already_there": [
+    "b1231 dispatch accept and state routes (carried over)."
+   ],
+   "missing": [
+    "Whole way from an empty school: publishing an audience needs the DenyAll audiences module above.",
+    "Fault 2: apps route backend/src/communication/outbox/comm-dispatch-accept.controller.ts has no @ReplayedThrough; only its guard runs on a replay.",
+    "Fault 4: no test of the step-up leg of the form; no mutation proof of the intent map (DispatchComposer.tsx:21).",
+    "Intent map lives in module memory, so a page reload makes a new intent."
+   ]
+  },
+  "P5-38": {
+   "FINAL": "no",
+   "built": [
+    "Ask with a reason, another holder approves the version read, requester-only content read with audit; withdrawn, restricted or changed messages show no content. Table comm_message_exports (migration 20270101000000, to renumber).",
+    "Screen /communication/message-exports."
+   ],
+   "already_there": [
+    "Cohort export (feature 52) existed; no message export table, route or screen on dev."
+   ],
+   "missing": [
+    "Approval is refused while custody and retention are undecided (OWNER-EXPORT-001), so nothing is exported outside tests (comm-message-export.policy.ts).",
+    "Approve stores no caller intent; it is safe to repeat by version and approver (comm-message-export-approval.service.ts).",
+    "Whole way from an empty school not tested (same audiences dependency).",
+    "Mutation proof only for the live read in the request write; none for approve or the screen; no step-up-leg screen test."
+   ]
+  }
+ },
+ "tests": {
+  "backend_wide": "jest src/communication src/release-catalogue src/common src/release-authority src/auth src/notifications: Test Suites: 35 failed, 1611 passed; Tests: 65 failed, 25096 passed (before the last fixes). The 35 red suites on pure origin/dev: Tests: 60 failed, 937 passed, 997 total.",
+  "backend_after_fixes": "validation, separation census, G3.3, production admission census, message export: Tests: 11 failed, 845 passed. notifications, interceptors, idempotency, message export: Tests: 677 passed. outbox and dispatch desk: 1 failed (SEC-019, dev red), 198 passed.",
+  "portal_full": "Tests 43 failed | 31063 passed (31106), before the export screen; the same 15 files on dev: 41 failed, on the branch 42.",
+  "portal_after_export": "communication pages and navigation: Test Files 31 passed (31), Tests 348 passed (348). The full portal suite was not run again.",
+  "checks": "backend tsc 0 errors; portal tsc 0 errors; eslint clean on changed files; gitleaks: no leaks found. Flutter and e2e not run. Nothing run against a real database; the migration was not applied."
+ },
+ "reds": {
+  "lines_this_branch_adds_to_reds": [
+   "FR-004 authority fields: organization_id in comm-message-export.dto.ts:11,17,36 and comm-dispatch-desk.dto.ts:12,24 (the school the reader names, checked against the acting school). The exception list is not edited; decide at landing.",
+   "FR-006 unprojected routes: dev 3174 against ceiling 3151; branch 3179.",
+   "Portal g52 receipt census (apps/portal/src/tests/receipts): new save units ExportRequestForm.tsx and DispatchComposer.tsx, intent-less writer lib/api/comm-message-export.ts, and one unit listed unreachable is now reachable. Registers not edited.",
+   "Census pins stale: compiledBindings 3477 pinned, 3486 measured; typedCatalogueBindings 446 pinned, 455 measured. The three G5.5 tests fail for this."
+  ],
+  "dev_reds_by_name": [
+   "FR-001 request DTO/response schema",
+   "FR-002 global pipe",
+   "FR-003 bounds",
+   "G3.6 hostile nested shape",
+   "G1.6 separation-of-duty catalogue list",
+   "G3.3 every entry has a row",
+   "G3.3 analytics.participation_definition.publish",
+   "G3.3 students.picker.list",
+   "wave a2 participation_definition.publish",
+   "API-PAGE-AC-002",
+   "CommunicationApprovalsController",
+   "SEC-019",
+   "SEC-064",
+   "G2.5",
+   "INV-AUTHZ-350",
+   "INV-AUTHZ-355",
+   "J168 r2 AC4",
+   "OWNER-GRANT-001 ratchet",
+   "portal SEC-072 env projection, capability-id census, teacher entry declarations, PB-10, PB-15"
+  ],
+  "note": "Dev reds were matched by test name; their added lines were not all compared."
+ },
+ "provisional": [
+  "reviewed_digest is required at send.",
+  "The sender need not be a participant; only the drafter's own published messages are offered.",
+  "With no acting school, only the named school's grant counts.",
+  "The report-card send by stored grant skips the teaching-assignment rule.",
+  "New capability communication.message.export (second factor required), none existed on dev.",
+  "Export approval refused while custody and retention are undecided.",
+  "The approver is any other holder of the export grant; no file is stored, only ids and digests are frozen.",
+  "A message edited after approval is withheld."
+ ],
+ "notes": [
+  "backend/src/notifications/notification-preferences.controller.delegation.spec.ts has an unintended formatting change left uncommitted; comm-dispatch-state.controller.delegation.spec.ts has one committed.",
+  "The Dart clients were not regenerated.",
+  "Generated files were rewritten by their writers, including the production admission census."
+ ],
+ "hand_written_lines": "about 4200 added lines outside generated files (git numstat)."
+}

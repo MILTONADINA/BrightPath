@@ -17,6 +17,8 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../../auth/supabase.guard';
+import { ReplayedThrough } from '../../common/interceptors/idempotency.interceptor';
+import { conductReplayView } from './conduct-assignment.replay';
 import { ProjectResponseOnto } from '../../common/validation/response-projection';
 import { PrismaService } from '../../prisma/prisma.service';
 import { conductAuthorityActor } from './conduct-authority-actor.helper';
@@ -27,6 +29,11 @@ import {
 } from './conduct-authority.dto';
 import { ConductSafetyAssignmentService } from './conduct-safety-assignment.service';
 import { CONDUCT_MUTATION_THROTTLE } from './conduct-throttle';
+
+const APPOINTERS = conductReplayView(
+  'conduct.safety_appointments',
+  'conduct.retention_appointments',
+);
 
 @ApiTags('Disciplinary')
 @ApiBearerAuth('supabase-jwt')
@@ -54,6 +61,7 @@ export class ConductSafetyAssignmentController {
   ) {}
 
   @Post()
+  @ReplayedThrough(APPOINTERS)
   @ApiOperation({
     summary:
       'Appoint a safety authority or separately authorized retention operator',
@@ -70,6 +78,7 @@ export class ConductSafetyAssignmentController {
   }
 
   @Post(':id/revocations')
+  @ReplayedThrough(APPOINTERS)
   @ApiOperation({
     summary: 'Revoke an assignment with a versioned audited transition',
   })
@@ -88,6 +97,7 @@ export class ConductSafetyAssignmentController {
   }
 
   @Post(':id/reinstatements')
+  @ReplayedThrough(APPOINTERS)
   @ApiOperation({
     summary:
       'Reinstate under fresh appointing authority, never self-reinstatement',

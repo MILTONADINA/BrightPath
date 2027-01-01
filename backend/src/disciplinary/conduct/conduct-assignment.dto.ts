@@ -3,7 +3,6 @@ import {
   IsDateString,
   IsIn,
   IsInt,
-  IsOptional,
   IsUUID,
   Matches,
   MaxLength,

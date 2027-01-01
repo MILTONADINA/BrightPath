@@ -46,6 +46,14 @@ const serve = (ceremony: typeof mandate | null = mandate) =>
       return { data: { data: [assignment], nextCursor: null, ceremonies: { safety: ceremony, retention: null } } };
     if (url === `${BASE}/schools/school-1/authority-candidates`)
       return { data: { data: [{ id: 'p2', name: 'Chosen Person' }], nextCursor: null } };
+    const draft = { version: 1, partition: 'appeal', learner_name: null, expires_at: null };
+    if (url === `${BASE}/schools/school-1/assignment-drafts`)
+      return { data: { data: [
+        { ...draft, id: 'd1', person_name: 'Other Draft', may_decide: true },
+        { ...draft, id: 'd2', person_name: 'Own Draft', may_decide: false },
+      ], nextCursor: null } };
+    if (url === `${BASE}/schools/school-1/measure-responsibilities`)
+      return { data: { data: [], nextCursor: null } };
     throw new Error(`unexpected ${url}`);
   });
 
@@ -105,18 +113,39 @@ describe('purpose grants screen', () => {
     expect(config.headers['Idempotency-Key']).toBe(body.intent_id);
   });
 
-  it('issues to a chosen person and says when the release refuses it', async () => {
+  it('drafts for a second person with a chosen person, and says when the release refuses it', async () => {
     serve();
     state.post.mockRejectedValue({ response: { status: 404, data: { code: 'RELEASE.OPERATION.DISABLED' } } });
     show(<PurposeGrantsPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Grant access' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'New draft' }));
     const dialog = screen.getByRole('dialog');
     fireEvent.mouseDown(await within(dialog).findByRole('combobox', { name: /Person/ }));
     fireEvent.click(await screen.findByRole('option', { name: 'Chosen Person' }));
-    fireEvent.change(within(dialog).getByLabelText(/Ends/), { target: { value: '2027-06-30T12:00' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
-    expect(await within(dialog).findByText("This is not available in your school's release.")).toBeInTheDocument();
-    expect(state.post.mock.calls[0][1]).toMatchObject({ principal_id: 'p2', partition: 'allegation', expected_version: 0 });
+    const ends = within(dialog).getByLabelText(/Ends/);
+    const save = within(dialog).getByRole('button', { name: 'Save draft' });
+    for (const value of ['2030-06-30T12:00', '2030-07-01T12:00', '2030-06-30T12:00']) {
+      fireEvent.change(ends, { target: { value } });
+      await waitFor(() => expect(save).toBeEnabled());
+      fireEvent.click(save);
+      await waitFor(() => expect(save).toBeEnabled());
+    }
+    await waitFor(() => expect(state.post).toHaveBeenCalledTimes(3));
+    const [first, second, undone] = state.post.mock.calls.map((call) => call[1] as { intent_id: string });
+    expect(state.post.mock.calls[0][0]).toBe(`${BASE}/schools/school-1/assignment-drafts`);
+    expect(first).toMatchObject({ kind: 'PURPOSE', principal_id: 'p2', partition: 'allegation' });
+    expect(second.intent_id).not.toBe(first.intent_id);
+    expect(undone.intent_id).toBe(first.intent_id);
+    expect(within(dialog).getByText("This is not available in your school's release.")).toBeInTheDocument();
+  });
+
+  it('approves the version read, and offers no approval of one’s own draft', async () => {
+    serve();
+    show(<PurposeGrantsPage />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Approve: Other Draft/ }));
+    await waitFor(() => expect(state.post).toHaveBeenCalledTimes(1));
+    expect(state.post.mock.calls[0][0]).toBe(`${BASE}/schools/school-1/assignment-drafts/d1/approvals`);
+    expect(state.post.mock.calls[0][1]).toMatchObject({ expected_version: 1 });
+    expect(screen.queryByRole('button', { name: /^Approve: Own Draft/ })).not.toBeInTheDocument();
   });
 
   it('offers no change without a mandate and policy', async () => {

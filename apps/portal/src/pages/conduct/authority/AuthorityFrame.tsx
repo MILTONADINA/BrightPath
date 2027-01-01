@@ -30,7 +30,12 @@ export function AuthorityFrame({
         </Alert>
       )}
       {allowed && !schoolId && <Alert severity="info">{COPY.noSchool}</Alert>}
-      {allowed && schoolId ? children(schoolId) : null}
+      {allowed && schoolId ? (
+        // Keyed by school: no list, dialog or intent crosses a school switch.
+        <Box key={schoolId} sx={{ display: 'grid', gap: 2 }}>
+          {children(schoolId)}
+        </Box>
+      ) : null}
     </Box>
   );
 }

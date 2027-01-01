@@ -18,6 +18,8 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../../auth/supabase.guard';
+import { ReplayedThrough } from '../../common/interceptors/idempotency.interceptor';
+import { conductReplayView } from './conduct-assignment.replay';
 import { ProjectResponseOnto } from '../../common/validation/response-projection';
 import { PrismaService } from '../../prisma/prisma.service';
 import { conductAuthorityActor } from './conduct-authority-actor.helper';
@@ -84,6 +86,7 @@ export class ConductAuthorityController {
   }
 
   @Post('purpose-grants/:id/withdrawals')
+  @ReplayedThrough(conductReplayView('conduct.purpose_grants'))
   @ApiOperation({
     summary: 'Append an immediate withdrawal of exactly one purpose grant',
   })

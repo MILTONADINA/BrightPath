@@ -14,6 +14,7 @@ import { projectionAdmits } from '@/pages/admin/role-grants/grant-access';
 import { AuthorityFrame, AuthorityReadError } from './AuthorityFrame';
 import { CeremonyDialog, type CeremonyRequest } from './CeremonyDialog';
 import { COPY, formatDay } from './authority-copy';
+import { DraftsPanel } from './DraftsPanel';
 
 const PURPOSE_GRANT_DUTY = 'BP-CONDUCT-PURPOSE-GRANT-READ-001:APPROVE';
 
@@ -44,11 +45,10 @@ function Grants({ schoolId }: { schoolId: string }) {
   return (
     <>
       {!ready && <Alert severity="info">{COPY.noMandate}</Alert>}
-      {ready && (
-        <Button variant="contained" sx={{ justifySelf: 'start', minBlockSize: 48 }} onClick={() => ask('Grant access', { kind: 'purpose.issue' }, 0)}>
-          Grant access
-        </Button>
-      )}
+      <DraftsPanel schoolId={schoolId} kind="PURPOSE" />
+      <Typography component="h2" variant="h6">
+        Grants
+      </Typography>
       {query.isError && <AuthorityReadError error={query.error} onRetry={() => void query.fetchNextPage()} />}
       {rows.length === 0 && <Typography role="status">No purpose grants yet.</Typography>}
       {rows.map((row) => {
@@ -64,11 +64,6 @@ function Grants({ schoolId }: { schoolId: string }) {
             </Typography>
             {ready && live && (
               <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
-                {!row.renewed && (
-                  <Button variant="outlined" sx={{ minBlockSize: 48 }} aria-label={`Renew: ${name}`} onClick={() => ask('Renew access', { kind: 'purpose.renew', id: row.id }, row.version)}>
-                    Renew
-                  </Button>
-                )}
                 <Button variant="outlined" sx={{ minBlockSize: 48 }} aria-label={`Withdraw: ${name}`} onClick={() => ask('Withdraw access', { kind: 'purpose.withdraw', id: row.id }, row.version)}>
                   Withdraw
                 </Button>

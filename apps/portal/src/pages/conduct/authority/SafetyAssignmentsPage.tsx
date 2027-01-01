@@ -15,6 +15,8 @@ import { projectionAdmits } from '@/pages/admin/role-grants/grant-access';
 import { AuthorityFrame, AuthorityReadError } from './AuthorityFrame';
 import { CeremonyDialog, type CeremonyRequest } from './CeremonyDialog';
 import { CAPABILITY_LABEL, COPY, formatDay } from './authority-copy';
+import { DraftsPanel } from './DraftsPanel';
+import { ResponsibilitiesPanel } from './ResponsibilitiesPanel';
 
 const SAFETY_ASSIGNMENT_DUTY = 'BP-CONDUCT-SAFETY-ASSIGNMENT-READ-001:APPROVE';
 
@@ -112,7 +114,13 @@ export default function SafetyAssignmentsPage() {
   const allowed = projectionAdmits(useCapabilityProjection(), SAFETY_ASSIGNMENT_DUTY);
   return (
     <AuthorityFrame title="Conduct safety authority" allowed={allowed}>
-      {(schoolId) => <Assignments schoolId={schoolId} />}
+      {(schoolId) => (
+        <>
+          <Assignments schoolId={schoolId} />
+          <DraftsPanel schoolId={schoolId} kind="MEASURE" />
+          <ResponsibilitiesPanel schoolId={schoolId} />
+        </>
+      )}
     </AuthorityFrame>
   );
 }

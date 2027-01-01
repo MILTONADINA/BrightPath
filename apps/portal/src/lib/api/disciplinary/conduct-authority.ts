@@ -125,3 +125,62 @@ export interface ConductPolicyBody {
 export async function publishConductPolicy(body: ConductPolicyBody): Promise<void> {
   await backendApi.post('/disciplinary/conduct-policy-versions', body);
 }
+
+/** Feature 60 FR-028 / FR-029: one person drafts, another approves. */
+export type DraftKind = 'PURPOSE' | 'MEASURE';
+
+export interface AssignmentRow {
+  id: string;
+  version: number;
+  person_name: string | null;
+  partition: ConductPartition | null;
+  learner_name: string | null;
+  expires_at: string | null;
+  may_decide: boolean;
+}
+
+export interface SafetyMeasureRow {
+  id: string;
+  learner_name: string | null;
+  action: string;
+  review_by: string;
+}
+
+export interface DraftBody {
+  intent_id: string;
+  kind: DraftKind;
+  principal_id: string;
+  reason_code: string;
+  partition?: ConductPartition;
+  expires_at?: string;
+  measure_id?: string;
+}
+
+const school = (schoolId: string) => `${BASE}/schools/${encodeURIComponent(schoolId)}`;
+
+export const fetchDrafts = async (schoolId: string, kind: DraftKind, after: string | null) =>
+  (
+    await backendApi.get<Page<AssignmentRow>>(`${school(schoolId)}/assignment-drafts`, {
+      params: { kind, limit: PAGE, ...(after ? { after } : {}) },
+    })
+  ).data;
+export const fetchSafetyMeasures = (schoolId: string, after: string | null) =>
+  read<Page<SafetyMeasureRow>>(schoolId, 'safety-measures', after);
+export const fetchResponsibilities = (schoolId: string, after: string | null) =>
+  read<Page<AssignmentRow>>(schoolId, 'measure-responsibilities', after);
+export const fetchMySafetyMeasures = async (after: string | null) =>
+  (
+    await backendApi.get<Page<AssignmentRow>>(`${BASE}/my-safety-measures`, {
+      params: { limit: PAGE, ...(after ? { after } : {}) },
+    })
+  ).data;
+
+const write = async (url: string, body: { intent_id: string }) => {
+  await backendApi.post(url, body, { headers: { 'Idempotency-Key': body.intent_id } });
+};
+export const createDraft = (schoolId: string, body: DraftBody) =>
+  write(`${school(schoolId)}/assignment-drafts`, body);
+export const approveDraft = (schoolId: string, id: string, body: { intent_id: string; expected_version: number }) =>
+  write(`${school(schoolId)}/assignment-drafts/${encodeURIComponent(id)}/approvals`, body);
+export const endResponsibility = (schoolId: string, id: string, body: { intent_id: string; expected_version: number }) =>
+  write(`${school(schoolId)}/measure-responsibilities/${encodeURIComponent(id)}/endings`, body);

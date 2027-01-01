@@ -9,6 +9,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { listed } from '../ux-journeys/grant-rows.spec-helper';
 import { loadAllCoreSubjectCodes } from './billing-subject-catalog.helper';
 import { BillingModule } from './billing.module';
+import { IdempotencyInterceptor } from '../common/interceptors/idempotency.interceptor';
+import { keyStore } from './options-world.spec-helper';
 import { elevationReads } from './subject-catalogue-session.spec-helper';
 import {
   catalogueDb,
@@ -27,7 +29,7 @@ jest.mock('../audit/integrity/audit-fact-writer.helper', () => ({
 
 const path = '/subject-catalogue/drafts';
 
-async function harness() {
+async function harness({ interceptor = false } = {}) {
   const p = buildProgressionPolicyWorld({ grantOnly: true });
   const { prisma, ids } = p.world;
   const writer = p.person();
@@ -90,6 +92,7 @@ async function harness() {
     waiting.run();
     return Promise.resolve(1);
   };
+  Object.assign(prisma, { idempotency_keys: keyStore() });
   const moduleRef = await Test.createTestingModule({ imports: [BillingModule] })
     .overrideProvider(PrismaService)
     .useValue(prisma)
@@ -98,6 +101,10 @@ async function harness() {
     .compile();
   const app = moduleRef.createNestApplication();
   app.useGlobalPipes(new ValidationPipe(BRIGHTPATH_VALIDATION_PIPE_OPTIONS));
+  if (interceptor)
+    app.useGlobalInterceptors(
+      new IdempotencyInterceptor(prisma as unknown as PrismaService),
+    );
   await app.init();
   const http = request(app.getHttpServer() as Parameters<typeof request>[0]);
   const body = (over: object = {}) => ({
@@ -276,4 +283,24 @@ describe('J115 core or optional per cohort, over the real routes', () => {
       { id: PROGRAMME, name: 'Sciences' },
     ]);
   });
+});
+
+it('AC3: the idempotency layer answers a repeat only on the same live read', async () => {
+  const h = await harness({ interceptor: true });
+  try {
+    const first = await h.draft('writer', 'key-0001').expect(201);
+    const again = await h.draft('writer', 'key-0001').expect(201);
+    expect(again.body).toEqual(first.body);
+    const { body } = first as { body: { id?: string; data?: { id: string } } };
+    const id = (body.data?.id ?? body.id) as string;
+    const published = await h.publish('publisher', id, 'key-0002').expect(201);
+    const repeat = await h.publish('publisher', id, 'key-0002').expect(201);
+    expect(repeat.body).toEqual(published.body);
+    expect(h.drafts).toHaveLength(1);
+    expect(h.versions).toHaveLength(1);
+    h.revoke(h.writerGrant.id);
+    await h.draft('writer', 'key-0001').expect(403);
+  } finally {
+    await h.app.close();
+  }
 });

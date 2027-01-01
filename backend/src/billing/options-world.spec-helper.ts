@@ -11,7 +11,7 @@ export const [drafter, publisher, registrar, learner] = Array.from(
 );
 const staff: readonly string[] = [drafter, publisher, registrar];
 
-function keyStore() {
+export function keyStore() {
   type Stored = Record<string, unknown>;
   type Where = { key: string; response?: { equals: unknown } };
   const rows = new Map<string, Stored>();

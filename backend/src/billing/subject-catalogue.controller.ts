@@ -38,6 +38,11 @@ import {
   SubjectCataloguePublishGuard,
   SubjectCatalogueReadGuard,
 } from './subject-catalogue.guards';
+import {
+  draftReplayView,
+  publishReplayView,
+} from './subject-catalogue-replay.helper';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
 import { SubjectCatalogueService } from './subject-catalogue.service';
 import {
   drafterAuthority,
@@ -70,6 +75,7 @@ export class SubjectCatalogueController {
   @Post('drafts')
   @SkipRoles()
   @UseGuards(SchoolDutyFactorGuard, SubjectCatalogueDraftGuard)
+  @ReplayedThrough(draftReplayView)
   @ApiOperation({ summary: 'Draft a core-subject designation' })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ProjectedResponse(SubjectCatalogueDraftResponseDto, { created: true })
@@ -100,6 +106,7 @@ export class SubjectCatalogueController {
   @Post('drafts/:draftId/publish')
   @UseGuards(SchoolDutyFactorGuard, SubjectCataloguePublishGuard)
   @SkipRoles()
+  @ReplayedThrough(publishReplayView)
   @ApiOperation({ summary: 'Publish a draft as the school-named approver' })
   @ApiParam({ name: 'draftId', format: 'uuid' })
   @ApiHeader({ name: 'Idempotency-Key', required: true })

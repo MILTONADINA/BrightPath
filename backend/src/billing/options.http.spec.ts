@@ -33,7 +33,7 @@ const grants = jest.fn(
 );
 const query = jest.fn();
 const db = {
-  subject_catalogue_versions: { findMany: () => [] },
+  subject_catalogue_versions: { findMany: jest.fn().mockResolvedValue([]) },
   students: { findFirst: jest.fn().mockResolvedValue({ profile_id: null }) },
   student_subject_enrollments: {
     findMany: jest.fn().mockResolvedValue([]),
@@ -301,4 +301,45 @@ it('AC1 names each broken rule and accepts a satisfied prerequisite', () => {
   ] as const)
     expect(() => validateChoice(group, [...codes], [])).toThrow(rule);
   expect(() => validateChoice(group, ['A'], ['D'])).not.toThrow();
+});
+it('STRUCT-SUBJ-009 refuses a subject that is core for the cohort, at draft and at publish', async () => {
+  const core = [
+    {
+      id: 'v1',
+      subject_code: 'Art',
+      is_core: true,
+      version_no: 1,
+      grade_level_id: groupRow.grade_id,
+    },
+  ];
+  const ref = { organizationId: school, id: randomUUID() };
+  db.subject_catalogue_versions.findMany.mockResolvedValueOnce(core);
+  query
+    .mockResolvedValueOnce([{ id }])
+    .mockResolvedValueOnce([{ code: 'Art', is_core: false }]);
+  const drafted = await post('draft', {
+    ...ref,
+    gradeId: groupRow.grade_id,
+    yearId: groupRow.year_id,
+    name: 'Arts',
+    subjects: ['Art'],
+    minimum: 1,
+    maximum: 1,
+    exclusions: [],
+    prerequisites: [],
+  }).expect(422);
+  expect(JSON.stringify(drafted.body)).toContain('CORE_SUBJECT_NOT_OPTIONAL');
+  db.subject_catalogue_versions.findMany.mockResolvedValueOnce(core);
+  query
+    .mockResolvedValueOnce([
+      { ...groupRow, drafted_by: randomUUID(), base_version: 0 },
+    ])
+    .mockResolvedValueOnce([{ version: 0 }])
+    .mockResolvedValueOnce([{ code: 'Art', is_core: false }]);
+  const published = await post('publish', {
+    ...ref,
+    intent_id: randomUUID(),
+    reason: 'Reviewed',
+  }).expect(422);
+  expect(JSON.stringify(published.body)).toContain('CORE_SUBJECT_NOT_OPTIONAL');
 });

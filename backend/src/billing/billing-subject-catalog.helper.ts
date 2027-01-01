@@ -38,7 +38,25 @@ export async function loadAllCoreSubjectCodes(
         [...governed].filter(([, isCore]) => isCore).map(([code]) => code),
       ),
   );
-  return [...core].map((subject_code) => ({ subject_code }));
+  const retired = await retiredCodes(prisma, tenantId, [...core]);
+  return [...core]
+    .filter((code) => !retired.has(code))
+    .map((subject_code) => ({ subject_code }));
+}
+
+/** A retired subject stays in old records and is given to nobody new. */
+async function retiredCodes(
+  prisma: PrismaService,
+  tenantId: string,
+  codes: string[],
+): Promise<Set<string>> {
+  if (codes.length === 0) return new Set();
+  const rows = await prisma.subjects.findMany({
+    where: { tenant_id: tenantId, code: { in: codes }, is_active: false },
+    select: { code: true },
+    take: codes.length,
+  });
+  return new Set(rows.map((row) => row.code));
 }
 
 async function loadCatalogCores(

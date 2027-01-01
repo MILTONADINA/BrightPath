@@ -203,6 +203,9 @@ describe('academic structure records in PostgreSQL', () => {
   }, 300_000);
 
   it('applies both migrations of this change and seeds the fixture', () => {
+    expect(failures.filter((f) => f.file.startsWith('20261231000000'))).toEqual(
+      [],
+    );
     expect(failures.filter((f) => f.file.startsWith('202612230010'))).toEqual(
       [],
     );

@@ -1,3 +1,5 @@
+import { StudentsPickerController } from './students-picker.controller';
+import { StudentsPickerService } from './students-picker.service';
 import { Module } from '@nestjs/common';
 import { StudentsService } from './students.service';
 import { StudentsCreateWithProfileService } from './students-create-with-profile.service';
@@ -61,12 +63,15 @@ import { LearnerRecordsModule } from './learner-records/learner-records.module';
     StudentsImportRowService,
     StudentSeatReservation,
     MedicalRecordsEncryptionService,
+    StudentsPickerService,
   ],
   controllers: [
     // Register this literal GET before StudentsController's catch-all
     // @Get(':id'), or Express captures "child-consent-policy" as an id and the
     // UUID pipe returns 400 before the policy handler can run.
     ChildConsentPolicyController,
+    // Also a literal GET: before StudentsController's @Get(':id').
+    StudentsPickerController,
     StudentsProvisionedAccountController,
     StudentsImportRowController,
     StudentsCreateWithProfileController,

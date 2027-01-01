@@ -1,4 +1,6 @@
 import { ConflictException } from '@nestjs/common';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { evaluatePublication } from '../common/graph-lms-quiz-journey-policy-helper';
@@ -36,6 +38,19 @@ function staleBase(message: string): ConflictException {
   return new ConflictException({ code: 'STALE_BASE_VERSION', message });
 }
 
+/**
+ * FR-003: marks a step-up refusal as proven to have had no effect, so the
+ * replay interceptor releases the key and the same intent can be sent again.
+ */
+function releaseOnStepUp(error: unknown): never {
+  if (
+    error instanceof DomainException &&
+    error.code === ErrorCode.SECURITY_STEP_UP_REQUIRED
+  )
+    Object.assign(error, { provenNoEffect: true });
+  throw error;
+}
+
 export async function publishLmsQuiz(
   prisma: PrismaService,
   drafts: LmsQuizDraftSource,
@@ -59,11 +74,10 @@ export async function publishLmsQuiz(
     tz: dto.timezone,
     calendar: dto.calendar_version_id,
   });
-  const capability = await grants.holds(
-    { tenantId, organizationId },
-    actorId,
-    'lms.quiz.publish',
-  );
+  // Asked before the transaction, so a step-up refusal here wrote nothing.
+  const capability = await grants
+    .holds({ tenantId, organizationId }, actorId, 'lms.quiz.publish')
+    .catch(releaseOnStepUp);
   // FR-003: without the named grant there is no quiz, for a first call and a
   // replay alike, and nothing of the draft or a publication is read.
   if (!capability) throw lmsQuizNotFound();

@@ -10,15 +10,17 @@
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
+import { setTimeout as pause } from 'node:timers/promises';
 import {
   Logger,
   type ExecutionContext,
   type INestApplication,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalogue';
+import { requestAuthorizationSnapshot } from '../auth/request-authorization-snapshot.helper';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PurposeElevationVerifier } from '../auth/web-credentials/purpose-elevation.helper';
 import { SessionElevationStore } from '../auth/web-credentials/session-elevation.store';
@@ -30,10 +32,7 @@ import {
   type ReleaseAuthorityDb,
 } from '../release-authority/testing/release-authority-pglite.fixtures';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
-import { EncryptionService } from '../common/encryption.service';
-import { SchoolCapabilityGrantsModule } from '../school-capability-grants/school-capability-grants.module';
-import { SupabaseService } from '../supabase/supabase.service';
-import { UniversityModule } from './university.module';
+import { SearchService } from '../search/search.service';
 
 jest.setTimeout(180_000);
 
@@ -41,6 +40,26 @@ jest.mock('../auth/bff-request-intake.guard', () => ({
   ...jest.requireActual<object>('../auth/bff-request-intake.guard'),
   hasValidatedBffPrincipal: (req: { __bff?: boolean }) => req.__bff === true,
 }));
+
+const mockWaiting: { change?: () => Promise<unknown> } = {};
+jest.mock('./university-structure-write.helper', () => {
+  const real = jest.requireActual<
+    typeof import('./university-structure-write.helper')
+  >('./university-structure-write.helper');
+  const waiting =
+    <A extends unknown[], R>(write: (...args: A) => Promise<R>) =>
+    async (...args: A): Promise<R> => {
+      const { change } = mockWaiting;
+      mockWaiting.change = undefined;
+      await change?.();
+      return write(...args);
+    };
+  return {
+    ...real,
+    structureWrite: waiting(real.structureWrite),
+    managedStructureWrite: waiting(real.managedStructureWrite),
+  };
+});
 
 const DRAFT = 'university.course.draft';
 const PUBLISH = 'university.course.publish';
@@ -50,6 +69,7 @@ const BASE = '/university/course-catalogue';
 let db: ReleaseAuthorityDb;
 let prisma: PrismaService;
 let app: INestApplication;
+const savedEnv = { ...process.env };
 let factors: MfaBindingStore;
 let elevations: SessionElevationStore;
 /** The session the BFF would have admitted for the next request. */
@@ -73,6 +93,10 @@ beforeAll(async () => {
     root,
     'scripts/lib/pglite-whole-chain-replay.mjs',
   );
+  // Prisma replaces the connection on the duplicate reservation (P2002).
+  // Let its replacement connect while the socket server closes the first.
+  // The application pool still runs one query at a time.
+  process.env.RELEASE_AUTHORITY_PGLITE_MAX_CONNECTIONS = '2';
   db = await startReleaseAuthorityDb('boot-sign-in');
   prisma = db.prisma;
   factors = new MfaBindingStore(prisma);
@@ -98,34 +122,30 @@ beforeAll(async () => {
       elevations,
     }),
   };
-  // In the app AuthModule is global and provides the ceremonies runtime.
-  class Ceremonies {}
-  const module = await Test.createTestingModule({
-    imports: [
-      {
-        module: Ceremonies,
-        global: true,
-        providers: [{ provide: WEB_CEREMONIES_RUNTIME, useValue: runtime }],
-        exports: [WEB_CEREMONIES_RUNTIME],
-      },
-      SchoolCapabilityGrantsModule,
-      UniversityModule,
-    ],
-  })
-    .useMocker((token) => {
-      if (token === ConfigService) return { get: () => undefined };
-      return typeof token === 'function' ? {} : undefined;
-    })
-    .overrideProvider(EncryptionService)
-    .useValue({})
-    .overrideProvider(SupabaseService)
+  Object.assign(process.env, {
+    NODE_ENV: 'test',
+    FRONTEND_URL: 'https://portal.fixture.example',
+    SUPABASE_URL: 'https://identity.fixture.example',
+    SUPABASE_ANON_KEY: 'a'.repeat(32),
+    SUPABASE_SERVICE_ROLE_KEY: 'test-1',
+    SUPABASE_JWT_SECRET: 'b'.repeat(40),
+    EVENT_FEED_CURSOR_SECRET: 'c'.repeat(40),
+    ENCRYPTION_KEY: 'x'.repeat(40),
+  });
+  const { AppModule } =
+    jest.requireActual<typeof import('../app.module')>('../app.module');
+  const module = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(WEB_CEREMONIES_RUNTIME)
+    .useValue(runtime)
+    .overrideProvider(SearchService)
     .useValue({})
     .overrideProvider(PrismaService)
     .useValue(prisma)
     .overrideGuard(SupabaseGuard)
     .useValue({
-      canActivate(context: ExecutionContext) {
-        Object.assign(context.switchToHttp().getRequest(), {
+      async canActivate(context: ExecutionContext) {
+        const req = context.switchToHttp().getRequest<RoleScopedRequest>();
+        Object.assign(req, {
           __bff: acting.browser,
           user: {
             sub: acting.userId,
@@ -135,6 +155,8 @@ beforeAll(async () => {
             actorSub: acting.actorSub,
           },
         });
+        // As the strategy does: name the principal, then take the snapshot.
+        await requestAuthorizationSnapshot(prisma, req);
         return true;
       },
     })
@@ -144,8 +166,9 @@ beforeAll(async () => {
   await app.init();
 });
 afterAll(async () => {
-  await app.close();
-  await db.stop();
+  await app?.close();
+  await db?.stop();
+  process.env = savedEnv;
   jest.restoreAllMocks();
 });
 
@@ -350,31 +373,96 @@ const as = () => {
   };
 };
 
-async function departmentAt(tenantId: string, organizationId: string) {
-  const faculty = await prisma.faculties.create({
-    data: {
-      tenant_id: tenantId,
-      organization_id: organizationId,
-      faculty_name: 'Faculty',
-      faculty_code: randomUUID(),
-    },
+const manage = 'academic.structure.manage';
+const faculties = '/university/faculties';
+const departments = '/university/departments';
+const options = (kind: string) =>
+  request(app.getHttpServer()).get(
+    `/university/structure/${kind === 'schools' ? 'faculties?kind=schools' : kind}`,
+  );
+const rename = (path: string, data: object) =>
+  request(app.getHttpServer()).patch(path).send(data);
+const end = (id: string) =>
+  request(app.getHttpServer()).delete(`${departments}/${id}`);
+
+async function departmentAt(w: Awaited<ReturnType<typeof world>>) {
+  const faculty = {
+    organization_id: w.a,
+    faculty_name: 'Science',
+    faculty_code: 'SCI',
+  };
+  await signIn(w.tenantId, w.staff);
+  await proveSecondFactor();
+  await post(faculties, faculty).expect(403);
+  await signIn(w.tenantId, w.admin);
+  await grant(w.a, w.staff, { capability: manage }).expect(201);
+  await signIn(w.tenantId, w.staff);
+  const intent = randomUUID();
+  const create = () =>
+    request(app.getHttpServer())
+      .post(faculties)
+      .set('Idempotency-Key', intent)
+      .send(faculty);
+  await create().expect(403);
+  await proveSecondFactor();
+  acting.actorSub = randomUUID();
+  await create().expect(403);
+  acting.actorSub = undefined;
+  await post(faculties, { ...faculty, organization_id: w.b }).expect(404);
+  await post(faculties, {
+    ...faculty,
+    organization_id: (await world()).a,
+  }).expect(404);
+  const schools = await options('schools').expect(200);
+  expect(schools.body.data.items).toEqual([
+    expect.objectContaining({ id: w.a }),
+  ]);
+  // Keep the two legitimate submissions outside the refusal burst. The real
+  // short throttle tier meters this route over a one-second window.
+  await pause(1100);
+  const created = await create().expect(201);
+  const facultyId = created.body.data.id;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await pause(1100);
+    const replay = await create().expect(201);
+    expect(replay.body.data.id).toBe(facultyId);
+  }
+  await rename(`${faculties}/${facultyId}`, {
+    faculty_name: 'Sciences',
+  }).expect(200);
+  const list = await options('faculties').expect(200);
+  expect(list.body.data.items).toMatchObject([
+    { id: facultyId, name: 'Sciences' },
+  ]);
+  const payload = { faculty_id: facultyId, name: 'Computing', code: 'CS' };
+  const department = await post(departments, payload).expect(201);
+  await rename(`${departments}/${department.body.data.id}`, {
+    name: 'Computer Science',
+  }).expect(200);
+  const rows = await options('departments').expect(200);
+  expect(rows.body.data.items).toMatchObject([
+    { id: department.body.data.id, name: 'Computer Science' },
+  ]);
+  const empty = await post(departments, { ...payload, code: 'TEMP' }).expect(
+    201,
+  );
+  const where = { tenant_id: w.tenantId, id: empty.body.data.id };
+  await prisma.academic_departments.update({
+    where,
+    data: { chair_id: w.staff },
   });
-  return prisma.academic_departments.create({
-    data: {
-      tenant_id: tenantId,
-      faculty_id: faculty.id,
-      name: 'Department',
-      code: randomUUID(),
-    },
-  });
+  await end(where.id).expect(409);
+  await prisma.academic_departments.update({ where, data: { chair_id: null } });
+  await end(where.id).expect(200);
+  return department.body.data;
 }
 
 describe('FR-025 course catalogue over the product grant route', () => {
-  it('grant, draft, a different person publishes, the course is listed', async () => {
+  it('FR-025-AC13 empty school, grant, draft, a different person publishes, the course is listed', async () => {
     const w = await world();
     const drafter = await person(w.tenantId, [w.a]);
     const publisher = await person(w.tenantId, [w.a]);
-    const department = await departmentAt(w.tenantId, w.a);
+    const department = await departmentAt(w);
     const sent = {
       intent_id: randomUUID(),
       department_id: department.id,
@@ -400,13 +488,27 @@ describe('FR-025 course catalogue over the product grant route', () => {
     ).resolves.toBe(0);
 
     await signIn(w.tenantId, drafter);
+    await as().post('/drafts', sent).expect(403);
     await proveSecondFactor();
     const picked = await as().get('/departments').expect(200);
-    expect(picked.body.items.map((d: { id: string }) => d.id)).toEqual([
+    expect(picked.body.data.items.map((d: { id: string }) => d.id)).toEqual([
       department.id,
     ]);
+    await pause(1100);
     const draft = await as().post('/drafts', sent).expect(201);
-    const publish = `/drafts/${draft.body.id}/publish`;
+    const repeated = await as().post('/drafts', sent).expect(201);
+    expect(repeated.body.data.id).toBe(draft.body.data.id);
+    const discarded = { ...sent, code: 'TEMP', intent_id: randomUUID() };
+    const retry = () =>
+      as()
+        .post('/drafts', discarded)
+        .set('Idempotency-Key', discarded.intent_id);
+    const temporary = await retry().expect(201);
+    expect(temporary.body.data.can_discard).toBe(true);
+    await as().post(`/drafts/${temporary.body.data.id}/discard`).expect(200);
+    const terminal = await retry().expect(409);
+    expect(JSON.stringify(terminal.body)).toContain('draft was discarded');
+    const publish = `/drafts/${draft.body.data.id}/publish`;
     await as().post(publish, { expected_revision: 1 }).expect(403);
 
     // A support session of the publisher is refused.
@@ -417,13 +519,14 @@ describe('FR-025 course catalogue over the product grant route', () => {
     await as().get('/courses').expect(403);
 
     await signIn(w.tenantId, publisher);
+    await as().post(publish, { expected_revision: 1 }).expect(403);
     await proveSecondFactor();
     await as().post(publish, { expected_revision: 1 }).expect(200);
     const listed = await as().get('/courses').expect(200);
-    expect(listed.body.items).toMatchObject([
-      { id: draft.body.course_id, code: 'CSC101', version: 1 },
+    expect(listed.body.data.items).toMatchObject([
+      { id: draft.body.data.course_id, code: 'CSC101', version: 1 },
     ]);
-    expect(listed.body.counts).toEqual({
+    expect(listed.body.data.counts).toEqual({
       published: 1,
       drafts: 0,
       retired: 0,
@@ -431,15 +534,377 @@ describe('FR-025 course catalogue over the product grant route', () => {
 
     // The other school's administrator grants there; that holder sees nothing
     // of this school and cannot write into it.
+    await signIn(w.tenantId, w.staff);
+    await proveSecondFactor();
+    await end(department.id).expect(409);
     const otherAdmin = await administratorOf(w.tenantId, w.b);
+    const otherPublisher = await person(w.tenantId, [w.b]);
     await signIn(w.tenantId, otherAdmin);
     await grant(w.b, w.other, { capability: DRAFT }).expect(201);
+    await grant(w.b, otherPublisher, { capability: PUBLISH }).expect(201);
     await signIn(w.tenantId, w.other);
     await proveSecondFactor();
     const elsewhere = await as().get('/courses').expect(200);
-    expect(elsewhere.body.items).toEqual([]);
+    expect(elsewhere.body.data.items).toEqual([]);
     await as()
       .post('/drafts', { ...sent, intent_id: randomUUID() })
       .expect(404);
+
+    // AC12: a move is a fixture event, not an action available to the manager.
+    await pause(1100);
+    await signIn(w.tenantId, drafter);
+    await proveSecondFactor();
+    const courseId = draft.body.data.course_id;
+    const next = await as()
+      .post('/drafts', {
+        course_id: courseId,
+        intent_id: randomUUID(),
+        name: 'Private proposed revision',
+        code: sent.code,
+        credits: 4,
+      })
+      .expect(201);
+    const tenant_id = w.tenantId;
+    const destination = await prisma.faculties.create({
+      data: {
+        tenant_id,
+        organization_id: w.b,
+        faculty_name: 'Destination',
+        faculty_code: 'DEST',
+      },
+    });
+    await prisma.academic_departments.update({
+      where: { tenant_id, id: department.id },
+      data: { faculty_id: destination.id },
+    });
+    await signIn(tenant_id, otherPublisher);
+    await proveSecondFactor();
+    const refusal = await as().post(`/courses/${courseId}/retire`).expect(409);
+    const text = JSON.stringify(refusal.body);
+    expect(text).toContain('open draft from another school');
+    expect(text).not.toContain('Private proposed revision');
+    expect(text).not.toContain(w.a);
+    await expect(
+      prisma.university_course_versions.count({
+        where: {
+          tenant_id,
+          organization_id: w.a,
+          id: next.body.data.id,
+          state: 'draft',
+        },
+      }),
+    ).resolves.toBe(1);
+  });
+
+  it('FR-025-AC13 an administrator label alone grants no structure duty', async () => {
+    const w = await world();
+    await prisma.user_roles.create({
+      data: {
+        tenant_id: w.tenantId,
+        organization_id: w.a,
+        user_id: w.staff,
+        role: 'school_admin',
+      },
+    });
+    await signIn(w.tenantId, w.staff);
+    await proveSecondFactor();
+    await post(faculties, {
+      organization_id: w.a,
+      faculty_name: 'Science',
+      faculty_code: 'SCI',
+    }).expect(403);
+    await options('schools').expect(403);
+    await as().get('/courses').expect(403);
+    await as().get('/drafts').expect(403);
+  });
+});
+
+/**
+ * What another person commits after the guards admitted this request and before
+ * its transaction gets the lock. (PGlite has one connection: a real second
+ * session is not proven here.)
+ */
+function whileItWaits(change: () => Promise<unknown>): void {
+  mockWaiting.change = change;
+}
+
+const keyed = (
+  method: 'post' | 'patch' | 'delete',
+  path: string,
+  key: string,
+  data: object = {},
+) =>
+  request(app.getHttpServer())
+    [method](path)
+    .set('Idempotency-Key', key)
+    .send(data);
+
+describe('FR-025 round 3: the live duty decides inside the write', () => {
+  /** School A with its faculty, and a manager of A who proved both factors. */
+  async function managed() {
+    const w = await world();
+    await signIn(w.tenantId, w.admin);
+    await grant(w.a, w.staff, { capability: manage }).expect(201);
+    const back = async () => {
+      await signIn(w.tenantId, w.staff);
+      await proveSecondFactor();
+    };
+    await back();
+    const made = await post(faculties, {
+      organization_id: w.a,
+      faculty_name: 'Science',
+      faculty_code: 'SCI',
+    }).expect(201);
+    const facultyId = made.body.data.id as string;
+    const inTenant = { tenant_id: w.tenantId, id: facultyId };
+    const moveTo = (organization_id: string) =>
+      prisma.faculties.update({ where: inTenant, data: { organization_id } });
+    const duty = {
+      tenant_id: w.tenantId,
+      principal_id: w.staff,
+      operations: { has: manage },
+    };
+    const endDuty = () =>
+      prisma.access_grants.updateMany({
+        where: duty,
+        data: { status: 'REVOKED' },
+      });
+    const restoreDuty = () =>
+      prisma.access_grants.updateMany({
+        where: duty,
+        data: { status: 'ACTIVE' },
+      });
+    return { ...w, back, facultyId, moveTo, endDuty, restoreDuty };
+  }
+  const departmentsOf = (tenant_id: string) =>
+    prisma.academic_departments.count({ where: { tenant_id } });
+
+  it('FR-025-AC14 a faculty that moved to B while the request waited takes no department and no name from a manager of A', async () => {
+    const m = await managed();
+    whileItWaits(() => m.moveTo(m.b));
+    await post(departments, {
+      faculty_id: m.facultyId,
+      name: 'Computing',
+      code: 'CS',
+    }).expect(404);
+    await expect(departmentsOf(m.tenantId)).resolves.toBe(0);
+    await m.moveTo(m.a);
+    whileItWaits(() => m.moveTo(m.b));
+    await rename(`${faculties}/${m.facultyId}`, {
+      faculty_name: 'Taken',
+    }).expect(404);
+    await expect(
+      prisma.faculties.count({
+        where: { tenant_id: m.tenantId, faculty_name: 'Taken' },
+      }),
+    ).resolves.toBe(0);
+  });
+
+  it('FR-025-AC14 a structure duty that ended while the request waited writes nothing, and the same key works once it is back', async () => {
+    const m = await managed();
+    const key = randomUUID();
+    const make = () =>
+      keyed('post', departments, key, {
+        faculty_id: m.facultyId,
+        name: 'Computing',
+        code: 'CS',
+      });
+    whileItWaits(m.endDuty);
+    await make().expect(403);
+    await expect(departmentsOf(m.tenantId)).resolves.toBe(0);
+    await m.restoreDuty();
+    await pause(1100);
+    await make().expect(201);
+    await expect(departmentsOf(m.tenantId)).resolves.toBe(1);
+  });
+
+  it('FR-025-AC15 a rename names no dean or chair, and its stored answer needs the unit in a school still managed', async () => {
+    const m = await managed();
+    const made = await post(departments, {
+      faculty_id: m.facultyId,
+      name: 'Computing',
+      code: 'CS',
+    }).expect(201);
+    const id = made.body.data.id as string;
+    await prisma.academic_departments.update({
+      where: { tenant_id: m.tenantId, id },
+      data: { chair_id: m.staff },
+    });
+    const key = randomUUID();
+    const again = () =>
+      keyed('patch', `${departments}/${id}`, key, { name: 'Informatics' });
+    const first = await again().expect(200);
+    expect(JSON.stringify(first.body)).not.toContain(m.staff);
+    expect(first.body.data).not.toHaveProperty('chair');
+    await pause(1100);
+    await again().expect(200);
+    const facultyRename = await rename(`${faculties}/${m.facultyId}`, {
+      faculty_name: 'Sciences',
+    }).expect(200);
+    expect(facultyRename.body.data).not.toHaveProperty('dean');
+    await m.moveTo(m.b);
+    const refused = await again().expect(404);
+    expect(JSON.stringify(refused.body)).not.toContain('Informatics');
+    await m.moveTo(m.a);
+    await m.endDuty();
+    await pause(1100);
+    await again().expect(403);
+  });
+
+  it('FR-025-AC14 a deletion refused for a chair frees its request; the same key deletes once the chair is gone', async () => {
+    const m = await managed();
+    const made = await post(departments, {
+      faculty_id: m.facultyId,
+      name: 'Computing',
+      code: 'CS',
+    }).expect(201);
+    const where = { tenant_id: m.tenantId, id: made.body.data.id as string };
+    const chair = (chair_id: string | null) =>
+      prisma.academic_departments.update({ where, data: { chair_id } });
+    const key = randomUUID();
+    const remove = () => keyed('delete', `${departments}/${where.id}`, key);
+    await chair(m.staff);
+    await remove().expect(409);
+    await chair(null);
+    await pause(1100);
+    await remove().expect(200);
+    await expect(departmentsOf(m.tenantId)).resolves.toBe(0);
+  });
+
+  it('FR-025-AC14 a course request stands for its content, and publication reads the live grant', async () => {
+    const m = await managed();
+    const made = await post(departments, {
+      faculty_id: m.facultyId,
+      name: 'Computing',
+      code: 'CS',
+    }).expect(201);
+    const drafter = await person(m.tenantId, [m.a]);
+    const publisher = await person(m.tenantId, [m.a]);
+    await signIn(m.tenantId, m.admin);
+    await grant(m.a, drafter, { capability: DRAFT }).expect(201);
+    await grant(m.a, publisher, { capability: PUBLISH }).expect(201);
+    await signIn(m.tenantId, drafter);
+    await proveSecondFactor();
+    const sent = {
+      intent_id: randomUUID(),
+      department_id: made.body.data.id as string,
+      code: 'CSC101',
+      name: 'Programming',
+      credits: 3,
+    };
+    const drafts = `${BASE}/drafts`;
+    const versions = () =>
+      prisma.university_course_versions.count({
+        where: { tenant_id: m.tenantId },
+      });
+    const key = randomUUID();
+    const draft = await keyed('post', drafts, key, sent).expect(201);
+    // The same intent with another name, under a new key.
+    await post(drafts, { ...sent, name: 'Another course' }).expect(409);
+    await pause(1100);
+    // A second intent under the first key.
+    const second = await keyed('post', drafts, key, {
+      ...sent,
+      intent_id: randomUUID(),
+      code: 'CSC102',
+    });
+    expect(second.status).toBeGreaterThanOrEqual(400);
+    await expect(versions()).resolves.toBe(1);
+    await keyed('post', drafts, key, sent).expect(201);
+    // An edit does not change what the first request stood for.
+    await request(app.getHttpServer())
+      .put(`${drafts}/${draft.body.data.id}`)
+      .set('Idempotency-Key', randomUUID())
+      .send({
+        code: 'CSC101',
+        name: 'Programming I',
+        credits: 3,
+        expected_revision: 1,
+      })
+      .expect(200);
+    await pause(1100);
+    await post(drafts, sent).expect(201);
+
+    await signIn(m.tenantId, publisher);
+    await proveSecondFactor();
+    const publish = () =>
+      as().post(`/drafts/${draft.body.data.id}/publish`, {
+        expected_revision: 2,
+      });
+    whileItWaits(() =>
+      prisma.access_grants.updateMany({
+        where: {
+          tenant_id: m.tenantId,
+          principal_id: publisher,
+          operations: { has: PUBLISH },
+        },
+        data: { status: 'REVOKED' },
+      }),
+    );
+    await publish().expect(403);
+    await expect(
+      prisma.university_courses.count({ where: { tenant_id: m.tenantId } }),
+    ).resolves.toBe(0);
+  });
+
+  it('FR-025-AC16 a department-backed programme is drafted by a stored grant and published by the person the school named', async () => {
+    const m = await managed();
+    const made = await post(departments, {
+      faculty_id: m.facultyId,
+      name: 'Computing',
+      code: 'CS',
+    }).expect(201);
+    const author = await person(m.tenantId, [m.a]);
+    const approver = await person(m.tenantId, [m.a]);
+    const programme = {
+      organization_id: m.a,
+      department_id: made.body.data.id as string,
+      code: 'BSC-CS',
+      name: 'Computer Science',
+      program_type: 'bachelor',
+      duration_years: '4.0',
+      total_credits: 120,
+      is_offered: true,
+      effective_from: '2027-01-01T00:00:00.000Z',
+      base_version: 0,
+      reason: 'New programme of the department',
+    };
+    const path = '/university/programmes/drafts';
+    await signIn(m.tenantId, author);
+    await proveSecondFactor();
+    await post(path, programme).expect(403);
+    await signIn(m.tenantId, m.admin);
+    await grant(m.a, author, {
+      capability: 'university.curriculum_rule.version',
+    }).expect(201);
+    await post(`/access/schools/${m.a}/approvers`, {
+      intent_id: randomUUID(),
+      family: 'institution.programme',
+      person_id: approver,
+      effective_to: new Date(Date.now() + 30 * DAY).toISOString(),
+      reason: 'Named by the head of school',
+    }).expect(201);
+    await signIn(m.tenantId, author);
+    await post(path, programme).expect(403);
+    await proveSecondFactor();
+    const elsewhere = await post(path, { ...programme, organization_id: m.b });
+    expect([403, 404]).toContain(elsewhere.status);
+    acting.actorSub = randomUUID();
+    await post(path, programme).expect(403);
+    acting.actorSub = undefined;
+    await pause(1100);
+    const draft = await post(path, programme).expect(201);
+    const publish = `${path}/${draft.body.data.id}/publish`;
+    const refused = await post(publish, { organization_id: m.a });
+    expect(refused.status).toBeGreaterThanOrEqual(400);
+    await signIn(m.tenantId, approver);
+    await proveSecondFactor();
+    const published = await post(publish, { organization_id: m.a });
+    expect([200, 201]).toContain(published.status);
+    await expect(
+      prisma.academic_programs.count({
+        where: { tenant_id: m.tenantId, code: 'BSC-CS' },
+      }),
+    ).resolves.toBe(1);
   });
 });

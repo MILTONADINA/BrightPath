@@ -5020,6 +5020,7 @@ model organizations {
   alumni_free_text               alumni_free_text[]
   alumni_grant_withdrawal_events alumni_grant_withdrawal_events[]
   university_course_versions university_course_versions[]
+  university_course_discards university_course_discards[]
 
   @@unique([tenant_id, id], map: "idx_organizations_tenant_org_identity")
   @@unique([id, tenant_id], map: "organizations_id_tenant_key")
@@ -5168,7 +5169,14 @@ model plan_entitlements {
   updated_at       DateTime         @default(now()) @db.Timestamptz(6)
   plan_definitions plan_definitions @relation(fields: [plan_tier], references: [tier], onDelete: Cascade, onUpdate: NoAction)
 
-  @@unique([plan_tier, feature_key])
+  draft_id           String?   @unique @db.Uuid
+  published_by       String?   @db.Uuid
+  publication_intent String?   @unique @db.VarChar(128)
+  version            Int?
+  effective_at       DateTime? @db.Timestamptz(6)
+
+  @@unique([plan_tier, feature_key, version], map: "entitlement_version")
+  @@unique([plan_tier, feature_key, effective_at], map: "entitlement_effective")
   @@index([feature_key], map: "idx_plan_entitlements_feature")
   @@index([plan_tier], map: "idx_plan_entitlements_tier")
   @@schema("public")
@@ -8195,6 +8203,20 @@ model university_courses {
   @@schema("public")
 }
 
+model university_course_discards {
+  tenant_id       String        @db.Uuid
+  intent_id       String        @db.Uuid
+  organization_id String        @db.Uuid
+  author_id       String        @db.Uuid
+  intent_digest   String
+  discarded_at    DateTime      @default(now()) @db.Timestamptz(6)
+  organizations   organizations @relation(fields: [tenant_id, organization_id], references: [tenant_id, id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@id([tenant_id, intent_id])
+  @@index([tenant_id, organization_id], map: "university_course_discards_school_idx")
+  @@schema("public")
+}
+
 model university_course_versions {
   id                   String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id            String               @db.Uuid
@@ -8213,6 +8235,7 @@ model university_course_versions {
   revision             Int                  @default(1)
   editor_ids           String[]             @default([]) @db.Uuid
   intent_id            String?              @db.Uuid
+  intent_digest        String?
   published_by         String?              @db.Uuid
   published_at         DateTime?            @db.Timestamptz(6)
   created_at           DateTime             @default(now()) @db.Timestamptz(6)
@@ -9868,6 +9891,10 @@ model subscription_addons {
 model plan_instances {
   id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id          String    @db.Uuid
+  school_id          String?   @db.Uuid
+  subscription_id    String?   @db.Uuid
+  activation_terms_id String?  @unique @db.Uuid
+  price_list_version_id String? @db.Uuid
   plan_definition_id String?   @db.Uuid
   status             String?   @default("active")
   started_at         DateTime? @default(now()) @db.Timestamptz(6)
@@ -9878,6 +9905,7 @@ model plan_instances {
   updated_at         DateTime? @default(now()) @db.Timestamptz(6)
 
   @@index([tenant_id])
+  @@index([tenant_id, school_id, subscription_id], map: "plan_instance_school_scope")
   @@schema("public")
 }
 
@@ -11721,6 +11749,7 @@ model academic_publication_policies {
   bulk_attendance_enabled  Boolean   @default(false)
   bulk_grade_draft_enabled Boolean   @default(false)
   policy_document_ref      String?
+  drafted_by               String?   @db.Uuid
   signed_by                String?   @db.Uuid
   signed_at                DateTime? @db.Timestamptz(6)
   superseded_at            DateTime? @db.Timestamptz(6)
@@ -15753,7 +15782,11 @@ model tenant_cancellation_policies {
   valid_from               DateTime  @db.Timestamptz(6)
   valid_to                 DateTime? @db.Timestamptz(6)
   created_at               DateTime  @default(now()) @db.Timestamptz(6)
+  drafted_by               String?   @db.Uuid
+  intent_id                String?   @db.VarChar(128)
+  request_digest           String?   @db.VarChar(64)
 
+  @@unique([tenant_id, intent_id], map: "tenant_cancellation_policies_intent_key")
   @@unique([tenant_id, version], map: "tenant_cancellation_policies_version_key")
   @@schema("public")
 }

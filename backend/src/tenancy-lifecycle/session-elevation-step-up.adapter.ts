@@ -1,4 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
 import type { TenancyLifecycleCapability } from '../common/capabilities/tenancy-lifecycle.capabilities';
@@ -22,12 +23,17 @@ import type { TenancyLifecycleStepUpPort } from './tenancy-lifecycle-authority.p
  * writes take the same platform purpose (FR-061).
  */
 export type ElevatedCapability =
-  TenancyLifecycleCapability | CohortProfileCapability;
+  | TenancyLifecycleCapability
+  | CohortProfileCapability
+  | 'release.cohort_membership.draft'
+  | 'release.cohort_membership.publish';
 
 export const TENANCY_LIFECYCLE_ELEVATION_PURPOSES: Readonly<
   Partial<Record<ElevatedCapability, ElevationPurpose>>
 > = Object.freeze({
   'profile.claims.check': 'PLATFORM_TENANT_LIFECYCLE',
+  'release.cohort_membership.draft': 'PLATFORM_TENANT_LIFECYCLE',
+  'release.cohort_membership.publish': 'PLATFORM_TENANT_LIFECYCLE',
   'profile.budget.record': 'PLATFORM_TENANT_LIFECYCLE',
   'profile.locale.submit': 'PLATFORM_TENANT_LIFECYCLE',
   'profile.locale.admit': 'PLATFORM_TENANT_LIFECYCLE',
@@ -43,6 +49,8 @@ export const TENANCY_LIFECYCLE_ELEVATION_PURPOSES: Readonly<
   'saas.trial.start': 'PLATFORM_TENANT_LIFECYCLE',
   'saas.catalog.manage': 'PLATFORM_TENANT_LIFECYCLE',
   'saas.catalog.approve': 'PLATFORM_TENANT_LIFECYCLE',
+  'saas.cancellation_terms.draft': 'PLATFORM_TENANT_LIFECYCLE',
+  'saas.cancellation_terms.publish': 'PLATFORM_TENANT_LIFECYCLE',
   'school.create': 'TENANT_LIFECYCLE',
   'school.archive': 'TENANT_LIFECYCLE',
   'tenant.cancel': 'TENANT_LIFECYCLE',
@@ -84,6 +92,7 @@ export class SessionElevationTenancyLifecycleStepUp implements TenancyLifecycleS
     actorUserId: string,
     capability: ElevatedCapability,
     request?: Request,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean> {
     const purpose = lifecycleElevationPurpose(capability);
     if (!purpose || !request || !this.runtime) return false;
@@ -94,6 +103,8 @@ export class SessionElevationTenancyLifecycleStepUp implements TenancyLifecycleS
       return false;
     }
     if (ctx.userId !== actorUserId) return false;
-    return this.runtime.purposeElevation.isElevated(ctx, purpose);
+    return tx
+      ? this.runtime.purposeElevation.isElevated(ctx, purpose, tx)
+      : this.runtime.purposeElevation.isElevated(ctx, purpose);
   }
 }

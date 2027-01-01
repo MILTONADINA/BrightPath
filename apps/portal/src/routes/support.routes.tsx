@@ -65,6 +65,7 @@ const DVCDashboard = lazyWithRetry(() => import("@/pages/university/dvc/Dashboar
 const OfferingSectionMappingsPage = lazyWithRetry(() => import("@/pages/tertiary/offering-section-mappings/OfferingSectionMappingsPage"), "OfferingSectionMappingsPage");
 const ResearchSupervisionPage = lazyWithRetry(() => import("@/pages/university/research-supervision/ResearchSupervisionPage"), "ResearchSupervisionPage");
 const CourseCataloguePage = lazyWithRetry(() => import("@/pages/university/course-catalogue/CourseCataloguePage"), "CourseCataloguePage");
+const AcademicStructurePage = lazyWithRetry(() => import("@/pages/university/AcademicStructurePage"), "AcademicStructurePage");
 const ResearchExaminationPage = lazyWithRetry(() => import("@/pages/university/research-examination/ExaminationPage"), "ResearchExaminationPage");
 const StructureVersionsPage = lazyWithRetry(() => import("@/pages/university/structure-versions/StructureVersionsPage"), "StructureVersionsPage");
 const ProfessionalRegistrationPage = lazyWithRetry(() => import("@/pages/university/professional-registration/ProfessionalRegistrationPage"), "ProfessionalRegistrationPage");
@@ -168,6 +169,7 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/university/department-chair/dashboard", DepartmentChairDashboard),
   rbacRoute("/university/dvc/dashboard", DVCDashboard),
   rbacRoute("/university/course-catalogue", CourseCataloguePage),
+  rbacRoute("/university/academic-structure", AcademicStructurePage),
   rbacRoute("/university/research/supervision", ResearchSupervisionPage),
   rbacRoute("/university/research/examination", ResearchExaminationPage),
   rbacRoute("/university/structure-versions", StructureVersionsPage),

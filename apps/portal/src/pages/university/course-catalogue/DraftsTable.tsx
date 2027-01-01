@@ -16,9 +16,10 @@ interface Props {
   busy: boolean;
   onEdit: (draft: DraftView) => void;
   onPublish: (draft: DraftView) => void;
+  onDiscard: (draft: DraftView) => void;
 }
 
-export function DraftsTable({ drafts, mayDraft, mayPublish, busy, onEdit, onPublish }: Props) {
+export function DraftsTable({ drafts, mayDraft, mayPublish, busy, onEdit, onPublish, onDiscard }: Props) {
   return (
     <Box sx={{ overflowX: 'auto' }}>
       <Table aria-label="Course drafts">
@@ -40,6 +41,10 @@ export function DraftsTable({ drafts, mayDraft, mayPublish, busy, onEdit, onPubl
                 {mayDraft && (
                   <Button onClick={() => onEdit(draft)} disabled={busy} sx={{ minHeight: 48 }}
                     aria-label={`Edit draft ${draft.code}`}>Edit</Button>
+                )}
+                {mayDraft && draft.can_discard && draft.version === 1 && (
+                  <Button color="warning" onClick={() => onDiscard(draft)} disabled={busy}
+                    sx={{ minHeight: 48 }} aria-label={`Discard draft ${draft.code}`}>Discard</Button>
                 )}
                 {mayPublish && !draft.written_by_me && (
                   <Button variant="outlined" onClick={() => onPublish(draft)} disabled={busy}

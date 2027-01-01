@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
@@ -8,42 +7,65 @@ import type {
 } from './dto/university-course-catalogue.dto';
 import {
   assertCodeFree,
+  assertDepartmentStill,
   conflict,
   courseAudit,
   courseFields,
-  departmentSchool,
   draftView,
+  intentDigest,
   type CourseActor,
 } from './university-course-writer.helper';
 import { createDraftTarget } from './university-course-draft-target.helper';
 import {
+  discardDraft,
   publishDraft,
   retireCourse,
 } from './university-course-publication.helper';
+import { structureWrite } from './university-structure-write.helper';
+
+const DRAFT = 'university.course.draft' as const;
+const PUBLISH = 'university.course.publish' as const;
 
 /**
  * Feature 88 FR-025: the ONE writer of `university_courses` and its versions.
  * A course row is the current published version; a draft lives only in the
  * version table until a second person publishes it. Every write is one
- * serializable transaction with its audit row.
+ * transaction under the live duty with its audit row (structureWrite).
  */
 @Injectable()
 export class UniversityCourseWriterService {
   constructor(private readonly prisma: PrismaService) {}
 
-  createDraft(actor: CourseActor, dto: CreateCourseCatalogueDraftDto) {
-    return this.write(async (tx) => {
+  createDraft(caller: CourseActor, dto: CreateCourseCatalogueDraftDto) {
+    const digest = intentDigest(dto);
+    return structureWrite(this.prisma, caller, DRAFT, async (tx, actor) => {
       const prior = await tx.university_course_versions.findFirst({
         where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
       });
       if (prior) {
         if (
           !actor.schools.includes(prior.organization_id) ||
-          !prior.editor_ids.includes(actor.userId) ||
-          (dto.course_id && dto.course_id !== prior.course_id)
+          prior.editor_ids[0] !== actor.userId ||
+          prior.intent_digest !== digest
         )
           throw conflict('INTENT_ID_REUSED', 'intent_id was already used');
         return draftView(prior, actor.userId);
+      }
+      const receipt = await tx.university_course_discards.findFirst({
+        where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
+        select: { organization_id: true, author_id: true, intent_digest: true },
+      });
+      if (receipt) {
+        if (
+          receipt.author_id !== actor.userId ||
+          !actor.schools.includes(receipt.organization_id) ||
+          receipt.intent_digest !== digest
+        )
+          throw conflict('INTENT_ID_REUSED', 'intent_id was already used');
+        throw conflict(
+          'COURSE_DRAFT_DISCARDED',
+          'This draft was discarded. Start a new draft.',
+        );
       }
       const courseId = dto.course_id ?? randomUUID();
       const target = await createDraftTarget(tx, actor, dto, courseId);
@@ -65,6 +87,7 @@ export class UniversityCourseWriterService {
           state: 'draft',
           editor_ids: [actor.userId],
           intent_id: dto.intent_id,
+          intent_digest: digest,
         },
       });
       await courseAudit(
@@ -80,11 +103,11 @@ export class UniversityCourseWriterService {
   }
 
   editDraft(
-    actor: CourseActor,
+    caller: CourseActor,
     draftId: string,
     dto: EditCourseCatalogueDraftDto,
   ) {
-    return this.write(async (tx) => {
+    return structureWrite(this.prisma, caller, DRAFT, async (tx, actor) => {
       const draft = await tx.university_course_versions.findFirst({
         where: {
           id: draftId,
@@ -96,8 +119,7 @@ export class UniversityCourseWriterService {
       if (!draft) throw conflict('COURSE_DRAFT_NOT_OPEN', 'No open draft');
       if (draft.revision !== dto.expected_revision)
         throw conflict('STALE_COURSE_DRAFT', 'The draft changed since read');
-      // A department that moved to another school takes no edit here.
-      await departmentSchool(tx, actor, draft.department_id);
+      await assertDepartmentStill(tx, actor, draft);
       await assertCodeFree(
         tx,
         actor.tenantId,
@@ -106,7 +128,12 @@ export class UniversityCourseWriterService {
         draft.course_id,
       );
       const row = await tx.university_course_versions.update({
-        where: { id: draft.id, tenant_id: actor.tenantId },
+        where: {
+          id: draft.id,
+          tenant_id: actor.tenantId,
+          organization_id: draft.organization_id,
+          state: 'draft',
+        },
         data: {
           ...courseFields(dto),
           revision: draft.revision + 1,
@@ -126,33 +153,21 @@ export class UniversityCourseWriterService {
     });
   }
 
-  publish(actor: CourseActor, draftId: string, expectedRevision: number) {
-    return this.write((tx) =>
+  publish(caller: CourseActor, draftId: string, expectedRevision: number) {
+    return structureWrite(this.prisma, caller, PUBLISH, (tx, actor) =>
       publishDraft(tx, actor, draftId, expectedRevision),
     );
   }
 
-  retire(actor: CourseActor, courseId: string) {
-    return this.write((tx) => retireCourse(tx, actor, courseId));
+  discard(caller: CourseActor, draftId: string) {
+    return structureWrite(this.prisma, caller, DRAFT, (tx, actor) =>
+      discardDraft(tx, actor, draftId),
+    );
   }
 
-  private async write<T>(
-    work: (tx: Prisma.TransactionClient) => Promise<T>,
-  ): Promise<T> {
-    try {
-      return await this.prisma.$transaction(work, {
-        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-      });
-    } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        (error.code === 'P2034' || error.code === 'P2002')
-      )
-        throw conflict(
-          'COURSE_CHANGED_CONCURRENTLY',
-          'The course changed concurrently; re-read and retry',
-        );
-      throw error;
-    }
+  retire(caller: CourseActor, courseId: string) {
+    return structureWrite(this.prisma, caller, PUBLISH, (tx, actor) =>
+      retireCourse(tx, actor, courseId),
+    );
   }
 }

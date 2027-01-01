@@ -31,6 +31,7 @@ export function useCourseCatalogueReads() {
 export function useCourseCatalogueWrite(onDone: () => void) {
   const queryClient = useQueryClient();
   const intent = useRef<{ key: string; id: string } | null>(null);
+  const sending = useRef(false);
   const write = useMutation({
     mutationFn: (run: () => Promise<void>) => run(),
     onSuccess: () => {
@@ -39,15 +40,21 @@ export function useCourseCatalogueWrite(onDone: () => void) {
     },
     // After a refusal too: the row may have moved on.
     onSettled: () => {
+      sending.current = false;
       void queryClient.invalidateQueries({ queryKey: KEY });
     },
   });
-  /** A repeat of the same request keeps its intent, so it cannot write twice. */
-  const intentFor = (payload: unknown) => {
+  /**
+   * A repeat of the same request keeps its intent, so it cannot write twice; a
+   * second press before the first is answered sends nothing.
+   */
+  const send = (payload: unknown, run: (intentId: string) => Promise<void>) => {
+    if (sending.current) return;
+    sending.current = true;
     const key = JSON.stringify(payload);
     const id = intent.current?.key === key ? intent.current.id : crypto.randomUUID();
     intent.current = { key, id };
-    return id;
+    write.mutate(() => run(id));
   };
-  return { write, intentFor };
+  return { write, send };
 }

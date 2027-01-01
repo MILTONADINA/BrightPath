@@ -16,6 +16,40 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  'platform.plan_entitlements.list': 'GET /api/v1/platform/plan-entitlements',
+  'platform.plan_entitlements.choices':
+    'GET /api/v1/platform/plan-entitlements/choices',
+  'platform.plan_entitlements.read':
+    'GET /api/v1/platform/plan-entitlements/:id',
+  'platform.plan_entitlements.draft': 'POST /api/v1/platform/plan-entitlements',
+  'platform.plan_entitlements.publish':
+    'POST /api/v1/platform/plan-entitlements/:id/publish',
+  'owner.billing.contract_read': 'GET /api/v1/owner/billing/contract',
+  // J035/J041/J042: pending registration, no release admission.
+  // merge-receipts/verifier-owner-claims-ee215018e4.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'tenant.cancellation.read':
+    'GET /api/v1/platform/tenants/:tenantId/cancellations',
+  'tenant.slug.read': 'GET /api/v1/platform/tenants/:tenantId/slug-claims',
+  'tenant.domain.read': 'GET /api/v1/platform/tenants/:tenantId/domain-claims',
+  'tenant.slug.confirm':
+    'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm',
+  'tenant.slug.release':
+    'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release',
+  'tenant.domain.verify':
+    'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/verify',
+  'tenant.domain.rotate':
+    'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/rotate',
+  'tenant.domain.remove':
+    'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/remove',
+  'university.research_thesis.submit':
+    'POST /api/v1/university/research/:id/submissions',
+  'university.research_thesis.own_project_list':
+    'GET /api/v1/university/research/own/projects',
+  'university.research_thesis.dvc_list': 'GET /api/v1/university/dvc/thesis',
+  'university.research_thesis.dvc_stats': 'GET /api/v1/university/dvc/stats',
+  'university.research_thesis.dvc_pending_list':
+    'GET /api/v1/university/dvc/pending/thesis',
   // Feature 36 tenant lifecycle rows (J035/J036/J041-J043).
   'platform.tenant.cancel':
     'POST /api/v1/platform/tenants/:tenantId/cancellations',
@@ -37,6 +71,18 @@ const PINNED: Record<string, string> = {
   'organization.staff.transfer_candidates_read':
     'GET /api/v1/organization/staff-transfers/candidates',
   'university.course.list': 'GET /api/v1/university/course-catalogue/courses',
+  // BM-242 scoped structure only; merge-receipts/verifier-j103-902cfa1542.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'academic.structure.faculties': 'GET /api/v1/university/structure/faculties',
+  'academic.structure.departments':
+    'GET /api/v1/university/structure/departments',
+  'academic.structure.manage': 'POST /api/v1/university/faculties',
+  'academic.structure.faculty_rename': 'PATCH /api/v1/university/faculties/:id',
+  'academic.structure.department_create': 'POST /api/v1/university/departments',
+  'academic.structure.department_rename':
+    'PATCH /api/v1/university/departments/:id',
+  'academic.structure.department_end':
+    'DELETE /api/v1/university/departments/:id',
   'university.course.draft_list':
     'GET /api/v1/university/course-catalogue/drafts',
   'university.course.department_list':
@@ -44,13 +90,21 @@ const PINNED: Record<string, string> = {
   'university.course.draft': 'POST /api/v1/university/course-catalogue/drafts',
   'university.course.draft_edit':
     'PUT /api/v1/university/course-catalogue/drafts/:draftId',
+  'university.course.draft_discard':
+    'POST /api/v1/university/course-catalogue/drafts/:draftId/discard',
   'university.course.publish':
     'POST /api/v1/university/course-catalogue/drafts/:draftId/publish',
   'university.course.retire':
     'POST /api/v1/university/course-catalogue/courses/:courseId/retire',
-  'publication.grade.awaiting.read':
-    'GET /api/v1/academic-publication/grades/awaiting-publication',
   // Operator-roster operations (ledger BM-242, order O97).
+  'saas.cancellation_terms.organizations':
+    'GET /api/v1/platform/cancellation-terms/organizations',
+  'saas.cancellation_terms.list':
+    'GET /api/v1/platform/cancellation-terms/:tenantId/versions',
+  'saas.cancellation_terms.draft':
+    'POST /api/v1/platform/cancellation-terms/:tenantId/versions',
+  'saas.cancellation_terms.publish':
+    'POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications',
   'saas.catalog.offer_list': 'GET /api/v1/platform/commercial-offers',
   'saas.catalog.offer_draft': 'POST /api/v1/platform/commercial-offers',
   'saas.catalog.offer_approve':
@@ -303,7 +357,34 @@ const PINNED: Record<string, string> = {
   'progression.policy.versions.list': 'GET /api/v1/progression/policy-versions',
   'progression.policy.version.read':
     'GET /api/v1/progression/policy-versions/:id',
+  'academic.assessment_definition.list': 'GET /api/v1/academic/assessments',
+  'academic.assessment_assignment.list_school':
+    'GET /api/v1/academic/assessment-assignments/school',
+  'academic.assessment_assignment.list_mine':
+    'GET /api/v1/academic/assessment-assignments',
+  'students.picker.list': 'GET /api/v1/students/picker',
+  'publication.policy.template.read':
+    'GET /api/v1/academic-publication/policy/template',
+  'publication.policy.draft.read':
+    'GET /api/v1/academic-publication/policy/drafts/open',
+  'publication.policy.draft.create':
+    'POST /api/v1/academic-publication/policy/drafts',
+  'publication.policy.sign':
+    'POST /api/v1/academic-publication/policy/drafts/:id/sign',
+  'classes.class.read': 'GET /api/v1/classes/:id',
+  'identity.session.principal.revoke_all':
+    'POST /api/v1/security/sessions/:userId/revoke-all',
   // Feature 04 FR-026 school policy set-up, listed and on no release list.
+  'classes.class_form.class_list': 'GET /api/v1/classes/form/classes',
+  'classes.class_form.grade_level_list':
+    'GET /api/v1/classes/form/grade-levels',
+  'enrolment.batch.create': 'POST /api/v1/enrollments/batches',
+  'enrolment.batch.commit': 'POST /api/v1/enrollments/batches/:batchId/commit',
+  'enrolment.batch.cancel': 'POST /api/v1/enrollments/batches/:batchId/cancel',
+  'enrolment.batch.item.supersede':
+    'POST /api/v1/enrollments/batches/:batchId/items/:itemIndex/supersede',
+  'enrolment.batch.read': 'GET /api/v1/enrollments/batches/:batchId',
+  'enrolment.batch.item.list': 'GET /api/v1/enrollments/batches/:batchId/items',
   'admissions.evidence_criteria.record.list':
     'GET /api/v1/admissions/schools/:organizationId/evidence-criteria/records',
   'admissions.evidence_criteria.record.create':
@@ -335,6 +416,14 @@ const PINNED: Record<string, string> = {
   'access.named_approver.withdraw':
     'POST /api/v1/access/schools/:organizationId/approvers/:id/withdrawals',
   // Feature 30 FR-086 school capability grants, listed and on no release list.
+  'profile.operator_choices.schools':
+    'GET /api/v1/profile/operator-choices/schools',
+  'profile.operator_choices.profiles':
+    'GET /api/v1/profile/operator-choices/profiles',
+  'profile.operator_choices.cohorts':
+    'GET /api/v1/profile/operator-choices/cohorts',
+  'release.cohort_membership.signed_change_list':
+    'GET /api/v1/control/cohort-memberships/drafts/:draftId/signed-changes',
   'access.school_capability.issue':
     'POST /api/v1/access/schools/:organizationId/capabilities',
   'access.school_capability.withdraw':
@@ -443,6 +532,16 @@ const PINNED: Record<string, string> = {
   'enrolment.membership.list': 'GET /api/v1/enrolment-memberships',
   'enrolment.prerequisite-policy.read':
     'GET /api/v1/enrolment-prerequisite-policies/published',
+  // J081 BM-242: new bindings, no release admission.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'academic.options.list': 'GET /api/v1/subject-options',
+  'academic.options.draft': 'POST /api/v1/subject-options/draft',
+  'academic.options.publish': 'POST /api/v1/subject-options/publish',
+  'academic.options.select': 'POST /api/v1/subject-options/select',
+  'academic.options.confirm': 'POST /api/v1/subject-options/confirm',
+  'academic.options.withdraw': 'POST /api/v1/subject-options/withdraw',
+  'academic.options.mine': 'GET /api/v1/subject-options/mine',
+  'academic.options.propose': 'POST /api/v1/subject-options/propose',
   'progression.enrolment.withdraw': 'POST /api/v1/enrollments/:id/withdraw',
   // Attendance (FIRST_SCHOOL_PORTAL_V1 rows 23, 24, 26, 27).
   'attendance.register.mark.correct':
@@ -546,6 +645,7 @@ const PINNED: Record<string, string> = {
   'learner.record.version.publish':
     'POST /api/v1/learner-records/:family/versions/:versionId/publication',
   'learner.record.version.list': 'GET /api/v1/learner-records/:family/versions',
+  'school.record_choices.read': 'GET /api/v1/school-records/choices',
   // Wiring wave a2: eight immutable bindings, all disabled.
   'university.programme.draft': 'POST /api/v1/university/programmes/drafts',
   'university.programme.publish':

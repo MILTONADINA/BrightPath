@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { operationalSchoolWhere } from '../common/operational-school-scope.helper';
 import { UniversityPageQueryDto } from './dto/university-page.dto';
 
 function resultPage<T extends { id: string }>(
@@ -23,9 +24,48 @@ function resultPage<T extends { id: string }>(
 export class UniversityStructurePagesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async faculties(tenantId: string, query: UniversityPageQueryDto) {
+  async schools(
+    tenantId: string,
+    query: UniversityPageQueryDto,
+    schools: readonly string[],
+  ) {
     const limit = query.limit ?? 100;
-    const baseWhere = { tenant_id: tenantId, is_active: true };
+    const base = {
+      ...operationalSchoolWhere(tenantId),
+      id: { in: [...schools] },
+    };
+    const rows = await this.prisma.organizations.findMany({
+      where: {
+        ...base,
+        id: { ...base.id, ...(query.cursor && { gt: query.cursor }) },
+      },
+      select: { id: true, name: true },
+      orderBy: { id: 'asc' },
+      take: limit + 1,
+    });
+    const page = resultPage(
+      rows,
+      limit,
+      await this.prisma.organizations.count({ where: base }),
+    );
+    return {
+      pagination: 'LIVE_KEYSET',
+      items: page.rows,
+      pageInfo: page.pageInfo,
+    };
+  }
+
+  async faculties(
+    tenantId: string,
+    query: UniversityPageQueryDto,
+    schools: readonly string[] = [],
+  ) {
+    const limit = query.limit ?? 100;
+    const baseWhere = {
+      tenant_id: tenantId,
+      is_active: true,
+      organization_id: { in: [...schools] },
+    };
     const [rows, total] = await Promise.all([
       this.prisma.faculties.findMany({
         where: {
@@ -39,46 +79,36 @@ export class UniversityStructurePagesService {
           faculty_name: true,
           faculty_code: true,
           is_active: true,
-          dean_id: true,
-          description: true,
-          established_year: true,
-          created_at: true,
-          updated_at: true,
-          staff: {
-            select: {
-              users: { select: { first_name: true, last_name: true } },
-            },
-          },
+          organization_id: true,
         },
       }),
       this.prisma.faculties.count({ where: baseWhere }),
     ]);
     const page = resultPage(rows, limit, total);
     return {
+      pagination: 'LIVE_KEYSET',
       items: page.rows.map((faculty) => ({
         id: faculty.id,
         name: faculty.faculty_name,
         code: faculty.faculty_code,
         is_active: faculty.is_active,
-        dean_id: faculty.dean_id,
-        description: faculty.description,
-        established_year: faculty.established_year,
-        dean: faculty.staff?.users
-          ? {
-              first_name: faculty.staff.users.first_name ?? '',
-              last_name: faculty.staff.users.last_name ?? '',
-            }
-          : null,
-        created_at: faculty.created_at,
-        updated_at: faculty.updated_at,
+        organization_id: faculty.organization_id,
       })),
       pageInfo: page.pageInfo,
     };
   }
 
-  async departments(tenantId: string, query: UniversityPageQueryDto) {
+  async departments(
+    tenantId: string,
+    query: UniversityPageQueryDto,
+    schools: readonly string[] = [],
+  ) {
     const limit = query.limit ?? 100;
-    const baseWhere = { tenant_id: tenantId, is_active: true };
+    const baseWhere = {
+      tenant_id: tenantId,
+      is_active: true,
+      faculties: { tenant_id: tenantId, organization_id: { in: [...schools] } },
+    };
     const [rows, total] = await Promise.all([
       this.prisma.academic_departments.findMany({
         where: {
@@ -87,40 +117,29 @@ export class UniversityStructurePagesService {
         },
         orderBy: { id: 'asc' },
         take: limit + 1,
-        include: {
+        select: {
+          id: true,
+          name: true,
+          code: true,
+          faculty_id: true,
+          is_active: true,
           faculties: { select: { faculty_name: true } },
-          users_academic_departments_chair_idTousers: {
-            select: { first_name: true, last_name: true },
-          },
         },
       }),
       this.prisma.academic_departments.count({ where: baseWhere }),
     ]);
     const page = resultPage(rows, limit, total);
     return {
+      pagination: 'LIVE_KEYSET',
       items: page.rows.map((department) => ({
         id: department.id,
         name: department.name,
         code: department.code,
-        description: department.description,
         faculty_id: department.faculty_id,
-        chair_id: department.chair_id,
         is_active: department.is_active,
         faculty: department.faculties
           ? { name: department.faculties.faculty_name }
           : null,
-        chair: department.users_academic_departments_chair_idTousers
-          ? {
-              first_name:
-                department.users_academic_departments_chair_idTousers
-                  .first_name ?? '',
-              last_name:
-                department.users_academic_departments_chair_idTousers
-                  .last_name ?? '',
-            }
-          : null,
-        created_at: department.created_at,
-        updated_at: department.updated_at,
       })),
       pageInfo: page.pageInfo,
     };

@@ -27,7 +27,12 @@ export interface InstitutionRulesScope {
 }
 
 export interface InstitutionRulesRequest {
-  user?: { sub?: string | null; tenant_id?: string | null };
+  user?: {
+    sub?: string | null;
+    tenant_id?: string | null;
+    actorSub?: string;
+    impersonationSessionId?: string;
+  };
   headers?: Record<string, string | string[] | undefined>;
   institutionRulesScope?: InstitutionRulesScope;
 }

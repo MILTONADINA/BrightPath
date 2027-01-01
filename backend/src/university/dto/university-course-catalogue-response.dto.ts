@@ -16,6 +16,8 @@ export class CourseCatalogueDraftView {
   @ApiProperty() tutorial_hours!: number;
   @ApiProperty({ description: 'The caller wrote or edited this draft' })
   written_by_me!: boolean;
+  @ApiProperty({ description: 'The caller began this open first version' })
+  can_discard!: boolean;
 }
 
 export class CourseCatalogueCourseView {
@@ -70,4 +72,9 @@ export class CourseCatalogueDepartmentPage {
 export class CourseCatalogueRetiredView {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ enum: ['retired'] }) state!: string;
+}
+
+export class CourseCatalogueDiscardedView {
+  @ApiProperty() id!: string;
+  @ApiProperty({ enum: ['discarded'] }) state!: string;
 }

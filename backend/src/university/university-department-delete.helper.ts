@@ -1,6 +1,11 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import type { Prisma } from '@prisma/client';
 import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
+import {
+  lockDepartmentSchool,
+  refusal,
+} from './university-structure-write.helper';
 
 /**
  * Department delete — the exact twin of the faculty delete, one level down.
@@ -43,6 +48,8 @@ export function deleteDepartmentLocked(
   prisma: PrismaService,
   tenantId: string,
   id: string,
+  /** Read behind the row lock: the schools where the caller may delete now. */
+  liveSchools: (tx: Prisma.TransactionClient) => Promise<string[]>,
 ) {
   return deleteParentWithLockedGuard(
     prisma,
@@ -51,6 +58,22 @@ export function deleteDepartmentLocked(
     tenantId,
     () => new NotFoundException(`Department with ID ${id} not found`),
     async (tx) => {
+      await lockDepartmentSchool(tx, tenantId, id);
+      const schools = await liveSchools(tx);
+      const scope = {
+        id,
+        tenant_id: tenantId,
+        faculties: { tenant_id: tenantId, organization_id: { in: schools } },
+      };
+      const department = await tx.academic_departments.findFirst({
+        where: scope,
+        select: { chair_id: true, deputy_chair_id: true },
+      });
+      if (!department) throw new NotFoundException('Department not found');
+      if (department.chair_id || department.deputy_chair_id)
+        throw new ConflictException(
+          'A chair or deputy is still assigned to this department.',
+        );
       // Deliberately keyed on department_id alone, exactly like the unlocked
       // counts this replaces: a child row whose tenant_id drifted from its
       // department's would still be cascade-erased, so it must still block.
@@ -68,10 +91,14 @@ export function deleteDepartmentLocked(
           `Cannot delete department with ${programCount} programs and ${courseCount} courses.${versions}`,
         );
       }
-      await tx.academic_departments.deleteMany({
-        where: { id, tenant_id: tenantId },
+      const removed = await tx.academic_departments.deleteMany({
+        where: { ...scope, chair_id: null, deputy_chair_id: null },
       });
+      if (removed.count !== 1)
+        throw new NotFoundException('Department not found');
       return { success: true, message: 'Department deleted successfully' };
     },
-  );
+  ).catch((error: unknown) => {
+    throw refusal(error);
+  });
 }

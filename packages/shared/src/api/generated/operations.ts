@@ -320,6 +320,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic-publication/policy/drafts',
     tags: ['Academic Publication'],
   },
+  AcademicPublicationPolicyController_openDraft: {
+    method: 'GET',
+    path: '/api/v1/academic-publication/policy/drafts/open',
+    tags: ['Academic Publication'],
+  },
   AcademicPublicationPolicyController_sign: {
     method: 'POST',
     path: '/api/v1/academic-publication/policy/drafts/{id}/sign',
@@ -3495,6 +3500,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/calendar/export/ical',
     tags: ['Calendar'],
   },
+  CancellationTermsController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/cancellation-terms/{tenantId}/versions',
+    tags: ['Tenancy Lifecycle'],
+  },
+  CancellationTermsController_organizations: {
+    method: 'GET',
+    path: '/api/v1/platform/cancellation-terms/organizations',
+    tags: ['Tenancy Lifecycle'],
+  },
+  CancellationTermsController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/cancellation-terms/{tenantId}/versions/{versionId}/publications',
+    tags: ['Tenancy Lifecycle'],
+  },
+  CancellationTermsController_versions: {
+    method: 'GET',
+    path: '/api/v1/platform/cancellation-terms/{tenantId}/versions',
+    tags: ['Tenancy Lifecycle'],
+  },
   CapacityPublicationController_list: {
     method: 'GET',
     path: '/api/v1/admissions/schools/{organizationId}/capacity/records',
@@ -3519,6 +3544,16 @@ export const API_OPERATIONS = {
     method: 'PUT',
     path: '/api/v1/students/child-consent-policy',
     tags: ['Students'],
+  },
+  ClassFormChoicesController_classes: {
+    method: 'GET',
+    path: '/api/v1/classes/form/classes',
+    tags: ['Classes'],
+  },
+  ClassFormChoicesController_gradeLevels: {
+    method: 'GET',
+    path: '/api/v1/classes/form/grade-levels',
+    tags: ['Classes'],
   },
   ClassTeacherController_assign: {
     method: 'PUT',
@@ -3718,6 +3753,11 @@ export const API_OPERATIONS = {
   CohortMembershipsController_publish: {
     method: 'POST',
     path: '/api/v1/control/cohort-memberships/drafts/{draftId}/publication',
+    tags: ['Release Control'],
+  },
+  CohortMembershipsController_signedChanges: {
+    method: 'GET',
+    path: '/api/v1/control/cohort-memberships/drafts/{draftId}/signed-changes',
     tags: ['Release Control'],
   },
   CohortMembershipsController_versions: {
@@ -4889,6 +4929,11 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/documents/upload-file',
     tags: ['Documents'],
+  },
+  DomainClaimController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/tenants/{tenantId}/domain-claims',
+    tags: ['Tenancy Lifecycle'],
   },
   DomainClaimController_remove: {
     method: 'POST',
@@ -10570,6 +10615,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/audit/operation-evidence/publications',
     tags: ['Operations evidence'],
   },
+  OperatorChoicesController_cohorts: {
+    method: 'GET',
+    path: '/api/v1/profile/operator-choices/cohorts',
+    tags: ['Cohort Profiles'],
+  },
+  OperatorChoicesController_profiles: {
+    method: 'GET',
+    path: '/api/v1/profile/operator-choices/profiles',
+    tags: ['Cohort Profiles'],
+  },
+  OperatorChoicesController_schools: {
+    method: 'GET',
+    path: '/api/v1/profile/operator-choices/schools',
+    tags: ['Cohort Profiles'],
+  },
   OperatorDraftsController_draftManifest: {
     method: 'POST',
     path: '/api/v1/control/manifest-drafts',
@@ -10594,6 +10654,46 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/ops/signals/{journey}',
     tags: ['Cohort Profiles'],
+  },
+  OptionsController_confirm: {
+    method: 'POST',
+    path: '/api/v1/subject-options/confirm',
+    tags: ['Subject options'],
+  },
+  OptionsController_draft: {
+    method: 'POST',
+    path: '/api/v1/subject-options/draft',
+    tags: ['Subject options'],
+  },
+  OptionsController_list: {
+    method: 'GET',
+    path: '/api/v1/subject-options',
+    tags: ['Subject options'],
+  },
+  OptionsController_mine: {
+    method: 'GET',
+    path: '/api/v1/subject-options/mine',
+    tags: ['Subject options'],
+  },
+  OptionsController_propose: {
+    method: 'POST',
+    path: '/api/v1/subject-options/propose',
+    tags: ['Subject options'],
+  },
+  OptionsController_publish: {
+    method: 'POST',
+    path: '/api/v1/subject-options/publish',
+    tags: ['Subject options'],
+  },
+  OptionsController_select: {
+    method: 'POST',
+    path: '/api/v1/subject-options/select',
+    tags: ['Subject options'],
+  },
+  OptionsController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/subject-options/withdraw',
+    tags: ['Subject options'],
   },
   OrganizationBillingController_cancelPlan: {
     method: 'POST',
@@ -10954,6 +11054,11 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/owner/principal-transfer-requests',
     tags: ['Owner'],
+  },
+  OwnerContractController_read: {
+    method: 'GET',
+    path: '/api/v1/owner/billing/contract',
+    tags: ['Entitlements'],
   },
   OwnerController_findOrganization: {
     method: 'GET',
@@ -11329,6 +11434,31 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/payroll/runs',
     tags: ['Payroll'],
+  },
+  PlanEntitlementController_choices: {
+    method: 'GET',
+    path: '/api/v1/platform/plan-entitlements/choices',
+    tags: ['Platform Pricing'],
+  },
+  PlanEntitlementController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/plan-entitlements',
+    tags: ['Platform Pricing'],
+  },
+  PlanEntitlementController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/plan-entitlements',
+    tags: ['Platform Pricing'],
+  },
+  PlanEntitlementController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/plan-entitlements/{id}/publish',
+    tags: ['Platform Pricing'],
+  },
+  PlanEntitlementController_read: {
+    method: 'GET',
+    path: '/api/v1/platform/plan-entitlements/{id}',
+    tags: ['Platform Pricing'],
   },
   PlanTemplatesController_create: {
     method: 'POST',
@@ -12461,6 +12591,11 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/finance/writeoffs',
     tags: ['Finance'],
+  },
+  RecordChoicesController_list: {
+    method: 'GET',
+    path: '/api/v1/school-records/choices',
+    tags: ['Departments'],
   },
   RecoveryCeremonyController_completeRecovery: {
     method: 'POST',
@@ -13872,6 +14007,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/tenants/{tenantId}/slug-claims/{claimId}/confirm',
     tags: ['Tenancy Lifecycle'],
   },
+  SlugClaimController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/tenants/{tenantId}/slug-claims',
+    tags: ['Tenancy Lifecycle'],
+  },
   SlugClaimController_release: {
     method: 'POST',
     path: '/api/v1/platform/tenants/{tenantId}/slug-claims/{claimId}/release',
@@ -14105,6 +14245,11 @@ export const API_OPERATIONS = {
   StudentsPagesController_classSection: {
     method: 'GET',
     path: '/api/v1/students/{id}/class-section',
+    tags: ['Students'],
+  },
+  StudentsPickerController_list: {
+    method: 'GET',
+    path: '/api/v1/students/picker',
     tags: ['Students'],
   },
   StudentsProfileController_bulkImportStudents: {
@@ -14643,6 +14788,11 @@ export const API_OPERATIONS = {
   },
   TenantCancellationController_cancel: {
     method: 'POST',
+    path: '/api/v1/platform/tenants/{tenantId}/cancellations',
+    tags: ['Tenancy Lifecycle'],
+  },
+  TenantCancellationController_review: {
+    method: 'GET',
     path: '/api/v1/platform/tenants/{tenantId}/cancellations',
     tags: ['Tenancy Lifecycle'],
   },
@@ -16521,6 +16671,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/course-catalogue/drafts',
     tags: ['University course catalogue'],
   },
+  UniversityCourseCatalogueController_discard: {
+    method: 'POST',
+    path: '/api/v1/university/course-catalogue/drafts/{draftId}/discard',
+    tags: ['University course catalogue'],
+  },
   UniversityCourseCatalogueController_editDraft: {
     method: 'PUT',
     path: '/api/v1/university/course-catalogue/drafts/{draftId}',
@@ -16594,11 +16749,6 @@ export const API_OPERATIONS = {
   UniversityDashboardController_getResearchProjects: {
     method: 'GET',
     path: '/api/v1/university/research',
-    tags: ['University'],
-  },
-  UniversityDashboardController_getThesisSubmissions: {
-    method: 'GET',
-    path: '/api/v1/university/dvc/thesis',
     tags: ['University'],
   },
   UniversityDashboardController_getVCAnnouncements: {
@@ -17131,6 +17281,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/research/{id}/grants/{grantId}/revoke',
     tags: ['University'],
   },
+  UniversityResearchOwnProjectsController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research/own/projects',
+    tags: ['University'],
+  },
   UniversityResearchProgressController_createCheckIn: {
     method: 'POST',
     path: '/api/v1/university/research/{id}/progress',
@@ -17250,6 +17405,16 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/tertiary/waitlist/offers',
     tags: ['Tertiary Registration'],
+  },
+  UniversityThesisListController_list: {
+    method: 'GET',
+    path: '/api/v1/university/dvc/thesis',
+    tags: ['University'],
+  },
+  UniversityThesisListController_pending: {
+    method: 'GET',
+    path: '/api/v1/university/dvc/pending/thesis',
+    tags: ['University'],
   },
   UniversityWriteController_createCourseOffering: {
     method: 'POST',

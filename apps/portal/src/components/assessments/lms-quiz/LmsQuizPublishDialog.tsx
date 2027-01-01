@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { useSingleFlightMutation } from '@/hooks/useSingleFlightMutation';
+import { currentSignInGeneration } from '@/lib/api/auth/web-session';
 import { useMutation } from '@tanstack/react-query';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -10,7 +12,8 @@ import DialogTitle from '@mui/material/DialogTitle';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import LmsQuizReadinessChecks from './LmsQuizReadinessChecks';
-import { newLmsIntentId, publishLmsQuiz, type LmsQuizApiError } from './lmsQuizApi';
+import { useStepUp } from '@/components/web-session/useStepUp';
+import { newLmsIntentId, publishLmsQuiz, LmsQuizApiError } from './lmsQuizApi';
 import { formatSchoolWallTime } from './useLmsQuizList';
 import {
   allChecksPass,
@@ -58,14 +61,18 @@ export default function LmsQuizPublishDialog(props: LmsQuizPublishDialogProps) {
   // A changed request is a new intent; the same intent with another digest is a conflict.
   useEffect(() => {
     intentRef.current = newLmsIntentId();
-  }, [opens, closes]);
+  }, [opens, closes, quiz.quiz_id, organizationId, timezone, context?.baseVersion, context?.calendarVersionId]);
   useEffect(() => {
     if (summary) summaryRef.current?.focus();
   }, [summary]);
 
+  const { requestStepUp } = useStepUp();
+
   const mutation = useMutation<LmsQuizPublication, LmsQuizApiError>({
-    mutationFn: () =>
-      publishLmsQuiz({
+    retry: false,
+    mutationFn: async () => {
+      const generation = currentSignInGeneration();
+      const request = {
         quizId: quiz.quiz_id,
         organizationId,
         intentId: intentRef.current,
@@ -74,12 +81,21 @@ export default function LmsQuizPublishDialog(props: LmsQuizPublishDialogProps) {
         windowClosesLocal: closes,
         timezone: timezone as string,
         calendarVersionId: (context as LmsQuizPublishContext).calendarVersionId,
-      }),
+      };
+      try {
+        return await publishLmsQuiz(request);
+      } catch (error) {
+        if (!(error instanceof LmsQuizApiError) ||
+          (error.code !== 'SECURITY.STEP_UP.REQUIRED' && error.code !== 'MFA_REQUIRED') ||
+          generation !== currentSignInGeneration() || !(await requestStepUp('SCHOOL_DUTY')) ||
+          generation !== currentSignInGeneration()) throw error;
+        // FR-003: one retry outside the catch boundary, with the original intent.
+        return publishLmsQuiz(request);
+      }
+    },
     onSuccess: (publication) => onPublished(publication),
     onError: (error) => {
       setStep('form');
-      // Only an indeterminate outcome may be retried with the same intent.
-      if (error.kind !== 'indeterminate') intentRef.current = newLmsIntentId();
       if (error.kind === 'not_publishable') {
         setReadiness(readinessFromRefusal(error.reasons));
         setSummary(LMS_QUIZ_COPY.refusedSummary);
@@ -89,6 +105,7 @@ export default function LmsQuizPublishDialog(props: LmsQuizPublishDialogProps) {
     },
   });
 
+  const send = useSingleFlightMutation(mutation.mutate);
   const inputsValid = LOCAL_DATETIME.test(opens) && LOCAL_DATETIME.test(closes);
   const canPublish =
     context !== null &&
@@ -171,7 +188,7 @@ export default function LmsQuizPublishDialog(props: LmsQuizPublishDialogProps) {
               disabled={!canPublish}
               onClick={() => {
                 setSummary(null);
-                mutation.mutate();
+                send();
               }}
               sx={TARGET}
               autoFocus

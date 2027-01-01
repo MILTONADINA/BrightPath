@@ -65,6 +65,12 @@ const ROUTES = [
     `${base}/drafts/${id}/publish`,
     { expected_revision: 1 },
   ],
+  [
+    'university.course.draft_discard',
+    'post',
+    `${base}/drafts/${id}/discard`,
+    {},
+  ],
   ['university.course.retire', 'post', `${base}/courses/${id}/retire`, {}],
 ] as const;
 
@@ -109,6 +115,7 @@ beforeAll(async () => {
         useValue: {
           createDraft: reached,
           editDraft: reached,
+          discard: reached,
           publish: reached,
           retire: reached,
         },

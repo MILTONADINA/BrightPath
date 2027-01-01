@@ -2,6 +2,7 @@ import type { RoleCapability } from '../auth/role-grants/first-school-role.catal
 import { SCHOOL_CAPABILITIES } from '../auth/role-grants/school-capability.catalogue';
 import type { SchoolCapabilityClient } from '../auth/role-grants/school-capability-grants.helper';
 import type { ReleaseAuthorityProfileReader } from '../release-authority/release-authority-profile-read.service';
+import { recordScreenVocabulary } from './record-screen-publication.helper';
 import { EMPTY_RELEASE_ADMISSION } from '../release-authority/staging-boot-policy.loader';
 import {
   DenyAllUxOperationGrants,
@@ -78,6 +79,7 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
       'BP-GRADE-PUBLISH-001',
       'BP-NAMED-CAPABILITY-001',
       ...Object.keys(SCHOOL_CAPABILITIES),
+      ...recordScreenVocabulary(),
       ...TENANT_OWNER_OPERATION_IDS,
     ].sort();
     await expect(catalogue.current('t1')).resolves.toEqual({
@@ -127,6 +129,7 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
         'profile.locale.admit',
         'ops.signal_inventory.draft',
         'ops.signal_inventory.approve',
+        'release.cohort_membership.draft_list',
       ].map((operationId) => ({ operationId, surfaces: ['portal'] })),
     );
   });
@@ -163,6 +166,17 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
     await expect(
       rostered.grantedPlatformOperations('u1', 'portal', published),
     ).resolves.toEqual(new Set(['profile.claims.check']));
+    // FR-013 AC5: the publisher alone is offered the membership screen too.
+    const screen = 'release.cohort_membership.draft_list';
+    const holding = (duty: string) =>
+      new StagingUxOperationGrants(client, projection, undefined, {
+        wouldAdmit: (_person, capability) =>
+          Promise.resolve(capability === duty),
+      }).grantedPlatformOperations('u1', 'portal', new Set([screen]));
+    await expect(holding('release.cohort_membership.publish')).resolves.toEqual(
+      new Set([screen]),
+    );
+    await expect(holding('profile.claims.check')).resolves.toEqual(new Set());
   });
 
   it('INV-AUTHZ-045 the staging platform grants answer nothing its projection does not publish', async () => {

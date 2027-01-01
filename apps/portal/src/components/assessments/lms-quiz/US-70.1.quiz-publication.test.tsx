@@ -9,6 +9,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
+const mockStepUp = vi.fn();
+vi.mock('@/components/web-session/useStepUp', () => ({
+  useStepUp: () => ({ requestStepUp: (...args: unknown[]) => mockStepUp(...args) }),
+}));
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
     get: (...args: unknown[]) => mockGet(...args),
@@ -59,6 +63,7 @@ function allPass(cohortSize: number): LmsQuizReadiness {
 beforeEach(() => {
   mockGet.mockReset();
   mockPost.mockReset();
+  mockStepUp.mockReset();
 });
 
 describe('US-70.1 deny by default', () => {
@@ -77,7 +82,7 @@ describe('US-70.1 deny by default', () => {
   });
 
   it('treats a malformed success body as not available', async () => {
-    mockGet.mockResolvedValue({ data: { success: true, data: [] } });
+    mockGet.mockResolvedValue({ data: [] });
     wrap(<LmsQuizSection />);
     expect(await screen.findByText('This area is not available.')).toBeInTheDocument();
   });
@@ -85,13 +90,13 @@ describe('US-70.1 deny by default', () => {
 
 describe('US-70.1 staff quiz list', () => {
   it('shows the empty state on an affirmative empty page', async () => {
-    mockGet.mockResolvedValue({ data: { success: true, data: { items: [], next_cursor: null } } });
+    mockGet.mockResolvedValue({ data: { items: [], next_cursor: null } });
     wrap(<LmsQuizSection />);
     expect(await screen.findByText('No quizzes available.')).toBeInTheDocument();
   });
 
   it('lists status and window only, scoped to the school, keyset-limited', async () => {
-    mockGet.mockResolvedValue({ data: { success: true, data: { items: [QUIZ], next_cursor: null } } });
+    mockGet.mockResolvedValue({ data: { items: [QUIZ], next_cursor: null } });
     wrap(<LmsQuizSection />);
     expect(await screen.findByText('Status: Published (version 1)')).toBeInTheDocument();
     const [path, config] = mockGet.mock.calls[0];
@@ -100,7 +105,7 @@ describe('US-70.1 staff quiz list', () => {
   });
 
   it('never asks for more than 100 rows and passes the cursor', async () => {
-    mockGet.mockResolvedValue({ data: { data: { items: [], next_cursor: null } } });
+    mockGet.mockResolvedValue({ data: { items: [], next_cursor: null } });
     await fetchLmsQuizPage(ORG, QUIZ.publication_id, 500);
     expect(mockGet.mock.calls[0][1].params).toEqual({ organization_id: ORG, limit: 100, after: QUIZ.publication_id });
   });
@@ -167,7 +172,7 @@ describe('US-70.1 Publish dialog', () => {
   });
 
   it('confirms cohort size and school-local window, then publishes with one intent as both keys', async () => {
-    mockPost.mockResolvedValue({ data: { data: { id: 'p', quiz_id: QUIZ.quiz_id, version_no: 2, cohort_size: 28 } } });
+    mockPost.mockResolvedValue({ data: { id: 'p', quiz_id: QUIZ.quiz_id, version_no: 2, cohort_size: 28 } });
     const { onPublished } = renderDialog();
     fillWindow();
     fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
@@ -211,9 +216,46 @@ describe('US-70.1 Publish dialog', () => {
     expect(screen.getByRole('button', { name: 'Publish' })).toBeDisabled();
   });
 
+  it('asks for the second factor when the server requires it, then sends the same request again', async () => {
+    mockPost.mockRejectedValueOnce(envelopeError('SECURITY.STEP_UP.REQUIRED', 403));
+    mockPost.mockResolvedValueOnce({ data: { id: 'p', cohort_size: 28 } });
+    mockStepUp.mockResolvedValue(true);
+    const { onPublished } = renderDialog();
+    fillWindow();
+    fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm and publish' }));
+    await waitFor(() => expect(onPublished).toHaveBeenCalled());
+    expect(mockStepUp).toHaveBeenCalledWith('SCHOOL_DUTY');
+    expect(mockPost.mock.calls[1][1].intent_id).toBe(mockPost.mock.calls[0][1].intent_id);
+  });
+
+  it('asks for the second factor when the sign-in policy refuses, then sends the same request again', async () => {
+    mockPost.mockRejectedValueOnce(envelopeError('MFA_REQUIRED', 403));
+    mockPost.mockResolvedValueOnce({ data: { id: 'p', cohort_size: 28 } });
+    mockStepUp.mockResolvedValue(true);
+    const { onPublished } = renderDialog();
+    fillWindow();
+    fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm and publish' }));
+    await waitFor(() => expect(onPublished).toHaveBeenCalled());
+    expect(mockStepUp).toHaveBeenCalledWith('SCHOOL_DUTY');
+    expect(mockPost.mock.calls[1][1].intent_id).toBe(mockPost.mock.calls[0][1].intent_id);
+  });
+
+  it('sends nothing more when the second factor is not given', async () => {
+    mockPost.mockRejectedValue(envelopeError('SECURITY.STEP_UP.REQUIRED', 403));
+    mockStepUp.mockResolvedValue(false);
+    renderDialog();
+    fillWindow();
+    fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm and publish' }));
+    expect(await screen.findByTestId('lms-quiz-error-summary')).toBeInTheDocument();
+    expect(mockPost).toHaveBeenCalledTimes(1);
+  });
+
   it('reuses the intent only after an indeterminate outcome', async () => {
     mockPost.mockRejectedValueOnce({ message: 'Network Error' });
-    mockPost.mockResolvedValueOnce({ data: { data: { id: 'p', cohort_size: 28 } } });
+    mockPost.mockResolvedValueOnce({ data: { id: 'p', cohort_size: 28 } });
     renderDialog();
     fillWindow();
     fireEvent.click(screen.getByRole('button', { name: 'Publish' }));

@@ -21,6 +21,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   CourseCatalogueRevisionDto,
@@ -28,6 +29,7 @@ import {
   EditCourseCatalogueDraftDto,
 } from './dto/university-course-catalogue.dto';
 import {
+  CourseCatalogueDiscardedView,
   CourseCatalogueDraftView,
   CourseCatalogueRetiredView,
 } from './dto/university-course-catalogue-response.dto';
@@ -37,6 +39,10 @@ import {
   UniversityCourseCatalogueGuard,
 } from './university-course-catalogue.guard';
 import { UniversityCourseWriterService } from './university-course-writer.service';
+import {
+  courseDraftReplay,
+  retiredCourseReplay,
+} from './university-structure-replay.helper';
 
 const DRAFT = 'university.course.draft';
 const PUBLISH = 'university.course.publish';
@@ -52,6 +58,7 @@ export class UniversityCourseCatalogueController {
   constructor(private readonly writer: UniversityCourseWriterService) {}
 
   @Post('drafts')
+  @ReplayedThrough(courseDraftReplay)
   @CourseDuties(DRAFT)
   @Throttle({ long: { limit: 60, ttl: 60_000 } })
   @ApiOperation({ summary: 'Draft a course or its next version' })
@@ -66,6 +73,7 @@ export class UniversityCourseCatalogueController {
   }
 
   @Put('drafts/:draftId')
+  @ReplayedThrough(courseDraftReplay)
   @CourseDuties(DRAFT)
   @Throttle({ long: { limit: 60, ttl: 60_000 } })
   @ApiOperation({ summary: 'Edit an open course draft' })
@@ -79,7 +87,22 @@ export class UniversityCourseCatalogueController {
     return this.writer.editDraft(courseActorOf(req), draftId, dto);
   }
 
+  @Post('drafts/:draftId/discard')
+  @CourseDuties(DRAFT)
+  @HttpCode(200)
+  @Throttle({ long: { limit: 60, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Discard your own draft of a new course' })
+  @ProjectedResponse(CourseCatalogueDiscardedView)
+  @ApiConflictResponse({ description: 'Not open or not a new course' })
+  discard(
+    @Req() req: RoleScopedRequest,
+    @Param('draftId', ParseUUIDPipe) draftId: string,
+  ) {
+    return this.writer.discard(courseActorOf(req), draftId);
+  }
+
   @Post('drafts/:draftId/publish')
+  @ReplayedThrough(courseDraftReplay)
   @CourseDuties(PUBLISH)
   @HttpCode(200)
   @Throttle({ long: { limit: 60, ttl: 60_000 } })
@@ -100,6 +123,7 @@ export class UniversityCourseCatalogueController {
   }
 
   @Post('courses/:courseId/retire')
+  @ReplayedThrough(retiredCourseReplay)
   @CourseDuties(PUBLISH)
   @HttpCode(200)
   @Throttle({ long: { limit: 60, ttl: 60_000 } })

@@ -18,9 +18,12 @@ import { UniversityDepartmentVersionsController as DepartmentVersionsController6
 import { UniversityDepartmentVersionsService as DepartmentVersions62 } from './university-department-versions.service';
 import { InstitutionModelDepartmentVersionCreateDto as DepartmentVersionCreate62 } from './dto/university-structure-versions.dto';
 import { Test, TestingModule } from '@nestjs/testing';
+import { PrismaService } from '../prisma/prisma.service';
 import { UniversityController } from './university.controller';
 import { UniversityFacultyController } from './university-faculty.controller';
 import { UniversityDepartmentsController } from './university-departments.controller';
+import { UniversityThesisListController } from './university-thesis-list.controller';
+import { UniversityThesisPageService } from './university-thesis-page.service';
 import { UniversityDashboardController } from './university-dashboard.controller';
 import { UniversityChairController } from './university-chair.controller';
 import { UniversityRegistrarController } from './university-registrar.controller';
@@ -118,8 +121,14 @@ describe('UniversityController', () => {
         UniversityDashboardController,
         UniversityChairController,
         UniversityRegistrarController,
+        UniversityThesisListController,
       ],
       providers: [
+        { provide: PrismaService, useValue: {} },
+        {
+          provide: UniversityThesisPageService,
+          useValue: { list: mockUniversityService.getThesisSubmissions },
+        },
         { provide: UniversityService, useValue: mockUniversityService },
         { provide: UniversityFacultyService, useValue: mockUniversityService },
         {
@@ -151,6 +160,10 @@ describe('UniversityController', () => {
       module.get(UniversityRegistrarController),
     ];
     controller = {};
+    // FR-025: the thesis list is served by its own grant-only controller.
+    const theses = module.get(UniversityThesisListController);
+    controller.getThesisSubmissions = (req: any) =>
+      Promise.resolve().then(() => theses.list(req, {}));
     for (const ctrl of subControllers) {
       let proto = Object.getPrototypeOf(ctrl);
       while (proto && proto !== Object.prototype) {
@@ -582,7 +595,8 @@ describe('UniversityController', () => {
       mockUniversityService.getThesisSubmissions.mockResolvedValue([]);
       const result = await controller.getThesisSubmissions(mockReq());
       expect(mockUniversityService.getThesisSubmissions).toHaveBeenCalledWith(
-        'tenant-1',
+        expect.objectContaining({ tenantId: 'tenant-1' }),
+        {},
       );
       expect(result).toEqual([]);
     });
@@ -1154,7 +1168,8 @@ describe('UniversityController', () => {
       mockUniversityService.getThesisSubmissions.mockResolvedValue([]);
       await controller.getThesisSubmissions(mockReq());
       expect(mockUniversityService.getThesisSubmissions).toHaveBeenCalledWith(
-        'tenant-1',
+        expect.objectContaining({ tenantId: 'tenant-1' }),
+        {},
       );
     });
 

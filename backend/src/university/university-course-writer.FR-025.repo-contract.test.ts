@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import request from 'supertest';
 import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalogue';
+import { carryRequest } from '../auth/role-grants/session-second-factor';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { EncryptionService } from '../common/encryption.service';
@@ -45,15 +46,24 @@ beforeAll(async () => {
   db = await startReleaseAuthorityDb('boot-sign-in');
   prisma = db.prisma;
   // The provider-owned elevation record; PGlite has no provider.
-  jest.spyOn(prisma, '$queryRaw').mockImplementation((() =>
-    Promise.resolve([
+  // Every other raw read, the row locks among them, runs for real.
+  const rawRead = prisma.$queryRaw as (...args: unknown[]) => unknown;
+  jest.spyOn(prisma, '$queryRaw').mockImplementation(function (
+    this: unknown,
+    ...args: unknown[]
+  ) {
+    const query = args[0] as readonly string[] | { strings: string[] };
+    const text = ('strings' in query ? query.strings : query).join('?');
+    if (!text.includes('auth_mfa_elevations')) return rawRead.apply(this, args);
+    return Promise.resolve([
       {
         factor_id: secondFactor ? 'f' : null,
         elevated_at: secondFactor ? new Date() : null,
         principal_epoch: secondFactor ? 0 : null,
         has_verified_factor: true,
       },
-    ])) as never);
+    ]);
+  } as never);
 
   const module = await Test.createTestingModule({
     imports: [UniversityModule],
@@ -89,6 +99,8 @@ beforeAll(async () => {
     })
     .compile();
   app = module.createNestApplication();
+  // AppModule carries the request for the live reads behind the lock.
+  app.use(carryRequest);
   app.useGlobalPipes(new BrightPathValidationPipe());
   await app.init();
 });
@@ -515,13 +527,10 @@ describe('FR-025 a department with course versions', () => {
     const where = { department_id: school.department };
 
     await expect(
-      deleteDepartmentLocked(prisma, tenant, school.department),
+      deleteDepartmentLocked(prisma, tenant, school.department, () =>
+        Promise.resolve([school.id]),
+      ),
     ).rejects.toThrow('1 course versions) is kept');
-    await expect(
-      prisma.academic_departments.deleteMany({
-        where: { id: school.department, tenant_id: tenant },
-      }),
-    ).rejects.toThrow();
     await expect(
       prisma.university_course_versions.count({ where }),
     ).resolves.toBe(1);
@@ -533,7 +542,194 @@ describe('FR-025 a department with course versions', () => {
 
     const empty = await newDepartment(tenant, school.id);
     await expect(
-      deleteDepartmentLocked(prisma, tenant, empty),
+      deleteDepartmentLocked(prisma, tenant, empty, () =>
+        Promise.resolve([school.id]),
+      ),
     ).resolves.toMatchObject({ success: true });
+  });
+});
+
+describe('FR-025 moved departments and discarded drafts', () => {
+  it('FR-025-AC11 racing and replayed creates cannot resurrect a discarded intent', async () => {
+    const { tenant, school, author } = await world();
+    const sent = newDraft(school, 'ONCE');
+    const create = () => as(school, author).post('/drafts', sent);
+    const draft = await create().expect(201);
+    const [retry] = await Promise.all([
+      create(),
+      as(school, author).post(`/drafts/${draft.body.id}/discard`).expect(200),
+    ]);
+    expect([201, 409]).toContain(retry.status);
+    if (retry.status === 201) expect(retry.body.id).toBe(draft.body.id);
+    const refused = await create().expect(409);
+    expect(JSON.stringify(refused.body)).toContain('draft was discarded');
+    await expect(
+      prisma.university_course_versions.count({ where: { tenant_id: tenant } }),
+    ).resolves.toBe(0);
+    await expect(
+      prisma.audit_logs.count({
+        where: { tenant_id: tenant, action: 'university.course.draft_created' },
+      }),
+    ).resolves.toBe(1);
+  });
+
+  it('FR-025-AC12 retirement cannot erase another school’s open version', async () => {
+    const { tenant, school, author, publisher } = await world();
+    const course = await published(school, author, publisher, 'MOV2');
+    const next = await as(school, author)
+      .post('/drafts', {
+        ...fields('MOV2'),
+        intent_id: randomUUID(),
+        course_id: course,
+      })
+      .expect(201);
+    const sibling = await newSchool(tenant);
+    const other = await person(sibling, PUBLISH);
+    const target = await prisma.academic_departments.findFirstOrThrow({
+      where: { id: sibling.department, tenant_id: tenant },
+    });
+    await prisma.academic_departments.update({
+      where: { id: school.department, tenant_id: tenant },
+      data: { faculty_id: target.faculty_id },
+    });
+    const res = await as(sibling, other)
+      .post(`/courses/${course}/retire`)
+      .expect(409);
+    expect(JSON.stringify(res.body)).toContain(
+      'open draft from another school',
+    );
+    await expect(
+      prisma.university_course_versions.count({
+        where: {
+          tenant_id: tenant,
+          organization_id: school.id,
+          id: next.body.id,
+          state: 'draft',
+        },
+      }),
+    ).resolves.toBe(1);
+    await expect(
+      prisma.university_courses.count({
+        where: { tenant_id: tenant, id: course, retired_at: null },
+      }),
+    ).resolves.toBe(1);
+    await expect(
+      prisma.audit_logs.count({
+        where: { tenant_id: tenant, action: 'university.course.retired' },
+      }),
+    ).resolves.toBe(0);
+  });
+
+  it('FR-025-AC9 a draft of a department that moved school is neither edited nor published', async () => {
+    const { tenant, school, author, publisher } = await world();
+    const draft = await as(school, author)
+      .post('/drafts', newDraft(school, 'MOV101'))
+      .expect(201);
+    const sibling = await newSchool(tenant);
+    const target = await prisma.academic_departments.findFirstOrThrow({
+      where: { id: sibling.department, tenant_id: tenant },
+      select: { faculty_id: true },
+    });
+    await prisma.academic_departments.update({
+      where: { id: school.department, tenant_id: tenant },
+      data: { faculty_id: target.faculty_id },
+    });
+
+    const edit = await as(school, author)
+      .put(`/drafts/${draft.body.id}`, {
+        ...fields('MOV101', 'Renamed'),
+        expected_revision: 1,
+      })
+      .expect(409);
+    const publish = await as(school, publisher)
+      .post(`/drafts/${draft.body.id}/publish`, { expected_revision: 1 })
+      .expect(409);
+    for (const res of [edit, publish])
+      expect(JSON.stringify(res.body)).toContain('has moved');
+    await expect(
+      prisma.university_courses.count({
+        where: { id: draft.body.course_id, tenant_id: tenant },
+      }),
+    ).resolves.toBe(0);
+  });
+
+  it('FR-025-AC10 the author discards a draft of a new course; its code and department are free', async () => {
+    const { tenant, school, author, publisher } = await world();
+    const draft = await as(school, author)
+      .post('/drafts', newDraft(school, 'DIS101'))
+      .expect(201);
+    const discard = `/drafts/${draft.body.id}/discard`;
+    const colleague = await person(school, DRAFT);
+    const edited = await as(school, colleague)
+      .put(`/drafts/${draft.body.id}`, {
+        ...fields('DIS101'),
+        expected_revision: 1,
+      })
+      .expect(200);
+    expect(edited.body).toMatchObject({
+      written_by_me: true,
+      can_discard: false,
+    });
+    expect(draft.body.can_discard).toBe(true);
+    await as(school, colleague).post(discard, {}).expect(403);
+    await as(school, publisher).post(discard, {}).expect(403);
+
+    const gone = await as(school, author).post(discard, {}).expect(200);
+    expect(gone.body).toEqual({ id: draft.body.id, state: 'discarded' });
+    await expect(
+      prisma.university_course_versions.count({
+        where: { id: draft.body.id, tenant_id: tenant },
+      }),
+    ).resolves.toBe(0);
+    await expect(
+      prisma.audit_logs.count({
+        where: {
+          tenant_id: tenant,
+          action: 'university.course.draft_discarded',
+        },
+      }),
+    ).resolves.toBe(1);
+    await as(school, author).post(discard, {}).expect(409);
+    const again = await as(school, author)
+      .post('/drafts', newDraft(school, 'DIS101'))
+      .expect(201);
+    await as(school, author)
+      .post(`/drafts/${again.body.id}/discard`, {})
+      .expect(200);
+    await expect(
+      deleteDepartmentLocked(prisma, tenant, school.department, () =>
+        Promise.resolve([school.id]),
+      ),
+    ).resolves.toMatchObject({ success: true });
+  });
+
+  it('FR-025-AC10 a new version of an existing course is not discarded', async () => {
+    const { school, author, publisher } = await world();
+    const courseId = await published(school, author, publisher, 'DIS201');
+    const next = await as(school, author)
+      .post('/drafts', {
+        ...fields('DIS201'),
+        intent_id: randomUUID(),
+        course_id: courseId,
+      })
+      .expect(201);
+    await as(school, author)
+      .post(`/drafts/${next.body.id}/discard`, {})
+      .expect(409);
+  });
+});
+
+// Last in the file: the test server drops the connection after this refusal.
+describe('FR-025 the department key of the version history', () => {
+  it('FR-025-AC8 refuses a direct delete of a department with course versions', async () => {
+    const { tenant, school, author } = await world();
+    await as(school, author)
+      .post('/drafts', newDraft(school, 'KEY101'))
+      .expect(201);
+    await expect(
+      prisma.academic_departments.deleteMany({
+        where: { id: school.department, tenant_id: tenant },
+      }),
+    ).rejects.toThrow();
   });
 });

@@ -1,6 +1,8 @@
 /** Shared refusals and keyset paging of the feature-08 lifecycles. */
+import type { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { StepUpRefusal } from '../common/errors/step-up-refusal.exception';
 import type {
   CohortProfileLifecycleAuthorityPort,
   CohortProfileLifecycleFamily,
@@ -23,8 +25,9 @@ export async function requireDrafter(
   authority: CohortProfileLifecycleAuthorityPort,
   family: CohortProfileLifecycleFamily,
   actorId: string,
+  tx?: Prisma.TransactionClient,
 ): Promise<void> {
-  if (!(await authority.isNamedDrafter('platform', family, actorId))) {
+  if (!(await authority.isNamedDrafter('platform', family, actorId, tx))) {
     throw notNamed();
   }
 }
@@ -33,8 +36,9 @@ export async function requireApprover(
   authority: CohortProfileLifecycleAuthorityPort,
   family: CohortProfileLifecycleFamily,
   actorId: string,
+  tx?: Prisma.TransactionClient,
 ): Promise<void> {
-  if (!(await authority.isNamedApprover('platform', family, actorId))) {
+  if (!(await authority.isNamedApprover('platform', family, actorId, tx))) {
     throw notNamed();
   }
 }
@@ -55,7 +59,7 @@ export async function requireOperator(
     throw notNamed();
   }
   if (step === 'write' && !(await authority.hasFreshStepUp(actor))) {
-    throw new DomainException(
+    throw new StepUpRefusal(
       ErrorCode.LIFECYCLE_STEP_UP_REQUIRED,
       'Confirm your identity again to do this.',
     );

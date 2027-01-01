@@ -2,7 +2,7 @@
  * Feature 65 (LMS assignment model) - typed backend calls.
  *
  * Every call goes through the NestJS backend (never Supabase). Effectful calls send the
- * `Idempotency-Key` header AND a body `intent_id` with the same value, so a retry of the
+ * `Idempotency-Key` header (also `intent_id` for non-draft DTOs), so a retry of the
  * same user intent is answered from the stored result. Scores and weights are decimal
  * STRINGS on the wire, never JSON numbers. Lists are keyset pages (limit at most 100).
  */
@@ -176,17 +176,18 @@ function anchorBody(anchor: LmsAssignmentAnchorInput) {
     : { class_id: anchor.class_id, subject_id: anchor.subject_id };
 }
 
-export async function createLmsDraftAssignment(input: LmsCreateDraftInput): Promise<LmsModelAssignment> {
+export async function createLmsDraftAssignment(input: LmsCreateDraftInput, intentId: string): Promise<LmsModelAssignment> {
   const { anchor, ...rest } = input;
-  const { data } = await backendApi.post<LmsModelAssignment>("/lms/assignments", { ...anchorBody(anchor), ...rest });
+  const { data } = await backendApi.post<LmsModelAssignment>("/lms/assignments", { ...anchorBody(anchor), ...rest }, idem(intentId));
   return data;
 }
 
 export async function updateLmsDraftAssignment(
   id: string,
   input: Partial<Omit<LmsCreateDraftInput, "anchor">> & { base_version: number },
+  intentId: string,
 ): Promise<LmsModelAssignment> {
-  const { data } = await backendApi.patch<LmsModelAssignment>(`/lms/assignments/${encodeURIComponent(id)}`, input);
+  const { data } = await backendApi.patch<LmsModelAssignment>(`/lms/assignments/${encodeURIComponent(id)}`, input, idem(intentId));
   return data;
 }
 

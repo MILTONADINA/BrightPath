@@ -5,7 +5,12 @@ import {
 } from '@nestjs/common';
 import { Prisma, type university_course_versions } from '@prisma/client';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
-import type { CourseFieldsDto } from './dto/university-course-catalogue.dto';
+import { createHash } from 'node:crypto';
+import type {
+  CourseFieldsDto,
+  CreateCourseCatalogueDraftDto,
+} from './dto/university-course-catalogue.dto';
+import { lockDepartmentSchool } from './university-structure-write.helper';
 
 export interface CourseActor {
   readonly tenantId: string;
@@ -32,6 +37,18 @@ export function courseFields(dto: CourseFieldsDto) {
   };
 }
 
+/** What a request id stands for: the course, its place and every field. */
+export const intentDigest = (dto: CreateCourseCatalogueDraftDto): string =>
+  createHash('sha256')
+    .update(
+      JSON.stringify([
+        dto.course_id ?? null,
+        dto.department_id ?? null,
+        ...Object.values(courseFields(dto)),
+      ]),
+    )
+    .digest('hex');
+
 export function draftView(row: university_course_versions, actorId: string) {
   return {
     id: row.id,
@@ -48,6 +65,10 @@ export function draftView(row: university_course_versions, actorId: string) {
     lab_hours: row.lab_hours,
     tutorial_hours: row.tutorial_hours,
     written_by_me: row.editor_ids.includes(actorId),
+    can_discard:
+      row.state === 'draft' &&
+      row.version === 1 &&
+      row.editor_ids[0] === actorId,
   };
 }
 
@@ -57,6 +78,7 @@ export async function departmentSchool(
   actor: CourseActor,
   departmentId: string,
 ): Promise<string> {
+  await lockDepartmentSchool(tx, actor.tenantId, departmentId);
   const department = await tx.academic_departments.findFirst({
     where: {
       id: departmentId,
@@ -70,6 +92,27 @@ export async function departmentSchool(
   });
   if (!department) throw notFound('Department');
   return department.faculties.organization_id;
+}
+
+/**
+ * A draft stays with the school it was written for. When its department has
+ * moved, it is neither edited nor published there.
+ */
+export async function assertDepartmentStill(
+  tx: Prisma.TransactionClient,
+  actor: CourseActor,
+  draft: { department_id: string; organization_id: string },
+): Promise<void> {
+  const school = await lockDepartmentSchool(
+    tx,
+    actor.tenantId,
+    draft.department_id,
+  );
+  if (school !== draft.organization_id)
+    throw conflict(
+      'COURSE_DEPARTMENT_MOVED',
+      'The department has moved to another school',
+    );
 }
 
 /** ILIKE treats these as wildcards; a course code is compared literally. */

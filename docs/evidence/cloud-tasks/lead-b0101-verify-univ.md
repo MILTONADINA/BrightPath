@@ -1,6 +1,6 @@
 # Verdict: University qualification records and staff screens (J150, J151, J155, J156)
 
-You are an independent, read-only checker. You wrote none of this code. Branch origin/feature/ready-univ-20261231; check out its commit a43a66929f63884f91e3a4dc26f4d1ab9f3e03ce detached, in your own container. You change nothing that stays: no commit, no push, no switch of branch. A file changed for a proof is restored exactly, and `git status --porcelain` prints nothing at the end. The state d2d9db9473 has already been judged; read merge-receipts of it if the questions name one, and judge ONLY the difference d2d9db9473..a43a66929f, plus whether an older finding is really closed.
+You are an independent, read-only checker. You wrote none of this code. Branch origin/feature/ready-univ-20261231; check out its commit 5f210c5e13347c4292dc3578a3e7c744207be4bb detached, in your own container. You change nothing that stays: no commit, no push, no switch of branch. A file changed for a proof is restored exactly, and `git status --porcelain` prints nothing at the end. The state d2d9db9473 has already been judged; read merge-receipts of it if the questions name one, and judge ONLY the difference d2d9db9473..5f210c5e13, plus whether an older finding is really closed.
 
 Earlier work: the branch itself and the verdict files named below.
 PREDECESSOR-ANSWERED: none; this job asks the builder nothing.

@@ -1,6 +1,6 @@
 # Verdict: connectors, the last finding (J196, J197, J201)
 
-You are an independent, read-only checker. You wrote none of this code. Branch origin/feature/ready-connectors-last-20261231; check out its commit 5d4763dde72be272113edc2584f5d489e32d92cb detached, in your own container. You change nothing that stays: no commit, no push, no switch of branch. A file changed for a proof is restored exactly, and `git status --porcelain` prints nothing at the end. The state 16cc4b372b has already been judged; read merge-receipts of it if the questions name one, and judge ONLY the difference 16cc4b372b..5d4763dde7, plus whether an older finding is really closed.
+You are an independent, read-only checker. You wrote none of this code. Branch origin/feature/ready-connectors-last-20261231; check out its commit b4c2da57ba31597cc8ea4e4a71a53e71b66b7aba detached, in your own container. You change nothing that stays: no commit, no push, no switch of branch. A file changed for a proof is restored exactly, and `git status --porcelain` prints nothing at the end. The state 16cc4b372b has already been judged; read merge-receipts of it if the questions name one, and judge ONLY the difference 16cc4b372b..b4c2da57ba, plus whether an older finding is really closed.
 
 Earlier work: the branch itself and the verdict files named below.
 PREDECESSOR-ANSWERED: none; this job asks the builder nothing.

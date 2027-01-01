@@ -1,6 +1,6 @@
 # Verdict: School policy references (J165)
 
-You are an independent, read-only checker. You wrote none of this code. Branch origin/feature/ready-j165-20261231; check out its commit 1fdf53a52cc244c69fbe1978b490ca63ca1194b0 detached, in your own container. You change nothing that stays: no commit, no push, no switch of branch. A file changed for a proof is restored exactly, and `git status --porcelain` prints nothing at the end. The state f1e6e9105e2427671ab8fecd058fd26dba656e93 has already been judged; read merge-receipts of it if the questions name one, and judge ONLY the difference f1e6e9105e2427671ab8fecd058fd26dba656e93..1fdf53a52c, plus whether an older finding is really closed.
+You are an independent, read-only checker. You wrote none of this code. Branch origin/feature/ready-j165-20261231; check out its commit fb3b04d330ee4530b822904123a0c9eea44a6edf detached, in your own container. You change nothing that stays: no commit, no push, no switch of branch. A file changed for a proof is restored exactly, and `git status --porcelain` prints nothing at the end. The state f1e6e9105e2427671ab8fecd058fd26dba656e93 has already been judged; read merge-receipts of it if the questions name one, and judge ONLY the difference f1e6e9105e2427671ab8fecd058fd26dba656e93..fb3b04d330, plus whether an older finding is really closed.
 
 Earlier work: the branch itself and the verdict files named below.
 PREDECESSOR-ANSWERED: none; this job asks the builder nothing.

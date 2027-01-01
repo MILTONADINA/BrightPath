@@ -9,9 +9,9 @@ import type { AuthenticatedRequest } from '../../auth/authenticated-request.inte
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   COMM_CAPABILITY_GRANTS,
-  requireCommCapability,
   type CommCapabilityGrantSource,
 } from './comm-capability-grants';
+import { requireDispatchAuthority } from './comm-dispatch-authority.helper';
 import {
   refuseDispatch,
   resolveDispatchContext,
@@ -52,19 +52,15 @@ export class CommDispatchCapabilityGuard implements CanActivate {
       },
     });
     if (!audience) refuseDispatch();
-    try {
-      await requireCommCapability(this.grants, {
-        actorId,
-        tenantId,
-        organizationId: audience.organization_id,
-        capability: 'communication.dispatch',
-        resourceRef: audience.id,
-        purpose: audience.purpose,
-        channel: 'sms',
-      });
-    } catch {
-      refuseDispatch();
-    }
+    await requireDispatchAuthority(this.grants, {
+      actorId,
+      tenantId,
+      organizationId: audience.organization_id,
+      capability: 'communication.dispatch',
+      resourceRef: audience.id,
+      purpose: audience.purpose,
+      channel: 'sms',
+    });
     await resolveDispatchContext(this.prisma, tenantId, actorId, {
       message_ref: body.message_ref,
       audience_ref: body.audience_ref,

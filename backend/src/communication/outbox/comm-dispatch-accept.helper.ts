@@ -6,10 +6,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { Prisma as PrismaSql } from '@prisma/client';
-import {
-  requireCommCapability,
-  type CommCapabilityGrantSource,
-} from './comm-capability-grants';
+import type { CommCapabilityGrantSource } from './comm-capability-grants';
+import { requireDispatchAuthority } from './comm-dispatch-authority.helper';
 import {
   resolveDispatchContext,
   refuseDispatch,
@@ -46,6 +44,7 @@ export interface DispatchAcceptArgs {
   dto: CommDispatchDto;
   grants: CommCapabilityGrantSource;
   now: Date;
+  sessionId?: string | null;
 }
 
 /** Digest of the semantic request: a replayed intent must match it exactly. */
@@ -102,6 +101,24 @@ export async function acceptDispatchIn(
   tx: Prisma.TransactionClient,
   args: DispatchAcceptArgs,
 ): Promise<CommDispatchResponseDto> {
+  let writing = false;
+  try {
+    return await acceptIn(tx, args, () => {
+      writing = true;
+    });
+  } catch (error) {
+    // Refused before the first write: the request key may be used again.
+    if (!writing && error instanceof Error)
+      Object.assign(error, { provenNoEffect: true });
+    throw error;
+  }
+}
+
+async function acceptIn(
+  tx: Prisma.TransactionClient,
+  args: DispatchAcceptArgs,
+  beforeFirstWrite: () => void,
+): Promise<CommDispatchResponseDto> {
   const { tenantId, actorId, dto, now } = args;
   if (dto.channels.length !== 1 || dto.channels[0] !== 'sms') refuseDispatch();
   const { audience: definition, body } = await resolveDispatchContext(
@@ -111,24 +128,27 @@ export async function acceptDispatchIn(
     dto,
   );
   const organizationId = definition.organization_id;
-  for (const channel of dto.channels) {
-    try {
-      await requireCommCapability(args.grants, {
+  const authority = (within?: Prisma.TransactionClient) =>
+    requireDispatchAuthority(
+      args.grants,
+      {
         tenantId,
         actorId,
         organizationId,
         capability: 'communication.dispatch',
         resourceRef: definition.id,
         purpose: definition.purpose,
-        channel,
-      });
-    } catch {
-      refuseDispatch();
-    }
-  }
+        channel: 'sms',
+        sessionId: args.sessionId,
+      },
+      within,
+    );
+  await authority();
   await tx.$queryRaw(
     PrismaSql.sql`SELECT pg_advisory_xact_lock(hashtextextended(${tenantId + ':' + dto.intent_id}, 0))`,
   );
+  // Read again under the lock: a grant or factor can end while a request waits.
+  await authority(tx);
   const digest = dispatchDigest(organizationId, dto, body);
   const prior = await tx.comm_messages.findFirst({
     where: {
@@ -205,6 +225,7 @@ export async function acceptDispatchIn(
   );
 
   const messageId = dto.message_ref;
+  beforeFirstWrite();
   await tx.comm_messages.create({
     data: {
       id: messageId,

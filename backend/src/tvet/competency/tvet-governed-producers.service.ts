@@ -21,6 +21,7 @@ import {
 } from './tvet-producer-submission.helper';
 import type {
   ProducerFamily,
+  ProducerGate,
   ProducerReview,
   ProducerSubmission,
 } from './tvet-producer-submission.types';
@@ -48,10 +49,13 @@ export class TvetGovernedProducersService {
     organizationId: string,
     input: ProducerSubmission,
     actor: TvetCompetencyActor,
+    gate?: ProducerGate,
   ) {
     const ctx = await this.context(tenantId, organizationId, actor);
     await requireTvetCompetencyStaff(this.prisma, ctx, actor.userId);
-    return submitProducerRequest(this.prisma, ctx, input);
+    return gate
+      ? submitProducerRequest(this.prisma, ctx, input, gate)
+      : submitProducerRequest(this.prisma, ctx, input);
   }
 
   async review(
@@ -60,11 +64,12 @@ export class TvetGovernedProducersService {
     input: ProducerReview,
     actor: TvetCompetencyActor,
     family?: ProducerFamily,
+    gate?: ProducerGate,
   ) {
     const ctx = await this.context(tenantId, organizationId, actor);
     const handoff = [this.prisma, ctx, input, this.approvers] as const;
     return family
-      ? reviewProducerRequest(...handoff, family)
+      ? reviewProducerRequest(...handoff, family, ...(gate ? [gate] : []))
       : reviewProducerRequest(...handoff);
   }
 

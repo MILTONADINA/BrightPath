@@ -4,11 +4,16 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
+import { SCHOOL_GRANT_DOOR_KEY } from '../auth/role-grants/school-grant-door.helper';
 import { ROLES_KEY } from '../auth/roles.decorator';
 import { makeTvetPrisma } from './competency/tvet-competency-prisma-mock.spec-helper';
 import { TvetGovernedProducersService } from './competency/tvet-governed-producers.service';
 import type { ProducerSubmissionRow } from './competency/tvet-producer-submission.types';
-import { ATTACHMENT_MANAGE_ROLES } from './tvet-attachment-access';
+import {
+  listGovernedRequests,
+  reviewGovernedRequest,
+  submitPlacementRecordRequest,
+} from './competency/tvet-governed-records-controller.helper';
 import {
   TvetAssessorQualificationRequestDto,
   TvetGovernedQueryDto,
@@ -52,7 +57,6 @@ describe('J161 and J085 governed record routes (FR-022, feature 92 FR-018)', () 
     requests: jest.spyOn(real, 'requests'),
   };
   const qualification = new TvetAssessorQualificationController(real);
-  const placement = new TvetPlacementRecordController(real);
   const environment = { ...process.env };
   beforeEach(() => {
     jest.clearAllMocks();
@@ -87,14 +91,15 @@ describe('J161 and J085 governed record routes (FR-022, feature 92 FR-018)', () 
     expect(() => guard.canActivate(context)).toThrow();
   });
 
-  it('AC2: only the placement desk managers may draft a placement record', () => {
+  it('FR-020: a placement draft opens by the stored grant, not by a role', () => {
     const handler = Object.getOwnPropertyDescriptor(
       TvetPlacementRecordController.prototype,
       'submit',
     )?.value as () => void;
-    expect(new Reflector().get(ROLES_KEY, handler)).toEqual([
-      ...ATTACHMENT_MANAGE_ROLES,
-    ]);
+    expect(new Reflector().get(ROLES_KEY, handler)).toBeUndefined();
+    expect(new Reflector().get(SCHOOL_GRANT_DOOR_KEY, handler)).toBe(
+      'placement.record.draft',
+    );
   });
 
   it('AC2: the author and tenant come from the principal, and no value is defaulted', async () => {
@@ -139,7 +144,9 @@ describe('J161 and J085 governed record routes (FR-022, feature 92 FR-018)', () 
       expect.objectContaining({ action: 'withdraw', qualificationId: ID }),
     );
 
-    await placement.submit(
+    await submitPlacementRecordRequest(
+      real,
+      request,
       {
         ...base,
         effective_until: '2027-01-01T00:00:00Z',
@@ -170,9 +177,19 @@ describe('J161 and J085 governed record routes (FR-022, feature 92 FR-018)', () 
       reason: 'Checked',
       evidence_ref: 'evidence-2',
     };
+    // FR-020: the placement routes add their own live reads; what they hand to
+    // the shared producer is proved here, their authority in the journey test.
     for (const [controller, family] of [
       [qualification, 'competency_assessor_qualifications'],
-      [placement, 'placement_records'],
+      [
+        {
+          review: (id: string, dto: typeof review) =>
+            reviewGovernedRequest(real, request, 'placement_records', id, dto),
+          list: (query: TvetGovernedQueryDto) =>
+            listGovernedRequests(real, request, 'placement_records', query),
+        },
+        'placement_records',
+      ],
     ] as const) {
       expect(await controller.review(ID, review, request)).toEqual({
         id: ID,

@@ -78,6 +78,7 @@ import { ApproverGrantsModule } from '../approver-grants/approver-grants.module'
 import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { TvetAssessorQualificationController } from './tvet-assessor-qualification.controller';
 import { TvetPlacementRecordController } from './tvet-placement-record.controller';
+import { TvetPlacementRecordGuard } from './tvet-placement-record.guard';
 import {
   TVET_PRODUCER_APPROVERS,
   TvetGovernedProducersService,
@@ -165,6 +166,7 @@ const TVET_CONTROLLERS = [
     TvetCompetencyAccommodationsService,
     TvetCompetencyProgrammeReferencesService,
     TvetGovernedProducersService,
+    TvetPlacementRecordGuard,
     {
       provide: TVET_PRODUCER_APPROVERS,
       inject: [NamedApproverService],

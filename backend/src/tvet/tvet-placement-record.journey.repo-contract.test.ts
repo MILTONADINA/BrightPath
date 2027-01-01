@@ -54,6 +54,7 @@ let founder = '';
 let drafter = '';
 let approver = '';
 let both = '';
+let checker = '';
 let labelled = '';
 let elsewhere = '';
 let foreign = { person: '', tenant: '', school: '' };
@@ -246,17 +247,38 @@ async function placement(at: string, code: string) {
   return { attachment: row.id, evidence: `plan:${record.id}` };
 }
 
+/**
+ * The embedded database's socket closes the connection after a unique
+ * violation, so a repeated Idempotency-Key would answer 503 there only. The
+ * duplicate is answered here as PostgreSQL answers it.
+ */
+function keepConnectionOnRepeatedKey(): void {
+  const keys = prisma.idempotency_keys as unknown as {
+    create: (args: { data: { key: string } }) => Promise<unknown>;
+  };
+  const create = keys.create.bind(keys);
+  keys.create = async (args) => {
+    const held = await prisma.idempotency_keys.count({
+      where: { key: args.data.key },
+    });
+    if (held > 0) throw Object.assign(new Error('unique'), { code: 'P2002' });
+    return create(args);
+  };
+}
+
 beforeAll(async () => {
   jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
   Object.assign(process.env, env);
   db = await startWholeChain();
   prisma = db.prisma;
+  keepConnectionOnRepeatedKey();
   ({ person: founder, tenant, school } = await signUpSchool(prisma));
   sibling = await siblingSchool(prisma, tenant);
   foreign = await signUpSchool(prisma);
   drafter = await staffPerson(school);
   approver = await staffPerson(school);
   both = await staffPerson(school);
+  checker = await staffPerson(school);
   labelled = await staffPerson(school);
   elsewhere = await staffPerson(sibling);
   await grant(drafter, school);
@@ -301,7 +323,8 @@ beforeAll(async () => {
   await app.init();
   await nominate(approver);
   await nominate(both);
-  for (const person of [drafter, approver, both, labelled, elsewhere])
+  await nominate(checker);
+  for (const person of [drafter, approver, both, checker, labelled, elsewhere])
     await stepUp(person);
   await stepUp(foreign.person);
 });
@@ -383,6 +406,7 @@ describe('J085 placement record, from an empty school to the published record', 
         },
       ],
       next_cursor: null,
+      pagination: 'LIVE_KEYSET',
     });
     expect(JSON.stringify(attachments.body)).not.toContain(siblingAttachment);
     const partners = await get(
@@ -568,8 +592,12 @@ describe('J085 placement record, from an empty school to the published record', 
     expect(data(repeated.body)).toEqual(data(done.body));
     expect([await decisions(), await published()]).toEqual([1, 1]);
 
-    as(both);
-    expect((await review(second, sent)).status).toBe(409);
+    // Another named approver cannot take over the intent.
+    as(checker);
+    expect(answer(await review(second, sent))).toEqual([
+      409,
+      'PRODUCER.VERSION.CONFLICT',
+    ]);
     as(approver);
     unproven(approver);
     const withheld = await review(second, sent, sent.intent_id);

@@ -511,6 +511,14 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'placement.outcome.record': { spec: '92:68', mfa: 'REQUIRED' },
   'placement.result.appeal.resolve': { spec: '92:28', mfa: 'REQUIRED' },
   'placement.result.publish': { spec: '92:68', mfa: 'REQUIRED' },
+  // Feature 92 FR-020 (PROVISIONAL, J085): drafting a placement record.
+  // no accepted review on file, ledger BM-402
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'placement.record.draft': {
+    spec: '92:122',
+    mfa: 'REQUIRED',
+    requirement: 'BP-BLUEPRINT-0618-001',
+  },
   'placement.supervisor.assign': { spec: '92:18', mfa: 'NONE' },
   'progression.appeal.review': { spec: '22:196', mfa: 'REQUIRED' },
   'progression.batch.apply': { spec: '22:195', mfa: 'REQUIRED' },

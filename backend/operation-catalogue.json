@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:968ab0a00cd34d5738ab03633573d460746c3690cc84cd3f4cb58cd189dadbb4",
-  "count": 3714,
+  "digest": "sha256:440040dbcf6823a62cbb653bff7eb5e46e7353a9064bc52d45449dc4058ea45a",
+  "count": 3715,
   "unclassified_count": 67,
   "operations": [
     {
@@ -22821,7 +22821,23 @@
       "auth_class": "supabase-session",
       "guards": [
         "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetPlacementRecordGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-placement-record.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tvet/placement-record-requests/choices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/placement-record-requests/choices",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard",
+        "TvetPlacementRecordGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-placement-record.controller.ts"
@@ -48739,7 +48755,8 @@
       "auth_class": "supabase-session",
       "guards": [
         "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetPlacementRecordGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-placement-record.controller.ts"

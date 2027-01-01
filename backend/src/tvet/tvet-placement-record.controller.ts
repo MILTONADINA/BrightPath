@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Inject,
   Param,
   ParseUUIDPipe,
   Post,
@@ -13,6 +14,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiConflictResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOperation,
@@ -21,27 +23,43 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { ProjectedResponse } from '../common/validation/response-projection';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { Roles } from '../auth/roles.decorator';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { RolesGuard } from '../auth/roles.guard';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import { PrismaService } from '../prisma/prisma.service';
 import {
-  listGovernedRequests,
-  reviewGovernedRequest,
-  submitPlacementRecordRequest,
-} from './competency/tvet-governed-records-controller.helper';
-import { TvetGovernedProducersService } from './competency/tvet-governed-producers.service';
+  TVET_PRODUCER_APPROVERS,
+  TvetGovernedProducersService,
+} from './competency/tvet-governed-producers.service';
+import type { NamedProducerApprovers } from './competency/tvet-producer-governance.helper';
 import {
   TvetGovernedQueryDto,
-  TvetGovernedRequestPageView,
-  TvetGovernedRequestView,
-  TvetGovernedReviewDto,
   TvetGovernedReviewView,
+  TvetPlacementChoicePageView,
+  TvetPlacementChoiceQueryDto,
+  TvetPlacementRecordPageView,
   TvetPlacementRecordRequestDto,
+  TvetPlacementRecordRequestView,
+  TvetPlacementRecordReviewDto,
 } from './dto/tvet-governed-records.dto';
-import { ATTACHMENT_MANAGE_ROLES } from './tvet-attachment-access';
-import { TVET_PLACEMENT_READ_ROLES } from './tvet-industry-roles';
+import {
+  PLACEMENT_DRAFT_CAPABILITY,
+  placementActor,
+  type PlacementRecordRequest,
+} from './tvet-placement-record-authority.helper';
+import { listPlacementChoices } from './tvet-placement-record-choices.helper';
+import {
+  DecisionReplay,
+  DraftReplay,
+} from './tvet-placement-record-gate.helper';
+import { TvetPlacementRecordGuard } from './tvet-placement-record.guard';
+import {
+  draftPlacementRecord,
+  listPlacementRecords,
+  reviewPlacementRecord,
+} from './tvet-placement-record-route.helper';
 
 /** Feature 92 FR-018: publish a placement record through request and review. */
 @ApiTags('TVET')
@@ -52,45 +70,73 @@ import { TVET_PLACEMENT_READ_ROLES } from './tvet-industry-roles';
 @Controller('tvet/placement-record-requests')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TvetPlacementRecordController {
-  constructor(private readonly service: TvetGovernedProducersService) {}
+  constructor(
+    private readonly service: TvetGovernedProducersService,
+    private readonly prisma: PrismaService,
+    @Inject(TVET_PRODUCER_APPROVERS)
+    private readonly approvers: NamedProducerApprovers,
+  ) {}
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...ATTACHMENT_MANAGE_ROLES)
+  @AdmitsSchoolGrant(PLACEMENT_DRAFT_CAPABILITY)
+  @DraftReplay()
   @Throttle({ short: { limit: 30, ttl: 60000 } })
   @ApiOperation({ summary: 'Draft a placement record version' })
-  @ProjectedResponse(TvetGovernedRequestView, { created: true })
+  @ApiConflictResponse({ description: 'Intent or version conflict' })
+  @ProjectedResponse(TvetPlacementRecordRequestView, { created: true })
   submit(
     @Body() dto: TvetPlacementRecordRequestDto,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: PlacementRecordRequest,
   ) {
-    return submitPlacementRecordRequest(this.service, req, dto);
+    return draftPlacementRecord(this.service, this.prisma, req, dto);
   }
 
   @Get()
-  @Roles(...TVET_PLACEMENT_READ_ROLES)
+  @SkipRoles()
+  @UseGuards(TvetPlacementRecordGuard)
   @ApiOperation({ summary: 'List placement record requests' })
-  @ProjectedResponse(TvetGovernedRequestPageView)
-  list(@Query() query: TvetGovernedQueryDto, @Req() req: AuthenticatedRequest) {
-    return listGovernedRequests(this.service, req, 'placement_records', query);
+  @ProjectedResponse(TvetPlacementRecordPageView)
+  list(
+    @Query() query: TvetGovernedQueryDto,
+    @Req() req: PlacementRecordRequest,
+  ) {
+    return listPlacementRecords(this.service, this.prisma, req, query);
+  }
+
+  @Get('choices')
+  @SkipRoles()
+  @UseGuards(TvetPlacementRecordGuard)
+  @ApiOperation({ summary: 'Attachments, partners and evidence to pick from' })
+  @ProjectedResponse(TvetPlacementChoicePageView)
+  async choices(
+    @Query() query: TvetPlacementChoiceQueryDto,
+    @Req() req: PlacementRecordRequest,
+  ) {
+    const actor = await placementActor(this.prisma, req, query.organization_id);
+    return listPlacementChoices(this.prisma, actor, query);
   }
 
   @Post(':requestId/review')
   @HttpCode(HttpStatus.OK)
-  @Roles(...TVET_PLACEMENT_READ_ROLES)
+  @SkipRoles()
+  @UseGuards(TvetPlacementRecordGuard)
+  @DecisionReplay()
   @Throttle({ short: { limit: 30, ttl: 60000 } })
   @ApiOperation({ summary: 'Publish or reject a placement record request' })
   @ApiParam({ name: 'requestId', format: 'uuid' })
+  @ApiConflictResponse({ description: 'Intent or version conflict' })
   @ProjectedResponse(TvetGovernedReviewView)
   review(
     @Param('requestId', ParseUUIDPipe) requestId: string,
-    @Body() dto: TvetGovernedReviewDto,
-    @Req() req: AuthenticatedRequest,
+    @Body() dto: TvetPlacementRecordReviewDto,
+    @Req() req: PlacementRecordRequest,
   ) {
-    return reviewGovernedRequest(
+    return reviewPlacementRecord(
       this.service,
+      this.prisma,
+      this.approvers,
       req,
-      'placement_records',
       requestId,
       dto,
     );

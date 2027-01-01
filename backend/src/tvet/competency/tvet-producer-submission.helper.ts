@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { beforeWrite } from '../../common/errors/before-write.helper';
 import {
   applyProducerEffect,
   assertProducerDraft,
@@ -26,6 +27,7 @@ import {
 import {
   decodeProducerSubmission,
   type ProducerFamily,
+  type ProducerGate,
   type ProducerReview,
   type ProducerReviewRow,
   type ProducerSubmission,
@@ -59,10 +61,11 @@ export async function loadProducerSubmission(
  * institution-rules-certification.service.ts:79-107; A1-A4, feature 91 FR-016.
  * Only server-resolved contexts may call this internal boundary.
  */
-export async function submitProducerRequest(
-  store: ProducerStore,
+export async function submitProducerRequest<Tx extends ProducerTx>(
+  store: ProducerStore<Tx>,
   ctx: ProducerContext,
   submission: ProducerSubmission,
+  gate?: ProducerGate<Tx>,
 ) {
   const payload = JSON.parse(
     JSON.stringify(submission.input),
@@ -73,6 +76,7 @@ export async function submitProducerRequest(
   const digest = producerDigest(ctx, normalized);
   return store.$transaction(async (tx) => {
     await lockProducer(tx, ctx, 'producer_submission');
+    await gate?.authority(tx);
     const prior = await tx.$queryRaw<
       Array<{ request_digest: string }>
     >(Prisma.sql`
@@ -80,10 +84,18 @@ export async function submitProducerRequest(
       WHERE tenant_id=${ctx.tenantId}::uuid AND organization_id=${ctx.organizationId}::uuid
         AND id=${normalized.input.intentId}::uuid`);
     if (prior[0]) {
-      if (prior[0].request_digest !== digest) producerConflict();
+      if (prior[0].request_digest !== digest)
+        await beforeWrite(() => Promise.resolve(producerConflict()));
       return loadProducerSubmission(tx, ctx, normalized.input.intentId);
     }
-    await assertProducerDraft(tx, ctx, normalized);
+    await beforeWrite(async () => {
+      await assertProducerDraft(tx, ctx, normalized);
+      await gate?.effect(tx, normalized);
+    });
+    // A gated family orders its drafts: the time is taken after the lock.
+    const stamp = gate
+      ? [Prisma.sql`,created_at`, Prisma.sql`,clock_timestamp()`]
+      : [Prisma.empty, Prisma.empty];
     const { columns: c, payload: kept } = storedSubmission(normalized);
     await tx.$executeRaw(Prisma.sql`
       INSERT INTO public.tvet_producer_submissions
@@ -91,13 +103,13 @@ export async function submitProducerRequest(
          action,attachment_id,base_version,certification_rule_version_id,
          expected_rule_version_id,external,outcome_id,partner_id,programme_id,
          effective_from,effective_until,
-         qualification_id,rule_key,rule_version_id,staff_id,unit_key,withdrawn)
+         qualification_id,rule_key,rule_version_id,staff_id,unit_key,withdrawn${stamp[0]})
       VALUES (${normalized.input.intentId}::uuid,${ctx.tenantId}::uuid,${ctx.organizationId}::uuid,
         ${normalized.family},${ctx.actorId}::uuid,${JSON.stringify(kept)}::jsonb,${digest},
         ${c.action},${c.attachment_id}::uuid,${c.base_version}::int,${c.certification_rule_version_id}::uuid,
         ${c.expected_rule_version_id}::uuid,${c.external}::boolean,${c.outcome_id}::uuid,${c.partner_id}::uuid,${c.programme_id}::uuid,
         ${c.effective_from}::timestamptz,${c.effective_until}::timestamptz,
-        ${c.qualification_id}::uuid,${c.rule_key},${c.rule_version_id}::uuid,${c.staff_id}::uuid,${c.unit_key},${c.withdrawn}::boolean)`);
+        ${c.qualification_id}::uuid,${c.rule_key},${c.rule_version_id}::uuid,${c.staff_id}::uuid,${c.unit_key},${c.withdrawn}::boolean${stamp[1]})`);
     await auditProducer(
       tx,
       ctx,
@@ -120,6 +132,7 @@ export async function reviewProducerRequest<Tx extends ProducerTx>(
   review: ProducerReview,
   approvers: NamedProducerApprovers<Tx> = refusingProducerApprovers,
   expectedFamily?: ProducerFamily,
+  gate?: ProducerGate<Tx>,
 ) {
   if (
     !review.reason.trim() ||
@@ -130,23 +143,26 @@ export async function reviewProducerRequest<Tx extends ProducerTx>(
   const digest = producerDigest(ctx, review);
   return store.$transaction(async (tx) => {
     await lockProducer(tx, ctx, 'producer_submission');
+    await gate?.authority(tx);
     const row = await loadProducerSubmission(tx, ctx, review.submissionId);
     if (expectedFamily && row.family !== expectedFamily)
       throw new NotFoundException('Not found');
-    await assertProducerNamedDrafter(
-      ctx,
-      row.family,
-      row.author_id,
-      approvers,
-      tx,
-    );
-    await requireProducerApprover(
-      ctx,
-      row.family,
-      row.author_id,
-      approvers,
-      tx,
-    );
+    await beforeWrite(async () => {
+      await assertProducerNamedDrafter(
+        ctx,
+        row.family,
+        row.author_id,
+        approvers,
+        tx,
+      );
+      await requireProducerApprover(
+        ctx,
+        row.family,
+        row.author_id,
+        approvers,
+        tx,
+      );
+    });
     const prior = await tx.$queryRaw<ProducerReviewRow[]>(Prisma.sql`
       SELECT id,submission_id,decision,request_digest FROM public.tvet_producer_reviews
       WHERE tenant_id=${ctx.tenantId}::uuid AND organization_id=${ctx.organizationId}::uuid
@@ -157,13 +173,16 @@ export async function reviewProducerRequest<Tx extends ProducerTx>(
         prior[0].id !== review.intentId ||
         prior[0].request_digest !== digest
       )
-        producerConflict();
+        await beforeWrite(() => Promise.resolve(producerConflict()));
       return prior[0];
     }
     const stored = decodeProducerSubmission(row.family, row.payload);
     assertSubmittedRequest(ctx, row, stored);
     // The person concerned takes no part in a rejection either.
-    await assertProducerDraft(tx, ctx, stored);
+    await beforeWrite(async () => {
+      await assertProducerDraft(tx, ctx, stored);
+      await gate?.effect(tx, stored, review);
+    });
     if (review.decision === 'approve') {
       const atomicStore: ProducerStore<Tx> = {
         $transaction: (work) => work(tx),

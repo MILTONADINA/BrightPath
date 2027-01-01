@@ -44,7 +44,7 @@ const compiled = CONTROLLERS.flatMap(bindingsOf);
 
 describe('wave c1 release catalogue fragment', () => {
   it('holds exactly one entry for every route of the wave', () => {
-    expect(compiled).toHaveLength(16);
+    expect(compiled).toHaveLength(17);
     expect(WAVE_C1_CATALOGUE_ENTRIES.map((e) => e.binding).sort()).toEqual(
       [...compiled].sort(),
     );
@@ -57,7 +57,7 @@ describe('wave c1 release catalogue fragment', () => {
       ['backend'],
     );
     expect(verdict.findings).toEqual([]);
-    expect(verdict.canonical_ids).toHaveLength(16);
+    expect(verdict.canonical_ids).toHaveLength(17);
   });
 
   it.each(WAVE_C1_CATALOGUE_ENTRIES.map((e) => [e.binding, e]))(

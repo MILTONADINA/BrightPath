@@ -887,6 +887,8 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/tvet/placement-record-requests',
   'tvet.placement_record_request.list':
     'GET /api/v1/tvet/placement-record-requests',
+  'tvet.placement_record_request.choices':
+    'GET /api/v1/tvet/placement-record-requests/choices',
   'tvet.placement_record_request.review':
     'POST /api/v1/tvet/placement-record-requests/:requestId/review',
   'alumni.directory_disclosure_policy.draft':

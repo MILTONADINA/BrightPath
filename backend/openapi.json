@@ -136044,7 +136044,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/TvetGovernedRequestView"
+                      "$ref": "#/components/schemas/TvetPlacementRecordRequestView"
                     },
                     "message": {
                       "type": "string"
@@ -136066,6 +136066,9 @@
           },
           "404": {
             "description": "Not found in this tenant and school"
+          },
+          "409": {
+            "description": "Intent or version conflict"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -136144,7 +136147,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/TvetGovernedRequestPageView"
+                      "$ref": "#/components/schemas/TvetPlacementRecordPageView"
                     },
                     "message": {
                       "type": "string"
@@ -136182,6 +136185,118 @@
         ]
       }
     },
+    "/api/v1/tvet/placement-record-requests/choices": {
+      "get": {
+        "operationId": "TvetPlacementRecordController_choices",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "attachment",
+                "partner",
+                "evidence"
+              ]
+            }
+          },
+          {
+            "name": "attachment_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "after_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TvetPlacementChoicePageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Refused with a stable code"
+          },
+          "404": {
+            "description": "Not found in this tenant and school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Attachments, partners and evidence to pick from",
+        "tags": [
+          "TVET"
+        ]
+      }
+    },
     "/api/v1/tvet/placement-record-requests/{requestId}/review": {
       "post": {
         "operationId": "TvetPlacementRecordController_review",
@@ -136201,7 +136316,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TvetGovernedReviewDto"
+                "$ref": "#/components/schemas/TvetPlacementRecordReviewDto"
               }
             }
           }
@@ -136247,6 +136362,9 @@
           },
           "404": {
             "description": "Not found in this tenant and school"
+          },
+          "409": {
+            "description": "Intent or version conflict"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -176813,6 +176931,172 @@
         "summary": "Departments of the schools the caller acts for",
         "tags": [
           "University course catalogue"
+        ]
+      }
+    },
+    "/api/v1/tertiary/registration-rules/{family}": {
+      "get": {
+        "operationId": "RegistrationRulesController_history",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "registration_policy",
+                "late_transition_policy"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RuleHistoryDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Review institution registration rule versions",
+        "tags": [
+          "Tertiary registration rules"
+        ]
+      },
+      "post": {
+        "operationId": "RegistrationRulesController_record",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "registration_policy",
+                "late_transition_policy"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleActDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RuleVersionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft or independently publish registration rules",
+        "tags": [
+          "Tertiary registration rules"
         ]
       }
     },
@@ -339853,6 +340137,189 @@
           "withdrawn"
         ]
       },
+      "TvetPlacementRecordRequestView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "family": {
+            "type": "string"
+          },
+          "author_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "decision": {
+            "type": "string",
+            "nullable": true
+          },
+          "review_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "reviewer_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "review_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "review_evidence_ref": {
+            "type": "string",
+            "nullable": true
+          },
+          "reviewed_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "drafted_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "type": "number",
+            "description": "Draft number of this attachment"
+          },
+          "newest": {
+            "type": "boolean",
+            "description": "No later draft of this attachment exists"
+          }
+        },
+        "required": [
+          "id",
+          "family",
+          "author_id",
+          "payload",
+          "decision",
+          "review_id",
+          "drafted_at",
+          "version",
+          "newest"
+        ]
+      },
+      "TvetPlacementRecordPageView": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TvetPlacementRecordRequestView"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "may_review": {
+            "type": "boolean",
+            "description": "The caller is the named approver"
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor",
+          "pagination",
+          "may_review"
+        ]
+      },
+      "TvetPlacementChoiceView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "record_version": {
+            "type": "number",
+            "description": "Published version of an attachment"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ]
+      },
+      "TvetPlacementChoicePageView": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TvetPlacementChoiceView"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor",
+          "pagination"
+        ]
+      },
+      "TvetPlacementRecordReviewDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "evidence_ref": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject"
+            ]
+          },
+          "reviewed_version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The draft version reviewed"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "reason",
+          "evidence_ref",
+          "decision",
+          "reviewed_version"
+        ]
+      },
       "ActivityEventListItemDto": {
         "type": "object",
         "properties": {
@@ -365519,6 +365986,163 @@
           "items",
           "next_cursor",
           "pagination"
+        ]
+      },
+      "RuleLimitDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "limit"
+        ]
+      },
+      "RuleVersionDto": {
+        "type": "object",
+        "properties": {
+          "limits": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleLimitDto"
+            }
+          },
+          "authority": {
+            "type": "string"
+          },
+          "transitionKinds": {
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notation": {
+            "type": "string"
+          },
+          "noticeRequired": {
+            "type": "boolean"
+          },
+          "refundRequired": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          },
+          "action": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "ownDraft": {
+            "type": "boolean"
+          },
+          "recordedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "action",
+          "effectiveFrom",
+          "reason",
+          "ownDraft",
+          "recordedAt"
+        ]
+      },
+      "RuleHistoryDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleVersionDto"
+            }
+          },
+          "before": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "pagination",
+          "items"
+        ]
+      },
+      "RuleActDto": {
+        "type": "object",
+        "properties": {
+          "limits": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleLimitDto"
+            }
+          },
+          "authority": {
+            "type": "string"
+          },
+          "transitionKinds": {
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notation": {
+            "type": "string"
+          },
+          "noticeRequired": {
+            "type": "boolean"
+          },
+          "refundRequired": {
+            "type": "boolean"
+          },
+          "schoolId": {
+            "type": "string"
+          },
+          "intentId": {
+            "type": "string"
+          },
+          "baseVersion": {
+            "type": "number"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "publish"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "schoolId",
+          "intentId",
+          "baseVersion",
+          "action",
+          "reason"
         ]
       },
       "ResearchCatalogueChoiceDto": {

@@ -116,8 +116,11 @@ const QUALIFICATION_PROOFS = [
   'src/tvet/competency/tvet-assessor-qualification.spec.ts',
   'src/tvet/tvet.module.approvers.spec.ts',
 ] as const;
+// J085: no accepted review on file, ledger BM-402.
+// supervisor ruling 2026-12-23, owner confirms before main
 const PLACEMENT_RECORD_PROOFS = [
   'src/tvet/tvet-placement-record.spec.ts',
+  'src/tvet/tvet-placement-record.journey.repo-contract.test.ts',
   'src/tvet/tvet.module.approvers.spec.ts',
 ] as const;
 const DISCLOSURE_PROOF =
@@ -796,6 +799,8 @@ const FINDINGS: readonly FindingRow[] = [
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // J160 authority data reads.
   'tvet.regulator_authority_draft.list',
+  // J085 form choices. no accepted review on file, ledger BM-402
+  'tvet.placement_record_request.choices',
   'tvet.accreditor_vocabulary_draft.list',
   'tvet.certification_rule_draft.list',
   'tvet.regulator_authority_version.list',

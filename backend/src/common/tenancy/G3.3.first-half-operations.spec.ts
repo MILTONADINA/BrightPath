@@ -230,6 +230,7 @@ import {
   proveLevelSchoolsRead,
 } from './G3.3.grade-level-rows.spec-helper';
 import { proveLmsGoverned } from './G3.3.lms-governed-rows.spec-helper';
+import { provePlacementRecord } from './G3.3.placement-record-rows.spec-helper';
 import { proveRestrictedFund } from './G3.3.restricted-fund-rows.spec-helper';
 import { proveContributionLink } from './G3.3.contribution-link-rows.spec-helper';
 import { proveStoredSchoolCapability } from './G3.3.stored-school-rows.spec-helper';
@@ -273,6 +274,7 @@ const PROVERS = {
   // Review file: no accepted review on file.
   // supervisor ruling 2026-12-23, owner confirms before main
   LMS_GOVERNED: proveLmsGoverned,
+  PLACEMENT_RECORD: provePlacementRecord,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
   OWN_RESEARCH: proveOwnResearch,
@@ -507,6 +509,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',
     'transport.handover_authority.learner.list',
+    // J085: no accepted review on file, ledger BM-402.
+    'tvet.placement_record_request.create',
   ],
   BODY_SCHOOL_GRANT: ['classes.class.create', 'academic.grade_level.create'],
   // Feature 88 FR-025: only the stored named course grant admits.
@@ -996,13 +1000,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   TVET_REQUEST_LABEL_GATED: [
     'tvet.assessor_qualification_request.create',
     'tvet.assessor_qualification_request.list',
-    'tvet.placement_record_request.create',
-    'tvet.placement_record_request.list',
   ],
-  TVET_REVIEW_LABEL_GATED: [
-    'tvet.assessor_qualification_request.review',
-    'tvet.placement_record_request.review',
-  ],
+  TVET_REVIEW_LABEL_GATED: ['tvet.assessor_qualification_request.review'],
   // J158/J159 school rule decisions: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   REGISTRATION_RULES: [
@@ -1054,6 +1053,13 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'boarding.diet_limit.declare',
     'boarding.diet_limit.list',
     'boarding.diet_limit.withdraw',
+  ],
+  // J085: no accepted review on file, ledger BM-402.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  PLACEMENT_RECORD: [
+    'tvet.placement_record_request.list',
+    'tvet.placement_record_request.choices',
+    'tvet.placement_record_request.review',
   ],
   NAMED_APPROVER: [
     'security.entry_procedure.draft.create',

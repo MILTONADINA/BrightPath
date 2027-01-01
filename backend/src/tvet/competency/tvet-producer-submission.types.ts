@@ -44,6 +44,19 @@ export interface ProducerReview {
   decision: 'approve' | 'reject';
   reason: string;
   evidenceRef: string;
+  /** The draft version the approver reviewed (feature 92 FR-020). */
+  reviewedVersion?: number;
+}
+/** A route's own checks inside the writing transaction, after the lock. */
+export interface ProducerGate<Tx = Prisma.TransactionClient> {
+  /** The live right of the caller; also asked before a replay is answered. */
+  authority(tx: Tx): Promise<void>;
+  /** Checks of a new effect, before its first write. */
+  effect(
+    tx: Tx,
+    stored: ProducerSubmission,
+    review?: ProducerReview,
+  ): Promise<void>;
 }
 export interface ProducerReviewRow {
   id: string;

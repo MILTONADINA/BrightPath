@@ -141,3 +141,74 @@ export class TvetGovernedReviewView {
   @ApiProperty({ format: 'uuid' }) submission_id!: string;
   @ApiProperty({ enum: ['approve', 'reject'] }) decision!: string;
 }
+
+export class TvetPlacementRecordReviewDto extends TvetGovernedReviewDto {
+  @ApiProperty({ minimum: 1, description: 'The draft version reviewed' })
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  reviewed_version!: number;
+}
+
+export class TvetPlacementRecordRequestView extends TvetGovernedRequestView {
+  @ApiProperty({ format: 'date-time' }) drafted_at!: Date;
+  @ApiProperty({ description: 'Draft number of this attachment' })
+  version!: number;
+  @ApiProperty({ description: 'No later draft of this attachment exists' })
+  newest!: boolean;
+}
+
+export class TvetPlacementRecordPageView {
+  @ApiProperty({ type: [TvetPlacementRecordRequestView] })
+  data!: TvetPlacementRecordRequestView[];
+  @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+  @ApiProperty({ description: 'The caller is the named approver' })
+  may_review!: boolean;
+}
+
+export const PLACEMENT_CHOICE_KINDS = [
+  'attachment',
+  'partner',
+  'evidence',
+] as const;
+
+export class TvetPlacementChoiceQueryDto {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() organization_id!: string;
+
+  @ApiProperty({ enum: PLACEMENT_CHOICE_KINDS })
+  @IsIn(PLACEMENT_CHOICE_KINDS)
+  kind!: (typeof PLACEMENT_CHOICE_KINDS)[number];
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @ValidateIf((dto: { kind?: string }) => dto.kind === 'evidence')
+  @IsUUID()
+  attachment_id?: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  after_id?: string;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 100 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+}
+
+export class TvetPlacementChoiceView {
+  @ApiProperty() id!: string;
+  @ApiProperty() label!: string;
+  @ApiPropertyOptional({ description: 'Published version of an attachment' })
+  record_version?: number;
+}
+
+export class TvetPlacementChoicePageView {
+  @ApiProperty({ type: [TvetPlacementChoiceView] })
+  data!: TvetPlacementChoiceView[];
+  @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+}

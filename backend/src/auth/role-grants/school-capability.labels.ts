@@ -466,6 +466,7 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'placement.outcome.record': 'Record placement outcomes',
     'placement.result.appeal.resolve': 'Decide placement result appeals',
     'placement.result.publish': 'Publish placement results',
+    'placement.record.draft': 'Draft placement records',
     'placement.supervisor.assign': 'Assign placement supervisors',
   },
   'Privacy and safeguarding': {

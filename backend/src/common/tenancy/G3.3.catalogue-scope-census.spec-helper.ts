@@ -51,7 +51,7 @@ import { ExpiryPolicyPublicationController } from '../../admissions-publication-
 import { CapacityPublicationController } from '../../admissions-publication-http/capacity-publication.controller';
 import { BoardingDietLimitsController } from '../../boarding/boarding-diet-limits.controller';
 import { TvetAssessorQualificationController } from '../../tvet/tvet-assessor-qualification.controller';
-import { TvetPlacementRecordController } from '../../tvet/tvet-placement-record.controller';
+import { TvetPlacementRecordGuard } from '../../tvet/tvet-placement-record.guard';
 import { AlumniDirectoryDisclosurePolicyController } from '../../alumni/governed-policies/directory-disclosure-policy.controller';
 import { AlumniCostApprovalController } from '../../alumni/governed-policies/cost-approval.controller';
 import { AlumniWirePrerequisitesController } from '../../alumni-outcomes/alumni-wire-prerequisites.controller';
@@ -171,6 +171,10 @@ type Decider =
   // Review file: no accepted review on file.
   // supervisor ruling 2026-12-23, owner confirms before main
   | 'LmsGovernedRecordsAuthority'
+  // J085 (feature 92 FR-020): draft grant or named approver, with the second
+  // factor, at the acting school. no accepted review on file, ledger BM-402
+  // supervisor ruling 2026-12-23, owner confirms before main
+  | 'TvetPlacementRecordGuard'
   // Path school guard, then the live school_administrator grant at that school
   // re-read inside the grant transaction (capabilityIssuer).
   | 'CapabilityIssuerAuthority'
@@ -238,7 +242,6 @@ const NAMED_APPROVER_HANDLERS: ReadonlyArray<
   readonly [{ prototype: object }, string, Decider]
 > = [
   [TvetAssessorQualificationController, 'review', 'TvetProducerNamedApprover'],
-  [TvetPlacementRecordController, 'review', 'TvetProducerNamedApprover'],
   [
     AlumniDirectoryDisclosurePolicyController,
     'publish',
@@ -294,6 +297,8 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     !Reflect.getMetadata(ROLES_KEY, r.controller)
   )
     return 'SchoolGrantDoor';
+  if (guards.includes(TvetPlacementRecordGuard))
+    return 'TvetPlacementRecordGuard';
   if (guards.includes(TvetCompetencyReadGuard))
     return 'TvetCompetencyReadGuard';
   if (guards.includes(LmsAccessGuard)) return 'LmsAccessGuard';

@@ -184,6 +184,10 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
       ...named,
       ...pending,
       ...records,
+      // J085: a draft holder reaches the placement records screen too.
+      ...(named.includes('placement.record.draft')
+        ? ['tvet.placement_record_request.list']
+        : []),
       ...(ownSession && named.includes('access.duty_conflicts.draft')
         ? ['access.duty_rules.school.draft_list']
         : []),

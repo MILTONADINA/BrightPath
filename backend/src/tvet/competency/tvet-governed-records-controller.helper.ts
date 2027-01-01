@@ -11,6 +11,7 @@ import type { TvetGovernedProducersService } from './tvet-governed-producers.ser
 import { stripTvetDigest } from './tvet-competency-attempts.helper';
 import type {
   ProducerFamily,
+  ProducerGate,
   ProducerSubmission,
 } from './tvet-producer-submission.types';
 
@@ -39,10 +40,18 @@ async function submit(
   req: AuthenticatedRequest,
   organizationId: string,
   build: (authorId: string) => ProducerSubmission,
+  gate?: ProducerGate,
 ) {
   const { tenantId, actor } = tvetCompetencyRequest(req);
+  const input = build(actor.userId);
   return stripTvetDigest(
-    await service.submit(tenantId, organizationId, build(actor.userId), actor),
+    await service.submit(
+      tenantId,
+      organizationId,
+      input,
+      actor,
+      ...(gate ? [gate] : []),
+    ),
   );
 }
 
@@ -77,17 +86,24 @@ export function submitPlacementRecordRequest(
   service: TvetGovernedProducersService,
   req: AuthenticatedRequest,
   dto: TvetPlacementRecordRequestDto,
+  gate?: ProducerGate,
 ) {
-  return submit(service, req, dto.organization_id, (authorId) => ({
-    family: 'placement_records',
-    input: {
-      ...decision(dto, authorId),
-      attachmentId: dto.attachment_id,
-      partnerId: dto.partner_id,
-      baseVersion: dto.base_version,
-      withdrawn: dto.withdrawn,
-    },
-  }));
+  return submit(
+    service,
+    req,
+    dto.organization_id,
+    (authorId) => ({
+      family: 'placement_records',
+      input: {
+        ...decision(dto, authorId),
+        attachmentId: dto.attachment_id,
+        partnerId: dto.partner_id,
+        baseVersion: dto.base_version,
+        withdrawn: dto.withdrawn,
+      },
+    }),
+    gate,
+  );
 }
 
 export async function reviewGovernedRequest(
@@ -96,6 +112,8 @@ export async function reviewGovernedRequest(
   family: Family,
   submissionId: string,
   dto: TvetGovernedReviewDto,
+  gate?: ProducerGate,
+  reviewedVersion?: number,
 ) {
   const { tenantId, actor } = tvetCompetencyRequest(req);
   return stripTvetDigest(
@@ -108,9 +126,11 @@ export async function reviewGovernedRequest(
         decision: dto.decision,
         reason: dto.reason,
         evidenceRef: dto.evidence_ref,
+        ...(reviewedVersion === undefined ? {} : { reviewedVersion }),
       },
       actor,
       family,
+      ...(gate ? [gate] : []),
     ),
   );
 }

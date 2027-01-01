@@ -12992,6 +12992,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/research-catalogue/{organizationId}/activations',
     tags: ['University'],
   },
+  ResearchCatalogueController_draft: {
+    method: 'POST',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations/drafts',
+    tags: ['University'],
+  },
   ResearchCatalogueController_list: {
     method: 'GET',
     path: '/api/v1/university/research-catalogue/{organizationId}/activations',

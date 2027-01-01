@@ -182,6 +182,8 @@ const TABLE = Object.entries({
   'security.retention_policy': 'security.retention_policy.draft.read',
   'security.round_assignments': 'security.round.assignment.read',
   'institution.programme': 'university.programme.draft_list',
+  'university.research_catalogue':
+    'university.research_catalogue.activation_list',
   'academic.subject_catalogue': 'academic.subject_catalogue.draft_list',
 });
 

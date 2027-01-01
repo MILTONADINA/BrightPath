@@ -79,8 +79,19 @@ export class ResearchCatalogueActivationDto {
   live!: boolean;
 }
 
+export class ResearchCatalogueChoiceDto {
+  @ApiProperty({ enum: FAMILIES })
+  family!: string;
+
+  @ApiProperty({ nullable: true, type: String })
+  profile_version!: string | null;
+}
+
 /** Response of GET .../activations. */
 export class ResearchCatalogueActivationPageDto {
+  @ApiProperty({ type: [ResearchCatalogueChoiceDto] })
+  choices!: ResearchCatalogueChoiceDto[];
+
   @ApiProperty({ type: [ResearchCatalogueActivationDto] })
   items!: ResearchCatalogueActivationDto[];
 

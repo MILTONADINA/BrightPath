@@ -299,6 +299,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   // Feature 77 FR-025 to FR-028: the school-named approver, in the service.
   RESEARCH_CATALOGUE: [
     'university.research_catalogue.activation_list',
+    // J022 FR-029: the draft is proven by the same driven row.
+    // Review file: merge-receipts/verifier-j022-land.json.
+    // supervisor ruling 2026-12-23, owner confirms before main
+    'university.research_catalogue.draft',
     'university.research_catalogue.activate',
     'university.research_catalogue.revoke',
   ],

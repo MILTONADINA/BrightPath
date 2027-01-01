@@ -1,22 +1,21 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { ApproverGrantsModule } from '../../approver-grants/approver-grants.module';
+import { NamedApproverService } from '../../approver-grants/named-approver.service';
 import { ACTIVE_RELEASE_PROFILE_PROVIDER } from '../../common/active-release-profile';
 import { FamilyRouteAdmissionMiddleware } from '../../common/family-route-admission.middleware';
 import { PrismaModule } from '../../prisma/prisma.module';
-import {
-  ResearchCatalogueApproverPort,
-  UnboundResearchCatalogueApprover,
-} from './research-catalogue-approver.port';
+import { ResearchCatalogueApproverPort } from './research-catalogue-approver.port';
 import { ResearchCatalogueController } from './research-catalogue.controller';
 import { ResearchCatalogueService } from './research-catalogue.service';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, ApproverGrantsModule],
   controllers: [ResearchCatalogueController],
   providers: [
     ResearchCatalogueService,
     {
       provide: ResearchCatalogueApproverPort,
-      useClass: UnboundResearchCatalogueApprover,
+      useExisting: NamedApproverService,
     },
     ACTIVE_RELEASE_PROFILE_PROVIDER,
     FamilyRouteAdmissionMiddleware,

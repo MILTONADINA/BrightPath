@@ -14,6 +14,7 @@ export const APPROVER_FAMILIES = [
   'conduct.safety_appointments',
   'conduct.retention_appointments',
   'university.research_panels',
+  'university.research_catalogue',
   'university.research_capabilities',
   'university.research_progress',
   'university.research_submission',

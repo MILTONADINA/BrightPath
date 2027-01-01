@@ -1,0 +1,104 @@
+{
+ "verdict": "PARTIAL",
+ "head": "fbf36797afdc23d9e738ed45031f391e5f2583f6 (code head; this report is the commit after it)",
+ "base": "dddcf09693f278b72dfd6df36542a306b592c42a",
+ "branch": "feature/cloud-b0101-unavailable-university",
+ "items": [
+  {
+   "item": "J071",
+   "final": "no",
+   "was_there": "submit, evaluate, commit and transition routes; lock, window, prerequisite, capacity, load and timetable checks; intent on the aggregate; catalogue ids TERTIARY_REGISTRATION_*",
+   "built": "POST /tertiary/registrations/submit and /evaluate admit only the stored grant TERTIARY_REGISTRATION_SUBMIT at the offerings' school; grant and second factor read again in the writing transaction and on a replayed answer; refusals carry provenNoEffect; another person's intent refused; a holder never submits their own record",
+   "missing": [
+    "Screen, menu entry and paged pickers (learner, academic year, offering) a grant-only person can call: apps/portal/src/pages/tertiary/CourseRegistration.tsx is unchanged, so AC1 (whole way from an empty school) is not met",
+    "SECURITY: backend/src/university/tertiary-registration.controller.ts:50 POST /tertiary/registrations is still role-label only and commits without the window or prerequisite checks",
+    "backend/src/university/tertiary-registration-transition.controller.ts:51,83,114 and tertiary-registration-seat.controller.ts:51,82 are still role-label only",
+    "No BP operation id or catalogue binding for the two routes; stays unadmitted",
+    "The student's own registration (the brief says 'by the student'): excluded by feature 88 OQ-SCREENS-88-1 / LB-08",
+    "Gate not registered in the G3.3 decider census or the separation-of-duty census"
+   ]
+  },
+  {
+   "item": "J072",
+   "final": "no",
+   "missing": [
+    "Nothing built. assessments has course_id and no course offering column (backend/prisma/schema.prisma, model assessments), so a course grade cannot be tied to an offering through the grade lifecycle; that link needs a migration and waits for J086 offerings",
+    "apps/portal/src/tests/bindings-1/unavailable.test.tsx pins are unchanged"
+   ]
+  },
+  {
+   "item": "J073",
+   "final": "no",
+   "missing": [
+    "Nothing built. No product code creates a transcript_requests row",
+    "transcript.prepare / transcript.issue / transcript.request.read are in the catalogue but the routes under backend/src/grades/transcript-*.controller.ts are still role-label only (transcript-issuance.controller.ts:29)",
+    "GET /university/transcripts/{enrollmentId} is not published; no numbered copy; no student own read"
+   ]
+  },
+  {
+   "item": "J081",
+   "final": "no",
+   "missing": [
+    "Skipped, as the brief says"
+   ]
+  }
+ ],
+ "waits_for_other_sessions": [
+  "J086 offerings (J072 link)",
+  "J094 semesters/enrolment (J073 published semesters)"
+ ],
+ "tests": [
+  "jest src/university/tertiary-registration: Test Suites: 10 passed; Tests: 197 passed",
+  "Mutation (gate returns early): submit.grant.http Tests: 7 failed, 5 passed; restored: 12 passed",
+  "Own-record test before its fix: Tests: 1 failed, 12 passed",
+  "jest src/university src/auth src/common src/release-catalogue (before the own-record commit): 48 failed, 21767 passed; the same 48 names fail on a clean origin/dev checkout of the failing files, none new",
+  "backend tsc --noEmit: 0 errors; eslint on changed files: 0 errors",
+  "node scripts/census-pins.mjs --check: PASS, no REFUSED line",
+  "gitleaks git --log-opts=origin/dev..HEAD: no leaks found"
+ ],
+ "not_run": [
+  "portal suite and portal type check (no portal file changed)",
+  "integration and e2e suites",
+  "canonical docker verification",
+  "openapi freshness: the exporter build fails on backend/src/common/testing/app-module-routes.spec-helper.ts:64,69 (Cannot find name 'jest'), a file this branch does not change; no route, DTO or swagger decorator changed"
+ ],
+ "provisional": [
+  "OQ-SCREENS-88-1: submit and evaluate are bound to TERTIARY_REGISTRATION_SUBMIT (evaluate has no id of its own); the module assignment or relationship check that spec text also names is not built",
+  "Role labels no longer admit submit or evaluate; @Roles stays only so the role guard reaches the grant door",
+  "A stored answer is replayed only to the person who committed it",
+  "Replay content comparison does not include validated_versions or accommodation claims (existing comparison, unchanged)"
+ ],
+ "changed_test_setup": [
+  "tertiary-registration-submit.spec.ts and tertiary-registration-evaluate.spec.ts provide a permissive grant gate; no assertion changed"
+ ],
+ "hand_written_lines": "11 files changed, 678 insertions(+), 5 deletions(-)",
+ "reds_preexisting": [
+  "src/auth/duty-conflicts/duty-held.scope.spec.ts (1)",
+  "src/auth/platform-operator-authority.INV-AUTHZ-350.spec.ts (1)",
+  "src/auth/public-surface-census.G25.spec.ts (1)",
+  "src/auth/role-grants/platform-authority-sites.INV-AUTHZ-355.spec.ts (1)",
+  "src/auth/role-grants/role-grant-rebinding.spec.ts (3)",
+  "src/auth/role-grants/role-grant.resolver.BP-REVOCATION-001.spec.ts (1)",
+  "src/auth/web-credentials/sec064-provider-assurance.spec.ts (1)",
+  "src/common/SEC-F18.run-anchored-pattern.spec.ts (1)",
+  "src/common/build-excluded-imports.spec.ts (1)",
+  "src/common/errors/error-contract-rows.spec.ts (2)",
+  "src/common/fr-020-no-direct-secret-env.spec.ts (2)",
+  "src/common/keyset-cursor-seven-routes.route.spec.ts (13)",
+  "src/common/raw-sql-identifier-guards.spec.ts (2)",
+  "src/common/security-content/feature-79-row-proofs.spec.ts (2)",
+  "src/common/security-content/fr-001-route-inventory.spec.ts (1)",
+  "src/common/security-content/fr-003-raw-sql-allowlist.spec.ts (1)",
+  "src/common/security-content/fr-014-list-pagination-caps.spec.ts (1)",
+  "src/common/security-content/us-79-1-hostile-corpus.spec.ts (1)",
+  "src/common/separation-of-duty.census.spec.ts (1)",
+  "src/common/tenancy/G3.3.first-half-operations.spec.ts (3)",
+  "src/common/tenancy/G3.3.wave-a2-routes.http.spec.ts (1)",
+  "src/common/validation/G3.6.release-route-validation-census.spec.ts (1)",
+  "src/common/validation/api-dto-errors-fr-002.spec.ts (1)",
+  "src/common/validation/controller-response-schema-invariant.spec.ts (1)",
+  "src/common/validation/dto-invariants.spec.ts (2)",
+  "src/common/validation/response-projection-route-wide.spec.ts (1)",
+  "src/university/research-catalogue/research-catalogue.http.spec.ts (1)"
+ ]
+}

@@ -1,3 +1,6 @@
+import { ownDietScreen } from '../ux-journeys/record-screen-publication.helper';
+import { BoardingDietLimitsModule } from './boarding-diet-limits.module';
+import { summariseDeclaredDietLimits } from './boarding-diet-limit-summary.helper';
 import {
   RECORD_SCREEN_APPROVER_LISTS,
   recordScreensPublishedTo,
@@ -211,7 +214,11 @@ async function application(): Promise<INestApplication> {
     },
   };
   const module = await Test.createTestingModule({
-    imports: [BoardingAssignmentsModule, HrStaffAssignmentsModule],
+    imports: [
+      BoardingAssignmentsModule,
+      HrStaffAssignmentsModule,
+      BoardingDietLimitsModule,
+    ],
   })
     .overrideProvider(PrismaService)
     .useValue(prisma)
@@ -810,4 +817,83 @@ describe('BP-BOARDING-PLACE-001 FR-020 J123 placement assignment routes', () => 
 });
 describe('BP-EMPLOYMENT-TERMS-001 FR-018 J164 staff assignment routes', () => {
   assignmentCases(items[2]);
+});
+
+describe('BP-BOARDING-CUSTODY-001 FR-014 J090 diet limit routes', () => {
+  const guardian = ref(60);
+  const record = ref(61);
+  const learner = ref(62);
+
+  beforeAll(async () => {
+    const email = `${guardian}@example.invalid`;
+    await prisma.$executeRaw`INSERT INTO auth.users(id) VALUES (${guardian}::uuid)`;
+    await prisma.$executeRaw`INSERT INTO public.users(id, tenant_id, email, first_name, last_name)
+      VALUES (${guardian}::uuid, ${tenant}::uuid, ${email}, 'Synthetic', 'Guardian')`;
+    await prisma.students.create({
+      data: {
+        id: learner,
+        tenant_id: tenant,
+        organization_id: school,
+        admission_number: 'D-1',
+        first_name: 'Synthetic',
+        last_name: 'Learner',
+      },
+    });
+    await prisma.guardians.create({
+      data: {
+        id: record,
+        tenant_id: tenant,
+        user_id: guardian,
+        first_name: 'Synthetic',
+        last_name: 'Guardian',
+        phone_primary: '0000000000',
+      },
+    });
+    await prisma.student_guardians.create({
+      data: {
+        tenant_id: tenant,
+        student_id: learner,
+        guardian_id: record,
+        relationship: 'parent',
+      },
+    });
+  });
+
+  it('J090-AC1: a guardian opens it from the menu, declares, and the kitchen view counts it', async () => {
+    caller = guardian;
+    const screen = (person: string) =>
+      ownDietScreen(prisma, tenant, school, person);
+    await expect(screen(guardian)).resolves.toEqual([
+      'boarding.diet_limit.list',
+    ]);
+    await expect(screen(unnamed)).resolves.toEqual([]);
+    const picked = await request(app.getHttpServer()).get(
+      '/api/v1/boarding/diet-limits/learners',
+    );
+    expect(picked.body).toMatchObject({
+      data: { data: [{ id: learner, name: 'Synthetic Learner' }] },
+    });
+    const declared = await request(app.getHttpServer())
+      .post('/api/v1/boarding/diet-limits')
+      .set('Idempotency-Key', randomUUID())
+      .send({
+        intent_id: randomUUID(),
+        learner_id: learner,
+        diet_limit: 'No pork',
+      });
+    expect({ status: declared.status, body: declared.body }).toMatchObject({
+      status: 201,
+    });
+    const kitchen = () =>
+      summariseDeclaredDietLimits(prisma, tenant, {
+        tenantWide: false,
+        organizationIds: [school],
+      });
+    await expect(kitchen()).resolves.toEqual([{ type: 'No pork', count: 1 }]);
+    caller = unnamed;
+    const stranger = await request(app.getHttpServer()).get(
+      `/api/v1/boarding/diet-limits?learner_id=${learner}`,
+    );
+    expect(stranger.status).toBe(404);
+  });
 });

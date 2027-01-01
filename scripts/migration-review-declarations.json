@@ -2426,7 +2426,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables alumni_event_thanks_dispatches, alumni_event_thanks, alumni_event_feedback_responses, alumni_event_feedback_grants, alumni_event_media_versions, alumni_event_ops_attendance_decisions, alumni_event_ops_check_ins, alumni_event_invitations, alumni_event_publications, alumni_service_completion_evidence, alumni_service_schedules, alumni_service_acceptances, alumni_fund_allocations, restricted_funds, alumni_invitations, alumni_identity_bindings, alumni_eligibility, then the functions bpb_alumni_fund_allocation_guard(), bpb_alumni_append_only_reject().",
-        "Revert first the later migrations that mention these objects (20261230031103_restricted_fund_lifecycle, 20261110124502_48_alumni_event_media_uniques).",
+        "Revert first the later migrations that mention these objects (20261110124502_48_alumni_event_media_uniques).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },

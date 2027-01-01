@@ -145,17 +145,3 @@ export function policyEffect(
     },
   );
 }
-
-/** The stored answer of a request this school has already seen. */
-export const recordedPolicyIntent = (
-  tx: Prisma.TransactionClient,
-  actor: ProgressionPolicyActor,
-  intentId: string,
-) =>
-  tx.progression_policy_intents.findFirst({
-    where: {
-      tenant_id: actor.tenantId,
-      organization_id: actor.organizationId,
-      intent_id: intentId,
-    },
-  });

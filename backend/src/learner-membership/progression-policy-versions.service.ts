@@ -16,7 +16,6 @@ import {
 } from './progression-policy-contract';
 import {
   policyEffect,
-  recordedPolicyIntent,
   sameOpenDraft,
   refusingWithoutEffect,
 } from './progression-policy-effect.helper';
@@ -31,6 +30,8 @@ import {
   requireDecisionReferences,
   requireDraftReferences,
 } from './progression-policy-references.helper';
+
+type Tx = Prisma.TransactionClient;
 
 /** J165: a named person approves another's draft. No release admission. */
 @Injectable()
@@ -48,7 +49,7 @@ export class ProgressionPolicyVersionsService {
         intentId: input.intent_id,
         input: { ...input },
         authorize: (tx) => requirePolicyAuthor(tx, actor, this.approvers),
-        recorded: (tx) => recordedPolicyIntent(tx, actor, input.intent_id),
+        recorded: (tx) => this.recordedIntent(tx, actor, input.intent_id),
         work: (tx) => this.writeDraft(tx, actor, input),
       });
     });
@@ -69,7 +70,7 @@ export class ProgressionPolicyVersionsService {
             actor.actorId,
             tx,
           ),
-        recorded: (tx) => recordedPolicyIntent(tx, actor, input.intent_id),
+        recorded: (tx) => this.recordedIntent(tx, actor, input.intent_id),
         work: (tx) => this.writeApproval(tx, actor, input),
       });
     });
@@ -94,19 +95,24 @@ export class ProgressionPolicyVersionsService {
   }
 
   list(actor: ProgressionPolicyActor, limit = 50, afterVersion = 0) {
+    const { prisma, approvers } = this;
     return refusingWithoutEffect(() =>
-      listPolicyVersions(
-        this.prisma,
-        actor,
-        this.approvers,
-        limit,
-        afterVersion,
-      ),
+      listPolicyVersions(prisma, actor, approvers, limit, afterVersion),
     );
   }
 
+  private recordedIntent(tx: Tx, actor: ProgressionPolicyActor, id: string) {
+    return tx.progression_policy_intents.findFirst({
+      where: {
+        tenant_id: actor.tenantId,
+        organization_id: actor.organizationId,
+        intent_id: id,
+      },
+    });
+  }
+
   private async writeDraft(
-    tx: Prisma.TransactionClient,
+    tx: Tx,
     actor: ProgressionPolicyActor,
     input: ProgressionPolicyDraft,
   ) {
@@ -152,7 +158,7 @@ export class ProgressionPolicyVersionsService {
   }
 
   private async writeApproval(
-    tx: Prisma.TransactionClient,
+    tx: Tx,
     actor: ProgressionPolicyActor,
     input: ProgressionPolicyApproval,
   ) {

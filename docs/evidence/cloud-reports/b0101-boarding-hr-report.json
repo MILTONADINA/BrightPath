@@ -1,0 +1,98 @@
+{
+ "verdict": "DONE",
+ "base": "origin/dev dddcf09693 at branch creation. dev moved to c0a36773e2 during the work; not merged here.",
+ "branch": "feature/cloud-b0101-boarding-hr",
+ "head": "ce4351950f8e8c82d30806a50c474d0999936ce3 (code head; this report is the next commit)",
+ "already_there": {
+  "J090": "table, declare/list/withdraw routes, catalogue rows and kitchen summary were on dev; screen, menu entry and learner list were not.",
+  "J122_J123": "tables, services, history and decision routes, named-approver admission were on dev; screens, menu entries, pickers and names in history were not.",
+  "J164": "table, service, history and decision routes were on dev; screen, menu entry and pickers were not.",
+  "earlier_branch": "e398eb7986 holds nothing dev lacks for J090 (reports, Dart, inventories, and diet backend already on dev). The branch tip 6f8395d5e5 was used as reading material only: assignment-names.helper.ts copied with one function added; DietLimitsPage.tsx, DutyAssignment components and diet-limits.ts adapted. Nothing merged."
+ },
+ "items": [
+  {
+   "item": "J090",
+   "final": "yes",
+   "missing": [],
+   "note": "Screen /parent/diet-limits shows the declared limit only. Whole way: backend/src/boarding/assignment-routes.repo-contract.test.ts 'J090-AC1' (menu publication, learner list, declare through the real route, kitchen summary). One guardian declares: there is no draft or second person."
+  },
+  {
+   "item": "J122",
+   "final": "yes",
+   "missing": [],
+   "note": "/records/boarding-welfare. Menu, nomination by the real issuer service, decision through the route, consumer grants checked (AC6)."
+  },
+  {
+   "item": "J123",
+   "final": "yes",
+   "missing": [],
+   "note": "/records/boarding-placement. Same proof."
+  },
+  {
+   "item": "J164",
+   "final": "yes",
+   "missing": [],
+   "note": "/records/staff-assignments, in the sidebar. Consumer: the employment record read shows the assignment."
+  }
+ ],
+ "routes_and_admission": "No role-label-only admission found to replace: the assignment services already ask the school-named approver (a label alone gets 403 ASSIGNMENT_NAMED_APPROVER_REQUIRED) and the diet routes ask the guardian link. No new school capability and no permissions-panel change.",
+ "four_faults": "Assignments: nomination and second factor re-read in the writing transaction; stored answers pass assignmentReplayView; refusals before the first write carry provenNoEffect; the screen keeps one intent per content and school. Diet: guardian link re-read under the learner lock on withdraw, dietLimitReplayView, provenNoEffect, same intent rule.",
+ "tests": {
+  "backend_jest": "src/release-catalogue src/common src/auth src/ux-journeys src/boarding src/staff: 'Tests: 78 failed, 22387 passed, 22465 total'; dev: 'Tests: 78 failed, 22364 passed, 22442 total'; no failing test name is new.",
+  "backend_repo_contract": "boarding/assignment-routes: 'Tests: 40 passed, 40 total'; release-list-cites-registered-rows: 'Tests: 163 passed, 163 total'",
+  "portal_full": "'Tests  41 failed | 31072 passed (31113)'; the 14 failing files rerun on dev and on this branch give the same failing names and counts (41 failed, 112 passed)",
+  "type_checks": "backend tsc 0 errors; portal typecheck 0 errors",
+  "census_pins": "node scripts/census-pins.mjs --check: PASS compiledBindings=3481 typedCatalogueBindings=450 cataloguedTenantRoutes=250",
+  "secrets": "gitleaks 8.30.1 git --log-opts=origin/dev..HEAD: no leaks found",
+  "red_first": "assignment routes with the step-up and option cases: 18 of 36 failed before the change; diet cases: 4 of 27 failed before the change"
+ },
+ "not_run": [
+  "node scripts/canonical-backend-verification.mjs: no Docker daemon here (INDETERMINATE, coverage gate not measured)",
+  "scripts/ci-local-gates.sh, semgrep ratchet, Playwright, Flutter",
+  "verification-gatekeeper review: nothing is being closed",
+  "Dart clients: not regenerated, as the rules say"
+ ],
+ "reds_by_name_already_on_dev": {
+  "backend": [
+   "boarding-assignments.binding.spec.ts: 22 cases of 'boarding and HR assignments answer to the school-named approver'",
+   "API-PAGE-AC-002 (13)",
+   "FR-009e approve duty of a named approver (8) and 'every published id is cited'",
+   "OWNER-GRANT-001 (4)",
+   "PREFLIGHT G1.6, G3.3 enumeration, G3.3 students.picker.list and another G3.3 prover",
+   "wave a2 analytics.participation_definition.publish",
+   "INV-AUTHZ-350, INV-AUTHZ-355, G2.5, G3.6, BP-BLUEPRINT-0387-001 FR-001..020 inventories, feature 79 row proofs, SEC-064, SEC-F18, US-79.1, a:48, J168 r2 AC4"
+  ],
+  "portal": [
+   "FR-010.prototypeModulesAbsent exact binding list (dev: 67 vs 63; here: 71 vs 67, both sides carry the four new pairs)",
+   "portal-capability-id-census (3; academic.options.mine)",
+   "teacherEntries.declarations (5)",
+   "env-projection (17)",
+   "AssessmentsManagement (3)",
+   "bindings-1 (5)",
+   "g52-receipt-census (2)",
+   "portal-version-actions (2)",
+   "no-api-service-worker-cache, portal-csv-guard, attendance-wrappers.openapi"
+  ],
+  "scripts": [
+   "check-openapi-freshness.mjs fails to build on dev too (app-module-routes.spec-helper.ts: Cannot find name 'jest'); openapi.json was exported from npm run build + SWAGGER_EXPORT with the gate's placeholder environment",
+   "check-wire-contract-roundtrip.mjs: same five FAIL lines as dev (baseline floors; not edited)"
+  ]
+ },
+ "generated_and_pins": "openapi.json, operation catalogue, shared TypeScript projection, portal capability ids, wire inventory and census pins (compiledBindings, typedCatalogueBindings, cataloguedTenantRoutes, AssignmentNamedApprover, GuardianLinkHandler) rewritten by their writers; pins move again at landing.",
+ "changed_existing_tests": [
+  "Session-elevation stub added (assertions unchanged): hr-staff-assignments.service.spec, boarding-welfare/placement-assignments.service.spec, boarding-assignments.binding.spec, assignment-http.spec",
+  "assignment-routes.repo-contract.test: sessions now carry an elevation; new cases",
+  "Lists extended: fr-007 bindings, release-list-cites PENDING_REGISTRATION (4 rows), separation-of-duty read list, G3.3 rows, deciders and provers, FR-009f family table, FR-010 binding list and NOT_IN_RELEASE_BUILD"
+ ],
+ "review_by_name_needed": "The entries that name merge-receipts/verifier-b0101-boarding-hr.json (PENDING_REGISTRATION, separation-of-duty, G3.3 deciders, FR-010) cite a receipt that does not exist yet: 'supervisor ruling 2026-12-23, owner confirms before main'.",
+ "provisional": [
+  "An assignment has no draft and publish: 'two people' is the issuer naming the approver, who is never the assignee.",
+  "A duty decision now needs the session's second factor; history, pickers and a guardian's diet declaration do not.",
+  "New operations boarding.welfare_assignments.options, boarding.placement_assignments.options, staff.hr_assignments.options and boarding.diet_limit.learners cite pending ids BP-BOARDING-WELFARE-OPTIONS-001, BP-BOARDING-PLACE-OPTIONS-001, BP-EMPLOYMENT-ASSIGNMENT-OPTIONS-001, BP-BOARDING-DIET-LEARNERS-001; all disabled.",
+  "Screens live under /records/ and /parent/ because FR-010 keeps /boarding and /hr prefixes absent; none is on a release list.",
+  "scripts/generate-portal-capability-ids.mjs (a writer, not a check) now also reads the guardian's diet list id, which the server publishes without a role.",
+  "Staff-assignment subject choices are the staff member's live subject assignments; kind 'job' is not offered.",
+  "The learner picker is a new boarding route of at most 25; a learner the guardian link rule refuses is left out of its page."
+ ],
+ "hand_written_lines_added": 2686
+}

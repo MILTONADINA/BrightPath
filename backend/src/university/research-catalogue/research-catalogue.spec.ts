@@ -63,8 +63,26 @@ describe('feature 77 research catalogue lifecycle', () => {
     decision.mockResolvedValue(value);
   const build = (approver: ResearchCatalogueApproverPort) =>
     new ResearchCatalogueService(db as never, approver);
-  const activate = async (n: number, version?: string, school = SCHOOL) =>
-    (await service.activate(ACTOR, school, activation(n, version))) as View;
+  const activate = async (n: number, version?: string, school = SCHOOL) => {
+    const dto = activation(n, version);
+    if (
+      !db.drafts.some(
+        (row) =>
+          row.organization_id === school &&
+          row.profile_version === dto.profile_version,
+      )
+    ) {
+      db.drafts.push({
+        id: intent(100 + db.drafts.length),
+        tenant_id: TENANT,
+        organization_id: school,
+        family: FAMILY,
+        profile_version: dto.profile_version,
+        drafted_by: intent(91),
+      });
+    }
+    return (await service.activate(ACTOR, school, dto)) as View;
+  };
   const revoke = async (id: string, n: number, school = SCHOOL) =>
     (await service.revoke(ACTOR, school, id, revocation(n))) as View;
   const list = async (query: object = {}) =>
@@ -84,7 +102,10 @@ describe('feature 77 research catalogue lifecycle', () => {
     jest.mocked(writeAuditWithFact).mockClear();
     db = new FakeDb();
     decision = jest.fn().mockResolvedValue('NAMED_APPROVER');
-    service = build({ decision });
+    service = build({
+      decision,
+      requireNamedApproverForWork: jest.fn().mockResolvedValue(undefined),
+    });
   });
 
   describe('FR-025 only the school-named approver', () => {

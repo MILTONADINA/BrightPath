@@ -1,8 +1,7 @@
 import { backendApi } from '@/lib/api/backend-api-client';
 import { newIntentId } from '@/lib/domain-persistence/intent-id';
 
-// Feature 77 FR-001: candidates, not implied activations.
-export const families = ['BP-RESEARCH-001', 'BP-TVET-COMPETENCY-001'] as const;
+export interface Choice { family: string; profile_version: string | null }
 const names: Readonly<Record<string, string>> = {
   'BP-RESEARCH-001': 'Research and supervision',
   'BP-TVET-COMPETENCY-001': 'Vocational competency',
@@ -18,7 +17,7 @@ export interface Activation {
   revoked_at: string | null;
   revoke_reason: string | null;
 }
-interface Page { items: Activation[]; next_cursor: string | null }
+interface Page { choices: Choice[]; items: Activation[]; next_cursor: string | null }
 const path = (school: string) => `/university/research-catalogue/${encodeURIComponent(school)}/activations`;
 
 /** Two families and single-use versions: a longer history is refused, never cut. */
@@ -27,6 +26,7 @@ const HISTORY_CEILING = 5000;
 // A live activation can be older than the first page. Keep the server's page
 // boundaries and never report the live set from a partial or looping read.
 export async function history(school: string, signal: AbortSignal) {
+  let choices: Choice[] = [];
   const pages: Activation[][] = [];
   const seen = new Set<string>();
   let read = 0;
@@ -36,6 +36,7 @@ export async function history(school: string, signal: AbortSignal) {
     const { data }: { data: Page } = await backendApi.get<Page>(path(school), {
       params: { limit: 100, ...(cursor ? { cursor } : {}) },
     });
+    if (!cursor) choices = data.choices;
     pages.push(data.items);
     read += data.items.length;
     if (read > HISTORY_CEILING) throw new Error('The catalogue history is too long to show');
@@ -44,7 +45,7 @@ export async function history(school: string, signal: AbortSignal) {
     if (!cursor || seen.has(cursor)) throw new Error('Incomplete catalogue');
     seen.add(cursor);
   } while (cursor);
-  return pages;
+  return { pages, choices };
 }
 
 export interface Change { url: string; body: Record<string, string> & { intent_id: string } }
@@ -59,6 +60,8 @@ export function changesOf(school: string) {
     return { url, body: { ...content, intent_id: intent } };
   };
   return {
+    draft: (family: string, version: string, reason: string) =>
+      change(`${path(school)}/drafts`, { family, profile_version: version.trim(), reason: reason.trim() }),
     activation: (family: string, version: string, reason: string) =>
       change(path(school), { family, profile_version: version.trim(), reason: reason.trim() }),
     revocation: (id: string, reason: string) =>

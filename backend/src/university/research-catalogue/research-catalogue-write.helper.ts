@@ -1,3 +1,4 @@
+import { checkDraft } from './research-catalogue-drafts.helper';
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { isUniqueViolation } from '../university-research-review.helper';
@@ -29,7 +30,7 @@ interface Deps {
  * the school catalogue lock, in one transaction. A replay is answered only
  * after the caller is checked again.
  */
-async function change<T>(
+export async function change<T>(
   deps: Deps,
   scope: CatalogueScope,
   work: (tx: Prisma.TransactionClient) => Promise<T>,
@@ -58,7 +59,7 @@ export function activateFamily(
   const intentId = dto.intent_id.toLowerCase();
   return change(deps, scope, async (tx) => {
     const replayed = await tx.research_family_activations.findFirst({
-      where: { tenant_id: tenantId, intent_id: intentId },
+      where: { ...school, intent_id: intentId },
       include: WITH_REVOCATION,
     });
     if (replayed) {
@@ -95,6 +96,7 @@ export function activateFamily(
     if (live) {
       throw catalogueConflict('The family is already active; revoke it first');
     }
+    await checkDraft(tx, scope, dto, deps.approver);
     const created = await tx.research_family_activations.create({
       data: {
         ...school,
@@ -124,7 +126,7 @@ export function revokeActivation(
   const intentId = dto.intent_id.toLowerCase();
   return change(deps, scope, async (tx) => {
     const replayed = await tx.research_family_activation_revocations.findFirst({
-      where: { tenant_id: tenantId, intent_id: intentId },
+      where: { ...school, intent_id: intentId },
     });
     if (
       replayed &&

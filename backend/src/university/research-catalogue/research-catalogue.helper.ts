@@ -119,7 +119,10 @@ export function activationView(row: ActivationRow) {
 export async function auditCatalogueChange(
   tx: Prisma.TransactionClient,
   scope: CatalogueScope,
-  action: 'research.family.activated' | 'research.family.revoked',
+  action:
+    | 'research.family.drafted'
+    | 'research.family.activated'
+    | 'research.family.revoked',
   activation: { id: string; family: string; profile_version: string },
 ): Promise<void> {
   await writeAuditWithFact(tx, {
@@ -127,7 +130,10 @@ export async function auditCatalogueChange(
       tenant_id: scope.tenantId,
       user_id: scope.userId,
       action,
-      resource_type: 'research_family_activation',
+      resource_type:
+        action === 'research.family.drafted'
+          ? 'research_family_draft'
+          : 'research_family_activation',
       resource_id: activation.id,
       school_id: scope.organizationId,
       changes: {

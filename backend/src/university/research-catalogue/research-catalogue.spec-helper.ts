@@ -1,3 +1,5 @@
+import { Prisma } from '@prisma/client';
+
 /**
  * In-memory stand-in for the two catalogue tables, honouring the `where`,
  * `include`, `orderBy` and `cursor` shapes the catalogue uses, so a missing
@@ -51,6 +53,8 @@ interface ReadArgs {
 }
 
 export class FakeDb {
+  drafts: Row[] = [];
+  research_family_drafts = this.table(() => this.drafts);
   activations: Row[] = [];
   revocations: Row[] = [];
   now = new Date('2027-01-04T08:00:00.000Z');
@@ -104,6 +108,19 @@ export class FakeDb {
           data: object;
           include?: ReadArgs['include'];
         }) => {
+          if (
+            'intent_id' in data &&
+            'tenant_id' in data &&
+            rows().some(
+              (row) =>
+                row.tenant_id === data.tenant_id &&
+                row.intent_id === data.intent_id,
+            )
+          )
+            throw new Prisma.PrismaClientKnownRequestError('duplicate intent', {
+              code: 'P2002',
+              clientVersion: 'test',
+            });
           const row = { revoked_at: null, ...data, id: this.id() } as Row;
           rows().push(row);
           return Promise.resolve(this.hydrate(row, { where: {}, include }));

@@ -16,6 +16,14 @@ export type ResearchCatalogueApproverDecision =
  * the nomination is seen or waits.
  */
 export abstract class ResearchCatalogueApproverPort {
+  abstract requireNamedApproverForWork(
+    schoolId: string,
+    family: string,
+    personId: string,
+    authorIds: readonly string[],
+    tx: Prisma.TransactionClient,
+  ): Promise<void>;
+
   abstract decision(
     schoolId: string,
     family: string,
@@ -27,6 +35,9 @@ export abstract class ResearchCatalogueApproverPort {
 /** Fail closed until the feature 30 adapter is bound: nobody is the approver. */
 @Injectable()
 export class UnboundResearchCatalogueApprover extends ResearchCatalogueApproverPort {
+  requireNamedApproverForWork(): Promise<void> {
+    return Promise.reject(new Error('No approver binding'));
+  }
   decision(): Promise<ResearchCatalogueApproverDecision> {
     return Promise.resolve('APPROVER_NOT_NAMED');
   }

@@ -6,6 +6,8 @@ import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
 const CHECKS = [
+  'draft names cannot be reused in one school and family',
+  'research_family_drafts refuses update, delete and truncate',
   'the lifecycle migration applies on top of the chain',
   'a row written before the migration is left as it was',
   'schema.prisma matches both migrated tables',

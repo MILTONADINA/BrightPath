@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:bb7cab779cc609e3aa74a6a209d4f08830f2442643c2b7d3a54f61008bdd228c",
-  "count": 3551,
+  "digest": "sha256:3c375e889ed88cff5f68893e37759eab7d635d6654c73e52a6840686735f5856",
+  "count": 3552,
   "unclassified_count": 67,
   "operations": [
     {
@@ -47639,6 +47639,7 @@
       "guards": [
         "CatalogueWriteGuard",
         "RolesGuard",
+        "SchoolDutyFactorGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -47654,6 +47655,23 @@
       "guards": [
         "CatalogueWriteGuard",
         "RolesGuard",
+        "SchoolDutyFactorGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/research-catalogue/research-catalogue.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research-catalogue/:organizationId/activations/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research-catalogue/:organizationId/activations/drafts",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "CatalogueWriteGuard",
+        "RolesGuard",
+        "SchoolDutyFactorGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,

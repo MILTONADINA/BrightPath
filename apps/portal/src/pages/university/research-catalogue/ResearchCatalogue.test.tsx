@@ -25,14 +25,15 @@ const menu = (held: string[], mode = 'development') => filterNavigation(
 ).items.filter(item => item.href === href);
 const row = { id: 'a', family: 'BP-RESEARCH-001', profile_version: 'v2', live: true,
   activated_at: '2026-01-01T00:00:00Z', reason: 'Earlier resolution' };
-const result = (items: object[], next_cursor: string | null = null) => ({ data: { items, next_cursor } });
+const result = (items: object[], next_cursor: string | null = null, version = 'v2') => ({ data: { items, next_cursor, choices: [{family:'BP-TVET-COMPETENCY-001',profile_version:version}] } });
 
-async function open() {
-  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter>
+async function open(client = new QueryClient()) {
+  const view = render(<QueryClientProvider client={client}><MemoryRouter>
     {menu(ids).map(item => <Link key={item.href} to={item.href}>{item.label}</Link>)}
     <Routes><Route path={href} element={<ResearchCatalogue />} /></Routes>
   </MemoryRouter></QueryClientProvider>);
   await userEvent.click(screen.getByRole('link', { name: 'Research catalogue' }));
+  return view;
 }
 
 async function choose(family: string) {
@@ -43,6 +44,27 @@ async function choose(family: string) {
 beforeEach(() => { get.mockReset(); post.mockReset(); });
 
 describe('J022 FR-025–028', () => {
+  it('AC3 drafts once from server choices and retains a lost intent after remount', async () => {
+    get.mockResolvedValue(result([]));
+    post.mockRejectedValueOnce(new Error('lost')).mockResolvedValue({data:{}});
+    const client = new QueryClient();
+    const view = await open(client);
+    await screen.findByText('No activations yet.');
+    await choose('Vocational competency');
+    await userEvent.type(screen.getByLabelText('New version'), 'v4');
+    await userEvent.type(screen.getByLabelText('Draft reason'), 'Proposed');
+    await userEvent.dblClick(screen.getByRole('button', {name:'Save draft'}));
+    await screen.findByText(/outcome is unknown/i);
+    view.unmount();
+    await open(client);
+    await userEvent.click(await screen.findByRole('button',{name:'Retry'}));
+    await screen.findByText('Catalogue updated.');
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(post.mock.calls[1]).toEqual(post.mock.calls[0]);
+    const id = post.mock.calls[0][1].intent_id;
+    expect(post).toHaveBeenCalledWith(`${url}/drafts`,{family:'BP-TVET-COMPETENCY-001',profile_version:'v4',reason:'Proposed',intent_id:id},{headers:{'Idempotency-Key':id}});
+  });
+
   it('offers the route only to the projected holder outside release', () => {
     expect(menu([])).toHaveLength(0);
     expect(menu(ids, 'production')).toHaveLength(0);
@@ -88,12 +110,13 @@ describe('J022 FR-025–028', () => {
   });
 
   it('AC-D a refused or lost new version keeps the form and its one intent', async () => {
-    get.mockResolvedValue(result([row]));
+    get.mockResolvedValue(result([row], null, '2027.1'));
     post.mockRejectedValueOnce({ response: { status: 403 } }).mockRejectedValueOnce(new Error('lost')).mockResolvedValue({ data: row });
     await open();
     await screen.findByRole('group', { name: 'Research and supervision' });
     await choose('Vocational competency');
-    await userEvent.type(screen.getByRole('combobox', { name: 'Profile version' }), '2027.1');
+    await userEvent.click(screen.getByRole('combobox', { name: 'Profile version' }));
+    await userEvent.click(await screen.findByRole('option', {name:'2027.1'}));
     await userEvent.keyboard('{Escape}');
     await userEvent.type(screen.getByLabelText('Activation reason'), 'Approved');
     await userEvent.click(screen.getByRole('button', { name: 'Activate' }));

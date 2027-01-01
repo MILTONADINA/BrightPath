@@ -6112,6 +6112,24 @@ model research_review_receipts {
   @@schema("public")
 }
 
+model research_family_drafts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  family          String
+  profile_version String
+  reason          String
+  drafted_by      String   @db.Uuid
+  intent_id       String   @db.Uuid
+  revision        BigInt   @default(autoincrement())
+  created_at      DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, family, profile_version], map: "research_family_drafts_version_key")
+  @@unique([tenant_id, intent_id], map: "research_family_drafts_intent_key")
+  @@index([tenant_id, organization_id, family, revision(sort: Desc)], map: "research_family_drafts_latest_idx")
+  @@schema("public")
+}
+
 model research_family_activations {
   id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String    @db.Uuid

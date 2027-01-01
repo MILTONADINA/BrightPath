@@ -167486,6 +167486,90 @@
         ]
       }
     },
+    "/api/v1/university/research-catalogue/{organizationId}/activations/drafts": {
+      "post": {
+        "operationId": "ResearchCatalogueController_draft",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResearchCatalogueActivateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ResearchCatalogueChoiceDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING (not the named approver) or AUTH.IMPERSONATION.DENIED"
+          },
+          "409": {
+            "description": "Version or intent conflict"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a school research family version for independent activation",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/university/research-catalogue/{organizationId}/activations/{activationId}/revoke": {
       "post": {
         "operationId": "ResearchCatalogueController_revoke",
@@ -346491,6 +346575,26 @@
           "reserved"
         ]
       },
+      "ResearchCatalogueChoiceDto": {
+        "type": "object",
+        "properties": {
+          "family": {
+            "type": "string",
+            "enum": [
+              "BP-RESEARCH-001",
+              "BP-TVET-COMPETENCY-001"
+            ]
+          },
+          "profile_version": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "family",
+          "profile_version"
+        ]
+      },
       "ResearchCatalogueActivationDto": {
         "type": "object",
         "properties": {
@@ -346556,6 +346660,12 @@
       "ResearchCatalogueActivationPageDto": {
         "type": "object",
         "properties": {
+          "choices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResearchCatalogueChoiceDto"
+            }
+          },
           "items": {
             "type": "array",
             "items": {
@@ -346578,6 +346688,7 @@
           }
         },
         "required": [
+          "choices",
           "items",
           "pagination",
           "limit",

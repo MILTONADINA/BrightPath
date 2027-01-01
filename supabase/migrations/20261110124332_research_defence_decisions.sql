@@ -25,7 +25,7 @@
 --   Reversal is a new migration that removes, in this order, the tables
 --   research_examination_decisions, research_defence_records, decision_vocabularies.
 --   Revert first the later migrations that mention these objects
---   (20261230031226_research_policy_publication_events, 20261126235000_scoped_access_path_indexes,
+--   (20261230031247_research_policy_publication_events, 20261126235000_scoped_access_path_indexes,
 --   20261118200000_align_bounded_text_columns_to_prisma).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.

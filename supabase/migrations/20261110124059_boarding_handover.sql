@@ -17,7 +17,7 @@
 --   Reversal is a new migration that removes, in this order, the tables boarding_handovers,
 --   boarding_handover_disputes, boarding_recipient_authorizations.
 --   Revert first the later migrations that mention these objects
---   (20261230031223_guardian_person_bar, 20261230031221_guardian_review_proposals,
+--   (20261230031244_guardian_person_bar, 20261230031242_guardian_review_proposals,
 --   20261126235000_scoped_access_path_indexes,
 --   20261110124110_boarding_recipient_status_no_revoked).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they

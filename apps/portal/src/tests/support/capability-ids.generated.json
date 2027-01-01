@@ -517,6 +517,7 @@
     "university.curriculum_rule.version",
     "university.programme.draft_list",
     "university.research.thesis.read",
+    "university.research_catalogue.activation_list",
     "university.research_decision.read",
     "university.research_decision.record",
     "university.research_policy.draft",
@@ -1062,7 +1063,8 @@
       "security.round.assignment.read",
       "staffing.department_membership.version.list",
       "staffing.subject_assignment.version.list",
-      "university.programme.draft_list"
+      "university.programme.draft_list",
+      "university.research_catalogue.activation_list"
     ]
   },
   "staging": {
@@ -1591,7 +1593,8 @@
       "security.round.assignment.read",
       "staffing.department_membership.version.list",
       "staffing.subject_assignment.version.list",
-      "university.programme.draft_list"
+      "university.programme.draft_list",
+      "university.research_catalogue.activation_list"
     ]
   }
 }

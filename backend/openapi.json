@@ -56872,7 +56872,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Draft a cohort-to-section link; a repeat returns the same open draft",
+        "summary": "Draft a link; a repeat returns the open draft",
         "tags": [
           "Enrolment"
         ]
@@ -56958,7 +56958,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "List the links of one school, for a drafter or the named approver",
+        "summary": "One school’s links, for a drafter or approver",
         "tags": [
           "Enrolment"
         ]
@@ -267762,6 +267762,10 @@
           "ended_by_name": {
             "type": "string",
             "nullable": true
+          },
+          "publishable": {
+            "type": "boolean",
+            "description": "True for the newest draft of its cohort: the one to publish"
           }
         },
         "required": [
@@ -267780,7 +267784,8 @@
           "end_reason",
           "cohort_name",
           "class_section_name",
-          "ended_by_name"
+          "ended_by_name",
+          "publishable"
         ]
       },
       "CohortSectionLinkPageDto": {

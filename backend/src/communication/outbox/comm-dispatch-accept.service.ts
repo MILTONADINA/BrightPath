@@ -29,6 +29,7 @@ export class CommDispatchAcceptService {
     tenantId: string,
     actorId: string,
     dto: CommDispatchDto,
+    sessionId?: string | null,
   ): Promise<CommDispatchResponseDto> {
     return acceptDispatchTx(this.prisma, {
       tenantId,
@@ -36,6 +37,7 @@ export class CommDispatchAcceptService {
       dto,
       grants: this.grants,
       now: new Date(),
+      sessionId,
     });
   }
 }

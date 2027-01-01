@@ -43,7 +43,7 @@ interface Active {
 }
 
 export default function EmergencyConsolePage() {
-  const caps = useCommCapabilities();
+  const caps = useCommCapabilities({ namedOnly: true });
   const online = useOnline();
   const [active, setActive] = useState<Active | null>(null);
   const [openRef, setOpenRef] = useState('');

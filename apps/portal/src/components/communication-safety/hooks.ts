@@ -50,6 +50,9 @@ export function useIntent(): { intentId: string; renew: () => void } {
 export interface CommCapabilityState {
   has: (capability: CommCapability) => boolean;
   isLoading: boolean;
+  /** True when the server gave no answer for one of these: not a refusal. */
+  unchecked: (...capabilities: CommCapability[]) => boolean;
+  retry: () => void;
   organizationId: string | null;
   /** The read of the named school grants (moderation and emergency ids). */
   named: NamedGrantsStatus;
@@ -66,18 +69,21 @@ const NAMED_GRANT = /^communication\.(moderation|emergency)\./;
  * The caller's communication capabilities for the current school. Empty (deny)
  * while loading, on failure, or without a school, so controls stay absent.
  * Named school grants come from the capability projection only; report, block,
- * preference and outbox ids are not named grants and nothing publishes them.
+ * preference and outbox ids come from the communication projection (FR-027).
  */
-export function useCommCapabilities(): CommCapabilityState {
+export function useCommCapabilities(
+  /** A screen that asks only named school grants sends no FR-027 request. */
+  options: { namedOnly?: boolean } = {},
+): CommCapabilityState {
   const { getCurrentOrganizationId } = useAuth();
   const organizationId = getCurrentOrganizationId?.() ?? null;
   const query = useQuery({
     queryKey: ['comm-capabilities', organizationId],
     queryFn: () => fetchCommCapabilities(organizationId),
-    enabled: !!organizationId,
+    enabled: !!organizationId && !options.namedOnly,
     staleTime: 60_000,
   });
-  const set = query.data;
+  const answer = query.isError ? undefined : query.data;
   const projection = useCapabilityProjection();
   const admitted = projection.status === 'ready' ? projection.admitted : null;
   let named: NamedGrantsStatus = projection.status === 'loading' ? 'loading' : 'ready';
@@ -88,7 +94,12 @@ export function useCommCapabilities(): CommCapabilityState {
     has: (capability) =>
       NAMED_GRANT.test(capability)
         ? !!organizationId && !!admitted?.has(capability)
-        : !!set && set.has(capability),
+        : !!answer && answer.capabilities.has(capability),
+    unchecked: (...capabilities) =>
+      capabilities.some(
+        (c) => !NAMED_GRANT.test(c) && (query.isError || !!answer?.undetermined.has(c)),
+      ),
+    retry: () => void query.refetch(),
     isLoading: !!organizationId && query.isLoading,
     organizationId,
     named,

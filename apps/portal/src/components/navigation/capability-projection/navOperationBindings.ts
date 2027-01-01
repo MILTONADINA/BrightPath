@@ -276,6 +276,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // opens for any emergency duty (NAV_ALSO_ADMITS). Appended last.
   '/communication/moderation': 'communication.moderation.triage',
   '/communication/emergency': 'communication.emergency.initiate',
+  // Feature 83 FR-020: the named consent-check grant. Appended last.
+  '/consents/class-check': 'consent.class_status.read',
+  // Feature 63 FR-023: the teacher's grant; the welfare grant also opens it.
+  '/analytics/learner-view': 'analytics.participation.indicators.read',
 });
 
 // J111: keep the staging-only grant out of the release vocabulary. Both the
@@ -303,6 +307,7 @@ export const SURFACE_BINDINGS: Readonly<Record<string, string>> = Object.freeze(
  * FeePolicyDraftReadAuthority, any emergency duty of feature 09 FR-024.a).
  */
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]>> = Object.freeze({
+  '/analytics/learner-view': 'analytics.learner_indicators.welfare_read',
   '/tertiary/registration-rules': [
     'tertiary.registration_policy.publish',
     'tertiary.late_transition_policy.draft',

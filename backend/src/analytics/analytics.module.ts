@@ -73,6 +73,8 @@ import {
   COLLECTION_POLICY_STORE,
 } from './analytics-collection-policy.service';
 import { AnalyticsCollectionPolicyPrismaStore } from './analytics-collection-policy-prisma.store';
+import { LearnerIndicatorViewController } from './learner-indicator-view.controller';
+import { LearnerIndicatorViewService } from './learner-indicator-view.service';
 import { ParticipationIndicatorsController } from './participation-indicators.controller';
 import {
   ParticipationIndicatorsService,
@@ -123,6 +125,7 @@ import { DiagnosticsProfileRefresherService } from '../common/monitoring/diagnos
     SupportCuesReviewController,
     AnalyticsCollectionPolicyController,
     ParticipationIndicatorsController,
+    LearnerIndicatorViewController,
     ParticipationContestsController,
     ParticipationIndicatorContestsController,
   ],
@@ -178,6 +181,7 @@ import { DiagnosticsProfileRefresherService } from '../common/monitoring/diagnos
       useClass: AnalyticsCollectionPolicyPrismaStore,
     },
     ParticipationIndicatorsService,
+    LearnerIndicatorViewService,
     {
       provide: PARTICIPATION_INDICATOR_STORE,
       useClass: ParticipationIndicatorPrismaStore,

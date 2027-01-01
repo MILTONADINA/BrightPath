@@ -181,6 +181,11 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'alumni.profile_consent.grant_status.read': { spec: '50:54', mfa: 'NONE' },
   'alumni.profile_consent.history.read': { spec: '50:54', mfa: 'NONE' },
   'alumni.story.publish': { spec: '45:174', mfa: 'REQUIRED' },
+  // feature 63 FR-023 (PROVISIONAL, J062): the welfare holder's view of one learner.
+  'analytics.learner_indicators.welfare_read': {
+    spec: '63:676',
+    mfa: 'REQUIRED',
+  },
   'analytics.participation.collection_policy.manage': {
     spec: '63:18',
     mfa: 'REQUIRED',
@@ -204,6 +209,8 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'boarding.welfare.record': { spec: '06:120', mfa: 'REQUIRED' },
   'clinical.billing_catalogue.configure': { spec: '07:109', mfa: 'REQUIRED' },
   'clinical.billing_payer.record': { spec: '07:109', mfa: 'REQUIRED' },
+  // feature 83 FR-020 (PROVISIONAL, J074): named-only yes/no consent check of one class.
+  'consent.class_status.read': { spec: '83:145', mfa: 'REQUIRED' },
   'communication.dispatch': { spec: '09:215', mfa: 'REQUIRED' },
   'communication.emergency.cancel': { spec: '09:38', mfa: 'REQUIRED' },
   'communication.emergency.close': { spec: '09:38', mfa: 'REQUIRED' },

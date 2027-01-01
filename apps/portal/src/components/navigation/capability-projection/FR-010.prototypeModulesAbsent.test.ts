@@ -332,6 +332,12 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/organization/institutions', 'institution_model.policy_version.read'],
       ['/settings/country', 'settings.country_profile.select'],
       ['/settings/locale', 'settings.labels.manage'],
+      // Reviewed (feature 83 FR-020): ClassConsentCheck calls only
+      // /consents/schools/:schoolId/class-check routes, each @AdmitsSchoolGrant of this named grant.
+      ['/consents/class-check', 'consent.class_status.read'],
+      // Reviewed (feature 63 FR-023): LearnerIndicatorView calls only the
+      // /analytics/schools/:schoolId/{taught,welfare}-learners routes.
+      ['/analytics/learner-view', 'analytics.participation.indicators.read'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

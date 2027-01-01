@@ -12,18 +12,9 @@ vi.mock('@/lib/api/backendApi', () => ({
   backendApi: { get: vi.fn(), post: vi.fn(), patch: vi.fn() },
 }));
 // The named school grants come from GET /me/capabilities (FR-024.a), answered by
-// getStub with the list each case hands it. The stand-in below is for the ids
-// that are not named grants, which nothing publishes.
+// getStub with the list each case hands it.
 vi.mock('@/lib/backend-api', async () => ({
   backendApi: (await import('@/lib/api/backendApi')).backendApi,
-}));
-vi.mock('@/lib/api/comm-safety', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/api/comm-safety')>()),
-  fetchCommCapabilities: async () => {
-    const { backendApi } = await import('@/lib/api/backendApi');
-    const { data } = await backendApi.get<{ capabilities: string[] }>('/communication/capabilities');
-    return new Set(data.capabilities);
-  },
 }));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ profile: { id: 'u1' }, getCurrentOrganizationId: () => ORG_ID }),

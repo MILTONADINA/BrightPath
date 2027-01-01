@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:968ab0a00cd34d5738ab03633573d460746c3690cc84cd3f4cb58cd189dadbb4",
-  "count": 3714,
+  "digest": "sha256:4eb999f6f10a3e7319ee9eb5bcff56088c5604d6a988079a635c667868f036e8",
+  "count": 3721,
   "unclassified_count": 67,
   "operations": [
     {
@@ -4307,6 +4307,62 @@
       "source": "backend/src/analytics/analytics-metrics.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/analytics/schools/:schoolId/taught-learners",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/analytics/schools/:schoolId/taught-learners",
+      "owning_module": "analytics",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/analytics/learner-indicator-view.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/analytics/schools/:schoolId/taught-learners/:studentId/indicators",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/analytics/schools/:schoolId/taught-learners/:studentId/indicators",
+      "owning_module": "analytics",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/analytics/learner-indicator-view.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/analytics/schools/:schoolId/welfare-learners",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/analytics/schools/:schoolId/welfare-learners",
+      "owning_module": "analytics",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/analytics/learner-indicator-view.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/analytics/schools/:schoolId/welfare-learners/:studentId/indicators",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/analytics/schools/:schoolId/welfare-learners/:studentId/indicators",
+      "owning_module": "analytics",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/analytics/learner-indicator-view.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/analytics/signups/recent",
       "surface": "backend-http",
       "method": "GET",
@@ -7253,6 +7309,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/consents/user-consent-history.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/consents/schools/:schoolId/class-check/classes",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/consents/schools/:schoolId/class-check/classes",
+      "owning_module": "consents",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/consents/consent-class-check.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/consents/schools/:schoolId/class-check/purposes",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/consents/schools/:schoolId/class-check/purposes",
+      "owning_module": "consents",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/consents/consent-class-check.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/control/cohort-memberships/drafts",
@@ -32882,6 +32966,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/consents/consents.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/consents/schools/:schoolId/class-check",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/consents/schools/:schoolId/class-check",
+      "owning_module": "consents",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/consents/consent-class-check.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/consents/scoped",

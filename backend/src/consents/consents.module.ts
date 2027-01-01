@@ -4,6 +4,8 @@ import { ConsentsService } from './consents.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { UserConsentHistoryController } from './user-consent-history.controller';
 import { UserConsentHistoryService } from './user-consent-history.service';
+import { ConsentClassCheckController } from './consent-class-check.controller';
+import { ConsentClassCheckService } from './consent-class-check.service';
 import { ConsentScopeController } from './consent-scope.controller';
 import { ConsentScopeService } from './consent-scope.service';
 import {
@@ -31,9 +33,11 @@ import {
     ConsentsController,
     UserConsentHistoryController,
     ConsentScopeController,
+    ConsentClassCheckController,
   ],
   providers: [
     ConsentsService,
+    ConsentClassCheckService,
     UserConsentHistoryService,
     PrismaService,
     ConsentScopeService,

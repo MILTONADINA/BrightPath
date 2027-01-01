@@ -40,7 +40,7 @@ import { MODERATION_TABS, STATE_LABELS, humanize } from './moderationLabels';
 const REPORT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function ModerationWorkspacePage() {
-  const caps = useCommCapabilities();
+  const caps = useCommCapabilities({ namedOnly: true });
   const online = useOnline();
   const canList = caps.has('communication.moderation.triage');
   const canView = caps.has('communication.moderation.view');

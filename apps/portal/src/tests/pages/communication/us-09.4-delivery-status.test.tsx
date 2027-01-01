@@ -10,17 +10,6 @@ import { ORG_ID, apiError, getStub, renderWithProviders, setOnline } from './com
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: { get: vi.fn(), post: vi.fn(), patch: vi.fn() },
 }));
-// No backend communication capability projection exists, so the real function asks
-// nothing and grants nothing (comm-safety-capabilities.test.ts). Stand in for the
-// future projection with the list each case hands to getStub.
-vi.mock('@/lib/api/comm-safety', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/api/comm-safety')>()),
-  fetchCommCapabilities: async () => {
-    const { backendApi } = await import('@/lib/api/backendApi');
-    const { data } = await backendApi.get<{ capabilities: string[] }>('/communication/capabilities');
-    return new Set(data.capabilities);
-  },
-}));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ profile: { id: 'u1' }, getCurrentOrganizationId: () => ORG_ID }),
 }));

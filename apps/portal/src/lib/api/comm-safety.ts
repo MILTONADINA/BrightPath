@@ -6,6 +6,7 @@
  * nothing here talks to Supabase.
  */
 
+import { API_OPERATIONS } from '@brightpath/shared/api';
 import { backendApi } from './backendApi';
 
 /** The communication capability ids the backend defines (FR-024). */
@@ -113,17 +114,36 @@ export async function idempotentPatch<T>(
   return data;
 }
 
+export interface CommCapabilityProjection {
+  /** What the server would grant now at the named school. */
+  capabilities: ReadonlySet<CommCapability>;
+  /** What the server could not answer: neither held nor refused. */
+  undetermined: ReadonlySet<CommCapability>;
+}
+
 /**
- * No backend communication capability projection is implemented. Keep controls
- * absent without calling a nonexistent route. Operation admission is not a
- * substitute for these domain grants (OWNER-GRANT-001).
+ * FR-027: the caller's communication authority as the server reads it from the
+ * stored grants. Each operation still decides for itself. An answer of another
+ * shape is a failure, never "no capability".
  */
 export async function fetchCommCapabilities(
   organizationId: string | null,
-): Promise<ReadonlySet<CommCapability>> {
-  // Retain the school-scoped interface until a real projection exists.
-  void organizationId;
-  return new Set();
+): Promise<CommCapabilityProjection> {
+  const { data } = await backendApi.get<{
+    capabilities?: unknown;
+    undetermined?: unknown;
+  }>(
+    API_OPERATIONS.CommSafetyCapabilitiesController_read.path.replace(/^\/api\/v1/, ''),
+    organizationId ? { params: { organization_id: organizationId } } : undefined,
+  );
+  const list = (value: unknown) => {
+    if (!Array.isArray(value)) throw new Error('Communication access could not be checked.');
+    return new Set(value as CommCapability[]);
+  };
+  return {
+    capabilities: list(data?.capabilities),
+    undetermined: list(data?.undetermined ?? []),
+  };
 }
 
 // ---------------------------------------------------------------------------

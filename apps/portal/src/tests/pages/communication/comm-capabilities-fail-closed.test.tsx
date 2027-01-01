@@ -1,8 +1,8 @@
 /**
- * Fail-closed proof: a person whose capability projection names no
- * communication grant sees the not-available state on every screen and nothing
- * is requested. fetchCommCapabilities (the ids that are not named school grants)
- * grants none. No stand-in for that function here, on purpose.
+ * Fail-closed proof: the screens show what the server answers and nothing else.
+ * With no stored grant the communication projection (FR-027) is empty and the
+ * capability projection (FR-024.a) names no communication grant, so each screen
+ * shows its refusal. No stand-in for fetchCommCapabilities, on purpose.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen } from '@testing-library/react';
@@ -41,39 +41,51 @@ import ModerationWorkspacePage from '@/pages/communication/moderation/Moderation
 import { MessageThread } from '@/pages/messaging/MessageThread';
 
 const ID = '22222222-2222-4222-8222-222222222222';
-/** A backend that would grant everything, if the client ever asked it. */
-const EVERYTHING = [
-  'communication.emergency.initiate',
-  'communication.report',
-  'communication.block',
-  'communication.outbox.read',
-  'communication.moderation.view',
-];
-
-function expectNoRequest() {
-  expect(backendApi.get).not.toHaveBeenCalled();
+function expectOnlyTheProjection() {
+  for (const [path] of vi.mocked(backendApi.get).mock.calls) expect(path).toBe('/communication/capabilities');
   expect(backendApi.post).not.toHaveBeenCalled();
   expect(backendApi.patch).not.toHaveBeenCalled();
 }
 
-describe('fail-closed proof: no communication capability is granted and no request is made', () => {
+describe('fail-closed proof: an empty projection offers nothing', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     __resetProjectionStoreForTests();
-    vi.mocked(backendApi.get).mockImplementation(getStub(EVERYTHING) as never);
+    vi.mocked(backendApi.get).mockImplementation(getStub([]) as never);
     setOnline(true);
   });
 
-  it('fetchCommCapabilities returns no capabilities', async () => {
-    await expect(fetchCommCapabilities(ORG_ID)).resolves.toEqual(new Set());
-    expectNoRequest();
+  it('reads the projection at the chosen school', async () => {
+    await expect(fetchCommCapabilities(ORG_ID)).resolves.toEqual({ capabilities: new Set(), undetermined: new Set() });
+    expect(backendApi.get).toHaveBeenCalledWith('/communication/capabilities', { params: { organization_id: ORG_ID } });
+  });
+
+  it('does not call a failed or shapeless answer a refusal', async () => {
+    vi.mocked(backendApi.get).mockResolvedValue({ data: {} } as never);
+    renderWithProviders(<DispatchStatusPage />, {
+      path: '/communication/dispatches/:id',
+      route: `/communication/dispatches/${ID}`,
+    });
+    expect(await screen.findByText('We could not check your access. Nothing was changed.')).toBeInTheDocument();
+    expect(screen.queryByText('You do not have access to this area.')).not.toBeInTheDocument();
+  });
+
+  it('says it could not check when the server leaves a capability undetermined', async () => {
+    vi.mocked(backendApi.get).mockResolvedValue({
+      data: { capabilities: [], undetermined: ['communication.outbox.read'] },
+    } as never);
+    renderWithProviders(<DispatchStatusPage />, {
+      path: '/communication/dispatches/:id',
+      route: `/communication/dispatches/${ID}`,
+    });
+    expect(await screen.findByText('We could not check your access. Nothing was changed.')).toBeInTheDocument();
   });
 
   it('the emergency console shows that the caller has no authority', async () => {
     renderWithProviders(<EmergencyConsolePage />);
     expect(await screen.findByText('You are not a named emergency authority for this school.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Start alert' })).not.toBeInTheDocument();
-    expectNoRequest();
+    expectOnlyTheProjection();
   });
 
   it('a received message offers no report or block action', async () => {
@@ -82,7 +94,7 @@ describe('fail-closed proof: no communication capability is granted and no reque
     await expect(
       screen.findByRole('button', { name: 'Message safety actions' }, { timeout: 500 }),
     ).rejects.toThrow();
-    expectNoRequest();
+    expectOnlyTheProjection();
   });
 
   it('the delivery status screen shows no access', async () => {
@@ -91,13 +103,13 @@ describe('fail-closed proof: no communication capability is granted and no reque
       route: `/communication/dispatches/${ID}`,
     });
     expect(await screen.findByText('You do not have access to this area.')).toBeInTheDocument();
-    expectNoRequest();
+    expectOnlyTheProjection();
   });
 
   it('the moderation workspace shows no access and no case list', async () => {
     renderWithProviders(<ModerationWorkspacePage />);
     expect(await screen.findByText('You do not have access to this area.')).toBeInTheDocument();
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
-    expectNoRequest();
+    expectOnlyTheProjection();
   });
 });

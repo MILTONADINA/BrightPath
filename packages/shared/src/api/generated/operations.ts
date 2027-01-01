@@ -4015,6 +4015,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/communication/moderation/decisions/{decisionId}/restrictions',
     tags: ['Communication'],
   },
+  CommModerationRemedyTargetsController_list: {
+    method: 'GET',
+    path: '/api/v1/communication/moderation/decisions/{decisionId}/remedy-targets',
+    tags: ['Communication'],
+  },
   CommOutboxController_enqueue: {
     method: 'POST',
     path: '/api/v1/communication/outbox',
@@ -4504,6 +4509,21 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/disciplinary/conduct/cases/{id}/witness-statements',
     tags: ['Disciplinary'],
+  },
+  ConsentClassCheckController_check: {
+    method: 'POST',
+    path: '/api/v1/consents/schools/{schoolId}/class-check',
+    tags: ['Consents'],
+  },
+  ConsentClassCheckController_classes: {
+    method: 'GET',
+    path: '/api/v1/consents/schools/{schoolId}/class-check/classes',
+    tags: ['Consents'],
+  },
+  ConsentClassCheckController_purposes: {
+    method: 'GET',
+    path: '/api/v1/consents/schools/{schoolId}/class-check/purposes',
+    tags: ['Consents'],
   },
   ConsentScopeController_check: {
     method: 'POST',
@@ -8710,6 +8730,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/enrollments/batches/{batchId}/items/{itemIndex}/supersede',
     tags: ['Enrollments'],
   },
+  LearnerIndicatorViewController_taught: {
+    method: 'GET',
+    path: '/api/v1/analytics/schools/{schoolId}/taught-learners',
+    tags: ['Analytics'],
+  },
+  LearnerIndicatorViewController_taughtIndicators: {
+    method: 'GET',
+    path: '/api/v1/analytics/schools/{schoolId}/taught-learners/{studentId}/indicators',
+    tags: ['Analytics'],
+  },
+  LearnerIndicatorViewController_welfare: {
+    method: 'GET',
+    path: '/api/v1/analytics/schools/{schoolId}/welfare-learners',
+    tags: ['Analytics'],
+  },
+  LearnerIndicatorViewController_welfareIndicators: {
+    method: 'GET',
+    path: '/api/v1/analytics/schools/{schoolId}/welfare-learners/{studentId}/indicators',
+    tags: ['Analytics'],
+  },
   LearnerOnboardController_onboard: {
     method: 'POST',
     path: '/api/v1/schools/{organizationId}/learner-onboarding',
@@ -9754,6 +9794,21 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/lms/forums/{forumId}/posts',
     tags: ['LMS'],
+  },
+  LmsGovernanceController_history: {
+    method: 'GET',
+    path: '/api/v1/lms/governance/{family}/versions',
+    tags: ['LMS Governance'],
+  },
+  LmsGovernanceController_publish: {
+    method: 'POST',
+    path: '/api/v1/lms/governance/{family}/versions',
+    tags: ['LMS Governance'],
+  },
+  LmsGovernanceController_sources: {
+    method: 'GET',
+    path: '/api/v1/lms/governance/{family}/sources',
+    tags: ['LMS Governance'],
   },
   LmsGovernedRecordsController_draftHold: {
     method: 'POST',
@@ -12627,6 +12682,26 @@ export const API_OPERATIONS = {
       'x-brightpath-operation': 'PROGRESSION_POLICY_READ',
     },
   },
+  ProgressionPolicyReferencesController_add: {
+    method: 'POST',
+    path: '/api/v1/progression/policy-references',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'ZERO_OR_ONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_REFERENCE_ADD',
+    },
+  },
+  ProgressionPolicyReferencesController_list: {
+    method: 'GET',
+    path: '/api/v1/progression/policy-references',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'NONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_REFERENCE_LIST',
+    },
+  },
   ProviderCallbackController_receive: {
     method: 'POST',
     path: '/api/v1/integrations/callbacks/{providerOperation}',
@@ -13246,6 +13321,16 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/recruitment/staff-candidates',
     tags: ['Recruitment'],
+  },
+  RegistrationRulesController_history: {
+    method: 'GET',
+    path: '/api/v1/tertiary/registration-rules/{family}',
+    tags: ['Tertiary registration rules'],
+  },
+  RegistrationRulesController_record: {
+    method: 'POST',
+    path: '/api/v1/tertiary/registration-rules/{family}',
+    tags: ['Tertiary registration rules'],
   },
   ReleaseActivationController_getProfile: {
     method: 'GET',

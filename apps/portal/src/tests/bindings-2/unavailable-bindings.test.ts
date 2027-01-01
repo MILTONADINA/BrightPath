@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const transport = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: transport }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: transport }));
-import { fetchCommCapabilities } from '@/lib/api/comm-safety';
 import { fetchDepartmentMeanScores } from '@/lib/api/hod/analytics';
 import { getCurrentTransition } from '@/pages/employment/employmentApi';
 import { AirtelMoneyProvider } from '@/lib/payments/PaymentProvider/airtel-money-provider';
@@ -14,12 +13,6 @@ describe('bindings-2 truthful unavailable contracts', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     transport.get.mockResolvedValue({ data: [] });
-  });
-
-  it('J063 already refuses domain grants without a speculative capability request', async () => {
-    expect(await fetchCommCapabilities('school-1')).toEqual(new Set());
-    expect(await fetchCommCapabilities(null)).toEqual(new Set());
-    expect(transport.get).not.toHaveBeenCalled();
   });
 
   it('J066 refuses a deferred mean-score producer instead of inventing an empty cohort', async () => {

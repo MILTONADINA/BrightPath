@@ -38,6 +38,7 @@ import {
   ErrorStateBox,
   LoadingState,
   OfflineBanner,
+  UncheckedState,
 } from '@/components/communication-safety/SafetyStates';
 import { TOUCH_TARGET } from '@/components/communication-safety/SafetyStates.helpers';
 
@@ -87,7 +88,7 @@ export default function DispatchStatusPage() {
   if (!canRead || !orgId || !id) {
     return (
       <Box sx={{ p: 3 }}>
-        <DeniedState />
+        {caps.unchecked('communication.outbox.read') ? <UncheckedState onRetry={caps.retry} /> : <DeniedState />}
       </Box>
     );
   }

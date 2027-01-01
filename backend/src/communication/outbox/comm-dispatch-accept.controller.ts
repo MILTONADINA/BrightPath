@@ -65,6 +65,7 @@ export class CommDispatchAcceptController {
       requireTenantId(req.user?.tenant_id),
       requireActorId(req.user?.sub),
       dto,
+      req.user?.sessionId,
     );
   }
 }

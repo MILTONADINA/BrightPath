@@ -134,6 +134,8 @@ export const CalendarEventsManager = lazyWithRetry(() => import("@/pages/calenda
 export const TransportDashboard = lazyWithRetry(() => import("@/pages/transport/TransportDashboard"), "TransportDashboard");
 export const TransportFleet = lazyWithRetry(() => import("@/pages/transport/TransportFleet"), "TransportFleet");
 export const TransportRouteManagement = lazyWithRetry(() => import("@/pages/transport/TransportRouteManagement"), "TransportRouteManagement");
+export const LearnerIndicatorView = lazyWithRetry(() => import("@/pages/analytics/LearnerIndicatorView"), "LearnerIndicatorView");
+export const ClassConsentCheck = lazyWithRetry(() => import("@/pages/consents/ClassConsentCheck"), "ClassConsentCheck");
 export const TransportHandoverAuthorities = lazyWithRetry(() => import("@/pages/transport/TransportHandoverAuthorities"), "TransportHandoverAuthorities");
 export const TransportCustodyOversight = lazyWithRetry(() => import("@/pages/transport/TransportCustodyOversight"), "TransportCustodyOversight");
 

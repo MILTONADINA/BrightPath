@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { inSession } from '../../auth/role-grants/session-second-factor';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -25,10 +26,16 @@ export interface CommCapabilityRequest {
   channel?: string;
   /** True only when this session proved a second factor; never a client value. */
   secondFactorVerified?: boolean;
+  /** The caller's session, for the second factor read inside a write. */
+  sessionId?: string | null;
 }
 
 export interface CommCapabilityGrantSource {
-  isGranted(request: CommCapabilityRequest): Promise<boolean>;
+  /** `within`: answer on the writing transaction, the second factor read again. */
+  isGranted(
+    request: CommCapabilityRequest,
+    within?: Prisma.TransactionClient,
+  ): Promise<boolean>;
   /** Every school where the actor holds it; absent means none. */
   schoolsGranted?(
     request: Omit<CommCapabilityRequest, 'organizationId'>,
@@ -49,10 +56,13 @@ const logger = new Logger('CommCapability');
 export async function requireCommCapability(
   source: CommCapabilityGrantSource,
   request: CommCapabilityRequest,
+  within?: Prisma.TransactionClient,
 ): Promise<void> {
   let granted = false;
   try {
-    granted = await source.isGranted(request);
+    granted = await (within
+      ? source.isGranted(request, within)
+      : source.isGranted(request));
   } catch (error) {
     // A holder in a session who lacks only the factor is asked for it. Every
     // caller asks before it writes, so the key of the request is released.

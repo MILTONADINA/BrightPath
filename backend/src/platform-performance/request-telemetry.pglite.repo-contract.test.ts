@@ -22,7 +22,7 @@ const WORKER = join(
 const MIGRATION = readFileSync(
   join(
     REPO,
-    'supabase/migrations/20261230031231_platform_request_telemetry.sql',
+    'supabase/migrations/20261230031302_platform_request_telemetry.sql',
   ),
   'utf8',
 );

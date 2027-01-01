@@ -8,7 +8,7 @@
 -- Restore path: additive. Existing rows are not altered: the two columns added to
 --   sync_retained_reports are nullable and stay empty on rows kept before.
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261230031235_sync_retention_lifecycle).
+--   (20261230031306_sync_retention_lifecycle).
 --   Reversal is a new migration that removes, in this order, the trigger and function
 --   sync_retention_rules_guard, the table sync_retention_rules, the index
 --   sync_retained_reports_intent_key and the columns retention_rule_version and intent_id of

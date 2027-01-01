@@ -30,7 +30,7 @@
 --   20261124203000_21_guardian_invitation_purpose, 20261126235000_scoped_access_path_indexes,
 --   20261128170000_identity_invitations_revoke_intent_unique,
 --   20261129140000_aid_award_sponsorships, 20261213090000_invitation_setup_claim_lineage,
---   20261230031242_guardian_review_proposals, 20261230031244_guardian_person_bar).
+--   20261230031313_guardian_review_proposals, 20261230031315_guardian_person_bar).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

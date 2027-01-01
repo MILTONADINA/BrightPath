@@ -9445,6 +9445,36 @@ export const API_OPERATIONS = {
     path: '/api/v1/lms/forums/{forumId}/posts',
     tags: ['LMS'],
   },
+  LmsGovernedRecordsController_draftHold: {
+    method: 'POST',
+    path: '/api/v1/lms/governed/discussion-holds/drafts',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsController_draftPlan: {
+    method: 'POST',
+    path: '/api/v1/lms/governed/discussion-retention/drafts',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsController_draftProof: {
+    method: 'POST',
+    path: '/api/v1/lms/governed/offline-quiz-proofs/drafts',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsController_publish: {
+    method: 'POST',
+    path: '/api/v1/lms/governed/{family}/drafts/{draftId}/publication',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsReadsController_contributions: {
+    method: 'GET',
+    path: '/api/v1/lms/governed/{family}/contributions',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsReadsController_records: {
+    method: 'GET',
+    path: '/api/v1/lms/governed/{family}/records',
+    tags: ['LMS Governed Records'],
+  },
   LmsMaterialContentController_read: {
     method: 'GET',
     path: '/api/v1/lms/materials/{id}/content',

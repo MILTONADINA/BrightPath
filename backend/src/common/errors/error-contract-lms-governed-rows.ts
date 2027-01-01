@@ -3,6 +3,7 @@
  * Every one is a refusal made before any effect; the wire code is registered as
  * sent.
  */
+import { ErrorCode, ERROR_STATUS_MAP } from './error-codes';
 import type { ErrorRegistryEntry } from './error-contract.registry';
 
 type Behaviour = Pick<
@@ -35,31 +36,27 @@ const INTENT: Behaviour = {
   disclosure: 'opaque',
 };
 
-const row = (
-  name: string,
-  status: number,
-  behaviour: Behaviour,
-): ErrorRegistryEntry =>
+const row = (code: ErrorCode, behaviour: Behaviour): ErrorRegistryEntry =>
   Object.freeze({
-    code: `LMS.GOVERNED.${name}`,
-    status,
-    meaning: `LMS.GOVERNED.${name} (refused before any effect)`,
-    message_key: `error.lms.governed.${name.toLowerCase()}`,
+    code,
+    status: ERROR_STATUS_MAP[code],
+    meaning: `${code} (refused before any effect)`,
+    message_key: `error.${code.toLowerCase()}`,
     details: Object.freeze([]),
     ...behaviour,
   });
 
 export const LMS_GOVERNED_ERROR_ROWS: readonly ErrorRegistryEntry[] =
   Object.freeze([
-    row('SUPPORT_SESSION', 403, REFUSED),
-    row('DRAFTER_NOT_AUTHORISED', 403, REFUSED),
-    row('APPROVER_NOT_NAMED', 403, REFUSED),
-    row('SELF_APPROVAL_DENIED', 403, REFUSED),
-    row('BASE_VERSION_STALE', 409, CONFLICT),
-    row('DRAFT_SUPERSEDED', 409, CONFLICT),
-    row('NOTHING_IN_FORCE', 409, CONFLICT),
-    row('ALREADY_IN_FORCE', 409, CONFLICT),
-    row('CONTRIBUTION_NOT_FOUND', 409, INVALID),
-    row('INVALID_RECORD', 409, INVALID),
-    row('INTENT_CONFLICT', 409, INTENT),
+    row(ErrorCode.LMS_GOVERNED_SUPPORT_SESSION, REFUSED),
+    row(ErrorCode.LMS_GOVERNED_DRAFTER_NOT_AUTHORISED, REFUSED),
+    row(ErrorCode.LMS_GOVERNED_APPROVER_NOT_NAMED, REFUSED),
+    row(ErrorCode.LMS_GOVERNED_SELF_APPROVAL_DENIED, REFUSED),
+    row(ErrorCode.LMS_GOVERNED_BASE_VERSION_STALE, CONFLICT),
+    row(ErrorCode.LMS_GOVERNED_DRAFT_SUPERSEDED, CONFLICT),
+    row(ErrorCode.LMS_GOVERNED_NOTHING_IN_FORCE, CONFLICT),
+    row(ErrorCode.LMS_GOVERNED_ALREADY_IN_FORCE, CONFLICT),
+    row(ErrorCode.LMS_GOVERNED_CONTRIBUTION_NOT_FOUND, INVALID),
+    row(ErrorCode.LMS_GOVERNED_INVALID_RECORD, INVALID),
+    row(ErrorCode.LMS_GOVERNED_INTENT_CONFLICT, INTENT),
   ]);

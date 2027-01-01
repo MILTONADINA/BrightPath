@@ -572,6 +572,17 @@ const PINNED: Record<string, string> = {
   'school.institution_type.pick':
     'POST /api/v1/organization/school-institution-types/:id',
   // Feature 24 SV-5 (ledger BM-242): pinned as a new id.
+  'lms.discussion.hold.draft':
+    'POST /api/v1/lms/governed/discussion-holds/drafts',
+  'lms.discussion.retention_plan.draft':
+    'POST /api/v1/lms/governed/discussion-retention/drafts',
+  'lms.governed.record.list': 'GET /api/v1/lms/governed/:family/records',
+  'lms.governed.record.post_options':
+    'GET /api/v1/lms/governed/:family/contributions',
+  'lms.governed.record.publish':
+    'POST /api/v1/lms/governed/:family/drafts/:draftId/publication',
+  'lms.offline.quiz.proof.draft':
+    'POST /api/v1/lms/governed/offline-quiz-proofs/drafts',
   'locale.schema_variant.in_force_list':
     'GET /api/v1/academic/institution-schema-variants/in-force',
   'transport.handover_authority.issue':

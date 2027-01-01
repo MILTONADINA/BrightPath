@@ -17,6 +17,7 @@ import {
 } from '../../auth/role-grants/named-grant-route.spec-helper';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import {
+  CHOICES_CAPABILITY,
   EmploymentAdmissionGuard,
   EmploymentCapabilityGuard,
   EMPLOYMENT_OPERATION_KEY,
@@ -59,7 +60,11 @@ export const proveEmploymentRecord: Prover = async (route) => {
       ? partitionReadCapability('contact')
       : meta.capability === PARTITION_WRITE_CAPABILITY
         ? partitionWriteCapability('contact')
-        : meta.capability;
+        : // The staff picker serves several grants; the read grant drives it
+          // here, the write and linking grants in employment-ruled-acts.spec.ts.
+          meta.capability === CHOICES_CAPABILITY
+          ? 'hr.employment.read'
+          : meta.capability;
   const decide = async (attempt: Attempt = {}) => {
     const world = grantWorld();
     const at = attempt.grantAt === undefined ? SCHOOL : attempt.grantAt;

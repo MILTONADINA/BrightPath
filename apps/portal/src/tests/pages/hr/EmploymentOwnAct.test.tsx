@@ -8,11 +8,11 @@ import { filterNavigation } from '@/components/navigation/capability-projection/
 import { routeAdmittedByGrant } from '@/components/navigation/capability-projection/grantRouting';
 import { EmploymentTabsContainer } from '@/components/staff/employment/EmploymentTabsContainer';
 import { PARTITION_FIELDS } from '@/components/staff/employment/partitionFields';
-import { addBoundScreenNavItems } from '@/hooks/useRoleNavigation/nav-bound-screens';
-import type { NavItem } from '@/hooks/useRoleNavigation/types';
+import { buildNavigationItems } from '@/hooks/useRoleNavigation/useRoleNavigation';
 import { STAFF_DATA_PARTITIONS } from '@/lib/api/hr-employments';
 import EmploymentRecordsPage from '@/pages/hr/EmploymentRecordsPage';
 import StaffDetails from '@/pages/staff/StaffDetails';
+import { adminRoutes } from '@/routes/admin.routes';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), delete: vi.fn() }));
 const held = vi.hoisted(() => ({ ids: new Set<string>() }));
@@ -51,10 +51,12 @@ function answer(people: object[]) {
   api.post.mockResolvedValue({ data: {} });
 }
 
+/** The real menu, every candidate offered, as a person with no role row sees it. */
 function menuOffers(): string[] {
-  const candidates: NavItem[] = [];
-  addBoundScreenNavItems((item) => candidates.push(item), (href) => href === HREF);
-  return filterNavigation(candidates, projection()).items.map((item) => item.href);
+  const candidates = buildNavigationItems(() => true, 'development');
+  return filterNavigation(candidates, projection(), { mode: 'development' })
+    .items.map((item) => item.href)
+    .filter((href) => href === HREF);
 }
 
 async function pick(name: RegExp | string, option: string) {
@@ -74,6 +76,7 @@ describe('AS-EC-AC9 from the menu to the saved act', () => {
     answer([choice('s1', 'Ada', bare)]);
     expect(menuOffers()).toEqual([HREF]);
     expect(routeAdmittedByGrant(HREF, projection())).toBe(true);
+    expect(adminRoutes.map((route) => route.path)).toContain(HREF);
     show(<EmploymentRecordsPage />);
     await pick('Staff member', 'Ada (Hill)');
     const form = within(await screen.findByRole('form', { name: 'Record values' }));

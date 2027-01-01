@@ -440,9 +440,7 @@ export const proveWaveProgramme: Prover = async (route) => {
     await programmeScope(route, BASE, false);
     return 'ADMIT';
   });
-  const own = { drafts: 'ADMIT:mine', list: 'ADMIT:mine' }[
-    method as 'drafts' | 'list'
-  ];
+  const own = 'ADMIT:mine';
   const refused = `403 ${ErrorCode.INSTITUTION_RULES_CAPABILITY_REQUIRED}`;
   return {
     actual,

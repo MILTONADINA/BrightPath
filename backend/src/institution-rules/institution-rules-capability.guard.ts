@@ -18,6 +18,7 @@ import { INSTITUTION_RULES_CAPABILITY_GRANTS } from '../common/capabilities/inst
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
+import { isImpersonatedRequest } from '../common/request-identity';
 import { ACADEMIC_PROGRAMME_APPROVER_FAMILY } from './academic-programme.ports';
 import type { InstitutionRulesRequest } from './institution-rules-scope.helper';
 
@@ -66,10 +67,15 @@ export class InstitutionRulesCapabilityGuard implements CanActivate {
       .getRequest<InstitutionRulesRequest>();
     const tenantId = request.user?.tenant_id;
     const actorId = request.user?.sub;
+    // A support session holds no grant authority.
     const organizationIds =
-      required && this.grants && tenantId && actorId
+      required &&
+      this.grants &&
+      tenantId &&
+      actorId &&
+      !isImpersonatedRequest(request)
         ? leavesGrantingRule(
-            await this.grants.grantsFor(tenantId, actorId),
+            await this.grants.grantsFor(tenantId, actorId, required),
             required,
           )
         : [];

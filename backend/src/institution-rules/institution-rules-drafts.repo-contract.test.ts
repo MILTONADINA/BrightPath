@@ -28,7 +28,10 @@ import { requestAuthorizationSnapshot } from '../auth/request-authorization-snap
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ReleaseAuthorityDb } from '../release-authority/testing/release-authority-pglite.fixtures';
-import { grantCapability } from '../school-capability-grants/school-capability-grants.lifecycle.helper';
+import {
+  grantCapability,
+  withdrawCapability,
+} from '../school-capability-grants/school-capability-grants.lifecycle.helper';
 import { SearchService } from '../search/search.service';
 
 jest.setTimeout(300_000);
@@ -47,6 +50,7 @@ const saved = { ...process.env };
 
 let db: ReleaseAuthorityDb;
 let prisma: PrismaService;
+let inviteTo: (organizationId: string) => Promise<string>;
 let app: INestApplication;
 let tenantId = '';
 let school = '';
@@ -115,17 +119,16 @@ const CAPABILITIES = [
   'tvet.certification_rule.version',
 ];
 
-/** The school's administrator gives every capability at one school. */
-async function grant(organizationId: string, people: string[]): Promise<void> {
-  const session = randomUUID();
-  const factor = randomUUID();
+/** An administrator of a school, fresh from the role-grant step-up. */
+async function administrator(by: string) {
+  const sessionId = randomUUID();
   await prisma.session_elevations.create({
     data: {
       tenant_id: tenantId,
-      user_id: admin,
-      session_id: session,
+      user_id: by,
+      session_id: sessionId,
       purpose: 'ROLE_GRANT',
-      factor_id: factor,
+      factor_id: randomUUID(),
       factor_version: 1,
       session_generation: 1,
       method: 'PASSWORD_TOTP',
@@ -135,15 +138,26 @@ async function grant(organizationId: string, people: string[]): Promise<void> {
   });
   const actor = {
     tenantId,
-    principalId: admin,
+    principalId: by,
     impersonated: false,
     mfaVerified: true,
   };
+  return { actor, sessionId };
+}
+
+/** The school's administrator gives every capability at one school. */
+async function grant(
+  organizationId: string,
+  people: string[],
+  by: string = admin,
+  capabilities: string[] = CAPABILITIES,
+): Promise<void> {
+  const { actor, sessionId } = await administrator(by);
   for (const personId of people)
-    for (const capability of CAPABILITIES)
+    for (const capability of capabilities)
       await grantCapability(prisma, actor, {
         organizationId,
-        sessionId: session,
+        sessionId,
         capability,
         personId,
         intentId: randomUUID(),
@@ -152,10 +166,15 @@ async function grant(organizationId: string, people: string[]): Promise<void> {
       });
 }
 
-/** Ends one capability of one person, as a revocation row does. */
-async function revoke(personId: string, capability: string): Promise<string> {
+/** Ends one capability of one person, by the product's own withdrawal. */
+async function revoke(personId: string, capability: string): Promise<void> {
+  const ended = await prisma.access_grant_revocations.findMany({
+    where: { tenant_id: tenantId },
+    select: { grant_id: true },
+  });
   const row = await prisma.access_grants.findFirstOrThrow({
     where: {
+      id: { notIn: ended.map((r) => r.grant_id) },
       tenant_id: tenantId,
       organization_id: school,
       principal_id: personId,
@@ -163,34 +182,53 @@ async function revoke(personId: string, capability: string): Promise<string> {
       status: 'ACTIVE',
     },
   });
-  const made = await prisma.access_grant_revocations.create({
-    data: {
-      tenant_id: tenantId,
-      organization_id: school,
-      grant_id: row.id,
-      revoked_by: admin,
-      revoked_at: new Date(),
-      intent_id: randomUUID(),
-      request_digest: 'a'.repeat(64),
-      reason: 'ended',
-    },
+  const { actor, sessionId } = await administrator(admin);
+  await withdrawCapability(prisma, actor, {
+    organizationId: school,
+    sessionId,
+    grantId: row.id,
+    intentId: randomUUID(),
+    reason: 'the appointment ended',
   });
-  return made.id;
 }
-const restore = (id: string) =>
-  prisma.$executeRaw`DELETE FROM public.access_grant_revocations WHERE id = ${id}::uuid`;
+
+/** A revocation stays: the administrator gives the capability anew. */
+async function restore(personId: string, capability: string): Promise<void> {
+  await grant(school, [personId], admin, [capability]);
+  await stepUp(personId);
+}
 
 /** Runs `change` after the guards, just before the writing transaction. */
 function whileWaiting(change: () => Promise<unknown>): void {
-  const original = prisma.$transaction.bind(prisma) as (
-    ...args: unknown[]
-  ) => Promise<unknown>;
-  const spy = jest.spyOn(prisma, '$transaction') as unknown as jest.Mock;
-  spy.mockImplementationOnce(async (...args: unknown[]) => {
+  const client = prisma as unknown as {
+    $transaction: (...args: unknown[]) => Promise<unknown>;
+  };
+  const original = client.$transaction;
+  client.$transaction = async (...args: unknown[]) => {
+    client.$transaction = original;
     await change();
-    spy.mockRestore();
-    return original(...args);
-  });
+    return original.apply(client, args);
+  };
+}
+
+/**
+ * The embedded database's socket closes the connection after a unique
+ * violation, so a repeated Idempotency-Key answers 503 there and only there
+ * (PostgreSQL keeps the connection; see the report). The duplicate is answered
+ * here as PostgreSQL answers it, before the embedded database sees it.
+ */
+function keepConnectionOnRepeatedKey(): void {
+  const keys = prisma.idempotency_keys as unknown as {
+    create: (args: { data: { key: string } }) => Promise<unknown>;
+  };
+  const create = keys.create.bind(keys);
+  keys.create = async (args) => {
+    const held = await prisma.idempotency_keys.count({
+      where: { key: args.data.key },
+    });
+    if (held > 0) throw Object.assign(new Error('unique'), { code: 'P2002' });
+    return create(args);
+  };
 }
 
 beforeAll(async () => {
@@ -198,6 +236,7 @@ beforeAll(async () => {
   Object.assign(process.env, PROVISIONING_ENV, env);
   db = await startWholeChain();
   prisma = db.prisma;
+  keepConnectionOnRepeatedKey();
   const world = await provisioningWorld(prisma);
   const tenant = await provision(
     world,
@@ -208,10 +247,12 @@ beforeAll(async () => {
   foreignSchool = (
     await provision(world, `owner-${randomUUID()}@fixture.example`)
   ).organizationId;
-  const join = async () => {
+  inviteTo = async (organizationId: string) => {
     const email = `staff-${randomUUID()}@fixture.example`;
-    return accept(world, await platformInvite(world, tenant, email), email);
+    const target = { tenantId, organizationId };
+    return accept(world, await platformInvite(world, target, email), email);
   };
+  const join = () => inviteTo(school);
   admin = await join();
   plain = await join();
   drafter = await join();
@@ -355,7 +396,7 @@ const endBody = (draft: Draft, outcome: string, extra: object = {}) =>
 async function drafted(path: string, body: object): Promise<Draft> {
   as(drafter);
   const res = await post(path, body);
-  expect([res.status, res.body]).toEqual([201, expect.anything()]);
+  expect([res.status, res.status === 201 ? '' : res.body]).toEqual([201, '']);
   return data<Draft>(res.body);
 }
 const regulatorPath = (subject: string = randomUUID()) =>
@@ -372,9 +413,9 @@ describe('J160 two-person rule versions', () => {
     body: object,
   ): Promise<string> {
     const draft = await drafted(path, body);
-    expect(answer(await post(publishPath(family, draft), publishBody(draft)))).toEqual(
-      OWN,
-    );
+    expect(
+      answer(await post(publishPath(family, draft), publishBody(draft))),
+    ).toEqual(OWN);
     as(publisher);
     expect(
       (await pending(family)).find((row) => row.id === draft.id),
@@ -391,7 +432,10 @@ describe('J160 two-person rule versions', () => {
         ),
       ),
     ).toEqual(STALE);
-    const published = await post(publishPath(family, draft), publishBody(draft));
+    const published = await post(
+      publishPath(family, draft),
+      publishBody(draft),
+    );
     expect([published.status, published.body]).toEqual([
       201,
       expect.anything(),
@@ -400,7 +444,9 @@ describe('J160 two-person rule versions', () => {
       published.body,
     );
     expect(result).toMatchObject({ version_no: 1, replayed: false });
-    expect((await pending(family)).map((row) => row.id)).not.toContain(draft.id);
+    expect((await pending(family)).map((row) => row.id)).not.toContain(
+      draft.id,
+    );
     return result.version_id;
   }
 
@@ -483,7 +529,10 @@ describe('J160 two-person rule versions', () => {
     });
     const attempt = (organization: string) =>
       act === 'draft'
-        ? post(regulatorPath(), regulatorBody({ organization_id: organization }))
+        ? post(
+            regulatorPath(),
+            regulatorBody({ organization_id: organization }),
+          )
         : act === 'publish'
           ? post(
               publishPath('regulator-authority', target),
@@ -516,6 +565,7 @@ describe('J160 two-person rule versions', () => {
     });
 
     it('reads the grant and the second factor again in the writing transaction', async () => {
+      const capability = 'tvet.regulator_authority.version';
       const before = await counts();
       const key = randomUUID();
       const send = () =>
@@ -533,11 +583,15 @@ describe('J160 two-person rule versions', () => {
       as(publisher);
       let revocation = '';
       whileWaiting(async () => {
-        revocation = await revoke(publisher, 'tvet.regulator_authority.version');
+        revocation = await revoke(
+          publisher,
+          'tvet.regulator_authority.version',
+        );
       });
       expect(answer(await send())).toEqual(NO_GRANT);
       expect(await counts()).toEqual(before);
-      await restore(revocation);
+      await restore(publisher, capability);
+      as(publisher);
       whileWaiting(
         () => prisma.$executeRaw`UPDATE public.auth_mfa_elevations
           SET revoked_at = now() WHERE subject_user_id = ${publisher}::uuid`,
@@ -549,9 +603,10 @@ describe('J160 two-person rule versions', () => {
       as(publisher);
       expect((await send()).status).toBe(201);
       // A stored answer passes the same live read.
-      revocation = await revoke(publisher, 'tvet.regulator_authority.version');
+      await revoke(publisher, capability);
       expect(answer(await send())).toEqual(NO_GRANT);
-      await restore(revocation);
+      await restore(publisher, capability);
+      as(publisher);
       expect((await send()).status).toBe(201);
     });
   });
@@ -612,7 +667,9 @@ describe('J160 two-person rule versions', () => {
     expect(
       (await post(endPath(family, older), endBody(older, 'withdrawn'))).status,
     ).toBe(201);
-    expect((await pending(family)).map((row) => row.id)).not.toContain(older.id);
+    expect((await pending(family)).map((row) => row.id)).not.toContain(
+      older.id,
+    );
   });
 
   it('a second person rejects with a reason; only the author withdraws', async () => {
@@ -629,7 +686,9 @@ describe('J160 two-person rule versions', () => {
       (await post(reject, endBody(draft, 'rejected', { reason: '  ' }))).status,
     ).toBe(400);
     expect((await post(reject, endBody(draft, 'rejected'))).status).toBe(201);
-    expect((await pending(family)).map((row) => row.id)).not.toContain(draft.id);
+    expect((await pending(family)).map((row) => row.id)).not.toContain(
+      draft.id,
+    );
     expect(
       answer(await post(publishPath(family, draft), publishBody(draft))),
     ).toEqual(STALE);
@@ -652,7 +711,27 @@ describe('J160 two-person rule versions', () => {
   });
 
   it('narrows to the acting school for a person with grants at two schools', async () => {
-    await grant(secondSchool, [publisher]);
+    // The second school's own administrator appoints the same person there.
+    const otherAdmin = await inviteTo(secondSchool);
+    // Their staff membership there: a copy of the one they have here.
+    const membership = await prisma.access_grants.findFirstOrThrow({
+      where: {
+        tenant_id: tenantId,
+        organization_id: school,
+        principal_id: publisher,
+        role: { not: null },
+      },
+    });
+    await prisma.access_grants.create({
+      data: {
+        ...membership,
+        id: randomUUID(),
+        organization_id: secondSchool,
+        grant_key: 'b'.repeat(64),
+        intent_id: randomUUID(),
+      } as never,
+    });
+    await grant(secondSchool, [publisher], otherAdmin);
     await stepUp(publisher);
     const draft = await drafted(regulatorPath(), regulatorBody());
     as(publisher);

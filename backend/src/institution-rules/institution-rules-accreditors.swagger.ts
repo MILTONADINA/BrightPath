@@ -1,5 +1,4 @@
 import {
-  InstitutionRulesRegulatorPageDto,
   InstitutionRulesRegulatorVersionResponseDto,
   InstitutionRulesVocabularyPageDto,
   InstitutionRulesVocabularyVersionResponseDto,
@@ -38,9 +37,6 @@ export const LIST_ALL_VOCABULARY_OP = {
   summary:
     'All vocabulary versions at the leaf, for the selector; nothing is pre-selected',
 };
-export const LIST_ALL_VOCABULARY_OK = {
-  type: InstitutionRulesVocabularyPageDto,
-};
 export const APPEND_REGULATOR_OP = {
   summary:
     'Append a reviewed regulator authority version (none is seeded or defaulted)',
@@ -61,4 +57,3 @@ export const LIST_REGULATORS_OP = {
   summary:
     'All regulator authority versions at the leaf, for the selector; no default',
 };
-export const LIST_REGULATORS_OK = { type: InstitutionRulesRegulatorPageDto };

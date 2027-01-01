@@ -6,9 +6,9 @@
  * The names are working labels: LB-09 assigns the final domain.resource.action
  * names with each catalogue_operation_id. No name creates authority by itself.
  *
- * Grants are deny-by-default under OWNER-GRANT-001: no grant source exists yet,
- * so every capability-gated institution-rules route refuses
- * (INSTITUTION.RULES_CAPABILITY.REQUIRED) until one is bound. A role label
+ * Grants are deny-by-default under OWNER-GRANT-001: the bound source answers
+ * only for the TVET authority and certification rule capabilities (J160); the
+ * others refuse (INSTITUTION.RULES_CAPABILITY.REQUIRED). A role label
  * (ADMIN, PRINCIPAL, TVET_PRINCIPAL, REGISTRAR ...), an office title or an
  * institution taxonomy never satisfies a capability (FR-021, ADR-006). Every
  * operation also stays behind the global ReleaseAdmissionGuard.
@@ -35,17 +35,16 @@ export interface InstitutionRulesCapabilityGrant {
   organization_id: string | null;
 }
 
-/**
- * Where grants come from. The module binds none (OWNER-GRANT-001 undecided),
- * so every route answers the capability refusal.
- */
+/** Where grants come from. An unbound source refuses every route. */
 export interface InstitutionRulesCapabilityGrantSource {
   grantsFor(
     tenantId: string,
     actorUserId: string,
+    /** The one capability the route needs. */
+    required?: InstitutionRulesCapability,
   ): Promise<readonly InstitutionRulesCapabilityGrant[]>;
 }
 
-/** DI token for the (currently unbound) grant source. */
+/** DI token for the grant source. */
 export const INSTITUTION_RULES_CAPABILITY_GRANTS =
   'INSTITUTION_RULES_CAPABILITY_GRANTS';

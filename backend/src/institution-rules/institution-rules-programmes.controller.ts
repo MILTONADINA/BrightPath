@@ -36,6 +36,8 @@ import {
   InstitutionRulesCapabilityGuard,
   RequireInstitutionRulesCapability,
 } from './institution-rules-capability.guard';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import { SingleWriterVersionRefusedGuard } from './institution-rules-single-writer.guard';
 import { InstitutionRulesCertificationService } from './institution-rules-certification.service';
 import { InstitutionRulesCurriculumService } from './institution-rules-curriculum.service';
 import {
@@ -60,6 +62,7 @@ export class InstitutionRulesProgrammesController {
 
   @Post('tvet/programmes/:id/certification-rule-versions')
   @RequireInstitutionRulesCapability('tvet.certification_rule.version')
+  @UseGuards(SingleWriterVersionRefusedGuard)
   @ApiOperation(docs.APPEND_CERTIFICATION_OP)
   @ApiParam(docs.APPEND_CERTIFICATION_PARAM)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
@@ -83,7 +86,7 @@ export class InstitutionRulesProgrammesController {
   @RequireInstitutionRulesCapability('tvet.certification_rule.read')
   @ApiOperation(docs.LIST_CERTIFICATION_OP)
   @ApiParam(docs.LIST_CERTIFICATION_PARAM)
-  @ApiOkResponse(docs.LIST_CERTIFICATION_OK)
+  @ProjectedResponse(InstitutionRulesCertificationPageDto)
   listCertification(
     @Req() req: InstitutionRulesRequest,
     @Param('id', new ParseUUIDPipe()) programmeId: string,

@@ -6,7 +6,7 @@
     "mappedFields": 50,
     "mappings": 55,
     "unmapped": 451,
-    "handlersWithResponseDto": 1143
+    "handlersWithResponseDto": 1165
   },
   "mapped": [
     {
@@ -58,7 +58,7 @@
       "property": "amount_minor",
       "dtoFile": "backend/src/alumni-outcomes/dto/alumni-outcomes-response.dto.ts",
       "projected": false,
-      "handler": "backend/src/alumni-outcomes/alumni-international.controller.ts:82",
+      "handler": "backend/src/alumni-outcomes/alumni-international.controller.ts:84",
       "decimalScale": 0
     },
     {

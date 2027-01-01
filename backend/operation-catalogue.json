@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:61ae6e69ce79cb0829fa58f1d3073c66d72b7e24cdd04bd0b6eca52b9917df7e",
-  "count": 3638,
+  "digest": "sha256:36af6a808a6da53b890334565d94d799a507349009d3ac7adc7761c7108fd4ef",
+  "count": 3660,
   "unclassified_count": 67,
   "operations": [
     {
@@ -3109,7 +3109,7 @@
       "auth_class": "supabase-session",
       "guards": [
         "AlumniOutcomesActivationGuard",
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -3385,7 +3385,7 @@
       "auth_class": "supabase-session",
       "guards": [
         "AlumniOutcomesActivationGuard",
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -3456,7 +3456,7 @@
       "auth_class": "supabase-session",
       "guards": [
         "AlumniOutcomesActivationGuard",
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -3485,11 +3485,101 @@
       "auth_class": "supabase-session",
       "guards": [
         "AlumniOutcomesActivationGuard",
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
       "source": "backend/src/alumni-outcomes/alumni-outcome-reports.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/alumni/outcomes/evidence/geography",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/alumni/outcomes/evidence/geography",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOutcomesActivationGuard",
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/alumni-geography-evidence.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/alumni/outcomes/evidence/geography/:subjectKey",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/alumni/outcomes/evidence/geography/:subjectKey",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOutcomesActivationGuard",
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/alumni-geography-evidence.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/alumni/outcomes/evidence/journeys",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/alumni/outcomes/evidence/journeys",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOutcomesActivationGuard",
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/alumni-journey-evidence.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/alumni/outcomes/evidence/journeys/:subjectKey",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/alumni/outcomes/evidence/journeys/:subjectKey",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOutcomesActivationGuard",
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/alumni-journey-evidence.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/alumni/outcomes/evidence/metric-values",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/alumni/outcomes/evidence/metric-values",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOutcomesActivationGuard",
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/alumni-metric-values-evidence.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/alumni/outcomes/evidence/metric-values/:subjectKey",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/alumni/outcomes/evidence/metric-values/:subjectKey",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOutcomesActivationGuard",
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/alumni-metric-values-evidence.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/alumni/outcomes/geography",
@@ -3500,7 +3590,7 @@
       "auth_class": "supabase-session",
       "guards": [
         "AlumniOutcomesActivationGuard",
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -3515,11 +3605,41 @@
       "auth_class": "supabase-session",
       "guards": [
         "AlumniOutcomesActivationGuard",
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
       "source": "backend/src/alumni-outcomes/alumni-metrics.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/alumni/outcomes/receipts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/alumni/outcomes/receipts",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOutcomesActivationGuard",
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/receipts/alumni-evidence-receipts.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/alumni/outcomes/receipts/measures",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/alumni/outcomes/receipts/measures",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOutcomesActivationGuard",
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/receipts/alumni-evidence-receipts.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/alumni/reservations/:id/accommodation-basis",
@@ -4066,7 +4186,7 @@
       "owning_module": "analytics",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "PlatformPerformanceDutyGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -6758,6 +6878,19 @@
       "source": "backend/src/communication/moderation/comm-moderation.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/communication/moderation/decisions/:decisionId/remedy-targets",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/communication/moderation/decisions/:decisionId/remedy-targets",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/moderation/comm-moderation-remedy-targets.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/communication/notifications",
       "surface": "backend-http",
       "method": "GET",
@@ -7732,6 +7865,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/content/documents-manager.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/employment-exit/staff",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/employment-exit/staff",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/employment-exit-subjects.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/enrollments",
@@ -15809,6 +15956,20 @@
       "source": "backend/src/finance/payments-gateway.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/payments/initiations",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/payments/initiations",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/payment-status/payment-status.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/payments/intents",
       "surface": "backend-http",
       "method": "GET",
@@ -15839,6 +16000,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/finance-collection/provider/provider-intent.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/payments/status/:reference",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/payments/status/:reference",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/payment-status/payment-status.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/payroll/payslips",
@@ -16401,6 +16576,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/platform.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/performance",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/performance",
+      "owning_module": "platform-performance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformPerformanceDutyGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform-performance/platform-performance.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/plan-entitlements",
@@ -19157,6 +19346,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/staff/employment-exit-custody.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/staff/:id/employment-transitions/current",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/staff/:id/employment-transitions/current",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/employment-current-transition.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/staff/:id/is-homeroom-teacher/:classId",
@@ -27911,7 +28114,7 @@
       "auth_class": "supabase-session",
       "guards": [
         "AlumniOutcomesActivationGuard",
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -27926,7 +28129,7 @@
       "auth_class": "supabase-session",
       "guards": [
         "AlumniOutcomesActivationGuard",
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -28418,7 +28621,7 @@
       "auth_class": "supabase-session",
       "guards": [
         "AlumniOutcomesActivationGuard",
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -28575,11 +28778,101 @@
       "auth_class": "supabase-session",
       "guards": [
         "AlumniOutcomesActivationGuard",
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
       "source": "backend/src/alumni-outcomes/alumni-outcome-reports.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/alumni/outcomes/evidence/geography",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/alumni/outcomes/evidence/geography",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOutcomesActivationGuard",
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/alumni-geography-evidence.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/alumni/outcomes/evidence/geography/:id/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/alumni/outcomes/evidence/geography/:id/publish",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOutcomesActivationGuard",
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/alumni-geography-evidence.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/alumni/outcomes/evidence/journeys",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/alumni/outcomes/evidence/journeys",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOutcomesActivationGuard",
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/alumni-journey-evidence.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/alumni/outcomes/evidence/journeys/:id/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/alumni/outcomes/evidence/journeys/:id/publish",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOutcomesActivationGuard",
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/alumni-journey-evidence.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/alumni/outcomes/evidence/metric-values",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/alumni/outcomes/evidence/metric-values",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOutcomesActivationGuard",
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/alumni-metric-values-evidence.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/alumni/outcomes/evidence/metric-values/:id/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/alumni/outcomes/evidence/metric-values/:id/publish",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOutcomesActivationGuard",
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/alumni-metric-values-evidence.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/alumni/outcomes/metrics",
@@ -28590,7 +28883,7 @@
       "auth_class": "supabase-session",
       "guards": [
         "AlumniOutcomesActivationGuard",
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -28605,7 +28898,7 @@
       "auth_class": "supabase-session",
       "guards": [
         "AlumniOutcomesActivationGuard",
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -28620,11 +28913,41 @@
       "auth_class": "supabase-session",
       "guards": [
         "AlumniOutcomesActivationGuard",
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
       "source": "backend/src/alumni-outcomes/alumni-metrics.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/alumni/outcomes/receipts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/alumni/outcomes/receipts",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOutcomesActivationGuard",
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/receipts/alumni-evidence-receipts.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/alumni/outcomes/receipts/:id/verify",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/alumni/outcomes/receipts/:id/verify",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOutcomesActivationGuard",
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/receipts/alumni-evidence-receipts.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/alumni/outcomes/regulator-submissions",
@@ -28635,7 +28958,7 @@
       "auth_class": "supabase-session",
       "guards": [
         "AlumniOutcomesActivationGuard",
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -28650,7 +28973,7 @@
       "auth_class": "supabase-session",
       "guards": [
         "AlumniOutcomesActivationGuard",
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,

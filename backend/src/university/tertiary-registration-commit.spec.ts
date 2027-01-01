@@ -1,3 +1,5 @@
+import { UniversityRegistrationAdmittedCommitService } from './university-registration-admitted-commit.service';
+import { UniversityRegistrationGrantGate } from './university-registration-grant.helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import {
   ConflictException,
@@ -156,6 +158,8 @@ function buildPrisma(state: State) {
     tertiary_registration_transitions: {
       count: () => 0,
     },
+    // J071: the own-record check of the admitted commit.
+    students: { findFirst: () => Promise.resolve(null) },
     $queryRaw: () => Promise.resolve([]),
   };
   return {
@@ -223,6 +227,12 @@ describe('FR-007 registration aggregate commit (BP-BLUEPRINT-0507-001)', () => {
       controllers: [TertiaryRegistrationController],
       providers: [
         UniversityTertiaryRegistrationService,
+        UniversityRegistrationAdmittedCommitService,
+        // J071: the grant gate has its own route spec (submit.grant.http).
+        {
+          provide: UniversityRegistrationGrantGate,
+          useValue: { require: () => Promise.resolve() },
+        },
         { provide: PrismaService, useValue: buildPrisma(state) },
       ],
     })

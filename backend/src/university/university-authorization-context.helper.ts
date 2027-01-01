@@ -21,6 +21,8 @@ export interface UniversityAuthorizationContext {
   readonly sessionId?: string | null;
   readonly secondFactorVerified?: boolean;
   readonly impersonated?: boolean;
+  /** The provider session, to re-read its second factor in a write. */
+  readonly sessionId?: string;
 }
 
 /** The elevation of this request's session, from its one snapshot; else no. */
@@ -60,6 +62,7 @@ export function universityAuthorizationContext(
     ...(request.user?.actorSub || request.user?.impersonationSessionId
       ? { impersonated: true }
       : {}),
+    ...(request.user?.sessionId ? { sessionId: request.user.sessionId } : {}),
     tenantId,
     userId,
     roleRows: Object.freeze(immutableRows),

@@ -22,6 +22,8 @@ import {
   TertiaryRegistrationEvaluateResponseDto,
 } from './dto/tertiary-registration-evaluate.dto';
 import { UniversityRegistrationEvaluateService } from './university-registration-evaluate.service';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
+import { REGISTRATION_SUBMIT_CAPABILITY } from './university-registration-grant.helper';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 
 const REGISTRATION_ROLES = [
@@ -47,6 +49,7 @@ export class TertiaryRegistrationEvaluateController {
   ) {}
 
   @Post('registrations/evaluate')
+  @AdmitsSchoolGrant(REGISTRATION_SUBMIT_CAPABILITY)
   @Roles(...REGISTRATION_ROLES)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({

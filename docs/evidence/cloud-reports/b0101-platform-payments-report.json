@@ -1,6 +1,123 @@
 {
-  "verdict": "PARTIAL",
-  "brief": "lead-b0101-platform-payments",
-  "base": "origin/dev dddcf09693",
-  "state": "carry-over only; fixes not yet started"
+ "verdict": "PARTIAL",
+ "brief": "lead-b0101-platform-payments",
+ "base": "origin/dev dddcf09693",
+ "head": "the commit that adds this file; last code commit named in 'code_head'",
+ "code_head": "67217a3aed",
+ "on_base_before": "No platform payment table, route or screen on dev (two Dart DTO files only). The whole module was carried from origin/feature/cloud-b1231-payments-screens 1e7346df06 (116 new files plus union-merged shared files). The guard hook refused git checkout of branch files, so only new paths were written with git show.",
+ "items": {
+  "verdict_findings_b1231": {
+   "final": false,
+   "done": "H1 closed: a held payment is never applied to a plan checkout invoice (migration 20261231180000_platform_payment_held_exits.sql, database-level test). No MEDIUM in the verdict. R3: four operator rows deny_only.",
+   "missing": [
+    "R2: step-up-then-resend test over the real shared transport interceptor",
+    "P8-72 censuses left to the old-screens session"
+   ]
+  },
+  "P8-69_held_money": {
+   "final": false,
+   "done": "Carried: held exits (apply or return), two operators with reason, job re-drive; operator routes admit signed roster duty plus live operator grant.",
+   "missing": [
+    "backend/src/platform-payment-api/platform-payment-exit.service.ts approve and migration 20261231180000: operator grant and second factor not re-read after the lock in the writing transaction",
+    "same file: no per-act intent stored, same intent with other content not refused; no @ReplayedThrough",
+    "no version carried by the approval and compared (the database only takes the newest draft)",
+    "'right school and period' is checked by invoice tenant, amount and currency only",
+    "real global MfaPolicyGuard not in the operator route test",
+    "apps/portal/src/pages/platform/payments: provider return reference is typed"
+   ]
+  },
+  "P8-70_P8-71_providers": {
+   "final": false,
+   "done": "Two sandbox adapters behind PLATFORM_PAYMENT_SANDBOX; without an account the pay page says online payment is not available (test red then green); callbacks need a valid signature and count once (carried tests).",
+   "missing": [
+    "no sandbox account exercised",
+    "PLATFORM_*_SANDBOX_* names are in no env example",
+    "scripts/lib/outbound-site-census.mjs has no entry for backend/src/platform-payments/platform-payment-transport.ts (allowlist: not edited)",
+    "G2.5 public allow-list and census enumeration do not know the two callback routes"
+   ]
+  },
+  "P8-67_active_learners": {
+   "final": false,
+   "missing": [
+    "not built. countActiveLearnersAt is on feature/cloud-b0101-lane-3-billing 49d1d9d0fa (billing-learner-count.adapter.ts); payments price nothing, so nothing in this lane consumes a count"
+   ]
+  },
+  "P8-68_reminders_read_only": {
+   "final": false,
+   "missing": [
+    "not built: no dev spec names the reminder days; lane 3 BOR-3 derives standing with no grace; standing is applied nowhere"
+   ]
+  },
+  "item6_may_always_pay": {
+   "final": false,
+   "done": "school pay routes are @SkipSubscription",
+   "missing": [
+    "no test on the real guard chain for a restricted or suspended tenant (backend/src/auth/tenant-active.guard.ts)"
+   ]
+  },
+  "P8-62_sign_up": {
+   "final": false,
+   "done": "carried R-8 evidence service only",
+   "missing": [
+    "sign-up join not built"
+   ]
+  },
+  "AC1_whole_way": {
+   "final": false,
+   "missing": [
+    "no per-item walk from an empty school: grant, menu, draft, second person publishes, consumer obeys"
+   ]
+  },
+  "AC2_four_faults": {
+   "final": false,
+   "missing": [
+    "backend/src/platform-payment-api/platform-payment-school.service.ts quote and start: no after-lock re-read of grant and second factor, no @ReplayedThrough",
+    "operator writes: see P8-69",
+    "done: the form keeps one intent id per content (test red then green)"
+   ]
+  },
+  "other": {
+   "final": false,
+   "missing": [
+    "school bill list is capped at 100 with no cursor",
+    "Dart clients not regenerated (per rules)",
+    "admission census matrix not regenerated",
+    "full backend and portal suites, browser and Docker canonical battery not run"
+   ]
+  }
+ },
+ "provisional": [
+  "Operator duties platform.payment.review, .exit.draft, .exit.approve added to the feature 30 closed map; feature 30 spec text not updated",
+  "An owner label alone no longer admits a school pay route; only the stored grant platform.payment.school_start",
+  "A held payment is never applied to a plan checkout invoice (feature 93 H-7)",
+  "Operation ids cited as pending, disabled; four operator rows deny_only",
+  "Migration versions 20261231010000..20261231180000 move at landing",
+  "Both new portal addresses added to NOT_IN_RELEASE_BUILD in FR-010.everyBoundScreenEntry.test.tsx"
+ ],
+ "tests": {
+  "repo_contract_platform_payment": "103 passed (before the last two commits)",
+  "platform_payment_http_spec": "30 passed",
+  "G3.3.first-half": "3 failed (dev red), 400 passed",
+  "backend_broad_jest": "src/common auth release-catalogue release-authority finance platform platform-payment cohort-profiles ux-journeys tenancy-lifecycle. Branch: 41 suites / 77 tests failed, 31181 passed. Dev base: 33 / 64 failed, 30699 passed. Run before the MFA list, US-39.3, PPR-AC4 and label fixes; not rerun whole. One worker was killed (SIGKILL, memory).",
+  "backend_tsc": "clean",
+  "portal_typecheck": "0 errors",
+  "portal_vitest": "whole portal suite run: 12336 passed, 1 failed (operatorPageAdmission operator vocabulary list, fixed after; that file and FR-010 rerun). prototypeModulesAbsent list A is red on dev base in the earlier run",
+  "gitleaks": "no leaks found"
+ },
+ "reds": {
+  "this_branch": [
+   "egress inventory: 1 unlisted outbound file (platform-payment-transport.ts)",
+   "G2.5 generated operation census; G2.5 public allow-list (two tests): the two new public callback routes",
+   "INV-AUTHZ-167 production-mode admission census matrix",
+   "census pins, no REFUSED line: cataloguedTenantRoutes 246->251, SchoolGrantDoor 4->9 (G3.3 catalogue scope census, two tests, and every BUSINESS_HTTP entry); compiledBindings 3477->3488, typedCatalogueBindings 446->457 (G5.5, three tests)",
+   "src/common/controller-contract-invariants.spec.ts failed in the broad run; not checked whether dev fails it the same way"
+  ],
+  "already_red_on_dev": [
+   "FR-009e (9 tests)",
+   "G1.6 separation-of-duty classifies every catalogue entry",
+   "G3.3 every catalogue entry has a row; analytics.participation_definition.publish (2); students.picker.list",
+   "portal FR-010.prototypeModulesAbsent list A bindings"
+  ]
+ },
+ "hand_written_lines": "about 20500 added across 156 changed files, nearly all carried; generated openapi, shared projection, inventories and catalogue excluded"
 }

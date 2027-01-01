@@ -5,7 +5,10 @@
  * Replaced: the credential intake (SupabaseGuard) and the search engine.
  * no accepted review on file, ledger BM-402.
  */
-import { randomUUID } from 'node:crypto';
+import { createHash, generateKeyPairSync, randomUUID, sign } from 'node:crypto';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   Logger,
   type ExecutionContext,
@@ -22,6 +25,7 @@ import {
   tenantPerson,
 } from '../common/testing/whole-chain-school.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { canonicalJson } from '../release-authority/staging-boot-policy.loader';
 import type { ReleaseAuthorityDb } from '../release-authority/testing/release-authority-pglite.fixtures';
 import { SearchService } from '../search/search.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -266,7 +270,59 @@ function keepConnectionOnRepeatedKey(): void {
   };
 }
 
+/** A throwaway signed staging manifest, so /me/capabilities answers. */
+function signStagingManifest(): void {
+  const root = mkdtempSync(join(tmpdir(), 'bp-j085-'));
+  const keys = generateKeyPairSync('ed25519');
+  const spki = keys.publicKey.export({ type: 'spki', format: 'der' });
+  const policy = join(root, 'boot-policy.json');
+  writeFileSync(
+    policy,
+    JSON.stringify({
+      schema: 'bp.boot-policy.staging.v1',
+      environment_id: 'j085',
+      keys: [
+        {
+          kid: 'root',
+          alg: 'Ed25519',
+          public_key_spki_b64: spki.toString('base64'),
+        },
+      ],
+    }),
+  );
+  const payload = {
+    schema: 'bp.profile-manifest.v1',
+    profile_id: 'j085',
+    environment_id: 'j085',
+    admitted_requirements: ['BP-BLUEPRINT-0618-001'],
+    cells: {},
+    not_after: new Date(Date.now() + 3_600_000).toISOString(),
+  };
+  const manifest = join(root, 'profile-manifest.json');
+  writeFileSync(
+    manifest,
+    JSON.stringify({
+      payload,
+      kid: 'root',
+      signature_b64: sign(
+        null,
+        Buffer.from(canonicalJson(payload)),
+        keys.privateKey,
+      ).toString('base64'),
+    }),
+  );
+  Object.assign(process.env, {
+    RELEASE_BOOT_POLICY_FILE: policy,
+    RELEASE_BOOT_POLICY_SHA256: createHash('sha256')
+      .update(readFileSync(policy))
+      .digest('hex'),
+    RELEASE_PROFILE_MANIFEST_FILE: manifest,
+    RELEASE_ENVIRONMENT_ID: 'j085',
+  });
+}
+
 beforeAll(async () => {
+  signStagingManifest();
   jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
   Object.assign(process.env, env);
   db = await startWholeChain();
@@ -603,5 +659,162 @@ describe('J085 placement record, from an empty school to the published record', 
     const withheld = await review(second, sent, sent.intent_id);
     expect(withheld.status).toBe(403);
     expect([await decisions(), await published()]).toEqual([1, 1]);
+  });
+
+  it('emits the drafting id to its holder only (GET /me/capabilities)', async () => {
+    const answered = async (person: string, over: Partial<Caller> = {}) => {
+      as(person, over);
+      const res = await get('me/capabilities?surface=portal&limit=100');
+      expect(res.status).toBe(200);
+      const { items, meta } = data<{
+        items: Array<{ operation_id: string }>;
+        meta: { complete: boolean };
+      }>(res.body);
+      expect(meta.complete).toBe(true);
+      return items.map((item) => item.operation_id);
+    };
+    const LIST = 'tvet.placement_record_request.list';
+    const DRAFT = 'placement.record.draft';
+    const held = await answered(drafter);
+    expect(held).toEqual(expect.arrayContaining([LIST, DRAFT]));
+    const label = await answered(labelled);
+    expect([label.includes(LIST), label.includes(DRAFT)]).toEqual([
+      false,
+      false,
+    ]);
+    const decides = await answered(approver);
+    expect([decides.includes(LIST), decides.includes(DRAFT)]).toEqual([
+      true,
+      false,
+    ]);
+    const support = await answered(drafter, { actorSub: randomUUID() });
+    expect(support).not.toContain(LIST);
+  });
+
+  it('narrows a holder at two schools to the acting one', async () => {
+    await grant(both, sibling);
+    as(both);
+    const drafted = await post(
+      PATH,
+      draftBody({
+        organization_id: sibling,
+        attachment_id: siblingAttachment,
+        evidence_ref: siblingEvidence,
+      }),
+    );
+    expect(drafted.status).toBe(404);
+    expect((await get(`${PATH}?organization_id=${sibling}`)).status).toBe(404);
+    expect(
+      (await get(`${PATH}/choices?organization_id=${sibling}&kind=attachment`))
+        .status,
+    ).toBe(404);
+  });
+
+  it('refuses the same intent with other content, without the header too', async () => {
+    const fresh = await placement(school, 'W3');
+    as(drafter);
+    const sent = draftBody({
+      attachment_id: fresh.attachment,
+      evidence_ref: fresh.evidence,
+    });
+    expect((await post(PATH, sent)).status).toBe(201);
+    const before = await drafts();
+    const bare = await http()
+      .post(`/api/v1/${PATH}`)
+      .send({ ...sent, reason: 'Other content' });
+    expect(bare.status).toBeGreaterThanOrEqual(400);
+    expect(await drafts()).toBe(before);
+  });
+
+  it('refuses the learner concerned as drafter of their own record', async () => {
+    const own = await placement(school, 'W4');
+    await prisma.students.updateMany({
+      where: {
+        industry_attachments: { some: { id: own.attachment } },
+      },
+      data: { profile_id: drafter },
+    });
+    as(drafter);
+    const before = await drafts();
+    const res = await post(
+      PATH,
+      draftBody({
+        attachment_id: own.attachment,
+        evidence_ref: own.evidence,
+      }),
+    );
+    expect(answer(res)).toEqual([403, 'PLACEMENT.RECORD.SUBJECT_REFUSED']);
+    expect(await drafts()).toBe(before);
+    const choices = await get(
+      `${PATH}/choices?organization_id=${school}&kind=attachment`,
+    );
+    expect(JSON.stringify(choices.body)).not.toContain(own.attachment);
+  });
+
+  it('refuses a nomination withdrawn during the lock wait', async () => {
+    const fresh = await placement(school, 'W5');
+    as(drafter);
+    const made = await post(
+      PATH,
+      draftBody({
+        attachment_id: fresh.attachment,
+        evidence_ref: fresh.evidence,
+      }),
+    );
+    const id = data<{ id: string }>(made.body).id;
+    const nomination = await prisma.access_grants.findFirstOrThrow({
+      where: {
+        principal_id: checker,
+        operations: { has: 'school.named_approver.placement_records' },
+      },
+    });
+    const before = await decisions();
+    duringLockWait((tx) =>
+      tx.access_grant_revocations.create({
+        data: {
+          tenant_id: tenant,
+          organization_id: school,
+          grant_id: nomination.id,
+          revoked_by: founder,
+          revoked_at: new Date(),
+          intent_id: randomUUID(),
+          request_digest: '0'.repeat(64),
+        },
+      }),
+    );
+    as(checker);
+    const sent = reviewBody({ evidence_ref: fresh.evidence });
+    expect(answer(await review(id, sent, sent.intent_id))).toEqual([
+      403,
+      'PRODUCER.NAMED_APPROVER.REQUIRED',
+    ]);
+    expect(await decisions()).toBe(before);
+  });
+
+  it('frees the key after a refusal for a missing staff record', async () => {
+    const person = await tenantPerson(prisma, tenant, school);
+    await membership(person, school);
+    await grant(person, school);
+    await stepUp(person);
+    const fresh = await placement(school, 'W6');
+    as(person);
+    const sent = draftBody({
+      attachment_id: fresh.attachment,
+      evidence_ref: fresh.evidence,
+    });
+    expect((await post(PATH, sent, sent.intent_id)).status).toBe(404);
+    await prisma.staff.create({
+      data: {
+        tenant_id: tenant,
+        organization_id: school,
+        user_id: person,
+        staff_number: person.slice(0, 12),
+        employee_type: 'full_time',
+        designation: 'Officer',
+        gender: 'female',
+        phone: '0000000000',
+      },
+    });
+    expect((await post(PATH, sent, sent.intent_id)).status).toBe(201);
   });
 });

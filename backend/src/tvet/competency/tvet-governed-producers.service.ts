@@ -1,4 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import { beforeWrite } from '../../common/errors/before-write.helper';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   requireTvetCompetencyStaff,
@@ -52,7 +53,9 @@ export class TvetGovernedProducersService {
     gate?: ProducerGate,
   ) {
     const ctx = await this.context(tenantId, organizationId, actor);
-    await requireTvetCompetencyStaff(this.prisma, ctx, actor.userId);
+    await beforeWrite(() =>
+      requireTvetCompetencyStaff(this.prisma, ctx, actor.userId),
+    );
     return gate
       ? submitProducerRequest(this.prisma, ctx, input, gate)
       : submitProducerRequest(this.prisma, ctx, input);

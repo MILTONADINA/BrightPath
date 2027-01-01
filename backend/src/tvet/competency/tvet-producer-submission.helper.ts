@@ -144,9 +144,12 @@ export async function reviewProducerRequest<Tx extends ProducerTx>(
   return store.$transaction(async (tx) => {
     await lockProducer(tx, ctx, 'producer_submission');
     await gate?.authority(tx);
-    const row = await loadProducerSubmission(tx, ctx, review.submissionId);
-    if (expectedFamily && row.family !== expectedFamily)
-      throw new NotFoundException('Not found');
+    const row = await beforeWrite(async () => {
+      const found = await loadProducerSubmission(tx, ctx, review.submissionId);
+      if (expectedFamily && found.family !== expectedFamily)
+        throw new NotFoundException('Not found');
+      return found;
+    });
     await beforeWrite(async () => {
       await assertProducerNamedDrafter(
         ctx,

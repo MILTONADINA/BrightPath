@@ -183,8 +183,7 @@ beforeEach(async () => {
   const none = () => Promise.resolve(null);
   Object.assign(w.db, {
     tenants: {
-      findUnique: () =>
-        Promise.resolve({ status: 'active', is_active: true }),
+      findUnique: () => Promise.resolve({ status: 'active', is_active: true }),
     },
     tenant_security_settings: { findUnique: none },
     public_users: {
@@ -290,8 +289,7 @@ const list = (view: string, schoolId = SCHOOL) =>
   http().get(`${base}/drafts`).query({ view, schoolId });
 const learner = async () => {
   as(LEARNER);
-  const answer = await http()
-    .get(`/lms/materials/${MATERIAL}/content`);
+  const answer = await http().get(`/lms/materials/${MATERIAL}/content`);
   expect([answer.status, answer.body]).toEqual([200, expect.anything()]);
   return answer.body.external_resource_state as string;
 };

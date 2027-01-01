@@ -3,8 +3,6 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { Prisma, lms_governance_drafts } from '@prisma/client';
-import { writeAuditWithFact } from '../../../audit/integrity/audit-legacy-with-fact.helper';
 import { NamedApproverService } from '../../../approver-grants/named-approver.service';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { canonical } from '../../access-grants/access-governance';
@@ -13,19 +11,15 @@ import {
   assertDrafter,
 } from '../../governed-records/lms-governed-records.store';
 import { LmsGovernedAuthorityService } from '../../governed-records/lms-governed-authority';
-import { governanceReservationPolicy } from '../../lms-reservation-policy';
 import { LMS_APPROVER_FAMILIES } from '../../lms-approver-families';
 import type { LifecycleActor } from '../../lms-lifecycle-scope.service';
+import { unavailable } from '../lms-governance-validation.helper';
 import {
-  unavailable,
-  validateGovernanceValues,
-} from '../lms-governance-validation.helper';
-import {
-  DRAFT_LANE,
   requireSecondFactor,
   type DRAFTABLE_FAMILIES,
 } from './lms-governance-bindings';
 import { storeDraftEntries } from './lms-governance-draft-entries.helper';
+import { checkedDraft } from './lms-governance-draft-check.helper';
 import type {
   LmsGovernanceDraftDto,
   LmsGovernanceReturnDto,
@@ -34,9 +28,14 @@ import {
   draftView,
   publishedVersion,
 } from './lms-governance-draft-view.helper';
+import {
+  auditDraft,
+  draftScope,
+  myDrafts,
+  waitingDraft,
+} from './lms-governance-draft-reads.helper';
 
 export type DraftFamily = (typeof DRAFTABLE_FAMILIES)[number];
-const PAGE = 20;
 
 /**
  * FR-009.d: a staff member drafts; the school's named approver publishes the
@@ -72,7 +71,7 @@ export class LmsGovernanceDrafts {
         actor,
         actor.personId,
       );
-      const scope = this.scope(actor);
+      const scope = draftScope(actor);
       const prior = await tx.lms_governance_drafts.findFirst({
         where: { ...scope, intent_id: input.intentId },
       });
@@ -84,33 +83,7 @@ export class LmsGovernanceDrafts {
       const version = await publishedVersion(tx, actor, family);
       if (version !== input.baseVersion)
         unavailable('GOVERNANCE_BASE_VERSION_STALE');
-      const effectiveTo = new Date(input.effectiveTo);
-      if (!(effectiveTo > new Date())) unavailable('GOVERNANCE_VALUES_INVALID');
-      // The DTO instance carries every declared field; keep the stated ones.
-      const entries = input.entries.map((entry) =>
-        Object.fromEntries(
-          Object.entries(entry).filter(([, value]) => value !== undefined),
-        ),
-      );
-      await validateGovernanceValues(
-        {
-          tenantId: actor.tenantId,
-          schoolId: actor.schoolId,
-          family,
-          profileVersion: DRAFT_LANE.version,
-          artifactRef: DRAFT_LANE.artifactRef,
-          subjectId: actor.personId,
-          effectiveFrom: new Date(),
-          effectiveTo,
-          provenance: DRAFT_LANE.artifactRef,
-          state: input.state,
-          values: (input.state === 'withdrawn' && !entries.length
-            ? {}
-            : { entries }) as Prisma.InputJsonObject,
-        },
-        { ...DRAFT_LANE, operationIds: new Set<string>() },
-        governanceReservationPolicy,
-      );
+      const { effectiveTo, entries } = await checkedDraft(actor, family, input);
       const newest = await tx.lms_governance_drafts.findFirst({
         where: { ...scope, family },
         orderBy: { draft_no: 'desc' },
@@ -133,7 +106,7 @@ export class LmsGovernanceDrafts {
         },
       });
       await storeDraftEntries(tx, row, entries);
-      await this.audit(tx, actor, row, 'draft');
+      await auditDraft(tx, actor, row, 'draft');
       return draftView(tx, row);
     });
   }
@@ -161,7 +134,7 @@ export class LmsGovernanceDrafts {
         tx,
       );
       await requireSecondFactor(tx, actor.personId, sessionId);
-      const scope = this.scope(actor);
+      const scope = draftScope(actor);
       const draft = await tx.lms_governance_drafts.findFirst({
         where: { ...scope, family, id: draftId },
       });
@@ -190,78 +163,16 @@ export class LmsGovernanceDrafts {
           operation_id: `lms.governance.${family}.return`,
         },
       });
-      await this.audit(tx, actor, draft, 'return');
+      await auditDraft(tx, actor, draft, 'return');
       return draftView(tx, draft);
     });
   }
 
-  /** The author's own drafts, newest first, with why one was returned. */
-  async mine(actor: LifecycleActor, family: DraftFamily, before?: number) {
-    const rows = await this.prisma.lms_governance_drafts.findMany({
-      where: {
-        ...this.scope(actor),
-        family,
-        author_id: actor.personId,
-        ...(before === undefined ? {} : { draft_no: { lt: before } }),
-      },
-      orderBy: { draft_no: 'desc' },
-      take: PAGE + 1,
-    });
-    const page = rows.slice(0, PAGE);
-    const items = [];
-    for (const row of page) items.push(await draftView(this.prisma, row));
-    return {
-      items,
-      nextBefore: rows.length > PAGE ? page[PAGE - 1].draft_no : null,
-      publishedVersion: await publishedVersion(this.prisma, actor, family),
-    };
+  mine(actor: LifecycleActor, family: DraftFamily, before?: number) {
+    return myDrafts(this.prisma, actor, family, before);
   }
 
-  /** Only the newest draft, and only while it waits and is not one's own. */
-  async waiting(actor: LifecycleActor, family: DraftFamily) {
-    const newest = await this.prisma.lms_governance_drafts.findFirst({
-      where: { ...this.scope(actor), family },
-      orderBy: { draft_no: 'desc' },
-    });
-    const view = newest && (await draftView(this.prisma, newest));
-    const own =
-      newest &&
-      (await this.prisma.lms_governance_drafts.findFirst({
-        where: {
-          ...this.scope(actor),
-          family,
-          base_version: newest.base_version,
-          author_id: actor.personId,
-        },
-        select: { id: true },
-      }));
-    return {
-      items: view && view.status === 'waiting' && !own ? [view] : [],
-      nextBefore: null,
-      publishedVersion: await publishedVersion(this.prisma, actor, family),
-    };
-  }
-
-  private scope(actor: LifecycleActor) {
-    return { tenant_id: actor.tenantId, organization_id: actor.schoolId };
-  }
-
-  private async audit(
-    tx: Prisma.TransactionClient,
-    actor: LifecycleActor,
-    draft: lms_governance_drafts,
-    act: 'draft' | 'return',
-  ) {
-    await writeAuditWithFact(tx, {
-      data: {
-        tenant_id: actor.tenantId,
-        school_id: actor.schoolId,
-        user_id: actor.personId,
-        action: `lms.governance.${draft.family}.${act}`,
-        resource_type: 'LmsGovernanceDraft',
-        resource_id: draft.id,
-        status: 'success',
-      },
-    });
+  waiting(actor: LifecycleActor, family: DraftFamily) {
+    return waitingDraft(this.prisma, actor, family);
   }
 }

@@ -175,7 +175,6 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',
   'PATCH /api/v1/academic/grade-levels/:id',
   'POST /api/v1/academic/grade-levels',
-  'POST /api/v1/security/events',
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft).
   'POST /api/v1/access/duty-rules/platform/drafts',
@@ -253,6 +252,7 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/release-control/rollbacks',
   // Control-plane row without an execution definition: refused in release
   // runtimes (security.release_evidence.record).
+  'POST /api/v1/security/events',
   'POST /api/v1/security/release-evidence',
 ];
 const PROBE_BINDINGS = 2;

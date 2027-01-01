@@ -201134,6 +201134,282 @@
         ]
       }
     },
+    "/api/v1/lms/governance/{family}/drafts": {
+      "get": {
+        "operationId": "LmsGovernanceDraftsController_list",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "view",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "mine",
+                "waiting"
+              ]
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsGovernanceDraftPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Staff drafter or named approver needed"
+          },
+          "404": {
+            "description": "Not found in this school"
+          },
+          "409": {
+            "description": "Not available, with a stable code"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "One's own drafts, or the draft waiting for one",
+        "tags": [
+          "LMS Governance"
+        ]
+      },
+      "post": {
+        "operationId": "LmsGovernanceDraftsController_draft",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LmsGovernanceDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsGovernanceDraftViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Staff drafter or named approver needed"
+          },
+          "404": {
+            "description": "Not found in this school"
+          },
+          "409": {
+            "description": "Not available, with a stable code"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Store a draft for the named approver",
+        "tags": [
+          "LMS Governance"
+        ]
+      }
+    },
+    "/api/v1/lms/governance/{family}/drafts/{draftId}/return": {
+      "post": {
+        "operationId": "LmsGovernanceDraftsController_sendBack",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "draftId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LmsGovernanceReturnDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsGovernanceDraftViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Staff drafter or named approver needed"
+          },
+          "404": {
+            "description": "Not found in this school"
+          },
+          "409": {
+            "description": "Not available, with a stable code"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Return another person's draft with a reason",
+        "tags": [
+          "LMS Governance"
+        ]
+      }
+    },
     "/api/v1/lms/access/policies": {
       "post": {
         "operationId": "LmsAccessController_publishPolicy",
@@ -372523,6 +372799,243 @@
           "pagination",
           "items",
           "nextAfter"
+        ]
+      },
+      "LmsGovernanceDraftViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "draftNo": {
+            "type": "number"
+          },
+          "baseVersion": {
+            "type": "number"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "published",
+              "withdrawn"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "returned",
+              "approved",
+              "superseded"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "returnReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "effectiveTo": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "currentEntries": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "draftNo",
+          "baseVersion",
+          "state",
+          "status",
+          "reason",
+          "returnReason",
+          "effectiveTo",
+          "entries",
+          "currentEntries"
+        ]
+      },
+      "LmsGovernanceDraftPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LmsGovernanceDraftViewDto"
+            }
+          },
+          "nextBefore": {
+            "type": "number",
+            "nullable": true
+          },
+          "publishedVersion": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "nextBefore",
+          "publishedVersion"
+        ]
+      },
+      "LmsGovernanceDraftEntryDto": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "type": "string",
+            "maxLength": 253
+          },
+          "path_prefix": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "allow_subdomains": {
+            "type": "boolean"
+          },
+          "redirect_policy": {
+            "type": "string",
+            "enum": [
+              "none",
+              "approved_only"
+            ]
+          },
+          "tracking_params_allowed": {
+            "type": "boolean"
+          },
+          "age_safety_status": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "unreviewed",
+              "refused"
+            ]
+          },
+          "accessibility_status": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "unreviewed",
+              "refused"
+            ]
+          },
+          "link_status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "unavailable"
+            ]
+          },
+          "link_checked_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "alternative_url": {
+            "type": "string",
+            "maxLength": 1000,
+            "nullable": true
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "limit_bytes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "resumable_approved": {
+            "type": "boolean"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "resumable_evidence_ref": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      },
+      "LmsGovernanceDraftDto": {
+        "type": "object",
+        "properties": {
+          "schoolId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "baseVersion": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "published",
+              "withdrawn"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "effectiveTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "entries": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LmsGovernanceDraftEntryDto"
+            }
+          }
+        },
+        "required": [
+          "schoolId",
+          "intentId",
+          "baseVersion",
+          "state",
+          "reason",
+          "effectiveTo",
+          "entries"
+        ]
+      },
+      "LmsGovernanceReturnDto": {
+        "type": "object",
+        "properties": {
+          "schoolId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "schoolId",
+          "intentId",
+          "reason"
         ]
       },
       "LmsAccessPolicyValuesDto": {

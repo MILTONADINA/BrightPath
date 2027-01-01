@@ -9570,6 +9570,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/lms/governance/{family}/versions/{version}',
     tags: ['LMS Governance'],
   },
+  LmsGovernanceDraftsController_draft: {
+    method: 'POST',
+    path: '/api/v1/lms/governance/{family}/drafts',
+    tags: ['LMS Governance'],
+  },
+  LmsGovernanceDraftsController_list: {
+    method: 'GET',
+    path: '/api/v1/lms/governance/{family}/drafts',
+    tags: ['LMS Governance'],
+  },
+  LmsGovernanceDraftsController_sendBack: {
+    method: 'POST',
+    path: '/api/v1/lms/governance/{family}/drafts/{draftId}/return',
+    tags: ['LMS Governance'],
+  },
   LmsGovernedRecordsController_draftHold: {
     method: 'POST',
     path: '/api/v1/lms/governed/discussion-holds/drafts',

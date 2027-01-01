@@ -7,6 +7,10 @@ export const SCHOOL_B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 export const DRAFTER = 'd1111111-1111-4111-8111-111111111111';
 export const APPROVER = 'a1111111-1111-4111-8111-111111111111';
 
+export const GRADE = '9a111111-1111-4111-8111-111111111111';
+export const OTHER_GRADE = '9a222222-2222-4222-8222-222222222222';
+export const PROGRAMME = '9b111111-1111-4111-8111-111111111111';
+
 export type Row = Record<string, unknown>;
 
 /** Equality, `in` and `lte` predicates, as the queries under test use them. */
@@ -15,7 +19,9 @@ function matches(row: Row, where: Row): boolean {
     if (key === 'OR' && Array.isArray(want))
       return want.some((part: Row) => matches(row, part));
     if (key === 'source_organization_id') return (row[key] ?? null) === want;
+    if (want === null) return (row[key] ?? null) === null;
     if (want && typeof want === 'object' && !(want instanceof Date)) {
+      if ('gt' in want) return (row[key] as string) > (want.gt as string);
       if ('in' in want) return (want.in as unknown[]).includes(row[key]);
       throw new Error(`Unsupported predicate on ${key}`);
     }
@@ -77,6 +83,13 @@ function table(rows: Row[], clock: () => Date) {
   };
 }
 
+export const grade = (
+  id: string,
+  organization_id: string,
+  name: string,
+  tenant_id = T1,
+) => ({ id, tenant_id, organization_id, name, is_active: true });
+
 export async function catalogueDb(seed: Record<string, Row[]> = {}) {
   let tick = 0;
   const clock = () => new Date(Date.UTC(2026, 0, 1, 0, 0, tick++));
@@ -96,6 +109,20 @@ export async function catalogueDb(seed: Record<string, Row[]> = {}) {
       { id: 's4', tenant_id: T2, code: 'ART', is_active: true },
     ],
     subject_catalog: [],
+    tenants: [{ id: T1, timezone: 'Africa/Nairobi' }],
+    grade_levels: [
+      grade(GRADE, SCHOOL_A, 'Form 1'),
+      grade(OTHER_GRADE, SCHOOL_A, 'Form 2'),
+    ],
+    programs: [
+      {
+        id: PROGRAMME,
+        tenant_id: T1,
+        organization_id: SCHOOL_A,
+        program_name: 'Sciences',
+        is_active: true,
+      },
+    ],
     subject_catalogue_drafts: [],
     subject_catalogue_draft_intents: [],
     subject_catalogue_versions: [],

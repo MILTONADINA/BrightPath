@@ -1,3 +1,4 @@
+import { loadDesignations } from '../billing/subject-designation-read.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import { keysetPage } from './academic-structure.helper';
@@ -45,11 +46,17 @@ export async function listSchoolAssignments(
       id: true,
       subject_id: true,
       teacher_id: true,
-      subjects: { select: { name: true } },
+      subjects: { select: { name: true, code: true } },
       class_sections: {
         select: {
           class_id: true,
-          classes: { select: { name: true, academic_year_id: true } },
+          classes: {
+            select: {
+              name: true,
+              academic_year_id: true,
+              grade_level_id: true,
+            },
+          },
         },
       },
     },
@@ -79,6 +86,19 @@ export async function listSchoolAssignments(
           orderBy: [{ start_date: 'asc' }, { id: 'asc' }],
           take: ASSIGNMENT_PERIOD_LIMIT,
         });
+  // STRUCT-SUBJ-009: core or optional for the class's grade level.
+  const grades = new Map<string, Map<string, boolean>>();
+  for (const row of page.items) {
+    const grade = row.class_sections.classes?.grade_level_id;
+    if (!grade || grades.has(grade)) continue;
+    const read = await loadDesignations(
+      prisma,
+      tenantId,
+      query.organization_id,
+      { gradeLevelId: grade },
+    );
+    grades.set(grade, read.designations);
+  }
   // Feature 31 FR-001: a stale assignment names no holder.
   const counting = await assigneesCountingAt(
     prisma,
@@ -99,6 +119,8 @@ export async function listSchoolAssignments(
           cohort_id: row.class_sections.class_id,
           cohort_name: cohort.name,
           holder_actor_id: row.teacher_id,
+          is_core:
+            grades.get(cohort.grade_level_id)?.get(row.subjects.code) ?? null,
           periods: terms
             .filter((term) => term.academic_year_id === cohort.academic_year_id)
             .map((term) => ({ id: term.id, name: term.name })),

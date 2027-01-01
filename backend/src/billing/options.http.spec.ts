@@ -33,6 +33,7 @@ const grants = jest.fn(
 );
 const query = jest.fn();
 const db = {
+  subject_catalogue_versions: { findMany: () => [] },
   students: { findFirst: jest.fn().mockResolvedValue({ profile_id: null }) },
   student_subject_enrollments: {
     findMany: jest.fn().mockResolvedValue([]),

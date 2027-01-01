@@ -6,6 +6,7 @@ import { loadAllCoreSubjectCodes } from './billing-subject-catalog.helper';
 import {
   APPROVER,
   DRAFTER,
+  GRADE,
   SCHOOL_A,
   SCHOOL_B,
   T1,
@@ -24,7 +25,11 @@ const drafter = {
   tenantId: T1,
   authorize: () => Promise.resolve(),
 };
-const approver = { userId: APPROVER, tenantId: T1 };
+const approver = {
+  userId: APPROVER,
+  tenantId: T1,
+  authorize: () => Promise.resolve(),
+};
 
 const namedInA = {
   isNamedApprover: jest.fn(
@@ -41,6 +46,8 @@ const draftDto = (over: object = {}) => ({
   is_core: true,
   base_version: 0,
   reason: 'Curriculum meeting minute',
+  grade_level_id: GRADE,
+  effective_from: '2026-01-05',
   ...over,
 });
 
@@ -83,7 +90,11 @@ const core = async (
   db: Awaited<ReturnType<typeof catalogueDb>>,
   school: string,
 ) =>
-  (await loadAllCoreSubjectCodes(db.prisma, T1, school))
+  (
+    await loadAllCoreSubjectCodes(db.prisma, T1, school, {
+      gradeLevelId: GRADE,
+    })
+  )
     .map((s) => s.subject_code)
     .sort();
 

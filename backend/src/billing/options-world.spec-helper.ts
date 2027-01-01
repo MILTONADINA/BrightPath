@@ -196,6 +196,8 @@ export function world() {
         state.isolation = 'read committed';
       }
     },
+    // STRUCT-SUBJ-009: no core designation is published in this world.
+    subject_catalogue_versions: { findMany: () => [] },
     user_roles: { findFirst: () => null },
     profiles: {
       findFirst: () => ({ id: publisher, status: 'active' }),

@@ -88,6 +88,21 @@ export const refusals = {
       message:
         'Only an approver named by the school can publish. Invite and name an approver.',
     }),
+  cohortRequired: () =>
+    new UnprocessableEntityException({
+      code: 'SUBJECT_CATALOGUE_COHORT_REQUIRED',
+      message: 'Choose exactly one grade level or programme',
+    }),
+  cohortUnknown: () =>
+    new UnprocessableEntityException({
+      code: 'SUBJECT_CATALOGUE_COHORT_UNKNOWN',
+      message: 'No active grade level or programme of this school has this id',
+    }),
+  dateBeforeCurrent: () =>
+    new ConflictException({
+      code: 'SUBJECT_CATALOGUE_EFFECTIVE_DATE_BEFORE_CURRENT',
+      message: 'The date is before that of the published version',
+    }),
   staleBase: () =>
     new ConflictException({
       code: 'SUBJECT_CATALOGUE_STALE_BASE',

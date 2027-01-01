@@ -14,7 +14,7 @@ import {
 import { compileWiring } from '../institution-rules/wave-wiring.spec-helper';
 import { BillingModule } from './billing.module';
 import { SubjectCatalogueService } from './subject-catalogue.service';
-import { catalogueDb } from './subject-catalogue.spec-helper';
+import { catalogueDb, grade, GRADE } from './subject-catalogue.spec-helper';
 
 jest.mock('../audit/integrity/audit-legacy-with-fact.helper', () => ({
   writeAuditWithFact: jest.fn(),
@@ -27,6 +27,7 @@ async function setup() {
   const approvers = world();
   const catalogue = await catalogueDb({
     subjects: [{ id: 's1', tenant_id: TENANT, code: 'MATH', is_active: true }],
+    grade_levels: [grade(GRADE, SCHOOL, 'Form 1', TENANT)],
   });
   let inTransaction = false;
   let withdrawn = false;
@@ -73,12 +74,14 @@ async function setup() {
       is_core: true,
       base_version: 0,
       reason: 'Curriculum meeting minute',
+      grade_level_id: GRADE,
+      effective_from: '2026-01-05',
     },
     'd-1',
   );
   const publish = async (sub: string, key: string) =>
     (await service(sub)).publish(
-      { userId: sub, tenantId: TENANT },
+      { userId: sub, tenantId: TENANT, authorize: () => Promise.resolve() },
       draft.id,
       { organization_id: SCHOOL },
       key,

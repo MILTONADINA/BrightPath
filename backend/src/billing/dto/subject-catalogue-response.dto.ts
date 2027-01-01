@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class SubjectCatalogueDraftResponseDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
@@ -6,6 +6,12 @@ export class SubjectCatalogueDraftResponseDto {
   @ApiProperty() subject_code!: string;
   @ApiProperty() is_core!: boolean;
   @ApiProperty() base_version!: number;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid' })
+  grade_level_id!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid' })
+  program_id!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'date-time' })
+  effective_from!: Date | null;
   @ApiProperty() reason!: string;
   @ApiProperty({ format: 'uuid' }) drafted_by!: string;
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: Date;
@@ -16,6 +22,12 @@ export class SubjectCatalogueVersionResponseDto {
   @ApiProperty() subject_code!: string;
   @ApiProperty() is_core!: boolean;
   @ApiProperty() version!: number;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid' })
+  grade_level_id!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid' })
+  program_id!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'date-time' })
+  effective_from!: Date | null;
 }
 
 export class SubjectCatalogueListItemDto extends SubjectCatalogueDraftResponseDto {
@@ -35,7 +47,18 @@ export class SubjectCatalogueChoiceDto {
   @ApiProperty() name!: string;
 }
 
+export class SubjectCatalogueCohortChoiceDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() name!: string;
+}
+
 export class SubjectCataloguePageDto {
+  @ApiPropertyOptional({ type: [SubjectCatalogueCohortChoiceDto] })
+  choices?: SubjectCatalogueCohortChoiceDto[];
+
+  @ApiPropertyOptional({ type: String, nullable: true, format: 'uuid' })
+  choicesNextCursor?: string | null;
+
   @ApiProperty({ type: [SubjectCatalogueChoiceDto] })
   subjects!: SubjectCatalogueChoiceDto[];
 

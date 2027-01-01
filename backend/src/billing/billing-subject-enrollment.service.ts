@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { loadAllCoreSubjectCodes } from './billing-subject-catalog.helper';
+import { learnerCohort } from './subject-learner-cohort.helper';
 import {
   assertScopeCoversOrganization,
   type ActorOrganizationScope,
@@ -46,10 +47,17 @@ export class BillingSubjectEnrollmentService {
       'the student school',
     );
 
+    const cohort = await learnerCohort(
+      this.prisma,
+      tenantId,
+      student.organization_id,
+      studentId,
+    );
     const coreSubjects = await loadAllCoreSubjectCodes(
       this.prisma,
       tenantId,
       student.organization_id,
+      cohort,
     );
 
     const existing = await this.prisma.student_subject_enrollments.findMany({

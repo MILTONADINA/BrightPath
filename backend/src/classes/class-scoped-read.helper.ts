@@ -1,3 +1,4 @@
+import { loadDesignations } from '../billing/subject-designation-read.helper';
 import { Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -89,7 +90,40 @@ export async function getScopedClassSubjects(
     },
     orderBy: { created_at: 'asc' },
   });
-  return withoutStaleTeachers(prisma, sectionId, tenantId, rows);
+  const named = await withoutStaleTeachers(prisma, sectionId, tenantId, rows);
+  return withDesignation(prisma, sectionId, tenantId, named);
+}
+
+/** STRUCT-SUBJ-009: each subject of the class says whether it is core. */
+async function withDesignation<T extends { subjects: { code: string } | null }>(
+  prisma: PrismaService,
+  sectionId: string,
+  tenantId: string,
+  rows: T[],
+) {
+  if (rows.length === 0) return rows;
+  const section = await prisma.class_sections.findFirst({
+    where: { id: sectionId, tenant_id: tenantId },
+    select: {
+      program_id: true,
+      classes: { select: { organization_id: true, grade_level_id: true } },
+      programs: { select: { organization_id: true } },
+    },
+  });
+  const school =
+    section?.classes?.organization_id ?? section?.programs?.organization_id;
+  if (!school) return rows;
+  const { designations } = await loadDesignations(prisma, tenantId, school, {
+    gradeLevelId: section?.classes?.grade_level_id,
+    programId: section?.program_id,
+  });
+  // A school that published nothing gets the rows as they were.
+  if (designations.size === 0) return rows;
+  // A code with no published record says nothing here.
+  return rows.map((row) => ({
+    ...row,
+    is_core: designations.get(row.subjects?.code ?? '') ?? null,
+  }));
 }
 
 /** Feature 31 FR-001: the subject stays, a stale teacher is not named. */

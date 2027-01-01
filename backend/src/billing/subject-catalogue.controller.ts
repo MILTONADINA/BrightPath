@@ -22,8 +22,6 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { SchoolDutyFactorGuard } from '../common/guards/school-duty-factor.guard';
-import { requireSchoolCapability } from '../auth/role-grants/school-capability-holding.helper';
-import { secondFactorProven } from '../auth/role-grants/session-second-factor';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
@@ -42,6 +40,10 @@ import {
   SubjectCatalogueReadGuard,
 } from './subject-catalogue.guards';
 import { SubjectCatalogueService } from './subject-catalogue.service';
+import {
+  drafterAuthority,
+  publisherAuthority,
+} from './subject-catalogue-authority.helper';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   SubjectCatalogueDraftResponseDto,
@@ -49,9 +51,7 @@ import {
   SubjectCatalogueVersionResponseDto,
 } from './dto/subject-catalogue-response.dto';
 
-type Request = RoleScopedRequest & {
-  headers: Record<string, string | string[] | undefined>;
-};
+type Request = RoleScopedRequest & { headers: Record<string, unknown> };
 
 function idempotencyKey(req: Request): string {
   const key = req.headers['idempotency-key'];
@@ -94,14 +94,11 @@ export class SubjectCatalogueController {
     return this.svc.draft(
       {
         ...actorOf(req),
-        authorize: (tx) =>
-          requireSchoolCapability(
-            req,
-            dto.organization_id,
-            'academic.subject.write',
-            tx,
-            secondFactorProven(req),
-          ),
+        authorize: drafterAuthority(
+          req,
+          actorOf(req).tenantId,
+          dto.organization_id,
+        ),
       },
       dto,
       key,
@@ -132,7 +129,13 @@ export class SubjectCatalogueController {
     @Body() dto: SubjectCatalogueSchoolDto,
   ) {
     const key = idempotencyKey(req);
-    return this.svc.publish(actorOf(req), draftId, dto, key);
+    const actor = actorOf(req);
+    const authorize = publisherAuthority(
+      req,
+      actor.tenantId,
+      dto.organization_id,
+    );
+    return this.svc.publish({ ...actor, authorize }, draftId, dto, key);
   }
 
   // A subject grant at the school, or the school's named approver.

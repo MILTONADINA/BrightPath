@@ -16,6 +16,8 @@ describe('BillingSubjectEnrollmentService', () => {
     students: { findFirst: jest.Mock };
     subject_catalog: { findMany: jest.Mock };
     subject_catalogue_versions: { findMany: jest.Mock };
+    student_enrollments: { findFirst: jest.Mock };
+    student_program_enrollments: { findFirst: jest.Mock };
     student_subject_enrollments: {
       findMany: jest.Mock;
       createMany: jest.Mock;
@@ -38,6 +40,10 @@ describe('BillingSubjectEnrollmentService', () => {
       },
       subject_catalogue_versions: {
         findMany: jest.fn().mockResolvedValue([]),
+      },
+      student_enrollments: { findFirst: jest.fn().mockResolvedValue(null) },
+      student_program_enrollments: {
+        findFirst: jest.fn().mockResolvedValue(null),
       },
       student_subject_enrollments: {
         findMany: jest.fn().mockResolvedValue([{ subject_code: 'ENG' }]),

@@ -72,6 +72,13 @@ export class AcademicStructureAssignmentPageDto {
 
 /** One live assignment of the school leaf with the staff member who holds it (administrator picker). */
 export class AcademicStructureSchoolAssignmentDto extends AcademicStructureAssignmentDto {
+  @ApiPropertyOptional({
+    type: Boolean,
+    nullable: true,
+    description: 'Published core designation for the class, null when none.',
+  })
+  is_core?: boolean | null;
+
   @ApiProperty({
     format: 'uuid',
     description:

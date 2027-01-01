@@ -23,7 +23,12 @@ import type {
   PublishOption,
 } from './options.dto';
 import { scope, browse, loadGroup } from './options-read.helper';
-import { base, writeDraft, validateCatalogue } from './option-draft.helper';
+import {
+  base,
+  writeDraft,
+  validateCatalogue,
+  refuseCoreSubjects,
+} from './option-draft.helper';
 import { checkSelection, confirm, withdraw } from './option-enrolment.helper';
 
 // Read committed with the school lock taken first: each later statement sees
@@ -85,6 +90,10 @@ export class OptionsService {
           )
             throw new ConflictException('STALE_DRAFT');
           await validateCatalogue(tx, s, group);
+          await refuseCoreSubjects(tx, s, group.subjects, {
+            gradeLevelId: group.grade_id,
+            programId: group.program_id,
+          });
           await tx.$executeRaw`insert into school_option_publications(tenant_id,organization_id,draft_id,drafted_by,published_by,reason) values (${s.tenant}::uuid,${s.school}::uuid,${d.id}::uuid,${group.drafted_by}::uuid,${s.actor}::uuid,${d.reason})`;
           return { id: d.id };
         });

@@ -9,6 +9,10 @@ import {
 } from './options-read.helper';
 import { check, type Rules } from './option-rules.helper';
 import type { DraftOption } from './options.dto';
+import {
+  loadDesignations,
+  type LearnerCohort,
+} from './subject-designation-read.helper';
 
 export async function validateCatalogue(tx: Tx, s: Scope, d: Rules) {
   check(
@@ -66,6 +70,24 @@ export async function base(
   if (!row) throw new ConflictException('STALE_DRAFT');
   return row.version;
 }
+/** STRUCT-SUBJ-009: a core subject is given to the class, never chosen. */
+export async function refuseCoreSubjects(
+  tx: Tx,
+  s: Scope,
+  subjects: string[],
+  cohort: LearnerCohort,
+) {
+  const { designations } = await loadDesignations(
+    tx,
+    s.tenant,
+    s.school,
+    cohort,
+  );
+  check(
+    !subjects.some((code) => designations.get(code)),
+    'CORE_SUBJECT_NOT_OPTIONAL',
+  );
+}
 export async function writeDraft(tx: Tx, s: Scope, d: DraftOption) {
   const { tenant, school, actor } = s;
   check(!!d.gradeId !== !!d.programId, 'ONE_COHORT_REQUIRED');
@@ -83,6 +105,10 @@ export async function writeDraft(tx: Tx, s: Scope, d: DraftOption) {
     'YEAR_OR_COHORT',
   );
   await validateCatalogue(tx, s, d);
+  await refuseCoreSubjects(tx, s, d.subjects, {
+    gradeLevelId: grade,
+    programId: program,
+  });
   const version = await base(tx, s, d.name.trim(), d.yearId, grade, program);
   const count =
     await tx.$executeRaw`insert into school_option_drafts(id,tenant_id,organization_id,year_id,grade_id,program_id,name,minimum,maximum,base_version,drafted_by) values (${d.id}::uuid,${tenant}::uuid,${school}::uuid,${d.yearId}::uuid,${grade}::uuid,${program}::uuid,${d.name.trim()},${d.minimum},${d.maximum},${version},${actor}::uuid) on conflict do nothing`;

@@ -34,6 +34,7 @@ describe('ClassesService', () => {
     class_subjects: {
       findMany: jest.fn(),
     },
+    subject_catalogue_versions: { findMany: jest.fn().mockResolvedValue([]) },
     class_sections: {
       findFirst: jest.fn().mockResolvedValue({
         id: 'section-1',

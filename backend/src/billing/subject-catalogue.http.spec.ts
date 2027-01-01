@@ -6,12 +6,12 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { BRIGHTPATH_VALIDATION_PIPE_OPTIONS } from '../common/validation/brightpath-validation.pipe';
 import {
   buildProgressionPolicyWorld,
-  sessionGuard,
 } from '../learner-membership/testing/progression-policy-world';
 import { PrismaService } from '../prisma/prisma.service';
 import { BillingModule } from './billing.module';
 import { loadAllCoreSubjectCodes } from './billing-subject-catalog.helper';
-import { catalogueDb } from './subject-catalogue.spec-helper';
+import { catalogueDb, grade, GRADE } from './subject-catalogue.spec-helper';
+import { elevationReads } from './subject-catalogue-session.spec-helper';
 import { listed } from '../ux-journeys/grant-rows.spec-helper';
 
 jest.mock('../audit/integrity/audit-fact-writer.helper', () => ({
@@ -55,6 +55,8 @@ it('STRUCT-SUBJ-005: grants alone draft, list and publish; refuse support, self,
     ['support', { ...writer, impersonatedBy: publisher.id }],
   ]);
   const db = await catalogueDb({
+    tenants: [{ id: ids.tenant, timezone: 'Africa/Nairobi' }],
+    grade_levels: [grade(GRADE, ids.school, 'Form 1', ids.tenant)],
     subjects: [
       {
         id: 's1',
@@ -83,7 +85,11 @@ it('STRUCT-SUBJ-005: grants alone draft, list and publish; refuse support, self,
     subject_catalogue_draft_intents,
     subject_catalogue_versions,
   } = db.tables;
+  const session = elevationReads(prisma, people);
   Object.assign(prisma, {
+    grade_levels: db.tables.grade_levels,
+    programs: db.tables.programs,
+    tenants: db.tables.tenants,
     subjects,
     subject_catalogue_drafts,
     subject_catalogue_draft_intents,
@@ -94,7 +100,7 @@ it('STRUCT-SUBJ-005: grants alone draft, list and publish; refuse support, self,
     .overrideProvider(PrismaService)
     .useValue(prisma)
     .overrideGuard(SupabaseGuard)
-    .useValue(sessionGuard(people, Date.now() + 60_000))
+    .useValue(session.guard)
     .compile();
   const app = moduleRef.createNestApplication();
   app.useGlobalPipes(new ValidationPipe(BRIGHTPATH_VALIDATION_PIPE_OPTIONS));
@@ -108,6 +114,8 @@ it('STRUCT-SUBJ-005: grants alone draft, list and publish; refuse support, self,
       is_core: true,
       base_version: 0,
       reason: 'School curriculum',
+      grade_level_id: GRADE,
+      effective_from: '2026-01-05',
     };
     const draft = (caller: string, school = ids.school) =>
       http
@@ -181,7 +189,9 @@ it('STRUCT-SUBJ-005: grants alone draft, list and publish; refuse support, self,
     });
     expect(db.data.subject_catalogue_versions).toHaveLength(1);
     await expect(
-      loadAllCoreSubjectCodes(db.prisma, ids.tenant, ids.school),
+      loadAllCoreSubjectCodes(db.prisma, ids.tenant, ids.school, {
+        gradeLevelId: GRADE,
+      }),
     ).resolves.toEqual([{ subject_code: 'MATH' }]);
     // STRUCT-SUBJ-006: after a colleague's correction both of the writer's
     // earlier requests still answer their own draft, by any route spelling.

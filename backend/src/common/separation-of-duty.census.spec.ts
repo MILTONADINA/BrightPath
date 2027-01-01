@@ -243,6 +243,10 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'finance.waiver.request', proofs: [WAIVER_PROOF] },
   { id: 'finance.waiver.decide', proofs: [WAIVER_PROOF] },
   {
+    id: 'guardian.review.decide',
+    proofs: ['src/identity/guardian-review.spec.ts'],
+  },
+  {
     id: 'finance.reversal.record',
     proofs: [REVERSAL_PROOF, REVERSAL_BRANCHES],
   },
@@ -777,6 +781,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'release.control.list_receipts',
   'sync.reconciliation.conflict_read',
   'finance.settlement.get',
+  // Feature 21 P3-34: two reads, no second actor.
+  'guardian.review.list',
+  'guardian.access.paused.list',
   'finance.correction.list',
   'finance.reversal.list',
   'finance.correction.get',

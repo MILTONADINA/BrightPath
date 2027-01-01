@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
@@ -21,6 +22,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { GUARDIAN_REVIEW_REFUSAL } from '../guardians/guardian-review-required';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -114,6 +116,10 @@ export class LearnerRelationshipsController {
     const ctx = relationshipActorContext(req);
     const current = await this.relationships.read(ctx, id);
     this.release.purpose(current.purpose);
+    // P3-34: even a narrow or supersede could end access unilaterally.
+    if (current.purpose === 'guardian') {
+      throw new ForbiddenException(GUARDIAN_REVIEW_REFUSAL);
+    }
     this.release.capability(
       req.authorizedRoles ?? [],
       relationshipWriteCapability(current.purpose as RelationshipPurpose),

@@ -18,6 +18,8 @@ export function effectHarness(
   const match = (r: Record<string, unknown>, w: Record<string, unknown>) =>
     Object.entries(w).every(([k, v]) => r[k] === v);
   const base = {
+    $queryRaw: jest.fn().mockResolvedValue([{ guardian_hold: false }]),
+    audit_logs: { create: jest.fn() },
     user_roles: { findMany: jest.fn(() => Promise.resolve(roles)) },
     api_replay_external_effects: {
       create: jest.fn(({ data }: { data: Record<string, unknown> }) => {

@@ -7225,10 +7225,25 @@ export const API_OPERATIONS = {
     path: '/api/v1/grades/scale-versions/current',
     tags: ['Grades'],
   },
+  GuardianAccessPausedController_paused: {
+    method: 'GET',
+    path: '/api/v1/identity/me/guardian-access',
+    tags: ['Identity'],
+  },
   GuardianImportController_importLink: {
     method: 'POST',
     path: '/api/v1/guardians/import-link',
     tags: ['Guardians'],
+  },
+  GuardianReviewController_decide: {
+    method: 'POST',
+    path: '/api/v1/identity/schools/{organizationId}/guardian-reviews',
+    tags: ['Identity'],
+  },
+  GuardianReviewController_list: {
+    method: 'GET',
+    path: '/api/v1/identity/schools/{organizationId}/guardian-reviews',
+    tags: ['Identity'],
   },
   GuardiansController_create: {
     method: 'POST',

@@ -13,6 +13,7 @@ import {
   ApiParam,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import { GuardianThreadGuard } from './guardian-thread.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
@@ -35,12 +36,14 @@ export class MessagesInboxQueryController {
   constructor(private readonly service: MessagesInboxQueryService) {}
 
   @Get('unread-count')
+  @UseGuards(GuardianThreadGuard)
   @ApiOperation({ summary: "Count of the caller's unread messages (badge)" })
   unreadCount(@Req() req: AuthenticatedRequest) {
     return this.service.unreadCount(req.user.sub);
   }
 
   @Get('search')
+  @UseGuards(GuardianThreadGuard)
   @ApiOperation({ summary: "Search the caller's messages by subject/body" })
   search(
     @Query() query: MessageSearchQueryDto,
@@ -50,6 +53,7 @@ export class MessagesInboxQueryController {
   }
 
   @Get(':id/delivery-status')
+  @UseGuards(GuardianThreadGuard)
   @ApiOperation({ summary: 'Per-recipient delivery status for a sent message' })
   @ApiParam({ name: 'id', format: 'uuid' })
   deliveryStatus(

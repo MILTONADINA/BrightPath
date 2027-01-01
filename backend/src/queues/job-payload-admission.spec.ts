@@ -209,6 +209,7 @@ async function build(): Promise<JobDrainService> {
       {
         provide: PrismaService,
         useValue: {
+          $queryRaw: jest.fn().mockResolvedValue([{ guardian_hold: false }]),
           job_queue: { count: jest.fn(async () => 0) },
           $executeRaw: executeRaw,
         },

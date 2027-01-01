@@ -117,6 +117,10 @@ import {
   proveTimetable,
 } from './G3.3.school-rows.spec-helper';
 import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
+import {
+  proveGuardianReview,
+  provePausedAccess,
+} from './G3.3.guardian-review-rows.spec-helper';
 import { proveProgressionPolicy } from './G3.3.progression-rows.spec-helper';
 import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper';
 import { proveOperatorChoices } from './G3.3.operator-choices-rows.spec-helper';
@@ -213,6 +217,8 @@ const PROVERS = {
   DRAFTER_READ: proveDrafterRead,
   ROLE_GRANT: proveRoleGrant,
   APPROVER_NOMINATION: proveApproverNomination,
+  GUARDIAN_REVIEW: proveGuardianReview,
+  GUARDIAN_PAUSED: provePausedAccess,
   PROGRESSION_POLICY: proveProgressionPolicy,
   SUBJECT_DESIGNATION: proveSubjectDesignation,
   SCHOOL_RECORD: proveSchoolRecord,
@@ -570,6 +576,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'enrolment.cohort_section_link.publish',
     'enrolment.cohort_section_link.list',
   ],
+  GUARDIAN_REVIEW: ['guardian.review.list', 'guardian.review.decide'],
+  GUARDIAN_PAUSED: ['guardian.access.paused.list'],
   APPROVER_NOMINATION: [
     'access.named_approver.read',
     'access.named_approver.issue',

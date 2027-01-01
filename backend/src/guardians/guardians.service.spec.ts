@@ -298,34 +298,31 @@ describe('GuardiansService', () => {
   });
 
   describe('remove', () => {
-    it('should remove student_guardian links and then delete the guardian', async () => {
-      const mockGuardian = {
+    it('P3-34 deletes no linked guardian; an unlinked one is deleted', async () => {
+      mockPrismaService.guardians.findFirst.mockResolvedValue({
         id: 'g-1',
         tenant_id: 'tenant-1',
         student_guardians: [],
         users: null,
-      };
-      mockPrismaService.guardians.findFirst.mockResolvedValue(mockGuardian);
-      mockPrismaService.student_guardians.deleteMany = jest
-        .fn()
-        .mockResolvedValue({ count: 2 });
+      });
       mockPrismaService.guardians.deleteMany = jest
         .fn()
         .mockResolvedValue({ count: 1 });
+      mockPrismaService.student_guardians.findFirst = jest
+        .fn()
+        .mockResolvedValueOnce({ id: 'link-1' })
+        .mockResolvedValueOnce(null);
 
-      const result = await service.remove('g-1', 'tenant-1', TENANT_WIDE);
-
-      expect(
-        mockPrismaService.student_guardians.deleteMany,
-      ).toHaveBeenCalledWith({
-        where: { guardian_id: 'g-1', tenant_id: 'tenant-1' },
-      });
-      expect(
-        (mockPrismaService.guardians as any).deleteMany,
-      ).toHaveBeenCalledWith({
+      await expect(
+        service.remove('g-1', 'tenant-1', TENANT_WIDE),
+      ).rejects.toThrow('no longer ended or narrowed by one person');
+      expect(mockPrismaService.guardians.deleteMany).not.toHaveBeenCalled();
+      await expect(
+        service.remove('g-1', 'tenant-1', TENANT_WIDE),
+      ).resolves.toEqual({ count: 1 });
+      expect(mockPrismaService.guardians.deleteMany).toHaveBeenCalledWith({
         where: { id: 'g-1', tenant_id: 'tenant-1' },
       });
-      expect(result.count).toBe(1);
     });
 
     it('should throw NotFoundException when removing nonexistent guardian', async () => {
@@ -547,53 +544,15 @@ describe('GuardiansService', () => {
   });
 
   describe('unlinkFromStudent', () => {
-    it('should delete the link between student and guardian', async () => {
-      const mockLink = {
-        id: 'link-1',
-        student_id: 's-1',
-        guardian_id: 'g-1',
-        tenant_id: 'tenant-1',
-      };
+    it('P3-34 refuses to unlink by one person', async () => {
       mockPrismaService.student_guardians.findFirst = jest
         .fn()
-        .mockResolvedValue(mockLink);
-      mockPrismaService.student_guardians.deleteMany = jest
-        .fn()
-        .mockResolvedValue({ count: 1 });
+        .mockResolvedValue({ id: 'link-1', tenant_id: 'tenant-1' });
+      mockPrismaService.student_guardians.deleteMany = jest.fn();
 
-      const result = await service.unlinkFromStudent(
-        's-1',
-        'g-1',
-        'tenant-1',
-        TENANT_WIDE,
-      );
-
-      expect(result.count).toBe(1);
-      expect(
-        (mockPrismaService.student_guardians as any).deleteMany,
-      ).toHaveBeenCalledWith({
-        where: { id: 'link-1', tenant_id: 'tenant-1' },
-      });
-      expect(mockPrismaService.$queryRaw).toHaveBeenCalledWith(
-        expect.objectContaining({
-          sql: expect.stringContaining('FOR UPDATE'),
-        }),
-      );
-    });
-
-    it('rechecks the link after the shared student lock', async () => {
-      const link = {
-        id: 'link-1',
-        student_id: 's-1',
-        guardian_id: 'g-1',
-        tenant_id: 'tenant-1',
-      };
-      mockPrismaService.student_guardians.findFirst
-        .mockResolvedValueOnce(link)
-        .mockResolvedValueOnce(null);
       await expect(
         service.unlinkFromStudent('s-1', 'g-1', 'tenant-1', TENANT_WIDE),
-      ).rejects.toThrow('Link between student and guardian not found');
+      ).rejects.toThrow('no longer ended or narrowed by one person');
       expect(
         mockPrismaService.student_guardians.deleteMany,
       ).not.toHaveBeenCalled();
@@ -830,21 +789,18 @@ describe('GuardiansService', () => {
   });
 
   describe('deleteLinkById', () => {
-    it('deletes a link by id when found, tenant-scoped', async () => {
+    it('P3-34 refuses to delete a found link by one person', async () => {
       mockPrismaService.student_guardians.findFirst.mockResolvedValue({
         id: 'link-1',
         tenant_id: 't-1',
       });
-      mockPrismaService.student_guardians.deleteMany.mockResolvedValue({
-        count: 1,
-      });
 
-      const result = await service.deleteLinkById('link-1', 't-1', TENANT_WIDE);
-
+      await expect(
+        service.deleteLinkById('link-1', 't-1', TENANT_WIDE),
+      ).rejects.toThrow('no longer ended or narrowed by one person');
       expect(
         mockPrismaService.student_guardians.deleteMany,
-      ).toHaveBeenCalledWith({ where: { id: 'link-1', tenant_id: 't-1' } });
-      expect(result).toEqual({ count: 1 });
+      ).not.toHaveBeenCalled();
     });
 
     it('throws NotFound when the link is absent or cross-tenant', async () => {

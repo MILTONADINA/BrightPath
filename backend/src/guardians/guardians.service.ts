@@ -26,6 +26,7 @@ import {
   requireGuardianScope,
 } from './guardians-access.helper';
 import { bumpGuardianRelationshipEnd } from './guardian-authority-bump.helper';
+import { refuseLinkedGuardian } from './guardian-review-required';
 
 @Injectable()
 export class GuardiansService {
@@ -139,9 +140,7 @@ export class GuardiansService {
   async remove(id: string, tenantId: string, scope?: ActorOrganizationScope) {
     await assertGuardianMutationScope(this.prisma, id, tenantId, scope);
     return this.prisma.$transaction(async (tx) => {
-      await tx.student_guardians.deleteMany({
-        where: { guardian_id: id, tenant_id: tenantId },
-      });
+      await refuseLinkedGuardian(tx, id, tenantId);
       await bumpGuardianRelationshipEnd(tx, tenantId, id);
       return tx.guardians.deleteMany({ where: { id, tenant_id: tenantId } });
     });
@@ -150,8 +149,9 @@ export class GuardiansService {
   linkToStudent(
     linkDto: LinkGuardianToStudentDto,
     scope?: ActorOrganizationScope,
+    actor?: string,
   ) {
-    return this.linksService.linkToStudent(linkDto, scope);
+    return this.linksService.linkToStudent(linkDto, scope, actor);
   }
 
   unlinkFromStudent(

@@ -62,15 +62,55 @@ export async function loadAuthoritiesLocked(
   studentId: string,
   recipientRef: string | null,
 ): Promise<{ authorities: HandoverAuthority[]; at: Date }> {
+  const [student] = await tx.$queryRaw<
+    { id: string }[]
+  >(Prisma.sql`SELECT id FROM public.students
+    WHERE tenant_id=${scope.tenant_id}::uuid AND organization_id=${scope.organization_id}::uuid
+      AND id=${studentId}::uuid FOR UPDATE`);
+  if (!student) return { authorities: [], at: new Date() };
   await lockAuthorityRows(tx, scope, studentId, recipientRef);
   // The instant is read only AFTER the lock is granted: a wait for a
   // revoker's lock can cross an authority's `valid_to`, and a timestamp taken
   // before the wait would still judge the expired authority current.
   const at = new Date();
-  return {
-    authorities: await loadAuthorities(tx, scope, studentId, recipientRef, at),
+  const authorities = await loadAuthorities(
+    tx,
+    scope,
+    studentId,
+    recipientRef,
     at,
-  };
+  );
+  const reference = recipientRef ?? authorities[0]?.recipientRef ?? null;
+  const [bound] = await tx.$queryRaw<{ ok: boolean }[]>(Prisma.sql`
+    SELECT true AS ok FROM public.student_guardians l
+    JOIN public.students s ON s.id=l.student_id AND s.tenant_id=l.tenant_id
+    JOIN public.guardians g ON g.id=l.guardian_id AND g.tenant_id=l.tenant_id
+    WHERE l.tenant_id=${scope.tenant_id}::uuid AND s.organization_id=${scope.organization_id}::uuid
+      AND l.student_id=${studentId}::uuid AND lower(${reference}::text) IN (g.id::text,g.user_id::text)
+      AND NOT public.bp_guardian_barred(l.tenant_id,l.student_id,g.id,g.user_id)
+    UNION ALL
+    SELECT true AS ok FROM public.users u
+    JOIN public.students s ON s.tenant_id=u.tenant_id AND s.id=${studentId}::uuid
+    WHERE u.tenant_id=${scope.tenant_id}::uuid AND s.organization_id=${scope.organization_id}::uuid
+      AND u.id::text=lower(${reference}::text)
+      AND (u.email_verified_at IS NOT NULL OR u.phone_verified_at IS NOT NULL)
+      AND NOT public.bp_guardian_barred(u.tenant_id,s.id,NULL,u.id)
+    UNION ALL
+    -- PROVISIONAL FR-015: an anonymous reference needs the school's issue
+    -- evidence for this exact authority. Never substitute it for an unknown UUID.
+    SELECT true AS ok FROM public.transport_handover_authorities a
+    JOIN public.audit_logs proof ON proof.tenant_id=a.tenant_id AND proof.resource_id=a.id
+      AND proof.user_id=a.created_by AND proof.resource_type='transport_handover_authority'
+      AND proof.action='transport.handover_authority.issue' AND proof.status='success'
+    WHERE a.tenant_id=${scope.tenant_id}::uuid AND a.organization_id=${scope.organization_id}::uuid
+      AND a.student_id=${studentId}::uuid AND a.recipient_ref=${reference} AND a.intent_id IS NOT NULL
+      AND a.recipient_ref !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      AND btrim(proof.changes->>'verification_ref')<>'' AND a.revoked_at IS NULL
+      AND a.valid_from<=${at} AND a.valid_to>${at}
+      AND NOT EXISTS (SELECT 1 FROM public.guardian_link_cases c
+        WHERE c.tenant_id=a.tenant_id AND c.learner_id=a.student_id AND c.state IN ('held','ended'))
+    LIMIT 1`);
+  return { authorities: bound?.ok ? authorities : [], at };
 }
 
 /**

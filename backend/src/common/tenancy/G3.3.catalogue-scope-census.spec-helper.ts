@@ -8,6 +8,10 @@ import { RolesGuard } from '../../auth/roles.guard';
 import { RoleGrantsController } from '../../auth/role-grants/role-grants.controller';
 import { ApproverNominationsController } from '../../approver-grants/approver-nominations.controller';
 import { SchoolCapabilityReadsController } from '../../school-capability-grants/school-capability-reads.controller';
+import {
+  GuardianAccessPausedController,
+  GuardianReviewController,
+} from '../../identity/guardian-review.controller';
 import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
 import { HiringAdministratorGuard } from '../../staff/hire/hire-existing-member.authority';
 import { CohortSectionLinkController } from '../../enrolment-read/cohort-section-link.controller';
@@ -102,6 +106,8 @@ type Decider =
   // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
   // supervisor ruling 2026-12-23, owner confirms before main
   | 'HiringAdministratorGuard'
+  | 'GuardianReviewAuthority'
+  | 'SelfRead'
   | 'SectionLinkServiceAuthority'
   // Path school guard, then the live school_administrator grant at that school
   // re-read inside the grant transaction (capabilityIssuer).
@@ -214,6 +220,14 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     guards.includes(ApproverPathSchoolGuard)
   )
     return 'NominationIssuerAuthority';
+  // Feature 21 P3-34: the service asks the named guardian reviewer and the
+  // stored staff membership; the paused read is the caller's own.
+  if (
+    r.controller === GuardianReviewController &&
+    guards.includes(ApproverPathSchoolGuard)
+  )
+    return 'GuardianReviewAuthority';
+  if (r.controller === GuardianAccessPausedController) return 'SelfRead';
   // FR-013: the service asks the named approver (publish) or the current
   // grant (list) for the path school.
   if (

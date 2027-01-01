@@ -7,6 +7,7 @@
  * impersonation token from an earlier build is purged so it is never sent.
  */
 
+import { GuardianReviewsMenuItem } from "@/components/layout/GuardianReviewsMenuItem";
 import Box from "@mui/material/Box";
 import { Button } from "@/components/ui/button";
 import LogoutIcon from "@mui/icons-material/Logout";
@@ -176,6 +177,7 @@ export function AppHeader() {
                 <SettingsIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
                 <Box component="span" sx={{ fontSize: { xs: '1.125rem', sm: '0.875rem' } }}>Settings</Box>
               </DropdownMenuItem>
+              {portalRouteInBuild("/identity/guardian-reviews") && <GuardianReviewsMenuItem />}
               {/* Feature 42 FR-010.a: offered only where the build serves the page. */}
               {portalRouteInBuild("/security/mfa") && (
                 <DropdownMenuItem

@@ -41,6 +41,7 @@ import {
   isPendingSchemaUnavailable,
   pendingSchemaUnavailablePayload,
 } from "../_shared/pending-schema.ts";
+import { withoutHeldGuardianContacts } from "./guardian-hold.ts";
 
 interface ProcessRequest {
   tenant_id?: string;
@@ -425,7 +426,17 @@ async function sendReminder(
     idempotency_key: string;
   },
 ): Promise<DeliveryOutcome> {
-  const { channel, invoice, rule } = params;
+  const { channel, rule } = params;
+  // Feature 21 P3-34: a held person's address typed on the learner is not used.
+  const invoice = params.invoice.student
+    ? {
+      ...params.invoice,
+      student: await withoutHeldGuardianContacts(supabase, params.tenant_id, {
+        ...params.invoice.student,
+        id: params.invoice.student_id,
+      }),
+    }
+    : params.invoice;
   const studentName = `${invoice.student?.first_name || ""} ${
     invoice.student?.last_name || ""
   }`.trim();

@@ -1,4 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
+import {
+  guardianBarred,
+  GUARDIAN_PAUSED_REASON,
+} from '../identity/guardian-hold-recipient.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { QueueService } from '../queues/queue.service';
 import {
@@ -87,6 +91,21 @@ export class NotificationDeliveryService {
       ? 'in_app'
       : notification.channels[0] || 'in_app';
     const contacts = await resolveChannelContacts(this.prisma, notification);
+    const barred = () =>
+      guardianBarred(
+        this.prisma,
+        tenantId,
+        null,
+        null,
+        subjectRef,
+        [contacts.email, contacts.phone].filter(
+          (value): value is string => !!value,
+        ),
+      );
+    if (await barred()) {
+      this.logger.warn(GUARDIAN_PAUSED_REASON);
+      return 'suppressed';
+    }
     // FR-001: the notification row (the owning domain transition) and its
     // email/SMS delivery jobs are written in ONE transaction.
     const { saved, queued } = await this.prisma.$transaction(async (tx) => {
@@ -132,6 +151,7 @@ export class NotificationDeliveryService {
       channels.map(async (channel) => {
         const q = queued.get(channel);
         if (q) return q.ok ? Promise.resolve() : Promise.reject(q.reason);
+        if (await barred()) throw new Error(GUARDIAN_PAUSED_REASON);
         const outcome = await this.pushService.sendPushNotification(saved);
         if (outcome) throw new Error(outcome);
       }),

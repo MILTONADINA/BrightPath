@@ -215,6 +215,26 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/academic-publication/grades/awaiting-publication',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the guardian hold (feature 21 P3-34, CTO ruling
+  // 2026-12-31). Each cites its own id and is on no release list.
+  {
+    operation: 'guardian.review.list',
+    requirement: 'guardian.review.list',
+    binding: 'GET /api/v1/identity/schools/:organizationId/guardian-reviews',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'guardian.review.decide',
+    requirement: 'guardian.review.decide',
+    binding: 'POST /api/v1/identity/schools/:organizationId/guardian-reviews',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'guardian.access.paused.list',
+    requirement: 'guardian.access.paused.list',
+    binding: 'GET /api/v1/identity/me/guardian-access',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the tenant owner's schools and staff transfer screen
   // (feature 36 FR-013 to FR-017a). Reason: each row cites its own operation
   // id; the register rows are the owner's act. Ledger BM-074 (the owner

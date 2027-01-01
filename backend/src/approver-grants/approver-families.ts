@@ -108,6 +108,8 @@ export const APPROVER_FAMILIES = [
   'examiner_rules',
   'supervision_rules',
   'capstone_rules',
+  // Feature 21 P3-34: independent guardian hold and withdrawal review.
+  'guardian_review',
 ] as const;
 export type ApproverFamily = (typeof APPROVER_FAMILIES)[number];
 export const APPROVER_OPERATION_PREFIX = 'school.named_approver.';

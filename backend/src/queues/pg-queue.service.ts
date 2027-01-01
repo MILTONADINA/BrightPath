@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { QUEUE_NAMES } from './queue.constants';
 import type { SmsDispatchContext } from '../communication/sms/sms-dispatch-governance.helper';
+import type { QueuedEmailData, QueuedSmsData } from './queued-message-data';
 import {
   enqueueJob,
   readAllQueueStatuses,
@@ -38,13 +39,7 @@ export class PgQueueService {
   // ==================== Email Queue ====================
 
   async sendEmail(
-    data: {
-      to: string | string[];
-      subject: string;
-      template: string;
-      context: Record<string, unknown>;
-      tenantId: string;
-    },
+    data: QueuedEmailData,
     tx?: QueueTransactionClient,
   ): Promise<JobHandle> {
     this.logger.log(`Adding email job: ${data.subject}`);
@@ -101,12 +96,7 @@ export class PgQueueService {
   // ==================== SMS Queue ====================
 
   async sendSMS(
-    data: {
-      to: string | string[];
-      message: string;
-      tenantId: string;
-      governance?: SmsDispatchContext;
-    },
+    data: QueuedSmsData,
     tx?: QueueTransactionClient,
   ): Promise<JobHandle> {
     this.logger.log(

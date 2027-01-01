@@ -1,3 +1,4 @@
+import { PrismaService } from '../prisma/prisma.service';
 import { ForbiddenException } from '@nestjs/common';
 import { CreateMessageDto } from './dto/create-message.dto';
 import { MessagesQueryDto } from './dto/messages-query.dto';
@@ -30,7 +31,10 @@ describe('RealTimeMessagesController', () => {
         RealTimeMessagesController,
         MessagesConversationsController,
       ],
-      providers: [{ provide: MessagesService, useValue: mockService }],
+      providers: [
+        { provide: PrismaService, useValue: {} },
+        { provide: MessagesService, useValue: mockService },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })

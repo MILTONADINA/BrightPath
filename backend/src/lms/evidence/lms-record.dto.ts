@@ -26,6 +26,14 @@ export interface RecordDraftInput {
   content: Partial<RecordContent>;
 }
 
+/** Required for the one action; validated for every other that sends it. */
+function requiredFor(action: RecordAction) {
+  return ValidateIf(
+    (dto: { action?: string }, value) =>
+      dto.action === action || value !== undefined,
+  );
+}
+
 class DraftBaseDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() intentId!: string;
   @ApiProperty({ enum: ['set', 'withdraw'] })
@@ -42,12 +50,12 @@ class DraftBaseDto {
   @MaxLength(128)
   evidenceRef!: string;
   @ApiPropertyOptional({ format: 'uuid' })
-  @ValidateIf((dto: DraftBaseDto) => dto.action === 'withdraw')
+  @requiredFor('withdraw')
   @IsUUID()
   targetDraftId?: string;
 }
 
-const whenSet = ValidateIf((dto: DraftBaseDto) => dto.action === 'set');
+const whenSet = requiredFor('set');
 
 export class LmsDiscussionPolicyDraftDto extends DraftBaseDto {
   @ApiPropertyOptional({ minimum: 1 })

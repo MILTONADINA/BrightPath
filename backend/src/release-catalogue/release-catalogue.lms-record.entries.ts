@@ -53,7 +53,6 @@ export const LMS_RECORD_ENTRIES: readonly CatalogueEntry[] = FAMILIES.flatMap(
       return [
         {
           catalogue_operation_id: id,
-          deny_only: true,
           operation_class: 'BUSINESS_HTTP',
           artifact_member: 'backend',
           binding: `${method} /api/v1/lms/${family.path}${suffix}`,

@@ -16,15 +16,13 @@ export class LmsRecordChoices {
   async list({ kind, courseId, after }: LmsRecordChoicesDto) {
     const { tenantId: tenant_id, schoolId } = this.authority.scope();
     const school = { tenant_id, organization_id: schoolId };
-    const window = {
-      orderBy: { id: 'asc' as const },
-      take: PAGE + 1,
-    };
+    const byId = { id: 'asc' as const };
     const id = after ? { gt: after } : undefined;
     let rows: { id: string; label: string }[] = [];
     if (kind === 'course') {
       const found = await this.prisma.courses.findMany({
-        ...window,
+        orderBy: byId,
+        take: PAGE + 1,
         where: {
           tenant_id,
           id,
@@ -40,7 +38,8 @@ export class LmsRecordChoices {
       });
       const found = offered
         ? await this.prisma.course_units.findMany({
-            ...window,
+            orderBy: byId,
+            take: PAGE + 1,
             where: { tenant_id, course_id: courseId, deleted_at: null, id },
             select: { id: true, unit_name: true },
           })
@@ -67,7 +66,8 @@ export class LmsRecordChoices {
       }));
     } else if (kind === 'material') {
       const found = await this.prisma.course_materials.findMany({
-        ...window,
+        orderBy: byId,
+        take: PAGE + 1,
         where: { ...school, id, material_type: { not: 'video' } },
         select: { id: true, title: true },
       });
@@ -75,7 +75,8 @@ export class LmsRecordChoices {
     } else if (kind === 'measurement') {
       // Measurements are release-wide retained device evidence, not school data.
       const found = await this.prisma.lms_measurement_evidence.findMany({
-        ...window,
+        orderBy: byId,
+        take: PAGE + 1,
         where: { id, passed: true },
         select: { id: true, journey: true, device_model: true, bytes: true },
       });

@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:968ab0a00cd34d5738ab03633573d460746c3690cc84cd3f4cb58cd189dadbb4",
-  "count": 3714,
+  "digest": "sha256:ed8f9f10027657f808de0553d227fec60d2daeeed807a31b5d7f9c87a27b45cf",
+  "count": 3722,
   "unclassified_count": 67,
   "operations": [
     {
@@ -5548,12 +5548,25 @@
       "owning_module": "audit",
       "auth_class": "supabase-session",
       "guards": [
-        "ApiProviderObservabilityCapabilityGuard",
-        "RolesGuard",
+        "OperatorEvidenceGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/audit/api-provider-observability.controller.ts"
+      "source": "backend/src/audit/operator-evidence/operator-evidence.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/audit/operation-evidence/catalogue",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/audit/operation-evidence/catalogue",
+      "owning_module": "audit",
+      "auth_class": "supabase-session",
+      "guards": [
+        "OperatorEvidenceGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/audit/operator-evidence/operator-evidence.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/audit/operation-evidence/publications",
@@ -5567,6 +5580,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/audit/operation-evidence-publications.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/audit/operation-evidence/records",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/audit/operation-evidence/records",
+      "owning_module": "audit",
+      "auth_class": "supabase-session",
+      "guards": [
+        "OperatorEvidenceGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/audit/operator-evidence/operator-evidence.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/audit/search",
@@ -18493,6 +18520,48 @@
       "source": "backend/src/record-boundaries/report-cards/report-card-issues.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/report-cards/releases/:id/outcomes",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/report-cards/releases/:id/outcomes",
+      "owning_module": "record-boundaries",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ReportCardReleaseGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/record-boundaries/report-cards/release/report-card-release.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/report-cards/releases/recipients",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/report-cards/releases/recipients",
+      "owning_module": "record-boundaries",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ReportCardReleaseGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/record-boundaries/report-cards/release/report-card-release.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/report-cards/releases/runs",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/report-cards/releases/runs",
+      "owning_module": "record-boundaries",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ReportCardReleaseGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/record-boundaries/report-cards/release/report-card-release.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/report-cards/student/:studentId",
       "surface": "backend-http",
       "method": "GET",
@@ -30875,6 +30944,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/audit/operation-evidence-publications.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/audit/operation-evidence/records",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/audit/operation-evidence/records",
+      "owning_module": "audit",
+      "auth_class": "supabase-session",
+      "guards": [
+        "OperatorEvidenceGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/audit/operator-evidence/operator-evidence.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/audit/search/snapshots",
@@ -44024,6 +44107,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/record-boundaries/report-cards/report-card-issues.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/report-cards/releases/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/report-cards/releases/drafts",
+      "owning_module": "record-boundaries",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ReportCardReleaseGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/record-boundaries/report-cards/release/report-card-release.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/report-cards/releases/drafts/:id/release",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/report-cards/releases/drafts/:id/release",
+      "owning_module": "record-boundaries",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ReportCardReleaseGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/record-boundaries/report-cards/release/report-card-release.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/reports/report-card",

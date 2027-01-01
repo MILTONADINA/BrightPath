@@ -27,11 +27,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SecurityAuditController } from './security-audit.controller';
 import { AuditDisclosureGuard } from './audit-disclosure.guard';
 import { ErrorCode } from '../common/errors/error-codes';
-import { AbuseBudgetService } from '../common/abuse-budget/abuse-budget.service';
-import {
-  budgetCounterStore,
-  budgetGuardHarness,
-} from '../common/abuse-budget/abuse-budget.spec-helper';
+import { budgetGuardHarness } from '../common/abuse-budget/abuse-budget.spec-helper';
 import {
   AUTH_LOGIN_BUDGET,
   PROVIDER_TEST_BUDGET,
@@ -39,7 +35,6 @@ import {
 } from '../common/abuse-budget/abuse-budget-routes.helper';
 import { ABUSE_BUDGET_CONFIG } from '../common/abuse-budget/abuse-budget.config';
 import { ProductionSignalService } from './production-signal.service';
-import { ApiProviderObservabilityController } from './api-provider-observability.controller';
 import { ApiProviderObservabilityService } from './api-provider-observability.service';
 import {
   CURRENT,
@@ -724,15 +719,8 @@ describe('BPB-API-PROVIDER-OBSERVABILITY journey', () => {
       signals,
     );
     jest.spyOn(observability, 'currentBinding').mockReturnValue(CURRENT);
-    const budgets = new AbuseBudgetService(
-      budgetCounterStore().prisma as never,
-      signals,
-    );
-    const view = new ApiProviderObservabilityController(observability, budgets);
-
-    const page = await view.evidence({ limit: 25 } as never, {
-      user: { sub: 'reviewer-1' },
-    });
+    // The route's admission: operator-evidence/operator-evidence.http.spec.ts.
+    const page = await observability.listOperationEvidence({ limit: 25 });
 
     expect(page.artifact_bound).toBe(true);
     expect(page.activates).toBe(false);

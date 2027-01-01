@@ -111,6 +111,7 @@ const BOOTSTRAP_OPERATOR = [
   'BP-TENANT-PROVISION-001',
   // J168: the operator's own duty rules.
   'access.duty_rules.platform.draft_list',
+  'audit.operation_evidence.list',
   INVITE,
   // operator claims and signals: J023–J027, rostered operator with a live grant.
   // J198, J202: governed retention.

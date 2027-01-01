@@ -157,6 +157,15 @@ const DENY_ONLY_BINDINGS = [
   // yet; owner confirms before main.
   // no accepted review on file; supervisor ruling 2026-12-23.
   'GET /api/v1/api-replay/intents/:intentId',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/audit/operation-evidence',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/audit/operation-evidence/catalogue',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/audit/operation-evidence/records',
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.draft_list).
   'GET /api/v1/control/cohort-memberships/drafts',
@@ -360,6 +369,15 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/settings/country-profiles',
   // P5-44, ledger BM-242: described, on no release list.
   'GET /api/v1/settings/country-profiles/:code/versions/:version',
+  // Feature 31 US-31.8, pending registration (ledger BM-242); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/report-cards/releases/:id/outcomes',
+  // Feature 31 US-31.8, pending registration (ledger BM-242); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/report-cards/releases/recipients',
+  // Feature 31 US-31.8, pending registration (ledger BM-242); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/report-cards/releases/runs',
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft).
   'POST /api/v1/access/duty-rules/platform/drafts',
@@ -395,6 +413,9 @@ const DENY_ONLY_BINDINGS = [
   // yet; owner confirms before main.
   // no accepted review on file; supervisor ruling 2026-12-23.
   'POST /api/v1/api-replay/effects/:effectId/reconcile',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'POST /api/v1/audit/operation-evidence/records',
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.draft).
   'POST /api/v1/control/cohort-memberships/drafts',
@@ -534,6 +555,12 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/security-ops/work-order-types/drafts',
   // Work-order type drafts (feature 33 FR-017): on no release list yet.
   'POST /api/v1/security-ops/work-order-types/drafts/:draftId/publish',
+  // Feature 31 US-31.8, pending registration (ledger BM-242); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'POST /api/v1/report-cards/releases/drafts',
+  // Feature 31 US-31.8, pending registration (ledger BM-242); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'POST /api/v1/report-cards/releases/drafts/:id/release',
   // Control-plane row without an execution definition: refused in release
   // runtimes (security.release_evidence.record).
   'POST /api/v1/security/events',

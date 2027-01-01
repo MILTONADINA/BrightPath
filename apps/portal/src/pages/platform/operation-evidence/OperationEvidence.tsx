@@ -2,9 +2,9 @@
  * Feature 55 US-55.3 / US-55.4 - reviewer view of operation evidence and
  * completion. Keyset pages of at most 100 operations from
  * GET /audit/operation-evidence; every verdict is the backend evaluator's.
- * The route needs the control-plane capability ops.evidence.read, which no
- * role holds until OWNER-GRANT-001, so the denied state is the expected one
- * today. Nothing on this screen approves or enables an operation.
+ * Feature 55 US-55.5: the rostered platform operator also records a result
+ * digest for the running build (OperationEvidenceRecorder). Nothing on this
+ * screen approves or enables an operation.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Alert from "@mui/material/Alert";
@@ -19,6 +19,7 @@ import Paper from "@mui/material/Paper";
 import Select from "@mui/material/Select";
 import Typography from "@mui/material/Typography";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
+import { OperationEvidenceRecorder } from "./OperationEvidenceRecorder";
 import { OperationEvidenceTable } from "./OperationEvidenceTable";
 import {
   PAGE_SIZES,
@@ -43,7 +44,7 @@ const FAILURE_COPY: Record<
   denied: {
     severity: "info",
     title: "Access not granted",
-    body: "Reading operation evidence needs the ops.evidence.read capability, which has not been granted to your account.",
+    body: "Operation evidence is for a platform operator the signed roster names for it. Your account does not hold that duty.",
   },
   rate_limited: {
     severity: "warning",
@@ -76,6 +77,7 @@ export default function OperationEvidence() {
   const [sortKey, setSortKey] = useState<SortKey>("operation_id");
   const [direction, setDirection] = useState<SortDirection>("asc");
   const after = cursors[cursors.length - 1];
+  const [admitted, setAdmitted] = useState(false);
 
   const load = useCallback(async () => {
     if (!online) {
@@ -85,6 +87,7 @@ export default function OperationEvidence() {
     setState({ kind: "loading" });
     try {
       setState({ kind: "loaded", page: await fetchEvidencePage(pageSize, after) });
+      setAdmitted(true);
     } catch (error) {
       setState({ kind: "failed", failure: classifyEvidenceFailure(error) });
     }
@@ -199,8 +202,8 @@ export default function OperationEvidence() {
         <Paper variant="outlined" sx={{ p: 2, display: "flex", flexDirection: "column", gap: 2 }}>
           {!state.page.artifact_bound && (
             <Alert severity="warning" data-state="unbound">
-              This build has no current artifact binding, so no operation can
-              be accepted or complete.
+              This build names no commit, so nothing can be recorded and no
+              operation can be accepted or complete.
             </Alert>
           )}
           {rows.length === 0 ? (
@@ -222,6 +225,9 @@ export default function OperationEvidence() {
           )}
         </Paper>
       )}
+      {/* Stays mounted once the server has admitted the person, so a reload
+          of the table never drops a choice or a pending intent. */}
+      {admitted && <OperationEvidenceRecorder onRecorded={() => void load()} />}
     </Box>
   );
 }

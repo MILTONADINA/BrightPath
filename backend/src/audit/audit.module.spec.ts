@@ -2,8 +2,6 @@ import { AuditModule } from './audit.module';
 import { ProductionSignalService } from './production-signal.service';
 import { ApiProviderObservabilityController } from './api-provider-observability.controller';
 import { ApiProviderObservabilityService } from './api-provider-observability.service';
-import { AbuseBudgetService } from '../common/abuse-budget/abuse-budget.service';
-import { budgetCounterStore } from '../common/abuse-budget/abuse-budget.spec-helper';
 import { evaluateCompletionChain } from './api-provider-observability.helper';
 import {
   CURRENT,
@@ -40,15 +38,8 @@ describe('BPB-API-PROVIDER-OBSERVABILITY journey', () => {
       signals,
     );
     jest.spyOn(service, 'currentBinding').mockReturnValue(CURRENT);
-    const controller = new ApiProviderObservabilityController(
-      service,
-      new AbuseBudgetService(budgetCounterStore().prisma as never, signals),
-    );
-
-    // The controller call resolves (a 200 response) for every operation...
-    const page = await controller.evidence({ limit: 100 } as never, {
-      user: { sub: 'reviewer-1' },
-    });
+    // The read answers (a 200 response) for every operation...
+    const page = await service.listOperationEvidence({ limit: 100 });
     const byOp = Object.fromEntries(page.data.map((d) => [d.operation_id, d]));
     // ...yet only the evaluator's verdict decides completion.
     expect(byOp[OP].completion).toBe('incomplete');

@@ -55,6 +55,7 @@ const OPS: Row[] = [
     'NO_DRAFTER',
   ],
   ['ops.signal_inventory.draft', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  ['ops.operation_evidence.record', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
 ];
 
 const RELEASE: Row[] = [

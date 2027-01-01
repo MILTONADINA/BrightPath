@@ -73,14 +73,19 @@ describe('ApiProviderObservabilityService', () => {
     expect(record).toHaveBeenCalledWith('evidence_incomplete_total');
     expect(findMany.mock.calls[1][0].where).toEqual({
       operation_id: { in: ['op1'] },
-      publication: {
-        is: {
-          result: 'passed',
-          effective_from: { lte: expect.any(Date) },
-          effective_to: { gt: expect.any(Date) },
-          successor: { is: null },
+      OR: [
+        {
+          publication: {
+            is: {
+              result: 'passed',
+              effective_from: { lte: expect.any(Date) },
+              effective_to: { gt: expect.any(Date) },
+              successor: { is: null },
+            },
+          },
         },
-      },
+        { operator_record: { is: { successor: { is: null } } } },
+      ],
     });
     expect(res.next_cursor).toBeNull();
   });

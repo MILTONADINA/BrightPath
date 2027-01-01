@@ -49,6 +49,8 @@ export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   'platform.feature_catalogue.list': 'saas.feature_catalog.draft',
   // P5-44: the country profile catalogue screen.
   'platform.country_profile.publish': 'platform.country_profile.publish',
+  // Feature 55 US-55.5: the operation evidence screen.
+  'audit.operation_evidence.list': 'ops.operation_evidence.record',
 });
 
 /** A second duty that works on the same screen. */

@@ -126,6 +126,8 @@ import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
     },
   ],
   exports: [
+    // Feature 55 US-55.5: the operator-evidence routes use the same access.
+    CohortProfilesAccessService,
     OpsSignalEmitterService,
     ReleaseOperationAdmissionService,
     ReleaseOperationAdmissionGuard,

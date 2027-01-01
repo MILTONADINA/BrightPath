@@ -37,6 +37,7 @@ export const TENANCY_LIFECYCLE_ELEVATION_PURPOSES: Readonly<
   'profile.budget.record': 'PLATFORM_TENANT_LIFECYCLE',
   'profile.locale.submit': 'PLATFORM_TENANT_LIFECYCLE',
   'profile.locale.admit': 'PLATFORM_TENANT_LIFECYCLE',
+  'ops.operation_evidence.record': 'PLATFORM_TENANT_LIFECYCLE',
   'ops.signal_inventory.draft': 'PLATFORM_TENANT_LIFECYCLE',
   'ops.signal_inventory.approve': 'PLATFORM_TENANT_LIFECYCLE',
   'release.manifest.draft': 'PLATFORM_TENANT_LIFECYCLE',

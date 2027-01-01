@@ -553,6 +553,21 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
       'src/security-ops/security-approver-binding.spec.ts',
     ],
   },
+  // US-31.8: one drafts, another releases.
+  // merge-receipts/verifier-b0101-evidence-reportcards.json; supervisor ruling
+  // 2026-12-23, owner confirms before main.
+  {
+    id: 'reportcard.release.draft',
+    proofs: [
+      'src/record-boundaries/report-cards/release/report-card-release.http.spec.ts',
+    ],
+  },
+  {
+    id: 'reportcard.release.publish',
+    proofs: [
+      'src/record-boundaries/report-cards/release/report-card-release.http.spec.ts',
+    ],
+  },
   {
     id: 'reportcard.delivery.policy.draft.create',
     proofs: [
@@ -1269,6 +1284,18 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'facility.workorder.safety.read',
   'security.round.assignment.read',
   'audit.operation_evidence.read',
+  // J140: a rostered operator records a digest; one appended fact, no second half.
+  // merge-receipts/verifier-b0101-evidence-reportcards.json; supervisor ruling
+  // 2026-12-23, owner confirms before main.
+  'audit.operation_evidence.list',
+  // US-31.8 reads. merge-receipts/verifier-b0101-evidence-reportcards.json;
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  'reportcard.release.run_list',
+  'reportcard.release.recipient_list',
+  'reportcard.release.outcome_list',
+  'audit.operation_evidence.catalogue_list',
+  'audit.operation_evidence.operation_read',
+  'audit.operation_evidence.record',
   'reportcard.delivery.policy.draft.read',
   'reportcard.delivery.policy.version.read',
   'reportcard.delivery.observation.read',

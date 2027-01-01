@@ -10,6 +10,8 @@ import { describeReason } from './operation-evidence-api';
 
 const { get, online } = vi.hoisted(() => ({ get: vi.fn(), online: { value: true } }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get } }));
+// The recorder has its own file (OperationEvidenceRecorder.test.tsx).
+vi.mock('./OperationEvidenceRecorder', () => ({ OperationEvidenceRecorder: () => null }));
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => online.value }));
 
 const LINKS = ['requirement', 'acceptance', 'decision', 'implementation', 'evidence', 'signal', 'recovery'];

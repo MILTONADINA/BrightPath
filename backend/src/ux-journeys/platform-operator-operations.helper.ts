@@ -147,6 +147,8 @@ export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'platform.feature_catalogue.list',
   // P5-44: the country profile catalogue screen.
   'platform.country_profile.publish',
+  // feature 55 US-55.5: the operation evidence screen.
+  'audit.operation_evidence.list',
 ]);
 
 /**

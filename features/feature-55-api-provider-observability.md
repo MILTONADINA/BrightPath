@@ -662,3 +662,14 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
 - **Live grant under the lock.** Given a grant revoked after the request was admitted, reconciliation writes nothing and the refusal releases the intent.
 - **One intent, one content.** Given an intent already recorded, another person, receipt, outcome or reason under it is refused; the screen keeps one intent per school and content, also after an undone edit.
 - **Callback history.** The guarded receipt transitions that reconciliation performs hold on the in-process database carrying the migration chain.
+
+## Operator evidence records (J140, PROVISIONAL: the owner may change these before main)
+
+### US-55.5 — A rostered platform operator records evidence for the running build
+
+- **AC-55.5-1** Given a person with a live platform-operator grant and the signed roster duty `ops.operation_evidence.record`, when they open the screen, then they pick an operation from the catalogue list, see its links by kind and what is missing, and record one. Without the grant, without the roster duty, with a role label only, or in a support session, every read and the write are refused.
+- **AC-55.5-2** The build identity is the commit of the running build, read from the deployment's build variable `VERCEL_GIT_COMMIT_SHA` through the configuration service. Missing or malformed: the write is refused, nothing is written and the intent stays free.
+- **AC-55.5-3** A result is accepted as its SHA-256 digest and its kind only. No text, file or outside link is accepted or stored. The screen computes the digest from a picked result file; the file never leaves the device.
+- **AC-55.5-4** The write needs a fresh step-up, and the grant and the step-up are read again after the lock, in the writing transaction.
+- **AC-55.5-5** Links and their records are never changed or deleted. A wrong one is superseded: the write names the current record of the same operation, kind and build, and a stale or unnamed one is refused.
+- **AC-55.5-6** The same intent with the same content returns the stored record; with other content it is refused.

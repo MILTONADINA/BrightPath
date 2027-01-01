@@ -48,6 +48,7 @@ import { AcademicVersionsModule } from './academic-versions/academic-versions.mo
 import { RecordBoundariesAttendanceExportsModule } from './record-boundaries/attendance-exports/attendance-exports.module';
 import { RecordBoundariesAttendanceProjectionsModule } from './record-boundaries/attendance-projections/attendance-projections.module';
 import { RecordBoundariesReportCardIssuesModule } from './record-boundaries/report-cards/report-card-issues.module';
+import { ReportCardReleaseModule } from './record-boundaries/report-cards/release/report-card-release.module';
 import { RecordBoundariesTransfersModule } from './record-boundaries/transfers/transfers.module';
 import { RecordBoundariesFinanceModule } from './record-boundaries/finance/record-boundaries-finance.module';
 import { RecordBoundariesMessagesModule } from './record-boundaries/messages/record-boundaries-messages.module';
@@ -108,6 +109,7 @@ import { WaveMWiringModule } from './wiring/wave-m.wiring.module';
 import { TvetModule } from './tvet/tvet.module';
 import { WaveC1WiringModule } from './wiring/wave-c1.wiring.module';
 import { ActivitiesModule } from './activities/activities.module';
+import { OperatorEvidenceModule } from './audit/operator-evidence/operator-evidence.module';
 import { CohortProfilesModule } from './cohort-profiles/cohort-profiles.module';
 import { WaveDWiringModule } from './wiring/wave-d.wiring.module';
 import { AssetsModule } from './assets/assets.module';
@@ -296,6 +298,7 @@ import { PlatformPricingModule } from './platform-pricing/platform-pricing.modul
     RecordBoundariesReportCardIssuesModule,
     RecordBoundariesAttendanceExportsModule,
     RecordBoundariesAttendanceProjectionsModule,
+    ReportCardReleaseModule,
     WorkflowContractModule,
     AnalyticsModule,
     GuardiansModule,
@@ -416,6 +419,7 @@ import { PlatformPricingModule } from './platform-pricing/platform-pricing.modul
     // Tenant data backup/restore (P2 fix)
     BackupModule,
     AuditModule,
+    OperatorEvidenceModule,
     ReportProjectionModule,
     SubscriptionModule,
     SaasLifecycleModule,

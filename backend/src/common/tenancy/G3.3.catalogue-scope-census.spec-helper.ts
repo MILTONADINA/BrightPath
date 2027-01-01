@@ -70,6 +70,7 @@ import { SecurityRoundAssignmentsController } from '../../security-ops/security-
 import { ReportCardDeliveryDraftController } from '../../record-boundaries/report-cards/report-card-delivery-draft.controller';
 import { ReportCardDeliveryObservationController } from '../../record-boundaries/report-cards/report-card-delivery-observation.controller';
 import { ReportCardDeliveryPolicyController } from '../../record-boundaries/report-cards/report-card-delivery-policy.controller';
+import { ReportCardReleaseGuard } from '../../record-boundaries/report-cards/release/report-card-release.guard';
 import { DepartmentMembershipController } from '../../departments/school-records/department-membership.controller';
 import { SubjectAssignmentController } from '../../hod/subject-assignments/subject-assignment.controller';
 import { MilestoneDefinitionController } from '../../institution/services/milestone-definitions/milestone-definition.controller';
@@ -197,6 +198,10 @@ type Decider =
   // RolesGuard over record-boundary roles (no role holds them today), then the
   // one-school scope and, to publish or observe, the school-named approver.
   | 'ReportCardDeliveryRolesGuard'
+  // US-31.8: the stored school grant and the session's second factor, no role.
+  // Review file: merge-receipts/verifier-b0101-evidence-reportcards.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  | 'ReportCardReleaseGuard'
   // requireNamedApprover / the publisher's naming grant, in all three methods:
   | 'AdmissionsNamedApproverHandler'
   // Feature 88 FR-025: only the stored named course grant, read on every call.
@@ -416,6 +421,7 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'ReportCardDeliveryRolesGuard';
   if (guards.includes(UniversityCourseCatalogueGuard))
     return 'UniversityCourseCatalogueGuard';
+  if (guards.includes(ReportCardReleaseGuard)) return 'ReportCardReleaseGuard';
   if (r.handler === OwnerContractController.prototype.read)
     return 'OwnerContractAuthorityResolver';
   // Feature 49 evidence routes: the stored school capability guard, driven by

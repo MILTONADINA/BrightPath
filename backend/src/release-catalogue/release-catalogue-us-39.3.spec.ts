@@ -211,6 +211,12 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'institution.taxonomy_version.list',
       // P5-44, ledger BM-242: described, on no release list.
       'institution.taxonomy_version.publish',
+      // Feature 55 US-55.5, pending registration; supervisor ruling 2026-12-23,
+      // owner confirms before main; merge-receipts/verifier-b0101-evidence-reportcards.json.
+      'audit.operation_evidence.catalogue_list',
+      'audit.operation_evidence.list',
+      'audit.operation_evidence.operation_read',
+      'audit.operation_evidence.record',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.
@@ -288,6 +294,13 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'release.manifest.read',
       // Ledger BM-242, order O97; no verifier has run.
       'release.manifest.transition',
+      // Feature 31 US-31.8, pending registration; supervisor ruling 2026-12-23,
+      // owner confirms before main; merge-receipts/verifier-b0101-evidence-reportcards.json.
+      'reportcard.release.draft',
+      'reportcard.release.outcome_list',
+      'reportcard.release.publish',
+      'reportcard.release.recipient_list',
+      'reportcard.release.run_list',
       // Ledger BM-242, order O97; no verifier has run.
       'saas.cancellation_terms.draft',
       'saas.cancellation_terms.list',

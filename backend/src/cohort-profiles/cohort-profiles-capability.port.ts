@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
 
@@ -52,6 +53,8 @@ export interface CohortProfilesStepUpPort {
     actorUserId: string,
     capability: CohortProfileCapability,
     request?: Request,
+    /** Read again inside the writing transaction, after its lock. */
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
 }
 

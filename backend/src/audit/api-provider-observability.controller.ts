@@ -1,4 +1,4 @@
-import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
+import { Controller, Get, Req, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
@@ -20,18 +20,15 @@ import {
   RequireApiProviderObservabilityCapability,
 } from './api-provider-observability-capability.guard';
 import { ApiProviderObservabilityService } from './api-provider-observability.service';
-import {
-  ApiProviderObservabilityEvidencePageDto,
-  ApiProviderObservabilityEvidenceQueryDto,
-  ApiProviderObservabilitySignalSnapshotDto,
-} from './dto/api-provider-observability.dto';
+import { ApiProviderObservabilitySignalSnapshotDto } from './dto/api-provider-observability.dto';
 
 type IdentityRequest = {
   user?: { sub?: string | null; tenant_id?: string | null };
 };
 
 /**
- * Feature 55 FR-009..FR-013 control-plane reads.
+ * Feature 55 FR-011 control-plane signal read (evidence reads:
+ * operator-evidence/operator-evidence.controller.ts).
  *
  * `ops.evidence.read` / `ops.signals.read` are control-plane capabilities that
  * no tenant role holds: a rostered operator with a live grant reads. Each read is rate-limited per principal. Responses
@@ -50,22 +47,6 @@ export class ApiProviderObservabilityController {
     private readonly observability: ApiProviderObservabilityService,
     private readonly budgets: AbuseBudgetService,
   ) {}
-
-  @Get('audit/operation-evidence')
-  @RequireApiProviderObservabilityCapability('ops.evidence.read')
-  @ApiOperation({
-    summary: 'Paginated operation evidence and completion state',
-    description:
-      'Verdicts come only from the deterministic evaluator; nothing is approved or enabled.',
-  })
-  @ApiOkResponse({ type: ApiProviderObservabilityEvidencePageDto })
-  async evidence(
-    @Query() query: ApiProviderObservabilityEvidenceQueryDto,
-    @Req() req: IdentityRequest,
-  ) {
-    await this.meter('ops.evidence.read', req);
-    return this.observability.listOperationEvidence(query);
-  }
 
   @Get('ops/signals')
   @RequireApiProviderObservabilityCapability('ops.signals.read')

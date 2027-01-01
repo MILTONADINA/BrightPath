@@ -14,6 +14,7 @@ import {
 import { payrollRoutes } from "@/pages/staff/payroll/payroll.routes";
 import { routesInBuild } from "./release-profile-routes";
 import { RosterBatchRoutePage } from "@/pages/students/roster-batch/RosterBatchRoute";
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { TeacherEntryGate } from "@/components/navigation/capability-projection/TeacherEntryGate";
 
@@ -46,6 +47,11 @@ const universalRoute = (path: string, Page: typeof MFASettingsPage): RouteObject
   element: <RoleBasedLayout />,
   children: [{ index: true, element: <Suspense fallback={<LoadingSpinner />}><Page /></Suspense> }],
 });
+
+const ReportCardReleasePage = lazyWithRetry(
+  () => import("@/pages/grades/report-card-release/ReportCardReleasePage"),
+  "ReportCardReleasePage"
+);
 
 export const sharedRoutes: RouteObject[] = [
   // Monitoring & Dashboard
@@ -218,6 +224,7 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/grades/report-card-generator", ReportCardGenerator),
   rbacRoute("/grades/class-entry", ClassGradeEntry, "/grades/class-entry"),
   rbacRoute("/grades/rubrics", RubricsManager),
+  rbacRoute("/grades/report-card-release", ReportCardReleasePage),
   rbacRoute("/grades/report-cards", ReportCardsGenerator),
   rbacRoute("/grades/manager", GradesManager, "/grades/manager"),
   rbacRoute("/grades/assessment/:id", AssessmentDetail),

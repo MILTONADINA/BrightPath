@@ -992,6 +992,21 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/security-ops/round-appointments/rounds',
   'security.round.assignment.officer_choices':
     'GET /api/v1/security-ops/round-appointments/officers',
+  'reportcard.release.run_list': 'GET /api/v1/report-cards/releases/runs',
+  'reportcard.release.recipient_list':
+    'GET /api/v1/report-cards/releases/recipients',
+  'reportcard.release.outcome_list':
+    'GET /api/v1/report-cards/releases/:id/outcomes',
+  'reportcard.release.draft': 'POST /api/v1/report-cards/releases/drafts',
+  'reportcard.release.publish':
+    'POST /api/v1/report-cards/releases/drafts/:id/release',
+  'audit.operation_evidence.catalogue_list':
+    'GET /api/v1/audit/operation-evidence/catalogue',
+  'audit.operation_evidence.list': 'GET /api/v1/audit/operation-evidence',
+  'audit.operation_evidence.operation_read':
+    'GET /api/v1/audit/operation-evidence/records',
+  'audit.operation_evidence.record':
+    'POST /api/v1/audit/operation-evidence/records',
   'audit.operation_evidence.publish':
     'POST /api/v1/audit/operation-evidence/publications',
   'audit.operation_evidence.read':

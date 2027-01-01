@@ -658,6 +658,8 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'transcript.request.read': 'View transcript requests',
     'record-boundaries.report-card.issue': 'Issue report cards',
     'record-boundaries.report-card.reissue': 'Reissue corrected report cards',
+    'record-boundaries.report-card.release':
+      'Release report cards to guardians',
   },
   Transport: {
     'transport.handover_authority.manage':

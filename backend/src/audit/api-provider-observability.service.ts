@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   currentEvidencePublication,
@@ -11,7 +12,6 @@ import {
 } from '../common/abuse-budget/abuse-budget.config';
 import {
   artifactDigest,
-  currentArtifactBindingFromEnv,
   evaluateCompletionChain,
   type ArtifactBinding,
   type ChainLinkKind,
@@ -19,6 +19,7 @@ import {
   type EvidenceLink,
 } from './api-provider-observability.helper';
 import type { ApiProviderObservabilityEvidenceQueryDto } from './dto/api-provider-observability.dto';
+import { buildArtifactBinding } from './operator-evidence/build-identity.helper';
 
 /** Evidence links per operation are bounded; more is itself a defect. */
 export const MAX_LINKS_PER_OPERATION = 64;
@@ -37,10 +38,11 @@ export class ApiProviderObservabilityService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly signals: ProductionSignalService,
+    @Optional() private readonly config: ConfigService = new ConfigService(),
   ) {}
 
   currentBinding(): ArtifactBinding | null {
-    return currentArtifactBindingFromEnv(process.env);
+    return buildArtifactBinding(this.config);
   }
 
   async listOperationEvidence(
@@ -60,11 +62,15 @@ export class ApiProviderObservabilityService {
       ? await this.prisma.operation_evidence_links.findMany({
           where: {
             operation_id: { in: page },
-            publication: { is: currentEvidencePublication(now) },
+            OR: [
+              { publication: { is: currentEvidencePublication(now) } },
+              { operator_record: { is: { successor: { is: null } } } },
+            ],
           },
           select: {
             id: true,
             publication: { select: { link_digest: true } },
+            operator_record: { select: { link_digest: true } },
             operation_id: true,
             link_kind: true,
             evidence_kind: true,
@@ -81,7 +87,11 @@ export class ApiProviderObservabilityService {
       const own = rows.filter((r) => r.operation_id === operationId);
       const links: EvidenceLink[] = own
         .slice(0, MAX_LINKS_PER_OPERATION)
-        .filter((r) => r.publication?.link_digest === evidenceLinkDigest(r))
+        .filter(
+          (r) =>
+            (r.publication ?? r.operator_record)?.link_digest ===
+            evidenceLinkDigest(r),
+        )
         .map((r) => ({
           operationId: r.operation_id,
           linkKind: r.link_kind as ChainLinkKind,
@@ -111,6 +121,7 @@ export class ApiProviderObservabilityService {
       next_cursor: operations.length > limit ? page[page.length - 1] : null,
       artifact_bound: artifactDigest(binding) !== null,
       activates: false as const,
+      pagination: 'LIVE_KEYSET' as const,
     };
   }
 

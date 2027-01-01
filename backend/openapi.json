@@ -67581,6 +67581,424 @@
         ]
       }
     },
+    "/api/v1/report-cards/releases/runs": {
+      "get": {
+        "operationId": "ReportCardReleaseController_runs",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportCardReleaseRunPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "OPERATION.NOT_PERMITTED or step-up"
+          },
+          "404": {
+            "description": "REPORT_CARD_RUN_NOT_FOUND"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Issued runs of the schools held, one page",
+        "tags": [
+          "Report card release"
+        ]
+      }
+    },
+    "/api/v1/report-cards/releases/recipients": {
+      "get": {
+        "operationId": "ReportCardReleaseController_recipients",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "term_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "class_section_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportCardReleaseRecipientsDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "OPERATION.NOT_PERMITTED or step-up"
+          },
+          "404": {
+            "description": "REPORT_CARD_RUN_NOT_FOUND"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Who of a run receives it, and why not the rest",
+        "tags": [
+          "Report card release"
+        ]
+      }
+    },
+    "/api/v1/report-cards/releases/{id}/outcomes": {
+      "get": {
+        "operationId": "ReportCardReleaseController_outcomes",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportCardReleaseOutcomePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "OPERATION.NOT_PERMITTED or step-up"
+          },
+          "404": {
+            "description": "REPORT_CARD_RUN_NOT_FOUND"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The outcome per learner of a released run",
+        "tags": [
+          "Report card release"
+        ]
+      }
+    },
+    "/api/v1/report-cards/releases/drafts": {
+      "post": {
+        "operationId": "ReportCardReleaseController_draft",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportCardReleaseDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportCardReleaseView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "OPERATION.NOT_PERMITTED or step-up"
+          },
+          "404": {
+            "description": "REPORT_CARD_RUN_NOT_FOUND"
+          },
+          "409": {
+            "description": "REPORT_CARD_RELEASE_STALE_OR_REUSED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft the release of a run",
+        "tags": [
+          "Report card release"
+        ]
+      }
+    },
+    "/api/v1/report-cards/releases/drafts/{id}/release": {
+      "post": {
+        "operationId": "ReportCardReleaseController_release",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportCardReleaseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportCardReleaseView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "OPERATION.NOT_PERMITTED or step-up"
+          },
+          "404": {
+            "description": "REPORT_CARD_RUN_NOT_FOUND"
+          },
+          "409": {
+            "description": "REPORT_CARD_RELEASE_STALE_OR_REUSED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Release a draft made by another person",
+        "tags": [
+          "Report card release"
+        ]
+      }
+    },
     "/api/v1/workflow-contract/admissions": {
       "post": {
         "operationId": "WorkflowAdmissionController_evaluate",
@@ -176816,6 +177234,172 @@
         ]
       }
     },
+    "/api/v1/tertiary/registration-rules/{family}": {
+      "get": {
+        "operationId": "RegistrationRulesController_history",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "registration_policy",
+                "late_transition_policy"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RuleHistoryDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Review institution registration rule versions",
+        "tags": [
+          "Tertiary registration rules"
+        ]
+      },
+      "post": {
+        "operationId": "RegistrationRulesController_record",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "registration_policy",
+                "late_transition_policy"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleActDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RuleVersionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft or independently publish registration rules",
+        "tags": [
+          "Tertiary registration rules"
+        ]
+      }
+    },
     "/api/v1/university/research-catalogue/{organizationId}/activations": {
       "get": {
         "operationId": "ResearchCatalogueController_list",
@@ -192625,89 +193209,6 @@
         "summary": "Search audit facts: operator sees control-plane facts; school administrator sees their school",
         "tags": [
           "Audit"
-        ]
-      }
-    },
-    "/api/v1/audit/operation-evidence": {
-      "get": {
-        "description": "Verdicts come only from the deterministic evaluator; nothing is approved or enabled.",
-        "operationId": "ApiProviderObservabilityController_evidence",
-        "parameters": [
-          {
-            "name": "after",
-            "required": false,
-            "in": "query",
-            "description": "Return operations after this operation id",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 25,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/ApiProviderObservabilityEvidencePageDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "OPERATION.NOT_PERMITTED"
-          },
-          "429": {
-            "description": "ABUSE.BUDGET.EXCEEDED"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Paginated operation evidence and completion state",
-        "tags": [
-          "Operations evidence"
         ]
       }
     },
@@ -217397,6 +217898,325 @@
         "summary": "Restore tenant data from a JSON backup",
         "tags": [
           "Backup"
+        ]
+      }
+    },
+    "/api/v1/audit/operation-evidence": {
+      "get": {
+        "description": "Verdicts come only from the deterministic evaluator; nothing is approved or enabled.",
+        "operationId": "OperatorEvidenceController_evidence",
+        "parameters": [
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Return operations after this operation id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ApiProviderObservabilityEvidencePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "429": {
+            "description": "ABUSE.BUDGET.EXCEEDED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Paginated operation evidence and completion state",
+        "tags": [
+          "Operations evidence"
+        ]
+      }
+    },
+    "/api/v1/audit/operation-evidence/catalogue": {
+      "get": {
+        "operationId": "OperatorEvidenceController_catalogue",
+        "parameters": [
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Return operations after this operation id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Part of an operation id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OperatorEvidenceCataloguePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "429": {
+            "description": "ABUSE.BUDGET.EXCEEDED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The catalogue operation ids, one page",
+        "tags": [
+          "Operations evidence"
+        ]
+      }
+    },
+    "/api/v1/audit/operation-evidence/records": {
+      "get": {
+        "operationId": "OperatorEvidenceController_records",
+        "parameters": [
+          {
+            "name": "operation_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OperatorEvidenceRecordsDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "429": {
+            "description": "ABUSE.BUDGET.EXCEEDED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "One operation: current records and what is missing",
+        "tags": [
+          "Operations evidence"
+        ]
+      },
+      "post": {
+        "operationId": "OperatorEvidenceController_record",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordOperatorEvidenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OperatorEvidenceRecordedDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "409": {
+            "description": "Stale, unnamed or reused record"
+          },
+          "422": {
+            "description": "Unknown operation or kind"
+          },
+          "429": {
+            "description": "ABUSE.BUDGET.EXCEEDED"
+          },
+          "503": {
+            "description": "The build names no commit"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a result digest for the running build",
+        "tags": [
+          "Operations evidence"
         ]
       }
     },
@@ -288796,6 +289616,306 @@
           "timezone",
           "policy_version",
           "decision_use"
+        ]
+      },
+      "ReportCardReleaseRunView": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string"
+          },
+          "term_id": {
+            "type": "string"
+          },
+          "class_section_id": {
+            "type": "string"
+          },
+          "term_name": {
+            "type": "string"
+          },
+          "class_section_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "organization_id",
+          "term_id",
+          "class_section_id",
+          "term_name",
+          "class_section_name"
+        ]
+      },
+      "ReportCardReleaseRunPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportCardReleaseRunView"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor",
+          "pagination"
+        ]
+      },
+      "ReportCardReleaseGuardianView": {
+        "type": "object",
+        "properties": {
+          "guardian_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "receives": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "guardian_id",
+          "name",
+          "receives",
+          "reason"
+        ]
+      },
+      "ReportCardReleaseLearnerView": {
+        "type": "object",
+        "properties": {
+          "student_id": {
+            "type": "string"
+          },
+          "issue_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "admission_number": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "guardians": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportCardReleaseGuardianView"
+            }
+          }
+        },
+        "required": [
+          "student_id",
+          "issue_id",
+          "name",
+          "admission_number",
+          "reason",
+          "guardians"
+        ]
+      },
+      "ReportCardReleaseDraftStateView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "drafted_by_you": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "version",
+          "drafted_by_you"
+        ]
+      },
+      "ReportCardReleaseRecipientsDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "learner_count": {
+            "type": "number"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportCardReleaseLearnerView"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "draft": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportCardReleaseDraftStateView"
+              }
+            ]
+          }
+        },
+        "required": [
+          "version",
+          "learner_count",
+          "data",
+          "next_cursor",
+          "pagination",
+          "draft"
+        ]
+      },
+      "ReportCardReleaseOutcomeView": {
+        "type": "object",
+        "properties": {
+          "student_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "guardian_count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "student_id",
+          "name",
+          "outcome",
+          "reason",
+          "guardian_count"
+        ]
+      },
+      "ReportCardReleaseOutcomePageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportCardReleaseOutcomeView"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor",
+          "pagination"
+        ]
+      },
+      "ReportCardReleaseDraftDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string",
+            "description": "The version of the run that was read"
+          },
+          "term_id": {
+            "type": "string"
+          },
+          "class_section_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "intent_id",
+          "version",
+          "term_id",
+          "class_section_id"
+        ]
+      },
+      "ReportCardReleaseView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "released_at": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "version",
+          "released_at"
+        ]
+      },
+      "ReportCardReleaseDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string",
+            "description": "The version of the run that was read"
+          }
+        },
+        "required": [
+          "intent_id",
+          "version"
         ]
       },
       "WorkflowOutcomeDeclarationDto": {
@@ -365521,6 +366641,163 @@
           "pagination"
         ]
       },
+      "RuleLimitDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "limit"
+        ]
+      },
+      "RuleVersionDto": {
+        "type": "object",
+        "properties": {
+          "limits": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleLimitDto"
+            }
+          },
+          "authority": {
+            "type": "string"
+          },
+          "transitionKinds": {
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notation": {
+            "type": "string"
+          },
+          "noticeRequired": {
+            "type": "boolean"
+          },
+          "refundRequired": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          },
+          "action": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "ownDraft": {
+            "type": "boolean"
+          },
+          "recordedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "action",
+          "effectiveFrom",
+          "reason",
+          "ownDraft",
+          "recordedAt"
+        ]
+      },
+      "RuleHistoryDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleVersionDto"
+            }
+          },
+          "before": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "pagination",
+          "items"
+        ]
+      },
+      "RuleActDto": {
+        "type": "object",
+        "properties": {
+          "limits": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleLimitDto"
+            }
+          },
+          "authority": {
+            "type": "string"
+          },
+          "transitionKinds": {
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notation": {
+            "type": "string"
+          },
+          "noticeRequired": {
+            "type": "boolean"
+          },
+          "refundRequired": {
+            "type": "boolean"
+          },
+          "schoolId": {
+            "type": "string"
+          },
+          "intentId": {
+            "type": "string"
+          },
+          "baseVersion": {
+            "type": "number"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "publish"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "schoolId",
+          "intentId",
+          "baseVersion",
+          "action",
+          "reason"
+        ]
+      },
       "ResearchCatalogueChoiceDto": {
         "type": "object",
         "properties": {
@@ -375330,96 +376607,6 @@
         "required": [
           "data",
           "meta"
-        ]
-      },
-      "ApiProviderObservabilityOperationVerdictDto": {
-        "type": "object",
-        "properties": {
-          "operation_id": {
-            "type": "string"
-          },
-          "acceptance": {
-            "type": "string",
-            "enum": [
-              "accepted",
-              "incomplete"
-            ]
-          },
-          "completion": {
-            "type": "string",
-            "enum": [
-              "complete",
-              "incomplete"
-            ]
-          },
-          "links": {
-            "type": "object",
-            "description": "Status per chain link (requirement, acceptance, decision, implementation, evidence, signal, recovery)",
-            "additionalProperties": {
-              "type": "string",
-              "enum": [
-                "present",
-                "missing",
-                "stale"
-              ]
-            }
-          },
-          "evidence": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string",
-              "enum": [
-                "present",
-                "missing",
-                "stale"
-              ]
-            }
-          },
-          "reasons": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "operation_id",
-          "acceptance",
-          "completion",
-          "links",
-          "evidence",
-          "reasons"
-        ]
-      },
-      "ApiProviderObservabilityEvidencePageDto": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ApiProviderObservabilityOperationVerdictDto"
-            }
-          },
-          "next_cursor": {
-            "type": "string",
-            "nullable": true
-          },
-          "artifact_bound": {
-            "type": "boolean",
-            "description": "False when no current artifact binding is configured"
-          },
-          "activates": {
-            "type": "boolean",
-            "enum": [
-              false
-            ],
-            "description": "The evaluator never approves or enables"
-          }
-        },
-        "required": [
-          "data",
-          "artifact_bound",
-          "activates"
         ]
       },
       "ApiProviderObservabilitySignalSeriesDto": {
@@ -391766,6 +392953,279 @@
           "totalRecords",
           "notUndone",
           "reconciliation"
+        ]
+      },
+      "ApiProviderObservabilityOperationVerdictDto": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string"
+          },
+          "acceptance": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "incomplete"
+            ]
+          },
+          "completion": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "incomplete"
+            ]
+          },
+          "links": {
+            "type": "object",
+            "description": "Status per chain link (requirement, acceptance, decision, implementation, evidence, signal, recovery)",
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "present",
+                "missing",
+                "stale"
+              ]
+            }
+          },
+          "evidence": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "present",
+                "missing",
+                "stale"
+              ]
+            }
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "operation_id",
+          "acceptance",
+          "completion",
+          "links",
+          "evidence",
+          "reasons"
+        ]
+      },
+      "ApiProviderObservabilityEvidencePageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiProviderObservabilityOperationVerdictDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "artifact_bound": {
+            "type": "boolean",
+            "description": "False when no current artifact binding is configured"
+          },
+          "activates": {
+            "type": "boolean",
+            "enum": [
+              false
+            ],
+            "description": "The evaluator never approves or enables"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "artifact_bound",
+          "activates",
+          "pagination"
+        ]
+      },
+      "OperatorEvidenceCataloguePageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor",
+          "pagination"
+        ]
+      },
+      "OperatorEvidenceRecordView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "link_kind": {
+            "type": "string",
+            "enum": [
+              "requirement",
+              "acceptance",
+              "decision",
+              "implementation",
+              "evidence",
+              "signal",
+              "recovery"
+            ]
+          },
+          "evidence_kind": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "contract_test",
+              "dto_test",
+              "authorization_mutation",
+              "tenant_mutation",
+              "idempotency",
+              "concurrency",
+              "client_generation",
+              "production_build",
+              "smoke"
+            ]
+          },
+          "result_digest": {
+            "type": "string"
+          },
+          "recorded_at": {
+            "type": "string"
+          },
+          "current_build": {
+            "type": "boolean",
+            "description": "Recorded for the running build"
+          }
+        },
+        "required": [
+          "id",
+          "link_kind",
+          "evidence_kind",
+          "result_digest",
+          "recorded_at",
+          "current_build"
+        ]
+      },
+      "OperatorEvidenceRecordsDto": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string"
+          },
+          "build_identified": {
+            "type": "boolean",
+            "description": "False when the running build names no commit"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/ApiProviderObservabilityOperationVerdictDto"
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorEvidenceRecordView"
+            }
+          }
+        },
+        "required": [
+          "operation_id",
+          "build_identified",
+          "verdict",
+          "records"
+        ]
+      },
+      "RecordOperatorEvidenceDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operation_id": {
+            "type": "string"
+          },
+          "link_kind": {
+            "type": "string",
+            "enum": [
+              "requirement",
+              "acceptance",
+              "decision",
+              "implementation",
+              "evidence",
+              "signal",
+              "recovery"
+            ]
+          },
+          "evidence_kind": {
+            "type": "string",
+            "enum": [
+              "contract_test",
+              "dto_test",
+              "authorization_mutation",
+              "tenant_mutation",
+              "idempotency",
+              "concurrency",
+              "client_generation",
+              "production_build",
+              "smoke"
+            ],
+            "description": "Required for link_kind evidence, refused otherwise"
+          },
+          "result_digest": {
+            "type": "string",
+            "description": "SHA-256 of the result, lowercase hex"
+          },
+          "supersedes_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The current record this one supersedes"
+          }
+        },
+        "required": [
+          "intent_id",
+          "operation_id",
+          "link_kind",
+          "result_digest"
+        ]
+      },
+      "OperatorEvidenceRecordedDto": {
+        "type": "object",
+        "properties": {
+          "record": {
+            "$ref": "#/components/schemas/OperatorEvidenceRecordView"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "record",
+          "replayed"
         ]
       },
       "TenantIsolationReportConsistencyDto": {

@@ -132,6 +132,10 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   // Feature 09 FR-024.a: the communication screens are on no release list.
   '/communication/moderation',
   '/communication/emergency',
+  // Feature 55 US-55.5 (J140): the operator evidence rows are on no release list.
+  '/platform-admin/operation-evidence',
+  // Feature 31 US-31.8 (J169): the release rows are on no release list.
+  '/grades/report-card-release',
 ];
 
 /**

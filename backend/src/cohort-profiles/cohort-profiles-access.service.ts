@@ -1,4 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import {
   COHORT_PROFILE_PLATFORM_CAPABILITIES,
@@ -90,11 +91,13 @@ export class CohortProfilesAccessService {
     actorUserId: string,
     capability: CohortProfileCapability,
     request: unknown,
+    tx?: Prisma.TransactionClient,
   ): Promise<void> {
     const fresh = await this.stepUp.hasFreshElevation(
       actorUserId,
       capability,
       isHttpRequest(request) ? request : undefined,
+      tx,
     );
     if (fresh !== true) {
       throw new StepUpRefusal(

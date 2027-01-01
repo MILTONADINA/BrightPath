@@ -135,6 +135,8 @@ import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
 import { proveRecruitmentStoredGrant } from './G3.3.recruitment-rows.spec-helper';
 import { RECRUITMENT_STAFF_CATALOGUE_ENTRIES } from '../../release-catalogue/fragments/recruitment-staff.entries';
 import { proveEmploymentRecord } from './G3.3.employment-rows.spec-helper';
+import { proveReportCardRelease } from './G3.3.report-card-release-rows.spec-helper';
+import { proveOperatorEvidence } from './G3.3.operator-evidence-rows.spec-helper';
 import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import { proveLinkedOption } from './G3.3.option-rows.spec-helper';
@@ -334,6 +336,8 @@ const PROVERS = {
   SECURITY_CAPABILITY: proveSecurityCapability,
   SECURITY_ROUND_SCHOOL: proveSecurityRoundSchool,
   REPORT_CARD_DELIVERY: proveReportCardDelivery,
+  REPORT_CARD_RELEASE: proveReportCardRelease,
+  OPERATOR_EVIDENCE: proveOperatorEvidence,
   BOUNDARY_PUBLICATION_REFUSAL: proveBoundaryPublicationRefusal,
   ADMISSIONS_POLICY: proveAdmissionsPolicy,
   TENANT_OWNER_LIFECYCLE: proveTenantOwnerLifecycle,
@@ -1093,6 +1097,21 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'facility.workorder.read',
     'facility.workorder.safety.record',
     'facility.workorder.safety.read',
+  ],
+  // Review file: merge-receipts/verifier-b0101-evidence-reportcards.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  OPERATOR_EVIDENCE: [
+    'audit.operation_evidence.list',
+    'audit.operation_evidence.catalogue_list',
+    'audit.operation_evidence.operation_read',
+    'audit.operation_evidence.record',
+  ],
+  REPORT_CARD_RELEASE: [
+    'reportcard.release.run_list',
+    'reportcard.release.recipient_list',
+    'reportcard.release.outcome_list',
+    'reportcard.release.draft',
+    'reportcard.release.publish',
   ],
   REPORT_CARD_DELIVERY: [
     'reportcard.delivery.policy.draft.create',

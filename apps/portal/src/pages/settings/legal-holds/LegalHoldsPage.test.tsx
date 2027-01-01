@@ -27,7 +27,11 @@ beforeEach(() => {
       return Promise.resolve({ data: { data, next_cursor: null } });
     }
     if (url.endsWith('/drafts')) {
-      const data = here ? [draft('d1', '2027-01-01', 'older'), draft('d2', '2027-01-02', 'newer')] : [];
+      const data = here ? [
+        { ...draft('d1', '2027-01-01', 'older'), is_newest: false },
+        { ...draft('d2', '2027-01-02', 'newer'), is_newest: true },
+        { ...draft('d3', '2027-01-03', 'done'), subject_ref: 'p2', is_newest: true, is_published: true },
+      ] : [];
       return Promise.resolve({ data: { data, meta } });
     }
     const data = here ? [{ id: 'h1', subject_ref: 'p1', ground: 'mine', authority: 'court',
@@ -45,6 +49,7 @@ describe('legal holds screen (LH-1, LH-5)', () => {
     const drafts = await screen.findByRole('region', { name: 'Holds awaiting publication' });
     expect(await within(drafts).findByText(/newer/)).toBeInTheDocument();
     expect(within(drafts).queryByText(/older/)).toBeNull();
+    expect(within(drafts).queryByText(/done/)).toBeNull();
     expect(await screen.findByText(/You placed this/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Lift' })).toBeNull();
     auth.school = 'school-b';

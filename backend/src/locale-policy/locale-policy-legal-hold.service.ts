@@ -17,6 +17,7 @@ import {
   runWithLocalePolicyIntent,
 } from './locale-policy-intent.helper';
 import {
+  holdDraftMarks,
   holdDraftView,
   holdView,
   insertHoldDraft,
@@ -114,7 +115,12 @@ export class LocalePolicyLegalHoldService {
       ...page,
       take,
     });
-    return recordPage(rows, query.limit, holdDraftView);
+    const school = this.scoped(actor, query.organization_id);
+    const marks = await holdDraftMarks(this.prisma, school, rows);
+    return recordPage(rows, query.limit, (row) => ({
+      ...holdDraftView(row),
+      ...marks(row),
+    }));
   }
 
   people(actor: LocalePolicyActor, query: LocalePolicyHoldPeopleQueryDto) {

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import type { SubjectActor } from './locale-policy-subject-write-check';
 import {
   normaliseSubjectCode,
   parseEffectiveDate,
@@ -40,10 +40,8 @@ import {
 } from './locale-policy-subject.helper';
 
 /**
- * BP-ACADEMIC-SUBJECT-001 (US-24.2, FR-013). School-scoped, versioned subjects. Supersede writes version N+1
- * and keeps N; archive is a status change, so references to any version keep resolving. Every query carries
- * tenant AND school predicates. `get` reads in this class so the wire inventory (INV-VERIFY-078) can follow it.
- */
+ * BP-ACADEMIC-SUBJECT-001 (US-24.2, FR-013). Supersede writes N+1 and keeps N; archive changes status only.
+ * Every query carries tenant AND school predicates. `get` reads here for the wire inventory (INV-VERIFY-078). */
 @Injectable()
 export class LocalePolicySubjectService {
   constructor(private readonly prisma: PrismaService) {}
@@ -82,12 +80,10 @@ export class LocalePolicySubjectService {
   }
 
   async supersede(
-    actor: LocalePolicyActor,
+    actor: SubjectActor,
     id: string,
     organizationId: string,
     dto: LocalePolicySupersedeSubjectDto,
-    /** LC-009: the route's check, run first in the writing transaction. */
-    recheck?: (tx: Prisma.TransactionClient) => Promise<void>,
   ): Promise<LocalePolicySubjectDto> {
     assertSchoolInScope(actor.scope, organizationId);
     throwIfRefused(parseEffectiveDate(dto.effective_from));
@@ -101,7 +97,7 @@ export class LocalePolicySubjectService {
     });
     return duplicateAsRefusal(() =>
       this.prisma.$transaction(async (tx) => {
-        await recheck?.(tx);
+        await actor.recheck?.(tx); // LC-009, before the intent
         return runWithLocalePolicyIntent(
           tx,
           {

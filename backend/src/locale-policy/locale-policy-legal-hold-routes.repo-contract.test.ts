@@ -277,6 +277,23 @@ describe('J128 legal holds: whole way over the real guard chain', () => {
     const stale = await publish(s, old.body.id).expect(409);
     expect(stale.body.code).toBe('LOCALE.LIFECYCLE.STALE_BASE');
     await publish(s, newest.body.id).expect(201);
+    const list = await w
+      .http()
+      .get(`${BASE}/drafts${q(s)}`)
+      .expect(200);
+    const marks = Object.fromEntries(
+      (
+        list.body.data as {
+          id: string;
+          is_newest: boolean;
+          is_published: boolean;
+        }[]
+      ).map((d) => [d.id, [d.is_newest, d.is_published]]),
+    );
+    expect(marks).toEqual({
+      [old.body.id]: [false, false],
+      [newest.body.id]: [true, true],
+    });
   });
 
   it.each([

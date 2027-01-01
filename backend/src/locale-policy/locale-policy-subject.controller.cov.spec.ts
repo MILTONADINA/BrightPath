@@ -14,7 +14,12 @@ describe('LocalePolicySubjectController methods', () => {
   };
   const controller = new LocalePolicySubjectController(
     subjects as never,
-    {} as never,
+    {
+      actor: (r: { user: { sub: string; tenant_id: string } }) => ({
+        tenantId: r.user.tenant_id,
+        actorId: r.user.sub,
+      }),
+    } as never,
   );
 
   it('forwards create, supersede and archive with the session actor', async () => {
@@ -34,7 +39,6 @@ describe('LocalePolicySubjectController methods', () => {
       's1',
       'org-test-1',
       dto,
-      expect.any(Function),
     );
     await controller.archive(
       req,

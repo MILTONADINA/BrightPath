@@ -388442,6 +388442,14 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "is_published": {
+            "type": "boolean",
+            "description": "List only: the hold was published"
+          },
+          "is_newest": {
+            "type": "boolean",
+            "description": "List only: false when a newer draft about the person exists"
           }
         },
         "required": [

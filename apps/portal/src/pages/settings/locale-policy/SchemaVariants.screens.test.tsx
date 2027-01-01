@@ -137,6 +137,32 @@ describe('SV-4 the operator screen', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 
+  it('offers no older draft for publication (LC-010)', async () => {
+    mockGet.mockImplementation(async (url: string) =>
+      url.endsWith('/drafts')
+        ? page([{ ...draft('d-old', OTHER, 'Old draft'), is_newest: false }])
+        : page());
+    open(OPERATOR);
+    expect(await screen.findByText(/A newer draft of this line exists/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Review for publication' })).toBeNull();
+  });
+
+  it('an undone edit sends the same intent again', async () => {
+    serve();
+    mockPost.mockRejectedValueOnce(httpError(409, 'LOCALE.STALE_BASE_VERSION')).mockResolvedValue({ data: {} });
+    const user = userEvent.setup();
+    open(OPERATOR);
+    await user.click(await screen.findByRole('button', { name: 'Review for publication' }));
+    const source = screen.getByRole('textbox', { name: /Decision source/ });
+    await user.type(source, 'Board minute 4');
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    await screen.findByRole('alert');
+    await user.type(source, '5{Backspace}');
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    expect(await screen.findByText('Version published.')).toBeInTheDocument();
+    expect(mockPost.mock.calls[1][1].intent_id).toBe(mockPost.mock.calls[0][1].intent_id);
+  });
+
   it('publishes the chosen draft with a decision source and one intent', async () => {
     serve();
     mockPost.mockResolvedValue({ data: {} });

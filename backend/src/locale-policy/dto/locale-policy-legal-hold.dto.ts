@@ -100,6 +100,13 @@ export class LocalePolicyLegalHoldDraftDto {
   @ApiProperty() reason!: string;
   @ApiProperty({ format: 'uuid' }) drafted_by!: string;
   @ApiProperty({ format: 'date-time' }) created_at!: string;
+  @ApiPropertyOptional({ description: 'List only: the hold was published' })
+  is_published?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'List only: false when a newer draft about the person exists',
+  })
+  is_newest?: boolean;
 }
 
 export class LocalePolicyLegalHoldDto {

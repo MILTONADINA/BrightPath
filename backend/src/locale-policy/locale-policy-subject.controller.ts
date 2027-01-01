@@ -90,16 +90,8 @@ export class LocalePolicySubjectController {
     @Headers('idempotency-key') key?: string,
   ): Promise<LocalePolicySubjectDto> {
     requireIntentId(key, dto.intent_id);
-    const actor = localePolicyActor(req);
-    const scope = { ...actor, organizationId: school.organization_id };
-    const session = req.user?.sessionId ?? null;
-    return this.subjects.supersede(
-      actor,
-      id,
-      school.organization_id,
-      dto,
-      (tx) => this.writeCheck.hold(tx, scope, session),
-    );
+    const actor = this.writeCheck.actor(req, school.organization_id);
+    return this.subjects.supersede(actor, id, school.organization_id, dto);
   }
 
   @Post(':id/archive')

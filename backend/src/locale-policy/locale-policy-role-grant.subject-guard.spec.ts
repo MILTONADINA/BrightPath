@@ -1,3 +1,4 @@
+import { localePolicyActor } from './locale-policy-request';
 import { LocalePolicySubjectWriteCheck } from './locale-policy-subject-write-check';
 /**
  * features/feature-24 LG-5, LG-6 (PROVISIONAL) for the subject operations. Their
@@ -92,7 +93,10 @@ async function ask(
       LocalePolicyCapabilityGuard,
       LocalePolicyCapabilityService,
       LocalePolicySubjectService,
-      { provide: LocalePolicySubjectWriteCheck, useValue: { hold: jest.fn() } },
+      {
+        provide: LocalePolicySubjectWriteCheck,
+        useValue: { actor: localePolicyActor },
+      },
       Reflector,
       {
         provide: PrismaService,

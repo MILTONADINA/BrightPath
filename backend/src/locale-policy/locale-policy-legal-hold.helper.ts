@@ -61,6 +61,30 @@ export function holdDraftView(
   };
 }
 
+/** What the draft list says about each row: published, and newest (LH-5). */
+export async function holdDraftMarks(
+  db: Pick<Tx, 'privacy_legal_hold_drafts' | 'privacy_legal_hold_publications'>,
+  school: { tenant_id: string; organization_id: string },
+  rows: { id: string; subject_ref: string }[],
+) {
+  const published = await db.privacy_legal_hold_publications.findMany({
+    where: { ...school, draft_id: { in: rows.map((row) => row.id) } },
+    select: { draft_id: true },
+  });
+  const heads = await db.privacy_legal_hold_drafts.findMany({
+    where: { ...school, subject_ref: { in: rows.map((r) => r.subject_ref) } },
+    orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+    distinct: ['subject_ref'],
+    select: { id: true },
+  });
+  const done = new Set(published.map((row) => row.draft_id));
+  const newest = new Set(heads.map((row) => row.id));
+  return (row: { id: string }) => ({
+    is_published: done.has(row.id),
+    is_newest: newest.has(row.id),
+  });
+}
+
 function audit(
   tx: Tx,
   scope: HoldScope,

@@ -10,7 +10,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import LiftHoldForm from './LiftHoldForm';
 import PlaceHoldForm from './PlaceHoldForm';
-import { holdDrafts, holdError, holds, newestPerPerson, people } from './legalHoldsApi';
+import { holdDrafts, holdError, holds, awaiting, people } from './legalHoldsApi';
 import { useHoldSubmit } from './useHoldSubmit';
 
 function SchoolHolds({ organizationId, me }: { organizationId: string; me?: string }) {
@@ -51,8 +51,8 @@ function SchoolHolds({ organizationId, me }: { organizationId: string; me?: stri
     <Stack component="section" spacing={2} aria-label="Holds awaiting publication">
       <Typography variant="h5" component="h2">Saved holds, newest per person</Typography>
       {publishing.error && <Alert severity="error">{publishing.error}</Alert>}
-      {drafts.data && !drafts.data.length && <Typography role="status">Nothing is awaiting publication.</Typography>}
-      {newestPerPerson(drafts.data ?? []).map(draft => <Paper key={draft.id} variant="outlined" sx={{ p: 2, overflowWrap: 'anywhere' }}>
+      {drafts.data && !awaiting(drafts.data).length && <Typography role="status">Nothing is awaiting publication.</Typography>}
+      {awaiting(drafts.data ?? []).map(draft => <Paper key={draft.id} variant="outlined" sx={{ p: 2, overflowWrap: 'anywhere' }}>
         <Typography>{named(draft.subject_ref)} · {draft.ground}</Typography>
         <Typography>Authority: {draft.authority}</Typography>
         <Typography>Reason: {draft.reason}</Typography>

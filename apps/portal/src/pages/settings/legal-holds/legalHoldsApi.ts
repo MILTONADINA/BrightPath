@@ -22,6 +22,8 @@ export interface HoldDraft {
   expires_at: string | null;
   drafted_by: string;
   created_at: string;
+  is_published?: boolean;
+  is_newest?: boolean;
 }
 export interface HoldContent {
   organization_id: string;
@@ -103,12 +105,6 @@ export function holdError(error: unknown, fallback: string) {
   return error.response?.status === 403 ? 'You do not have permission for this action.' : fallback;
 }
 
-/** Only the newest draft about each person is offered (LH-5). */
-export function newestPerPerson(drafts: HoldDraft[]): HoldDraft[] {
-  const newest = new Map<string, HoldDraft>();
-  for (const draft of drafts) {
-    const seen = newest.get(draft.subject_ref);
-    if (!seen || draft.created_at > seen.created_at) newest.set(draft.subject_ref, draft);
-  }
-  return [...newest.values()];
-}
+/** Offered for publication: unpublished, and the newest about its person (LH-5). */
+export const awaiting = (drafts: HoldDraft[]) =>
+  drafts.filter(draft => draft.is_newest !== false && !draft.is_published);

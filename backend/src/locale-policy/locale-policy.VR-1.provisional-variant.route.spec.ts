@@ -1,3 +1,4 @@
+import { localePolicyActor } from './locale-policy-request';
 import { LocalePolicySubjectWriteCheck } from './locale-policy-subject-write-check';
 /**
  * features/feature-24 VR-1 (PROVISIONAL, ledger BM-092), over HTTP with the real
@@ -126,7 +127,10 @@ async function ask(
       LocalePolicyCapabilityService,
       LocalePolicyLevelStructureService,
       LocalePolicySubjectService,
-      { provide: LocalePolicySubjectWriteCheck, useValue: { hold: jest.fn() } },
+      {
+        provide: LocalePolicySubjectWriteCheck,
+        useValue: { actor: localePolicyActor },
+      },
       { provide: PrismaService, useValue: db },
     ],
   })

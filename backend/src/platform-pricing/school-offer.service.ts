@@ -11,6 +11,7 @@ import type { SchoolOfferView } from './price-list.types';
 
 /** Terms the drafter states; price, currency and count are never accepted. */
 export interface SchoolOfferInput {
+  plan_code: string;
   valid_from: string;
   valid_to: string;
   entitlement_ends_at: string;
@@ -39,6 +40,7 @@ export class SchoolOfferService {
     await this.authority.assert(actorId, 'saas.catalog.manage');
     // Copied field by field: nothing else a caller sends reaches the database.
     const request = JSON.stringify({
+      plan_code: input.plan_code,
       valid_from: input.valid_from,
       valid_to: input.valid_to,
       entitlement_ends_at: input.entitlement_ends_at,

@@ -5335,6 +5335,31 @@ export const API_OPERATIONS = {
     path: '/api/v1/enrolment-prerequisites',
     tags: ['Enrolment'],
   },
+  EntitlementOperationMapController_choices: {
+    method: 'GET',
+    path: '/api/v1/platform/entitlement-operation-maps/choices',
+    tags: ['Platform Pricing'],
+  },
+  EntitlementOperationMapController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/entitlement-operation-maps',
+    tags: ['Platform Pricing'],
+  },
+  EntitlementOperationMapController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/entitlement-operation-maps',
+    tags: ['Platform Pricing'],
+  },
+  EntitlementOperationMapController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/entitlement-operation-maps/{version}/publish',
+    tags: ['Platform Pricing'],
+  },
+  EntitlementOperationMapController_read: {
+    method: 'GET',
+    path: '/api/v1/platform/entitlement-operation-maps/{version}',
+    tags: ['Platform Pricing'],
+  },
   EntitlementSuspensionController_lift: {
     method: 'POST',
     path: '/api/v1/platform/tenants/{tenantId}/subscriptions/{subscriptionId}/suspensions/{suspensionId}/lift',

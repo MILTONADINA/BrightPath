@@ -180,6 +180,24 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
       'src/academic-publication/academic-publication-policy-signing.spec.ts',
     ],
   },
+  // Feature 36 J091: one operator drafts a plan feature, another publishes.
+  {
+    id: 'platform.plan_entitlements.draft',
+    proofs: ['src/platform/plan-screens.repo-contract.test.ts'],
+  },
+  {
+    id: 'platform.plan_entitlements.publish',
+    proofs: ['src/platform/plan-screens.repo-contract.test.ts'],
+  },
+  // Feature 36 J135: one operator drafts an operation map, another publishes.
+  {
+    id: 'platform.entitlement_maps.draft',
+    proofs: ['src/platform/entitlement-operation-maps.spec.ts'],
+  },
+  {
+    id: 'platform.entitlement_maps.publish',
+    proofs: ['src/platform/entitlement-operation-maps.spec.ts'],
+  },
   {
     id: 'identity.platform_administrator.invitation_issue',
     proofs: [
@@ -528,6 +546,14 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'university.research_thesis.dvc_list',
   'university.research_thesis.dvc_stats',
   'university.research_thesis.dvc_pending_list',
+  // Feature 36 J135: reads of the operation maps.
+  'owner.billing.contract_read',
+  'platform.plan_entitlements.list',
+  'platform.plan_entitlements.choices',
+  'platform.plan_entitlements.read',
+  'platform.entitlement_maps.list',
+  'platform.entitlement_maps.choices',
+  'platform.entitlement_maps.read',
   // Feature 30 FR-096/FR-097 school set-up and feature 38's assignment list:
   // one actor writes or reads; the routes name no second actor.
   'academic.grade_level.create',

@@ -48,6 +48,7 @@ const offerInput = {
   tax_rate: '0.0000',
   entitlements: { grades: true },
   terms_ref: 'TEST-TERMS',
+  plan_code: 'pilot',
   intent_id: 'intent-9',
 };
 

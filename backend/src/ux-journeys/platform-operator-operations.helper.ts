@@ -12,6 +12,7 @@ import {
   NO_OPERATOR_SCREENS,
   OPERATOR_SCREEN_ALSO,
   OPERATOR_SCREEN_CAPABILITIES,
+  PLAN_SCREEN_CAPABILITIES,
   type OperatorScreenAdmission,
 } from './operator-screen-admission';
 
@@ -52,7 +53,8 @@ export async function platformScopeOperations(
   // FR-094: an operator screen needs its roster entry besides the grant.
   const answered = new Set<string>();
   for (const id of held) {
-    const capability = OPERATOR_SCREEN_CAPABILITIES[id];
+    const capability =
+      OPERATOR_SCREEN_CAPABILITIES[id] ?? PLAN_SCREEN_CAPABILITIES[id];
     const also = OPERATOR_SCREEN_ALSO[id];
     if (
       !capability ||
@@ -105,6 +107,8 @@ export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'ops.signal_inventory.approve',
   // feature 08 FR-011: the cohort membership screen.
   'release.cohort_membership.draft_list',
+  // Feature 36 J135: the menu entry of /platform-admin/entitlement-maps.
+  'platform.entitlement_maps.list',
 ]);
 
 /**

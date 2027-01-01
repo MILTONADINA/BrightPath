@@ -10,6 +10,7 @@ import {
   StreamableFile,
   UseGuards,
 } from '@nestjs/common';
+import { ReadOnlySchoolExport } from '../common/decorators/read-only-school-export.decorator';
 import {
   ApiHeader,
   ApiOperation,
@@ -59,6 +60,7 @@ export class RightsCaseExportController {
   ) {}
 
   @Post('rights-cases/:id/access-export')
+  @ReadOnlySchoolExport()
   @HttpCode(200)
   @Roles(...privacyGrants('privacy.rights_case.export.prepare'))
   @ApiHeader(IDEMPOTENCY_HEADER)
@@ -82,6 +84,7 @@ export class RightsCaseExportController {
   }
 
   @Post('rights-cases/:id/access-export/capabilities')
+  @ReadOnlySchoolExport()
   @SkipIdempotency()
   @Header('Cache-Control', 'private, no-store')
   @Roles(...privacyGrants('privacy.rights_case.export.issue'))
@@ -109,6 +112,7 @@ export class RightsCaseExportController {
   }
 
   @Post('rights-exports/redeem')
+  @ReadOnlySchoolExport()
   @ReleaseOperationDisabled('privacy.rights_export.redeem')
   @HttpCode(200)
   @SkipIdempotency()

@@ -24,6 +24,7 @@ it('refuses the drafter as publisher although the authority admits them, and wri
   expect(assert).toHaveBeenCalledWith(
     DRAFTER.toUpperCase(),
     'saas.catalog.approve',
+    true,
   );
   expect($transaction).not.toHaveBeenCalled();
 });

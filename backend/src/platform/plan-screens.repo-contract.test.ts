@@ -30,11 +30,12 @@ import {
   startChainDb,
   type SeededSchool,
 } from '../enrolment-read/enrolment-read-db.spec-helper';
-import { OperatorGrantPriceListAuthority } from '../platform-pricing/price-list-authority';
 import { PrismaService } from '../prisma/prisma.service';
 import { SaasCancellationController } from '../subscriptions/lifecycle/saas-cancellation.controller';
 import { SaasCancellationService } from '../subscriptions/lifecycle/saas-cancellation.service';
 import { SubscriptionActivationService } from '../tenancy-lifecycle/subscription-activation.service';
+import { PlanCatalogueAuthority } from './plan-catalogue-authority';
+import { rosteredAuthority } from './plan-catalogue-authority.spec-helper';
 import { ReleaseOperationGuard } from '../subscriptions/release/release-operation.guard';
 import { setTenantSubscriptionFromTerms } from '../tenancy-lifecycle/subscription-entitlement.helper';
 import { OwnerContractController } from './owner-contract.controller';
@@ -47,6 +48,8 @@ jest.mock('../auth/bff-request-intake.guard', () => ({
 }));
 jest.mock('../auth/mfa-session-proof.helper', () => ({
   ...jest.requireActual<object>('../auth/mfa-session-proof.helper'),
+  loadSessionElevation: (_db: unknown, _sub: string, session: string | null) =>
+    Promise.resolve(session === 'stepped-up' ? { factorId: 'factor' } : null),
   loadSessionAssurance: (_db: unknown, _sub: string, session: string) =>
     Promise.resolve(
       session === 'stepped-up'
@@ -166,6 +169,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       tax_rate: '0.0000',
       entitlements: {},
       terms_ref: 'TEST-TERMS',
+      plan_code: 'screens',
     };
     const [drafted] = await rows<{ document: { ok: boolean } }>(Prisma.sql`
       SELECT public.platform_school_offer_draft((SELECT id FROM public.schools
@@ -204,6 +208,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         tenant,
         accepted.entitlement_ends_at!,
         now,
+        accepted.plan_code,
       );
     });
     return { tenant, school, owner, effect, offer: accepted.id };
@@ -304,6 +309,9 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         yearly_price: 0,
       },
     });
+    await prisma.plan_catalog.create({
+      data: { name: 'screens', display_name: 'Screens' },
+    });
     await prisma.plan_feature_catalog.create({
       data: { key: 'screens.reports', name: 'Reports', is_active: true },
     });
@@ -316,7 +324,14 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       ],
       providers: [
         PlanEntitlementService,
-        OperatorGrantPriceListAuthority,
+        {
+          provide: PlanCatalogueAuthority,
+          useFactory: () =>
+            rosteredAuthority(
+              () => prisma,
+              () => [maker, checker],
+            ),
+        },
         SaasCancellationService,
         AuditService,
         AuthoritySourceResolver,
@@ -432,8 +447,8 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
 
     it('quota breaches read the version in force, as the database view does', async () => {
       const tenant = await seedTenant(prisma);
-      const catalog = await prisma.plan_catalog.create({
-        data: { name: 'screens', display_name: 'Screens' },
+      const catalog = await prisma.plan_catalog.findUniqueOrThrow({
+        where: { name: 'screens' },
       });
       await prisma.tenant_subscription.create({
         data: { tenant_id: tenant, plan_id: catalog.id, status: 'active' },

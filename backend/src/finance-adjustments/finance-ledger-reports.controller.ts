@@ -8,6 +8,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { ReadOnlySchoolExport } from '../common/decorators/read-only-school-export.decorator';
 import { Throttle } from '@nestjs/throttler';
 import {
   ApiCreatedResponse,
@@ -62,6 +63,7 @@ export class FinanceLedgerReportsController {
   }
 
   @Post('exports')
+  @ReadOnlySchoolExport()
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
   @FinanceAdjustmentsOperation('finance.export.generate')
   @FinanceAdjustmentsMutationDocs()
@@ -92,6 +94,7 @@ export class FinanceLedgerReportsController {
   }
 
   @Post('exports/:id/revoke')
+  @ReadOnlySchoolExport()
   @HttpCode(200)
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
   @FinanceAdjustmentsOperation('finance.export.revoke')

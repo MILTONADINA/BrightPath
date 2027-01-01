@@ -15,6 +15,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Grid from '@mui/material/Grid';
 import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
+import { Choice } from '@/pages/platform/PlanFeatureDraft';
 import { OFFLINE_COPY, isOnline, newIntentId } from '../lifecycle-screen-shared';
 import { BILLING_PERIODS, emptyOfferForm, offerBody, validateOfferForm, type OfferFormValues } from './offer-form';
 import { mutationErrorMessage, postIntent, type CommercialOffer } from './platform-lifecycle-shared';
@@ -29,7 +30,6 @@ type FieldSpec = { name: keyof OfferFormValues; label: string; type?: string; mu
 
 const FIELDS: FieldSpec[] = [
   { name: 'offer_key', label: 'Offer key', help: 'Stable key; each new draft of the key is a new version.' },
-  { name: 'plan_code', label: 'Plan code' },
   { name: 'eligible_tenant_id', label: 'Eligible tenant id', help: 'The single tenant this offer is addressed to.' },
   { name: 'country_code', label: 'Country (ISO 3166-1 alpha-2)' },
   { name: 'currency', label: 'Currency (ISO 4217)' },
@@ -93,6 +93,12 @@ export default function OfferCreateDialog({ open, onClose, onDone }: OfferCreate
           </DialogContentText>
           {error && <Alert severity="error" role="alert" sx={{ mb: 2 }}>{error}</Alert>}
           <Grid container spacing={2}>
+            <Grid size={{ xs: 12 }}>
+              {/* A published plan is picked, never typed (feature 36 J135). */}
+              <Choice kind="plan" operator="offer-draft" value={values.plan_code} busy={saving}
+                choose={(value) => set('plan_code', value)} />
+              {touched && errors.plan_code && <Alert severity="error">{errors.plan_code}</Alert>}
+            </Grid>
             {FIELDS.map((field) => {
               const message = touched ? errors[field.name] : undefined;
               return (

@@ -59,7 +59,7 @@ function parseEntitlements(raw: string): Record<string, unknown> | null {
 export function validateOfferForm(v: OfferFormValues): OfferFormErrors {
   const e: OfferFormErrors = {};
   if (!/^[a-z0-9][a-z0-9-]{1,62}$/.test(v.offer_key)) e.offer_key = 'Lowercase letters, digits and dashes (2 to 63).';
-  if (v.plan_code.trim().length < 1 || v.plan_code.trim().length > 100) e.plan_code = 'Enter the plan code.';
+  if (v.plan_code.trim().length < 1 || v.plan_code.trim().length > 100) e.plan_code = 'Choose a published plan.';
   if (!UUID_PATTERN.test(v.eligible_tenant_id)) e.eligible_tenant_id = 'Enter the one eligible tenant id (a UUID).';
   if (!/^[A-Z]{2}$/.test(v.country_code)) e.country_code = 'Two capital letters, for example KE.';
   if (!/^[A-Z]{3}$/.test(v.currency)) e.currency = 'Three capital letters, for example KES.';

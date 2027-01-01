@@ -12,6 +12,10 @@ import {
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { PlanEntitlementController } from '../../platform/plan-entitlement.controller';
 import { PlanEntitlementService } from '../../platform/plan-entitlement.service';
+import { EntitlementOperationMapController } from '../../platform/entitlement-operation-map.controller';
+import { EntitlementOperationMapService } from '../../platform/entitlement-operation-map.service';
+import type { PlanCatalogueAuthority } from '../../platform/plan-catalogue-authority';
+import { rosteredAuthority } from '../../platform/plan-catalogue-authority.spec-helper';
 import { PlatformOperatorGrantGuard } from '../../platform/platform-operator-grant.guard';
 import { OperatorGrantPriceListAuthority } from '../../platform-pricing/price-list-authority';
 import { PriceListController } from '../../platform-pricing/price-list.controller';
@@ -34,24 +38,31 @@ const BOUND = '3b000000-0000-4000-8000-00000000003b';
 
 function servePlanRoute(
   route: Parameters<Prover>[0],
-  authority: OperatorGrantPriceListAuthority,
+  authority: PlanCatalogueAuthority,
   req: object,
 ): Promise<unknown> {
-  const row = { id: 'draft', drafted_by: 'another-operator' };
+  const row = { id: 'draft', version: 1, drafted_by: 'another-operator' };
   const prisma = {
     $queryRaw: () => Promise.resolve([row]),
     $transaction: () => Promise.resolve(row),
+    entitlement_operation_maps: { findMany: () => Promise.resolve([]) },
   };
-  const controller = new PlanEntitlementController(
-    new PlanEntitlementService(prisma as never, authority),
-  );
+  const maps = route.controller === EntitlementOperationMapController;
+  const controller = maps
+    ? new EntitlementOperationMapController(
+        new EntitlementOperationMapService(prisma as never, authority),
+      )
+    : new PlanEntitlementController(
+        new PlanEntitlementService(prisma as never, authority),
+      );
   const handler = route.handler as (...args: unknown[]) => Promise<unknown>;
+  const id = maps ? 1 : row.id;
   const args: Record<string, unknown[]> = {
     list: [req, {}],
-    choices: [req, { kind: 'plan_tiers' }],
-    read: [req, row.id],
-    draft: [req, {}],
-    publish: [req, row.id, {}],
+    choices: [req, { kind: maps ? 'operation' : 'plan_tiers' }],
+    read: [req, id],
+    draft: [req, maps ? { entries: [] } : {}],
+    publish: [req, id, {}],
   };
   return handler.apply(controller, args[route.handler.name]);
 }
@@ -59,11 +70,13 @@ function servePlanRoute(
 export const provePlatformPricing: Prover = async (route) => {
   requireGuard(route, SupabaseGuard);
   requireGuard(route, PlatformOperatorGrantGuard);
-  const plans = route.controller === PlanEntitlementController;
+  const plans =
+    route.controller === PlanEntitlementController ||
+    route.controller === EntitlementOperationMapController;
   if (plans)
     requireHandler(
       route,
-      PlanEntitlementController,
+      route.controller as typeof PlanEntitlementController,
       'list',
       'choices',
       'read',
@@ -103,6 +116,14 @@ export const provePlatformPricing: Prover = async (route) => {
   });
   const guard = await fromModule(PlatformOperatorGrantGuard, asPrisma(db));
   const authority = new OperatorGrantPriceListAuthority(asPrisma(db));
+  // The plan duties are decided by the signed roster and the live grant.
+  const planAuthority = (named: string) =>
+    rosteredAuthority(
+      () => asPrisma(db),
+      () => [OPERATOR],
+      () => [named],
+    );
+  let rosterNames = capability;
   const decide = (
     user: { sub: string; actorSub?: string } = { sub: OPERATOR },
   ) =>
@@ -114,7 +135,7 @@ export const provePlatformPricing: Prover = async (route) => {
       await guard.canActivate(context as never);
       // The plan routes run their real handler and service, which name the
       // capability themselves; only the database reads and writes are doubles.
-      if (plans) await servePlanRoute(route, authority, req);
+      if (plans) await servePlanRoute(route, planAuthority(rosterNames), req);
       else await authority.assert(requestGrantPrincipalId(req), capability);
     });
 
@@ -123,8 +144,12 @@ export const provePlatformPricing: Prover = async (route) => {
     schoolAccount: await decide({ sub: BOUND }),
     impersonated: await decide({ sub: OPERATOR, actorSub: BOUND }),
   };
-  grant.operations = [other];
+  // A plan duty is what the signed roster names; a price list one is what the
+  // live grant itself holds.
+  if (plans) rosterNames = other;
+  else grant.operations = [other];
   actual.otherCapabilityOnly = await decide();
+  rosterNames = capability;
   grant.operations = [capability];
   actual.beforeRevocation = await decide();
   grant.status = 'REVOKED';

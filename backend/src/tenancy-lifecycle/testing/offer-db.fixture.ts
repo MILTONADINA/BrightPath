@@ -210,7 +210,25 @@ export function makeOfferDb(
         return Promise.resolve({ count: 1 });
       }),
     },
+    // Every code these offers use is a published plan, but 'unpublished'.
+    plan_catalog: {
+      findUnique: jest.fn(({ where }: { where: { name: string } }) =>
+        Promise.resolve(
+          where.name === 'unpublished'
+            ? null
+            : { id: `plan-${where.name}`, is_active: true },
+        ),
+      ),
+    },
+    plan_definitions: {
+      findUnique: jest.fn(() => Promise.resolve({ status: 'active' })),
+    },
     tenant_trials: {
+      findFirst: jest.fn(({ where }: { where: { tenant_id: string } }) =>
+        Promise.resolve(
+          trials.find((t) => t.tenant_id === where.tenant_id) ?? null,
+        ),
+      ),
       findUnique: jest.fn(({ where }: ByWhere) =>
         Promise.resolve(
           trials.find((t) => t.tenant_id === where.tenant_id) ?? null,

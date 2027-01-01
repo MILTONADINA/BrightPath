@@ -70,6 +70,27 @@ const PINNED: Record<string, string> = {
   'organization.staff.transfer': 'POST /api/v1/organization/staff-transfers',
   'organization.staff.transfer_candidates_read':
     'GET /api/v1/organization/staff-transfers/candidates',
+  'platform.entitlement_maps.list':
+    'GET /api/v1/platform/entitlement-operation-maps',
+  'platform.entitlement_maps.choices':
+    'GET /api/v1/platform/entitlement-operation-maps/choices',
+  'platform.entitlement_maps.read':
+    'GET /api/v1/platform/entitlement-operation-maps/:version',
+  'platform.entitlement_maps.draft':
+    'POST /api/v1/platform/entitlement-operation-maps',
+  'platform.entitlement_maps.publish':
+    'POST /api/v1/platform/entitlement-operation-maps/:version/publish',
+  'platform.plan_entitlements.list': 'GET /api/v1/platform/plan-entitlements',
+  'platform.plan_entitlements.choices':
+    'GET /api/v1/platform/plan-entitlements/choices',
+  'platform.plan_entitlements.read':
+    'GET /api/v1/platform/plan-entitlements/:id',
+  'platform.plan_entitlements.draft': 'POST /api/v1/platform/plan-entitlements',
+  'platform.plan_entitlements.publish':
+    'POST /api/v1/platform/plan-entitlements/:id/publish',
+  'owner.billing.contract_read': 'GET /api/v1/owner/billing/contract',
+  'publication.grade.awaiting.read':
+    'GET /api/v1/academic-publication/grades/awaiting-publication',
   // Operator-roster operations (ledger BM-242, order O97).
   'saas.cancellation_terms.organizations':
     'GET /api/v1/platform/cancellation-terms/organizations',

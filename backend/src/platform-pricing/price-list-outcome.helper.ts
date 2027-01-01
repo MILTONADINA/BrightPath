@@ -25,6 +25,7 @@ const REFUSALS: Readonly<Record<string, ErrorCode>> = Object.freeze({
   currency_mismatch: ErrorCode.OFFER_UNAVAILABLE,
   school_scope_ambiguous: ErrorCode.OFFER_UNAVAILABLE,
   amount_out_of_range: ErrorCode.OFFER_UNAVAILABLE,
+  no_published_plan: ErrorCode.OFFER_UNAVAILABLE,
 });
 
 export type PricingOutcome<T> =

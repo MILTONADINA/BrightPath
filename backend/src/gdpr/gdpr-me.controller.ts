@@ -6,6 +6,7 @@ import {
   Request,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ReadOnlySchoolExport } from '../common/decorators/read-only-school-export.decorator';
 import {
   ApiTags,
   ApiOperation,
@@ -52,6 +53,7 @@ export class GdprMeController {
   constructor(private readonly gdprService: GdprService) {}
 
   @Post('data-export')
+  @ReadOnlySchoolExport()
   @SkipRoles()
   @ApiOperation({ summary: "Request an export of the caller's own data" })
   @ReplayedThrough(exportReplayView)

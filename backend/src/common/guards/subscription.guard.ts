@@ -13,6 +13,10 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CacheService } from '../../cache/cache.service';
 import { resolveAuthenticatedTenantId } from './subscription-tenant-resolver';
 import { ErrorCode } from '../errors/error-codes';
+import {
+  assertReadOnlyRequest,
+  hasRunningTrial,
+} from './subscription-read-only.helper';
 
 /**
  * Cached subscription status stored in the in-process cache or in-memory.
@@ -21,6 +25,7 @@ interface CachedSubscriptionStatus {
   status: string;
   currentPeriodEnd: string | null;
   fetchedAt: number;
+  trialEndsAt?: string | null;
 }
 
 /**
@@ -37,7 +42,9 @@ interface CachedSubscriptionStatus {
  * Behaviour:
  * - `active` / `trial` → allow
  * - `past_due` → allow only while a verified paid-period end is within grace
- * - `expired` / `cancelled` / `suspended` / missing → 402 Payment Required
+ * - `expired`, a lapsed trial or no row, with no running trial → read-only:
+ *   reads and exports answer, other writes are 402 (feature 36 J135)
+ * - `cancelled` / `suspended` → 402 Payment Required
  * - `@Public()` or `@SkipSubscription()` routes are always allowed
  *
  * Caching:
@@ -106,11 +113,19 @@ export class SubscriptionGuard implements CanActivate {
     if (!tenantId) return true;
 
     // 4. Check subscription status (cached)
-    const { status, currentPeriodEnd } =
+    const { status, currentPeriodEnd, trialEndsAt } =
       await this.getSubscriptionSnapshot(tenantId);
 
-    if (SubscriptionGuard.ALLOWED_STATUSES.has(status)) {
+    const trialLapsed =
+      (status === 'trial' || status === 'trialing') &&
+      !!trialEndsAt &&
+      new Date(trialEndsAt) <= new Date();
+    if (SubscriptionGuard.ALLOWED_STATUSES.has(status) && !trialLapsed) {
       return true;
+    }
+    if (status === 'none' || status === 'expired' || trialLapsed) {
+      if (await hasRunningTrial(this.prisma, tenantId)) return true;
+      return assertReadOnlyRequest(this.reflector, context);
     }
 
     // past_due → allow ONLY within the platform-fixed hard grace window. A
@@ -204,22 +219,27 @@ export class SubscriptionGuard implements CanActivate {
    * Returns the status string ('active', 'trial', 'expired', etc.)
    * or 'none' if no subscription exists.
    */
-  private async getSubscriptionSnapshot(
-    tenantId: string,
-  ): Promise<{ status: string; currentPeriodEnd: string | null }> {
+  private async getSubscriptionSnapshot(tenantId: string): Promise<{
+    status: string;
+    currentPeriodEnd: string | null;
+    trialEndsAt?: string | null;
+  }> {
     const cacheKey = `sub:status:${tenantId}`;
 
     // A cached status that can GRANT access is never authoritative. Billing
     // writes are durable before cache invalidation and this guard can run in a
     // different process, so reusing a positive snapshot creates a revocation
-    // window in which a suspended tenant keeps paid access. Negative snapshots
-    // may be reused because they cannot expand authority.
+    // window in which a suspended tenant keeps paid access. A `suspended`
+    // snapshot may be reused because it cannot expand authority; `none` and
+    // `expired` are re-read so that a paid step takes effect at once.
     const cached = await this.getCached(cacheKey);
     if (
       cached &&
       !SubscriptionGuard.ALLOWED_STATUSES.has(cached.status) &&
       cached.status !== 'past_due' &&
-      cached.status !== 'cancelled'
+      cached.status !== 'cancelled' &&
+      cached.status !== 'none' &&
+      cached.status !== 'expired'
     )
       return {
         status: cached.status,
@@ -232,6 +252,7 @@ export class SubscriptionGuard implements CanActivate {
       select: {
         status: true,
         current_period_end: true,
+        trial_ends_at: true,
       },
     });
 
@@ -242,11 +263,16 @@ export class SubscriptionGuard implements CanActivate {
     const entry: CachedSubscriptionStatus = {
       status,
       currentPeriodEnd: periodEnd,
+      trialEndsAt: subscription?.trial_ends_at?.toISOString() ?? null,
       fetchedAt: Date.now(),
     };
     await this.setCached(cacheKey, entry);
 
-    return { status, currentPeriodEnd: periodEnd };
+    return {
+      status,
+      currentPeriodEnd: periodEnd,
+      trialEndsAt: entry.trialEndsAt,
+    };
   }
 
   // ==================== Caching Helpers ====================

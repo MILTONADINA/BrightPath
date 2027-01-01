@@ -79,6 +79,18 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.draft',
+      // Feature 36 J135 (PROVISIONAL, CTO ruling 1 of b0101): the ten operator
+      // plan and operation-map rows no release list names.
+      'platform.entitlement_maps.choices',
+      'platform.entitlement_maps.draft',
+      'platform.entitlement_maps.list',
+      'platform.entitlement_maps.publish',
+      'platform.entitlement_maps.read',
+      'platform.plan_entitlements.choices',
+      'platform.plan_entitlements.draft',
+      'platform.plan_entitlements.list',
+      'platform.plan_entitlements.publish',
+      'platform.plan_entitlements.read',
       // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
       // owner confirms before main).
       'platform.pricing.school_offer.approve',

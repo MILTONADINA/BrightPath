@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { CommercialOfferRow } from './commercial-offer-terms.helper';
+import { publishedPlanId } from './published-plan.helper';
 
 /** What the activation answer reports about the row SubscriptionGuard reads. */
 export interface ActivatedSubscriptionView {
@@ -61,15 +62,25 @@ export function requireEntitlementEnd(
  * after the tenant row lock. Only pending tenants advance to active; all other
  * lifecycle states and restrictions stay intact. Returns both prior statuses
  * for the same transactional activation audit fact.
- * plan_id is left as it is: no document maps an offer's plan_code to a
- * plan_catalog row.
+ * PROVISIONAL (J135): the plan is written here too, the published plan the
+ * accepted offer names. An offer naming none is refused and nothing changes.
  */
 export async function setTenantSubscriptionFromTerms(
   tx: Prisma.TransactionClient,
   tenantId: string,
   endsAt: Date,
   now: Date,
+  planCode: string,
 ): Promise<ActivatedSubscription> {
+  // Before any write: an offer naming no published plan activates nothing.
+  const planId = await publishedPlanId(tx, planCode);
+  if (!planId) {
+    throw new DomainException(
+      ErrorCode.OFFER_UNAVAILABLE,
+      'No approved offer is available as terms for this tenant',
+      { reason: 'no_published_plan' },
+    );
+  }
   const tenant = await tx.tenants.findUniqueOrThrow({
     where: { id: tenantId },
     select: { status: true, subscription_status: true },
@@ -79,6 +90,7 @@ export async function setTenantSubscriptionFromTerms(
     select: { status: true },
   });
   const period = {
+    plan_id: planId,
     status: 'active',
     current_period_start: now,
     current_period_end: endsAt,
@@ -155,7 +167,13 @@ export async function activatePendingSubscription(
     );
   }
   const endsAt = requireEntitlementEnd(offer, now);
-  return setTenantSubscriptionFromTerms(tx, tenantId, endsAt, now);
+  return setTenantSubscriptionFromTerms(
+    tx,
+    tenantId,
+    endsAt,
+    now,
+    offer.plan_code,
+  );
 }
 
 /** Audit payload: identifiers and dates only, never a client input. */

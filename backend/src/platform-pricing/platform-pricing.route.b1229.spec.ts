@@ -74,6 +74,7 @@ const offerDraft = {
   tax_rate: '0.0000',
   entitlements: {},
   terms_ref: 'TEST-TERMS',
+  plan_code: 'pilot',
   intent_id: 'intent-2',
 };
 

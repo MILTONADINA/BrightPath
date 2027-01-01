@@ -9,10 +9,13 @@ import {
 } from '@/lib/api/plan-features';
 import { PlanFeatureDraft } from './PlanFeatureDraft';
 
+const ROSTER_NOTE =
+  'The list opens once the signed operator roster is recorded on this deployment. A rostered operator records it by saving or publishing a draft here; New draft stays available.';
+
 const local = (value: string) => new Date(value).toLocaleString();
 
-function RecordCard({ row, operator, busy, publish }: {
-  row: FeatureVersion; operator: string; busy: boolean; publish: (id: string) => void;
+function RecordCard({ row, operator, busy, superseded, publish }: {
+  row: FeatureVersion; operator: string; busy: boolean; superseded: boolean; publish: (id: string) => void;
 }) {
   const own = row.drafted_by.toLowerCase() === operator.toLowerCase();
   return (
@@ -27,6 +30,8 @@ function RecordCard({ row, operator, busy, publish }: {
           <Typography variant="body2">Drafted by {own ? 'you' : row.drafted_by} · {local(row.drafted_at)}</Typography>
           {row.published_by ? (
             <Typography variant="body2">Published by {row.published_by} {row.published_at && `· ${local(row.published_at)}`}</Typography>
+          ) : superseded ? (
+            <Alert severity="info">A newer draft of this feature replaces this one.</Alert>
           ) : own ? (
             <Alert severity="info">A different operator must publish your draft.</Alert>
           ) : (
@@ -57,7 +62,7 @@ function Workspace({ actor }: { actor: string }) {
   const next = page?.next_cursor;
 
   async function submit(change: Draft | string) {
-    if (busy || !page || page.operator_id.toLowerCase() !== actor.toLowerCase()) return false;
+    if (busy || (page ? page.operator_id.toLowerCase() !== actor.toLowerCase() : !list.isError)) return false;
     const key = typeof change === 'string' ? change : JSON.stringify(change);
     const intent = intents.current.get(key) ?? crypto.randomUUID();
     intents.current.set(key, intent);
@@ -92,7 +97,7 @@ function Workspace({ actor }: { actor: string }) {
     <Stack spacing={2}>
       <Typography component="h1" variant="h4">Plan features</Typography>
       <Typography>Changes affect the catalogue only. Publishing does not activate a school subscription.</Typography>
-      <PlanFeatureDraft operator={actor} busy={busy || list.isError || page?.operator_id.toLowerCase() !== actor.toLowerCase()} submit={submit} />
+      <PlanFeatureDraft operator={actor} busy={busy || (page ? page.operator_id.toLowerCase() !== actor.toLowerCase() : !list.isError)} submit={submit} />
       {busy && <Typography role="status">Checking this change…</Typography>}
       {error && <Alert severity="error">{error}</Alert>}
       {receipt && (
@@ -103,14 +108,21 @@ function Workspace({ actor }: { actor: string }) {
         <Typography component="h2" variant="h6">Drafts and publications</Typography>
         <Button disabled={busy || list.isFetching} onClick={() => void list.refetch()}>Refresh</Button>
       </Stack>
-      {list.isError ? <Alert severity="error">{planError(list.error)}</Alert> : !page ? (
+      {list.isError ? (
+        <>
+          <Alert severity="error">{planError(list.error)}</Alert>
+          <Alert severity="info">{ROSTER_NOTE}</Alert>
+        </>
+      ) : !page ? (
         <Typography role="status">Loading changes…</Typography>
       ) : page.operator_id.toLowerCase() !== actor.toLowerCase() ? (
         <Alert severity="error">Your session changed. Sign in again.</Alert>
       ) : (
         <>
           {!page.items.length && <Typography>No changes on this page.</Typography>}
-          {page.items.map(row => <RecordCard key={row.id} row={row} operator={actor} busy={busy} publish={(id) => void submit(id)} />)}
+          {page.items.map(row => <RecordCard key={row.id} row={row} operator={actor} busy={busy} publish={(id) => void submit(id)}
+            superseded={page.items.some(other => other.plan_tier === row.plan_tier && other.feature_key === row.feature_key
+              && Date.parse(other.drafted_at) > Date.parse(row.drafted_at))} />)}
         </>
       )}
       <Stack direction="row" justifyContent="space-between">

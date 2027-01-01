@@ -664,6 +664,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'platform.plan_entitlements.read',
     'platform.plan_entitlements.draft',
     'platform.plan_entitlements.publish',
+    'platform.entitlement_maps.list',
+    'platform.entitlement_maps.choices',
+    'platform.entitlement_maps.read',
+    'platform.entitlement_maps.draft',
+    'platform.entitlement_maps.publish',
   ],
   OFFLINE_RECOVERY: [
     'sync.reconciliation.conflict_read',
@@ -818,6 +823,8 @@ const STEP_UP: readonly string[] = [
 const MFA_PROOF: readonly string[] = [
   'platform.plan_entitlements.draft',
   'platform.plan_entitlements.publish',
+  'platform.entitlement_maps.draft',
+  'platform.entitlement_maps.publish',
   'platform.tenant.subscription_activate',
   'platform.tenant.activation_offers_read',
   'identity.platform_administrator.invitation_issue',

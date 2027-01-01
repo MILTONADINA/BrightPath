@@ -140,6 +140,18 @@ const DENY_ONLY_BINDINGS = [
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/platform/cancellation-terms/organizations',
   'GET /api/v1/platform/commercial-offers',
+  // Feature 36 J135, CTO ruling 1 of b0101: on no release list.
+  'GET /api/v1/platform/entitlement-operation-maps',
+  // Feature 36 J135, CTO ruling 1 of b0101: on no release list.
+  'GET /api/v1/platform/entitlement-operation-maps/:version',
+  // Feature 36 J135, CTO ruling 1 of b0101: on no release list.
+  'GET /api/v1/platform/entitlement-operation-maps/choices',
+  // Feature 36 J135, CTO ruling 1 of b0101: on no release list.
+  'GET /api/v1/platform/plan-entitlements',
+  // Feature 36 J135, CTO ruling 1 of b0101: on no release list.
+  'GET /api/v1/platform/plan-entitlements/:id',
+  // Feature 36 J135, CTO ruling 1 of b0101: on no release list.
+  'GET /api/v1/platform/plan-entitlements/choices',
   // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
   // owner confirms before main).
   'GET /api/v1/platform/pricing/versions',
@@ -205,6 +217,14 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/platform/commercial-offers/:offerId/approve',
+  // Feature 36 J135, CTO ruling 1 of b0101: on no release list.
+  'POST /api/v1/platform/entitlement-operation-maps',
+  // Feature 36 J135, CTO ruling 1 of b0101: on no release list.
+  'POST /api/v1/platform/entitlement-operation-maps/:version/publish',
+  // Feature 36 J135, CTO ruling 1 of b0101: on no release list.
+  'POST /api/v1/platform/plan-entitlements',
+  // Feature 36 J135, CTO ruling 1 of b0101: on no release list.
+  'POST /api/v1/platform/plan-entitlements/:id/publish',
   // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
   // owner confirms before main).
   'POST /api/v1/platform/pricing/school-offers/:offerId/approve',

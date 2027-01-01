@@ -111,17 +111,24 @@ it.each(routes)(
     expect(entry).toBeDefined();
     if (!entry) throw new Error(`missing ${id}`);
     expect(validateCatalogueEntry(entry)).toEqual([]);
-    expect(firstSchoolPlatformEntry(entry)).toBe(true);
+    // The five plan-entitlement rows are deny-only (PROVISIONAL, CTO ruling 1
+    // of b0101): their tuple stays exact, but nothing installs them as listed.
+    const planRow = id.startsWith('platform.plan_entitlements.');
+    expect(entry.deny_only === true).toBe(planRow);
+    expect(firstSchoolPlatformEntry(entry)).toBe(!planRow);
+    const tuple = { ...entry, deny_only: undefined };
+    expect(firstSchoolPlatformEntry(tuple)).toBe(true);
     expect(entry.binding).toBe(binding);
     expect(entry.boot_rule).toBeUndefined();
-    expect(buildExecutionRegistry([entry], controllers).definitions.size).toBe(
+    const installs = (row: CatalogueEntry) =>
+      buildExecutionRegistry([row], controllers, TARGET).definitions.get(
+        handler,
+      );
+    if (planRow) expect(installs(entry)).toBeUndefined();
+    expect(buildExecutionRegistry([tuple], controllers).definitions.size).toBe(
       0,
     );
-    expect(
-      buildExecutionRegistry([entry], controllers, TARGET).definitions.get(
-        handler,
-      ),
-    ).toMatchObject({
+    expect(installs(planRow ? tuple : entry)).toMatchObject({
       scope_kind: 'PUBLICATION',
       authentication: 'USER',
       dependencies: [],
@@ -153,7 +160,15 @@ it.each(routes)(
       RELEASE_CATALOGUE_ENTRIES,
       controllers,
     );
+    const row = RELEASE_CATALOGUE_ENTRIES.find(
+      (candidate) => candidate.catalogue_operation_id === _id,
+    );
+    // A deny-only row is refused even when a signed manifest lists it.
     await expect(gate.admitRestricted(ctx)).resolves.toBe(true);
+    if (row?.deny_only) {
+      await expect(gate.completeAdmission(ctx)).rejects.toThrow();
+      return;
+    }
     await expect(gate.completeAdmission(ctx)).resolves.toBeUndefined();
     await expect(
       gate.recheckBeforeFirstByte(ctx.switchToHttp().getRequest()),

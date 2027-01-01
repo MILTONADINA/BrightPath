@@ -5,8 +5,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { OperatorGrantPriceListAuthority } from '../platform-pricing/price-list-authority';
+import { beforeWrite } from '../common/errors/before-write.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  PlanCatalogueAuthority,
+  type PlanDutyCapability,
+} from './plan-catalogue-authority';
 import type {
   PlanEntitlementDraftDto,
   PlanEntitlementPageDto,
@@ -29,7 +33,7 @@ const projection = Prisma.sql`
 export class PlanEntitlementService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly authority: OperatorGrantPriceListAuthority,
+    private readonly authority: PlanCatalogueAuthority,
   ) {}
 
   async list(
@@ -55,13 +59,15 @@ export class PlanEntitlementService {
   }
 
   async choices(actor: string, query: PlanChoiceQueryDto) {
-    await this.authority.assert(actor, 'saas.catalog.manage');
+    await this.authority.assertMayDraft(actor);
     const limit = Math.min(query.limit ?? 25, 100);
     const cursor = query.cursor ?? null;
     const source =
       query.kind === 'plan'
         ? Prisma.sql`SELECT id, name, tier AS value FROM public.plan_definitions
-          WHERE status = 'active' AND length(tier) <= 100 AND btrim(tier) <> ''`
+          WHERE status = 'active' AND length(tier) <= 100 AND btrim(tier) <> ''
+            AND EXISTS (SELECT FROM public.plan_catalog c
+              WHERE c.name = tier AND c.is_active IS DISTINCT FROM false)`
         : Prisma.sql`SELECT id, name, key AS value FROM public.plan_feature_catalog
           WHERE is_active AND key ~ '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$'`;
     const rows = await this.prisma.$queryRaw<
@@ -81,30 +87,86 @@ export class PlanEntitlementService {
     return this.load(this.prisma, id);
   }
 
-  async draft(actor: string, input: PlanEntitlementDraftDto) {
-    await this.authority.assert(actor, 'saas.catalog.manage');
-    return this.write(Prisma.sql`SELECT public.plan_entitlement_draft(
-      ${actor}::uuid, ${input.intent_id}, ${input.plan_tier}, ${input.feature_key},
-      ${input.is_enabled}, ${input.limit_value ?? null}::integer,
-      ${input.effective_at}::timestamptz, ${input.reason}) AS id`);
+  async draft(
+    actor: string,
+    input: PlanEntitlementDraftDto,
+    sessionId?: string | null,
+  ) {
+    await beforeWrite(() =>
+      this.authority.assert(actor, 'saas.catalog.manage', true),
+    );
+    return this.write(
+      actor,
+      'saas.catalog.manage',
+      input.intent_id,
+      sessionId,
+      () =>
+        Promise.resolve(Prisma.sql`SELECT public.plan_entitlement_draft(
+          ${actor}::uuid, ${input.intent_id}, ${input.plan_tier},
+          ${input.feature_key}, ${input.is_enabled},
+          ${input.limit_value ?? null}::integer,
+          ${input.effective_at}::timestamptz, ${input.reason}) AS id`),
+    );
   }
 
-  async publish(actor: string, id: string, intent: string) {
-    await this.authority.assert(actor, 'saas.catalog.approve');
-    const draft = await this.load(this.prisma, id);
-    if (draft.drafted_by === actor.toLowerCase()) {
-      throw new ForbiddenException('SAAS.ENTITLEMENT.SECOND_OPERATOR_REQUIRED');
-    }
-    return this.write(Prisma.sql`SELECT public.plan_entitlement_publish(
-      ${actor}::uuid, ${intent}, ${id}::uuid) AS id`);
-  }
-
-  private write(statement: Prisma.Sql) {
-    return this.prisma.$transaction(async (tx) => {
-      const [result] = await tx.$queryRaw<{ id: string | null }[]>(statement);
-      if (!result?.id) throw new ConflictException('SAAS.ENTITLEMENT.CONFLICT');
-      return this.load(tx, result.id);
+  async publish(
+    actor: string,
+    id: string,
+    intent: string,
+    sessionId?: string | null,
+  ) {
+    await beforeWrite(async () => {
+      await this.authority.assert(actor, 'saas.catalog.approve', true);
+      const draft = await this.load(this.prisma, id);
+      if (draft.drafted_by === actor.toLowerCase()) {
+        throw new ForbiddenException(
+          'SAAS.ENTITLEMENT.SECOND_OPERATOR_REQUIRED',
+        );
+      }
     });
+    return this.write(
+      actor,
+      'saas.catalog.approve',
+      intent,
+      sessionId,
+      async (tx) => {
+        // Only the newest draft of this tier and feature is published.
+        const newer = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
+          SELECT n.id FROM public.plan_entitlement_drafts d
+          JOIN public.plan_entitlement_drafts n ON n.plan_tier = d.plan_tier
+            AND n.feature_key = d.feature_key AND n.drafted_at > d.drafted_at
+          WHERE d.id = ${id}::uuid LIMIT 1`);
+        if (newer.length) {
+          throw new ConflictException('SAAS.ENTITLEMENT.CONFLICT');
+        }
+        return Prisma.sql`SELECT public.plan_entitlement_publish(
+          ${actor}::uuid, ${intent}, ${id}::uuid) AS id`;
+      },
+    );
+  }
+
+  private write(
+    actor: string,
+    capability: PlanDutyCapability,
+    intent: string,
+    sessionId: string | null | undefined,
+    statement: (tx: Prisma.TransactionClient) => Promise<Prisma.Sql>,
+  ) {
+    // Anything thrown in here rolls the transaction back: the key is released.
+    return this.prisma.$transaction((tx) =>
+      beforeWrite(async () => {
+        await tx.$executeRaw(Prisma.sql`SELECT pg_advisory_xact_lock(
+          hashtextextended(${`entitlement:${intent}`}, 0))`);
+        await this.authority.assertStill(tx, actor, capability, sessionId);
+        const [result] = await tx.$queryRaw<{ id: string | null }[]>(
+          await statement(tx),
+        );
+        if (!result?.id) {
+          throw new ConflictException('SAAS.ENTITLEMENT.CONFLICT');
+        }
+        return this.load(tx, result.id);
+      }),
+    );
   }
 
   private async load(

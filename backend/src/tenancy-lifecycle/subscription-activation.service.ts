@@ -8,6 +8,7 @@ import {
   COLLECTION_EVIDENCE,
   type CollectionEvidencePort,
 } from './collection-evidence.port';
+import { collectionState } from './collection-state.helper';
 import { requireOfferAsTerms } from './offer-verdict.helper';
 import { lockTenantRow } from './tenant-restriction.helper';
 import {
@@ -86,29 +87,10 @@ export class SubscriptionActivationService {
           { terms_id: current.id, state: current.state },
         );
       }
-      const charged = offer.price_amount !== null && offer.price_amount.gt(0);
-      let state: 'active' | 'pending_evidence' = 'active';
-      if (charged) {
-        if (!dto.evidence_ref) {
-          throw new DomainException(
-            ErrorCode.ACTIVATION_EVIDENCE_REQUIRED,
-            'A charged offer needs a collection evidence reference',
-          );
-        }
-        const outcome = await this.evidence.verify({
-          tenantId,
-          evidenceRef: dto.evidence_ref,
-          amount: offer.price_amount!.toString(),
-          currency: offer.currency,
-        });
-        if (outcome === 'refused') {
-          throw new DomainException(
-            ErrorCode.ACTIVATION_EVIDENCE_REQUIRED,
-            'Collection evidence was refused',
-          );
-        }
-        state = outcome === 'conclusive_paid' ? 'active' : 'pending_evidence';
-      }
+      const state = await collectionState(this.evidence, offer, {
+        tenantId,
+        evidenceRef: dto.evidence_ref,
+      });
       const terms = await tx.tenant_subscription_terms.create({
         data: {
           tenant_id: tenantId,
@@ -125,7 +107,13 @@ export class SubscriptionActivationService {
       });
       const sub =
         state === 'active'
-          ? await setTenantSubscriptionFromTerms(tx, tenantId, endsAt, now)
+          ? await setTenantSubscriptionFromTerms(
+              tx,
+              tenantId,
+              endsAt,
+              now,
+              offer.plan_code,
+            )
           : null;
       await writeLifecycleAudit(tx, {
         tenantId,

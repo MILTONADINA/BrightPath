@@ -19,6 +19,10 @@ const dto: any = { ...terms, intent_id: 'i1' };
 
 function build() {
   const tx: any = {
+    plan_catalog: { findUnique: jest.fn().mockResolvedValue({ id: 'p1' }) },
+    plan_definitions: {
+      findUnique: jest.fn().mockResolvedValue({ status: 'active' }),
+    },
     commercial_offers: {
       findFirst: jest.fn().mockResolvedValue(null),
       create: jest.fn().mockResolvedValue({ id: 'o1', version: 1 }),

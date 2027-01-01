@@ -1,3 +1,4 @@
+import type { OperatorScreenAdmission } from './operator-screen-admission';
 import {
   ROLE_CAPABILITIES,
   type RoleCapability,
@@ -192,6 +193,11 @@ describe('PLATFORM scope projection for a tenant-less principal', () => {
   });
 });
 
+const rostered: OperatorScreenAdmission = {
+  wouldAdmit: (_person, capability) =>
+    Promise.resolve(capability === 'saas.catalog.manage'),
+};
+
 describe('the Plan features menu entry (feature 36 J091)', () => {
   const LIST = 'platform.plan_entitlements.list';
   const opened = () =>
@@ -200,11 +206,12 @@ describe('the Plan features menu entry (feature 36 J091)', () => {
         executionId === 'backend:GET /api/v1/platform/plan-entitlements',
       ),
     );
-  const answered = () =>
-    platformScopeOperations(asRoot(db), {
-      principalId: OPERATOR,
-      published: new Set([LIST]),
-    });
+  const answered = (screens?: OperatorScreenAdmission) =>
+    platformScopeOperations(
+      asRoot(db),
+      { principalId: OPERATOR, published: new Set([LIST]) },
+      screens,
+    );
 
   it('J091 is published only when the release opens its exact list route', async () => {
     await expect(opened()).resolves.toEqual([
@@ -215,9 +222,45 @@ describe('the Plan features menu entry (feature 36 J091)', () => {
     ).resolves.toEqual([]);
   });
 
-  it('J091 is answered to a live platform operator and to nobody else', async () => {
-    await expect(answered()).resolves.toEqual(new Set());
+  it('J091 is answered to a rostered live platform operator and to nobody else', async () => {
+    await expect(answered(rostered)).resolves.toEqual(new Set());
     seedOperator(db, { principal_id: OPERATOR });
-    await expect(answered()).resolves.toEqual(new Set([LIST]));
+    await expect(answered(rostered)).resolves.toEqual(new Set([LIST]));
+    // A live grant with no roster entry: the route refuses, so no entry.
+    await expect(answered()).resolves.toEqual(new Set());
+  });
+});
+
+describe('the Operation maps menu entry (feature 36 J135)', () => {
+  const LIST = 'platform.entitlement_maps.list';
+  const opened = () =>
+    openedRouteOperations((executionId) =>
+      Promise.resolve(
+        executionId ===
+          'backend:GET /api/v1/platform/entitlement-operation-maps',
+      ),
+    );
+  const answered = (screens?: OperatorScreenAdmission) =>
+    platformScopeOperations(
+      asRoot(db),
+      { principalId: OPERATOR, published: new Set([LIST]) },
+      screens,
+    );
+
+  it('J135 is published only when the release opens its exact list route', async () => {
+    await expect(opened()).resolves.toEqual([
+      { operationId: LIST, surfaces: ['portal'] },
+    ]);
+    await expect(
+      openedRouteOperations(() => Promise.resolve(false)),
+    ).resolves.toEqual([]);
+  });
+
+  it('J135 is answered to a rostered live platform operator and to nobody else', async () => {
+    await expect(answered(rostered)).resolves.toEqual(new Set());
+    seedOperator(db, { principal_id: OPERATOR });
+    await expect(answered(rostered)).resolves.toEqual(new Set([LIST]));
+    // A live grant with no roster entry: the route refuses, so no entry.
+    await expect(answered()).resolves.toEqual(new Set());
   });
 });

@@ -27,6 +27,11 @@ const IsFlatEntitlements = () =>
 
 /** FR-034: terms the drafter states. No price, currency or count is accepted. */
 export class SchoolOfferDraftDto {
+  @ApiProperty({ description: 'A published plan, picked from the plan list' })
+  @IsString()
+  @Length(1, 100)
+  plan_code!: string;
+
   @ApiProperty({ format: 'date-time' })
   @IsDateString({ strict: true })
   valid_from!: string;

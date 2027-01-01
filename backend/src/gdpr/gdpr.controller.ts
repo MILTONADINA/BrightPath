@@ -9,6 +9,7 @@ import {
   Request,
   ParseUUIDPipe,
 } from '@nestjs/common';
+import { ReadOnlySchoolExport } from '../common/decorators/read-only-school-export.decorator';
 import {
   ApiTags,
   ApiOperation,
@@ -96,6 +97,7 @@ export class GdprController {
   // ============================================
 
   @Post('data-export')
+  @ReadOnlySchoolExport()
   @ApiOperation({ summary: 'Request a data export for a user' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ReplayedThrough(exportReplayView)

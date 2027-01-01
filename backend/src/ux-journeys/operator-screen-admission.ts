@@ -20,7 +20,8 @@ import { PrismaService } from '../prisma/prisma.service';
 export type OperatorScreenCapability =
   | CohortProfileCapability
   | 'release.cohort_membership.draft'
-  | 'release.cohort_membership.publish';
+  | 'release.cohort_membership.publish'
+  | 'saas.catalog.manage';
 
 export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   Partial<Record<string, OperatorScreenCapability>>
@@ -42,6 +43,17 @@ export const OPERATOR_SCREEN_ALSO: Readonly<
 > = Object.freeze({
   // FR-011: the publisher works on the screen the drafter drafts on.
   'release.cohort_membership.draft_list': 'release.cohort_membership.publish',
+});
+
+/**
+ * Feature 36 J091 and J135: menu entries of routes the roster admits. Kept
+ * apart from the map above, which also publishes staging vocabulary.
+ */
+export const PLAN_SCREEN_CAPABILITIES: Readonly<
+  Partial<Record<string, 'saas.catalog.manage'>>
+> = Object.freeze({
+  'platform.plan_entitlements.list': 'saas.catalog.manage',
+  'platform.entitlement_maps.list': 'saas.catalog.manage',
 });
 
 export interface OperatorScreenAdmission {

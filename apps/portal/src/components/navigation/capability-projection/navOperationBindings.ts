@@ -107,6 +107,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/tenants/provisioning': 'BP-TENANT-PROVISION-001',
   // Platform route operations bind the exact catalogue id, not a requirement or role.
   '/platform-admin/plan-features': 'platform.plan_entitlements.list',
+  '/platform-admin/entitlement-maps': 'platform.entitlement_maps.list',
   '/platform-admin/tenants/:id/restriction': 'BP-TENANT-RESTRICT-001',
   '/platform-admin/tenants/:id/lifecycle': 'BP-SAAS-ACTIVATE-001',
   '/platform-admin/signals': 'BP-OPS-SIGNAL-001',

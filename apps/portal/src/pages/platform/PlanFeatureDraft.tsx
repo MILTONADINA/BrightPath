@@ -9,7 +9,7 @@ interface Props {
   submit: (draft: Draft) => Promise<boolean>;
 }
 
-function Choice({ kind, operator, value, choose, busy }: {
+export function Choice({ kind, operator, value, choose, busy }: {
   kind: ChoiceKind; operator: string; value: string; choose: (value: string) => void; busy: boolean;
 }) {
   const query = useInfiniteQuery({

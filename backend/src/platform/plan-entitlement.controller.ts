@@ -32,7 +32,9 @@ import {
   PlanChoicePageDto,
   PlanChoiceQueryDto,
 } from './dto/plan-entitlement.dto';
+import { PlanDuty, PlanDutyGuard } from './plan-catalogue-authority';
 import { PlatformOperatorGrantGuard } from './platform-operator-grant.guard';
+import { requestSessionId } from './plan-request-session';
 import { PlanEntitlementService } from './plan-entitlement.service';
 
 @ApiTags('Platform Pricing')
@@ -40,7 +42,7 @@ import { PlanEntitlementService } from './plan-entitlement.service';
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Live operator grant required' })
 @Controller('platform/plan-entitlements')
-@UseGuards(SupabaseGuard, PlatformOperatorGrantGuard)
+@UseGuards(SupabaseGuard, PlatformOperatorGrantGuard, PlanDutyGuard)
 export class PlanEntitlementController {
   constructor(private readonly service: PlanEntitlementService) {}
 
@@ -70,17 +72,23 @@ export class PlanEntitlementController {
 
   @Post()
   @RequireMfaProof()
+  @PlanDuty('saas.catalog.manage')
   @ApiOperation({ summary: 'Draft a feature for an existing plan tier' })
   @ApiConflictResponse({
     description: 'Unavailable catalogue or intent conflict',
   })
   @ProjectedResponse(PlanEntitlementVersionDto, { created: true })
   draft(@Req() req: Request, @Body() input: PlanEntitlementDraftDto) {
-    return this.service.draft(requestGrantPrincipalId(req), input);
+    return this.service.draft(
+      requestGrantPrincipalId(req),
+      input,
+      requestSessionId(req),
+    );
   }
 
   @Post(':id/publish')
   @RequireMfaProof()
+  @PlanDuty('saas.catalog.approve')
   @ApiOperation({ summary: 'Publish another operator’s entitlement draft' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiConflictResponse({ description: 'Stale draft or intent conflict' })
@@ -94,6 +102,7 @@ export class PlanEntitlementController {
       requestGrantPrincipalId(req),
       id,
       input.intent_id,
+      requestSessionId(req),
     );
   }
 }

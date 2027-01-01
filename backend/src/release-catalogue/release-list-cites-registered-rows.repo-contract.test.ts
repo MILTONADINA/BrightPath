@@ -51,6 +51,41 @@ const PENDING_REGISTRATION = [
     binding: `${act === 'list' || act === 'mine' ? 'GET' : 'POST'} /api/v1/subject-options${act === 'list' ? '' : `/${act}`}`,
     ledger: 'BM-242',
   })),
+  // PENDING REGISTRATION: operation maps (feature 36 J135). Ledger BM-242.
+  // Reason: no registered row names these operations; each is on no release
+  // list. Supervisor ruling 2026-12-23, owner confirms before main. No
+  // verifier report file exists yet.
+  {
+    operation: 'platform.entitlement_maps.list',
+    requirement: 'platform.entitlement_maps.list',
+    binding: 'GET /api/v1/platform/entitlement-operation-maps',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.entitlement_maps.choices',
+    requirement: 'platform.entitlement_maps.choices',
+    binding: 'GET /api/v1/platform/entitlement-operation-maps/choices',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.entitlement_maps.read',
+    requirement: 'platform.entitlement_maps.read',
+    binding: 'GET /api/v1/platform/entitlement-operation-maps/:version',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.entitlement_maps.draft',
+    requirement: 'platform.entitlement_maps.draft',
+    binding: 'POST /api/v1/platform/entitlement-operation-maps',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.entitlement_maps.publish',
+    requirement: 'platform.entitlement_maps.publish',
+    binding:
+      'POST /api/v1/platform/entitlement-operation-maps/:version/publish',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: plan features (feature 36 J091) and the owner's
   // contracted plan (J108). Ledger BM-041. Reason: no registered row names
   // these operations; each is on no release list.

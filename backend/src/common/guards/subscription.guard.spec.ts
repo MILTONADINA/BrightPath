@@ -14,6 +14,7 @@ import { SKIP_SUBSCRIPTION_KEY } from '../decorators/skip-subscription.decorator
 import { IS_PUBLIC_KEY } from '../../auth/public.decorator';
 import { AppController } from '../../app.controller';
 import { ErrorCode } from '../errors/error-codes';
+import { READ_ONLY_SCHOOL_EXPORT_KEY } from '../decorators/read-only-school-export.decorator';
 
 jest.mock('jsonwebtoken');
 
@@ -23,11 +24,13 @@ describe('SubscriptionGuard', () => {
   let prisma: {
     tenant_subscription: { findUnique: jest.Mock };
     profiles: { findUnique: jest.Mock };
+    tenant_trials: { findFirst: jest.Mock };
   };
   let redis: { isAvailable: jest.Mock; get: jest.Mock; set: jest.Mock };
 
   const mockExecutionContext = (
     overrides: {
+      method?: string;
       tenantId?: string;
       user?: { sub?: string; tenant_id?: string };
       headers?: Record<string, string>;
@@ -36,6 +39,7 @@ describe('SubscriptionGuard', () => {
     } = {},
   ): ExecutionContext => {
     const request = {
+      method: overrides.method ?? 'POST',
       tenantId: overrides.tenantId,
       // Explicit `user: undefined` simulates the global-guard ordering where
       // SupabaseGuard has not yet populated request.user. A missing `user` key
@@ -62,6 +66,9 @@ describe('SubscriptionGuard', () => {
       },
       profiles: {
         findUnique: jest.fn(),
+      },
+      tenant_trials: {
+        findFirst: jest.fn().mockResolvedValue(null),
       },
     };
 
@@ -328,6 +335,57 @@ describe('SubscriptionGuard', () => {
     });
   });
 
+  // Feature 36 J135: no paid plan and no running trial is read-only.
+  describe('a school with no paid plan', () => {
+    const row = (status: string | null, trialEndsAt: Date | null = null) =>
+      prisma.tenant_subscription.findUnique.mockResolvedValue(
+        status && {
+          status,
+          current_period_end: null,
+          trial_ends_at: trialEndsAt,
+        },
+      );
+    const ask = (method: string) =>
+      guard.canActivate(mockExecutionContext({ method, tenantId: 'tenant-1' }));
+    beforeEach(() => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+    });
+
+    it.each([
+      ['no row', null],
+      ['an expired row', 'expired'],
+      ['a lapsed trial', 'trialing'],
+    ])('with %s reads answer and writes are refused', async (_n, status) => {
+      row(status, new Date(Date.now() - 1000));
+      for (const method of ['GET', 'HEAD', 'OPTIONS']) {
+        await expect(ask(method)).resolves.toBe(true);
+      }
+      for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+        await expect(ask(method)).rejects.toMatchObject({ status: 402 });
+      }
+    });
+
+    it('writes while a recorded trial runs, read at every request', async () => {
+      row('expired');
+      prisma.tenant_trials.findFirst.mockResolvedValueOnce({ id: 'trial' });
+      await expect(ask('POST')).resolves.toBe(true);
+      await expect(ask('POST')).rejects.toMatchObject({ status: 402 });
+    });
+
+    it('lets a marked export through', async () => {
+      row('expired');
+      jest
+        .spyOn(reflector, 'getAllAndOverride')
+        .mockImplementation((key) => key === READ_ONLY_SCHOOL_EXPORT_KEY);
+      await expect(ask('POST')).resolves.toBe(true);
+    });
+
+    it('keeps a suspended school out of reads too', async () => {
+      row('suspended');
+      await expect(ask('GET')).rejects.toMatchObject({ status: 402 });
+    });
+  });
+
   describe('caching', () => {
     it('rechecks durable state instead of reusing a positive in-memory grant', async () => {
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
@@ -385,7 +443,11 @@ describe('SubscriptionGuard', () => {
       await guard.canActivate(context);
       expect(prisma.tenant_subscription.findUnique).toHaveBeenCalledWith({
         where: { tenant_id: 'from-roles-guard' },
-        select: { status: true, current_period_end: true },
+        select: {
+          status: true,
+          current_period_end: true,
+          trial_ends_at: true,
+        },
       });
     });
 
@@ -402,7 +464,11 @@ describe('SubscriptionGuard', () => {
       await guard.canActivate(context);
       expect(prisma.tenant_subscription.findUnique).toHaveBeenCalledWith({
         where: { tenant_id: 'from-jwt' },
-        select: { status: true, current_period_end: true },
+        select: {
+          status: true,
+          current_period_end: true,
+          trial_ends_at: true,
+        },
       });
     });
 
@@ -444,7 +510,11 @@ describe('SubscriptionGuard', () => {
       );
       expect(prisma.tenant_subscription.findUnique).toHaveBeenCalledWith({
         where: { tenant_id: 'expired-tenant' },
-        select: { status: true, current_period_end: true },
+        select: {
+          status: true,
+          current_period_end: true,
+          trial_ends_at: true,
+        },
       });
     });
 
@@ -508,7 +578,11 @@ describe('SubscriptionGuard', () => {
       );
       expect(prisma.tenant_subscription.findUnique).toHaveBeenCalledWith({
         where: { tenant_id: 'jwt-tenant' },
-        select: { status: true, current_period_end: true },
+        select: {
+          status: true,
+          current_period_end: true,
+          trial_ends_at: true,
+        },
       });
 
       process.env.SUPABASE_JWT_SECRET = prevSecret;

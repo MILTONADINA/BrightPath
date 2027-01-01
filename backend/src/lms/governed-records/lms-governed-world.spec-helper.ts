@@ -86,7 +86,8 @@ function ordered(ledger: ReturnType<typeof table>) {
     const from = cursor ? unique.findIndex((row) => row.id === cursor.id) : 0;
     return unique.slice(from + skip, take ? from + skip + take : undefined);
   };
-  ledger.findFirst = async (query) => (await ledger.findMany(query))[0] ?? null;
+  ledger.findFirst = async (query) =>
+    (await ledger.findMany({ ...query, take: 1 }))[0] ?? null;
 }
 
 /** A school with no record yet; one world serves both people. */

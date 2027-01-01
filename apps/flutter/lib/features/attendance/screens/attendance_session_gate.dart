@@ -23,13 +23,21 @@ class AttendanceSessionGate extends ConsumerWidget {
     final auth = ref.watch(authProvider);
     return AttendanceSessionChooser(
       key: ValueKey(
-        (classId, auth.user?.id, auth.tenantId,
-          auth.organizationId, auth.user?.lastSignInAt, auth.status),
+        (
+          classId,
+          auth.user?.id,
+          auth.tenantId,
+          auth.organizationId,
+          auth.user?.lastSignInAt,
+          auth.status
+        ),
       ),
       online: ref.watch(isOnlineProvider),
       load: () async => attendanceSessionOptions(
-        (await ref.read(apiClientProvider)
-            .get<Object?>('/attendance/policies/current')).data,
+        (await ref
+                .read(apiClientProvider)
+                .get<Object?>('/attendance/policies/current'))
+            .data,
       ),
       builder: builder,
     );

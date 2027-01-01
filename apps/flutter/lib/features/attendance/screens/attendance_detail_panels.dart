@@ -116,10 +116,10 @@ class MarkAttendancePanel extends ConsumerWidget {
     return AttendanceSessionGate(
       classId: classId,
       builder: (sessionId) => AttendanceMarkingBody(
-      classId: classId,
-      className: className,
-      studentCount: studentCount,
-      configuredSessionId: sessionId,
+        classId: classId,
+        className: className,
+        studentCount: studentCount,
+        configuredSessionId: sessionId,
       ),
     );
   }
@@ -161,14 +161,14 @@ class MarkAttendanceScreen extends ConsumerWidget {
       body: AttendanceSessionGate(
         classId: classId,
         builder: (sessionId) => AttendanceMarkingBody(
-        classId: classId,
-        className: className,
-        studentCount: studentCount,
-        configuredSessionId: sessionId,
-        useSafeArea: true,
-        onSaved: (a, b) {
-          if (context.mounted) Navigator.pop(context);
-        },
+          classId: classId,
+          className: className,
+          studentCount: studentCount,
+          configuredSessionId: sessionId,
+          useSafeArea: true,
+          onSaved: (a, b) {
+            if (context.mounted) Navigator.pop(context);
+          },
         ),
       ),
     );

@@ -38,7 +38,7 @@ class AttendanceCaptureCustody {
 /// its tenant and user and is never shown to or replayed for anyone else).
 /// Course capture has none: its row stays refused until it is specified.
 const Map<AttendanceCaptureKind, AttendanceCaptureCustody>
-attendanceCaptureCustody = {
+    attendanceCaptureCustody = {
   AttendanceCaptureKind.classRegister: AttendanceCaptureCustody(
     queueBound: attendanceReplayEntryLimit,
     custodyRule: 'per-principal-owner-scope',

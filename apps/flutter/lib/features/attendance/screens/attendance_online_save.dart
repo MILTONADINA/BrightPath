@@ -8,9 +8,8 @@ import '../data/attendance_configured_roster.dart';
 /// one complete roster intent is committed with its roster and policy version.
 
 /// GET through the app's authenticated NestJS transport.
-ConfiguredGet configuredGetFrom(ApiClient api) =>
-    (path, {query}) async =>
-        (await api.get<dynamic>(path, queryParameters: query)).data;
+ConfiguredGet configuredGetFrom(ApiClient api) => (path, {query}) async =>
+    (await api.get<dynamic>(path, queryParameters: query)).data;
 
 /// POST through the app's authenticated NestJS transport.
 ConfiguredPost configuredPostFrom(ApiClient api) =>

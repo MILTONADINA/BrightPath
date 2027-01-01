@@ -1,0 +1,81 @@
+{
+  "brief": "b0101-j081-final",
+  "verdict": "PARTIAL",
+  "branch": "feature/cloud-b0101-j081-final",
+  "head": "519cdcf0d37b4943ebb5b8c302cc9421e022cfcb (code; this report is the one commit after it)",
+  "base": "origin/feature/base-j081-final-0101 fast-forwarded to origin/dev 487a994598",
+  "items": {
+    "1_no_approver_invitation": {
+      "final": "yes",
+      "missing": null
+    },
+    "2_linked_learner_entry": {
+      "final": "yes",
+      "missing": null
+    },
+    "3_empty_subject_picker": {
+      "final": "no",
+      "changed": "nothing",
+      "refused_by": "FR-008 term: backend/src/locale-policy/locale-policy-operations.catalogue.ts:252 'BP-ACADEMIC-SUBJECT-001': ATOMIC (:240, cells AC-005 and AC-006 not settled), enforced at backend/src/locale-policy/locale-policy-admission.guard.ts:72 requirementActivatable; mirrors docs/product/PRODUCT_REQUIREMENT_REGISTER.csv:6, columns BP_GLOBAL_AC_005 and BP_GLOBAL_AC_006 = PENDING",
+      "not_the_blocker": "admitted:false on LOCALE_SUBJECT_* (operations.catalogue.ts:60-74): ADM-1 (features/feature-24-locale-policy.md:78) opens those in a non-restricted runtime",
+      "compare": "BP-ACADEMIC-LEVEL-001 is admitted there because operations.catalogue.ts:251 uses OWNER_SETTLED_ALL_APPLIES from the owner's signed receipt; docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md:31 says row 17 (SUBJECT-001) is not decided",
+      "waits_for": "the owner's signed disposition of BP-GLOBAL-AC-005 and AC-006 for BP-ACADEMIC-SUBJECT-001"
+    }
+  },
+  "fault_list": {
+    "authority_inside_write": "school grant lock, then stored grant and both halves of SCHOOL_DUTY read in the writing transaction, read committed (option-authority.helper.ts)",
+    "intent": "new table school_option_intents, migration 20261231070000 (provisional number)",
+    "stored_answer": "guards read grant, purpose elevation and session elevation again; select, propose and confirm also through ReplayedThrough (option-replay.helper.ts)",
+    "proven_no_effect": "refusals and database conflicts release the key; an unknown failure keeps it",
+    "form": "submit-option.ts keys one intent on the settled content and school"
+  },
+  "tests": {
+    "backend_options": "npx jest src/billing/option -> Tests: 61 passed, 61 total",
+    "backend_touched": "src/billing/option src/ux-journeys separation-of-duty G3.3.catalogue-scope-census response-projection-route-wide src/release-catalogue -> Test Suites: 4 failed, 89 passed, 93 total; Tests: 11 failed, 965 passed, 976 total (dev: 11 failed, 926 passed)",
+    "repo_contract": "options.repo-contract -> 1 failed (see reds)",
+    "portal": "options, navigation, routes, hooks, release, tests/support, receipt -> Tests 3 failed | 593 passed (596); the 3 fail the same on a dev worktree",
+    "types": "backend tsc --noEmit: 0 errors; portal tsc -p tsconfig.app.json --noEmit: 0 errors",
+    "lint": "eslint on changed backend and portal source: no errors",
+    "census": "PASS: census pins compiledBindings=3472 typedCatalogueBindings=441 cataloguedTenantRoutes=243 mode=--check",
+    "god_files_and_unbounded_findMany": "PASS: 8635 source files scanned with four per-tree floors; PASS: 9214 backend files, 1960 findMany calls, zero unbounded",
+    "gitleaks": "no leaks found before each push"
+  },
+  "red_before_the_change": [
+    "item 1: 'Forbidden resource' instead of the invitation; portal did not show the server's words",
+    "item 2: published ids were []; portal journey 3 failed",
+    "client intent: 'keeps one intent through a lost answer, a trimmed space and an undone edit' failed"
+  ],
+  "mutation_proof": "in-transaction re-check, intent lookup and conflict translation disabled: 16 failed, 27 passed in the journey spec; restored: all passed",
+  "reds_by_name": {
+    "same_on_dev": [
+      "PREFLIGHT G1.6 separation-of-duty census (classifies every catalogue entry exactly once)",
+      "FR-006 route-wide projection ratchet (response-projection-route-wide.spec.ts)",
+      "ux-journeys/staging-approve-duty-admission.spec.ts and staging-route-admission.spec.ts (FR-009e)",
+      "portal FR-010 'ships exactly the reviewed list A bindings'",
+      "portal g52-receipt-census: both INV-VERIFY-217 tests (submit-option.ts is in the unlisted set on dev too)",
+      "scan-unbounded-materialization: 9 > baseline 0",
+      "check-migration-rls and check-migration-review: platform_pricing and other dev migrations only; none names this migration"
+    ],
+    "file_not_in_this_diff_dev_not_compared": [
+      "check-migration-only-ddl: locale-policy-pglite.spec-helper.ts:75 direct DDL",
+      "check-domain-persistence-contract: platform_* and subscription_policy_drafts findings",
+      "check-openapi-freshness could not run: nest build TS2304 'jest' at backend/src/common/testing/app-module-routes.spec-helper.ts:64,69. OpenAPI freshness is therefore unverified"
+    ],
+    "repo_contract": "billing/options.repo-contract.test.ts fails at the confirm replay with IDEMPOTENCY_STORAGE_UNAVAILABLE, also with the service and test as they stood before the fault-list work. The grant, factor, intent and two-school checks run before it and pass on the migration chain; the withdraw at school A after it and selectionReplayView are NOT proven on the chain (mock journey only)"
+  },
+  "provisional": [
+    "scripts/generate-portal-capability-ids.mjs (a writer; no gate script or workflow names it) was hand edited so approverListIdsFrom also returns the MINE literal; capability-ids.generated.json was then rewritten by it. Please check this against the 'Never' list",
+    "J081-AC6: with no approver named publication answers INVITE_AND_NAME_APPROVER; with someone else named it stays a plain 403",
+    "J081-AC7: the learner entry follows the live learner link; the binding is in a new OWN_RECORD_BINDINGS map, not NAV_OPERATION_BINDINGS (G5.5 forbids ABSENT bindings)",
+    "J081-AC8: replay does not take the school lock or database time; it reads grant, factor and the record live through guards and view",
+    "J081-AC8: writes run at read committed behind the school grant lock, so a revocation committed during the wait is seen"
+  ],
+  "not_done": [
+    "the Dart clients were not regenerated (ruled)",
+    "no browser run of the screens against a live stack"
+  ],
+  "hand_written_lines": {
+    "note": "every changed file is hand written except capability-ids.generated.json (+3, by its writer); git diff --numstat origin/dev...HEAD: 26 files, +1008 -146",
+    "ddl_outside_chain": "options.repo-contract.test.ts creates auth.mfa_factors if absent (test fixture only)"
+  }
+}

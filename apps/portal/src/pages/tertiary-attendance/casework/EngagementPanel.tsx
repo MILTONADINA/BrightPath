@@ -33,10 +33,16 @@ export interface EngagementPanelProps {
 }
 
 function indicatorEntries(indicator: Record<string, unknown> | null): [string, string][] {
-  if (!indicator) return [];
-  return Object.entries(indicator)
-    .filter(([, v]) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean')
-    .map(([k, v]) => [k.replace(/_/g, ' '), String(v)]);
+  if (indicator?.measured !== true) return [];
+  const counts: [string, string][] = [];
+  function add(label: string, value: unknown) {
+    if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) {
+      counts.push([label, String(value)]);
+    }
+  }
+  add('sessions', indicator.sessions);
+  if (indicator.states_withheld === false) add('recorded marks', indicator.recorded_marks);
+  return counts;
 }
 
 export function EngagementItem({ item, onContest }: { item: CaseworkEngagementItem; onContest?: (i: CaseworkEngagementItem) => void }) {
@@ -69,6 +75,10 @@ export function EngagementItem({ item, onContest }: { item: CaseworkEngagementIt
 }
 
 export function EngagementPanel({ modelRuleId, onContest }: EngagementPanelProps = {}) {
+  return <EngagementQuery key={modelRuleId} modelRuleId={modelRuleId} onContest={onContest} />;
+}
+
+function EngagementQuery({ modelRuleId, onContest }: EngagementPanelProps) {
   const [model, setModel] = useState(modelRuleId ?? '');
   const [cohortKey, setCohortKey] = useState('');
   const action = useCaseworkAction<CaseworkEngagementPage>();
@@ -76,7 +86,16 @@ export function EngagementPanel({ modelRuleId, onContest }: EngagementPanelProps
   const [cursor, setCursor] = useState<string | null>(null);
   const [withheld, setWithheld] = useState(0);
 
+  function clearResults() {
+    action.reset();
+    setItems([]);
+    setCursor(null);
+    setWithheld(0);
+  }
+
   async function load(next?: string) {
+    if (action.pending) return;
+    if (!next) clearResults();
     const page = await action.run(() =>
       caseworkApi.engagement({
         model_rule_id: model.trim(),
@@ -85,13 +104,19 @@ export function EngagementPanel({ modelRuleId, onContest }: EngagementPanelProps
         ...(next ? { cursor: next } : {}),
       }),
     );
-    if (!page) return;
+    if (!page) {
+      setItems([]);
+      setCursor(null);
+      setWithheld(0);
+      action.setResult(null);
+      return;
+    }
     const approved = page.model !== null;
     const published = approved ? page.data.filter((i) => i.published && i.indicator !== null) : [];
     const suppressed = approved ? page.data.filter((i) => !i.published && i.human_review).length : 0;
-    setItems((prev) => (next ? [...prev, ...published] : published));
+    setItems((prev) => (next && approved ? [...prev, ...published] : published));
     setWithheld((prev) => (next ? prev + suppressed : suppressed));
-    setCursor(page.meta.hasMore ? page.meta.nextCursor : null);
+    setCursor(approved && page.meta.hasMore ? page.meta.nextCursor : null);
   }
 
   function submit(e: FormEvent) {
@@ -107,8 +132,10 @@ export function EngagementPanel({ modelRuleId, onContest }: EngagementPanelProps
       <Typography variant="h2" sx={{ fontSize: '1.4rem', fontWeight: 600 }}>{t('engagement.title')}</Typography>
       <Box component="form" onSubmit={submit} aria-label={t('engagement.load')}>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-          <TextField label="Approved model version" value={model} onChange={(e) => setModel(e.target.value)} sx={{ flex: 1 }} />
-          <TextField label="Group (optional)" value={cohortKey} inputProps={{ maxLength: 200 }} onChange={(e) => setCohortKey(e.target.value)} />
+          <TextField label="Approved model version" disabled={action.pending} value={model}
+            onChange={(e) => { clearResults(); setModel(e.target.value); }} sx={{ flex: 1 }} />
+          <TextField label="Group (optional)" disabled={action.pending} value={cohortKey} inputProps={{ maxLength: 200 }}
+            onChange={(e) => { clearResults(); setCohortKey(e.target.value); }} />
           <Button type="submit" variant="outlined" disabled={!isUuid(model) || action.pending} sx={{ minHeight: 48, alignSelf: 'flex-start' }}>
             {t('engagement.load')}
           </Button>
@@ -120,7 +147,9 @@ export function EngagementPanel({ modelRuleId, onContest }: EngagementPanelProps
       {action.error && <CaseworkError error={action.error} />}
       <LiveRegion>
         {page && !action.error && !visible && (
-          <Typography data-testid="engagement-not-available">{t('engagement.not_available')}</Typography>
+          <Typography data-testid="engagement-not-available">
+            {page.model && !page.data.length && !withheld && !cursor ? t('engagement.not_measured') : t('engagement.not_available')}
+          </Typography>
         )}
         {visible && page?.model && (
           <PanelSection title={t('engagement.model', { version: page.model.model_version, purpose: page.model.purpose })}>
@@ -134,7 +163,7 @@ export function EngagementPanel({ modelRuleId, onContest }: EngagementPanelProps
           </Typography>
         )}
       </LiveRegion>
-      {visible && cursor && (
+      {cursor && (
         <Box>
           <Button variant="text" onClick={() => void load(cursor)} disabled={action.pending} sx={{ minHeight: 48 }}>Show more</Button>
         </Box>

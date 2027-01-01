@@ -12,7 +12,8 @@
 --   Reversal is a new migration that removes, in this order, the tables
 --   tertiary_section_allocations, tertiary_offering_sections, tertiary_section_policies.
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261126235000_scoped_access_path_indexes).
+--   (20261230031402_tertiary_attendance_grant_lifecycle,
+--   20261126235000_scoped_access_path_indexes).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

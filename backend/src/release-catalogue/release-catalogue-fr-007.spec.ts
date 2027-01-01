@@ -137,20 +137,13 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/platform/pricing/schools/:schoolId/offers',
   'platform.pricing.school_offer.approve':
     'POST /api/v1/platform/pricing/school-offers/:offerId/approve',
-  'signup.intent.bootstrap':
-    'POST /api/v1/practice/signup/bootstrap',
-  'signup.intent.resume':
-    'GET /api/v1/practice/signup/resume',
-  'signup.person.register':
-    'POST /api/v1/practice/signup/register',
-  'signup.person.confirm':
-    'POST /api/v1/practice/signup/confirm',
-  'signup.school.open':
-    'POST /api/v1/practice/signup/school',
-  'signup.school-standing.read':
-    'GET /api/v1/practice/school-standing',
-  'signup.school-offer.read':
-    'GET /api/v1/practice/school-offer',
+  'signup.intent.bootstrap': 'POST /api/v1/practice/signup/bootstrap',
+  'signup.intent.resume': 'GET /api/v1/practice/signup/resume',
+  'signup.person.register': 'POST /api/v1/practice/signup/register',
+  'signup.person.confirm': 'POST /api/v1/practice/signup/confirm',
+  'signup.school.open': 'POST /api/v1/practice/signup/school',
+  'signup.school-standing.read': 'GET /api/v1/practice/school-standing',
+  'signup.school-offer.read': 'GET /api/v1/practice/school-offer',
   'platform.tenant.activation_offers_read':
     'GET /api/v1/platform/tenants/:tenantId/activation-offers',
   // Amendment 6: exact scheduler trigger bindings; no neighbouring route inherits admission.

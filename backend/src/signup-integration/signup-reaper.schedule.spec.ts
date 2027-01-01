@@ -25,9 +25,9 @@ describe('P8-64 abandoned sign-up reaper schedule', () => {
   afterEach(() => jest.useRealTimers());
 
   it('is part of the sign-up module', () => {
-    expect(
-      Reflect.getMetadata('providers', SignupIntegrationModule),
-    ).toContain(SignupReaperSchedule);
+    expect(Reflect.getMetadata('providers', SignupIntegrationModule)).toContain(
+      SignupReaperSchedule,
+    );
   });
 
   it('expires abandoned sign-ups every period without a new sign-up, and stops on close', async () => {

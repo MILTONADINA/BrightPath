@@ -28,6 +28,7 @@ vi.mock('@/components/pwa/PWAInstallPrompt', () => ({ PWAInstallPrompt: () => nu
 vi.mock('@/components/mobile/BottomNav', () => ({ BottomNav: () => null }));
 vi.mock('@/components/common/HelpReportFAB', () => ({ HelpReportFAB: () => null }));
 vi.mock('@/components/tenancy-lifecycle/TenantRestrictedBanner', () => ({ TenantRestrictedBanner: () => null }));
+vi.mock('@/components/onboarding/SchoolStandingBanner', () => ({ SchoolStandingBanner: () => null }));
 
 import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
 import { RoleBasedLayout } from '@/components/layout/RoleBasedLayout';

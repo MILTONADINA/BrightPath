@@ -7,6 +7,7 @@
  * completion: no "all clear", no "round complete", no "site safe", no
  * "cleared" (the SecurityManualProcedurePanel copy gate is the check).
  */
+import { useCallback, useRef } from 'react';
 import { isSaveOutcomeUnknown } from '@/lib/domain-persistence/save-outcome';
 
 export const SECURITY_OPS_UI_COPY = Object.freeze({
@@ -116,6 +117,9 @@ const REFUSAL_COPY: Record<string, string> = {
     'No one is named for round assignments. Ask a school administrator to name a person.',
   SECURITY_ROUND_APPROVER_REQUIRED:
     'Only a person the school named for round assignments can do this.',
+  SECURITY_ROUND_SCHOOL_NOT_RECORDED:
+    'This round has no school recorded, so no one can be assigned to it.',
+  SECURITY_ROUND_SCHOOL_NOT_GRANTED: 'You may not record rounds for this school.',
   'SECURITY.VISITOR.PROCEDURE_UNCONFIGURED':
     'Your school has no entry procedure configured, so nothing is collected. Ask an administrator to configure it, and follow the manual entry procedure meanwhile.',
   [SECURITY_VISITOR_IDENTITY_REQUIRED]:
@@ -161,6 +165,20 @@ export function securityOpsSaveFailureText(error: unknown): string {
 
 export function newSecurityOpsIntentId(): string {
   return crypto.randomUUID();
+}
+
+/**
+ * One intent id for one content (school included), for as long as the screen is
+ * open: a retry, a step-up resend or an undone edit is the same request.
+ */
+export function useSecurityOpsIntents(): (content: unknown) => string {
+  const ids = useRef(new Map<string, string>());
+  return useCallback((content: unknown) => {
+    const key = JSON.stringify(content);
+    const id = ids.current.get(key) ?? newSecurityOpsIntentId();
+    ids.current.set(key, id);
+    return id;
+  }, []);
 }
 
 export function formatSecurityOpsTime(iso: string | null | undefined): string {

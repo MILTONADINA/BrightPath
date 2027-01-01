@@ -1,7 +1,6 @@
 /**
- * Feature 33 AC-J130-2: a named person reads the school's round assignments and
- * revokes one. New assignments are not offered: a guard round records no school,
- * so there is no list of this school's rounds to choose from.
+ * Feature 33 AC-J130-2, AC-J130-3: a named person reads the school's round
+ * assignments, revokes one and assigns a recorded round to a guard.
  */
 import { useState } from 'react';
 import { Alert, Button, Paper, Stack, TextField, Typography } from '@mui/material';
@@ -17,6 +16,7 @@ import {
   newSecurityOpsIntentId,
   securityOpsSaveFailureText,
 } from './security-ops-shared';
+import { SecurityRoundIssueForm } from './SecurityRoundIssueForm';
 import {
   SecurityOpsEmpty,
   SecurityOpsLoadMore,
@@ -97,10 +97,6 @@ export default function SecurityRoundAppointments() {
       description="Guard round assignments of your school, for the person the school named for them."
       errors={[list.error]}
     >
-      <Alert severity="info" role="note" sx={{ my: 2 }}>
-        New assignments cannot be made here yet: guard rounds record no school, so there is no list
-        of rounds to choose from.
-      </Alert>
       {list.isLoading ? (
         <SecurityOpsLoading label="Loading round assignments" />
       ) : list.error && items.length === 0 ? (
@@ -119,6 +115,10 @@ export default function SecurityRoundAppointments() {
         loading={list.isFetchingNextPage}
         onMore={() => void list.fetchNextPage()}
       />
+      <Typography component="h2" variant="h6" sx={{ mt: 3, mb: 1 }}>
+        Assign a round
+      </Typography>
+      <SecurityRoundIssueForm />
     </SecurityOpsPage>
   );
 }

@@ -225,6 +225,8 @@ describe('FR-010 prototype modules stay absent', () => {
       // Feature 33 AC-J129-1 / AC-J130-2: the entry-procedure and round-assignment screens.
       ['/security/entry-procedures', 'security.visitor.record'],
       ['/security/round-appointments', 'security.round.record'],
+      ['/security/record-round', 'security.round.record'],
+      ['/security/retention-policies', 'security.visitor.record'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

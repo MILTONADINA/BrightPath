@@ -53,8 +53,9 @@ export default function SecurityEntryProcedures() {
         <SecurityOpsEmpty text="No drafts yet." />
       ) : (
         <Stack component="ul" spacing={1} sx={{ p: 0, m: 0 }}>
-          {drafts.map((draft) => (
-            <SecurityEntryProcedureDraftItem key={draft.id} draft={draft} />
+          {drafts.map((draft, index) => (
+            // Newest first: only the newest draft is published.
+            <SecurityEntryProcedureDraftItem key={draft.id} draft={draft} newest={index === 0} />
           ))}
         </Stack>
       )}

@@ -9,14 +9,20 @@ import {
 import { describeEntryProcedure } from './security-entry-procedure-copy';
 import {
   formatSecurityOpsTime,
-  newSecurityOpsIntentId,
   securityOpsSaveFailureText,
+  useSecurityOpsIntents,
 } from './security-ops-shared';
 
-export function SecurityEntryProcedureDraftItem({ draft }: { draft: EntryProcedureDraft }) {
+export function SecurityEntryProcedureDraftItem({
+  draft,
+  newest,
+}: {
+  draft: EntryProcedureDraft;
+  newest: boolean;
+}) {
   const publish = usePublishEntryProcedure();
+  const intentFor = useSecurityOpsIntents();
   const [reason, setReason] = useState('');
-  const [intent, setIntent] = useState<{ key: string; id: string } | null>(null);
   return (
     <Paper component="li" variant="outlined" sx={{ p: 2, listStyle: 'none' }}>
       <Typography variant="body2">{describeEntryProcedure(draft)}</Typography>
@@ -28,6 +34,10 @@ export function SecurityEntryProcedureDraftItem({ draft }: { draft: EntryProcedu
           <CheckCircleOutlineIcon fontSize="small" />
           <Typography variant="body2">Published</Typography>
         </Stack>
+      ) : !newest ? (
+        <Typography variant="body2" sx={{ mt: 1 }}>
+          Replaced by a newer draft.
+        </Typography>
       ) : (
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mt: 1 }}>
           <TextField
@@ -41,10 +51,8 @@ export function SecurityEntryProcedureDraftItem({ draft }: { draft: EntryProcedu
             variant="outlined"
             disabled={!reason.trim() || publish.isPending}
             onClick={() => {
-              const key = reason.trim();
-              const id = intent?.key === key ? intent.id : newSecurityOpsIntentId();
-              setIntent({ key, id });
-              publish.mutate({ draftId: draft.id, intent_id: id, reason: key });
+              const content = { draftId: draft.id, reason: reason.trim() };
+              publish.mutate({ ...content, intent_id: intentFor(content) });
             }}
             sx={{ minHeight: 48 }}
           >

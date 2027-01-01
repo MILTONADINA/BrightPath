@@ -12,6 +12,11 @@ const FAMILY_SCREEN_CAPABILITIES: Readonly<Record<string, readonly string[]>> = 
   'security.facility_safety': ['facility.workorder.manage', 'facility.workorder.complete'],
   'security.entry_procedures': ['security.visitor.record'],
   'security.round_assignments': ['security.round.record'],
+  'security.retention_policy': [
+    'security.visitor.record',
+    'security.round.record',
+    'security.incident.review',
+  ],
 };
 
 /** Every page: "not held" is never said from a part of the list. */

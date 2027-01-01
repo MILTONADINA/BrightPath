@@ -12,7 +12,7 @@ import {
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined';
 import { useDraftEntryProcedure, type EntryField } from '@/hooks/useSecurityEntryProcedures';
 import { ENTRY_FIELD_LABELS } from './security-entry-procedure-copy';
-import { newSecurityOpsIntentId, securityOpsSaveFailureText } from './security-ops-shared';
+import { securityOpsSaveFailureText, useSecurityOpsIntents } from './security-ops-shared';
 
 export function SecurityEntryProcedureForm() {
   const draft = useDraftEntryProcedure();
@@ -20,8 +20,7 @@ export function SecurityEntryProcedureForm() {
   const [retention, setRetention] = useState('');
   const [boundary, setBoundary] = useState('');
   const [reason, setReason] = useState('');
-  // One intent per content, so a retry is the same request.
-  const [intent, setIntent] = useState<{ key: string; id: string } | null>(null);
+  const intentFor = useSecurityOpsIntents();
   const minutes = Number(boundary);
   const valid =
     !!retention.trim() &&
@@ -43,10 +42,7 @@ export function SecurityEntryProcedureForm() {
           day_boundary_minutes: minutes,
           reason: reason.trim(),
         };
-        const key = JSON.stringify(content);
-        const id = intent?.key === key ? intent.id : newSecurityOpsIntentId();
-        setIntent({ key, id });
-        draft.mutate({ intent_id: id, ...content });
+        draft.mutate({ intent_id: intentFor(content), ...content });
       }}
     >
       <FormGroup aria-label="Fields the visitor must give">

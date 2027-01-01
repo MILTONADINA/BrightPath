@@ -1,11 +1,11 @@
 /**
- * Feature 33 AC-J132-2: the school's published work-order type versions.
- * Drafting and publishing (FR-017, two people) have routes but no screen: the
- * published API document does not list them yet.
+ * Feature 33 AC-J132-2, AC-J132-4: the school's published work-order type
+ * versions, and drafting and publishing by two people (FR-017).
  */
-import { Alert, Paper, Stack, Typography } from '@mui/material';
+import { Paper, Stack, Typography } from '@mui/material';
 import { useWorkOrderTypes } from '@/hooks/useSecurityFacilities';
 import { formatSecurityOpsTime } from './security-ops-shared';
+import { SecurityWorkOrderTypeDrafts } from './SecurityWorkOrderTypeDrafts';
 import {
   SecurityOpsEmpty,
   SecurityOpsLoadMore,
@@ -17,16 +17,15 @@ import {
 export default function SecurityWorkOrderTypes() {
   const list = useWorkOrderTypes();
   const types = list.data?.pages.flatMap((p) => p.data) ?? [];
+  const latest = new Map<string, number>();
+  for (const type of types)
+    latest.set(type.type_code, Math.max(type.version, latest.get(type.type_code) ?? 0));
   return (
     <SecurityOpsPage
       title="Work-order types"
       description="The published types of work order and the completion evidence each one needs."
       errors={[list.error]}
     >
-      <Alert severity="info" role="note" sx={{ my: 2 }} data-testid="publishing-unavailable">
-        Drafting and publishing a work-order type are not on this screen yet. One person drafts it
-        and another publishes it.
-      </Alert>
       {list.isLoading ? (
         <SecurityOpsLoading label="Loading work-order types" />
       ) : list.error && types.length === 0 ? (
@@ -58,6 +57,7 @@ export default function SecurityWorkOrderTypes() {
         loading={list.isFetchingNextPage}
         onMore={() => void list.fetchNextPage()}
       />
+      {list.isSuccess && <SecurityWorkOrderTypeDrafts published={latest} />}
     </SecurityOpsPage>
   );
 }

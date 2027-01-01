@@ -47,6 +47,8 @@ export const DEPARTMENT_FAMILY_NAVIGATION: Readonly<Record<string, DepartmentFam
     "/security/site-safety": "BP-DEPT-SECURITY-001",
     "/security/entry-procedures": "BP-DEPT-SECURITY-001",
     "/security/round-appointments": "BP-DEPT-SECURITY-001",
+    "/security/record-round": "BP-DEPT-SECURITY-001",
+    "/security/retention-policies": "BP-DEPT-SECURITY-001",
     "/admin/transport": "BP-DEPT-TRANSPORT-001",
     "/transport/dashboard": "BP-DEPT-TRANSPORT-001",
     "/transport/handover-authorities": "BP-DEPT-TRANSPORT-001",

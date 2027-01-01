@@ -12,6 +12,21 @@
     "lib/api/classes-create.ts": {
       "suites": ["tests/receipts/class-create.g52.test.ts"]
     },
+    "pages/support/security-ops/SecurityEntryProcedureDraftItem.tsx": {
+      "suites": ["tests/receipts/security-ops.g52.test.tsx"]
+    },
+    "pages/support/security-ops/SecurityEntryProcedureForm.tsx": {
+      "suites": ["tests/receipts/security-ops.g52.test.tsx"]
+    },
+    "pages/support/security-ops/SecurityRetentionPolicyDraftItem.tsx": {
+      "suites": ["tests/receipts/security-ops.g52.test.tsx"]
+    },
+    "pages/support/security-ops/SecurityRetentionPolicyForm.tsx": {
+      "suites": ["tests/receipts/security-ops.g52.test.tsx"]
+    },
+    "pages/support/security-ops/SecurityWorkOrderTypeDrafts.tsx": {
+      "suites": ["tests/receipts/security-ops.g52.test.tsx"]
+    },
     "pages/identity/AdministratorInvitationPage.tsx": {
       "suites": ["tests/receipts/admin-invitation.g52.test.tsx"]
     },

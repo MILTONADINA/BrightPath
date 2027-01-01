@@ -89,12 +89,28 @@ describe('J129 entry procedure screen', () => {
     const user = userEvent.setup();
     mockPost.mockRejectedValue(apiError(408, 'REQUEST.TIMEOUT'));
     renderSecurityOps(<SecurityEntryProcedures />);
-    await user.type(await screen.findByRole('textbox', { name: /Reason for publishing/ }), 'reviewed');
+    await user.type(
+      await screen.findByRole('textbox', { name: /Reason for publishing/ }),
+      'reviewed'
+    );
     await user.click(screen.getByRole('button', { name: 'Publish' }));
     expect(await screen.findByText(/It is not known whether this was saved/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Publish' }));
     await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(2));
     expect(mockPost.mock.calls[1][1].intent_id).toBe(mockPost.mock.calls[0][1].intent_id);
+  });
+
+  it('offers only the newest draft for publication', async () => {
+    mockGet.mockImplementation((url: string) =>
+      Promise.resolve(
+        url.endsWith('/in-force')
+          ? ok({ available: true, procedure: null })
+          : keyset([DRAFT, { ...DRAFT, id: '11111111-8888-4888-8888-888888888888' }])
+      )
+    );
+    renderSecurityOps(<SecurityEntryProcedures />);
+    expect(await screen.findByText('Replaced by a newer draft.')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Publish' })).toHaveLength(1);
   });
 
   it('never shows a failed read as no drafts', async () => {

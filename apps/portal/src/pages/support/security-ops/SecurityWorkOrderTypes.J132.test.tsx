@@ -1,6 +1,6 @@
 /**
- * AC-J132-2 (feature 33): the school's work-order type versions, with
- * publishing shown as not available and a failed read never shown as empty.
+ * AC-J132-2 (feature 33): the school's work-order type versions, and a failed
+ * read never shown as empty.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen } from '@testing-library/react';
@@ -32,15 +32,11 @@ beforeEach(() => {
 });
 
 describe('J132 work-order types screen', () => {
-  it('lists the versions and says publishing is not available, with no form', async () => {
+  it('lists the published versions', async () => {
     renderSecurityOps(<SecurityWorkOrderTypes />);
     expect(await screen.findByText('electrical, version 2')).toBeInTheDocument();
     expect(screen.getByText('Completion evidence: photo, sign_off')).toBeInTheDocument();
-    expect(screen.getByTestId('publishing-unavailable')).toHaveTextContent(
-      'Drafting and publishing a work-order type are not on this screen yet.'
-    );
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(mockGet.mock.calls[0][0]).toBe('/security-ops/work-order-types');
+    expect(mockGet.mock.calls.map((call) => call[0])).toContain('/security-ops/work-order-types');
   });
 
   it('says so when the school has published none', async () => {

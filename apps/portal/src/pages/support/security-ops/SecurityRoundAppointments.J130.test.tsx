@@ -33,7 +33,11 @@ beforeEach(() => {
   mockGet.mockReset();
   mockPost.mockReset();
   mockPost.mockResolvedValue(ok({}));
-  mockGet.mockResolvedValue(keyset([ITEM]));
+  mockGet.mockImplementation((url: string) =>
+    Promise.resolve(
+      url.endsWith('/officers') ? ok({ data: [] }) : keyset(url.endsWith('/rounds') ? [] : [ITEM])
+    )
+  );
 });
 
 describe('J130 round assignments screen', () => {
@@ -61,12 +65,17 @@ describe('J130 round assignments screen', () => {
     expect(await screen.findByText(/It is not known whether this was saved/)).toBeInTheDocument();
   });
 
-  it('offers no revoke for a revoked assignment and says why none can be made', async () => {
-    mockGet.mockResolvedValue(keyset([{ ...ITEM, revoked: true }]));
+  it('offers no revoke for a revoked assignment', async () => {
+    mockGet.mockImplementation((url: string) =>
+      Promise.resolve(
+        url.endsWith('/officers')
+          ? ok({ data: [] })
+          : keyset(url.endsWith('/rounds') ? [] : [{ ...ITEM, revoked: true }])
+      )
+    );
     renderSecurityOps(<SecurityRoundAppointments />);
     expect(await screen.findByText('Revoked')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Revoke' })).not.toBeInTheDocument();
-    expect(screen.getByRole('note')).toHaveTextContent('guard rounds record no school');
   });
 
   it('never shows a failed read as no assignments', async () => {

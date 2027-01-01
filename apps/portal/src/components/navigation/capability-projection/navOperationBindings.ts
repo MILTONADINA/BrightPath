@@ -203,6 +203,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/security/site-safety': 'facility.workorder.manage',
   '/security/entry-procedures': 'security.visitor.record',
   '/security/round-appointments': 'security.round.record',
+  '/security/record-round': 'security.round.record',
+  '/security/retention-policies': 'security.visitor.record',
   // P1-3: ClassesManagement reads /classes/form/* and posts /classes, both under
   // the BP-ACADEMIC-COHORT-001 school grant. Appended last: no grant home moves.
   '/admin/classes': 'BP-ACADEMIC-COHORT-001',
@@ -218,6 +220,8 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]
   '/admin/core-subjects': ['academic.subject.read', 'academic.subject_catalogue.draft_list'],
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
   '/security/site-safety': 'facility.workorder.complete',
+  // Each kind of retained record has its own capability (feature 33 FR-030).
+  '/security/retention-policies': ['security.round.record', 'security.incident.review'],
   // The other drafting grants, and the named approvers (FR-019, SR-010).
   '/records/learners': [
     'activity.participation.record',

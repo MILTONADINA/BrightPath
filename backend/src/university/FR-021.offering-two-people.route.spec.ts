@@ -335,6 +335,37 @@ describe('FR-021 offering and mapping by two people', () => {
     await expect(replay([SIBLING])).rejects.toMatchObject({ status: 404 });
   });
 
+  it('gives a stored offering its course only by a draft that another person publishes', async () => {
+    const w = world();
+    w.rows('course_offerings').push({
+      id: id(60),
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      course_id: id(61),
+      university_course_id: null,
+      academic_year_id: YEAR,
+      semester: 1,
+      is_active: true,
+    });
+    drafter(w);
+    publisher(w);
+    const res = await call(
+      w,
+      PERSON,
+      'post',
+      '/university/course-offerings',
+      draftBody({ target_offering_id: id(60) }),
+    );
+    expect(res.status).toBe(201);
+    expect(offerings(w)[0].university_course_id).toBeNull();
+    expect((await publish(w, SECOND, res.body.id as string)).status).toBe(200);
+    expect(offerings(w)).toHaveLength(1);
+    expect(offerings(w)[0]).toMatchObject({
+      university_course_id: COURSE,
+      published_by: SECOND,
+    });
+  });
+
   it('AC1 publishes, maps, confirms and shows the learner the section', async () => {
     const w = world();
     const draftId = await drafted(w);

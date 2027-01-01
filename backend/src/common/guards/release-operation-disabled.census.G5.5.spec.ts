@@ -135,6 +135,18 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/control/manifests',
+  // Governed retention and holds (J163, J198, J202), deny-only: no release may
+  // run it; supervisor ruling 2026-12-23, owner confirms before main; no
+  // verdict on file accepts it (order O120).
+  'GET /api/v1/governed/evidence-holds',
+  // Governed retention and holds (J163, J198, J202), deny-only: no release may
+  // run it; supervisor ruling 2026-12-23, owner confirms before main; no
+  // verdict on file accepts it (order O120).
+  'GET /api/v1/governed/job-retention',
+  // Governed retention and holds (J163, J198, J202), deny-only: no release may
+  // run it; supervisor ruling 2026-12-23, owner confirms before main; no
+  // verdict on file accepts it (order O120).
+  'GET /api/v1/governed/webhook-retention',
   'GET /api/v1/platform/cancellation-terms/:tenantId/versions',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
@@ -195,6 +207,42 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/control/manifests/:id/transitions',
+  // Governed retention and holds (J163, J198, J202), deny-only: no release may
+  // run it; supervisor ruling 2026-12-23, owner confirms before main; no
+  // verdict on file accepts it (order O120).
+  'POST /api/v1/governed/evidence-holds/draft',
+  // Governed retention and holds (J163, J198, J202), deny-only: no release may
+  // run it; supervisor ruling 2026-12-23, owner confirms before main; no
+  // verdict on file accepts it (order O120).
+  'POST /api/v1/governed/evidence-holds/publish',
+  // Governed retention and holds (J163, J198, J202), deny-only: no release may
+  // run it; supervisor ruling 2026-12-23, owner confirms before main; no
+  // verdict on file accepts it (order O120).
+  'POST /api/v1/governed/evidence-holds/withdraw',
+  // Governed retention and holds (J163, J198, J202), deny-only: no release may
+  // run it; supervisor ruling 2026-12-23, owner confirms before main; no
+  // verdict on file accepts it (order O120).
+  'POST /api/v1/governed/job-retention/draft',
+  // Governed retention and holds (J163, J198, J202), deny-only: no release may
+  // run it; supervisor ruling 2026-12-23, owner confirms before main; no
+  // verdict on file accepts it (order O120).
+  'POST /api/v1/governed/job-retention/publish',
+  // Governed retention and holds (J163, J198, J202), deny-only: no release may
+  // run it; supervisor ruling 2026-12-23, owner confirms before main; no
+  // verdict on file accepts it (order O120).
+  'POST /api/v1/governed/job-retention/withdraw',
+  // Governed retention and holds (J163, J198, J202), deny-only: no release may
+  // run it; supervisor ruling 2026-12-23, owner confirms before main; no
+  // verdict on file accepts it (order O120).
+  'POST /api/v1/governed/webhook-retention/draft',
+  // Governed retention and holds (J163, J198, J202), deny-only: no release may
+  // run it; supervisor ruling 2026-12-23, owner confirms before main; no
+  // verdict on file accepts it (order O120).
+  'POST /api/v1/governed/webhook-retention/publish',
+  // Governed retention and holds (J163, J198, J202), deny-only: no release may
+  // run it; supervisor ruling 2026-12-23, owner confirms before main; no
+  // verdict on file accepts it (order O120).
+  'POST /api/v1/governed/webhook-retention/withdraw',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/ops/signal-inventories',

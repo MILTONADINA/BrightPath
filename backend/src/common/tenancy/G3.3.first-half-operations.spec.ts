@@ -872,7 +872,10 @@ const MFA_PROOF: readonly string[] = [
   'sync.retained_report.read',
   // J203 / BM-345: the keep and the publish carry a second factor.
   'sync.retained_report.create',
+  'sync.retention_rule.draft',
   'sync.retention_rule.publish',
+  'sync.retention_rule.state',
+  'sync.retention_rule.terminate',
   'platform.plan_entitlements.draft',
   'platform.plan_entitlements.publish',
   'platform.tenant.subscription_activate',

@@ -21193,6 +21193,15 @@ same read; the same intent with another person, school or content MUST be refuse
 and write nothing, with or without an `Idempotency-Key`. A refusal by the
 writing transaction before its first write MUST carry `provenNoEffect: true`.
 
+**Falsified by:** a grade level created by a person with only a role label, or with
+a grant of another school; one written after the grant ended while the request
+waited for the lock; a stored answer given to a person who no longer holds the
+grant; or one intent accepted for another person, school or content.
+
+**Why:** the route was admitted by role label, so a person could create a level
+without the school having given the duty to anyone, and a repeated request had
+no stored intent to be recognised by.
+
 **Enforced by:** `backend/src/academic/grade-level-create-grant.INV-AUTHZ-615.spec.ts`.
 
 ### INV-VERIFY-240 — The G5.5 and G3.3 census pins MUST live in their pin files, equal the measured values, and move only by the writer under a named pin

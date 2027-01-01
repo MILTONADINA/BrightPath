@@ -36,7 +36,7 @@ describe('BP-ENROLMENT-CREATE-001 controller', () => {
 
     await controller.create(body, req);
 
-    expect(service.create).toHaveBeenCalledWith(TENANT, ACTOR, body);
+    expect(service.create).toHaveBeenCalledWith(TENANT, ACTOR, body, null);
   });
 
   it('refuses a request with no tenant context before the service runs (fail closed)', () => {

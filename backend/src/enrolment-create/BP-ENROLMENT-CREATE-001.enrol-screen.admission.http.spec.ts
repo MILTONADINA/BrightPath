@@ -5,6 +5,12 @@
  * stubbed and the database is in memory: no constraint, lock or AppModule global
  * guard is proven here.
  */
+// The grant and second factor read inside the writing transaction has its own
+// real-database proof (cohort-section-link.round3.repo-contract.test.ts).
+jest.mock('../enrolment-read/section-link-authority.helper', () => ({
+  ...jest.requireActual('../enrolment-read/section-link-authority.helper'),
+  assertEnrolmentWriteAuthority: jest.fn(),
+}));
 import { ExecutionContext, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';

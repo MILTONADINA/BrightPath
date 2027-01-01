@@ -1,3 +1,9 @@
+// The grant and second factor read inside the writing transaction has its own
+// real-database proof (cohort-section-link.round3.repo-contract.test.ts).
+jest.mock('../enrolment-read/section-link-authority.helper', () => ({
+  ...jest.requireActual('../enrolment-read/section-link-authority.helper'),
+  assertEnrolmentWriteAuthority: jest.fn(),
+}));
 import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
 import { EnrolmentCreateController } from './enrolment-create.controller';
 import { EnrolmentCreateService } from './enrolment-create.service';

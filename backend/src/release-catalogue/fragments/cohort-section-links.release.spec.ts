@@ -12,8 +12,11 @@ import request = require('supertest');
 import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../../auth/supabase.guard';
+import { AcademicDutyGuard } from '../../auth/role-grants/academic-duty.guard';
 import { ReleaseAdmissionGuard } from '../../common/guards/release-admission.guard';
 import { ReleaseOperationGuard } from '../../common/guards/release-operation.guard';
+import { SchoolDutyFactorGuard } from '../../common/guards/school-duty-factor.guard';
+import { SectionLinkApproverGuard } from '../../enrolment-read/section-link-approver.guard';
 import { CohortSectionLinkController } from '../../enrolment-read/cohort-section-link.controller';
 import { CohortSectionLinkService } from '../../enrolment-read/cohort-section-link.service';
 import { CohortSectionOptionsService } from '../../enrolment-read/cohort-section-options.service';
@@ -138,6 +141,12 @@ beforeAll(async () => {
     .overrideGuard(SchoolCapabilityGuard)
     .useValue({ canActivate: () => true })
     .overrideGuard(ApproverPathSchoolGuard)
+    .useValue({ canActivate: () => true })
+    .overrideGuard(SectionLinkApproverGuard)
+    .useValue({ canActivate: () => true })
+    .overrideGuard(SchoolDutyFactorGuard)
+    .useValue({ canActivate: () => true })
+    .overrideGuard(AcademicDutyGuard)
     .useValue({ canActivate: () => true })
     .compile();
   app = module.createNestApplication({ logger: false });

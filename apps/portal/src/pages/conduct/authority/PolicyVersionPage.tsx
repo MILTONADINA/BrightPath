@@ -1,13 +1,18 @@
-/** /admin/conduct/policy: feature 60 FR-025, publish a conduct policy version of the acting school. */
+/** /admin/conduct/policy: feature 60 FR-025, one holder drafts the acting school's policy, another publishes. */
 import { useRef, useState, type FormEvent } from 'react';
 import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import { projectionAdmits } from '@/pages/admin/role-grants/grant-access';
-import { publishConductPolicy, type ConductPolicyBody } from '@/lib/api/disciplinary/conduct-authority';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  draftConductPolicy,
+  type ConductPolicyBody,
+} from '@/lib/api/disciplinary/conduct-authority';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import { AuthorityFrame } from './AuthorityFrame';
+import { PolicyDrafts } from './PolicyDrafts';
 import { policyErrorText } from './authority-copy';
 
 const PUBLISH_CAPABILITY = 'conduct.policy.publish';
@@ -45,7 +50,8 @@ function bodyOf(schoolId: string, form: typeof EMPTY): Omit<ConductPolicyBody, '
 function PolicyForm({ schoolId }: { schoolId: string }) {
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
-  const [published, setPublished] = useState(false);
+  const client = useQueryClient();
+  const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // FR-027: one intent per content, so a retry after a failure writes nothing twice.
   const intent = useRef<{ key: string; id: string } | null>(null);
@@ -54,7 +60,7 @@ function PolicyForm({ schoolId }: { schoolId: string }) {
       label={label}
       value={form[name]}
       onChange={(event) => {
-        setPublished(false);
+        setSaved(false);
         setForm({ ...form, [name]: event.target.value });
       }}
       {...extra}
@@ -69,10 +75,11 @@ function PolicyForm({ schoolId }: { schoolId: string }) {
       const body = bodyOf(schoolId, form);
       const key = JSON.stringify(body);
       if (intent.current?.key !== key) intent.current = { key, id: crypto.randomUUID() };
-      await publishConductPolicy({ intent_id: intent.current.id, ...body });
+      await draftConductPolicy({ intent_id: intent.current.id, ...body });
       intent.current = null;
       setForm(EMPTY);
-      setPublished(true);
+      setSaved(true);
+      void client.invalidateQueries({ queryKey: ['conduct-policy-drafts', schoolId] });
     } catch (failure) {
       setError(policyErrorText(failure));
     } finally {
@@ -80,22 +87,46 @@ function PolicyForm({ schoolId }: { schoolId: string }) {
     }
   };
   return (
-    <Stack component="form" spacing={2} sx={{ maxWidth: 560 }} onSubmit={(event: FormEvent) => void submit(event)}>
-      {field('jurisdiction', 'Jurisdiction', { required: true, slotProps: { htmlInput: { maxLength: 60 } } })}
+    <Stack
+      component="form"
+      spacing={2}
+      sx={{ maxWidth: 560 }}
+      onSubmit={(event: FormEvent) => void submit(event)}
+    >
+      {field('jurisdiction', 'Jurisdiction', {
+        required: true,
+        slotProps: { htmlInput: { maxLength: 60 } },
+      })}
       {field('from', 'In force from', { ...day, required: true })}
       {field('until', 'In force until (optional)', day)}
-      {field('proof', 'Proof standard (optional)', { slotProps: { htmlInput: { maxLength: 200 } } })}
-      {field('appeal', 'Appeal window in days (optional)', { type: 'number', slotProps: { htmlInput: { min: 1, max: 365 } } })}
-      {field('cell', 'Smallest group shown in totals (optional)', { type: 'number', slotProps: { htmlInput: { min: 1, max: 1000 } } })}
-      {field('outcomes', 'Permitted outcome types, one per line (optional)', { multiline: true, minRows: 3 })}
+      {field('proof', 'Proof standard (optional)', {
+        slotProps: { htmlInput: { maxLength: 200 } },
+      })}
+      {field('appeal', 'Appeal window in days (optional)', {
+        type: 'number',
+        slotProps: { htmlInput: { min: 1, max: 365 } },
+      })}
+      {field('cell', 'Smallest group shown in totals (optional)', {
+        type: 'number',
+        slotProps: { htmlInput: { min: 1, max: 1000 } },
+      })}
+      {field('outcomes', 'Permitted outcome types, one per line (optional)', {
+        multiline: true,
+        minRows: 3,
+      })}
       {error && (
         <Alert severity="error" role="alert">
           {error}
         </Alert>
       )}
-      {published && <Alert severity="success">Policy version published.</Alert>}
-      <Button type="submit" variant="contained" disabled={busy} sx={{ justifySelf: 'start', minBlockSize: 48 }}>
-        Publish policy version
+      {saved && <Alert severity="success">Draft saved. A second person publishes it.</Alert>}
+      <Button
+        type="submit"
+        variant="contained"
+        disabled={busy}
+        sx={{ justifySelf: 'start', minBlockSize: 48 }}
+      >
+        Save draft
       </Button>
     </Stack>
   );
@@ -105,7 +136,12 @@ export default function PolicyVersionPage() {
   const allowed = projectionAdmits(useCapabilityProjection(), PUBLISH_CAPABILITY);
   return (
     <AuthorityFrame title="Conduct policy" allowed={allowed}>
-      {(schoolId) => <PolicyForm schoolId={schoolId} />}
+      {(schoolId) => (
+        <>
+          <PolicyForm schoolId={schoolId} />
+          <PolicyDrafts schoolId={schoolId} />
+        </>
+      )}
     </AuthorityFrame>
   );
 }

@@ -770,6 +770,15 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   // Feature 60 FR-028: the drafter and the subject never approve.
   // no accepted review on file; ledger BM-402.
   // supervisor ruling 2026-12-23, owner confirms before main
+  // Feature 60 FR-025: the drafter never publishes their own draft.
+  {
+    id: 'conduct.policy.publish',
+    proofs: ['src/disciplinary/conduct/conduct-policy-publish.http.spec.ts'],
+  },
+  {
+    id: 'conduct.policy_draft.create',
+    proofs: ['src/disciplinary/conduct/conduct-policy-publish.http.spec.ts'],
+  },
   {
     id: 'conduct.assignment_draft.create',
     proofs: ['src/disciplinary/conduct/conduct-assignment.http.spec.ts'],
@@ -839,7 +848,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'conduct.measure_responsibility.end',
   'conduct.measure_responsibility.own_list',
   'conduct.authority_candidate.list',
-  'conduct.policy.publish',
+  'conduct.policy_draft.list',
   'conduct.purpose_grant.list',
   'conduct.purpose_grant.issue',
   'conduct.purpose_grant.renew',

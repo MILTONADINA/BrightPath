@@ -508,6 +508,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'employment.exit.read',
     'employment.exit_subject.list',
     'conduct.policy.publish',
+    'conduct.policy_draft.create',
+    'conduct.policy_draft.list',
     'transport.handover_authority.issue',
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',

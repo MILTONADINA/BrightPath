@@ -128115,77 +128115,6 @@
         ]
       }
     },
-    "/api/v1/disciplinary/conduct-policy-versions": {
-      "post": {
-        "operationId": "ConductAppealController_createPolicy",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateConductPolicyVersionDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Policy version recorded",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/ConductPolicyVersionResponseView"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "School not found"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Record a versioned conduct policy for a school",
-        "tags": [
-          "Disciplinary"
-        ]
-      }
-    },
     "/api/v1/disciplinary/hearings/{id}/appeals": {
       "post": {
         "operationId": "ConductAppealController_fileAppeal",
@@ -128426,6 +128355,247 @@
           }
         ],
         "summary": "Read the learner projection after an appeal",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/conduct-policy-drafts": {
+      "post": {
+        "operationId": "ConductPolicyDraftController_draft",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateConductPolicyVersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConductPolicyDraftReceiptDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authenticated principal required"
+          },
+          "403": {
+            "description": "No live school grant"
+          },
+          "404": {
+            "description": "Not found at the acting school"
+          },
+          "409": {
+            "description": "Stale version or reused intent"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a conduct policy for a second person",
+        "tags": [
+          "Disciplinary"
+        ]
+      },
+      "get": {
+        "operationId": "ConductPolicyDraftController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConductPolicyDraftPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authenticated principal required"
+          },
+          "403": {
+            "description": "No live school grant"
+          },
+          "404": {
+            "description": "Not found at the acting school"
+          },
+          "409": {
+            "description": "Stale version or reused intent"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the conduct policy drafts of a school",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/conduct-policy-versions": {
+      "post": {
+        "operationId": "ConductPolicyDraftController_publish",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishConductPolicyDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConductPolicyVersionResponseView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authenticated principal required"
+          },
+          "403": {
+            "description": "No live school grant"
+          },
+          "404": {
+            "description": "Not found at the acting school"
+          },
+          "409": {
+            "description": "Stale version or reused intent"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish another person’s newest conduct policy draft",
         "tags": [
           "Disciplinary"
         ]
@@ -334107,121 +334277,6 @@
           "replayed"
         ]
       },
-      "CreateConductPolicyVersionDto": {
-        "type": "object",
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "description": "Client intent; it identifies the version written, so a repeat writes nothing",
-            "format": "uuid"
-          },
-          "organization_id": {
-            "type": "string",
-            "description": "School (organization) the policy governs",
-            "format": "uuid"
-          },
-          "jurisdiction": {
-            "type": "string",
-            "description": "Competent jurisdiction",
-            "maxLength": 60
-          },
-          "effective_from": {
-            "type": "string",
-            "description": "Instant this version takes effect",
-            "format": "date-time"
-          },
-          "effective_until": {
-            "type": "string",
-            "description": "Instant this version expires",
-            "format": "date-time"
-          },
-          "proof_standard": {
-            "type": "string",
-            "description": "Approved proof standard for allegation decisions",
-            "maxLength": 200
-          },
-          "appeal_window_days": {
-            "type": "number",
-            "description": "Appeal window in days",
-            "minimum": 1,
-            "maximum": 365
-          },
-          "aggregate_min_cell_size": {
-            "type": "number",
-            "description": "Minimum aggregate cell size; no default, aggregates refuse until configured",
-            "minimum": 1,
-            "maximum": 1000
-          },
-          "allowed_outcome_types": {
-            "description": "Sanction types the school policy permits; no default, sanctions refuse until configured",
-            "maxItems": 20,
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "intent_id",
-          "organization_id",
-          "jurisdiction",
-          "effective_from"
-        ]
-      },
-      "ConductPolicyVersionResponseView": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "organization_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "jurisdiction": {
-            "type": "string"
-          },
-          "effective_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "effective_until": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "appeal_window_days": {
-            "type": "integer",
-            "nullable": true
-          },
-          "proof_standard": {
-            "type": "string",
-            "nullable": true
-          },
-          "aggregate_min_cell_size": {
-            "type": "integer",
-            "nullable": true
-          },
-          "allowed_outcome_types": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "id",
-          "organization_id",
-          "jurisdiction",
-          "effective_from",
-          "effective_until",
-          "appeal_window_days",
-          "proof_standard",
-          "aggregate_min_cell_size",
-          "allowed_outcome_types"
-        ]
-      },
       "ConductFileAppealDto": {
         "type": "object",
         "properties": {
@@ -334354,6 +334409,262 @@
           "findingStatus",
           "correctedByAppealId",
           "historyDecisionIds"
+        ]
+      },
+      "CreateConductPolicyVersionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent; it identifies the version written, so a repeat writes nothing",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "description": "School (organization) the policy governs",
+            "format": "uuid"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "description": "Competent jurisdiction",
+            "maxLength": 60
+          },
+          "effective_from": {
+            "type": "string",
+            "description": "Instant this version takes effect",
+            "format": "date-time"
+          },
+          "effective_until": {
+            "type": "string",
+            "description": "Instant this version expires",
+            "format": "date-time"
+          },
+          "proof_standard": {
+            "type": "string",
+            "description": "Approved proof standard for allegation decisions",
+            "maxLength": 200
+          },
+          "appeal_window_days": {
+            "type": "number",
+            "description": "Appeal window in days",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "aggregate_min_cell_size": {
+            "type": "number",
+            "description": "Minimum aggregate cell size; no default, aggregates refuse until configured",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "allowed_outcome_types": {
+            "description": "Sanction types the school policy permits; no default, sanctions refuse until configured",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "jurisdiction",
+          "effective_from"
+        ]
+      },
+      "ConductPolicyDraftReceiptDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "version"
+        ]
+      },
+      "ConductPolicyDraftRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "jurisdiction": {
+            "type": "string"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_until": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "appeal_window_days": {
+            "type": "integer",
+            "nullable": true
+          },
+          "proof_standard": {
+            "type": "string",
+            "nullable": true
+          },
+          "aggregate_min_cell_size": {
+            "type": "integer",
+            "nullable": true
+          },
+          "allowed_outcome_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "drafted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "may_publish": {
+            "type": "boolean",
+            "description": "True only for the newest draft, unpublished and not your own"
+          },
+          "published": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "jurisdiction",
+          "effective_from",
+          "effective_until",
+          "appeal_window_days",
+          "proof_standard",
+          "aggregate_min_cell_size",
+          "allowed_outcome_types",
+          "drafted_at",
+          "may_publish",
+          "published"
+        ]
+      },
+      "ConductPolicyDraftPageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConductPolicyDraftRowDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "pagination",
+          "data",
+          "nextCursor"
+        ]
+      },
+      "PublishConductPolicyDraftDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draft_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_version": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "The version the person read"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "draft_id",
+          "expected_version"
+        ]
+      },
+      "ConductPolicyVersionResponseView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jurisdiction": {
+            "type": "string"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_until": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "appeal_window_days": {
+            "type": "integer",
+            "nullable": true
+          },
+          "proof_standard": {
+            "type": "string",
+            "nullable": true
+          },
+          "aggregate_min_cell_size": {
+            "type": "integer",
+            "nullable": true
+          },
+          "allowed_outcome_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "jurisdiction",
+          "effective_from",
+          "effective_until",
+          "appeal_window_days",
+          "proof_standard",
+          "aggregate_min_cell_size",
+          "allowed_outcome_types"
         ]
       },
       "RecordRestorationDto": {

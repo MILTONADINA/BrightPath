@@ -27,37 +27,26 @@ import {
   DISCIPLINE_READ_ROLES,
 } from '../disciplinary-access';
 import {
-  CreateConductPolicyVersionDto,
   DecideAppealDto,
   ConductFileAppealDto,
 } from '../dto/conduct-appeal.dto';
 import { requireTenantId } from '../../common/require-tenant-id';
 import { requireActorId } from '../../common/require-actor-id';
-import { requestGrantPrincipalId } from '../../common/request-identity';
-import { AdmitsSchoolGrant } from '../../auth/role-grants/school-grant-door.helper';
-import type { RoleScopedRequest } from '../../auth/roles.guard';
 import { ConductAppealService } from './conduct-appeal.service';
 import { ConductAppealDecisionService } from './conduct-appeal-decision.service';
-import {
-  ConductPolicyVersionService,
-  grantedSchools,
-} from './conduct-policy-version.service';
 import {
   CONDUCT_MUTATION_THROTTLE,
   CONDUCT_READ_THROTTLE,
 } from './conduct-throttle';
-import {
-  ConductAppealProjectionView,
-  ConductPolicyVersionResponseView,
-} from '../dto/conduct-response.dto';
+import { ConductAppealProjectionView } from '../dto/conduct-response.dto';
 import {
   ApiConductAppealDecisionCreated,
   ApiConductAppealFiledCreated,
 } from './conduct-appeal-docs.helper';
 
 /**
- * FR-013 / FR-015 / US-60.6 / US-60.7: files and decides appeals, reads the learner
- * projection, and records versioned conduct policy. Every route is tenant-scoped
+ * FR-013 / FR-015 / US-60.6 / US-60.7: files and decides appeals and reads the learner
+ * projection. Every route is tenant-scoped
  * and the actor is server-derived; a policy with no configured window refuses.
  */
 @ApiTags('Disciplinary')
@@ -70,28 +59,7 @@ export class ConductAppealController {
   constructor(
     private readonly appeals: ConductAppealService,
     private readonly decisions: ConductAppealDecisionService,
-    private readonly policies: ConductPolicyVersionService,
   ) {}
-
-  @Post('conduct-policy-versions')
-  @Throttle(CONDUCT_MUTATION_THROTTLE)
-  @Roles(...DISCIPLINE_MANAGE_ROLES)
-  @AdmitsSchoolGrant('conduct.policy.publish')
-  @ApiOperation({ summary: 'Record a versioned conduct policy for a school' })
-  @ApiResponse({
-    status: 201,
-    type: ConductPolicyVersionResponseView,
-    description: 'Policy version recorded',
-  })
-  @ApiResponse({ status: 404, description: 'School not found' })
-  createPolicy(
-    @Body() dto: CreateConductPolicyVersionDto,
-    @Req() req: RoleScopedRequest,
-  ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    const actorId = requestGrantPrincipalId(req);
-    return this.policies.create(tenantId, actorId, dto, grantedSchools(req));
-  }
 
   @Post('hearings/:id/appeals')
   @Throttle(CONDUCT_MUTATION_THROTTLE)

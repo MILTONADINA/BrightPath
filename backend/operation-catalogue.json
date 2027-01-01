@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:e67fd6fdddf9545a3470d53f86c52f08cd57bfc89585879cc7ccaa505b96e373",
-  "count": 3724,
+  "digest": "sha256:ddadc24804ea3cd765dae0a295c922d0b8ab18c163f775e93d16848da1d30813",
+  "count": 3726,
   "unclassified_count": 67,
   "operations": [
     {
@@ -7672,6 +7672,21 @@
       ],
       "public_marker": false,
       "source": "backend/src/disciplinary/conduct/conduct-restoration.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/disciplinary/conduct-policy-drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/disciplinary/conduct-policy-drafts",
+      "owning_module": "disciplinary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ActingSchoolNarrowGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/disciplinary/conduct/conduct-policy-draft.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/disciplinary/conduct/aggregates/learner-status",
@@ -33591,6 +33606,21 @@
       "source": "backend/src/disciplinary/conduct/conduct-restoration.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/disciplinary/conduct-policy-drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/disciplinary/conduct-policy-drafts",
+      "owning_module": "disciplinary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ActingSchoolNarrowGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/disciplinary/conduct/conduct-policy-draft.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/disciplinary/conduct-policy-versions",
       "surface": "backend-http",
       "method": "POST",
@@ -33598,11 +33628,12 @@
       "owning_module": "disciplinary",
       "auth_class": "supabase-session",
       "guards": [
+        "ActingSchoolNarrowGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/disciplinary/conduct/conduct-appeal.controller.ts"
+      "source": "backend/src/disciplinary/conduct/conduct-policy-draft.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/disciplinary/conduct/cases/:id/investigations",

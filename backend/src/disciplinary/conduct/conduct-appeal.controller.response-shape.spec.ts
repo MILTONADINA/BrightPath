@@ -2,6 +2,7 @@ import { routeResponseMismatches } from '../../common/testing/response-shape.spe
 import { ConductAppealController } from './conduct-appeal.controller';
 import { ConductAppealDecisionService } from './conduct-appeal-decision.service';
 import { ConductAppealService } from './conduct-appeal.service';
+import { ConductPolicyDraftController } from './conduct-policy-draft.controller';
 import { ConductPolicyVersionService } from './conduct-policy-version.service';
 import {
   ACTOR,
@@ -18,6 +19,9 @@ const HEARING = uuid(1);
 const REVIEWER = uuid(2);
 const route = (handler: string, body: unknown) =>
   routeResponseMismatches(ConductAppealController, handler, body);
+/** FR-025: publication answers the version view. */
+const published = (body: unknown) =>
+  routeResponseMismatches(ConductPolicyDraftController, 'publish', body);
 
 function world() {
   const db = conductWorld();
@@ -93,8 +97,8 @@ describe('INV-CONTRACT-023 conduct appeal responses match their published DTOs',
     expect(replay.replayed).toBe(true);
     expect(overturned.correctedByAppealId).toBe(filed.id);
     expect([
-      route('createPolicy', bare),
-      route('createPolicy', configured),
+      published(bare),
+      published(configured),
       route('fileAppeal', filed),
       route('fileAppeal', replay),
       route('decideAppeal', decided),

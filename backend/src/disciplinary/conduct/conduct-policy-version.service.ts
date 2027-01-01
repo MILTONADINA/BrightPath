@@ -58,7 +58,7 @@ export class ConductPolicyVersionService {
         dto.organization_id,
         DISCIPLINE_MANAGE_ROLES,
       );
-    return toView(
+    return toPolicyView(
       await writeOncePerIntent(this.prisma, tenantId, actorId, dto),
     );
   }
@@ -78,11 +78,11 @@ export class ConductPolicyVersionService {
       },
       orderBy: { effective_from: 'desc' },
     });
-    return row ? toView(row) : null;
+    return row ? toPolicyView(row) : null;
   }
 }
 
-function toView(row: {
+export function toPolicyView(row: {
   id: string;
   organization_id: string;
   jurisdiction: string;

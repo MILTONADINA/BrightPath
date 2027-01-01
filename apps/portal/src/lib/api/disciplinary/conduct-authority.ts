@@ -56,9 +56,12 @@ export type SafetyAssignmentPage = Page<SafetyAssignmentRow> & {
 };
 
 async function read<T>(schoolId: string, list: string, after: string | null): Promise<T> {
-  const { data } = await backendApi.get<T>(`${BASE}/schools/${encodeURIComponent(schoolId)}/${list}`, {
-    params: { limit: PAGE, ...(after ? { after } : {}) },
-  });
+  const { data } = await backendApi.get<T>(
+    `${BASE}/schools/${encodeURIComponent(schoolId)}/${list}`,
+    {
+      params: { limit: PAGE, ...(after ? { after } : {}) },
+    }
+  );
   return data;
 }
 
@@ -123,8 +126,43 @@ export interface ConductPolicyBody {
   allowed_outcome_types?: string[];
 }
 
-export async function publishConductPolicy(body: ConductPolicyBody): Promise<void> {
-  await backendApi.post('/disciplinary/conduct-policy-versions', body);
+export interface ConductPolicyDraftRow {
+  id: string;
+  version: number;
+  jurisdiction: string;
+  effective_from: string;
+  effective_until: string | null;
+  appeal_window_days: number | null;
+  proof_standard: string | null;
+  aggregate_min_cell_size: number | null;
+  allowed_outcome_types: string[];
+  drafted_at: string;
+  may_publish: boolean;
+  published: boolean;
+}
+
+const POLICY_DRAFTS = '/disciplinary/conduct-policy-drafts';
+const withKey = (intent: string) => ({ headers: { 'Idempotency-Key': intent } });
+
+/** Feature 60 FR-025: one holder drafts, another publishes what they read. */
+export async function draftConductPolicy(body: ConductPolicyBody): Promise<void> {
+  await backendApi.post(POLICY_DRAFTS, body, withKey(body.intent_id));
+}
+
+export const fetchPolicyDrafts = async (schoolId: string, after: string | null) =>
+  (
+    await backendApi.get<Page<ConductPolicyDraftRow>>(POLICY_DRAFTS, {
+      params: { organization_id: schoolId, limit: PAGE, ...(after ? { after } : {}) },
+    })
+  ).data;
+
+export async function publishConductPolicy(body: {
+  intent_id: string;
+  organization_id: string;
+  draft_id: string;
+  expected_version: number;
+}): Promise<void> {
+  await backendApi.post('/disciplinary/conduct-policy-versions', body, withKey(body.intent_id));
 }
 
 /** Feature 60 FR-028 / FR-029: one person drafts, another approves. */
@@ -185,7 +223,13 @@ const write = async (url: string, body: { intent_id: string }) => {
 };
 export const createDraft = (schoolId: string, body: DraftBody) =>
   write(`${school(schoolId)}/assignment-drafts`, body);
-export const approveDraft = (schoolId: string, id: string, body: { intent_id: string; expected_version: number }) =>
-  write(`${school(schoolId)}/assignment-drafts/${encodeURIComponent(id)}/approvals`, body);
-export const endResponsibility = (schoolId: string, id: string, body: { intent_id: string; expected_version: number }) =>
-  write(`${school(schoolId)}/measure-responsibilities/${encodeURIComponent(id)}/endings`, body);
+export const approveDraft = (
+  schoolId: string,
+  id: string,
+  body: { intent_id: string; expected_version: number }
+) => write(`${school(schoolId)}/assignment-drafts/${encodeURIComponent(id)}/approvals`, body);
+export const endResponsibility = (
+  schoolId: string,
+  id: string,
+  body: { intent_id: string; expected_version: number }
+) => write(`${school(schoolId)}/measure-responsibilities/${encodeURIComponent(id)}/endings`, body);

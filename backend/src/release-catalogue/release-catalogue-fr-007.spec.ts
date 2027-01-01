@@ -1294,6 +1294,9 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/recruitment/staff-candidates',
   'recruitment.staff.offer.list': 'GET /api/v1/recruitment/offers',
   'conduct.policy.publish': 'POST /api/v1/disciplinary/conduct-policy-versions',
+  'conduct.policy_draft.create':
+    'POST /api/v1/disciplinary/conduct-policy-drafts',
+  'conduct.policy_draft.list': 'GET /api/v1/disciplinary/conduct-policy-drafts',
   'conduct.safety_assignment.list':
     'GET /api/v1/disciplinary/conduct/schools/:organizationId/safety-assignments',
   'conduct.purpose_grant.list':

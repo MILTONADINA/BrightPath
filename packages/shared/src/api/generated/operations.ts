@@ -4335,11 +4335,6 @@ export const API_OPERATIONS = {
     path: '/api/v1/disciplinary/appeals/{id}',
     tags: ['Disciplinary'],
   },
-  ConductAppealController_createPolicy: {
-    method: 'POST',
-    path: '/api/v1/disciplinary/conduct-policy-versions',
-    tags: ['Disciplinary'],
-  },
   ConductAppealController_decideAppeal: {
     method: 'POST',
     path: '/api/v1/disciplinary/appeals/{id}/decision',
@@ -4493,6 +4488,21 @@ export const API_OPERATIONS = {
   ConductOutcomeObligationController_linkObligation: {
     method: 'POST',
     path: '/api/v1/disciplinary/conduct/outcomes/{id}/obligations',
+    tags: ['Disciplinary'],
+  },
+  ConductPolicyDraftController_draft: {
+    method: 'POST',
+    path: '/api/v1/disciplinary/conduct-policy-drafts',
+    tags: ['Disciplinary'],
+  },
+  ConductPolicyDraftController_list: {
+    method: 'GET',
+    path: '/api/v1/disciplinary/conduct-policy-drafts',
+    tags: ['Disciplinary'],
+  },
+  ConductPolicyDraftController_publish: {
+    method: 'POST',
+    path: '/api/v1/disciplinary/conduct-policy-versions',
     tags: ['Disciplinary'],
   },
   ConductProtectiveMeasureController_escalations: {

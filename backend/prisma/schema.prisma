@@ -17303,6 +17303,33 @@ model conduct_policy_versions {
   @@schema("public")
 }
 
+model conduct_policy_drafts {
+  id                      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String    @db.Uuid
+  organization_id         String    @db.Uuid
+  jurisdiction            String
+  effective_from          DateTime  @db.Timestamptz(6)
+  effective_until         DateTime? @db.Timestamptz(6)
+  appeal_window_days      Int?
+  proof_standard          String?
+  aggregate_min_cell_size Int?
+  allowed_outcome_types   String[]  @default([])
+  drafted_by              String    @db.Uuid
+  drafted_at              DateTime  @default(now()) @db.Timestamptz(6)
+  intent_id               String    @db.Uuid
+  request_digest          String    @db.VarChar(64)
+  version                 Int       @default(1)
+  published_by            String?   @db.Uuid
+  published_at            DateTime? @db.Timestamptz(6)
+  publish_intent_id       String?   @db.Uuid
+  publish_digest          String?   @db.VarChar(64)
+
+  @@unique([tenant_id, intent_id], map: "conduct_policy_drafts_intent_key")
+  @@unique([tenant_id, publish_intent_id], map: "conduct_policy_drafts_publish_key")
+  @@index([tenant_id, organization_id, drafted_at, id], map: "idx_conduct_policy_drafts_school")
+  @@schema("public")
+}
+
 model conduct_appeals {
   id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id             String    @db.Uuid

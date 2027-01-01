@@ -14,7 +14,7 @@ export const DRAFT_FAMILY = {
 export function conductDigest(
   actor: ConductActor,
   school: string,
-  act: 'draft' | 'approve' | 'end',
+  act: 'draft' | 'approve' | 'end' | 'publish',
   id: string | null,
   dto: object,
 ): string {

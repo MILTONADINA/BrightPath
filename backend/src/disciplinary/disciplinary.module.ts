@@ -28,6 +28,8 @@ import { ConductAppealService } from './conduct/conduct-appeal.service';
 import { ConductAppealDecisionService } from './conduct/conduct-appeal-decision.service';
 import { ConductRestorationController } from './conduct/conduct-restoration.controller';
 import { ConductRestorationService } from './conduct/conduct-restoration.service';
+import { ConductPolicyDraftController } from './conduct/conduct-policy-draft.controller';
+import { ConductPolicyDraftService } from './conduct/conduct-policy-draft.service';
 import { ConductPolicyVersionService } from './conduct/conduct-policy-version.service';
 import { ConductAllegationDecisionController } from './conduct/conduct-allegation-decision.controller';
 import { ConductAllegationDecisionService } from './conduct/conduct-allegation-decision.service';
@@ -97,6 +99,7 @@ export const DISCIPLINARY_COUNSELING_CONTROLLERS = familyControllersInBuild(
     ConductProtectiveMeasureController,
     ConductMeasureReviewController,
     ConductAppealController,
+    ConductPolicyDraftController,
     ConductRestorationController,
     ConductAllegationDecisionController,
     ConductConflictCheckController,
@@ -128,6 +131,7 @@ export const DISCIPLINARY_COUNSELING_CONTROLLERS = familyControllersInBuild(
     ConductAppealDecisionService,
     ConductRestorationService,
     ConductPolicyVersionService,
+    ConductPolicyDraftService,
     ConductAllegationDecisionService,
     ConductConflictCheckService,
     ConductInvestigationService,

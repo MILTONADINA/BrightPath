@@ -687,21 +687,18 @@ describe('CONDUCT-SCOPE appeal operations (FR-020): case school must be the call
   });
 });
 
-describe('FR-015 versioned conduct policy (route level)', () => {
+describe('FR-015 versioned conduct policy (service level)', () => {
   it('FR-015 a policy version is recorded for a school in the caller tenant', async () => {
     const prisma = prismaWith({});
-    const controller = await build(prisma);
+    const policies = new ConductPolicyVersionService(prisma as never);
 
-    const result = await controller.createPolicy(
-      {
-        intent_id: '30000000-0000-4000-8000-00000000000c',
-        organization_id: ORG_ID,
-        jurisdiction: 'NG-LAG',
-        effective_from: '2026-01-01T00:00:00Z',
-        appeal_window_days: 14,
-      } as never,
-      requestFor('tenant-1', REVIEWER),
-    );
+    const result = await policies.create('tenant-1', REVIEWER, {
+      intent_id: '30000000-0000-4000-8000-00000000000c',
+      organization_id: ORG_ID,
+      jurisdiction: 'NG-LAG',
+      effective_from: '2026-01-01T00:00:00Z',
+      appeal_window_days: 14,
+    } as never);
 
     expect(result.appeal_window_days).toBe(14);
     expect(prisma.conduct_policy_versions.create).toHaveBeenCalledWith(
@@ -716,10 +713,12 @@ describe('FR-015 versioned conduct policy (route level)', () => {
 
   it('FR-015 a school outside the caller tenant is not found, with no policy write', async () => {
     const prisma = prismaWith({ school: null });
-    const controller = await build(prisma);
+    const policies = new ConductPolicyVersionService(prisma as never);
 
     await expect(
-      controller.createPolicy(
+      policies.create(
+        'tenant-1',
+        REVIEWER,
         {
           intent_id: '30000000-0000-4000-8000-00000000000c',
           organization_id: 'org-other',
@@ -734,35 +733,29 @@ describe('FR-015 versioned conduct policy (route level)', () => {
 
   it('FR-015 a policy with no appeal window is recorded as unset, never defaulted', async () => {
     const prisma = prismaWith({});
-    const controller = await build(prisma);
+    const policies = new ConductPolicyVersionService(prisma as never);
 
-    const result = await controller.createPolicy(
-      {
-        intent_id: '30000000-0000-4000-8000-00000000000c',
-        organization_id: ORG_ID,
-        jurisdiction: 'NG-LAG',
-        effective_from: '2026-01-01T00:00:00Z',
-      } as never,
-      requestFor('tenant-1', REVIEWER),
-    );
+    const result = await policies.create('tenant-1', REVIEWER, {
+      intent_id: '30000000-0000-4000-8000-00000000000c',
+      organization_id: ORG_ID,
+      jurisdiction: 'NG-LAG',
+      effective_from: '2026-01-01T00:00:00Z',
+    } as never);
 
     expect(result.appeal_window_days).toBeNull();
   });
 
   it('FR-007 / FR-015 a policy records its permitted outcome types, and with none named they stay unset (empty), never defaulted', async () => {
     const prisma = prismaWith({});
-    const controller = await build(prisma);
+    const policies = new ConductPolicyVersionService(prisma as never);
 
-    const named = await controller.createPolicy(
-      {
-        intent_id: '30000000-0000-4000-8000-00000000000c',
-        organization_id: ORG_ID,
-        jurisdiction: 'NG-LAG',
-        effective_from: '2026-01-01T00:00:00Z',
-        allowed_outcome_types: ['detention', 'suspension'],
-      } as never,
-      requestFor('tenant-1', REVIEWER),
-    );
+    const named = await policies.create('tenant-1', REVIEWER, {
+      intent_id: '30000000-0000-4000-8000-00000000000c',
+      organization_id: ORG_ID,
+      jurisdiction: 'NG-LAG',
+      effective_from: '2026-01-01T00:00:00Z',
+      allowed_outcome_types: ['detention', 'suspension'],
+    } as never);
     expect(named.allowed_outcome_types).toEqual(['detention', 'suspension']);
     expect(prisma.conduct_policy_versions.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -772,15 +765,12 @@ describe('FR-015 versioned conduct policy (route level)', () => {
       }),
     );
 
-    const unset = await controller.createPolicy(
-      {
-        intent_id: '30000000-0000-4000-8000-00000000000c',
-        organization_id: ORG_ID,
-        jurisdiction: 'NG-LAG',
-        effective_from: '2026-01-01T00:00:00Z',
-      } as never,
-      requestFor('tenant-1', REVIEWER),
-    );
+    const unset = await policies.create('tenant-1', REVIEWER, {
+      intent_id: '30000000-0000-4000-8000-00000000000c',
+      organization_id: ORG_ID,
+      jurisdiction: 'NG-LAG',
+      effective_from: '2026-01-01T00:00:00Z',
+    } as never);
     expect(unset.allowed_outcome_types).toEqual([]);
   });
 });

@@ -72,6 +72,8 @@ export class PlatformPaymentStatusDto {
   settlement!: (typeof SETTLEMENTS)[number] | null;
   @ApiProperty() reconciliation_required!: boolean;
   @ApiProperty() operator_action_required!: boolean;
+  @ApiProperty({ description: 'False where no provider account is set up' })
+  available!: boolean;
 }
 
 export class PlatformCardCheckoutDto {

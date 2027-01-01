@@ -20,7 +20,6 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
-import { Roles } from '../auth/roles.decorator';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
@@ -40,12 +39,11 @@ import { reachOf } from './platform-school-reach.helper';
 @ApiBearerAuth('supabase-jwt')
 @Controller('platform-payments')
 @UseGuards(SupabaseGuard, RolesGuard)
-@Roles()
-@AdmitsSchoolGrant('platform.payment.school_start')
 @SkipSubscription()
 export class PlatformPaymentController {
   constructor(private readonly payments: PlatformPaymentSchoolService) {}
 
+  @AdmitsSchoolGrant('platform.payment.school_start')
   @ProjectResponseOnto(PlatformPaymentStatusDto)
   @Post(':paymentId/start')
   @HttpCode(HttpStatus.OK)
@@ -69,6 +67,7 @@ export class PlatformPaymentController {
     );
   }
 
+  @AdmitsSchoolGrant('platform.payment.school_start')
   @ProjectResponseOnto(PlatformPaymentStatusDto)
   @Get(':paymentId')
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
@@ -82,6 +81,7 @@ export class PlatformPaymentController {
     return this.payments.status(reachOf(req), params.paymentId);
   }
 
+  @AdmitsSchoolGrant('platform.payment.school_start')
   @ProjectResponseOnto(PlatformCardCheckoutDto)
   @Get(':paymentId/card-checkout')
   @Header('Cache-Control', 'no-store')

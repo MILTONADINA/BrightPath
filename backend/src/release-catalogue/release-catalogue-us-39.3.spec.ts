@@ -81,6 +81,12 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'ops.signal_inventory.draft',
       // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
       // owner confirms before main).
+      // Feature 93 platform payment operator rows (PROVISIONAL, ledger
+      // BM-242): on no release list; owner confirms before main.
+      'platform.payment.held_approve',
+      'platform.payment.held_draft',
+      'platform.payment.held_return',
+      'platform.payment.review_list',
       'platform.pricing.school_offer.approve',
       'platform.pricing.school_offer.draft',
       'platform.pricing.version.approve',

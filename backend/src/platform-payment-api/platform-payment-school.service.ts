@@ -49,6 +49,16 @@ export class PlatformPaymentSchoolService {
     }
   }
 
+  private available(providerId: string): boolean {
+    try {
+      this.composition.service.requireProvider(providerId);
+      return true;
+    } catch (error) {
+      if (error instanceof PlatformPaymentError) return false;
+      throw error;
+    }
+  }
+
   private requireProvider(providerId: string): void {
     try {
       this.composition.service.requireProvider(providerId);
@@ -77,7 +87,13 @@ export class PlatformPaymentSchoolService {
         : await mappingRefusals(() =>
             this.composition.service.collect(scope, providerId, phone),
           );
-    return statusView(paymentId, quote, row, this.now());
+    return statusView(
+      paymentId,
+      quote,
+      row,
+      this.now(),
+      this.available(providerFor(quote.country)),
+    );
   }
 
   async bills(reach: PlatformSchoolReach) {
@@ -112,7 +128,13 @@ export class PlatformPaymentSchoolService {
   async status(reach: PlatformSchoolReach, paymentId: string) {
     const { quote, scope } = await this.locate(reach, paymentId);
     const row = await mappingRefusals(() => this.row(scope));
-    return statusView(paymentId, quote, row, this.now());
+    return statusView(
+      paymentId,
+      quote,
+      row,
+      this.now(),
+      this.available(providerFor(quote.country)),
+    );
   }
 
   /** The secret is served here only, and is never stored or journalled. */

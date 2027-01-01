@@ -19,7 +19,6 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
-import { Roles } from '../auth/roles.decorator';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
@@ -39,12 +38,11 @@ import { reachOf } from './platform-school-reach.helper';
 @ApiBearerAuth('supabase-jwt')
 @Controller('platform-payment-bills')
 @UseGuards(SupabaseGuard, RolesGuard)
-@Roles()
-@AdmitsSchoolGrant('platform.payment.school_start')
 @SkipSubscription()
 export class PlatformPaymentBillController {
   constructor(private readonly payments: PlatformPaymentSchoolService) {}
 
+  @AdmitsSchoolGrant('platform.payment.school_start')
   @ProjectResponseOnto(PlatformBillListDto)
   @Get()
   @Header('Cache-Control', 'no-store')
@@ -55,6 +53,7 @@ export class PlatformPaymentBillController {
     return this.payments.bills(reachOf(req));
   }
 
+  @AdmitsSchoolGrant('platform.payment.school_start')
   @ProjectResponseOnto(PlatformPaymentStatusDto)
   @Post(':invoiceId/schools/:schoolId/quote')
   @HttpCode(HttpStatus.OK)

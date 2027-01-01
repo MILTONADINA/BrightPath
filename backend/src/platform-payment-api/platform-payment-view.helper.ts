@@ -27,6 +27,7 @@ export function statusView(
   quote: PlatformSchoolQuote,
   row: PlatformPaymentRecord | null,
   now: Date,
+  available: boolean,
 ): PlatformPaymentStatusDto {
   return {
     payment_id: paymentId,
@@ -37,5 +38,6 @@ export function statusView(
     settlement: row?.settlement ?? null,
     reconciliation_required: row?.reconciliationRequired === true,
     operator_action_required: row ? operatorActionRequired(row, now) : false,
+    available,
   };
 }

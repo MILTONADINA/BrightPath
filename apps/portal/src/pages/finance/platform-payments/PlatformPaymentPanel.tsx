@@ -8,7 +8,6 @@ import Typography from '@mui/material/Typography';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { StripeCardForm } from '@/components/payments/StripeCardForm';
 import { StripeProvider } from '@/components/payments/StripeProvider';
-import { useCollectionIntent } from '@/pages/finance/collection/use-collection-intent';
 import {
   decimalFromMinor,
   platformPaymentFailure,
@@ -18,6 +17,7 @@ import {
   type PlatformCardCheckout,
   type PlatformPaymentStatus,
 } from './platform-payment-api';
+import type { ContentIntents } from './use-content-intents';
 
 const STATUS_TEXT: Record<PlatformPaymentStatus['status'], string> = {
   not_started: 'Not started',
@@ -28,11 +28,20 @@ const STATUS_TEXT: Record<PlatformPaymentStatus['status'], string> = {
   quarantined: 'Held for review by BrightPath. Do not pay again.',
 };
 
-export function PlatformPaymentPanel({ paymentId }: { paymentId: string }) {
+export function PlatformPaymentPanel({
+  paymentId,
+  intents,
+}: {
+  paymentId: string;
+  intents: ContentIntents;
+}) {
   const client = useQueryClient();
   const key = ['platform-payment', paymentId] as const;
-  const query = useQuery({ queryKey: key, queryFn: () => readPlatformPayment(paymentId), retry: false });
-  const intent = useCollectionIntent();
+  const query = useQuery({
+    queryKey: key,
+    queryFn: () => readPlatformPayment(paymentId),
+    retry: false,
+  });
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,17 +60,29 @@ export function PlatformPaymentPanel({ paymentId }: { paymentId: string }) {
   };
   const start = () =>
     run(async () => {
-      const data = await startPlatformPayment(intent.intentFor(), paymentId, phone || null);
-      intent.finish();
+      const content = `start:${paymentId}:${phone}`;
+      const data = await startPlatformPayment(intents.intentFor(content), paymentId, phone || null);
+      intents.finish(content);
       client.setQueryData(key, data);
     }, 'The payment could not be started. Check the status before trying again.');
   const openCard = () =>
-    run(async () => setCheckout(await readCardCheckout(paymentId)), 'The card form could not be loaded.');
+    run(
+      async () => setCheckout(await readCardCheckout(paymentId)),
+      'The card form could not be loaded.'
+    );
 
   if (query.isPending) return <Typography role="status">Loading payment</Typography>;
   if (query.isError)
     return (
-      <Alert severity="error" role="alert" action={<Button sx={{ minHeight: 48 }} onClick={() => void query.refetch()}>Retry</Button>}>
+      <Alert
+        severity="error"
+        role="alert"
+        action={
+          <Button sx={{ minHeight: 48 }} onClick={() => void query.refetch()}>
+            Retry
+          </Button>
+        }
+      >
         {platformPaymentFailure(query.error, 'Could not load. Try again.')}
       </Alert>
     );
@@ -72,22 +93,46 @@ export function PlatformPaymentPanel({ paymentId }: { paymentId: string }) {
       <Typography role="status">
         {data.currency} {decimalFromMinor(data.amount_minor)} · {STATUS_TEXT[data.status]}
       </Typography>
-      {error && <Alert severity="error" role="alert">{error}</Alert>}
-      {data.status === 'not_started' && !card && (
-        <TextField label="M-Pesa phone number" value={phone} onChange={(event) => setPhone(event.target.value)} />
+      {error && (
+        <Alert severity="error" role="alert">
+          {error}
+        </Alert>
       )}
-      {data.status === 'not_started' && (
-        <Button variant="contained" sx={{ minHeight: 48 }} disabled={busy || (!card && !phone.trim())} onClick={() => void start()}>
+      {!data.available && (data.status === 'not_started' || data.status === 'pending') && (
+        <Alert severity="info">Online payment is not available.</Alert>
+      )}
+      {data.available && data.status === 'not_started' && !card && (
+        <TextField
+          label="M-Pesa phone number"
+          value={phone}
+          onChange={(event) => setPhone(event.target.value)}
+        />
+      )}
+      {data.available && data.status === 'not_started' && (
+        <Button
+          variant="contained"
+          sx={{ minHeight: 48 }}
+          disabled={busy || (!card && !phone.trim())}
+          onClick={() => void start()}
+        >
           {card ? 'Start card payment' : 'Send M-Pesa prompt'}
         </Button>
       )}
-      {data.status === 'pending' && card && !checkout && (
-        <Button variant="contained" sx={{ minHeight: 48 }} disabled={busy} onClick={() => void openCard()}>
+      {data.available && data.status === 'pending' && card && !checkout && (
+        <Button
+          variant="contained"
+          sx={{ minHeight: 48 }}
+          disabled={busy}
+          onClick={() => void openCard()}
+        >
           Enter card details
         </Button>
       )}
       {checkout && data.status === 'pending' && (
-        <StripeProvider clientSecret={checkout.client_secret} publishableKey={checkout.publishable_key}>
+        <StripeProvider
+          clientSecret={checkout.client_secret}
+          publishableKey={checkout.publishable_key}
+        >
           <StripeCardForm
             amount={decimalFromMinor(data.amount_minor)}
             currency={data.currency}
@@ -96,7 +141,11 @@ export function PlatformPaymentPanel({ paymentId }: { paymentId: string }) {
           />
         </StripeProvider>
       )}
-      <Button sx={{ minHeight: 48 }} disabled={query.isFetching} onClick={() => void query.refetch()}>
+      <Button
+        sx={{ minHeight: 48 }}
+        disabled={query.isFetching}
+        onClick={() => void query.refetch()}
+      >
         Check status
       </Button>
     </Box>

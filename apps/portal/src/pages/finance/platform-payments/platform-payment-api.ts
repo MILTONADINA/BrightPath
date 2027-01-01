@@ -4,7 +4,10 @@
  */
 import { backendApi } from '@/lib/api/backend-api-client';
 import { apiErrorCode, isReleaseDisabledError } from '@/lib/api/step-up-signal';
-import { collectionMutation, collectionRead } from '@/pages/finance/collection/collection-online-only';
+import {
+  collectionMutation,
+  collectionRead,
+} from '@/pages/finance/collection/collection-online-only';
 
 export interface PlatformBill {
   school_id: string;
@@ -26,6 +29,8 @@ export interface PlatformPaymentStatus {
   settlement: 'settled' | 'refund_required' | 'unsettled' | null;
   reconciliation_required: boolean;
   operator_action_required: boolean;
+  /** False where no provider account is set up. */
+  available: boolean;
 }
 
 export interface PlatformCardCheckout {
@@ -45,45 +50,47 @@ export function decimalFromMinor(minor: string): string {
 
 export async function listPlatformBills(): Promise<PlatformBill[]> {
   const { data } = await collectionRead(() =>
-    backendApi.get<{ items: PlatformBill[] }>('/platform-payment-bills'),
+    backendApi.get<{ items: PlatformBill[] }>('/platform-payment-bills')
   );
   return data.items;
 }
 
 export async function publishPlatformQuote(
   intentId: string,
-  bill: Pick<PlatformBill, 'invoice_id' | 'school_id'>,
+  bill: Pick<PlatformBill, 'invoice_id' | 'school_id'>
 ): Promise<PlatformPaymentStatus> {
   const path = `/platform-payment-bills/${encodeURIComponent(bill.invoice_id)}/schools/${encodeURIComponent(bill.school_id)}/quote`;
   const { data } = await collectionMutation(intentId, (id) =>
-    backendApi.post<PlatformPaymentStatus>(path, { intent_id: id }, idempotent(id)),
+    backendApi.post<PlatformPaymentStatus>(path, { intent_id: id }, idempotent(id))
   );
   return data;
 }
 
 export async function readPlatformPayment(paymentId: string): Promise<PlatformPaymentStatus> {
-  const { data } = await collectionRead(() => backendApi.get<PlatformPaymentStatus>(payment(paymentId)));
+  const { data } = await collectionRead(() =>
+    backendApi.get<PlatformPaymentStatus>(payment(paymentId))
+  );
   return data;
 }
 
 export async function startPlatformPayment(
   intentId: string,
   paymentId: string,
-  phone: string | null,
+  phone: string | null
 ): Promise<PlatformPaymentStatus> {
   const { data } = await collectionMutation(intentId, (id) =>
     backendApi.post<PlatformPaymentStatus>(
       `${payment(paymentId)}/start`,
       { intent_id: id, ...(phone ? { phone_number: phone } : {}) },
-      idempotent(id),
-    ),
+      idempotent(id)
+    )
   );
   return data;
 }
 
 export async function readCardCheckout(paymentId: string): Promise<PlatformCardCheckout> {
   const { data } = await collectionRead(() =>
-    backendApi.get<PlatformCardCheckout>(`${payment(paymentId)}/card-checkout`),
+    backendApi.get<PlatformCardCheckout>(`${payment(paymentId)}/card-checkout`)
   );
   return data;
 }
@@ -92,7 +99,9 @@ export async function readCardCheckout(paymentId: string): Promise<PlatformCardC
 export function platformPaymentFailure(error: unknown, fallback: string): string {
   const code = apiErrorCode(error);
   if (isReleaseDisabledError(error)) return "This is not available in your school's release.";
-  if (code === 'PROVIDER_NOT_CONFIGURED') return 'Online payment is not set up yet. Nothing was sent.';
-  if (code === 'PLATFORM_PAYMENT_PHONE_INVALID') return 'Enter a Kenyan M-Pesa number, such as 254700000000.';
+  if (code === 'PROVIDER_NOT_CONFIGURED')
+    return 'Online payment is not set up yet. Nothing was sent.';
+  if (code === 'PLATFORM_PAYMENT_PHONE_INVALID')
+    return 'Enter a Kenyan M-Pesa number, such as 254700000000.';
   return fallback;
 }

@@ -392,6 +392,9 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'safeguarding.transport_location.read':
       'View transport location records for safeguarding',
   },
+  'Platform payments': {
+    'platform.payment.school_start': 'Pay BrightPath for the school',
+  },
   'Progression and transfer': {
     'progression.appeal.review': 'Review progression appeals',
     'progression.batch.apply': 'Apply approved progression batches',

@@ -830,6 +830,11 @@ const STEP_UP: readonly string[] = [
 const MFA_PROOF: readonly string[] = [
   'platform.plan_entitlements.draft',
   'platform.plan_entitlements.publish',
+  // Feature 93 R-7, H-5: the platform payment operator routes.
+  'platform.payment.held_approve',
+  'platform.payment.held_draft',
+  'platform.payment.held_return',
+  'platform.payment.review_list',
   'platform.tenant.subscription_activate',
   'platform.tenant.activation_offers_read',
   'identity.platform_administrator.invitation_issue',

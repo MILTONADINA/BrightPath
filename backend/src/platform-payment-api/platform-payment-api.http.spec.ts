@@ -271,6 +271,7 @@ describe('platform payment routes', () => {
         settlement: null,
         reconciliation_required: false,
         operator_action_required: false,
+        available: false,
       });
     });
 

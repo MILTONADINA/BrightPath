@@ -390800,6 +390800,10 @@
           },
           "operator_action_required": {
             "type": "boolean"
+          },
+          "available": {
+            "type": "boolean",
+            "description": "False where no provider account is set up"
           }
         },
         "required": [
@@ -390810,7 +390814,8 @@
           "amount_minor",
           "settlement",
           "reconciliation_required",
-          "operator_action_required"
+          "operator_action_required",
+          "available"
         ]
       },
       "PlatformCallbackAckDto": {

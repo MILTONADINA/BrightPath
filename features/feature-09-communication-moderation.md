@@ -604,8 +604,17 @@ Acceptance criteria of this section:
 
 - Draft: a staff member who holds `communication.dispatch` for the school drafts
   one audience for exactly one purpose, one conversation they are a current
-  participant of, one reviewed locale, and its members. The drafter is the only
-  person who may later dispatch with it (`sender_principal_id`).
+  participant of, one reviewed locale, and its members. The drafter is stored as
+  `sender_principal_id` and is the author of what the audience sends.
+- Send after publication (PROVISIONAL, cloud default 13 of 12-31, owner confirms
+  before main): one person who holds a live stored `communication.dispatch` grant
+  for the audience's school sends. It may be the publisher or another holder, and
+  never the drafter. The message must be the drafter's own, the drafter must
+  still be a current participant of the conversation and not restricted from
+  sending in it; the person sending need not be a participant. Nothing
+  unpublished or superseded is dispatched. A recipient who blocks, or is blocked
+  by, the drafter is left out at acceptance and again before the send. The same
+  rules are read again immediately before the effect.
 - Member: a recipient relationship of a learner of the school whose
   `communication.dispatch` grant the drafter holds (PROVISIONAL, J009: the grant
   is the recipient-link sight), of the same tenant and purpose, current and

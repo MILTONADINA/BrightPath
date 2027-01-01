@@ -15,6 +15,7 @@ import {
   referenceFixture,
   REQUEST,
   MESSAGE_REF,
+  AUTHOR,
 } from './comm-dispatch-reference.spec-helper';
 import { claimOutboxRows } from './comm-outbox-transition.helper';
 import { CommDispatchCapabilityGuard } from './comm-dispatch-capability.guard';
@@ -98,7 +99,7 @@ describe('FR-023 (in-memory fixture and in-process lease expiry; real PostgreSQL
     f.blocks.push({
       tenant_id: TENANT,
       blocker_id: USER_A,
-      blockee_id: ACTOR,
+      blockee_id: AUTHOR,
       state: 'active',
     });
     const result = await f.service.accept(TENANT, ACTOR, REQUEST);

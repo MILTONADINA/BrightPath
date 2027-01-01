@@ -83,6 +83,13 @@ function isSubscriptionInactive(error: unknown): boolean {
         (envelopeError as { code?: unknown }).code === SUBSCRIPTION_INACTIVE_CODE;
 }
 
+const WRITE_METHODS = new Set(['post', 'put', 'patch', 'delete']);
+
+function isRefusedWrite(error: unknown): boolean {
+    const config = (error as { config?: { method?: string } }).config;
+    return WRITE_METHODS.has(config?.method?.toLowerCase() ?? '');
+}
+
 declare module 'axios' {
     interface AxiosRequestConfig {
         /** Set on the one resend after the second factor was given. */
@@ -220,7 +227,11 @@ backendApi.interceptors.response.use(
             return Promise.reject(error);
         }
         if (hasCanonicalMfaError(error) && !staysForSecondFactor(error)) redirectToMfa();
-        if (isSubscriptionInactive(error)) redirectToSubscriptionRequired();
+        // A read-only school still reads (feature 36 J135): a refused write stays
+        // on its screen with the reason; only a refused read leaves it.
+        if (isSubscriptionInactive(error) && !isRefusedWrite(error)) {
+            redirectToSubscriptionRequired();
+        }
         return Promise.reject(error);
     },
 );

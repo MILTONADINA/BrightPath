@@ -94,7 +94,6 @@ export class FinanceLedgerReportsController {
   }
 
   @Post('exports/:id/revoke')
-  @ReadOnlySchoolExport()
   @HttpCode(200)
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
   @FinanceAdjustmentsOperation('finance.export.revoke')

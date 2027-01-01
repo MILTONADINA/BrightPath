@@ -63,6 +63,19 @@ describe('SubscriptionGuard 402 handling', () => {
       });
     });
 
+    it('keeps the screen when a read-only school is refused a write', async () => {
+      const refused = {
+        response: {
+          status: 402,
+          data: { success: false, error: { code: 'SUBSCRIPTION.INACTIVE', message: 'read-only' } },
+        },
+        config: { headers: {}, method: 'post' },
+      };
+      const adapter = vi.fn().mockRejectedValue(refused);
+      await expect(backendApi.post('/students', {}, { adapter })).rejects.toBe(refused);
+      expect(assign).not.toHaveBeenCalled();
+    });
+
     it.each(['/subscription-required', '/finance/subscription-billing', '/owner/billing'])(
       'does not redirect away from %s (loop guard)',
       async (path) => {

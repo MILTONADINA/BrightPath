@@ -180,16 +180,9 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
       'src/academic-publication/academic-publication-policy-signing.spec.ts',
     ],
   },
-  // Feature 36 J091: one operator drafts a plan feature, another publishes.
-  {
-    id: 'platform.plan_entitlements.draft',
-    proofs: ['src/platform/plan-screens.repo-contract.test.ts'],
-  },
-  {
-    id: 'platform.plan_entitlements.publish',
-    proofs: ['src/platform/plan-screens.repo-contract.test.ts'],
-  },
   // Feature 36 J135: one operator drafts an operation map, another publishes.
+  // merge-receipts/verifier-b0101-j135-plans.json (no verifier has run);
+  // supervisor ruling 2026-12-23, owner confirms before main.
   {
     id: 'platform.entitlement_maps.draft',
     proofs: ['src/platform/entitlement-operation-maps.spec.ts'],
@@ -547,10 +540,6 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'university.research_thesis.dvc_stats',
   'university.research_thesis.dvc_pending_list',
   // Feature 36 J135: reads of the operation maps.
-  'owner.billing.contract_read',
-  'platform.plan_entitlements.list',
-  'platform.plan_entitlements.choices',
-  'platform.plan_entitlements.read',
   'platform.entitlement_maps.list',
   'platform.entitlement_maps.choices',
   'platform.entitlement_maps.read',

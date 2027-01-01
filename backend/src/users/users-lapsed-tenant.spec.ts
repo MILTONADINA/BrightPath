@@ -22,6 +22,7 @@ describe('lapsed tenant: identity reads vs business reads', () => {
       }),
     },
     profiles: { findUnique: jest.fn() },
+    tenant_trials: { findFirst: jest.fn().mockResolvedValue(null) },
   };
   const cache = {
     isAvailable: jest.fn().mockReturnValue(false),
@@ -38,10 +39,12 @@ describe('lapsed tenant: identity reads vs business reads', () => {
   const contextFor = (
     controller: new (...args: never[]) => object,
     handler: (...args: never[]) => unknown,
+    method = 'GET',
   ): ExecutionContext =>
     ({
       switchToHttp: () => ({
         getRequest: () => ({
+          method,
           tenantId: 'lapsed-tenant',
           user: { sub: 'user-1', tenant_id: 'lapsed-tenant' },
           headers: {},
@@ -68,12 +71,18 @@ describe('lapsed tenant: identity reads vs business reads', () => {
     await expect(guard.canActivate(ctx)).resolves.toBe(true);
   });
 
-  it('a business endpoint (GET /users directory) is still denied with 402', async () => {
-    const ctx = contextFor(
-      UsersAdminController,
-      UsersAdminController.prototype.findAll,
-    );
-    const denial = await guard.canActivate(ctx).catch((e: unknown) => e);
+  // Feature 36 J135: a school with no paid plan is read-only.
+  it('a business read is answered and a business write is 402', async () => {
+    const context = (method: string) =>
+      contextFor(
+        UsersAdminController,
+        UsersAdminController.prototype.findAll,
+        method,
+      );
+    await expect(guard.canActivate(context('GET'))).resolves.toBe(true);
+    const denial = await guard
+      .canActivate(context('POST'))
+      .catch((e: unknown) => e);
     expect(denial).toBeInstanceOf(HttpException);
     expect((denial as HttpException).getStatus()).toBe(
       HttpStatus.PAYMENT_REQUIRED,
@@ -84,6 +93,7 @@ describe('lapsed tenant: identity reads vs business reads', () => {
     const ctx = contextFor(
       UsersController,
       UsersController.prototype.updateMyProfile,
+      'PATCH',
     );
     await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(HttpException);
   });

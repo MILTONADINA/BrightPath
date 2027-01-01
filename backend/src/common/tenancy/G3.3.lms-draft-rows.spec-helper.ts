@@ -11,6 +11,7 @@ import {
 import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import * as sessionProof from '../../auth/mfa-session-proof.helper';
 import { SupabaseGuard } from '../../auth/supabase.guard';
+import { LmsGovernanceController } from '../../lms/governance/lms-governance.controller';
 import { LmsGovernanceDraftsController } from '../../lms/governance/drafts/lms-governance-drafts.controller';
 import { LmsGovernanceModule } from '../../lms/governance/lms-governance.module';
 import { memoryTable, type Row } from '../../lms/lms-lifecycle.spec-helper';
@@ -18,6 +19,7 @@ import type { CompiledRoute } from '../testing/app-module-routes.spec-helper';
 import {
   answer,
   controllerOf,
+  proveLmsRefusal,
   requestOf,
   school,
   type Caller,
@@ -58,6 +60,11 @@ async function draftCall(
         Promise.all(rows.map((row) => table.create({ data: row }))),
     };
   }
+  const governance = await controllerOf(
+    LmsGovernanceModule,
+    LmsGovernanceController,
+    data.prisma,
+  );
   const drafts = await controllerOf(
     LmsGovernanceModule,
     LmsGovernanceDraftsController,
@@ -67,11 +74,19 @@ async function draftCall(
   const schoolId = caller.school ?? SCHOOL;
   const method = route.handler.name;
   const stored =
-    method === 'sendBack'
+    method === 'sendBack' || method === 'publish'
       ? await drafts.draft(as(author), FAMILY, draftBody(SCHOOL))
       : undefined;
   if (revoked) data.approvers.db.access_grants.rows.splice(0);
   const calls: Record<string, () => Promise<unknown>> = {
+    publish: () =>
+      governance.publish(as(caller), FAMILY, {
+        schoolId,
+        intentId: randomUUID(),
+        baseVersion: 0,
+        sourceRef: stored!.id,
+        reason: 'School review',
+      }),
     list: () => drafts.list(as(caller), FAMILY, { schoolId, view: 'waiting' }),
     draft: () => drafts.draft(as(caller), FAMILY, draftBody(schoolId)),
     sendBack: () =>
@@ -87,6 +102,12 @@ async function draftCall(
 }
 
 export const proveLmsDrafts: Prover = async (route) => {
+  // The governance reads keep their own expectations.
+  if (
+    route.controller === LmsGovernanceController &&
+    route.handler.name !== 'publish'
+  )
+    return proveLmsRefusal(route);
   requireGuard(route, SupabaseGuard);
   const factor = jest
     .spyOn(sessionProof, 'loadSessionElevation')
@@ -107,13 +128,20 @@ export const proveLmsDrafts: Prover = async (route) => {
     for (const [name, caller] of Object.entries(callers))
       actual[name] = await draftCall(route, caller);
     actual.afterRevocation = await draftCall(route, allowed, true);
+    if (method !== 'draft' && method !== 'list') {
+      // The draft is stored without it; the deciding act reads it.
+      factor.mockResolvedValue(null);
+      actual.noSecondFactor = await draftCall(route, allowed);
+      factor.mockReset().mockResolvedValue({} as never);
+    }
     // The author is never their own approver.
-    if (method === 'sendBack')
+    if (method === 'sendBack' || method === 'publish')
       actual.author = await draftCall(route, allowed, false, allowed);
     const refused = drafting
       ? '403 LMS.GOVERNED.DRAFTER_NOT_AUTHORISED'
       : '404';
-    const unnamed = method === 'sendBack' ? '403 APPROVER_NOT_NAMED' : '404';
+    const acts = method === 'sendBack' || method === 'publish';
+    const unnamed = acts ? '403 APPROVER_NOT_NAMED' : '404';
     return {
       actual,
       expected: {
@@ -123,10 +151,21 @@ export const proveLmsDrafts: Prover = async (route) => {
         foreignTenant: refused,
         impersonated: '403',
         ...(drafting ? {} : { staffNotNamed: unnamed }),
+        // With no nominee left, publication is not admitted at all.
         afterRevocation:
-          method === 'sendBack' ? '403 APPROVER_NOT_NAMED_YET' : refused,
-        ...(method === 'sendBack'
-          ? { author: '403 LMS.GOVERNANCE.OWN_DRAFT' }
+          method === 'publish'
+            ? '409 RELEASE_OPERATION_NOT_AVAILABLE'
+            : acts
+              ? '403 APPROVER_NOT_NAMED_YET'
+              : refused,
+        ...(acts
+          ? {
+              noSecondFactor: '403 SECURITY.STEP_UP.REQUIRED',
+              author:
+                method === 'publish'
+                  ? '409 GOVERNANCE_SELF_APPROVAL_DENIED'
+                  : '403 LMS.GOVERNANCE.OWN_DRAFT',
+            }
           : {}),
       },
     };

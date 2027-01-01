@@ -1,9 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
+import { registerStepUpHandler } from '@/lib/web-session/step-up-broker';
 import LmsGovernanceApprovals from '@/pages/record-screens/LmsGovernanceApprovals';
 
 const { request } = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock('@/lib/backend-api', () => ({ backendApi: { request } }));
+vi.mock('@/lib/web-session/session-mode', () => ({ isBffSessionMode: () => true }));
 
 const draft = {
   id: 'draft-1', draftNo: 1, baseVersion: 0, state: 'published', status: 'waiting',
@@ -47,4 +49,13 @@ it('FR-009.d: sends back only with a reason', async () => {
   await waitFor(() => expect(posts()).toHaveLength(1));
   expect(posts()[0].url).toContain('/drafts/draft-1/return');
   expect(posts()[0].data).toMatchObject({ reason: 'Name the section' });
+});
+
+it('FR-009.d: another school never shows the last school\'s draft', async () => {
+  const view = render(<LmsGovernanceApprovals key="school-1" schoolId="school-1" />);
+  await screen.findByRole('button', { name: 'Approve' });
+  request.mockImplementation(() => new Promise(() => undefined));
+  view.rerender(<LmsGovernanceApprovals key="school-2" schoolId="school-2" />);
+  expect(screen.queryByText(/Biology list/)).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
 });

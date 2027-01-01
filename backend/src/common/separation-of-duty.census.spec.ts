@@ -515,12 +515,12 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'lms.media.representation.record',
     proofs: ['src/lms/evidence/lms-media-representation-lifecycle.spec.ts'],
   },
-  {
-    id: 'lms.governance.record.publish',
-    proofs: ['src/lms/lms-lifecycle-grant-holder-families.route.spec.ts'],
-  },
   // FR-009.d: merge-receipts/verifier-b0101-p5-42-part2.json
   // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'lms.governance.record.publish',
+    proofs: ['src/lms/governance/drafts/lms-governance-journey.route.spec.ts'],
+  },
   {
     id: 'lms.governance.drafts.return',
     proofs: ['src/lms/governance/drafts/lms-governance-journey.route.spec.ts'],

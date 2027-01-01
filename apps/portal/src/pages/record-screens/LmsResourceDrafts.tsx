@@ -16,6 +16,8 @@ export default function LmsResourceDrafts({ schoolId }: { schoolId: string }) {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
+  // A new set of rows is a new set of row memories.
+  const [copy, setCopy] = useState(0);
   const intent = useIntent();
 
   const load = useCallback(async (before?: number) => {
@@ -67,14 +69,14 @@ export default function LmsResourceDrafts({ schoolId }: { schoolId: string }) {
     {page.items.map((draft) => <Stack key={draft.id}>
       <Typography>List {draft.draftNo}: {draft.status} · {draft.reason}</Typography>
       {draft.returnReason && <Typography>Sent back: {draft.returnReason}</Typography>}
-      <Button onClick={() => { setEntries(draft.entries.length ? draft.entries : [emptyEntry()]); setReason(draft.reason); }}>
+      <Button onClick={() => { setCopy(copy + 1); setEntries(draft.entries.length ? draft.entries : [emptyEntry()]); setReason(draft.reason); }}>
         Start from list {draft.draftNo}
       </Button>
     </Stack>)}
     {page.nextBefore !== null && <Button onClick={() => void load(page.nextBefore ?? undefined)}>Older lists</Button>}
     <FormControlLabel label="Withdraw the list in force"
       control={<Checkbox checked={withdraw} onChange={(event) => setWithdraw(event.target.checked)} />} />
-    {!withdraw && entries.map((entry, index) => <LmsResourceEntry key={index} entry={entry} number={index + 1}
+    {!withdraw && entries.map((entry, index) => <LmsResourceEntry key={`${copy}:${index}`} entry={entry} number={index + 1}
       onChange={(next) => setEntries(entries.map((old, at) => (at === index ? next : old)))}
       onRemove={entries.length > 1 ? () => setEntries(entries.filter((_, at) => at !== index)) : undefined} />)}
     {!withdraw && entries.length < 50 && <Button onClick={() => setEntries([...entries, emptyEntry()])}>Add a resource</Button>}

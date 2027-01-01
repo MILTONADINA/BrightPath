@@ -10,6 +10,7 @@ import {
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
+import { writeAuditWithFact } from '../../../audit/integrity/audit-legacy-with-fact.helper';
 import { approverOperation } from '../../../approver-grants/approver-families';
 import {
   ADMIN,
@@ -386,43 +387,66 @@ it('publishes only the newest draft, and only against the version read', async (
   await approve(newer).expect(201);
 });
 
-it('refuses no grant, a label only, other school, other tenant and support', async () => {
+const acts = (id: string) => [
+  () => approve(id),
+  () => sendBack(id),
+  () => list('waiting'),
+  () => list('mine'),
+  () => http().post(`${base}/drafts`).send(body()),
+];
+
+it.each<[string, () => void]>([
+  ['no grant', () => as(ADMIN)],
+  [
+    'a role label only',
+    () => {
+      w.db.user_roles.rows.push({
+        id: randomUUID(),
+        user_id: LEARNER,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        role: 'principal',
+      });
+      as(LEARNER);
+    },
+  ],
+  ['another tenant', () => as(APPROVER, FOREIGN)],
+  ['a support session', () => as(APPROVER, TENANT, { actorSub: ADMIN })],
+])('refuses %s on draft, return, publish and both lists', async (_, enter) => {
   const id = await draft();
-  const outsiders: [string, () => void][] = [
-    ['no grant', () => as(ADMIN)],
-    [
-      'label only',
-      () => {
-        w.db.user_roles.rows.push({
-          id: randomUUID(),
-          user_id: LEARNER,
-          tenant_id: TENANT,
-          organization_id: SCHOOL,
-          role: 'principal',
-        });
-        as(LEARNER);
-      },
-    ],
-    ['other tenant', () => as(APPROVER, FOREIGN)],
-    ['support', () => as(APPROVER, TENANT, { actorSub: ADMIN })],
-  ];
-  for (const [, enter] of outsiders) {
-    enter();
+  enter();
+  for (const act of acts(id))
+    expect([403, 404]).toContain((await act()).status);
+  expect(versions()).toHaveLength(0);
+});
+
+it('refuses another school on draft, return, publish and both lists', async () => {
+  const id = await draft();
+  const there = { schoolId: SIBLING };
+  for (const person of [TEACHER, APPROVER]) {
+    as(person);
     for (const act of [
-      () => approve(id),
-      () => sendBack(id),
-      () => list('waiting'),
-      () => list('mine'),
-      () => http().post(`${base}/drafts`).send(body()),
+      () => approve(id, there),
+      () => sendBack(id, there),
+      () => list('waiting', SIBLING),
+      () => list('mine', SIBLING),
+      () => http().post(`${base}/drafts`).send(body(there)),
     ])
       expect([403, 404]).toContain((await act()).status);
   }
-  as(APPROVER);
-  expect([403, 404]).toContain(
-    (await approve(id, { schoolId: SIBLING })).status,
-  );
-  expect([403, 404]).toContain((await list('waiting', SIBLING)).status);
   expect(versions()).toHaveLength(0);
+});
+
+it('keeps the return reason out of every audit row', async () => {
+  const audit = jest.mocked(writeAuditWithFact);
+  audit.mockClear();
+  const id = await draft({ reason: 'Draft reason text' });
+  as(APPROVER);
+  await sendBack(id, { reason: 'Private return reason' }).expect(201);
+  expect(audit).toHaveBeenCalled();
+  const written = JSON.stringify(audit.mock.calls.map((call) => call[1]));
+  expect(written).not.toContain('Private return reason');
+  expect(written).not.toContain('Draft reason text');
 });
 
 it('binds one intent to one content, and replays only with live authority', async () => {

@@ -588,6 +588,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'lms.governance.drafts.list',
     'lms.governance.drafts.create',
     'lms.governance.drafts.return',
+    'lms.governance.record.publish',
+    'lms.governance.record.read',
+    'lms.governance.record.history.read',
+    'lms.governance.record.version.read',
   ],
   LMS_REFUSED: [
     'lms.discussion.policy.publish',
@@ -614,10 +618,6 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'lms.media.representation.read',
     'lms.media.representation.history.read',
     'lms.media.representation.version.read',
-    'lms.governance.record.publish',
-    'lms.governance.record.read',
-    'lms.governance.record.history.read',
-    'lms.governance.record.version.read',
   ],
   APPROVER_NOMINATION: [
     'access.named_approver.read',

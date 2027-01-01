@@ -467,18 +467,6 @@ export const proveLmsRefusal: Prover = async (route) => {
         impersonated: '403',
       },
     };
-  // Publication is bound: the named approver passes, and no draft is stored.
-  if (route.controller === LmsGovernanceController)
-    return {
-      actual,
-      expected: {
-        positive: '403 APPROVER_NOT_NAMED',
-        namedPerson: '409 PUBLISHED_SOURCE_REQUIRED',
-        siblingSchool: '404',
-        foreignTenant: '404',
-        impersonated: '403',
-      },
-    };
   const closed = area.startsWith('LmsAccess')
     ? '409 LMS.ACCESS.OPERATION_NOT_AVAILABLE'
     : '409 LMS_EVIDENCE_OPERATION_NOT_AVAILABLE';

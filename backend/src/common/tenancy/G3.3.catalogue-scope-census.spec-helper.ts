@@ -115,7 +115,8 @@ type Decider =
   // LMS; positive and negative proofs are the rows in G3.3.lms-rows.spec-helper.
   | 'LmsGovernedHandlerAdmission' // staff draft; the school-named approver publishes and reads
   | 'LmsClosedHandlerAdmission' // the shipped admission binding refuses every caller
-  // FR-009.d: staff grant drafts; the school-named approver reads and returns.
+  // FR-009.d: staff grant drafts; the school-named approver publishes,
+  // returns and reads.
   // merge-receipts/verifier-b0101-p5-42-part2.json
   // supervisor ruling 2026-12-23, owner confirms before main
   | 'LmsGovernanceDraftsAdmission'
@@ -211,7 +212,6 @@ const LMS_CLOSED: readonly unknown[] = [
   LmsDiscussionReadsController,
   LmsEvidenceController,
   LmsMediaReadsController,
-  LmsGovernanceController,
 ];
 
 export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
@@ -312,7 +312,10 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'ReportCardDeliveryRolesGuard';
   if (LMS_GOVERNED.includes(r.controller)) return 'LmsGovernedHandlerAdmission';
   if (LMS_CLOSED.includes(r.controller)) return 'LmsClosedHandlerAdmission';
-  if (r.controller === LmsGovernanceDraftsController)
+  if (
+    r.controller === LmsGovernanceController ||
+    r.controller === LmsGovernanceDraftsController
+  )
     return 'LmsGovernanceDraftsAdmission';
   if (r.handler === OwnerContractController.prototype.read)
     return 'OwnerContractAuthorityResolver';

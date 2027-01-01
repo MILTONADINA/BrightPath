@@ -9,7 +9,11 @@ import {
 } from '../common/graph-locale-policy-policy-helper';
 import type { LocalePolicyLevelStructureDto } from './dto/locale-policy-level-structure.dto';
 import { toPage } from './dto/locale-policy-common.dto';
-import { localePolicyNotFound, throwIfRefused } from './locale-policy-request';
+import {
+  localePolicyNotFound,
+  LocalePolicyRefusalException,
+  throwIfRefused,
+} from './locale-policy-request';
 import { variantWithheld } from './locale-policy-variant-lifecycle.helper';
 import { isWithheldVariant } from './provisional-schema-variants';
 
@@ -68,6 +72,37 @@ export async function schoolInstitutionType(
   });
   if (!school) throw localePolicyNotFound();
   return school.type;
+}
+
+/** The latest feature-62 taxonomy type of the leaf, tenant and school predicated. */
+export async function latestTaxonomyType(
+  tx: Pick<Tx, 'institution_taxonomy_versions'>,
+  tenantId: string,
+  organizationId: string,
+): Promise<string | null> {
+  const taxonomy = await tx.institution_taxonomy_versions.findFirst({
+    where: { tenant_id: tenantId, organization_id: organizationId },
+    orderBy: { version_no: 'desc' },
+    select: { institution_type: true },
+  });
+  return taxonomy?.institution_type ?? null;
+}
+
+/**
+ * Feature 24 SV-7: a level-structure write compares variants with the taxonomy,
+ * not with `organizations.type` (the leaf marker). A school with none is refused:
+ * nothing is guessed. A school outside the tenant answers the uniform not-found.
+ */
+export async function levelInstitutionType(
+  tx: Pick<Tx, 'organizations' | 'institution_taxonomy_versions'>,
+  tenantId: string,
+  organizationId: string,
+): Promise<string> {
+  await schoolInstitutionType(tx, tenantId, organizationId);
+  const type = await latestTaxonomyType(tx, tenantId, organizationId);
+  if (!type)
+    throw new LocalePolicyRefusalException('INSTITUTION_TYPE_MISMATCH');
+  return type;
 }
 
 /** FR-009: the variant must be explicitly admitted for this institution type. */

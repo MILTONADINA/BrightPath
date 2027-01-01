@@ -1,4 +1,6 @@
 import type { Prisma } from '@prisma/client';
+import { ErrorCode } from '../common/errors/error-codes';
+import { DomainException } from '../common/errors/domain.exception';
 
 /**
  * Feature 36 J135 (PROVISIONAL): an offer names a published plan by its
@@ -19,4 +21,16 @@ export async function publishedPlanId(
     select: { status: true },
   });
   return definition?.status === 'active' ? plan.id : null;
+}
+
+export async function requirePublishedPlan(
+  db: Parameters<typeof publishedPlanId>[0],
+  planCode: string,
+): Promise<void> {
+  if (await publishedPlanId(db, planCode)) return;
+  throw new DomainException(
+    ErrorCode.OFFER_UNAVAILABLE,
+    'The offer must name a published plan',
+    { reason: 'no_published_plan' },
+  );
 }

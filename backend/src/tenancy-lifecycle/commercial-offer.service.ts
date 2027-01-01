@@ -18,7 +18,7 @@ import {
   replayOrRefuse,
 } from './tenancy-lifecycle-intent.helper';
 import { callerCursorArgs } from '../common/keyset-pagination.helper';
-import { publishedPlanId } from './published-plan.helper';
+import { requirePublishedPlan } from './published-plan.helper';
 
 export type TenantOfferView =
   | { status: 'unavailable' }
@@ -73,13 +73,7 @@ export class CommercialOfferService {
     );
     if (replay) return replay;
     return this.prisma.$transaction(async (tx) => {
-      if (!(await publishedPlanId(tx, dto.plan_code))) {
-        throw new DomainException(
-          ErrorCode.OFFER_UNAVAILABLE,
-          'The offer must name a published plan',
-          { reason: 'no_published_plan' },
-        );
-      }
+      await requirePublishedPlan(tx, dto.plan_code);
       const latest = await tx.commercial_offers.findFirst({
         where: { offer_key: dto.offer_key },
         orderBy: { version: 'desc' },

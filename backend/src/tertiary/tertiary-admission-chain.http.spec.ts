@@ -146,7 +146,7 @@ const answerBody = () => ({
   intent_id: intent(),
 });
 
-it('J094-AC11 stored grants alone carry an empty school to an enrolled student', async () => {
+it('J094-AC10 stored grants alone carry an empty school to an enrolled student', async () => {
   const { criteria, offering } = await published();
   const listed = await get(CLERK, 'programme-offerings').expect(200);
   expect(listed.body.data).toMatchObject([{ id: offering }]);
@@ -191,7 +191,7 @@ describe('second person', () => {
     ['policies', { policy_kind: 'fee', body: POLICY_BODIES.fee }],
     ['programme-offerings', OFFERING],
   ])(
-    'J094-AC9 the one-person route %s refuses, writes nothing and names the new one',
+    'J094-AC8 the one-person route %s refuses, writes nothing and names the new one',
     async (path, body) => {
       const key = intent();
       const res = await post(
@@ -206,7 +206,7 @@ describe('second person', () => {
     },
   );
 
-  it('J094-AC9 an author never publishes the own draft, also an earlier editor', async () => {
+  it('J094-AC8 an author never publishes the own draft, also an earlier editor', async () => {
     const first = await draft('policy', policy, DRAFTER);
     await publish('policy', first, DRAFTER).expect(403);
     const second = await draft('policy', policy, PUBLISHER);
@@ -215,7 +215,7 @@ describe('second person', () => {
     expect(c.w.db.rows('tertiary_policy_versions')).toHaveLength(0);
   });
 
-  it('J094-AC9 publishes only the newest draft, in the version that was read, once', async () => {
+  it('J094-AC8 publishes only the newest draft, in the version that was read, once', async () => {
     const old = await draft('policy', policy);
     const newest = await draft('policy', policy);
     await publish('policy', old).expect(409);
@@ -269,7 +269,7 @@ describe('second person', () => {
   });
 });
 
-it('J094-AC10 an application is only for one of the school people, never the sender', async () => {
+it('J094-AC9 an application is only for one of the school people, never the sender', async () => {
   const { offering } = await published();
   await post(CLERK, 'applications', {
     ...application(offering),
@@ -482,7 +482,7 @@ const restore = (held: Map<string, Set<string>>) =>
     expired: false,
   });
 
-describe.each(writes)('J094-AC11 refusals: $name', (w) => {
+describe.each(writes)('J094-AC10 refusals: $name', (w) => {
   const prepared = async () => {
     const { path, body } = await w.prepare();
     const send: Send = (who = w.who, school = SCHOOL) =>
@@ -512,7 +512,7 @@ describe.each(writes)('J094-AC11 refusals: $name', (w) => {
   });
 });
 
-it('J094-AC9 a person with grants at two schools reaches nothing of one from the other', async () => {
+it('J094-AC8 a person with grants at two schools reaches nothing of one from the other', async () => {
   const { criteria, offering } = await published();
   const app = await post(CLERK, 'applications', application(offering));
   const d = await draft('policy', {
@@ -544,7 +544,7 @@ it('J094-AC9 a person with grants at two schools reaches nothing of one from the
   expect(c.w.db.rows('tertiary_admission_decisions')).toHaveLength(0);
 });
 
-it('J094-AC10 the lists answer the school records and mark only what the reader may publish', async () => {
+it('J094-AC9 the lists answer the school records and mark only what the reader may publish', async () => {
   const programmes = await get(DRAFTER, 'admission-programmes').expect(200);
   expect(programmes.body.data).toMatchObject([{ id: PROGRAMME, code: 'TEST' }]);
   const body = { policy_kind: 'fee', body: VERSIONED };
@@ -574,7 +574,7 @@ it('J094-AC10 the lists answer the school records and mark only what the reader 
   );
 });
 
-it('J094-AC10 one case is read by its id, never by its own applicant', async () => {
+it('J094-AC9 one case is read by its id, never by its own applicant', async () => {
   const { offering } = await published();
   const app = await post(CLERK, 'applications', application(offering));
   await get(RESPONDER, `admissions/cases/${STRANGER}`).expect(404);
@@ -582,7 +582,7 @@ it('J094-AC10 one case is read by its id, never by its own applicant', async () 
   await get(c.applicantUser, `admissions/cases/${app.body.id}`).expect(403);
 });
 
-it('J094-AC9 an incomplete policy or an offering that closes before it opens is not drafted', async () => {
+it('J094-AC8 an incomplete policy or an offering that closes before it opens is not drafted', async () => {
   await post(DRAFTER, 'policy-drafts', {
     policy_kind: 'programme',
     body: VERSIONED,

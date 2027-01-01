@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:2b3d91e8311c715d721fbcd42cda7b04ecc1ea6aaf42a8e15d2a4f7ee0dd2e1e",
-  "count": 3554,
+  "digest": "sha256:865d94310af744442a541aa7d17c76cce1d039883496c8a42eb7b6fbe6d60eb7",
+  "count": 3560,
   "unclassified_count": 67,
   "operations": [
     {
@@ -2015,6 +2015,17 @@
       ],
       "public_marker": false,
       "source": "backend/src/academic-grade-levels.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/academic/institution-schema-variants/in-force",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic/institution-schema-variants/in-force",
+      "owning_module": "locale-policy",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/locale-policy/locale-policy-school-variants.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/academic/level-structures",
@@ -14955,6 +14966,21 @@
       "source": "backend/src/organization/organization-settings.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/organization/school-institution-types",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/organization/school-institution-types",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SchoolTypeOwnerGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/school-institution-type.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/organization/school-topology",
       "surface": "backend-http",
       "method": "GET",
@@ -19618,6 +19644,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/students/students.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/subject-catalogue/drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/subject-catalogue/drafts",
+      "owning_module": "billing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SubjectCatalogueReadGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/billing/subject-catalogue.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/subject-options",
@@ -39670,6 +39710,21 @@
       "source": "backend/src/organization/organization-billing.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/organization/school-institution-types/:id",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/organization/school-institution-types/:id",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SchoolTypeOwnerGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/school-institution-type.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/organization/schools",
       "surface": "backend-http",
       "method": "POST",
@@ -44169,6 +44224,36 @@
       ],
       "public_marker": false,
       "source": "backend/src/students/students-provisioned-account.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/subject-catalogue/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/subject-catalogue/drafts",
+      "owning_module": "billing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolDutyFactorGuard",
+        "SubjectCatalogueDraftGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/billing/subject-catalogue.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/subject-catalogue/drafts/:draftId/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/subject-catalogue/drafts/:draftId/publish",
+      "owning_module": "billing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolDutyFactorGuard",
+        "SubjectCataloguePublishGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/billing/subject-catalogue.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/subject-options/confirm",

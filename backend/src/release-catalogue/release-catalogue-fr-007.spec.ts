@@ -33,6 +33,13 @@ const PINNED: Record<string, string> = {
   'finance.fund_allocation.create': 'POST /api/v1/finance/fund-allocations',
   'finance.fund_allocation.correct':
     'POST /api/v1/finance/fund-allocations/:id/corrections',
+  // J175: the two contribution link bindings, no release membership.
+  // merge-receipts/verifier-b0101-j175-finish.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'alumni.contribution.linkable_payment.list':
+    'GET /api/v1/alumni/contributions/finance-links/payments',
+  'alumni.contribution.link-finance':
+    'POST /api/v1/alumni/contributions/finance-links',
   'platform.plan_entitlements.list': 'GET /api/v1/platform/plan-entitlements',
   'platform.plan_entitlements.choices':
     'GET /api/v1/platform/plan-entitlements/choices',

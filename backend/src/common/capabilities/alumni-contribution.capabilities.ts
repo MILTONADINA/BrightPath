@@ -11,6 +11,11 @@ import { SetMetadata } from '@nestjs/common';
  * ENFORCES the capability on every contribution controller (model, custody,
  * read, index and the deprecated legacy reads), after the Roles gate; with the
  * grant table empty, every such request is refused with 403.
+ *
+ * One exception (J175, PROVISIONAL): LINK_FINANCE is also a named school
+ * capability (feature 30). Its routes are on their own controller and are
+ * admitted by a stored grant at the contribution's school
+ * (alumni-finance-link-access.guard.ts); the empty row below stays unread.
  */
 export const ALUMNI_CONTRIBUTION_CAPABILITIES = {
   READ: 'alumni.contribution.read',

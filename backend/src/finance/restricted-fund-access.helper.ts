@@ -29,9 +29,10 @@ import { PrismaService } from '../prisma/prisma.service';
 
 // Run the canonical DTO checks before the idempotency interceptor reserves a
 // key. Never infer no-effect from an exception after the handler has run.
+// A class, not an object, so a census that stands in for route guards sees it.
 export function ValidateFundWrite(metatype: Type<object>) {
   const pipe = new BrightPathValidationPipe();
-  return UseGuards({
+  class FundWriteBodyGuard implements CanActivate {
     async canActivate(context: ExecutionContext) {
       const req = context
         .switchToHttp()
@@ -40,8 +41,9 @@ export function ValidateFundWrite(metatype: Type<object>) {
       if (req.params?.id !== undefined && !isUUID(req.params.id))
         throw new NotFoundException('Resource not found');
       return true;
-    },
-  });
+    }
+  }
+  return UseGuards(FundWriteBodyGuard);
 }
 
 type FundGrant = 'finance.fund.allocate' | 'finance.fund.correct';

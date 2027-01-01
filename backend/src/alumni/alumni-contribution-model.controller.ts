@@ -28,10 +28,7 @@ import {
   ALUMNI_CONTRIBUTION_CAPABILITIES as CAP,
   RequiresAlumniContributionCapability,
 } from '../common/capabilities/alumni-contribution.capabilities';
-import {
-  CreateContributionOfferDto,
-  LinkFinanceContributionDto,
-} from './dto/alumni-contribution-model.dto';
+import { CreateContributionOfferDto } from './dto/alumni-contribution-model.dto';
 import {
   ALUMNI_CONTRIBUTION_ACCEPT_RESPONSE_SCHEMA,
   AlumniContributionAcceptRequestDto,
@@ -39,7 +36,6 @@ import {
   AlumniContributionInKindAcceptResponseDto,
   AlumniContributionOfferResponseDto,
 } from './dto/alumni-contribution-engagement.dto';
-import { AlumniContributionFinanceLinkResponseDto } from './dto/alumni-contribution-response.dto';
 import {
   offerContribution,
   UNCONFIGURED_CONTRIBUTION_PORTS,
@@ -49,7 +45,6 @@ import {
   contributionRouteContext,
   dispatchAccept,
 } from './alumni-contribution-engagement.helper';
-import { linkFinanceContribution } from './alumni-finance-link.helper';
 
 @ApiTags('Alumni')
 @ApiBearerAuth('supabase-jwt')
@@ -114,30 +109,6 @@ export class AlumniContributionModelController {
       { prisma: this.prisma, audit: this.audit },
       contributionRouteContext(req),
       id,
-      body,
-    );
-  }
-
-  @Post('contributions/finance-links')
-  @HttpCode(HttpStatus.CREATED)
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @RequiresAlumniContributionCapability(CAP.LINK_FINANCE)
-  @Throttle(ALUMNI_CONTRIBUTION_WRITE_THROTTLE)
-  @ApiOperation({
-    summary:
-      'Link a monetary contribution to one exact finance settlement (FR-005, US-44.3)',
-  })
-  @ApiCreatedResponse({ type: AlumniContributionFinanceLinkResponseDto })
-  linkFinance(
-    @Body() body: LinkFinanceContributionDto,
-    @Req() req: RoleScopedRequest,
-  ) {
-    return linkFinanceContribution(
-      {
-        prisma: this.prisma,
-        audit: this.audit,
-      },
-      contributionRouteContext(req),
       body,
     );
   }

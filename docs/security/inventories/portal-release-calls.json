@@ -11,7 +11,7 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 448,
+  "catalogue_entry_count": 459,
   "counts": {
     "OK": 104,
     "UNCATALOGUED": 4028,
@@ -44864,7 +44864,7 @@
       "source_path": "/academic/subjects",
       "expression": "backendApi.get<SubjectPageEnvelope<T>>('/academic/subjects', {",
       "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:184",
+        "apps/portal/src/routes/shared.routes.imports.ts:185",
         "apps/portal/src/pages/curriculum/SubjectCatalogManager.tsx:23",
         "apps/portal/src/hooks/useSubjectCatalog.ts:19",
         "apps/portal/src/lib/api/subjects.ts:78",
@@ -44887,7 +44887,7 @@
       "source_path": "/academic/subjects",
       "expression": "backendApi.post<Subject>('/academic/subjects', {",
       "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:184",
+        "apps/portal/src/routes/shared.routes.imports.ts:185",
         "apps/portal/src/pages/curriculum/SubjectCatalogManager.tsx:23",
         "apps/portal/src/hooks/useSubjectCatalog.ts:19",
         "apps/portal/src/lib/api/subjects.ts:98"
@@ -44908,7 +44908,7 @@
       "source_path": "/academic/subjects/{*}",
       "expression": "backendApi.patch<Subject>(`/academic/subjects/${id}`, updateData)",
       "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:184",
+        "apps/portal/src/routes/shared.routes.imports.ts:185",
         "apps/portal/src/pages/curriculum/SubjectCatalogManager.tsx:23",
         "apps/portal/src/hooks/useSubjectCatalog.ts:19",
         "apps/portal/src/lib/api/subjects.ts:115"
@@ -44929,7 +44929,7 @@
       "source_path": "/academic/subjects/{*}",
       "expression": "backendApi.delete(`/academic/subjects/${id}`)",
       "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:184",
+        "apps/portal/src/routes/shared.routes.imports.ts:185",
         "apps/portal/src/pages/curriculum/SubjectCatalogManager.tsx:23",
         "apps/portal/src/hooks/useSubjectCatalog.ts:19",
         "apps/portal/src/lib/api/subjects.ts:132"
@@ -44950,7 +44950,7 @@
       "source_path": "/academic/subjects",
       "expression": "backendApi.post<Subject>('/academic/subjects', {",
       "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:184",
+        "apps/portal/src/routes/shared.routes.imports.ts:185",
         "apps/portal/src/pages/curriculum/SubjectCatalogManager.tsx:23",
         "apps/portal/src/hooks/useSubjectCatalog.ts:19",
         "apps/portal/src/lib/api/subjects.ts:164"
@@ -44971,7 +44971,7 @@
       "source_path": "/academic/subjects/{*}",
       "expression": "backendApi.patch(`/academic/subjects/${id}`, { is_active: false })",
       "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:184",
+        "apps/portal/src/routes/shared.routes.imports.ts:185",
         "apps/portal/src/pages/curriculum/SubjectCatalogManager.tsx:23",
         "apps/portal/src/hooks/useSubjectCatalog.ts:19",
         "apps/portal/src/lib/api/subjects.ts:180"
@@ -44992,7 +44992,7 @@
       "source_path": "/academic/subjects/{*}",
       "expression": "backendApi.patch<Subject>(`/academic/subjects/${id}`, updates)",
       "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:184",
+        "apps/portal/src/routes/shared.routes.imports.ts:185",
         "apps/portal/src/pages/curriculum/SubjectCatalogManager.tsx:23",
         "apps/portal/src/hooks/useSubjectCatalog.ts:19",
         "apps/portal/src/lib/api/subjects.ts:187"
@@ -45013,7 +45013,7 @@
       "source_path": "/security/events",
       "expression": "backendApi.post(\"/security/events\", {",
       "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:184",
+        "apps/portal/src/routes/shared.routes.imports.ts:185",
         "apps/portal/src/pages/curriculum/SubjectCatalogManager.tsx:23",
         "apps/portal/src/hooks/useSubjectCatalog.ts:107",
         "apps/portal/src/lib/audit/auditLogger.ts:35"
@@ -45034,7 +45034,7 @@
       "source_path": "/auth/permissions/check",
       "expression": "backendApi.post<PermissionCheck>('/auth/permissions/check', {",
       "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:184",
+        "apps/portal/src/routes/shared.routes.imports.ts:185",
         "apps/portal/src/pages/curriculum/SubjectCatalogManager.tsx:23",
         "apps/portal/src/hooks/useSubjectCatalog.ts:107",
         "apps/portal/src/lib/authorization/checkPermissions.ts:41",
@@ -101219,7 +101219,7 @@
       "source_path": "/me/capabilities",
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:213",
+        "apps/portal/src/routes/shared.routes.imports.ts:214",
         "apps/portal/src/pages/students/learner-onboard/LearnerOnboardPage.tsx:39",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
@@ -101240,7 +101240,7 @@
       "source_path": "{*}",
       "expression": "fetcher()",
       "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:213",
+        "apps/portal/src/routes/shared.routes.imports.ts:214",
         "apps/portal/src/pages/students/learner-onboard/LearnerOnboardPage.tsx:39",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
@@ -101261,7 +101261,7 @@
       "source_path": "{*}",
       "expression": "backendApi.get(url, config)",
       "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:213",
+        "apps/portal/src/routes/shared.routes.imports.ts:214",
         "apps/portal/src/pages/students/learner-onboard/LearnerOnboardPage.tsx:39",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
@@ -101354,7 +101354,7 @@
       "source_path": "/schools/{*}/learner-onboarding",
       "expression": "backendApi.post<LearnerOnboardResult>(",
       "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:213",
+        "apps/portal/src/routes/shared.routes.imports.ts:214",
         "apps/portal/src/pages/students/learner-onboard/LearnerOnboardPage.tsx:39",
         "apps/portal/src/pages/students/learner-onboard/useLearnerOnboard.ts:55",
         "apps/portal/src/lib/api/learner-onboard.ts:79"
@@ -101375,7 +101375,7 @@
       "source_path": "/academic/cohorts",
       "expression": "backendApi.get<CohortPage>('/academic/cohorts', { params })",
       "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:213",
+        "apps/portal/src/routes/shared.routes.imports.ts:214",
         "apps/portal/src/pages/students/learner-onboard/LearnerOnboardPage.tsx:39",
         "apps/portal/src/lib/api/learner-onboard.ts:93"
       ],
@@ -101715,7 +101715,7 @@
       "source_path": "/access/role-grants",
       "expression": "backendApi.get<GrantList>('/access/role-grants', { params })",
       "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:213",
+        "apps/portal/src/routes/shared.routes.imports.ts:214",
         "apps/portal/src/pages/students/learner-onboard/LearnerOnboardPage.tsx:39",
         "apps/portal/src/pages/admin/role-grants/grants-api.ts:97"
       ],

@@ -6,7 +6,7 @@
     "mappedFields": 45,
     "mappings": 50,
     "unmapped": 448,
-    "handlersWithResponseDto": 1059
+    "handlersWithResponseDto": 1067
   },
   "mapped": [
     {
@@ -1148,7 +1148,7 @@
       "table": "collection_settlements",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance-adjustments/finance-corrections-headroom.helper.ts:58"
+      "serializer": "backend/src/alumni/alumni-finance-linkable.helper.ts:19"
     },
     {
       "model": "comm_outbox",
@@ -2422,14 +2422,14 @@
       "table": "payment_reversals",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance/payment-reversal-core.helper.ts:163"
+      "serializer": "backend/src/finance-collection/ledger/ledger-headroom.helper.ts:552"
     },
     {
       "model": "payments",
       "table": "payments",
       "field": "payment_date",
       "kind": "Date",
-      "serializer": "backend/src/billing/bank-transfer-review-projection.helper.ts:74"
+      "serializer": "backend/src/alumni/alumni-finance-linkable.helper.ts:34"
     },
     {
       "model": "payroll_calculations",

@@ -1692,6 +1692,65 @@ const RESTRICTED_FUND_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
     semantic_digest: `sem.v1:${op.id}`,
   }));
 
+// J175, PROVISIONAL: pending registration. Each row cites its own id, is on no
+// release list, and so is refused by every release runtime.
+const CONTRIBUTION_LINK_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = (
+  [
+    [
+      'alumni.contribution.linkable_payment.list',
+      'GET /api/v1/alumni/contributions/finance-links/payments',
+      'NONE',
+      'list the collected payments not yet linked to a contribution',
+      'read-only; no second actor',
+    ],
+    [
+      'alumni.contribution.link-finance',
+      'POST /api/v1/alumni/contributions/finance-links',
+      'ZERO_OR_ONE',
+      'link one collected payment to an alumni contribution',
+      'nobody links the money of their own alumni record',
+    ],
+  ] as const
+).map(([id, binding, effect, purpose, duty]) => ({
+  catalogue_operation_id: id,
+  operation_class: 'BUSINESS_HTTP',
+  artifact_member: 'backend',
+  binding,
+  client_versions: [],
+  requirement_id: id,
+  acceptance_ids: [id],
+  scope_kind: 'TENANT_SCHOOL',
+  authentication_class: 'USER',
+  dependencies: [],
+  data_class: 'TENANT_RECORD',
+  effect_class: effect,
+  idempotency: effect === 'NONE' ? 'NONE' : 'INTENT_ID',
+  gates:
+    effect === 'NONE'
+      ? ['supabase-session', 'school-capability', 'manifest-admission']
+      : [
+          'supabase-session',
+          'school-capability',
+          'intent-idempotency',
+          'manifest-admission',
+        ],
+  audit_policy:
+    effect === 'NONE'
+      ? 'denial-audited-no-payload'
+      : 'mutation-and-denial-audited',
+  signals: ['operation_gate_denied_total'],
+  recovery_path:
+    effect === 'NONE'
+      ? 'repeat the read'
+      : 'repeat the same intent; it answers the stored link',
+  purpose,
+  resource_scope: 'the caller tenant and leaf school',
+  duty_separation: duty,
+  projection: 'the stored record only; lists at most 100',
+  effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+  semantic_digest: `sem.v1:${id}`,
+}));
+
 // PENDING REGISTRATION (ledger BM-296, PROVISIONAL): each row cites its own
 // id, is on no release list, and so is refused by every release runtime. An
 // effect row may declare only INTENT_ID; its recovery_path says what replays.
@@ -1813,6 +1872,7 @@ const ACADEMIC_SCREEN_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
 
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...RESTRICTED_FUND_CATALOGUE_ENTRIES,
+  ...CONTRIBUTION_LINK_CATALOGUE_ENTRIES,
   ...[
     'list',
     'draft',

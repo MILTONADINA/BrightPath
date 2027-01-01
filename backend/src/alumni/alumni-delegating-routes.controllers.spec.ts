@@ -101,6 +101,7 @@ import { AlumniJobModerationController } from './alumni-job-moderation.controlle
 import { AlumniEventSetupController } from './alumni-event-setup.controller';
 import { AlumniEventModelController } from './alumni-event-model.controller';
 import { AlumniEventModelService } from './alumni-event-model.service';
+import { AlumniContributionFinanceLinkController } from './alumni-contribution-finance-link.controller';
 import { AlumniContributionModelController } from './alumni-contribution-model.controller';
 import { AlumniContributionOfferAliasController } from './alumni-contribution-offer-alias.controller';
 import { AlumniContributionCustodyController } from './alumni-contribution-custody.controller';
@@ -250,9 +251,10 @@ describe('contribution controllers', () => {
       'c1',
       { x: 1 },
     );
-    await mc.linkFinance({ y: 1 } as never, req);
+    const links = new AlumniContributionFinanceLinkController(prisma, audit);
+    await links.linkFinance({ y: 1 } as never, req);
     expect(finance.linkFinanceContribution).toHaveBeenCalledWith(
-      { prisma, audit },
+      { prisma, audit, recheck: expect.any(Function) as unknown },
       ctx,
       { y: 1 },
     );

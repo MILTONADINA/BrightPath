@@ -201,10 +201,12 @@ import { proveSubjectDesignation } from './G3.3.subject-designation-rows.spec-he
 
 import { proveCohortHolderRead } from './G3.3.cohort-holder-rows.spec-helper';
 import { proveRestrictedFund } from './G3.3.restricted-fund-rows.spec-helper';
+import { proveContributionLink } from './G3.3.contribution-link-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
   RESTRICTED_FUND: proveRestrictedFund,
+  CONTRIBUTION_LINK: proveContributionLink,
   LINKED_OPTION: proveLinkedOption,
   SCHOOL_TYPE_OWNER: proveSchoolTypeOwner,
   SCHOOL: proveSchoolCapability,
@@ -289,6 +291,13 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  // J175: the stored link grant at the contribution's school.
+  // merge-receipts/verifier-b0101-j175-finish.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  CONTRIBUTION_LINK: [
+    'alumni.contribution.linkable_payment.list',
+    'alumni.contribution.link-finance',
+  ],
   RESTRICTED_FUND: [
     'finance.restricted_fund.draft',
     'finance.restricted_fund.update',

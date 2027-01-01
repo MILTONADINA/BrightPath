@@ -1,4 +1,3 @@
-import { linkFinanceContribution } from '../alumni/alumni-finance-link.helper';
 /**
  * features/feature-48 AO-7, SL-6 and the restricted fund lifecycle (J175): the
  * routes, guards, grant source and stand-ins are those of
@@ -6,8 +5,6 @@ import { linkFinanceContribution } from '../alumni/alumni-finance-link.helper';
  * except where a case names a role label.
  */
 import { INestApplication } from '@nestjs/common';
-import { FinanceRefundsLedgerService } from '../finance-adjustments/finance-refunds-ledger.service';
-import { SETTLEMENT } from '../finance-collection/ledger/ledger.spec-helper';
 import {
   API_REPLAY_RETENTION_ENV,
   API_REPLAY_WINDOW_ENV,
@@ -30,13 +27,13 @@ import {
   server,
   SIBLING,
   staff,
-  TENANT,
   type World,
 } from './restricted-fund-world.spec-helper';
 
 const FUNDS = '/finance/restricted-funds';
 const ALLOCATE = '/finance/fund-allocations';
 const CORRECT = `${ALLOCATE}/${id(301)}/corrections`;
+const LINKS = '/alumni/contributions/finance-links';
 
 const both = (principal: string): Row[] => [
   grant(`staff-${principal}`, {
@@ -74,9 +71,11 @@ async function open(world: World) {
     path: string,
     body: Row = {},
     key?: string,
+    headers: Record<string, string> = {},
   ) => {
     const agent = server(built.app)[method](path);
     if (key) agent.set('Idempotency-Key', key);
+    agent.set(headers);
     const answer =
       method === 'get' ? await agent.query(body) : await agent.send(body);
     const read = answer.body as Row;
@@ -108,23 +107,32 @@ describe('J175 the restricted fund lifecycle through its routes', () => {
   it.each(['refund', 'allocation', 'race'])(
     'AC1 conserves one settlement: %s',
     async (order) => {
-      const app = await open({ linkedLedger: true });
-      const refunds = new FinanceRefundsLedgerService(app.prisma);
-      const scope = { tenantWide: false, organizationIds: [SCHOOL] };
+      const app = await open({ linkedLedger: true, refundRoutes: true });
+      // Asked for and approved over the finance routes, by two people.
       const refund = async (amount = '600.00') => {
-        const row = await refunds.request(TENANT, scope, PERSON, {
-          settlement_id: SETTLEMENT,
-          amount,
-          currency: 'KES',
-          reason: 'Returned contribution',
-          intent_id: id(71),
-          destination_kind: 'cash',
-          custody_evidence_ref: 'voucher-1',
-        });
-        return refunds.decide(row.id, TENANT, scope, OTHER_PERSON, {
-          intent_id: id(72),
-          decision: 'apply',
-        });
+        app.session.person = PERSON;
+        const asked = await app.call(
+          'post',
+          '/finance/refunds',
+          {
+            payment_id: id(101),
+            amount,
+            reason: 'Returned contribution',
+            custody_evidence_ref: 'voucher-1',
+          },
+          undefined,
+          {
+            'idempotency-key': `refund:${id(101)}:${id(amount === '600.00' ? 71 : 73)}`,
+          },
+        );
+        if (asked.status >= 300) throw new Error(`refund ${asked.status}`);
+        app.session.person = OTHER_PERSON;
+        const decided = await app.call(
+          'post',
+          `/finance/refunds/${String(asked.body.id)}/approve`,
+        );
+        app.session.person = PERSON;
+        if (decided.status >= 300) throw new Error(`refund ${decided.status}`);
       };
       const allocate = (amount = '70000') =>
         app.call('post', ALLOCATE, ask(amount));
@@ -251,33 +259,38 @@ describe('J175 the restricted fund lifecycle through its routes', () => {
       (await app.call('post', `${FUNDS}/${FUND}/approve`, at(1))).status,
     ).toBe(200);
   });
-  it('AC1 links a donation, drafts, approves independently and reads the server remainder', async () => {
+  it('AC1 records, links and picks a donation, corrects it, drafts, approves independently and reads the server remainder', async () => {
     const app = await open({
-      grants: [...both(PERSON), ...both(OTHER_PERSON)],
+      grants: [
+        ...both(PERSON),
+        ...both(OTHER_PERSON),
+        named('alumni.contribution.link-finance'),
+      ],
       funds: [],
       linkGift: true,
       linkedLedger: true,
     });
     const school = { organization_id: SCHOOL };
-    const gift = await linkFinanceContribution(
-      {
-        prisma: app.prisma,
-        audit: app.audit,
-      },
-      {
-        tenantId: TENANT,
-        actorUserId: PERSON,
-        scope: { tenantWide: false, organizationIds: [SCHOOL] },
-      },
-      {
-        alumni_id: id(11),
-        relationship_version_id: id(12),
-        finance_settlement_id: id(101),
-        currency: 'KES',
+    const offered = await app.call('get', `${LINKS}/payments`, school);
+    const [payment] = offered.body.data as Row[];
+    expect(payment).toMatchObject({
+      finance_settlement_id: id(101),
+      currency: 'KES',
+    });
+    const gift = (
+      await app.call('post', LINKS, {
+        alumni_id: payment.alumni_id,
+        relationship_version_id: payment.relationship_version_id,
+        finance_settlement_id: payment.finance_settlement_id,
+        currency: payment.currency,
         intent_id: 'link-test-1',
-      },
-    );
+      })
+    ).body;
     expect(gift.state).toBe('RECEIVED_SETTLED');
+    const picker = await app.call('get', `${ALLOCATE}/settlements`, school);
+    expect(picker.body.data).toMatchObject([
+      { contribution_family_id: gift.id },
+    ]);
     const drafted = await app.call(
       'post',
       FUNDS,
@@ -307,6 +320,24 @@ describe('J175 the restricted fund lifecycle through its routes', () => {
     expect(listed.body.data).toEqual([
       expect.objectContaining({ remaining_minor: '99500' }),
     ]);
+    const history = await app.call(
+      'get',
+      `${FUNDS}/${String(drafted.body.id)}`,
+      {
+        ...school,
+        history: 'allocations',
+      },
+    );
+    const [made] = (history.body.allocations as { data: Row[] }).data;
+    const corrected = await app.call(
+      'post',
+      `${ALLOCATE}/${String(made.id)}/corrections`,
+      correction('-100'),
+    );
+    expect(corrected.status).toBe(201);
+    expect(
+      (await app.call('get', `${ALLOCATE}/settlements`, school)).body.data,
+    ).toEqual([expect.objectContaining({ remaining_minor: '99600' })]);
   });
 
   it('AC2 refuses a label alone', async () => {

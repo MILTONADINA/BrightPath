@@ -105620,7 +105620,7 @@
     },
     "/api/v1/alumni/contributions/finance-links": {
       "post": {
-        "operationId": "AlumniContributionModelController_linkFinance",
+        "operationId": "AlumniContributionFinanceLinkController_linkFinance",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -105671,6 +105671,12 @@
           "403": {
             "description": "Forbidden"
           },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED or out of scope"
+          },
+          "409": {
+            "description": "Already linked, or the intent was used for another link"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -105681,6 +105687,96 @@
           }
         ],
         "summary": "Link a monetary contribution to one exact finance settlement (FR-005, US-44.3)",
+        "tags": [
+          "Alumni"
+        ]
+      }
+    },
+    "/api/v1/alumni/contributions/finance-links/payments": {
+      "get": {
+        "operationId": "AlumniContributionLinkableController_payments",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LinkablePaymentPageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED or out of scope"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Collected payments not yet linked (keyset, <=100)",
         "tags": [
           "Alumni"
         ]
@@ -254795,6 +254891,12 @@
             "type": "string",
             "nullable": true
           },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "allocations": {
             "$ref": "#/components/schemas/RestrictedFundHistoryPage"
           }
@@ -254809,7 +254911,8 @@
           "created_by",
           "approved_by",
           "approved_at",
-          "closed_at"
+          "closed_at",
+          "pagination"
         ]
       },
       "FinanceQuarantineRowDto": {
@@ -304386,6 +304489,77 @@
           "id",
           "family",
           "state"
+        ]
+      },
+      "LinkablePaymentView": {
+        "type": "object",
+        "properties": {
+          "finance_settlement_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "alumni_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "alumni_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "relationship_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "receipt_number": {
+            "type": "string"
+          },
+          "payment_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Exact decimal from the ledger"
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "finance_settlement_id",
+          "alumni_id",
+          "alumni_name",
+          "relationship_version_id",
+          "receipt_number",
+          "payment_date",
+          "amount",
+          "currency"
+        ]
+      },
+      "LinkablePaymentPageView": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkablePaymentView"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pagination",
+          "data",
+          "next_cursor"
         ]
       },
       "AlumniContributionFamilyIndexItemDto": {

@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:5d6bf519e79fdc1dc35c3b119e62d7421ce6bc258c6a1093a8f2ee7e283cf148",
-  "count": 3557,
+  "digest": "sha256:304cc10824aadfd37ec0c770d6a500d560407b65f892bd599b949b092094d57b",
+  "count": 3565,
   "unclassified_count": 67,
   "operations": [
     {
@@ -3204,6 +3204,22 @@
       ],
       "public_marker": false,
       "source": "backend/src/alumni/alumni-contributions.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/alumni/contributions/finance-links/payments",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/alumni/contributions/finance-links/payments",
+      "owning_module": "alumni",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOecReleaseGuard",
+        "ContributionLinkGrantGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni/alumni-contribution-linkable.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/alumni/cost-owner-approvals",
@@ -27628,10 +27644,15 @@
       "method": "POST",
       "path": "/api/v1/alumni/contributions/finance-links",
       "owning_module": "alumni",
-      "auth_class": "none-declared",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOecReleaseGuard",
+        "ContributionLinkGrantGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
       "public_marker": false,
-      "source": "backend/src/alumni/alumni-contribution-model.controller.ts"
+      "source": "backend/src/alumni/alumni-contribution-finance-link.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/alumni/convert/:studentId",

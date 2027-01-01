@@ -105,6 +105,7 @@ export class RestrictedFundView {
 }
 
 export class RestrictedFundDetailView extends RestrictedFundView {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
   @ApiPropertyOptional({ type: RestrictedFundHistoryPage })
   allocations?: RestrictedFundHistoryPage;
 }

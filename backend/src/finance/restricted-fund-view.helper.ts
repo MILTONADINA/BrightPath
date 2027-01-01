@@ -38,9 +38,11 @@ export async function fundDetail(
     },
   });
   if (!row) throw notFound();
-  if (!query?.history) return fundView(row);
+  // INV-VERIFY-202: the history this read can carry is a live keyset.
+  const view = { pagination: 'LIVE_KEYSET' as const, ...fundView(row) };
+  if (!query?.history) return view;
   return {
-    ...fundView(row),
+    ...view,
     allocations: await allocationHistory(prisma, actor, id, query),
   };
 }

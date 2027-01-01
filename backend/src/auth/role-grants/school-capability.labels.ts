@@ -114,6 +114,7 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'alumni.comms.emergency': 'Send emergency alumni messages',
     'alumni.community.link': 'Publish alumni community links',
     'alumni.contribution.accept': 'Accept alumni contributions',
+    'alumni.contribution.link-finance': 'Link alumni contributions to payments',
     'alumni.contribution.schedule': 'Schedule alumni contributions',
     'alumni.contribution.verify': 'Verify alumni contributions',
     'alumni.directory.read': 'View the alumni directory',

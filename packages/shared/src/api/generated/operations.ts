@@ -990,19 +990,24 @@ export const API_OPERATIONS = {
     path: '/api/v1/alumni/contributions/{id}/corrections',
     tags: ['Alumni'],
   },
+  AlumniContributionFinanceLinkController_linkFinance: {
+    method: 'POST',
+    path: '/api/v1/alumni/contributions/finance-links',
+    tags: ['Alumni'],
+  },
   AlumniContributionIndexController_list: {
     method: 'GET',
     path: '/api/v1/alumni/{alumniId}/contribution-families',
     tags: ['Alumni'],
   },
+  AlumniContributionLinkableController_payments: {
+    method: 'GET',
+    path: '/api/v1/alumni/contributions/finance-links/payments',
+    tags: ['Alumni'],
+  },
   AlumniContributionModelController_accept: {
     method: 'POST',
     path: '/api/v1/alumni/contributions/{id}/accept',
-    tags: ['Alumni'],
-  },
-  AlumniContributionModelController_linkFinance: {
-    method: 'POST',
-    path: '/api/v1/alumni/contributions/finance-links',
     tags: ['Alumni'],
   },
   AlumniContributionModelController_offer: {

@@ -31,6 +31,16 @@ import { requestSnapshotPrisma } from '../common/testing/request-snapshot-prisma
 import { idempotencyStore } from '../identity/identity-invitation-pipeline.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { FinanceModule } from './finance.module';
+import { AlumniContributionLinkableController } from '../alumni/alumni-contribution-linkable.controller';
+import { AlumniContributionFinanceLinkController } from '../alumni/alumni-contribution-finance-link.controller';
+import { FinanceRefundsController } from './finance-refunds.controller';
+import { FinanceRefundsWorkflowController } from './finance-refunds-workflow.controller';
+import {
+  LEGACY_REFUND_CAPABILITY,
+  LegacyRefundDelegationService,
+} from './legacy-refund-delegation.service';
+import { RefundsService } from './refunds.service';
+import { FinanceRefundsLedgerService } from '../finance-adjustments/finance-refunds-ledger.service';
 import { RestrictedFundsService } from './restricted-funds.service';
 import { ledgerStore } from '../finance-collection/ledger/ledger.spec-helper';
 
@@ -195,6 +205,7 @@ export const payment = (gift: Gift): Row => ({
   tenant_id: gift.tenant ?? TENANT,
   organization_id: gift.school ?? SCHOOL,
   receipt_number: `RCP-${gift.n}`,
+  payment_method: 'cash',
   payment_date: new Date('2026-12-01T00:00:00Z'),
   amount: new Prisma.Decimal(gift.amount),
   currency: gift.currency ?? 'KES',
@@ -236,6 +247,8 @@ export interface World {
   funds?: Row[];
   linkGift?: boolean;
   linkedLedger?: boolean;
+  /** Mounts the finance refund routes; PERSON is a bursar and OTHER_PERSON a principal. */
+  refundRoutes?: boolean;
   atTransaction?: () => void;
 }
 
@@ -296,16 +309,15 @@ export async function appOver(world: World) {
         }),
     },
     user_roles: table(
-      world.noRoleLabel !== false
-        ? []
-        : [
-            {
-              tenant_id: TENANT,
-              organization_id: SCHOOL,
-              user_id: PERSON,
-              role: 'bursar',
-            },
-          ],
+      [
+        ...(world.noRoleLabel !== false ? [] : [PERSON]),
+        ...(world.refundRoutes ? [PERSON, OTHER_PERSON] : []),
+      ].map((user_id) => ({
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        user_id,
+        role: user_id === OTHER_PERSON ? 'principal' : 'bursar',
+      })),
     ),
     payments: table(gifts.map(payment)),
     alumni_contribution_families: table(
@@ -337,6 +349,8 @@ export async function appOver(world: World) {
         tenant_id: TENANT,
         organization_id: SCHOOL,
         version: 1,
+        principal_id: id(14),
+        alumni_profile_id: null,
       },
     ]),
     alumni_contribution_instants: table([]),
@@ -380,6 +394,7 @@ export async function appOver(world: World) {
         .replace(/\s+/g, ' ')
         .trim();
       statements.push(`${text} | ${values.join(',')}`);
+      if (text.includes('auth.') && 'strings' in sql) return factorRead(sql);
       if (!text.includes('FOR UPDATE') && !text.includes('advisory_xact_lock'))
         return [{ id: values[0] }];
       const before = locks.get(values[0]);
@@ -406,6 +421,15 @@ export async function appOver(world: World) {
       /^finance\/(fund-allocations|restricted-funds)/,
     ),
   );
+  controllers.push(
+    AlumniContributionFinanceLinkController,
+    AlumniContributionLinkableController,
+  );
+  if (world.refundRoutes)
+    controllers.push(
+      FinanceRefundsController,
+      FinanceRefundsWorkflowController,
+    );
   const moduleRef = await Test.createTestingModule({
     controllers,
     providers: [
@@ -417,6 +441,17 @@ export async function appOver(world: World) {
       { provide: PrismaService, useValue: prisma },
       { provide: AlumniOecAudit, useExisting: AuditService },
       RestrictedFundsService,
+      ...(world.refundRoutes
+        ? [
+            FinanceRefundsLedgerService,
+            LegacyRefundDelegationService,
+            { provide: RefundsService, useValue: {} },
+            {
+              provide: LEGACY_REFUND_CAPABILITY,
+              useValue: { organizationsWith: () => Promise.resolve([SCHOOL]) },
+            },
+          ]
+        : []),
       { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
     ],
   })

@@ -141,6 +141,7 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'alumni.comms.emergency': { spec: '47:143', mfa: 'REQUIRED' },
   'alumni.community.link': { spec: '47:176', mfa: 'REQUIRED' },
   'alumni.contribution.accept': { spec: '44:145', mfa: 'REQUIRED' },
+  'alumni.contribution.link-finance': { spec: '44:147', mfa: 'REQUIRED' },
   'alumni.contribution.schedule': { spec: '44:27', mfa: 'NONE' },
   'alumni.contribution.verify': { spec: '44:36', mfa: 'REQUIRED' },
   'alumni.cost_owner.request': { spec: '47:675', mfa: 'NONE' },

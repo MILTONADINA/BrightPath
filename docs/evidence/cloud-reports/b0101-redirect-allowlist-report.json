@@ -1,0 +1,106 @@
+{
+  "brief": "lead-b0101-redirect-allowlist (J199)",
+  "verdict": "PARTIAL",
+  "branch": "feature/cloud-b0101-redirect-allowlist",
+  "base": "origin/feature/ready-group3-20270101",
+  "head": "7a33c21d7408 (last code commit; the commit adding this report follows it)",
+  "items": {
+    "1 draft, second-person publish, end, exact match": {
+      "FINAL": "yes, with the PROVISIONAL points on path and ending",
+      "missing": []
+    },
+    "2 every place that sends a browser back asks the list": {
+      "FINAL": "no",
+      "missing": [
+        "wired: backend/src/auth/web-ceremonies/recovery-ceremony.helper.ts (recovery and staff setup links) and backend/src/onboarding/invitation-reissue-delivery.helper.ts",
+        "not wired: supabase/functions/_shared/account-setup-delivery.ts:90",
+        "not wired: supabase/functions/onboarding-group/invitation-delivery.ts:36-49 and onboarding-group/index.ts:345",
+        "not wired: supabase/functions/bulk-create-users/index.ts:309",
+        "not wired: backend/src/identity/invitation-setup-link-delivery.adapter.ts:35 (no non-spec caller of its binding was found)",
+        "not examined fully: backend/src/auth-ceremonies/recovery.service.ts:87 onward (no backend-built URL seen)",
+        "not changed, fixed or own address: backend/src/integrations/provider-custody.controller.ts:111 (fixed relative route); apps/portal SSOConfigDialog.tsx:155 (window.location.origin)"
+      ]
+    },
+    "3 operator page: list, draft, approve, end, from the platform menu": {
+      "FINAL": "no",
+      "missing": [
+        "page, forms and menu binding are built and tested; no server answers the id platform.redirect_allowlist.draft.read (pending, disabled, deny_only), so no runtime shows the menu entry today"
+      ]
+    },
+    "4 ended address refused from the next request": {
+      "FINAL": "yes for the places that ask the list",
+      "missing": [
+        "places listed under item 2"
+      ]
+    },
+    "AC1": {
+      "FINAL": "yes",
+      "where": "backend/src/common/security-content/redirect-allowlist-step-up.repo-contract.test.ts"
+    },
+    "AC2": {
+      "FINAL": "yes; another school and another tenant are covered as a school-bound account being refused, because the list is platform scope",
+      "where": "redirect-allowlist-lifecycle.http.spec.ts, redirect-allowlist-acts.spec.ts"
+    },
+    "AC3": {
+      "FINAL": "yes in the HTTP spec (real interceptor, in-memory keys); not in the whole-chain test, whose database harness drops the connection on any unique violation"
+    },
+    "AC4": {
+      "FINAL": "no",
+      "missing": [
+        "apps/portal/src/pages/platform/redirect-allowlist/RedirectAllowlist.menu.test.tsx adds the one pending id to the stand-in by hand (FR-009.a stand-in would drop it)"
+      ]
+    }
+  },
+  "tests": {
+    "portal: vitest src/pages/platform/redirect-allowlist src/components/navigation src/tests/components/navigation src/routes": "Tests  5 failed | 431 passed (436)",
+    "backend: jest src/release-catalogue release-list-cites domain-persistence-contract src/common/security-content separation-of-duty G3.3": "Tests:       16 failed, 2051 passed, 2067 total",
+    "backend: tsc -p tsconfig.json": "exit 0",
+    "eslint on changed files": "clean (one synckit warning)",
+    "portal: tsc -p tsconfig.app.json": "6 error lines, the same count as on the base (src/pages/record-screens/recordApi.ts)",
+    "gitleaks git --log-opts=origin/dev..HEAD": "no leaks found"
+  },
+  "reds_by_name": {
+    "backend, same names on the base": [
+      "\u25cf FR-003 parameterised queries and the Prisma.raw closed allowlist \u203a lists every Prisma.raw call site on the reviewed allowlist",
+      "\u25cf FR-014 / FR-015 DTO bounds inventory \u203a every string, array, nested object and page size is bounded beyond the ratchet baseline",
+      "\u25cf FR-014 list page size is capped at 100 (repo-wide, every list query DTO) \u203a no page-size field lacks a literal @Max <= 100 beyond the ratchet baseline",
+      "\u25cf PREFLIGHT G1.6 separation-of-duty census \u203a classifies every catalogue entry exactly once",
+      "\u25cf PREFLIGHT G3.3 catalogue scope census: each catalogued tenant operation has a pinned authority decider \u203a G3.3 each catalogued tenant operation is decided by a current-grant guard, partition pinned",
+      "\u25cf PREFLIGHT G3.3 catalogue scope census: each catalogued tenant operation has a pinned authority decider \u203a G3.3 every BUSINESS_HTTP TENANT_SCHOOL_RESOURCE entry resolves to exactly one compiled handler",
+      "\u25cf PREFLIGHT G3.3 enumeration (INV-TENANCY-099) \u203a G3.3 every catalogue entry has a row, named here when it has none",
+      "\u25cf PREFLIGHT G3.3 finance-guard scope matrix through the real guards (release-restricted runtime) \u203a G3.3 FinanceCollectionCapabilityGuard, held capability: positive at A1 only; sibling never in scope; foreign tenant, impersonation and revocation refused",
+      "\u25cf PREFLIGHT G3.3 finance-guard scope matrix: the enumerated set \u203a G3.3 the finance-guard operations are enumerated from the catalogue and guard metadata, exactly 48",
+      "\u25cf PREFLIGHT G3.3 per-operation authority scenarios through the real deciding guard \u203a G3.3 analytics.participation_definition.publish [PARTICIPATION_DEFINITION]: authority scenarios through the real deciding class",
+      "\u25cf PREFLIGHT G3.3 per-operation authority scenarios through the real deciding guard \u203a G3.3 students.picker.list [STUDENTS_LIST_READ]: authority scenarios through the real deciding class",
+      "\u25cf US-39.3 only individually declared operations can be executed \u203a P2 retained feature-39 control entries are deny-only even if mistakenly admitted",
+      "\u25cf US-79.1 bounded input, safe queries and quarantined uploads (hostile corpus) \u203a SQL-like filter text stays a bound parameter \u203a no source file uses $queryRawUnsafe/$executeRawUnsafe and every Prisma.raw site is reviewed",
+      "\u25cf feature 79 row proofs \u203a BP-BLUEPRINT-0422-001 FR-003: no unsafe raw API outside tests and every Prisma.raw call site is on the closed allowlist",
+      "\u25cf feature 79 row proofs \u203a BP-BLUEPRINT-0422-001 FR-005: conformance is established per endpoint by the inventory ratchet, not assumed",
+      "\u25cf wave a2 admitting case through the real route \u203a analytics.participation_definition.publish admits a holder of access_grants rows only, and no one without them"
+    ],
+    "portal, same names on the base": [
+      "FAIL  src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts > FR-010 prototype modules stay absent > ships exactly the reviewed list A bindings, so no unbound portal entry is admitted",
+      "FAIL  src/tests/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx > FR-010.a every bound screen is offered to the person who holds its capability > '/lms/governed-records': a person holding only 'lms.discussion.hold.draft' sees the entry and follows it",
+      "FAIL  src/tests/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx > FR-010.a every bound screen is offered to the person who holds its capability > '/tertiary/registration-rules': a person holding only 'tertiary.registration_policy.draft' sees the entry and follows it",
+      "FAIL  src/tests/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx > FR-010.a every bound screen is offered to the person who holds its capability > J111 shows the catalogue only for a projected grant outside release",
+      "FAIL  src/tests/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx > FR-010.a every bound screen is offered to the person who holds its capability > keeps every listed entry in a production build"
+    ],
+    "census pins": "node scripts/census-pins.mjs --check: FAIL stale pins on the base too; this branch moves compiledBindings 3629 to 3635 and typedCatalogueBindings 712 to 718; no REFUSED line; pins not written",
+    "not regenerated": "scripts/check-openapi-freshness.mjs fails on the base (TS2304 jest, backend/src/common/testing/app-module-routes.spec-helper.ts:64,69), so openapi.json, the shared TS projection, admission census and wire inventory were not rewritten. Portal capability ids not rewritten: the writer adds only base drift, none of this brief's ids. Dart clients not regenerated."
+  },
+  "PROVISIONAL": [
+    "Files carried by hand come from origin/feature/cloud-b0101-j199-redirects (e9770f9a2d), an earlier session branch the brief does not name.",
+    "Match is on exact origin (scheme, host, port). The brief says path too; feature 33 FR-032 says no path, and the specification wins.",
+    "Ending is a sixth route (POST /platform/redirect-allowlist/endings) taking one operator of either duty with step-up; FR-032 elsewhere still speaks of five routes. A later publication can re-admit an ended origin.",
+    "The product's own origin cannot be ended. With no list, only the portal surface admits it; other surfaces admit nothing.",
+    "Plain http to a local address is accepted in the development and test runtimes.",
+    "The menu entry binds platform.redirect_allowlist.draft.read, replacing the earlier branch's BP-OPS-SIGNAL-001."
+  ],
+  "missing_registrations": [
+    "backend/src/common/domain-persistence-contract/scope-class.helper.ts:208 SECURITY_CONTENT_VERSION_CONTRACTS has no entry for redirect_allowlist_origin_endings; no accepted review on file, ledger BM-402.",
+    "release-list-cites-registered-rows.repo-contract.test.ts: no pending-registration entry added (exception list). The test is not red.",
+    "RedirectOperatorDutyGuard is not in the G3.3 catalogue-scope decider union (platform routes; the census did not move)."
+  ],
+  "hand_written": "git diff --numstat origin/feature/ready-group3-20270101...HEAD: 58 files, 3564 insertions, 202 deletions, including operation-catalogue.json (92/2, written by scripts/generate-operation-catalogue.mjs). Migration: supabase/migrations/20261230031402_redirect_allowlist_origin_endings.sql",
+  "stale_comment": "supabase/migrations/20261229225400 still says the reader only falls back; not edited."
+}

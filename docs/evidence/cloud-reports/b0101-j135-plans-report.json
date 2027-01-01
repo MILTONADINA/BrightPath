@@ -1,0 +1,121 @@
+{
+ "brief": "lead-b0101-j135-plans",
+ "branch": "feature/cloud-b0101-j135-plans",
+ "base": "origin/dev 487a994598",
+ "verdict": "PARTIAL",
+ "head": "a0e8f92a1623fd5747c3b10a919c6bbe09b6a81b",
+ "head_note": "the last code commit; this report is the commit after it",
+ "items": [
+  {
+   "item": "ruled 1: the ten operator rows are deny_only",
+   "final": "yes",
+   "missing": null
+  },
+  {
+   "item": "ruled 2: an offer names a published plan and activation writes it",
+   "final": "yes",
+   "missing": "pre-existing: the tenant id on the offer dialog is still typed (apps/portal/src/pages/tenancy-lifecycle/platform/OfferCreateDialog.tsx)"
+  },
+  {
+   "item": "ruled 3: trial all works, then read-only",
+   "final": "yes",
+   "missing": "see PROVISIONAL points for the statuses and POST exports left refused"
+  },
+  {
+   "item": "ruled 4: reads refused until the roster mark; page names the act; New draft usable",
+   "final": "yes",
+   "missing": null
+  },
+  {
+   "item": "ruled 5 and build 1: plan_feature_catalog writer with screen, draft and publish by two operators",
+   "final": "yes",
+   "missing": "portal step-up retry is exercised only through a stubbed useStepUp (apps/portal/src/tests/pages/platform/PlanFeatureCatalog.test.tsx)"
+  },
+  {
+   "item": "build 1: breach helper joins by the stored tier",
+   "final": "yes",
+   "missing": null
+  },
+  {
+   "item": "build 2: rows, provers and the trial, read-only, paid walk through real routes",
+   "final": "yes",
+   "missing": "no verifier receipt merge-receipts/verifier-b0101-j135-plans.json: no review has run; the registrations name it as pending"
+  },
+  {
+   "item": "landing readiness",
+   "final": "no",
+   "missing": [
+    "supabase/migrations/20261230031300_plan_feature_catalog_duty.sql: check-migration-rls reports plan_feature_drafts unclassified (allowlist, not edited)",
+    "supabase/migrations/20261230031200 and 031201: check-restore-note-dependencies wants notes in 20261110124517 and 20261110124452 (migrations dev has, not edited)",
+    "backend/src/auth/platform-routes-outside-roles-guard.spec-helper.ts:126: the new platform routes are not in LISTED_PLATFORM_ROUTES (allowlist, not edited)",
+    "origin/dev moved 51 commits since the base; merge conflicts in nav-bound-screens.ts, FR-010.everyBoundScreenEntry.test.tsx, operation-catalogue.json and the admission census; migration versions 20261230031200/031201 are now behind dev's newest"
+   ]
+  }
+ ],
+ "tests": [
+  "plan-feature-catalog.spec.ts: Tests: 11 passed, 11 total",
+  "entitlement-operation-maps.spec.ts: Tests: 8 passed, 8 total",
+  "plan-operation-map.spec.ts: Tests: 18 passed, 18 total",
+  "subscription.guard.spec.ts: Tests: 40 passed, 40 total",
+  "users-lapsed-tenant.spec.ts: Tests: 5 passed, 5 total",
+  "platform-quota-breaches: Tests: 7 passed, 7 total",
+  "src/platform-pricing: Tests: 106 passed, 106 total",
+  "src/queues: Tests: 629 passed, 629 total",
+  "src/tenancy-lifecycle + production census: Tests: 1 failed, 478 passed, 479 total (the failure is the base PREFLIGHT G2.6)",
+  "repo-contract plan-screens, release-list, p1-58, p1-item-2: Tests: 185 passed, 185 total",
+  "backend folders release-catalogue, release-authority, common, platform, platform-pricing, tenancy-lifecycle, ux-journeys, auth, owner, users, gdpr, privacy-rights, finance-adjustments, subscriptions, queues (before the last fixes): Tests: 65 failed, 26411 passed, 26476 total; by name all are base reds except INV-VERIFY-202 (then fixed) and the three G5.5 pin tests",
+  "portal full suite in 8 shards: failing names compared with the base worktree, none new",
+  "backend tsc: 0 errors; portal typecheck: 0 errors; eslint clean on changed files",
+  "the whole backend suite was not run"
+ ],
+ "provisional": [
+  "suspended, cancelled and past_due beyond grace still answer 402 on reads; the read-only rule covers trial lapsed, expired and no row",
+  "an active row with no plan refuses only mapped writes (403)",
+  "marked as read-only school exports: data export (gdpr and gdpr-me), rights case export, finance ledger exports. Left refused: alumni exports, provider export snapshots, payroll bank exports, export revoke",
+  "background jobs follow the same read-only rule; a queued report export of a lapsed school is blocked too",
+  "the portal redirects to subscription-required only on a refused read",
+  "PlanDutyGuard reads the duty for a stored answer in place of @ReplayedThrough; platform routes are not registered in the tenant scope census",
+  "feature choices read the roster in preview mode",
+  "plan feature publish: newest draft of a key only, checked under one advisory lock; entitlement plan publish checks for a newer draft under the intent lock only",
+  "the three plan_features operations are deny_only, on no release list and listed as pending registration"
+ ],
+ "hand_written_lines": "4581 added, 175 removed (generated files, census copies excluded)",
+ "reds_by_name": {
+  "pin_only": [
+   "PREFLIGHT G5.5 (three tests): compiledBindings 3472 to 3480, typedCatalogueBindings 441 to 449; census-pins --check shows STALE only, no REFUSED"
+  ],
+  "base_red_that_this_branch_adds_lines_to": [
+   "INV-AUTHZ-350 closes over every route under /platform/",
+   "INV-VERIFY-217 receipt census: lib/api/entitlement-maps.ts, lib/api/plan-feature-catalog.ts, pages/platform/EntitlementOperationMaps.tsx, pages/platform/PlanFeatureCatalogSection.tsx"
+  ],
+  "new_gate_reds": [
+   "check-migration-rls: plan_feature_drafts (and plan_entitlement_drafts)",
+   "check-restore-note-dependencies: 2 notes",
+   "wire-contract inventory stale"
+  ],
+  "base_unchanged": [
+   "FR-009e published ids and approve duty",
+   "PREFLIGHT G1.6",
+   "PREFLIGHT G2.6",
+   "PREFLIGHT G3.3 enumeration, students.picker.list, analytics.participation_definition.publish, wave a2",
+   "OWNER-GRANT-001",
+   "INV-AUTHZ-355",
+   "a:48 production import closure",
+   "API-PAGE-AC-002, FR-001/002/003/004/006/014/020 ratchets and the other base names seen in the wide run",
+   "portal: PB-15, env-projection, quiz journey, capability id census, sw cache grammar, teacherEntries, receipts and others, identical names on base"
+  ],
+  "tooling": [
+   "scripts/check-openapi-freshness.mjs fails on dev (Cannot find name 'jest'); openapi.json was exported with a scratch copy that adds the jest types"
+  ]
+ },
+ "changed_assertions": [
+  "first-school-platform-execution.spec.ts: five plan rows are deny_only and refuse admission",
+  "production-mode-admission-census.spec.ts: five plan rows removed from the added operations",
+  "US-39.3 list and G5.5 DENY_ONLY_BINDINGS: new rows",
+  "users-lapsed-tenant.spec.ts and subscription.guard.spec.ts: a lapsed school reads, writes are 402",
+  "plan-operation-map.spec.ts: a lapsed trialing row is 402 on writes",
+  "price list specs: plan_code names a published plan",
+  "job-gate specs: the gate reads the recorded trial",
+  "release-list-cites-registered-rows: plan_features pending registration entries"
+ ]
+}

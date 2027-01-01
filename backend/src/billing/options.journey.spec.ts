@@ -209,3 +209,19 @@ it.each(Object.keys(BODIES) as (keyof typeof BODIES)[])(
     expect(now.db.$executeRaw.mock.calls.length).toBe(writes);
   },
 );
+
+it('J081-AC6 with no approver named answers the invitation and frees the key', async () => {
+  const intent = randomUUID();
+  now.state.nominated = false;
+  await send(publisher, 'publish', BODIES.publish, intent)
+    .expect(403)
+    .expect(({ body }) =>
+      expect(body.message).toBe('INVITE_AND_NAME_APPROVER'),
+    );
+  expect(now.db.$executeRaw).not.toHaveBeenCalled();
+  now.state.nominated = true;
+  await send(publisher, 'publish', BODIES.publish, intent).expect(201);
+  const effects = now.db.$executeRaw.mock.calls.length;
+  await send(publisher, 'publish', BODIES.publish, intent).expect(201);
+  expect(now.db.$executeRaw).toHaveBeenCalledTimes(effects);
+});

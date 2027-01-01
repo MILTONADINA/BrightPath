@@ -662,6 +662,8 @@ School data, never the legacy optional group pointer. The subject configuration 
 
 J081-AC5: All five staff writes require fresh SCHOOL_DUTY before replay. Only live grade memberships in a canonical active status qualify at proposal, selection and confirmation. Serialize the newest draft check and publication per series at read committed. The linked learner menu and route are development/test only.
 
+J081-AC6 (PROVISIONAL, supervisor ruling 2026-12-23 pattern; owner confirms before main): with no approver named at the school, publication answers the stable refusal `INVITE_AND_NAME_APPROVER` before anything is written, the screen shows the invitation, and the same request succeeds once after an approver is named. Where someone else is named the refusal stays a plain 403.
+
 ### Academic period used by course enrolment (J094)
 
 School data. The canonical academic-period record already exists and belongs to [feature-88](feature-88-tertiary-registration.md) FR-002 (`tertiary_academic_period_versions`, append-only writer). `semesters` is legacy and gets no writer.

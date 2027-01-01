@@ -1,4 +1,10 @@
-import { ExecutionContext, Inject, Injectable, Optional } from '@nestjs/common';
+import {
+  ExecutionContext,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  Optional,
+} from '@nestjs/common';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { scope } from './options-read.helper';
 import { SUBJECT_CATALOGUE_APPROVER_FAMILY } from './subject-catalogue.ports';
@@ -43,14 +49,19 @@ export class OptionDutyGuard {
 export class OptionPublisherGuard {
   constructor(private readonly approvers: NamedApproverService) {}
 
-  canActivate(context: ExecutionContext) {
+  async canActivate(context: ExecutionContext) {
     const req = context.switchToHttp().getRequest<SchoolCapabilityRequest>();
     const body = req.body as { organizationId?: string } | undefined;
     const s = scope(req, body?.organizationId, true);
-    return this.approvers.isNamedApprover(
+    const asked = [
       s.school,
       SUBJECT_CATALOGUE_APPROVER_FAMILY,
       s.actor,
-    );
+    ] as const;
+    if (await this.approvers.isNamedApprover(...asked)) return true;
+    // J081-AC6: with nobody named, say what to do. Nothing has been written.
+    if ((await this.approvers.decision(...asked)) === 'APPROVER_NOT_NAMED_YET')
+      throw new ForbiddenException('INVITE_AND_NAME_APPROVER');
+    return false;
   }
 }

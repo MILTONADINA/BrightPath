@@ -1,14 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { mixesCurrencies } from './offer-currency.helper';
+import { acceptableOffers } from './acceptable-offers.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
   CommercialOfferRow,
-  evaluateOfferAsTerms,
   offerTermsDigest,
 } from './commercial-offer-terms.helper';
-import { activationEntitlementEnd } from './subscription-entitlement.helper';
 
 /** At most 100 choices per read (INV-AUTHZ-046 bounded reference list). */
 export const ACTIVATION_OFFER_LIMIT = 100;
@@ -67,27 +65,17 @@ export class ActivationOffersService {
       orderBy: [{ offer_key: 'asc' }, { version: 'desc' }, { id: 'asc' }],
       take: take + 1,
     });
-    const page = rows.slice(0, take);
-    const live = page
-      .filter((o, i) => i === 0 || page[i - 1].offer_key !== o.offer_key)
-      .filter(
-        (o) =>
-          evaluateOfferAsTerms(o, {
-            tenantId,
-            countryCode: tenant.country_code,
-            currency: tenant.currency,
-            now,
-            latestApprovedVersion: o.version,
-            presented: {
-              offer_version: o.version,
-              terms_digest: offerTermsDigest(o),
-            },
-          }).ok && activationEntitlementEnd(o, now).ok,
-      );
-    const items: ReturnType<typeof choice>[] = [];
-    for (const offer of live)
-      if (!(await mixesCurrencies(this.prisma, offer)))
-        items.push(choice(offer));
+    const accepted = await acceptableOffers(
+      this.prisma,
+      rows.slice(0, take),
+      {
+        id: tenantId,
+        country_code: tenant.country_code,
+        currency: tenant.currency,
+      },
+      now,
+    );
+    const items = accepted.map(choice);
     return {
       items,
       pagination: 'STATIC_BOUNDED' as const,

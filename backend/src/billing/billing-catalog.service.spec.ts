@@ -1,12 +1,11 @@
-import { Prisma } from '@prisma/client';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BillingCatalogService } from './billing-catalog.service';
 import { PrismaService } from '../prisma/prisma.service';
 
-const feature = (key: string, price: string, currency: string) => ({
+const feature = (key: string, price: bigint, currency: string) => ({
   key,
   name: key.toUpperCase(),
-  base_price: new Prisma.Decimal(price),
+  price_minor: price,
   currency,
 });
 
@@ -25,8 +24,8 @@ describe('BillingCatalogService', () => {
         findMany: jest
           .fn()
           .mockResolvedValue([
-            feature('f', '1500.50', 'KES'),
-            feature('g', '5000.00', 'UGX'),
+            feature('f', 150050n, 'KES'),
+            feature('g', 5000n, 'UGX'),
           ]),
       },
       plan_parameter_catalog: {
@@ -59,7 +58,7 @@ describe('BillingCatalogService', () => {
     expect(prisma.plan_feature_catalog.findMany.mock.calls[0][0].where).toEqual(
       {
         is_active: true,
-        base_price: { not: null },
+        price_minor: { not: null },
         currency: { not: null },
       },
     );

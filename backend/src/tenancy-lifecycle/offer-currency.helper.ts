@@ -2,11 +2,19 @@ import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { beforeAnyWrite } from '../common/errors/no-effect.helper';
+import { toMinorUnits } from '../finance-adjustments/finance-adjustments-money.helper';
 
-type CatalogueReader = Pick<Prisma.TransactionClient, 'plan_feature_catalog'>;
+export type CatalogueReader = Pick<
+  Prisma.TransactionClient,
+  'plan_feature_catalog'
+>;
 interface OfferCurrency {
   currency: string;
   entitlements: unknown;
+  /** Keys pinned to a published version, in the offer's currency by trigger. */
+  feature_versions?: unknown;
+  /** The typed amount of a draft: no finer than its currency's unit. */
+  price_amount?: unknown;
 }
 
 /** The entitlement names an offer switches on; an explicit false is none. */
@@ -26,7 +34,10 @@ export async function mixesCurrencies(
   db: CatalogueReader,
   offer: OfferCurrency,
 ): Promise<boolean> {
-  const keys = switchedOn(offer.entitlements);
+  const pinned = (offer.feature_versions ?? {}) as Record<string, unknown>;
+  const keys = switchedOn(offer.entitlements).filter(
+    (key) => !Object.prototype.hasOwnProperty.call(pinned, key),
+  );
   if (keys.length === 0) return false;
   const foreign = await db.plan_feature_catalog.findFirst({
     where: { key: { in: keys }, currency: { not: offer.currency } },
@@ -40,6 +51,8 @@ export async function requireOneCurrency(
   db: CatalogueReader,
   offer: OfferCurrency,
 ): Promise<void> {
+  if (typeof offer.price_amount === 'string' && offer.currency)
+    toMinorUnits(offer.price_amount, offer.currency);
   if (await mixesCurrencies(db, offer))
     throw beforeAnyWrite(
       new DomainException(

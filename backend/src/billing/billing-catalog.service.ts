@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { toMinorUnits } from '../finance-adjustments/finance-adjustments-money.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { BillingCatalogFeatureDto } from './dto/billing-catalog-feature.dto';
 
@@ -18,26 +17,16 @@ export class BillingCatalogService {
     const rows = await this.prisma.plan_feature_catalog.findMany({
       where: {
         is_active: true,
-        base_price: { not: null },
+        price_minor: { not: null },
         currency: { not: null },
       },
-      select: { key: true, name: true, base_price: true, currency: true },
+      select: { key: true, name: true, price_minor: true, currency: true },
       orderBy: { name: 'asc' },
       take: 200,
     });
-    return rows.flatMap(({ key, name, base_price, currency }) =>
-      base_price && currency
-        ? [
-            {
-              key,
-              name,
-              price_minor: toMinorUnits(
-                base_price.toFixed(2),
-                currency,
-              ).toString(),
-              currency,
-            },
-          ]
+    return rows.flatMap(({ key, name, price_minor, currency }) =>
+      price_minor !== null && currency
+        ? [{ key, name, price_minor: price_minor.toString(), currency }]
         : [],
     );
   }

@@ -57,6 +57,7 @@ export class PlanTemplatesService {
         features: (data.features || {}) as Prisma.InputJsonValue,
         parameters: (data.parameters || {}) as Prisma.InputJsonValue,
         pricing: (data.pricing || {}) as Prisma.InputJsonValue,
+        currency: data.currency,
       },
     });
   }
@@ -77,6 +78,7 @@ export class PlanTemplatesService {
       patch.parameters = data.parameters as Prisma.InputJsonValue;
     if (data.pricing !== undefined)
       patch.pricing = data.pricing as Prisma.InputJsonValue;
+    if (data.currency !== undefined) patch.currency = data.currency;
 
     return this.prisma.plan_templates.update({ where: { id }, data: patch });
   }
@@ -95,6 +97,7 @@ export class PlanTemplatesService {
         features: source.features ?? {},
         parameters: source.parameters ?? {},
         pricing: source.pricing ?? {},
+        currency: source.currency,
         metadata: source.metadata ?? {},
       },
     });

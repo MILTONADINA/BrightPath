@@ -4,6 +4,7 @@ import {
   IsOptional,
   IsNumber,
   IsObject,
+  Matches,
   MaxLength,
   Min,
   IsIn,
@@ -45,4 +46,12 @@ export class UpdatePlanTemplateDto {
   @IsOptional()
   @IsObject()
   pricing?: Record<string, unknown>;
+
+  @ApiPropertyOptional({
+    description: 'Only with a new amount, and only for a plan with no feature',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Z]{3}$/)
+  currency?: string;
 }

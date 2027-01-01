@@ -33,6 +33,12 @@ export class CommercialOfferView {
   tax_rate!: string;
   @ApiProperty({ type: 'object', additionalProperties: true })
   entitlements!: Record<string, unknown>;
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: true,
+    description: 'Feature key to the published feature version it names',
+  })
+  feature_versions!: Record<string, unknown>;
   @ApiProperty({ type: 'integer', nullable: true }) trial_days!: number | null;
   @ApiProperty({ type: String, nullable: true })
   trial_conversion!: string | null;

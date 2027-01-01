@@ -29,6 +29,7 @@ export function offerShapeDb(
     cohort: null,
     approved_by: null,
     approved_at: null,
+    feature_versions: {},
   });
   withDefaults(tx.tenant_subscription_terms.create, db.terms, {
     held_reason: null,

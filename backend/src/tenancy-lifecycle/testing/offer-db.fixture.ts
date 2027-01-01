@@ -36,6 +36,7 @@ export function offerRow(
     valid_to: new Date('2027-04-30T00:00:00Z'),
     // LB-06-F05 decided value (entitlement expiry); an explicit offer term.
     entitlement_ends_at: new Date('2027-06-30T00:00:00Z'),
+    feature_versions: {},
     intent_id: 'offer-intent-1',
     request_digest: 'x',
     created_at: new Date('2026-11-01T00:00:00Z'),

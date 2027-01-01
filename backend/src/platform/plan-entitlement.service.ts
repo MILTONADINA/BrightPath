@@ -72,7 +72,7 @@ export class PlanEntitlementService {
         ? Prisma.sql`SELECT id, name, tier AS value FROM public.plan_definitions
           WHERE status = 'active' AND length(tier) <= 100 AND btrim(tier) <> ''`
         : Prisma.sql`SELECT id, name, key AS value FROM public.plan_feature_catalog
-          WHERE is_active AND base_price IS NOT NULL AND currency IS NOT NULL AND key ~ '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$'`;
+          WHERE is_active AND price_minor IS NOT NULL AND currency IS NOT NULL AND key ~ '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$'`;
     const rows = await this.prisma.$queryRaw<
       (PlanChoiceDto & { id: string })[]
     >(Prisma.sql`
@@ -152,7 +152,7 @@ export class PlanEntitlementService {
     const [feature] = await db.$queryRaw<
       { name: string; available: boolean }[]
     >(Prisma.sql`
-      SELECT name, is_active AND base_price IS NOT NULL AND currency IS NOT NULL AS available
+      SELECT name, is_active AND price_minor IS NOT NULL AND currency IS NOT NULL AS available
       FROM public.plan_feature_catalog WHERE key = ${key}`);
     if (feature?.available) return;
     throw beforeAnyWrite(

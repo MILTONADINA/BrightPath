@@ -1,3 +1,4 @@
+import { acceptableOffers } from './acceptable-offers.helper';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -9,7 +10,6 @@ import {
 } from './dto/commercial-offer.dto';
 import {
   CommercialOfferRow,
-  isOfferLive,
   offerTermsDigest,
 } from './commercial-offer-terms.helper';
 import {
@@ -169,24 +169,20 @@ export class CommercialOfferService {
       select: { country_code: true, currency: true },
     });
     if (!tenant) return { status: 'unavailable' };
-    const candidates = await this.prisma.commercial_offers.findMany({
+    const approved = await this.prisma.commercial_offers.findMany({
       where: {
         eligible_tenant_id: tenantId,
         cohort: null,
         state: 'approved',
-        country_code: tenant.country_code,
-        currency: tenant.currency,
-        price_amount: { not: null },
-        valid_from: { lte: now },
-        valid_to: { gt: now },
       },
       orderBy: [{ offer_key: 'asc' }, { version: 'desc' }],
       take: 100,
     });
-    const latestPerKey = candidates.filter(
-      (o, i) =>
-        isOfferLive(o, now) &&
-        (i === 0 || candidates[i - 1].offer_key !== o.offer_key),
+    const latestPerKey = await acceptableOffers(
+      this.prisma,
+      approved,
+      { id: tenantId, ...tenant },
+      now,
     );
     if (latestPerKey.length === 0) return { status: 'unavailable' };
     return {

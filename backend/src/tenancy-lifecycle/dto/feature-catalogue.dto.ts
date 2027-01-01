@@ -59,17 +59,20 @@ export class FeatureDraftDto extends FeaturePublishDto {
   @MaxLength(50)
   kind?: string;
 
-  @ApiPropertyOptional({ example: '0.00' })
+  @ApiPropertyOptional({
+    example: '150000',
+    description: "Integer in the currency's own smallest unit",
+  })
   @ValidateIf(
-    (o: FeatureDraftDto) => o.base_price != null || o.currency != null,
+    (o: FeatureDraftDto) => o.price_minor != null || o.currency != null,
   )
   @IsString()
-  @Matches(/^(0|[1-9]\d{0,12})(\.\d{1,2})?$/)
-  base_price?: string;
+  @Matches(/^(0|[1-9]\d{0,14})$/)
+  price_minor?: string;
 
   @ApiPropertyOptional({ example: 'KES' })
   @ValidateIf(
-    (o: FeatureDraftDto) => o.base_price != null || o.currency != null,
+    (o: FeatureDraftDto) => o.price_minor != null || o.currency != null,
   )
   @IsISO4217CurrencyCode()
   @Matches(/^[A-Z]{3}$/)
@@ -105,7 +108,7 @@ export class FeatureVersionDto {
   @ApiProperty() name!: string;
   @ApiProperty({ type: String, nullable: true }) description!: string | null;
   @ApiProperty() kind!: string;
-  @ApiProperty({ type: String, nullable: true }) base_price!: string | null;
+  @ApiProperty({ type: String, nullable: true }) price_minor!: string | null;
   @ApiProperty({ type: String, nullable: true }) currency!: string | null;
   @ApiProperty() latest!: boolean;
   @ApiProperty() reason!: string;

@@ -18,7 +18,7 @@ import {
   TENANCY_LIFECYCLE_STEP_UP,
   type TenancyLifecycleStepUpPort,
 } from './tenancy-lifecycle-authority.port';
-import { toMinorUnits } from '../finance-adjustments/finance-adjustments-money.helper';
+import { minorExponent } from '../finance-adjustments/finance-adjustments-money.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
   FeatureDraftDto,
@@ -35,7 +35,7 @@ export const FEATURE_CATALOGUE_DUTIES = [
 /** One row per draft, with its publication when a second operator made one. */
 const versions = Prisma.sql`
   SELECT d.id, d.feature_key AS key, d.version, d.action, d.name, d.description,
-    d.base_price::text AS base_price, d.currency,
+    d.price_minor::text AS price_minor, d.currency,
     NOT EXISTS (SELECT FROM public.plan_feature_versions newer WHERE newer.feature_key = d.feature_key
       AND newer.version > d.version) AS latest,
     d.kind, d.reason, d.drafted_by, d.drafted_at, p.published_by, p.published_at
@@ -87,15 +87,14 @@ export class FeatureCatalogueService {
   }
 
   async draft(actor: string, input: FeatureDraftDto, request?: Request) {
-    // A price its currency cannot carry would break every later sum.
-    if (input.base_price != null && input.currency)
-      toMinorUnits(input.base_price, input.currency);
+    // A currency the ledger does not know has no smallest unit to count in.
+    if (input.currency) minorExponent(input.currency);
     return this.write(
       { actor, request },
       Prisma.sql`SELECT public.plan_feature_draft(
       ${actor}::uuid, ${input.intent_id}, ${input.action}, ${input.key},
       ${input.name ?? null}, ${input.description ?? null},
-      ${input.kind ?? null}, ${input.reason}, ${input.base_price ?? null}::numeric, ${input.currency ?? null}) AS id`,
+      ${input.kind ?? null}, ${input.reason}, ${input.price_minor ?? null}::bigint, ${input.currency ?? null}) AS id`,
     );
   }
 
@@ -113,7 +112,7 @@ export class FeatureCatalogueService {
     }
     if (
       draft.action === 'OFFER' &&
-      (draft.base_price == null || !draft.currency)
+      (draft.price_minor == null || !draft.currency)
     ) {
       throw beforeAnyWrite(
         new ConflictException(`SAAS.FEATURE.PRICE_REQUIRED: ${draft.name}`),

@@ -5208,6 +5208,8 @@ model plan_templates {
   parameters Json?    @default("{}")
   pricing    Json?    @default("{\"currency\": \"KES\", \"base_yearly\": 0, \"base_monthly\": 0}")
   currency String?
+  /// J111: feature key to the published plan_feature_versions row it was priced from.
+  feature_versions Json @default("{}")
   metadata   Json?    @default("{}")
   created_at DateTime @default(now()) @db.Timestamptz(6)
   updated_at DateTime @default(now()) @db.Timestamptz(6)
@@ -10119,6 +10121,7 @@ model plan_feature_catalog {
   description String?
   category    String?
   base_price  Decimal? @db.Decimal(15, 2)
+  price_minor BigInt?
   currency String?
   is_active   Boolean  @default(true)
   created_at  DateTime @default(now()) @db.Timestamptz(6)
@@ -15548,11 +15551,13 @@ model commercial_offers {
   cohort             String?   @db.VarChar(100)
   country_code       String    @db.VarChar(2)
   currency           String    @db.VarChar(3)
-  price_amount       Decimal?  @db.Decimal(14, 2)
+  price_amount       Decimal?  @db.Decimal(15, 3)
   billing_period     String    @db.VarChar(16)
   tax_code           String    @db.VarChar(50)
   tax_rate           Decimal   @db.Decimal(6, 4)
   entitlements       Json
+  /// J111: feature key to the published plan_feature_versions row this offer names.
+  feature_versions   Json      @default("{}")
   trial_days         Int?
   trial_conversion   String?   @db.VarChar(16)
   terms_ref          String    @db.VarChar(200)

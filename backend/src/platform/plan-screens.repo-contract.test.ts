@@ -48,6 +48,7 @@ import { SubscriptionActivationService } from '../tenancy-lifecycle/subscription
 import { RolesGuard } from '../auth/roles.guard';
 import { BillingCatalogController } from '../billing/billing-catalog.controller';
 import { BillingCatalogService } from '../billing/billing-catalog.service';
+import { PlanTemplatesController } from '../entitlements/plan-templates.controller';
 import { PlanTemplatesService } from '../entitlements/plan-templates.service';
 import { ActivationOffersService } from '../tenancy-lifecycle/activation-offers.service';
 import { CommercialOfferService } from '../tenancy-lifecycle/commercial-offer.service';
@@ -347,7 +348,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         key: 'screens.reports',
         name: 'Reports',
         is_active: true,
-        base_price: 1,
+        price_minor: 100n,
       },
     });
 
@@ -382,6 +383,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         OwnerContractController,
         SaasCancellationController,
         BillingCatalogController,
+        PlanTemplatesController,
       ],
       providers: [
         {
@@ -418,6 +420,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         FeatureCatalogueService,
         PlanEntitlementWriteGuard,
         BillingCatalogService,
+        PlanTemplatesService,
         RolesGuard,
         TenancyLifecycleAuthority,
         ...planScreensGrants,
@@ -652,7 +655,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
     const feature = (action = 'OFFER') => ({
       action,
       key: 'catalogue.library',
-      base_price: '0.00',
+      price_minor: '0',
       currency: 'KES',
       name: 'Library',
       kind: 'MODULE',
@@ -765,7 +768,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       const { body } = await post({
         ...feature(),
         key: 'unpriced',
-        base_price: undefined,
+        price_minor: undefined,
         currency: undefined,
       }).expect(201);
       as(checker);
@@ -796,7 +799,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         201,
       );
       expect(published).toMatchObject({
-        base_price: '0.00',
+        price_minor: '0',
         currency: 'KES',
         drafted_by: maker,
         published_by: checker,
@@ -891,7 +894,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         ...feature(),
         key,
         name: key,
-        base_price: price,
+        price_minor: price,
         currency: code,
       }).expect(201);
       as(checker);
@@ -899,7 +902,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
     };
 
     it('answers the builder key, name, minor units and currency, by ownership', async () => {
-      await publishFeature('kes.labs', '1500.50', 'KES');
+      await publishFeature('kes.labs', '150050', 'KES');
       const { owner, tenant } = await contracted();
       const list = () => http().get('/feature-catalog');
       as(owner, tenant);
@@ -929,7 +932,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
     const mixed = { 'kes.labs': true, 'usd.maps': true };
 
     it('refuses a template of two currencies and names the one of a single-currency one', async () => {
-      await publishFeature('usd.maps', '20.00', 'USD');
+      await publishFeature('usd.maps', '2000', 'USD');
       const templates = new PlanTemplatesService(prisma);
       await expect(
         templates.create({ name: 'Mixed', features: mixed }),
@@ -965,6 +968,220 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       intent_id: randomUUID(),
     });
 
+    let administrator: string;
+    beforeAll(async () => {
+      administrator = await operator();
+      await prisma.user_roles.create({
+        data: { user_id: administrator, role: 'platform_admin' },
+      });
+    });
+    const templatesHttp = () => {
+      // The template routes are admitted by the role label (dev's rule).
+      const admin = { role: 'platform_admin' };
+      return {
+        create: (body: object) => {
+          as(administrator, null, admin);
+          return http().post('/plan-templates').send(body);
+        },
+        update: (id: string, body: object) => {
+          as(administrator, null, admin);
+          return http().patch(`/plan-templates/${id}`).send(body);
+        },
+        duplicate: (id: string) => {
+          as(administrator, null, admin);
+          return http().post(`/plan-templates/${id}/duplicate`).send({});
+        },
+      };
+    };
+    const template = async (id: string) =>
+      (
+        await rows<{
+          status: string;
+          currency: string | null;
+          pricing: object;
+          features: object;
+          feature_versions: Record<string, string>;
+        }>(Prisma.sql`SELECT status, currency, pricing, features, feature_versions
+          FROM public.plan_templates WHERE id = ${id}::uuid`)
+      )[0];
+    const versionOf = async (key: string) =>
+      (
+        await rows<{
+          id: string;
+        }>(Prisma.sql`SELECT id FROM public.plan_feature_versions
+          WHERE feature_key = ${key} AND state = 'PUBLISHED' ORDER BY version DESC LIMIT 1`)
+      )[0].id;
+
+    it('never relabels the stored amount of a template', async () => {
+      await publishFeature('meaning.one', '1000', 'KES');
+      const api = templatesHttp();
+      const amounts = {
+        base_monthly_minor: '1000',
+        base_annual_minor: '12000',
+      };
+      const made = await api
+        .create({
+          name: 'Held',
+          status: 'active',
+          features: { 'meaning.one': true },
+          pricing: amounts,
+        })
+        .expect(201);
+      const id = (made.body as { id: string }).id;
+      const first = await versionOf('meaning.one');
+      expect(await template(id)).toMatchObject({
+        currency: 'KES',
+        feature_versions: { 'meaning.one': first },
+      });
+      // An active template uses the feature: no other currency for it.
+      const publishAs = async (price: string, currency: string) => {
+        as(maker);
+        const { body } = await post({
+          ...feature(),
+          key: 'meaning.one',
+          price_minor: price,
+          currency,
+        }).expect(201);
+        as(checker);
+        return publish(body.id as string);
+      };
+      const refused = await publishAs('2500', 'USD');
+      expect(refused.status).toBe(409);
+      expect(JSON.stringify(refused.body)).toContain('CURRENCY_IN_USE');
+      // A new price in the same currency is a new version; the template keeps its own.
+      expect((await publishAs('2000', 'KES')).status).toBe(201);
+      expect((await template(id)).feature_versions).toEqual({
+        'meaning.one': first,
+      });
+      // Out of use, the currency may change; nothing on the template moves.
+      await api.update(id, { status: 'archived' }).expect(200);
+      expect((await publishAs('2500', 'USD')).status).toBe(201);
+      const kept = {
+        currency: 'KES',
+        pricing: amounts,
+        feature_versions: { 'meaning.one': first },
+      };
+      // Status alone: it cannot go back into use, and keeps its meaning.
+      await api
+        .update(id, { status: 'active' })
+        .expect((res) => expect(res.status).toBeGreaterThanOrEqual(400));
+      await api.update(id, { status: 'draft' }).expect(200);
+      expect(await template(id)).toMatchObject(kept);
+      // Each column alone, by direct SQL.
+      for (const set of [
+        Prisma.sql`currency = 'USD'`,
+        Prisma.sql`currency = NULL`,
+        Prisma.sql`status = 'active'`,
+      ])
+        await expect(
+          prisma.$executeRaw(
+            Prisma.sql`UPDATE public.plan_templates SET ${set} WHERE id = ${id}::uuid`,
+          ),
+        ).rejects.toThrow(/SAAS\./);
+      await prisma.$executeRaw(
+        Prisma.sql`UPDATE public.plan_templates SET feature_versions = '{}' WHERE id = ${id}::uuid`,
+      );
+      await prisma.$executeRaw(
+        Prisma.sql`UPDATE public.plan_templates SET pricing = ${JSON.stringify(amounts)}::jsonb WHERE id = ${id}::uuid`,
+      );
+      expect(await template(id)).toMatchObject(kept);
+      // Features changed with the old amount: refused, the amount is KES.
+      await api
+        .update(id, { features: { 'meaning.one': true, 'usd.maps': true } })
+        .expect((res) => expect(res.status).toBeGreaterThanOrEqual(400));
+      // A copy keeps the source's amount, so it cannot silently become USD.
+      await api
+        .duplicate(id)
+        .expect((res) => expect(res.status).toBeGreaterThanOrEqual(400));
+      expect(await template(id)).toMatchObject(kept);
+    });
+
+    it('stores the currency of a plan priced by seats alone, and refuses none', async () => {
+      const api = templatesHttp();
+      const body = {
+        name: 'Seats',
+        parameters: { max_seats: 500 },
+        pricing: { base_monthly_minor: '50000', base_annual_minor: '600000' },
+      };
+      await api
+        .create(body)
+        .expect((res) => expect(res.status).toBeGreaterThanOrEqual(400));
+      const made = await api.create({ ...body, currency: 'UGX' }).expect(201);
+      const id = (made.body as { id: string }).id;
+      expect((await template(id)).currency).toBe('UGX');
+      // The currency never changes alone.
+      await api
+        .update(id, { currency: 'KES' })
+        .expect((res) => expect(res.status).toBeGreaterThanOrEqual(400));
+      expect((await template(id)).currency).toBe('UGX');
+    });
+
+    it('keeps three decimals of a dinar through HTTP and storage', async () => {
+      await publishFeature('tnd.precise', '1235', 'TND');
+      const [stored] = await rows<{ price_minor: bigint; currency: string }>(
+        Prisma.sql`SELECT price_minor, currency FROM public.plan_feature_catalog
+          WHERE key = 'tnd.precise'`,
+      );
+      expect(stored).toEqual({ price_minor: 1235n, currency: 'TND' });
+      const { owner, tenant } = await contracted();
+      as(owner, tenant);
+      const { body } = await http().get('/feature-catalog').expect(200);
+      expect(body).toContainEqual({
+        key: 'tnd.precise',
+        name: 'tnd.precise',
+        price_minor: '1235',
+        currency: 'TND',
+      });
+      as(maker);
+      for (const bad of [
+        { price_minor: '1.235', currency: 'TND' },
+        { price_minor: '100', currency: 'JPY' },
+      ])
+        await post({ ...feature(), key: 'tnd.bad', ...bad }).expect((res) =>
+          expect(res.status).toBeGreaterThanOrEqual(400),
+        );
+      const offers = new CommercialOfferService(prisma);
+      const dinar = await seedTenant(prisma);
+      const drafted = await offers.createDraft(maker, {
+        ...offerOf(dinar, { 'tnd.precise': true }),
+        country_code: 'TN',
+        currency: 'TND',
+        price_amount: '2250.765',
+      } as never);
+      expect(drafted.price_amount?.toString()).toBe('2250.765');
+      await expect(
+        offers.createDraft(maker, {
+          ...offerOf(dinar, {}),
+          price_amount: '10.005',
+        } as never),
+      ).rejects.toThrow(/representable/);
+    });
+
+    it('publishes only the newest draft of a tier and feature', async () => {
+      await publishFeature('newest.only', '100', 'KES');
+      const body = (reason: string) => ({
+        plan_tier: 'screens',
+        feature_key: 'newest.only',
+        is_enabled: true,
+        effective_at: after(5 * DAY),
+        reason,
+        intent_id: randomUUID(),
+      });
+      as(maker);
+      const older = await keyedPost(
+        '/platform/plan-entitlements',
+        body('a'),
+      ).expect(201);
+      await keyedPost('/platform/plan-entitlements', body('b')).expect(201);
+      as(checker);
+      const approval = { intent_id: randomUUID() };
+      const refused = await keyedPost(
+        `/platform/plan-entitlements/${older.body.id as string}/publish`,
+        approval,
+      ).expect(409);
+      expect(JSON.stringify(refused.body)).toContain('SUPERSEDED');
+    });
+
     it('refuses an offer of two currencies at the draft, the approval and the acceptance', async () => {
       const offers = new CommercialOfferService(prisma);
       const tenant = await seedTenant(prisma);
@@ -986,7 +1203,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         offerOf(tenant, { 'usd.later': true }) as never,
       );
       const approved = await offers.approve(checker, early.id);
-      await publishFeature('usd.later', '5.00', 'USD');
+      await publishFeature('usd.later', '500', 'USD');
       await expect(offers.approve(checker, draft.id)).rejects.toMatchObject(
         refusal,
       );
@@ -1018,7 +1235,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         'kes.labs': true,
         'late.school': true,
       });
-      await publishFeature('late.school', '3.00', 'USD');
+      await publishFeature('late.school', '300', 'USD');
       expect(await paid(school.tenant, school.effect)).toBe('held');
       expect(await paid(school.tenant, school.effect)).toBe('held');
       const [terms] = await rows<Record<string, unknown>>(Prisma.sql`
@@ -1064,7 +1281,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       await post({
         ...feature(),
         key: 'ugx.half',
-        base_price: '10.50',
+        price_minor: '10.50',
         currency: 'UGX',
       }).expect((res) => expect(res.status).toBeGreaterThanOrEqual(400));
     });
@@ -1074,7 +1291,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         http().post(path).set('Idempotency-Key', body.intent_id).send(body);
       const priced = (value: number | null) =>
         prisma.$executeRaw(
-          Prisma.sql`UPDATE public.plan_feature_catalog SET base_price = ${value}::numeric WHERE key = 'kes.labs'`,
+          Prisma.sql`UPDATE public.plan_feature_catalog SET price_minor = ${value}::bigint WHERE key = 'kes.labs'`,
         );
       const url = '/platform/plan-entitlements';
       const body = {
@@ -1088,7 +1305,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       as(maker);
       await priced(null);
       await keyed(url, body).expect(409);
-      await priced(1500.5);
+      await priced(150050);
       const drafted = await keyed(url, body).expect(201);
       expect((await keyed(url, body).expect(201)).body).toEqual(drafted.body);
       await priced(null);
@@ -1097,14 +1314,14 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       const path = `${url}/${drafted.body.id as string}/publish`;
       const approval = { intent_id: randomUUID() };
       await keyed(path, approval).expect(409);
-      await priced(1500.5);
+      await priced(150050);
       const published = await keyed(path, approval).expect(201);
       expect((await keyed(path, approval).expect(201)).body).toEqual(
         published.body,
       );
       await priced(null);
       await keyed(path, approval).expect(409);
-      await priced(1500.5);
+      await priced(150050);
     });
 
     it('frees a feature request the authority refused inside the transaction', async () => {
@@ -1128,7 +1345,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       });
 
     it('frees the key of a database rule refusal that was rolled back', async () => {
-      await publishFeature('tier.wait', '10.00', 'KES');
+      await publishFeature('tier.wait', '1000', 'KES');
       const url = '/platform/plan-entitlements';
       const body = {
         feature_key: 'tier.wait',
@@ -1161,7 +1378,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       };
       as(maker);
       await keyedPost(catalogue, retire).expect(409);
-      await publishFeature('wait.publish', '1.00', 'KES');
+      await publishFeature('wait.publish', '100', 'KES');
       as(maker);
       await keyedPost(catalogue, retire).expect(201);
     });
@@ -1253,13 +1470,13 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
           .send({ intent_id: randomUUID() });
       as(checker);
       await prisma.$executeRaw(
-        Prisma.sql`UPDATE public.plan_feature_catalog SET base_price = NULL WHERE key = 'catalogue.library'`,
+        Prisma.sql`UPDATE public.plan_feature_catalog SET price_minor = NULL WHERE key = 'catalogue.library'`,
       );
       expect(JSON.stringify((await tryPublish().expect(409)).body)).toContain(
         'Library',
       );
       await prisma.$executeRaw(
-        Prisma.sql`UPDATE public.plan_feature_catalog SET base_price = 0 WHERE key = 'catalogue.library'`,
+        Prisma.sql`UPDATE public.plan_feature_catalog SET price_minor = 0 WHERE key = 'catalogue.library'`,
       );
       as(maker);
       const { body } = await post({

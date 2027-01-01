@@ -1,11 +1,11 @@
 import 'reflect-metadata';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { createHmac } from 'node:crypto';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import type { INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
-import { sign } from 'jsonwebtoken';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { configureApp } from '../app-setup';
@@ -51,16 +51,24 @@ function startDatabase(): Promise<Seeded> {
   });
 }
 
-const bearer = (userId: string) =>
-  `Bearer ${sign(
-    { sub: userId, role: 'authenticated', session_id: `session-${userId}` },
-    JWT_SECRET,
-    {
-      audience: 'authenticated',
-      issuer: 'https://test.supabase.co/auth/v1',
-      expiresIn: '1h',
-    },
-  )}`;
+// HS256 by node:crypto: one file in src may import the JWT library.
+const part = (value: object) =>
+  Buffer.from(JSON.stringify(value)).toString('base64url');
+
+const bearer = (userId: string) => {
+  const now = Math.floor(Date.now() / 1000);
+  const body = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({
+    sub: userId,
+    role: 'authenticated',
+    session_id: `session-${userId}`,
+    aud: 'authenticated',
+    iss: 'https://test.supabase.co/auth/v1',
+    iat: now,
+    exp: now + 3600,
+  })}`;
+  const mac = createHmac('sha256', JWT_SECRET).update(body).digest('base64url');
+  return `Bearer ${body}.${mac}`;
+};
 
 beforeAll(async () => {
   seeded = await startDatabase();

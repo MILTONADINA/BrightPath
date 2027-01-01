@@ -156,6 +156,21 @@ Acceptance (PROVISIONAL):
 - **AS-EC-AC2**: Without the grant, with only a role grant, with a sibling school's or another tenant's grant, or in a support session, every route refuses and nothing is written.
 - **AS-EC-AC3**: Without a proven second factor a write answers `403 AUTH.MFA.REQUIRED`; the same intent retried after the step-up is done exactly once.
 
+### Partition writes, cancelled exits and linked staff records (ruled 2027-01-01, PROVISIONAL; owner confirms before main)
+
+- **CAP-PARTITION-WRITE**: each partition has its own write grant, `hr.partition.<partition>.write`, beside its read grant. Second factor. It writes one partition at a time (`POST /hr/employments/:id/partitions/<partition>`); every value is a typed column; a write appends a row and never edits one. Identity numbers, bank account and tax numbers and health or conduct text are stored encrypted. A person without the grant gets the same refusal whether or not the partition has a value. Nobody writes their own partition.
+- **CAP-LINK-WRITE**: `hr.linkage.verify` proposes and confirms that two staff records of one school belong to one person. Second factor; confirming also needs a fresh step-up. One holder proposes, another confirms the version they read (409 when it changed). Nobody who proposed confirms, and neither may be the person on either record. A link merges nothing and grants nothing. `POST /hr/linkages` stays refused.
+- Cancelling a scheduled exit gives access back: it needs a fresh step-up and a person other than the one who scheduled it, never the person who is leaving. Scheduling names the employment version that was read, and is never done by the person who is leaving.
+- Every act above reads the live grant and the second factor again inside its writing transaction, and stores its intent with person, school, act and content.
+
+Acceptance (PROVISIONAL):
+
+- **AS-EC-AC4**: From an empty school, a holder with no role row records the staff record, employment and one partition value through product routes with grants the school administrator issued; the holder of the read grant sees the value.
+- **AS-EC-AC5**: Without that partition's write grant (none, another partition's, the read grant alone, a sibling school's, another tenant's, a support session, no second factor) nothing is written.
+- **AS-EC-AC6**: The scheduler, the person leaving and a person with a stale step-up cannot cancel an exit; another holder cancels it once.
+- **AS-EC-AC7**: The proposer cannot confirm; another holder confirms the version read; an older version answers 409; neither person on the two records can propose or confirm.
+- **AS-EC-AC8**: A grant revoked, or a second factor lost, between the route guard and the write leaves no row.
+
 ## Assumptions
 
 - No requirement of this feature is in list A, B or C of FIRST_SCHOOL_PORTAL_V1. The first school is staff-only and collects only name, work email, role grants and school assignment; personal phone, national ID and HR records are explicitly not collected in V1 (profile section 5).

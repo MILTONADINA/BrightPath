@@ -1435,3 +1435,19 @@ Detection: missing-metadata (CI zero), `authz_denied_total`, revocation propagat
 - Release lane: confirm the operator is denied every school-content operation (OWNER-GRANT-001 enforcement note).
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+### Grade levels on a stored grant (brief b0101, AS-GL1 to AS-GL4)
+
+PROVISIONAL: build default under brief b0101 grade-levels (2027-01-01); the owner confirms before main.
+
+Who holds it: a person with a current stored school grant whose closed catalogue entry contains `BP-ACADEMIC-LEVEL-001` (today the `school_administrator` grant), at an active leaf school of the session tenant. This section issues no grant and catalogues no new capability.
+
+- **AS-GL1 (rows)**: `GET`, `POST /academic/grade-levels`, `GET`, `PATCH`, `DELETE /academic/grade-levels/:id`, `GET /academic/grade-level-schools` and `POST /security/events` MUST each have a release catalogue row citing its own pending requirement id (ledger BM-242), on no release list and `deny_only`, so a release-restricted runtime refuses it even with the operation id admitted. The rows enable nothing. The grade-level list is a `LIVE_KEYSET` page of at most 100 (INV-VERIFY-202).
+- **AS-GL2 (class grade-level read)**: `GET /classes/grade-levels` MUST also admit a holder, answering only the levels of the held schools and the tenant's levels that name no school (as the class form reads them today). No grant, a withdrawn grant, another tenant's grant, a role label and a support session admit nothing new. The role-label readers keep the answer they had.
+- **AS-GL3 (year and list reads)**: `GET /academic/years` and `GET /academic/grade-levels` MUST also admit a holder. The list answers only the held schools and the levels that name no school, and `organization_id` narrows it to one held school; another school is not found. A year names no school, so the holder reads the tenant's years, as every existing reader does. It admits no year write. A holder who names an acting school (`x-school-id`) reads that school's levels, never another held school's.
+- **AS-GL4 (create, from the menu)**: A holder with no role label MUST be offered the "Grade Levels" menu entry, open the screen from it and create a grade level there.
+  - `POST /academic/grade-levels` admits only a holder at the school the body names in `organization_id`: a role label admits nobody. `GET /academic/grade-level-schools` answers exactly the held schools, paged, at most 100.
+  - The Add button is not shown to a person without the grant. The dialog acts in the acting school; a holder of several schools picks from exactly those, and the list never shows another school's levels.
+  - The create carries an `intent_id` that the form keeps for one content and school. The writing transaction takes the school's grant lock, reads the live grant again, and stores the intent with person, school, act and content. The same intent with the same content by the same person answers the first result after that same live read; anything else is refused, with or without an `Idempotency-Key`.
+
+Not applicable: a second factor (the capability is catalogued without one) and a second person (one school's own set-up record, no publication, money or access).

@@ -261,6 +261,9 @@ export const SURFACE_BINDINGS: Readonly<Record<string, string>> = Object.freeze(
   // b0101: the payment list (GET /finance/payments) admits the named school
   // grant finance.report.view, which its release requirement publishes.
   '/finance/payments': 'finance.report.view',
+  // Feature 30 AS-GL4: the screen reads and creates under the
+  // BP-ACADEMIC-LEVEL-001 school grant. Appended last: no grant home moves.
+  '/admin/grade-levels': 'BP-ACADEMIC-LEVEL-001',
 });
 
 /**

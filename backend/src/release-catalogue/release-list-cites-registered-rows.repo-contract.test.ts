@@ -1798,6 +1798,51 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/finance/fee-choices/fee-structures',
     ledger: 'BM-242',
   },
+  // Feature 30 AS-GL1 (brief b1231): the Grade Levels screen's routes, deny-only,
+  // on no release list. Ledger BM-242; no verifier has run; supervisor ruling
+  // 2026-12-23, owner confirms before main.
+  {
+    operation: 'academic.grade_level.list',
+    requirement: 'BP-SCHOOL-GRADE-LIST-001',
+    binding: 'GET /api/v1/academic/grade-levels',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.grade_level.add',
+    requirement: 'BP-SCHOOL-GRADE-ADD-001',
+    binding: 'POST /api/v1/academic/grade-levels',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.grade_level.read',
+    requirement: 'BP-SCHOOL-GRADE-READ-001',
+    binding: 'GET /api/v1/academic/grade-levels/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.grade_level.update',
+    requirement: 'BP-SCHOOL-GRADE-AMEND-001',
+    binding: 'PATCH /api/v1/academic/grade-levels/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.grade_level.delete',
+    requirement: 'BP-SCHOOL-GRADE-REMOVE-001',
+    binding: 'DELETE /api/v1/academic/grade-levels/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.grade_level.schools',
+    requirement: 'BP-SCHOOL-GRADE-SCHOOLS-001',
+    binding: 'GET /api/v1/academic/grade-level-schools',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'security.client_event.record',
+    requirement: 'BP-SECURITY-CLIENT-EVENT-001',
+    binding: 'POST /api/v1/security/events',
+    ledger: 'BM-242',
+  },
   {
     operation: 'classes.class.create',
     requirement: 'BP-SCHOOL-CLASS-CREATE-001',

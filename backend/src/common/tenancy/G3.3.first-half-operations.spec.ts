@@ -215,6 +215,13 @@ import { proveSubjectDesignation } from './G3.3.subject-designation-rows.spec-he
 
 import { MODERATION_PROVERS } from './G3.3.moderation-rows.spec-helper';
 import { proveCohortHolderRead } from './G3.3.cohort-holder-rows.spec-helper';
+import {
+  proveClientSecurityEvent,
+  proveLevelByIdLabel,
+  proveLevelCreateDoor,
+  proveLevelHolderRead,
+  proveLevelSchoolsRead,
+} from './G3.3.grade-level-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -246,6 +253,11 @@ const PROVERS = {
   RECRUITMENT_STORED_GRANT: proveRecruitmentStoredGrant,
   BODY_SCHOOL_GRANT: proveBodySchoolGrant,
   COHORT_HOLDER_READ: proveCohortHolderRead,
+  LEVEL_HOLDER_READ: proveLevelHolderRead,
+  LEVEL_SCHOOLS_READ: proveLevelSchoolsRead,
+  LEVEL_BY_ID_LABEL: proveLevelByIdLabel,
+  LEVEL_CREATE_DOOR: proveLevelCreateDoor,
+  CLIENT_SECURITY_EVENT: proveClientSecurityEvent,
   STUDENTS_LIST_READ: proveStudentsListRead,
   NAMED_SAFETY_READ: proveNamedSafetyRead,
   RESEARCH_CATALOGUE: proveResearchCatalogue,
@@ -432,6 +444,18 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'university.course.draft_discard',
     'university.course.publish',
     'university.course.retire',
+  ],
+  // AS-GL1 to AS-GL4: the screen's own ids.
+  // Review file: no accepted review on file.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  LEVEL_HOLDER_READ: ['academic.grade_level.list'],
+  LEVEL_SCHOOLS_READ: ['academic.grade_level.schools'],
+  LEVEL_CREATE_DOOR: ['academic.grade_level.add'],
+  CLIENT_SECURITY_EVENT: ['security.client_event.record'],
+  LEVEL_BY_ID_LABEL: [
+    'academic.grade_level.read',
+    'academic.grade_level.update',
+    'academic.grade_level.delete',
   ],
   COLLECTION: [
     'finance.fee_item.create',

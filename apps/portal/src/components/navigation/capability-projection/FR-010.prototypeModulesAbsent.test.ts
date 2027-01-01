@@ -57,6 +57,8 @@ describe('FR-010 prototype modules stay absent', () => {
     // Adding a route here without that review fails this exact snapshot.
     expect(Object.entries(NAV_OPERATION_BINDINGS)).toEqual([
       ['/admin/role-grants', 'BP-GRANT-REVOKE-001'],
+      // Core Subjects drafts under its own named school grant.
+      ['/admin/core-subjects', 'academic.subject.write'],
       ['/attendance/policy', 'BP-ATTENDANCE-POLICY-001'],
       // Reviewed #678: roster-batch-access.ts names the operation; the learner-batch
       // controllers are @SchoolCapability('BP-LEARNER-ONBOARD-BATCH-001') (#683).
@@ -259,6 +261,8 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/university/academic-structure', 'academic.structure.manage'],
       // Feature 24 SV-8: the school type pick asks the owner's school-record authority.
       ['/owner/schools/institution-type', 'school.rename'],
+      // The deputy vice-chancellor's thesis read.
+      ['/university/dvc/dashboard', 'university.research.thesis.read'],
       // operator claims and signals: J023–J027 exact operator routes, not school grants.
       ['/platform-admin/tenant-claims', 'profile.claims.tenant_read'],
       ['/platform-admin/check-claims', 'profile.claims.check'],
@@ -286,6 +290,10 @@ describe('FR-010 prototype modules stay absent', () => {
       // Reviewed (b0101): PaymentsReceipts reads only GET /finance/payments,
       // admitted by the named school grant finance.report.view.
       ['/finance/payments', 'finance.report.view'],
+      // P1-3: ClassesManagement's /classes/form reads and create.
+      ['/admin/classes', 'BP-ACADEMIC-COHORT-001'],
+      // Feature 30 AS-GL4: GradeLevelManagement's reads and create.
+      ['/admin/grade-levels', 'BP-ACADEMIC-LEVEL-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

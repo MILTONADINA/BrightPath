@@ -118,6 +118,12 @@ const PINS = readCensusPins<ReleaseDisabledCensus>(
  * merge-receipts/verifier-integration-2-d1ca5a48ad.json.
  */
 const DENY_ONLY_BINDINGS = [
+  // Feature 30 AS-GL1 (brief b1231): the Grade Levels screen's routes, pending
+  // (ledger BM-242); no verifier has run.
+  'DELETE /api/v1/academic/grade-levels/:id',
+  'GET /api/v1/academic/grade-level-schools',
+  'GET /api/v1/academic/grade-levels',
+  'GET /api/v1/academic/grade-levels/:id',
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft_list).
   'GET /api/v1/access/duty-rules/platform/drafts',
@@ -292,6 +298,8 @@ const DENY_ONLY_BINDINGS = [
   // Review file: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'GET /api/v1/staff/:id/employment-transitions/current',
+  'PATCH /api/v1/academic/grade-levels/:id',
+  'POST /api/v1/academic/grade-levels',
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft).
   'POST /api/v1/access/duty-rules/platform/drafts',
@@ -429,6 +437,7 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/release-control/rollbacks',
   // Control-plane row without an execution definition: refused in release
   // runtimes (security.release_evidence.record).
+  'POST /api/v1/security/events',
   'POST /api/v1/security/release-evidence',
   // Authority rules screen (J160), pending registration, ledger BM-242.
   'POST /api/v1/tvet/accreditor-vocabulary-drafts/:draftId/endings',

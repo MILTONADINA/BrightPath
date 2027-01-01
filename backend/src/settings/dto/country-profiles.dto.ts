@@ -16,6 +16,11 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
+import {
+  IsEvidenceRefs,
+  IsLocaleRules,
+  IsPolicyObject,
+} from './country-profile-objects.validator';
 import { queryInt } from '../../common/dto/query-int.transform';
 import {
   CONTACT_KINDS,
@@ -215,10 +220,12 @@ export class CountryProfileUpsertDto {
 
   @ApiProperty({ type: 'object', additionalProperties: true })
   @IsObject()
+  @IsPolicyObject()
   timezone_policy!: Record<string, unknown>;
 
   @ApiProperty({ type: 'object', additionalProperties: true })
   @IsObject()
+  @IsPolicyObject()
   calendar_policy!: Record<string, unknown>;
 
   @ApiProperty({
@@ -227,6 +234,7 @@ export class CountryProfileUpsertDto {
     description: 'phone/address/name/label_sets rule sets only.',
   })
   @IsObject()
+  @IsLocaleRules()
   rules!: Record<string, unknown>;
 
   @ApiProperty({ type: [String], example: ['GHS'] })
@@ -253,6 +261,7 @@ export class CountryProfileUpsertDto {
       'Per-claim content-addressed evidence refs; every claim needs evidence for EVIDENCED.',
   })
   @IsObject()
+  @IsEvidenceRefs()
   evidence_refs!: Record<string, string[]>;
 
   @ApiProperty({ format: 'uuid' })

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -50,9 +51,13 @@ const IDEMPOTENCY_HEADER = {
 };
 
 /** Feature 62 FR-003 / FR-004: institution creation and taxonomy versions. */
-/** No catalogue operation id is longer. */
+/** A catalogue operation id; anything else is refused at the boundary. */
 const OPERATION_ID_PIPE: PipeTransform<string, string> = {
-  transform: (value) => value.slice(0, 200),
+  transform: (value) => {
+    if (!/^[a-z0-9_.-]{1,200}$/i.test(value))
+      throw new BadRequestException('Invalid operation id.');
+    return value;
+  },
 };
 
 @ApiTags('Organization institutions')

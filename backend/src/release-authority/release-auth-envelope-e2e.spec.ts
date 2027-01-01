@@ -599,6 +599,10 @@ describe('ADR-007 envelope end to end over one real catalogued business read', (
         'GET /api/v1/notifications/unread-count',
       ],
       ['notification.inbox.mark-read', 'POST /api/v1/notifications/:id/read'],
+      // P5-44: the recorded owner creates a school of the tenant, listed
+      // DISABLED. merge-receipts/verifier-b0101-institution-setup.json;
+      // supervisor ruling 2026-12-23, owner confirms before main.
+      ['institution.setup.create', 'POST /api/v1/organization/institutions'],
     ]);
     expect(
       businessHttp.find(

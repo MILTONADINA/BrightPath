@@ -670,6 +670,11 @@
     "pages/organization/network/networkAuthorityApi.ts": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
+    "pages/platform/country-profiles/api.ts": {
+      "suites": [
+        "tests/receipts/country-profile-publish.g52.test.ts"
+      ]
+    },
     "pages/platform/job-schedules/JobSchedulesPage.tsx": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },

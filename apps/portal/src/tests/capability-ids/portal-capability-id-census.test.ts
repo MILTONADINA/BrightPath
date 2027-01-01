@@ -34,6 +34,8 @@ const PASSED_THROUGH: Record<string, string> = {
     'generated owner list (@brightpath/shared/capabilities), checked below',
   "components/navigation/capability-projection/navOperationBindings.ts TENANT_OWNER_OPERATIONS['tenant.slug.claim']":
     'generated owner list (@brightpath/shared/capabilities), checked below',
+  "pages/organization/institutions/InstitutionSetupPage.tsx TENANT_OWNER_OPERATIONS['school.create']":
+    'generated owner list (@brightpath/shared/capabilities), checked below',
   'pages/academic/versions/VersionTransitionAction.tsx props.operation': 'VersionTransitionAction props',
   'pages/admin/role-grants/grant-access.ts operation': 'projectionAdmits calls',
   'pages/alumni/correction/InKindAcceptanceCorrection.tsx props.operationId': 'InKindAcceptanceCorrection props',

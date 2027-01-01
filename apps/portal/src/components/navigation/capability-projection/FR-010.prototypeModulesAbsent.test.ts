@@ -223,6 +223,8 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/organization/institutions', 'institution_model.policy_version.read'],
       ['/settings/country', 'settings.country_profile.select'],
       ['/settings/locale', 'settings.labels.manage'],
+      // P5-44 platform publication: signed roster duty plus live operator grant.
+      ['/platform-admin/country-profiles', 'platform.country_profile.publish'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

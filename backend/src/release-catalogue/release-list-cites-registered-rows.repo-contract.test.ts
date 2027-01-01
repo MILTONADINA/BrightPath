@@ -188,6 +188,30 @@ const PENDING_REGISTRATION = [
   // docs/evidence/cloud-reports/b1231-map-employment-report.json)
   // supervisor ruling 2026-12-23, owner confirms before main
   {
+    operation: 'employment.record.partition_write',
+    requirement: 'BP-EMPLOYMENT-RECORDS-001',
+    binding: 'POST /api/v1/hr/employments/:id/partitions/:partition',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'employment.record.link_proposal_list',
+    requirement: 'BP-EMPLOYMENT-RECORDS-001',
+    binding: 'GET /api/v1/hr/schools/:organizationId/linkage-proposals',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'employment.record.link_propose',
+    requirement: 'BP-EMPLOYMENT-RECORDS-001',
+    binding: 'POST /api/v1/hr/schools/:organizationId/linkage-proposals',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'employment.record.link_confirm',
+    requirement: 'BP-EMPLOYMENT-RECORDS-001',
+    binding: 'POST /api/v1/hr/linkage-proposals/:id/confirm',
+    ledger: 'BM-242',
+  },
+  {
     operation: 'employment.record.create',
     requirement: 'BP-EMPLOYMENT-RECORDS-001',
     binding: 'POST /api/v1/hr/employments',

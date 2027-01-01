@@ -2,7 +2,6 @@ import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -10,6 +9,7 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requireTenantId } from '../common/require-tenant-id';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   EMPLOYMENT_CAPABILITIES,
   EMPLOYMENT_OPERATIONS,
@@ -44,7 +44,7 @@ export class EmploymentChoicesController {
   @ApiOperation({
     summary: 'Staff of the schools you read, with any current employment',
   })
-  @ApiOkResponse({ type: EmploymentChoicePageDto })
+  @ProjectedResponse(EmploymentChoicePageDto)
   list(
     @Query() query: EmploymentChoicesQueryDto,
     @Req() req: RoleScopedRequest,

@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsInt, IsOptional, IsUUID, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
 
 /** How the two records were shown to be one person. A closed list: nothing typed. */
 export const LINK_PROOF_CLASSES = [
@@ -9,10 +9,6 @@ export const LINK_PROOF_CLASSES = [
 ] as const;
 
 export class EmploymentLinkageProposalListQueryDto {
-  @ApiProperty()
-  @IsUUID()
-  organization_id!: string;
-
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
@@ -23,10 +19,6 @@ export class EmploymentLinkageProposeDto {
   @ApiProperty()
   @IsUUID()
   intent_id!: string;
-
-  @ApiProperty()
-  @IsUUID()
-  organization_id!: string;
 
   @ApiProperty()
   @IsUUID()
@@ -49,6 +41,7 @@ export class EmploymentLinkageConfirmDto {
   @ApiProperty({ minimum: 1, description: 'The version that was read' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 }
 
@@ -74,7 +67,9 @@ export class EmploymentLinkageProposalItemDto {
 }
 
 export class EmploymentLinkageProposalPageDto {
-  @ApiProperty({ type: [EmploymentLinkageProposalItemDto] })
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+  @ApiProperty({ type: [EmploymentLinkageProposalItemDto], maxItems: 100 })
   data!: EmploymentLinkageProposalItemDto[];
   @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
 }

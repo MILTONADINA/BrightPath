@@ -48,13 +48,7 @@ const exitReplayView = employmentReplayView(
   () => EMPLOYMENT_CAPABILITIES.EXIT_SCHEDULE,
 );
 
-/**
- * feature-17 boundary operations: one-partition staff data reads
- * (BP-EMPLOYMENT-DATA-PURPOSE-001), scheduled exits
- * (BP-EMPLOYMENT-ACCOUNT-BOUNDARY-001) and verified linkages
- * (BP-EMPLOYMENT-IDENTITY-LINK-001). There is no
- * payroll route (BP-BLUEPRINT-0216-001).
- */
+/** feature-17 partition reads, exits and linkages; no payroll route. */
 @ApiTags('HR Employment')
 @ApiBearerAuth('supabase-jwt')
 @Docs.ApiEmploymentRefusals()

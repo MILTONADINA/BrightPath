@@ -455,10 +455,9 @@ describe('AS-EC-AC7 linking two staff records of one person', () => {
     for (const who of [PERSON, SECOND, MEMBER]) named(who, 'hr.linkage.verify');
     const propose = (who = PERSON, proof = 'person_confirmed') =>
       post(
-        '/hr/linkage-proposals',
+        `/hr/schools/${SCHOOL}/linkage-proposals`,
         {
           intent_id: randomUUID(),
-          organization_id: SCHOOL,
           left_staff_id: left,
           right_staff_id: right,
           proof_class: proof,
@@ -479,7 +478,7 @@ describe('AS-EC-AC7 linking two staff records of one person', () => {
     await propose(PERSON, 'school_records_compared').expect(201);
     await confirm(1, SECOND).expect(409);
     const list = await get(
-      `/hr/linkage-proposals?organization_id=${SCHOOL}`,
+      `/hr/schools/${SCHOOL}/linkage-proposals`,
       SECOND,
     ).expect(200);
     expect(list.body.data[0]).toMatchObject({

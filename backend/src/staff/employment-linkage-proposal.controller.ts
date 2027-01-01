@@ -9,16 +9,11 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiCreatedResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { RecentReauthGuard } from '../auth/recent-reauth.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   EMPLOYMENT_CAPABILITIES,
   EMPLOYMENT_OPERATIONS,
@@ -52,19 +47,20 @@ const replayView = employmentReplayView(
 @ApiTags('HR Employment')
 @ApiBearerAuth('supabase-jwt')
 @Docs.ApiEmploymentRefusals()
-@Controller('hr/linkage-proposals')
+@Controller('hr')
 @UseGuards(EmploymentAdmissionGuard, SupabaseGuard, EmploymentCapabilityGuard)
 export class EmploymentLinkageProposalController {
   constructor(private readonly proposals: EmploymentLinkageProposalService) {}
 
-  @Get()
+  @Get('schools/:organizationId/linkage-proposals')
   @EmploymentOperation(
     EMPLOYMENT_OPERATIONS.LINKAGE_PROPOSALS,
     EMPLOYMENT_CAPABILITIES.LINKAGE_VERIFY,
   )
   @ApiOperation({ summary: 'Proposed and confirmed links of one school' })
-  @ApiOkResponse({ type: EmploymentLinkageProposalPageDto })
+  @ProjectedResponse(EmploymentLinkageProposalPageDto)
   list(
+    @Param('organizationId', ParseUUIDPipe) organizationId: string,
     @Query() query: EmploymentLinkageProposalListQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
@@ -73,30 +69,33 @@ export class EmploymentLinkageProposalController {
       actor.tenantId,
       req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
       actor.actorId,
+      organizationId,
       query,
     );
   }
 
-  @Post()
+  @Post('schools/:organizationId/linkage-proposals')
   @ReplayedThrough(replayView)
   @EmploymentOperation(
     EMPLOYMENT_OPERATIONS.LINKAGE_PROPOSE,
     EMPLOYMENT_CAPABILITIES.LINKAGE_VERIFY,
   )
   @ApiOperation({ summary: 'Propose that two staff records are one person' })
-  @ApiCreatedResponse({ type: EmploymentLinkageProposalAnswerDto })
+  @ProjectedResponse(EmploymentLinkageProposalAnswerDto, { created: true })
   propose(
+    @Param('organizationId', ParseUUIDPipe) organizationId: string,
     @Body() dto: EmploymentLinkageProposeDto,
     @Req() req: RoleScopedRequest,
   ) {
     return this.proposals.propose(
       employmentActor(req),
       req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
+      organizationId,
       dto,
     );
   }
 
-  @Post(':id/confirm')
+  @Post('linkage-proposals/:id/confirm')
   @UseGuards(RecentReauthGuard)
   @ReplayedThrough(replayView)
   @EmploymentOperation(
@@ -106,7 +105,7 @@ export class EmploymentLinkageProposalController {
   @ApiOperation({
     summary: 'Confirm the version of a proposed link that was read',
   })
-  @ApiCreatedResponse({ type: EmploymentLinkageProposalAnswerDto })
+  @ProjectedResponse(EmploymentLinkageProposalAnswerDto, { created: true })
   confirm(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: EmploymentLinkageConfirmDto,

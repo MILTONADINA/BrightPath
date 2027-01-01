@@ -121,9 +121,9 @@ export async function proposeIn(
   tx: EmploymentTx,
   actor: EmploymentActor,
   scope: ActorOrganizationScope,
+  organizationId: string,
   dto: EmploymentLinkageProposeDto,
 ) {
-  const organizationId = dto.organization_id;
   const pair = [dto.left_staff_id, dto.right_staff_id].sort() as [
     string,
     string,

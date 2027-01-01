@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:5d6bf519e79fdc1dc35c3b119e62d7421ce6bc258c6a1093a8f2ee7e283cf148",
-  "count": 3557,
+  "digest": "sha256:3bcbacd770a53b30ee505581b0e3f89146ee852caef8d66bfbfa6890a37025ff",
+  "count": 3562,
   "unclassified_count": 67,
   "operations": [
     {
@@ -881,7 +881,7 @@
       "guards": [
         "EmploymentAdmissionGuard",
         "EmploymentCapabilityGuard",
-        "RolesGuard",
+        "RecentReauthGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -11786,6 +11786,21 @@
       "source": "backend/src/hod/hod.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/hr/employment-choices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/hr/employment-choices",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "EmploymentAdmissionGuard",
+        "EmploymentCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/employment-choices.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/hr/employments",
       "surface": "backend-http",
       "method": "GET",
@@ -11795,7 +11810,6 @@
       "guards": [
         "EmploymentAdmissionGuard",
         "EmploymentCapabilityGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -11811,7 +11825,6 @@
       "guards": [
         "EmploymentAdmissionGuard",
         "EmploymentCapabilityGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -11827,7 +11840,6 @@
       "guards": [
         "EmploymentAdmissionGuard",
         "EmploymentCapabilityGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -11843,11 +11855,25 @@
       "guards": [
         "EmploymentAdmissionGuard",
         "EmploymentCapabilityGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
       "source": "backend/src/staff/employment-relationships-linkage.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/hr/schools/:organizationId/linkage-proposals",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/hr/schools/:organizationId/linkage-proposals",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "EmploymentAdmissionGuard",
+        "EmploymentCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/employment-linkage-proposal.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/hr/staff/:id/partitions/:partition",
@@ -11859,7 +11885,6 @@
       "guards": [
         "EmploymentAdmissionGuard",
         "EmploymentCapabilityGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -35963,7 +35988,6 @@
       "guards": [
         "EmploymentAdmissionGuard",
         "EmploymentCapabilityGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -35979,11 +36003,26 @@
       "guards": [
         "EmploymentAdmissionGuard",
         "EmploymentCapabilityGuard",
-        "RolesGuard",
+        "RecentReauthGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
       "source": "backend/src/staff/employment-relationships-boundary.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/hr/employments/:id/partitions/:partition",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/hr/employments/:id/partitions/:partition",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "EmploymentAdmissionGuard",
+        "EmploymentCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/employment-partition-write.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/hr/employments/:id/versions",
@@ -35995,11 +36034,26 @@
       "guards": [
         "EmploymentAdmissionGuard",
         "EmploymentCapabilityGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
       "source": "backend/src/staff/employment-relationships.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/hr/linkage-proposals/:id/confirm",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/hr/linkage-proposals/:id/confirm",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "EmploymentAdmissionGuard",
+        "EmploymentCapabilityGuard",
+        "RecentReauthGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/employment-linkage-proposal.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/hr/linkages",
@@ -36011,11 +36065,25 @@
       "guards": [
         "EmploymentAdmissionGuard",
         "EmploymentCapabilityGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
       "source": "backend/src/staff/employment-relationships-boundary.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/hr/schools/:organizationId/linkage-proposals",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/hr/schools/:organizationId/linkage-proposals",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "EmploymentAdmissionGuard",
+        "EmploymentCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/employment-linkage-proposal.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/identity/accounts/:id/status",

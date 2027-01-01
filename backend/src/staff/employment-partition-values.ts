@@ -74,19 +74,21 @@ export function toColumns(
   encryption: EncryptionService,
 ): Record<string, unknown> {
   return Object.fromEntries(
-    Object.entries(PARTITION_FIELDS[partition]).map(([field, kind]) => {
-      const value = values[field];
-      if (kind === 'secret')
-        return [
-          `${field}_ciphertext`,
-          value === null ? null : encryption.encrypt(String(value)),
-        ];
-      if (value === null) return [field, null];
-      if (kind === 'date')
-        return [field, new Date(`${String(value)}T00:00:00.000Z`)];
-      if (kind === 'minor') return [field, BigInt(value)];
-      return [field, value];
-    }),
+    Object.entries(PARTITION_FIELDS[partition]).map(
+      ([field, kind]): [string, unknown] => {
+        const value = values[field];
+        if (kind === 'secret')
+          return [
+            `${field}_ciphertext`,
+            value === null ? null : encryption.encrypt(String(value)),
+          ];
+        if (value === null) return [field, null];
+        if (kind === 'date')
+          return [field, new Date(`${String(value)}T00:00:00.000Z`)];
+        if (kind === 'minor') return [field, BigInt(value)];
+        return [field, value];
+      },
+    ),
   );
 }
 

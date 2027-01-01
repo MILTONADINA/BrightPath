@@ -30,9 +30,9 @@ export class EmploymentLinkageProposalService {
     tenantId: string,
     scope: ActorOrganizationScope,
     actorId: string,
+    organizationId: string,
     query: EmploymentLinkageProposalListQueryDto,
   ) {
-    const organizationId = query.organization_id;
     if (!scopeCoversOrganization(scope, organizationId))
       throw employmentNotFound();
     const found = await this.prisma.hr_linkage_proposals.findMany({
@@ -52,6 +52,7 @@ export class EmploymentLinkageProposalService {
       rows.flatMap((row) => [row.left_staff_id, row.right_staff_id]),
     );
     return {
+      pagination: 'LIVE_KEYSET' as const,
       data: rows.map((row) => ({
         id: row.id,
         left_staff_id: row.left_staff_id,
@@ -70,9 +71,10 @@ export class EmploymentLinkageProposalService {
   propose(
     actor: EmploymentActor,
     scope: ActorOrganizationScope,
+    organizationId: string,
     dto: EmploymentLinkageProposeDto,
   ) {
-    return this.write((tx) => proposeIn(tx, actor, scope, dto));
+    return this.write((tx) => proposeIn(tx, actor, scope, organizationId, dto));
   }
 
   confirm(

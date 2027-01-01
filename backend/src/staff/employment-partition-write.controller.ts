@@ -1,12 +1,8 @@
 import { Body, Controller, Param, Post, Req, UseGuards } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiCreatedResponse,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   EMPLOYMENT_OPERATIONS,
   partitionWriteCapability,
@@ -50,7 +46,7 @@ export class EmploymentPartitionWriteController {
     PARTITION_WRITE_CAPABILITY,
   )
   @ApiOperation({ summary: 'Record the values of one staff data partition' })
-  @ApiCreatedResponse({ type: EmploymentPartitionWriteAnswerDto })
+  @ProjectedResponse(EmploymentPartitionWriteAnswerDto, { created: true })
   write(
     @Param() params: EmploymentRelationshipsPartitionParamsDto,
     @Body() dto: EmploymentPartitionWriteDto,

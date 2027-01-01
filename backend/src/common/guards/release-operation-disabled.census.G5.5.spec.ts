@@ -137,7 +137,6 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/control/manifests',
-  'GET /api/v1/platform/cancellation-terms/:tenantId/versions',
   // Employment records: on no release list, default 19; ledger BM-242.
   'GET /api/v1/hr/employment-choices',
   // Employment records: on no release list, default 19; ledger BM-242.
@@ -149,7 +148,10 @@ const DENY_ONLY_BINDINGS = [
   // Employment records: on no release list, default 19; ledger BM-242.
   'GET /api/v1/hr/linkages/possible-duplicates',
   // Employment records: on no release list, default 19; ledger BM-242.
+  'GET /api/v1/hr/schools/:organizationId/linkage-proposals',
+  // Employment records: on no release list, default 19; ledger BM-242.
   'GET /api/v1/hr/staff/:id/partitions/:partition',
+  'GET /api/v1/platform/cancellation-terms/:tenantId/versions',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/platform/cancellation-terms/organizations',
@@ -210,9 +212,15 @@ const DENY_ONLY_BINDINGS = [
   // Employment records: on no release list, default 19; ledger BM-242.
   'POST /api/v1/hr/employments/:id/exit',
   // Employment records: on no release list, default 19; ledger BM-242.
+  'POST /api/v1/hr/employments/:id/partitions/:partition',
+  // Employment records: on no release list, default 19; ledger BM-242.
   'POST /api/v1/hr/employments/:id/versions',
   // Employment records: on no release list, default 19; ledger BM-242.
+  'POST /api/v1/hr/linkage-proposals/:id/confirm',
+  // Employment records: on no release list, default 19; ledger BM-242.
   'POST /api/v1/hr/linkages',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'POST /api/v1/hr/schools/:organizationId/linkage-proposals',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/ops/signal-inventories',

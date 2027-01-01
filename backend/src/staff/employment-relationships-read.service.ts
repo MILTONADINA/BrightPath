@@ -27,10 +27,8 @@ const DEFAULT_LIMIT = 25;
 const MAX_ROWS = 100;
 
 /**
- * BP-EMPLOYMENT-DATA-PURPOSE-001 reads. Employment reads return an allowlisted
- * assignment projection only; sensitive classes are reachable solely through
- * the one-partition endpoint, which needs that partition's own capability and
- * writes an audit fact with the declared purpose in the same transaction.
+ * BP-EMPLOYMENT-DATA-PURPOSE-001: projections only; sensitive values only
+ * through one partition, its own capability and an audited purpose.
  */
 @Injectable()
 export class EmploymentRelationshipsReadService {

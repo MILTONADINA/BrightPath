@@ -1,12 +1,12 @@
 {
   "totals": {
-    "fields": 493,
+    "fields": 499,
     "decimal": 201,
-    "date": 292,
+    "date": 298,
     "mappedFields": 45,
     "mappings": 50,
-    "unmapped": 448,
-    "handlersWithResponseDto": 1059
+    "unmapped": 454,
+    "handlersWithResponseDto": 1064
   },
   "mapped": [
     {
@@ -1687,21 +1687,21 @@
       "table": "hr_employment_versions",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/staff/employment-relationships-terms.helper.ts:165"
+      "serializer": "backend/src/staff/employment-relationships-exit.helper.ts:139"
     },
     {
       "model": "hr_employment_versions",
       "table": "hr_employment_versions",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/staff/employment-relationships-terms.helper.ts:165"
+      "serializer": "backend/src/staff/employment-relationships-exit.helper.ts:139"
     },
     {
       "model": "hr_employment_versions",
       "table": "hr_employment_versions",
       "field": "proof_date",
       "kind": "Date",
-      "serializer": "backend/src/staff/employment-relationships-terms.helper.ts:165"
+      "serializer": "backend/src/staff/employment-relationships-exit.helper.ts:139"
     },
     {
       "model": "hr_employments",
@@ -1716,6 +1716,48 @@
       "field": "effective_to",
       "kind": "Date",
       "serializer": "backend/src/attendance/attendance-commit-actor/staff-exit-instant.helper.ts:25"
+    },
+    {
+      "model": "hr_partition_conduct",
+      "table": "hr_partition_conduct",
+      "field": "occurred_on",
+      "kind": "Date",
+      "serializer": "NONE"
+    },
+    {
+      "model": "hr_partition_health",
+      "table": "hr_partition_health",
+      "field": "review_on",
+      "kind": "Date",
+      "serializer": "NONE"
+    },
+    {
+      "model": "hr_partition_identity",
+      "table": "hr_partition_identity",
+      "field": "expires_on",
+      "kind": "Date",
+      "serializer": "NONE"
+    },
+    {
+      "model": "hr_partition_performance",
+      "table": "hr_partition_performance",
+      "field": "reviewed_on",
+      "kind": "Date",
+      "serializer": "NONE"
+    },
+    {
+      "model": "hr_partition_qualifications",
+      "table": "hr_partition_qualifications",
+      "field": "awarded_on",
+      "kind": "Date",
+      "serializer": "NONE"
+    },
+    {
+      "model": "hr_partition_safeguarding",
+      "table": "hr_partition_safeguarding",
+      "field": "checked_on",
+      "kind": "Date",
+      "serializer": "NONE"
     },
     {
       "model": "identifier_mappings",

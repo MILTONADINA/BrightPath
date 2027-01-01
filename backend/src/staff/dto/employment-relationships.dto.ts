@@ -187,6 +187,7 @@ export class EmploymentRelationshipsExitDto {
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 }
 

@@ -754,6 +754,14 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/hr/staff/:id/partitions/:partition',
   'employment.record.exit_schedule': 'POST /api/v1/hr/employments/:id/exit',
   'employment.record.exit_cancel': 'DELETE /api/v1/hr/employments/:id/exit',
+  'employment.record.partition_write':
+    'POST /api/v1/hr/employments/:id/partitions/:partition',
+  'employment.record.link_proposal_list':
+    'GET /api/v1/hr/schools/:organizationId/linkage-proposals',
+  'employment.record.link_propose':
+    'POST /api/v1/hr/schools/:organizationId/linkage-proposals',
+  'employment.record.link_confirm':
+    'POST /api/v1/hr/linkage-proposals/:id/confirm',
   'employment.record.link_record': 'POST /api/v1/hr/linkages',
   'employment.record.link_list': 'GET /api/v1/hr/linkages',
   'employment.record.duplicate_list':

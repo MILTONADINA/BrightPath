@@ -1711,6 +1711,13 @@ const ACADEMIC_SCREEN_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
 // runtime refuses every row.
 // ---------------------------------------------------------------------------
 function employmentRecordEntries(): CatalogueEntry[] {
+  const proposed = 'whoever proposes or edits a link does not confirm it';
+  const DUTY: Readonly<Record<string, string>> = {
+    'employment.record.exit_cancel':
+      'whoever scheduled the exit does not cancel it; never the person leaving',
+    'employment.record.link_propose': proposed,
+    'employment.record.link_confirm': proposed,
+  };
   const row = (
     id: string,
     binding: string,
@@ -1747,7 +1754,8 @@ function employmentRecordEntries(): CatalogueEntry[] {
       : 'stateless read; no effect to replay',
     purpose,
     resource_scope: 'the leaf schools of the session tenant where granted',
-    duty_separation: 'whoever recorded an employment does not schedule its end',
+    duty_separation:
+      DUTY[id] ?? 'one actor: the holder of the named stored school grant',
     projection: 'the declared response fields only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: `sem.v1:${id}`,
@@ -1796,6 +1804,34 @@ function employmentRecordEntries(): CatalogueEntry[] {
       'read one staff data partition for a stated purpose',
       false,
       'hr.partition.<partition>.read',
+    ),
+    row(
+      'employment.record.partition_write',
+      'POST /api/v1/hr/employments/:id/partitions/:partition',
+      'record the values of one staff data partition',
+      true,
+      'hr.partition.<partition>.write',
+    ),
+    row(
+      'employment.record.link_proposal_list',
+      'GET /api/v1/hr/schools/:organizationId/linkage-proposals',
+      'list proposed and confirmed links of one school',
+      false,
+      'hr.linkage.verify',
+    ),
+    row(
+      'employment.record.link_propose',
+      'POST /api/v1/hr/schools/:organizationId/linkage-proposals',
+      'propose that two staff records are one person',
+      true,
+      'hr.linkage.verify',
+    ),
+    row(
+      'employment.record.link_confirm',
+      'POST /api/v1/hr/linkage-proposals/:id/confirm',
+      'confirm a proposed link as another person',
+      true,
+      'hr.linkage.verify',
     ),
     row(
       'employment.record.exit_schedule',

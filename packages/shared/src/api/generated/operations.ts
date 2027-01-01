@@ -4995,6 +4995,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/staff/employment-complaints/{id}/workspace',
     tags: ['Staff'],
   },
+  EmploymentChoicesController_list: {
+    method: 'GET',
+    path: '/api/v1/hr/employment-choices',
+    tags: ['HR Employment'],
+  },
   EmploymentComplaintCaseController_route: {
     method: 'POST',
     path: '/api/v1/staff/employment-complaints/{id}/routing',
@@ -5059,6 +5064,26 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/staff/employment-investigations/{id}/evidence',
     tags: ['Staff'],
+  },
+  EmploymentLinkageProposalController_confirm: {
+    method: 'POST',
+    path: '/api/v1/hr/linkage-proposals/{id}/confirm',
+    tags: ['HR Employment'],
+  },
+  EmploymentLinkageProposalController_list: {
+    method: 'GET',
+    path: '/api/v1/hr/schools/{organizationId}/linkage-proposals',
+    tags: ['HR Employment'],
+  },
+  EmploymentLinkageProposalController_propose: {
+    method: 'POST',
+    path: '/api/v1/hr/schools/{organizationId}/linkage-proposals',
+    tags: ['HR Employment'],
+  },
+  EmploymentPartitionWriteController_write: {
+    method: 'POST',
+    path: '/api/v1/hr/employments/{id}/partitions/{partition}',
+    tags: ['HR Employment'],
   },
   EmploymentRedundancyController_propose: {
     method: 'POST',

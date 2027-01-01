@@ -35,7 +35,8 @@
 --   learner_memberships_close_only(), progression_decisions_guard(),
 --   progression_batch_items_outcome_once(), transfer_sagas_state_only().
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261229204200_progression_policy_intent_typed_answer,
+--   (20261230031055_progression_policy_references,
+--   20261229204200_progression_policy_intent_typed_answer,
 --   20261229204100_progression_policy_drafter, 20261229204000_progression_policy_publication,
 --   20261126235000_scoped_access_path_indexes).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they

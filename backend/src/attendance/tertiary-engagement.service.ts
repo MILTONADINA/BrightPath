@@ -15,6 +15,31 @@ import {
   parseEngagementModel,
 } from './tertiary-policy-rules.helper';
 
+/** Stored JSON is not a public projection. Never forward learner fields or
+ * totals from which a withheld breakdown could be recovered. */
+function publicIndicator(value: Prisma.JsonValue): Prisma.JsonObject {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return { measured: false };
+  }
+  if (value.measured === undefined && value.band === 'review') {
+    return { band: 'review' };
+  }
+  const count = (n: unknown): n is number =>
+    typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
+  if (value.measured !== true || !count(value.sessions)) {
+    return { measured: false };
+  }
+  const withheld = value.states_withheld !== false;
+  return {
+    measured: true,
+    sessions: value.sessions,
+    states_withheld: withheld,
+    ...(!withheld && count(value.recorded_marks)
+      ? { recorded_marks: value.recorded_marks }
+      : {}),
+  };
+}
+
 /**
  * FR-006 / US-86.5: engagement indicators are a separate analytics product,
  * never an attendance report or decision input. Without an approved model no
@@ -90,9 +115,7 @@ export class TertiaryEngagementService {
             cohort_size: row.cohort_size,
             source_complete: row.source_complete,
             published: verdict.publish,
-            indicator: verdict.publish
-              ? (row.indicator as Prisma.JsonObject)
-              : null,
+            indicator: verdict.publish ? publicIndicator(row.indicator) : null,
             interpretation: verdict.publish ? row.interpretation : null,
             suppression: verdict.publish ? null : verdict.suppression,
             human_review: verdict.publish ? false : verdict.humanReview,

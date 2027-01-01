@@ -22,6 +22,7 @@ import {
 } from './security-governed-lifecycle.helper';
 import { SecurityGovernedConfigurationService } from './security-governed-configuration.service';
 import type { WorkOrderTypeDraftDto } from './dto/security-governed.dto';
+import { requireFreshFactor } from './security-step-up.helper';
 
 /**
  * Feature 33 FR-017: a type is drafted by one person and published by another.
@@ -99,6 +100,7 @@ export class SecurityWorkOrderTypeDraftsService {
     intentId: string,
     now = new Date(),
   ) {
+    await requireFreshFactor(this.prisma, actor.userId, actor.sessionId);
     const draft = await this.prisma.facility_work_order_type_drafts.findFirst({
       where: { ...lifecycleScope(actor), id: draftId },
     });
@@ -114,6 +116,7 @@ export class SecurityWorkOrderTypeDraftsService {
       },
       now,
       async (tx) => {
+        await requireFreshFactor(tx, actor.userId, actor.sessionId);
         const own = await tx.facility_work_order_type_drafts.findFirst({
           where: {
             ...lifecycleScope(actor),

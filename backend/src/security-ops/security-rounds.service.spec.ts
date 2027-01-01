@@ -27,6 +27,12 @@ import {
   TENANT as D3_TENANT,
 } from './security-ops-fake-db.spec-helper';
 
+// The round's school is the officer's grant; proven over the real reader in
+// security-guard-rounds.http.spec.ts.
+jest.mock('./security-round-school.helper', () => ({
+  resolveRoundSchool: jest.fn().mockResolvedValue('school-1'),
+}));
+
 jest.mock('../common/tenant-timezone.util', () => {
   const actual = jest.requireActual('../common/tenant-timezone.util');
   return { ...actual, resolveTenantTimezone: jest.fn() };

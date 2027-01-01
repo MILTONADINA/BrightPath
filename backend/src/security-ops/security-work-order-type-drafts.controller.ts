@@ -17,8 +17,6 @@ import {
 } from '@nestjs/swagger';
 import type { Request as ExpressRequest } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { reauthRequiredException } from '../auth/security-principal-threat.helper';
-import { findRecentSessionReauthProof } from '../auth/session-reauth-proof.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { auditRefusedAuthority } from '../audit/integrity/denied-authority-fact.helper';
 import { ProjectedResponse } from '../common/validation/response-projection';
@@ -27,6 +25,7 @@ import {
   SecurityOperationsCapabilityGuard,
 } from './security-operations-capability.guard';
 import { SecurityActorService } from './security-actor.service';
+import { SecurityStepUpGuard } from './security-step-up.guard';
 import { SecurityWorkOrderTypeDraftsService } from './security-work-order-type-drafts.service';
 import { GovernedPageQueryDto } from './dto/security-governance.dto';
 import {
@@ -76,6 +75,7 @@ export class SecurityWorkOrderTypeDraftsController {
   }
 
   @Post(':draftId/publish')
+  @UseGuards(SecurityStepUpGuard)
   @RequireSecurityCapability('facility.workorder.manage')
   @ApiOperation({ summary: 'Publish the reviewed draft as its appointee' })
   @ProjectedResponse(WorkOrderTypePublished, { created: true })
@@ -90,30 +90,11 @@ export class SecurityWorkOrderTypeDraftsController {
     @Request() req: ExpressRequest,
   ) {
     const actor = await this.actors.resolve(req.user);
-    await this.requireStepUp(actor.tenantId, actor.userId, req.user);
     return auditRefusedAuthority(
       this.prisma,
       actor,
       'facility.workorder_type.publish',
       () => this.drafts.publish(actor, draftId, dto.intent_id),
     );
-  }
-
-  private async requireStepUp(
-    tenantId: string,
-    userId: string,
-    user: ExpressRequest['user'],
-  ): Promise<void> {
-    const sessionId = (user as { sessionId?: string } | undefined)?.sessionId;
-    const proof = sessionId
-      ? await findRecentSessionReauthProof(this.prisma, {
-          tenantId,
-          userId,
-          sessionId,
-        })
-      : null;
-    // Nothing is written yet, so the client may retry the same intent.
-    if (!proof)
-      throw Object.assign(reauthRequiredException(), { provenNoEffect: true });
   }
 }

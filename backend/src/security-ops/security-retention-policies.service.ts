@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import type { SecurityOperationsCapability } from '../common/capabilities/security-operations.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   applyOnce,
@@ -13,6 +12,7 @@ import {
   type PageQuery,
 } from './security-governance.helper';
 import { SecurityGovernanceAccess } from './security-governance-access.service';
+import { hasFreshFactor, requireFreshFactor } from './security-step-up.helper';
 import { latestRetentionPolicy } from './security-incident-evidence.helper';
 import type { SecurityActor } from './security-operations.helper';
 import {
@@ -20,27 +20,15 @@ import {
   publishRetentionPolicy,
   type RetentionRecordKind,
 } from './security-retention-publish.helper';
+import {
+  ANY_KIND,
+  KIND_CAPABILITY,
+  type RetentionPolicyDraftInput,
+} from './security-retention-kinds.helper';
+
+export type { RetentionPolicyDraftInput };
 
 const FAMILY = 'security.retention_policy';
-
-/** The capability that already governs each kind of record. */
-const KIND_CAPABILITY: Record<
-  RetentionRecordKind,
-  SecurityOperationsCapability
-> = {
-  incident_evidence: 'security.incident.review',
-  visitor_entry: 'security.visitor.record',
-  round_observation: 'security.round.record',
-};
-const ANY_KIND = Object.values(KIND_CAPABILITY);
-
-export interface RetentionPolicyDraftInput {
-  intent_id: string;
-  reason: string;
-  record_kind: RetentionRecordKind;
-  retention_class: string;
-  period_days: number;
-}
 
 /** Feature 33 FR-030: the lifecycle of the retention policies. */
 @Injectable()
@@ -50,16 +38,15 @@ export class SecurityRetentionPoliciesService {
     private readonly access: SecurityGovernanceAccess,
   ) {}
 
-  async draft(
-    actor: SecurityActor,
-    input: RetentionPolicyDraftInput,
-    secondFactor = false,
-  ) {
-    await this.access.requireCapability(
-      actor,
-      [KIND_CAPABILITY[input.record_kind]],
-      secondFactor,
-    );
+  async draft(actor: SecurityActor, input: RetentionPolicyDraftInput) {
+    // Read from the store, never from the request's snapshot.
+    const may = async (db: Parameters<typeof hasFreshFactor>[0]) =>
+      this.access.requireCapability(
+        actor,
+        [KIND_CAPABILITY[input.record_kind]],
+        await hasFreshFactor(db, actor.userId, actor.sessionId),
+      );
+    await may(this.prisma);
     const scope = schoolScope(actor);
     const content = {
       record_kind: input.record_kind,
@@ -81,6 +68,7 @@ export class SecurityRetentionPoliciesService {
       collided: securityIntentConflict,
       effect: () =>
         this.prisma.$transaction(async (tx) => {
+          await may(tx);
           const draft = await tx.security_retention_policy_drafts.create({
             data: {
               ...scope,
@@ -114,6 +102,7 @@ export class SecurityRetentionPoliciesService {
     draftId: string,
     body: { intent_id: string; reason: string },
   ) {
+    await requireFreshFactor(this.prisma, actor.userId, actor.sessionId);
     await this.access.requirePublisher(actor, FAMILY);
     return publishRetentionPolicy(
       this.prisma,
@@ -121,7 +110,10 @@ export class SecurityRetentionPoliciesService {
       draftId,
       body,
       new Date(),
-      (tx) => this.access.requirePublisher(actor, FAMILY, tx),
+      async (tx) => {
+        await requireFreshFactor(tx, actor.userId, actor.sessionId);
+        await this.access.requirePublisher(actor, FAMILY, tx);
+      },
     );
   }
 

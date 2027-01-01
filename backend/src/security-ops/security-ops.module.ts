@@ -26,6 +26,10 @@ import {
 } from './security-operations-incidents.helper';
 import { familyControllersInBuild } from '../common/department-family-release.helper';
 import { SecurityGovernedController } from './security-governed.controller';
+import { SecurityGuardRoundsController } from './security-guard-rounds.controller';
+import { SecurityGuardRoundsService } from './security-guard-rounds.service';
+import { SecurityRoundPickersService } from './security-round-pickers.service';
+import { SecurityRoundPickersController } from './security-round-pickers.controller';
 import { SecurityWorkOrderTypeDraftsController } from './security-work-order-type-drafts.controller';
 import { SecurityWorkOrderTypeDraftsService } from './security-work-order-type-drafts.service';
 import { SecurityRoundAssignmentsController } from './security-round-assignments.controller';
@@ -58,6 +62,8 @@ export const SECURITY_OPS_CONTROLLERS = familyControllersInBuild(
     SecurityWorkOrderTypeDraftsController,
     FacilitySafetyDecisionsController,
     SecurityRoundAssignmentsController,
+    SecurityGuardRoundsController,
+    SecurityRoundPickersController,
   ],
 );
 
@@ -110,6 +116,8 @@ export const SECURITY_OPS_CONTROLLERS = familyControllersInBuild(
     SecurityWorkOrderTypeDraftsService,
     FacilitySafetyDecisionService,
     SecurityRoundAssignmentLifecycleService,
+    SecurityGuardRoundsService,
+    SecurityRoundPickersService,
   ],
   exports: [SecurityRoundsService, SecurityIncidentsService],
 })

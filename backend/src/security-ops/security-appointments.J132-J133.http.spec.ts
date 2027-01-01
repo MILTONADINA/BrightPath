@@ -34,6 +34,7 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecurityGovernanceModule } from './security-governance.module';
 import { SecurityOpsModule } from './security-ops.module';
+import { ELEVATION_ROW, isElevationRead } from './security-step-up.spec-helper';
 
 const SECOND = '30000000-0000-4000-8000-0000000000a3';
 const SIBLING_ADMIN = '30000000-0000-4000-8000-0000000000a1';
@@ -66,7 +67,7 @@ let w: ReturnType<typeof world>;
 let records: GovernedFakeDb;
 let caller: string;
 let session: Record<string, unknown>;
-let freshProof: boolean;
+let elevated: boolean;
 let factorProven: boolean;
 
 /** A staff member of a school by a stored role grant, never a role label. */
@@ -116,7 +117,7 @@ beforeEach(async () => {
   w = world();
   records = new GovernedFakeDb();
   session = {};
-  freshProof = true;
+  elevated = true;
   factorProven = false;
   (w.db.user_roles.rows as unknown[]).length = 0;
   for (const id of [ADMIN, PERSON, OTHER, SECOND]) member(id, SCHOOL);
@@ -133,19 +134,27 @@ beforeEach(async () => {
           findMany: grants.findMany,
           findFirst: grants.findFirst,
         };
+      if (property === '$queryRaw')
+        return (query: unknown, ...rest: unknown[]) =>
+          isElevationRead(query)
+            ? Promise.resolve(elevated ? [ELEVATION_ROW()] : [])
+            : ((
+                Reflect.get(target, property) as
+                  ((...a: unknown[]) => unknown) | undefined
+              )?.(query, ...rest) ?? Promise.resolve([]));
       if (SECURITY_TABLES.has(property))
         return Reflect.get(records.client, property) as unknown;
       if (property === '$transaction')
         return (work: (tx: unknown) => unknown) =>
           Promise.resolve(work(prisma));
+      // The naming route asks for a recent re-authentication.
       if (property === 'session_reauth_proofs')
         return {
           findFirst: () =>
-            Promise.resolve(
-              freshProof
-                ? { authenticated_at: new Date(), method: 'password' }
-                : null,
-            ),
+            Promise.resolve({
+              authenticated_at: new Date(),
+              method: 'password',
+            }),
         };
       return Reflect.get(target, property) as unknown;
     },
@@ -442,11 +451,11 @@ describe('J132 drafted by a manage holder, published by another appointee', () =
   it('asks for a fresh step-up before anything is written', async () => {
     const id = await drafted(PERSON);
     const intent = randomUUID();
-    freshProof = false;
+    elevated = false;
     const refused = await publishType(SECOND, id, intent).expect(403);
-    expect(codeOf(refused.body)).toBe('AUTH.REAUTH.REQUIRED');
+    expect(codeOf(refused.body)).toBe('SECURITY.STEP_UP.REQUIRED');
     expect(types()).toEqual([]);
-    freshProof = true;
+    elevated = true;
     await publishType(SECOND, id, intent).expect(201);
     expect(types()).toHaveLength(1);
   });
@@ -599,6 +608,7 @@ describe('J131 incident-evidence drafts take the session’s proven factor', () 
   it('asks a holder without the factor to step up and writes nothing', async () => {
     holds(PERSON, 'security.incident.review');
     caller = PERSON;
+    elevated = false;
     const refused = await draftIncident().expect(403);
     expect(codeOf(refused.body)).toBe('SECURITY.STEP_UP.REQUIRED');
     expect(incidentDrafts()).toEqual([]);

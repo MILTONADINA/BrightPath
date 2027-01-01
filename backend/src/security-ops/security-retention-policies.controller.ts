@@ -30,8 +30,8 @@ import {
   RetentionPolicyVersionPage,
   RetentionVersionQueryDto,
 } from './dto/security-governance.dto';
-import { secondFactorProven } from './security-operations-capability.guard';
 import { SecurityActorService } from './security-actor.service';
+import { SecurityStepUpGuard } from './security-step-up.guard';
 import { SecurityRetentionPoliciesService } from './security-retention-policies.service';
 
 /**
@@ -57,14 +57,11 @@ export class SecurityRetentionPoliciesController {
     @Body() dto: RetentionPolicyDraftDto,
     @Request() req: ExpressRequest,
   ) {
-    return this.policies.draft(
-      await this.actors.resolve(req.user),
-      dto,
-      secondFactorProven(req),
-    );
+    return this.policies.draft(await this.actors.resolve(req.user), dto);
   }
 
   @Post('drafts/:draftId/publish')
+  @UseGuards(SecurityStepUpGuard)
   @ProjectResponseOnto(RetentionPublicationView)
   @ApiOperation({ summary: 'Publish a draft as a named approver' })
   @ApiResponse({ status: 201, type: RetentionPublicationView })

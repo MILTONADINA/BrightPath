@@ -38,6 +38,12 @@ const mockOwnership = {
   assertCanImport: jest.fn(),
   assertCanMutate: jest.fn(),
 };
+// The round's school is the officer's grant; proven over the real reader in
+// security-guard-rounds.http.spec.ts.
+jest.mock('../security-ops/security-round-school.helper', () => ({
+  resolveRoundSchool: jest.fn().mockResolvedValue('school-1'),
+}));
+
 jest.mock('../grades/grades-write-authority.helper', () => ({
   ...jest.requireActual('../grades/grades-write-authority.helper'),
   assertGradeDraftsAuthorable: (...args: unknown[]) =>

@@ -29,6 +29,7 @@ import {
   GovernedPublicationView,
 } from './dto/security-governance.dto';
 import { SecurityActorService } from './security-actor.service';
+import { SecurityStepUpGuard } from './security-step-up.guard';
 import { SecurityEntryProceduresService } from './security-entry-procedures.service';
 
 /**
@@ -58,6 +59,7 @@ export class SecurityEntryProceduresController {
   }
 
   @Post('drafts/:draftId/publish')
+  @UseGuards(SecurityStepUpGuard)
   @ProjectResponseOnto(GovernedPublicationView)
   @ApiOperation({ summary: 'Publish a draft as a named approver' })
   @ApiResponse({ status: 201, type: GovernedPublicationView })

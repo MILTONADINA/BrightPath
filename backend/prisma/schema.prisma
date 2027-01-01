@@ -8840,6 +8840,8 @@ model security_rounds {
   id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id  String   @db.Uuid
   officer_id String?  @db.Uuid
+  /// School the round was walked for; null on a round written before it was recorded.
+  organization_id String? @db.Uuid
   checkpoint String
   round_time DateTime @default(now()) @db.Timestamptz(6)
   status     String   @default("clear")
@@ -8848,6 +8850,7 @@ model security_rounds {
   updated_at DateTime @default(now()) @db.Timestamptz(6)
 
   @@index([tenant_id], map: "idx_security_rounds_tenant")
+  @@index([tenant_id, organization_id, created_at(sort: Desc)], map: "idx_security_rounds_school")
   @@index([round_time(sort: Desc)], map: "idx_security_rounds_time")
   @@schema("public")
 }

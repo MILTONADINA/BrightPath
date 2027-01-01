@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
+import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import {
   applyOnce,
   intentDigest,
@@ -84,61 +85,78 @@ export function publishRetentionPolicy(
       throw prior ? alreadyPublished() : stale();
     },
     effect: () =>
-      prisma.$transaction(async (tx) => {
-        await authorize(tx);
-        const draft = await tx.security_retention_policy_drafts.findFirst({
-          where: { ...scope, id: draftId },
-        });
-        if (!draft) throw securityRecordNotFound();
-        refuseSelfApproval(draft.drafted_by, actor.userId, FAMILY);
-        const prior = await tx.security_retention_policy_publications.findFirst(
-          { where: { ...scope, draft_id: draftId } },
-        );
-        if (prior) throw alreadyPublished();
-        const { record_kind: kind, retention_class: retentionClass } = draft;
-        const ofClass = await latestRetentionVersion(
-          tx,
-          actor,
-          kind,
-          retentionClass,
-        );
-        if (ofClass !== draft.base_version) throw stale();
-        const version = (await latestRetentionVersion(tx, actor, kind)) + 1;
-        await tx.security_retention_policies.create({
-          data: {
-            ...scope,
-            record_kind: kind,
-            retention_class: retentionClass,
-            period_days: draft.period_days,
-            version,
-            created_by: draft.drafted_by,
-            created_at: now,
-          },
-        });
-        const publication =
-          await tx.security_retention_policy_publications.create({
-            data: {
+      withNaturalKeyLock(
+        prisma,
+        FAMILY,
+        [scope.tenant_id, scope.organization_id],
+        async (tx) => {
+          await authorize(tx);
+          const draft = await tx.security_retention_policy_drafts.findFirst({
+            where: { ...scope, id: draftId },
+          });
+          if (!draft) throw securityRecordNotFound();
+          refuseSelfApproval(draft.drafted_by, actor.userId, FAMILY);
+          const prior =
+            await tx.security_retention_policy_publications.findFirst({
+              where: { ...scope, draft_id: draftId },
+            });
+          if (prior) throw alreadyPublished();
+          const { record_kind: kind, retention_class: retentionClass } = draft;
+          const ofClass = await latestRetentionVersion(
+            tx,
+            actor,
+            kind,
+            retentionClass,
+          );
+          if (ofClass !== draft.base_version) throw stale();
+          // Only the newest draft of this kind, class and version is publishable.
+          const newest = await tx.security_retention_policy_drafts.findFirst({
+            where: {
               ...scope,
-              draft_id: draft.id,
-              drafted_by: draft.drafted_by,
-              published_by: actor.userId,
               record_kind: kind,
               retention_class: retentionClass,
+              base_version: draft.base_version,
+            },
+            orderBy: { created_at: 'desc' },
+          });
+          if (newest && newest.created_at > draft.created_at) throw stale();
+          const version = (await latestRetentionVersion(tx, actor, kind)) + 1;
+          await tx.security_retention_policies.create({
+            data: {
+              ...scope,
+              record_kind: kind,
+              retention_class: retentionClass,
+              period_days: draft.period_days,
               version,
-              reason: body.reason,
-              intent_id: body.intent_id,
-              request_digest: digest,
-              published_at: now,
+              created_by: draft.drafted_by,
+              created_at: now,
             },
           });
-        await auditGovernedRecord(
-          tx,
-          actor,
-          'security.retention_policy.published',
-          'SecurityRetentionPolicyPublication',
-          publication.id,
-        );
-        return publication;
-      }),
+          const publication =
+            await tx.security_retention_policy_publications.create({
+              data: {
+                ...scope,
+                draft_id: draft.id,
+                drafted_by: draft.drafted_by,
+                published_by: actor.userId,
+                record_kind: kind,
+                retention_class: retentionClass,
+                version,
+                reason: body.reason,
+                intent_id: body.intent_id,
+                request_digest: digest,
+                published_at: now,
+              },
+            });
+          await auditGovernedRecord(
+            tx,
+            actor,
+            'security.retention_policy.published',
+            'SecurityRetentionPolicyPublication',
+            publication.id,
+          );
+          return publication;
+        },
+      ),
   });
 }

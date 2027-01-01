@@ -19,6 +19,8 @@ export interface SecurityActor {
   userId: string;
   tenantId: string;
   schoolId: string;
+  /** The provider session of the request; never part of any digest. */
+  sessionId?: string;
 }
 
 type ProfileReader = Pick<PrismaService, 'profiles'>;
@@ -31,6 +33,7 @@ export async function resolveSecurityActor(
         tenant_id?: string;
         actorSub?: string;
         impersonationSessionId?: string;
+        sessionId?: string;
       }
     | undefined,
   /** Where the school comes from when the profile names none. */
@@ -50,7 +53,8 @@ export async function resolveSecurityActor(
   const schoolId =
     profile?.organization_id ?? (await grantSchool?.(tenantId, userId)) ?? null;
   if (!schoolId) throw schoolScopeRequired();
-  return { userId, tenantId, schoolId };
+  const { sessionId } = user ?? {};
+  return { userId, tenantId, schoolId, ...(sessionId ? { sessionId } : {}) };
 }
 
 /** Is `principalId` a member of the actor's own leaf school (same tenant)? */

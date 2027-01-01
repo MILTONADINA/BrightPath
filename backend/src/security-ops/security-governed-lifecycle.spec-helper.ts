@@ -60,6 +60,13 @@ export class LifecycleDb extends SecurityOpsFakeDb {
 export function lifecycleFixture() {
   const db = new LifecycleDb();
   seedProfile(db, ACTOR.userId);
+  // The rounds a spec of this fixture issues on, each recording its school.
+  for (const id of [TYPE_ID, '80000000-0000-4000-8000-000000000001'])
+    db.seed('security_rounds', {
+      id,
+      tenant_id: ACTOR.tenantId,
+      organization_id: ACTOR.schoolId,
+    });
   let override: Partial<
     NonNullable<
       Awaited<ReturnType<SecurityLifecycleAuthoritySource['resolve']>>
@@ -84,7 +91,7 @@ export function lifecycleFixture() {
                 appointedBy: APPOINTER,
                 authorityReference: 'school-appointment-1',
                 effectiveFrom: new Date('2026-12-01T00:00:00Z'),
-                effectiveTo: new Date('2027-01-01T00:00:00Z'),
+                effectiveTo: new Date('2099-01-01T00:00:00Z'),
                 ...override,
               },
         ),

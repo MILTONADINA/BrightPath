@@ -42,6 +42,7 @@ const SESSION = 'session-fresh';
 const ROUNDS = '/security-ops/round-appointments';
 const ROUND = '80000000-0000-4000-8000-000000000001';
 const ROUND_TABLES = new Set<string | symbol>([
+  'security_rounds',
   'security_round_assignments',
   'security_round_assignment_revocations',
   'audit_facts',
@@ -85,6 +86,12 @@ afterAll(() => jest.restoreAllMocks());
 beforeEach(async () => {
   w = world();
   records = new GovernedFakeDb();
+  records.rows('security_rounds').push({
+    id: ROUND,
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+    created_at: new Date(),
+  });
   seedPeople();
   const prisma: object = new Proxy(w.db, {
     get(target, property) {

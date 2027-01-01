@@ -10,6 +10,12 @@ import { semanticDigest } from './sync-operation-digest.helper';
 import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
 import type { SecurityCapabilityGrantSource } from '../security-ops/security-operations-capability.guard';
 
+// The round's school is the officer's grant; proven over the real reader in
+// security-ops/security-guard-rounds.http.spec.ts.
+jest.mock('../security-ops/security-round-school.helper', () => ({
+  resolveRoundSchool: jest.fn().mockResolvedValue('school-1'),
+}));
+
 /**
  * Feature 33 FR-007 ("guard rounds ... MUST be four distinct records with
  * separate capabilities") and Capability separation ("no role label implies

@@ -121,6 +121,7 @@ import { proveProgressionPolicy } from './G3.3.progression-rows.spec-helper';
 import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper';
 import { proveOperatorChoices } from './G3.3.operator-choices-rows.spec-helper';
 import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
+import { proveReleaseEvidenceDuty } from './G3.3.release-evidence-rows.spec-helper';
 import { proveAssignmentApprover } from './G3.3.assignment-rows.spec-helper';
 import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
 import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
@@ -236,6 +237,7 @@ const PROVERS = {
   PLATFORM_INVITATION: provePlatformInvitation,
   OPS_SIGNAL: proveOpsSignal,
   OPERATOR_DRAFT: proveOperatorDraft,
+  RELEASE_EVIDENCE_DUTY: proveReleaseEvidenceDuty,
   OPERATOR_CLAIMS_READ: proveOperatorClaimsRead,
   OPERATOR_CHOICES: proveOperatorChoices,
   PLATFORM_PRICING: provePlatformPricing,
@@ -648,6 +650,14 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   OPS_SIGNAL: ['operations.signal.journey.read'],
   OPERATOR_DRAFT: ['profile.locale.evidence_submit', 'release.manifest.draft'],
   OPERATOR_CLAIMS_READ: ['profile.claims.tenant_read'],
+  // Feature 80 FR-023; merge-receipts/verifier-lead-b0101-release-evidence.json
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  RELEASE_EVIDENCE_DUTY: [
+    'security.release_evidence.record',
+    'security.release_evidence.read',
+    'security.release_evidence.record_list',
+    'security.release_evidence.release_list',
+  ],
   OPERATOR_CHOICES: [
     'profile.operator_choices.schools',
     'profile.operator_choices.profiles',

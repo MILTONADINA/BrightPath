@@ -260,6 +260,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/tertiary/enrolments': 'tertiary.enrolment.create',
   // J160-AUTHORITY-DATA: AuthorityRulesPage, for the people the school gave it.
   '/tvet/authority-rules': 'tvet.regulator_authority.read',
+  // J161: published to a person the school named for the family (feature 91 FR-022).
+  '/tvet/governed': 'tvet.assessor_qualification_request.list',
   // Feature 19 (J076): PaymentStatusPage reads GET /payments/initiations and
   // /payments/status/:reference, @AdmitsSchoolGrant('finance.payment_status.read').
   '/finance/payment-status': 'finance.payment_status.read',

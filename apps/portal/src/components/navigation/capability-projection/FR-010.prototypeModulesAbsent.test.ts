@@ -299,6 +299,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // Review: docs/evidence/cloud-reports/b0101-j160-grants-report.json.
       // supervisor ruling 2026-12-23, owner confirms before main
       ['/tvet/authority-rules', 'tvet.regulator_authority.read'],
+      // J161: TvetGovernedPage reads tvet/assessor-qualification-requests; published to
+      // the school's named approver of the family. Not yet reviewed by a verifier.
+      ['/tvet/governed', 'tvet.assessor_qualification_request.list'],
       // Reviewed J076: PaymentStatusPage reads stored payment status,
       // payment-status.controller.ts @AdmitsSchoolGrant('finance.payment_status.read').
       ['/finance/payment-status', 'finance.payment_status.read'],

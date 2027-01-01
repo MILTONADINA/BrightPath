@@ -137,6 +137,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Programme enrolments", href: "/tertiary/enrolments", icon: AssignmentIndIcon },
   // J160: shown only to a person holding one of the authority rule capabilities.
   { label: "Authority rules", href: "/tvet/authority-rules", icon: RuleIcon },
+  // J161: the school's named approvers of vocational competency records.
+  { label: "Competency approvals", href: "/tvet/governed", icon: FactCheckIcon },
   { label: "Work-Order Types", href: "/security/work-order-types", icon: ListAltIcon },
   { label: "Site Safety", href: "/security/site-safety", icon: FactCheckIcon },
   { label: "Entry Procedures", href: "/security/entry-procedures", icon: ListAltIcon },

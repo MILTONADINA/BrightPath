@@ -229,6 +229,9 @@ const TABLE = Object.entries({
   'lms.discussion_holds': 'lms.governed.record.list',
   'lms.discussion_retention': 'lms.governed.record.list',
   'lms.offline_quiz_proofs': 'lms.governed.record.list',
+  // Feature 91 FR-022 (J161): the named approver of assessor qualifications.
+  competency_assessor_qualifications:
+    'tvet.assessor_qualification_request.list',
 });
 
 beforeAll(() => {

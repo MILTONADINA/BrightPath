@@ -19,6 +19,7 @@ import { tertiaryGraduationRoutes } from "@/pages/tertiary/graduation/routes";
 
 // TVET
 const TVETDashboard = lazyWithRetry(() => import("@/pages/tvet/TVETDashboard"), "TVETDashboard");
+const TvetGovernedPage = lazyWithRetry(() => import("@/pages/tvet/governed/TvetGovernedPage"), "TvetGovernedPage");
 const CompetencyUnits = lazyWithRetry(() => import("@/pages/tvet/CompetencyUnits"), "CompetencyUnits");
 const CompetencyAssessments = lazyWithRetry(() => import("@/pages/tvet/CompetencyAssessments"), "CompetencyAssessments");
 const IndustryAttachments = lazyWithRetry(() => import("@/pages/tvet/IndustryAttachments"), "IndustryAttachments");
@@ -135,6 +136,7 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/tertiary/enrolments", ProgrammeEnrolmentsPage),
   // TVET Routes
   rbacRoute("/tvet/dashboard", TVETDashboard),
+  rbacRoute("/tvet/governed", TvetGovernedPage),
   rbacRoute("/tvet/units", CompetencyUnits),
   rbacRoute("/tvet/assessments", CompetencyAssessments),
   rbacRoute("/tvet/attachments", IndustryAttachments),

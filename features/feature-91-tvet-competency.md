@@ -755,3 +755,14 @@ Three reads the portal already calls. Each is admitted only by the stored grant 
 | `GET /tvet/students/:studentId/awards/decisions` | `tvet.competency.award.decision.read` | `BP-TVET-AWARD-DECISION-LIST-001` | `BP-TVET-AWARD-DECISION-LIST-AC-001`: the holder reads the learner's immutable award decisions for one programme of that school, newest first, paged at most 100; superseded decisions stay listed |
 
 PROVISIONAL (owner confirms before main): a holder of the attempt or decision capability reads every learner of the granted school (no narrowing to assigned units); a learner's own view is not part of these reads; no second factor is required by the catalogue (a grant may still require one).
+
+## Portal approvals screen (J160, J161, J162) - PROVISIONAL 2027-01-01
+
+The screen `/tvet/governed` ("Competency approvals") is the portal surface of the FR-017 request and review chain. It decides nothing: every act is judged by its route.
+
+- J161 AC1: the menu entry opens only for a holder of `tvet.assessor_qualification_request.list` in the capability projection, which is answered to a person the school named for the family `competency_assessor_qualifications` (FR-022); never in a release-restricted runtime.
+- J161 AC2: a second person reads every stored value of a request, cleared and zero values included, and approves or rejects that request with a reason and evidence reference under one intent.
+- J161 AC3: the author of a request is offered no decision on it.
+- J161 AC4: a failed read is shown as "Could not load. Try again.", never as an empty list.
+
+The routes still admit by the FR-022 role list and the school-named approver; a holder of only a stored grant waits for staff admission.

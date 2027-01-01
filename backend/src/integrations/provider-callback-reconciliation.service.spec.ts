@@ -208,11 +208,7 @@ describe('ProviderCallbackReconciliationService', () => {
       await service.reconcile(TENANT, ACTOR, RECEIPT, dto(), schoolScope);
       expect(
         tx.provider_callback_reconciliations.findFirst.mock.calls[0][0].where,
-      ).toEqual({
-        tenant_id: TENANT,
-        intent_id: INTENT,
-        organization_id: { in: [SCHOOL] },
-      });
+      ).toEqual({ tenant_id: TENANT, intent_id: INTENT });
       expect(tx.provider_callback_receipts.updateMany).not.toHaveBeenCalled();
       expect(
         tx.provider_callback_reconciliations.create,

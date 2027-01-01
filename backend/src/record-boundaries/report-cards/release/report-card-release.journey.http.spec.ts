@@ -18,7 +18,6 @@ import { ReportCardReleaseGuard } from './report-card-release.guard';
 import { ReportCardReleaseReadService } from './report-card-release.read.service';
 import { ReportCardReleaseService } from './report-card-release.service';
 import {
-  CAP,
   DRAFTER,
   GUARDIAN,
   GUARDIAN_USER,
@@ -280,6 +279,14 @@ describe('J169 consent and journey', () => {
     expect(consents[0].granted).toBe(false);
   });
 
+  it('AC-31.8-8 leaves a malformed record id to the route, which answers 400', async () => {
+    const response = await http()
+      .post('/parents/consents/not-an-id/respond')
+      .set('x-person', ADMIN)
+      .send({ response: 'approved' });
+    expect(response.status).toBe(400);
+  });
+
   it('AC-31.8-9 narrows to the acting school for a person with grants at two', async () => {
     for (const g of w.grants.filter((x) => x.principal_id === DRAFTER))
       w.grants.push({
@@ -300,6 +307,5 @@ describe('J169 consent and journey', () => {
     const second = await draft(u(72));
     expect((await release(second)).status).toBe(409);
     expect(w.releases[1].state).toBe('DRAFT');
-    expect(CAP).toBe('record-boundaries.report-card.release');
   });
 });

@@ -4,6 +4,7 @@ import { ConductAssignmentReadService } from './conduct-assignment-read.service'
 import { ConductAssignmentController } from './conduct-assignment.controller';
 import { ConductAssignmentService } from './conduct-assignment.service';
 import { ApproverGrantsModule } from '../../approver-grants/approver-grants.module';
+import { ActingSchoolCapabilities } from '../../auth/role-grants/acting-school-capability.helper';
 import { PrismaModule } from '../../prisma/prisma.module';
 import { ConductAuthorityReadController } from './conduct-authority-read.controller';
 import { ConductAuthorityReadService } from './conduct-authority-read.service';
@@ -19,6 +20,7 @@ import { ConductSafetyAssignmentReadService } from './conduct-safety-assignment-
     ConductAuthorityReadController,
   ],
   providers: [
+    ActingSchoolCapabilities,
     ConductAssignmentService,
     ConductAssignmentReadService,
     ConductSafetyAssignmentReadService,

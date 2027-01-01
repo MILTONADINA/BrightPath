@@ -6,6 +6,7 @@ import {
   conductLearnerNames,
 } from './conduct-assignment-page.helper';
 import type { ConductReader } from './conduct-authority-mandate.helper';
+import { currentResponsibilities } from './conduct-own-safety.helper';
 import { DRAFT_FAMILY } from './conduct-assignment-record.helper';
 import type {
   ConductDraftKind,
@@ -55,16 +56,25 @@ export class ConductAssignmentReadService {
   /** The reader's own responsibilities; nobody else's are ever answered. */
   async mine(
     reader: ConductReader & { impersonated: boolean },
+    school: string | null,
     query: ConductSafetyAssignmentListQueryDto,
   ) {
     if (reader.impersonated)
       throw new ForbiddenException({ code: 'CONDUCT.AUTHORITY.DENIED' });
+    // The acting school narrows the list; without one nothing is answered.
+    const current = school
+      ? await currentResponsibilities(
+          this.prisma,
+          reader.tenantId,
+          school,
+          reader.userId,
+        )
+      : [];
     return assignmentPage(
       this.prisma,
       reader,
-      { subject_user_id: reader.userId, ...LIVE },
+      { subject_user_id: reader.userId, id: { in: current } },
       query,
-      true,
     );
   }
 

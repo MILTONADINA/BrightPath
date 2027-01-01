@@ -101,7 +101,7 @@ export const proveConductAssignment: Prover = async (route) => {
       drafts: () => reads.drafts(reader, school, { kind: 'PURPOSE' }),
       measures: () => reads.measures(reader, school, {}),
       responsibilities: () => reads.responsibilities(reader, school, {}),
-      mine: () => reads.mine(reader, {}),
+      mine: () => reads.mine(reader, school, {}),
     };
     if (!calls[name]) throw new Error(`unknown ${name}`);
     const answer = await outcome(calls[name], () =>
@@ -116,7 +116,8 @@ export const proveConductAssignment: Prover = async (route) => {
     impersonated: await decide({ impersonated: true }),
     afterRevocation: await decide({ revoked: true }),
   };
-  // The own list takes no school and no nomination: it answers only own rows.
+  // The own list takes the acting school and no nomination: it answers only
+  // the caller's own rows, so elsewhere it is admitted and empty.
   const own = name === 'mine';
   const elsewhere = name === 'draft' ? actual.siblingSchool : '403';
   return {

@@ -13,6 +13,7 @@ import request from 'supertest';
 import { NamedApproverService } from '../../approver-grants/named-approver.service';
 import { AuditModule } from '../../audit/audit.module';
 import { SupabaseGuard } from '../../auth/supabase.guard';
+import { ActingSchoolCapabilities } from '../../auth/role-grants/acting-school-capability.helper';
 import { CacheModule } from '../../cache/cache.module';
 import { asPrisma } from '../../common/testing/prisma-double.spec-helper';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -28,6 +29,9 @@ import {
 } from './conduct-authority-db.spec-helper';
 import { ConductAssignmentService } from './conduct-assignment.service';
 import { conductReplayView } from './conduct-assignment.replay';
+import { ownSafetyScreen } from '../../ux-journeys/record-screen-publication.helper';
+
+const OWN_SAFETY_SCREEN = 'conduct.measure_responsibility.own_list';
 import { loadPrincipalGrants } from './conduct-purpose-access.helper';
 import { ConductSafetyAssignmentReadModule } from './conduct-safety-assignment-read.module';
 
@@ -43,6 +47,7 @@ describe('feature 60 FR-028 / FR-029 two-person conduct assignments', () => {
   let app: INestApplication;
   let db: ConductAuthorityDb;
   let user: Record<string, unknown>;
+  let acting: string | null;
 
   const as = (sub: string, extra: Record<string, unknown> = {}) => {
     user = { sub, tenant_id: TENANT, ...extra };
@@ -103,6 +108,8 @@ describe('feature 60 FR-028 / FR-029 two-person conduct assignments', () => {
     const moduleRef = await Test.createTestingModule({
       imports: [ConductSafetyAssignmentReadModule, AuditModule, CacheModule],
     })
+      .overrideProvider(ActingSchoolCapabilities)
+      .useValue({ requestSchoolId: () => Promise.resolve(acting) })
       .overrideProvider(PrismaService)
       .useValue(asPrisma(db.client()))
       .overrideGuard(SupabaseGuard)
@@ -118,6 +125,7 @@ describe('feature 60 FR-028 / FR-029 two-person conduct assignments', () => {
       new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }),
     );
     await app.init();
+    acting = SCHOOL;
     as(ACTOR);
   });
 
@@ -194,6 +202,70 @@ describe('feature 60 FR-028 / FR-029 two-person conduct assignments', () => {
     expect(
       (await get('/disciplinary/conduct/my-safety-measures')).body.data,
     ).toEqual([]);
+  });
+
+  it('answers the own page id and list only at the acting school', async () => {
+    const { id } = await draft(measure());
+    as(SECOND);
+    await approve(id).expect(201);
+    as(RECIPIENT);
+    const prisma = asPrisma(db.client());
+    const ids = (school: string | null) =>
+      ownSafetyScreen(prisma, TENANT, school, RECIPIENT);
+    expect(await ids(SCHOOL)).toEqual([OWN_SAFETY_SCREEN]);
+    expect(await ids(SIBLING)).toEqual([]);
+    expect(await ids(null)).toEqual([]);
+    expect(await ownSafetyScreen(prisma, TENANT, SCHOOL, SECOND)).toEqual([]);
+    expect(
+      await ownSafetyScreen(prisma, OTHER_TENANT, SCHOOL, RECIPIENT),
+    ).toEqual([]);
+    acting = SIBLING;
+    expect(
+      (await get('/disciplinary/conduct/my-safety-measures')).body.data,
+    ).toEqual([]);
+    rows('conduct_protective_measures')[0].expires_at = new Date(0);
+    expect(await ids(SCHOOL)).toEqual([]);
+  });
+
+  it.each(['draft', 'approval'])(
+    'never gives a learner the responsibility, at %s',
+    async (when) => {
+      const link = () =>
+        db.seed('students', {
+          id: uid(80),
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          profile_id: RECIPIENT,
+        });
+      if (when === 'draft') {
+        link();
+        const res = await post(`${base()}/assignment-drafts`, measure());
+        expect(res.status).toBe(422);
+        expect(res.body.code).toBe('CONDUCT.ASSIGNEE.LEARNER');
+        expect(rows('conduct_assignment_proposals')).toEqual([]);
+        return;
+      }
+      const { id } = await draft(measure());
+      link();
+      as(SECOND);
+      expect((await approve(id).expect(422)).body.code).toBe(
+        'CONDUCT.ASSIGNEE.LEARNER',
+      );
+      expect(
+        await ownSafetyScreen(asPrisma(db.client()), TENANT, SCHOOL, RECIPIENT),
+      ).toEqual([]);
+    },
+  );
+
+  it('refuses the learner of the measure as drafter and as approver', async () => {
+    const learner = () =>
+      rows('students').find((r) => r.id === LEARNER) as Record<string, unknown>;
+    learner().profile_id = ACTOR;
+    await post(`${base()}/assignment-drafts`, measure()).expect(403);
+    learner().profile_id = SECOND;
+    const { id } = await draft(measure());
+    as(SECOND);
+    await approve(id).expect(403);
   });
 
   it.each([

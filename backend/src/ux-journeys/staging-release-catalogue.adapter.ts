@@ -12,6 +12,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 import {
   recordScreensPublishedTo,
   ownOptionScreen,
+  ownSafetyScreen,
   recordScreenVocabulary,
 } from './record-screen-publication.helper';
 import {
@@ -159,6 +160,14 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
           actorUserId,
         )
       : [];
+    const assigned = ownSession
+      ? await ownSafetyScreen(
+          this.prisma as PrismaService,
+          tenantId,
+          actingSchoolId,
+          actorUserId,
+        )
+      : [];
     const owned = ownSession
       ? await tenantOwnerOperations(this.owners, this.prisma, {
           tenantId,
@@ -188,6 +197,7 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
         ? ['access.duty_rules.school.draft_list']
         : []),
       ...linked,
+      ...assigned,
       ...owned,
       ...duties,
       ...communication,

@@ -11,6 +11,7 @@ import {
 } from '../approver-grants/approver-families';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { linkedLearner } from '../billing/option-learner.guard';
+import { currentResponsibilities } from '../disciplinary/conduct/conduct-own-safety.helper';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 import type { PrismaService } from '../prisma/prisma.service';
 import { POLICY_APPROVE } from '../learner-membership/progression-policy-contract';
@@ -50,12 +51,42 @@ export const RECORD_SCREEN_APPROVER_LISTS: Readonly<
 
 const restricted = () => isReleaseRestrictedRuntime(process.env);
 const MINE = 'academic.options.mine';
+const MY_SAFETY = 'conduct.measure_responsibility.own_list';
+
+/**
+ * Feature 60 FR-031: the own safety page, answered only to a person with a
+ * current responsibility at their acting school. Display only: the route reads
+ * again.
+ */
+export async function ownSafetyScreen(
+  prisma: PrismaService,
+  tenantId: string,
+  actingSchoolId: string | null,
+  actorId: string,
+): Promise<string[]> {
+  if (!tenantId || !actingSchoolId || !actorId || restricted()) return [];
+  try {
+    const current = await currentResponsibilities(
+      prisma,
+      tenantId,
+      actingSchoolId,
+      actorId,
+    );
+    return current.length ? [MY_SAFETY] : [];
+  } catch {
+    return [];
+  }
+}
 
 /** The ids this table can publish; none in a release-restricted runtime. */
 export function recordScreenVocabulary(): string[] {
   return restricted()
     ? []
-    : [MINE, ...new Set(Object.values(RECORD_SCREEN_APPROVER_LISTS))];
+    : [
+        MINE,
+        MY_SAFETY,
+        ...new Set(Object.values(RECORD_SCREEN_APPROVER_LISTS)),
+      ];
 }
 
 /**

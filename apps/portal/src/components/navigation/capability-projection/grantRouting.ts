@@ -26,6 +26,9 @@ type Bindings = Readonly<Record<string, string>>;
  */
 export const OWN_RECORD_BINDINGS: Bindings = Object.freeze({
   '/student/subject-options': 'academic.options.mine',
+  // Feature 60 FR-031: answered only to a person with a current safety
+  // responsibility at their acting school.
+  '/admin/conduct/my-safety-measures': 'conduct.measure_responsibility.own_list',
 });
 
 /** Grant pages first, so a holder of a grant still lands on it. */
@@ -99,6 +102,8 @@ const GRANT_ONLY_ROUTES: readonly string[] = [
   '/settings/locale-policy/schema-variants',
   // J081 AC1: the linked learner record opens it, never a label.
   '/student/subject-options',
+  // Feature 60 FR-031: the person's own responsibility opens it, never a label.
+  '/admin/conduct/my-safety-measures',
 ];
 
 export function isGrantOnlyRoute(path: string): boolean {

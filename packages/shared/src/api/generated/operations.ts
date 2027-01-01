@@ -13332,6 +13332,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/recruitment/staff-candidates',
     tags: ['Recruitment'],
   },
+  RegistrationRulesController_history: {
+    method: 'GET',
+    path: '/api/v1/tertiary/registration-rules/{family}',
+    tags: ['Tertiary registration rules'],
+  },
+  RegistrationRulesController_record: {
+    method: 'POST',
+    path: '/api/v1/tertiary/registration-rules/{family}',
+    tags: ['Tertiary registration rules'],
+  },
   ReleaseActivationController_getProfile: {
     method: 'GET',
     path: '/api/v1/platform/release/profiles/{profileId}',

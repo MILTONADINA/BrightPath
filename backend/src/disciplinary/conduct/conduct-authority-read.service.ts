@@ -128,8 +128,15 @@ export class ConductAuthorityReadService {
       orderBy: { id: 'asc' },
       take: page.length,
     });
+    // FR-030: a learner is never offered.
+    const learners = await this.prisma.students.findMany({
+      where: { tenant_id: reader.tenantId, profile_id: { in: page } },
+      select: { profile_id: true },
+    });
+    const learner = new Set(learners.map((row) => row.profile_id));
     const data: { id: string; name: string }[] = [];
     for (const person of active) {
+      if (learner.has(person.id)) continue;
       // The same membership rule the ceremony applies to its subject.
       if (
         await schoolMember(

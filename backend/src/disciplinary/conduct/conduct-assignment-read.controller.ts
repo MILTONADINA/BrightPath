@@ -14,6 +14,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
+import { ActingSchoolCapabilities } from '../../auth/role-grants/acting-school-capability.helper';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { requireActorId } from '../../common/require-actor-id';
 import { requireTenantId } from '../../common/require-tenant-id';
@@ -38,7 +39,10 @@ const readerOf = (req: AuthenticatedRequest) => ({
 @Controller('disciplinary/conduct')
 @UseGuards(SupabaseGuard)
 export class ConductAssignmentReadController {
-  constructor(private readonly reads: ConductAssignmentReadService) {}
+  constructor(
+    private readonly reads: ConductAssignmentReadService,
+    private readonly acting: ActingSchoolCapabilities,
+  ) {}
 
   @Get('schools/:organizationId/assignment-drafts')
   @ProjectResponseOnto(ConductAssignmentPageDto)
@@ -82,10 +86,11 @@ export class ConductAssignmentReadController {
     summary: 'The safety measures the caller is responsible for',
   })
   @ApiResponse({ status: 200, type: ConductAssignmentPageDto })
-  mine(
+  async mine(
     @Query() query: ConductSafetyAssignmentListQueryDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.reads.mine(readerOf(req), query);
+    const school = await this.acting.requestSchoolId();
+    return this.reads.mine(readerOf(req), school, query);
   }
 }

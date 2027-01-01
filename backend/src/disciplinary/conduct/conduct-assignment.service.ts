@@ -1,10 +1,10 @@
-import { Injectable, UnprocessableEntityException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Injectable } from '@nestjs/common';
 import { NamedApproverService } from '../../approver-grants/named-approver.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   assertDraftSubject,
   assertDraftTarget,
+  refuseOwnMeasure,
   takeEffect,
 } from './conduct-assignment-effect.helper';
 import {
@@ -26,10 +26,8 @@ import {
   same,
   transition,
 } from './conduct-assignment-decide.helper';
-import {
-  provenNoEffectOnRefusal,
-  type ConductActor,
-} from './conduct-live-approver.helper';
+import type { ConductActor } from './conduct-live-approver.helper';
+import { writeProven } from './conduct-assignment-write.helper';
 
 /**
  * Feature 60 FR-028 / FR-029: one named person drafts, another approves the
@@ -45,7 +43,7 @@ export class ConductAssignmentService {
 
   draft(actor: ConductActor, school: string, dto: DraftConductAssignmentDto) {
     const digest = conductDigest(actor, school, 'draft', null, dto);
-    return this.write(async (tx) => {
+    return writeProven(this.prisma, async (tx) => {
       await named(this.approver, tx, actor, school, dto.kind);
       const prior = await tx.conduct_assignment_proposals.findFirst({
         where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
@@ -85,7 +83,7 @@ export class ConductAssignmentService {
     dto: DecideConductAssignmentDto,
   ) {
     const digest = conductDigest(actor, school, 'approve', id, dto);
-    return this.write(async (tx) => {
+    return writeProven(this.prisma, async (tx) => {
       const row = await decidable(this.approver, tx, actor, school, id);
       if (row.approve_intent_id === dto.intent_id) {
         if (row.approve_digest !== digest) otherContent();
@@ -150,7 +148,7 @@ export class ConductAssignmentService {
     dto: DecideConductAssignmentDto,
   ) {
     const digest = conductDigest(actor, school, 'end', id, dto);
-    return this.write(async (tx) => {
+    return writeProven(this.prisma, async (tx) => {
       const row = await decidable(this.approver, tx, actor, school, id);
       if (row.kind !== 'MEASURE' || !row.approved_at) notFound();
       if (row.end_intent_id === dto.intent_id) {
@@ -158,6 +156,7 @@ export class ConductAssignmentService {
         return { id, version: dto.expected_version + 1 };
       }
       if (same(actor.principalId, row.subject_user_id)) denied();
+      await refuseOwnMeasure(tx, actor, school, row.measure_id as string);
       if (row.version !== dto.expected_version || row.ended_at) conflict();
       await transition(
         tx,
@@ -176,24 +175,5 @@ export class ConductAssignmentService {
       await recordAssignmentAudit(tx, actor, school, 'MEASURE', 'ended', next);
       return next;
     });
-  }
-
-  private async write<T>(
-    work: (tx: Prisma.TransactionClient) => Promise<T>,
-  ): Promise<T> {
-    try {
-      return await provenNoEffectOnRefusal(() =>
-        this.prisma.$transaction(work),
-      );
-    } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
-      )
-        conflict();
-      if (error instanceof UnprocessableEntityException)
-        Object.assign(error, { provenNoEffect: true as const });
-      throw error;
-    }
   }
 }

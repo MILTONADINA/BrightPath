@@ -214,12 +214,16 @@ function schoolCapabilityIdsFrom(schoolText) {
   });
 }
 
-/** The list ids of the approver table: its values, and the linked learner's own id (J081). */
+/**
+ * The list ids of the approver table: its values, the linked learner's own id
+ * (J081) and the assigned person's own safety page (feature 60 FR-031).
+ */
 function approverListIdsFrom(approversText) {
   return [
     ...entries(declared(RECORD_APPROVERS, approversText, 'RECORD_SCREEN_APPROVER_LISTS'), 'RECORD_SCREEN_APPROVER_LISTS')
       .map(([family, value]) => literal(value, family)),
     literal(declared(RECORD_APPROVERS, approversText, 'MINE'), 'MINE'),
+    literal(declared(RECORD_APPROVERS, approversText, 'MY_SAFETY'), 'MY_SAFETY'),
   ];
 }
 

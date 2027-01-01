@@ -5,6 +5,7 @@ import {
 import type { Prisma } from '@prisma/client';
 import { schoolMember } from '../../approver-grants/approver-grants-read.helper';
 import type { DraftConductAssignmentDto } from './conduct-assignment.dto';
+import { refuseLearnerAssignee, refuseOwnCase } from './conduct-learner.helper';
 import type { ConductActor } from './conduct-live-approver.helper';
 import { withReviewState } from './conduct-measure-review.helper';
 
@@ -21,11 +22,31 @@ export async function assertDraftSubject(
   });
   if (!person || !(await schoolMember(tx, actor.tenantId, school, personId)))
     throw new NotFoundException('Principal not found');
+  await refuseLearnerAssignee(tx, actor.tenantId, personId);
 }
 
 const invalid = (code: string): never => {
   throw new UnprocessableEntityException({ code });
 };
+
+/** The learner of a measure never ends the responsibility for it. */
+export async function refuseOwnMeasure(
+  tx: Prisma.TransactionClient,
+  actor: ConductActor,
+  school: string,
+  measureId: string,
+): Promise<void> {
+  const row = await tx.conduct_protective_measures.findFirst({
+    where: {
+      id: measureId,
+      tenant_id: actor.tenantId,
+      organization_id: school,
+    },
+    select: { student_id: true },
+  });
+  if (!row) throw new NotFoundException('Measure not found');
+  await refuseOwnCase(tx, actor.tenantId, row.student_id, actor.principalId);
+}
 
 /** A measure of this school that is still in force, after its reviews. */
 async function assertMeasureInForce(
@@ -42,6 +63,7 @@ async function assertMeasureInForce(
     },
   });
   if (!row) throw new NotFoundException('Measure not found');
+  await refuseOwnCase(tx, actor.tenantId, row.student_id, actor.principalId);
   const now = new Date();
   const [view] = await withReviewState(tx, actor.tenantId, school, [row], now);
   if (view.status === 'ended' || new Date(view.expires_at) <= now)

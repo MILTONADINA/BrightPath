@@ -1,4 +1,3 @@
-import { schoolMember } from '../../approver-grants/approver-grants-read.helper';
 import type { PrismaService } from '../../prisma/prisma.service';
 import {
   conductPersonNames,
@@ -33,22 +32,21 @@ export async function assignmentPage(
   reader: ConductReader,
   where: Record<string, unknown>,
   query: ConductSafetyAssignmentListQueryDto,
-  own = false,
 ) {
   const limit = query.limit ?? 20;
   const found: Row[] = await prisma.conduct_assignment_proposals.findMany({
     where: {
       ...where,
       tenant_id: reader.tenantId,
-      ...(query.after ? { id: { gt: query.after } } : {}),
+      // AND keeps a caller's own id filter beside the cursor.
+      ...(query.after ? { AND: [{ id: { gt: query.after } }] } : {}),
     },
     select: SELECT,
     orderBy: { id: 'asc' },
     take: limit + 1,
   });
   const scanned = found.slice(0, limit);
-  // A person who has left the school no longer sees its responsibilities.
-  const rows = own ? await stillAt(prisma, reader, scanned) : scanned;
+  const rows = scanned;
   const measureIds = rows.flatMap((r) => (r.measure_id ? [r.measure_id] : []));
   const measures = measureIds.length
     ? await prisma.conduct_protective_measures.findMany({
@@ -87,20 +85,6 @@ export async function assignmentPage(
     }),
     nextCursor: found.length > limit ? scanned[scanned.length - 1].id : null,
   };
-}
-
-async function stillAt(
-  prisma: PrismaService,
-  reader: ConductReader,
-  rows: Row[],
-) {
-  const member = new Map<string, boolean>();
-  for (const school of new Set(rows.map((r) => r.organization_id)))
-    member.set(
-      school,
-      await schoolMember(prisma, reader.tenantId, school, reader.userId),
-    );
-  return rows.filter((row) => member.get(row.organization_id));
 }
 
 export async function conductLearnerNames(

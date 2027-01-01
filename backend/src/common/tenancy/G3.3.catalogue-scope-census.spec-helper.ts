@@ -19,6 +19,10 @@ import { FinanceAdjustmentsAdmissionGuard } from '../../finance-adjustments/fina
 import { LocalePolicyCapabilityGuard } from '../../locale-policy/locale-policy-capability.guard';
 import { TimetableCapabilityGuard } from '../../timetable/timetable-capability.guard';
 import { AcademicPublicationReadsController } from '../../academic-publication/academic-publication-reads.controller';
+import { CommModerationCasesController } from '../../communication/moderation/comm-moderation-cases.controller';
+import { CommModerationDecisionsController } from '../../communication/moderation/comm-moderation-decisions.controller';
+import { CommModerationController } from '../../communication/moderation/comm-moderation.controller';
+import { CommModerationRemedyTargetsController } from '../../communication/moderation/comm-moderation-remedy-targets.controller';
 import { FinanceRefundsController } from '../../finance/finance-refunds.controller';
 import { CommDispatchCapabilityGuard } from '../../communication/outbox/comm-dispatch-capability.guard';
 import { AssetJourneyAlertsController } from '../../assets/journeys/asj-alerts.controller';
@@ -38,6 +42,7 @@ import { AlumniDirectoryDisclosurePolicyController } from '../../alumni/governed
 import { AlumniCostApprovalController } from '../../alumni/governed-policies/cost-approval.controller';
 import { AlumniWirePrerequisitesController } from '../../alumni-outcomes/alumni-wire-prerequisites.controller';
 import { ProgressionPoliciesController } from '../../learner-membership/progression-policies.controller';
+import { ProgressionPolicyReferencesController } from '../../learner-membership/progression-policy-references.controller';
 import { BoardingPlacementAssignmentsController } from '../../boarding/boarding-placement-assignments.controller';
 import { BoardingWelfareAssignmentsController } from '../../boarding/boarding-welfare-assignments.controller';
 import { HrStaffAssignmentsController } from '../../staff/hr-staff-assignments.controller';
@@ -53,6 +58,7 @@ import { ReportCardDeliveryPolicyController } from '../../record-boundaries/repo
 import { DepartmentMembershipController } from '../../departments/school-records/department-membership.controller';
 import { SubjectAssignmentController } from '../../hod/subject-assignments/subject-assignment.controller';
 import { MilestoneDefinitionController } from '../../institution/services/milestone-definitions/milestone-definition.controller';
+import { LmsGovernanceGuard } from '../../lms/governance/lms-governance.guard';
 import { LearnerRecordController } from '../../students/learner-records/learner-record.controller';
 import { OwnerContractController } from '../../platform/owner-contract.controller';
 
@@ -65,9 +71,15 @@ export interface CatalogueScopeCensus {
 /** Which guard decides each catalogued tenant route's authority (pinned). */
 type Decider =
   | 'SchoolCapabilityGuard'
+  | 'ModerationCaseSchoolAuthority' // service: stored grant at the case's school (FR-024.b)
   // RolesGuard with no role declared: only its school-grant door admits.
   | 'SchoolGrantDoor'
   | 'TvetCompetencyReadGuard'
+  // J143/J144/J190: live capability and live second factor of the named school,
+  // read again by the service after the school grant lock.
+  // Review file: merge-receipts/verifier-codex-old-governance-land.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  | 'LmsGovernanceGuard'
   | 'FinanceCollectionCapabilityGuard'
   | 'FinanceAdjustmentsAdmissionGuard'
   | 'LocalePolicyCapabilityGuard'
@@ -187,6 +199,12 @@ function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {
       r.handler === Reflect.get(controller.prototype, method),
   )?.[2];
 }
+const MODERATION_CONTROLLERS: readonly unknown[] = [
+  CommModerationController,
+  CommModerationCasesController,
+  CommModerationDecisionsController,
+  CommModerationRemedyTargetsController,
+];
 export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   const guards = routeGuards(r);
   if (guards.includes(SchoolCapabilityGuard)) return 'SchoolCapabilityGuard';
@@ -199,6 +217,7 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'SchoolGrantDoor';
   if (guards.includes(TvetCompetencyReadGuard))
     return 'TvetCompetencyReadGuard';
+  if (guards.includes(LmsGovernanceGuard)) return 'LmsGovernanceGuard';
   if (guards.includes(FinanceCollectionCapabilityGuard))
     return 'FinanceCollectionCapabilityGuard';
   if (guards.includes(FinanceAdjustmentsAdmissionGuard))
@@ -208,6 +227,10 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   if (guards.includes(TimetableCapabilityGuard))
     return 'TimetableCapabilityGuard';
   if (r.controller === RoleGrantsController) return 'RoleGrantsController';
+  // FR-024.b: the school is the case's, so no guard can name it before the row
+  // is read; fr-024b-case-school.spec proves the refusals on the real chain.
+  if (MODERATION_CONTROLLERS.includes(r.controller))
+    return 'ModerationCaseSchoolAuthority';
   if (
     r.controller === ApproverNominationsController &&
     guards.includes(ApproverPathSchoolGuard)
@@ -266,7 +289,10 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'NamedApproverOnWrite';
   if (r.controller === ParticipationDefinitionController)
     return 'ParticipationDefinitionApprover';
-  if (r.controller === ProgressionPoliciesController)
+  if (
+    r.controller === ProgressionPoliciesController ||
+    r.controller === ProgressionPolicyReferencesController
+  )
     return 'ProgressionPolicyHandlerAdmission';
   if (SCHOOL_RECORD_CONTROLLERS.includes(r.controller))
     return 'SchoolRecordPortAuthority';

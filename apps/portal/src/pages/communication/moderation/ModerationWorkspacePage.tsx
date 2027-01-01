@@ -3,6 +3,10 @@
  * Case list with the minimum projection, one tab per capability the caller
  * holds (tabs and buttons not permitted are absent), and the case detail with
  * its step forms. Online only: nothing is cached or queued here.
+ *
+ * FR-024.a: the list is opened by moderation.triage, the operation the backend
+ * asks for it. A holder of moderation.view without triage has no list: the page
+ * opens only the case named by the link he was sent (`?case=<report id>`).
  */
 
 import { useMemo, useState } from 'react';
@@ -16,6 +20,7 @@ import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import Typography from '@mui/material/Typography';
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import { isDenied } from '@/lib/api/comm-safety';
 import { fetchModerationCases } from '@/lib/api/comm-moderation';
 import { useCommCapabilities, useOnline } from '@/components/communication-safety/hooks';
@@ -23,6 +28,7 @@ import {
   DeniedState,
   EmptyState,
   ErrorStateBox,
+  GrantReadFailure,
   LoadingState,
   OfflineBanner,
 } from '@/components/communication-safety/SafetyStates';
@@ -30,13 +36,20 @@ import { TOUCH_TARGET } from '@/components/communication-safety/SafetyStates.hel
 import { ModerationCaseDetail } from './ModerationCaseDetail';
 import { MODERATION_TABS, STATE_LABELS, humanize } from './moderationLabels';
 
+/** A case link value is used only when it is a report id (it becomes a path segment). */
+const REPORT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export default function ModerationWorkspacePage() {
   const caps = useCommCapabilities();
   const online = useOnline();
+  const canList = caps.has('communication.moderation.triage');
   const canView = caps.has('communication.moderation.view');
+  const [searchParams] = useSearchParams();
+  const linkValue = searchParams.get('case') ?? '';
+  const sentCase = REPORT_ID.test(linkValue) ? linkValue : null;
   const tabs = useMemo(() => MODERATION_TABS.filter((t) => caps.has(t.capability)), [caps]);
   const [tabKey, setTabKey] = useState<string | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(sentCase);
   const activeTab = tabs.find((t) => t.key === tabKey) ?? tabs[0] ?? null;
 
   const cases = useInfiniteQuery({
@@ -44,12 +57,19 @@ export default function ModerationWorkspacePage() {
     queryFn: ({ pageParam }) => fetchModerationCases(caps.organizationId, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
-    enabled: canView && online,
+    enabled: canList && online,
     retry: false,
   });
 
-  if (caps.isLoading) return <LoadingState label="Checking your access…" />;
-  if (!canView) {
+  if (caps.named === 'loading') return <LoadingState label="Checking your access…" />;
+  if (caps.named !== 'ready') {
+    return (
+      <Box sx={{ p: 3 }}>
+        <GrantReadFailure status={caps.named} onRetry={caps.retryNamed} />
+      </Box>
+    );
+  }
+  if (!canList && !canView) {
     return (
       <Box sx={{ p: 3 }}>
         <DeniedState />
@@ -57,7 +77,26 @@ export default function ModerationWorkspacePage() {
     );
   }
 
+  if (!canList) {
+    return (
+      <Box sx={{ p: { xs: 2, md: 3 } }}>
+        <Typography component="h1" variant="h5" sx={{ mb: 2 }}>
+          Moderation
+        </Typography>
+        {!online && <OfflineBanner />}
+        <Paper component="section" aria-label="Selected case" sx={{ p: 2 }}>
+          {sentCase ? (
+            <ModerationCaseDetail key={sentCase} reportId={sentCase} caps={caps} online={online} />
+          ) : (
+            <Typography color="text.secondary">Open a case from the link you were sent.</Typography>
+          )}
+        </Paper>
+      </Box>
+    );
+  }
+
   const all = cases.data?.pages.flatMap((p) => p.items) ?? [];
+  const withoutSchool = cases.data?.pages[0]?.withoutSchoolCount;
   const visible = activeTab?.states ? all.filter((c) => activeTab.states!.includes(c.state)) : all;
 
   return (
@@ -66,6 +105,11 @@ export default function ModerationWorkspacePage() {
         Moderation
       </Typography>
       {!online && <OfflineBanner />}
+      {withoutSchool !== undefined && (
+        <Typography variant="body2" sx={{ mb: 2, color: 'text.secondary' }}>
+          {`Cases with no school: ${withoutSchool ?? 'not counted'}`}
+        </Typography>
+      )}
       {tabs.length > 1 && activeTab && (
         <Tabs
           value={activeTab.key}

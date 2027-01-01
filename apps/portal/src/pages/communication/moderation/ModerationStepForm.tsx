@@ -16,7 +16,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useMutation } from '@tanstack/react-query';
 import { errorCode } from '@/lib/api/comm-safety';
-import { useIntent } from '@/components/communication-safety/hooks';
+import { useContentIntent } from './useContentIntent';
 import { MutationError } from '@/components/communication-safety/SafetyStates';
 import { TOUCH_TARGET } from '@/components/communication-safety/SafetyStates.helpers';
 import { RENEW_INTENT_CODES } from '@/components/communication-safety/errorMessages';
@@ -41,15 +41,17 @@ export interface ModerationStepFormProps<T extends string> {
 }
 
 export function ModerationStepForm<T extends string>(props: ModerationStepFormProps<T>) {
-  const { intentId, renew } = useIntent();
+  const { intentFor, forget } = useContentIntent();
   const [outcome, setOutcome] = useState<T | ''>('');
   const [reasons, setReasons] = useState('');
   const [touched, setTouched] = useState(false);
   const mutation = useMutation({
-    mutationFn: () =>
-      props.submit({ intent_id: intentId, reasons: reasons.trim(), outcome: outcome as T }),
+    mutationFn: () => {
+      const content = { reasons: reasons.trim(), outcome: outcome as T };
+      return props.submit({ intent_id: intentFor(content), ...content });
+    },
     onSuccess: () => {
-      renew();
+      forget();
       setOutcome('');
       setReasons('');
       setTouched(false);
@@ -57,7 +59,7 @@ export function ModerationStepForm<T extends string>(props: ModerationStepFormPr
     },
     onError: (error) => {
       const code = errorCode(error);
-      if (code && RENEW_INTENT_CODES.has(code)) renew();
+      if (code && RENEW_INTENT_CODES.has(code)) forget();
       props.onError(error);
     },
   });

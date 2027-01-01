@@ -48,6 +48,8 @@ export interface ModerationCaseSummary {
 export interface ModerationCasePage {
   items: ModerationCaseSummary[];
   nextCursor: string | null;
+  /** FR-024.b: grant approvers only; null = not counted; absent = not given. */
+  withoutSchoolCount?: number | null;
 }
 
 export const MODERATION_PAGE_SIZE = 25;
@@ -65,7 +67,7 @@ export async function fetchModerationCases(
 ): Promise<ModerationCasePage> {
   const { data } = await backendApi.get<{
     data?: ModerationCaseSummary[];
-    meta?: { nextCursor?: string | null };
+    meta?: { nextCursor?: string | null; without_school_count?: number | null };
   }>('/communication/moderation/cases', {
     params: {
       limit: MODERATION_PAGE_SIZE,
@@ -74,7 +76,11 @@ export async function fetchModerationCases(
   });
   const items = Array.isArray(data?.data) ? data.data : [];
   const next = data?.meta?.nextCursor ?? null;
-  return { items, nextCursor: typeof next === 'string' ? next : null };
+  return {
+    items,
+    nextCursor: typeof next === 'string' ? next : null,
+    withoutSchoolCount: data?.meta?.without_school_count,
+  };
 }
 
 export async function fetchModerationCase(reportId: string): Promise<ModerationCase> {
@@ -107,7 +113,7 @@ export function decideCase(
 
 export function resolveAppeal(
   reportId: string,
-  input: ReasonedInput & { outcome: 'upheld' | 'overturned' },
+  input: ReasonedInput & { outcome: 'upheld' | 'overturned'; reviewed_version: number },
 ): Promise<ModerationStep> {
   return idempotentPost<ModerationStep>(`${caseBase(reportId)}/appeal-outcome`, {
     ...input,
@@ -119,6 +125,7 @@ export type RestrictionScope = (typeof RESTRICTION_SCOPES)[number];
 export const RESTRICTION_MAX_HOURS = 8760;
 
 export interface RestrictInput extends ReasonedInput {
+  reviewed_version: number;
   scope: RestrictionScope;
   duration_hours: number;
   conditions: string;
@@ -168,6 +175,29 @@ export interface Remedy {
   kind: RemedyKind;
   target_ref: string;
   purpose?: RelationshipPurpose | null;
+}
+
+/** FR-024.c: one record of the case a remedy may name. The label names no one. */
+export interface RemedyTarget {
+  kind: RemedyKind;
+  target_ref: string;
+  label: string;
+  purpose: RelationshipPurpose | null;
+}
+
+export interface RemedyTargets {
+  data: RemedyTarget[];
+  /** False when the server left some targets out. */
+  complete: boolean;
+}
+
+/** GET /communication/moderation/decisions/:decisionId/remedy-targets. */
+export async function fetchRemedyTargets(decisionId: string): Promise<RemedyTargets> {
+  const { data } = await backendApi.get<RemedyTargets>(
+    `/communication/moderation/decisions/${decisionId}/remedy-targets`,
+  );
+  if (!Array.isArray(data?.data)) throw new Error('remedy targets: unreadable answer');
+  return data;
 }
 
 export interface RestorationResult {

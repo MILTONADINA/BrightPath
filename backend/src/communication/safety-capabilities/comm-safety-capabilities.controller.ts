@@ -13,6 +13,8 @@ import { AuthenticatedRequest } from '../../auth/authenticated-request.interface
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { requireActorId } from '../../common/require-actor-id';
 import { requireTenantId } from '../../common/require-tenant-id';
+import { isImpersonatedRequest } from '../../common/request-identity';
+import { secondFactorProven } from '../moderation/comm-moderation-caller.helper';
 import { ProjectedResponse } from '../../common/validation/response-projection';
 import {
   CommSafetyCapabilitiesQueryDto,
@@ -47,10 +49,11 @@ export class CommSafetyCapabilitiesController {
     @Query() query: CommSafetyCapabilitiesQueryDto,
     @Req() req: AuthenticatedRequest,
   ): Promise<CommSafetyCapabilitiesResponseDto> {
-    return this.capabilities.read(
-      requireTenantId(req.user?.tenant_id),
-      requireActorId(req.user?.sub),
-      query.organization_id,
-    );
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const actorId = requireActorId(req.user?.sub);
+    return this.capabilities.read(tenantId, actorId, query.organization_id, {
+      support: isImpersonatedRequest(req),
+      secondFactorVerified: secondFactorProven(req, actorId),
+    });
   }
 }

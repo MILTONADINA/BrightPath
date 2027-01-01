@@ -79,6 +79,17 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'facility.workorder_type.draft.create',
       'facility.workorder_type.draft.publish',
       'facility.workorder_type.draft.read',
+      // Feature 09 moderation rows (ledger BM-242): no release may run them yet
+      // (default 19, owner confirms before main).
+      'communication.moderation.case.appeal',
+      'communication.moderation.case.appeal_outcome',
+      'communication.moderation.case.decision',
+      'communication.moderation.case.list',
+      'communication.moderation.case.read',
+      'communication.moderation.case.triage',
+      'communication.moderation.decision.remedy_targets',
+      'communication.moderation.decision.restore',
+      'communication.moderation.decision.restrict',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.

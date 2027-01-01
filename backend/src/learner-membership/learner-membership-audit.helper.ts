@@ -5,6 +5,7 @@ import type { LearnerMembershipScope } from './learner-membership-scope.service'
 export const LEARNER_MEMBERSHIP_AUDIT_EVENTS = [
   'progression.policy.drafted',
   'progression.policy.approved',
+  'progression.policy.reference.added',
   'progression.policy.approver.issued',
   'progression.decision.recorded',
   'progression.decision.corrected',

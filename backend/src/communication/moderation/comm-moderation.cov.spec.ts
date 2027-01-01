@@ -25,9 +25,23 @@ describe('CommModerationController', () => {
     await expect(controller.decide('r1', dto, req)).resolves.toBe('d');
     await expect(controller.appeal('r1', dto, req)).resolves.toBe('a');
     await expect(controller.resolveAppeal('r1', dto, req)).resolves.toBe('r');
-    expect(svc.decide).toHaveBeenCalledWith('t1', 'u1', 'r1', dto);
+    expect(svc.decide).toHaveBeenCalledWith(
+      't1',
+      'u1',
+      'r1',
+      dto,
+      undefined,
+      null,
+    );
     expect(svc.appeal).toHaveBeenCalledWith('t1', 'u1', 'r1', dto);
-    expect(svc.resolveAppeal).toHaveBeenCalledWith('t1', 'u1', 'r1', dto);
+    expect(svc.resolveAppeal).toHaveBeenCalledWith(
+      't1',
+      'u1',
+      'r1',
+      dto,
+      undefined,
+      null,
+    );
   });
 });
 

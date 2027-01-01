@@ -1,14 +1,14 @@
 {
- "verdict": "ACCEPT",
+ "verdict": "FIX",
  "head": "bac091bdaa70e96f84d4125f64a5bbafdff6b5e5",
  "base": "origin/dev 487a9945984df6a7a52b5b3b8aa426e5036eac67 (merge base of the head)",
  "item": "J103",
  "judged": "4468a193e7..bac091bdaa without what dev brought: fix bd635a2d7d, the hand resolutions of merge 4eb4533cb5 (both sides kept; generated files rewritten afterwards), and the migration renumber, generated and pin commits",
- "summary": "No HIGH found. The four HIGH of the earlier verdict are closed. Four MEDIUM remain listed; none stops the merge under the brief.",
+ "summary": "One HIGH (PROVISIONAL): the second factor is not read again after the lock, so a write goes through on a proof revoked after admission. The four HIGH of the earlier verdict are closed. Three MEDIUM remain listed and do not stop the merge.",
  "findings": [
   {
-   "severity": "MEDIUM",
-   "title": "Second factor is not read again after the lock",
+   "severity": "HIGH",
+   "title": "Second factor is not read again after the lock: a write commits on a revoked proof",
    "where": [
     "backend/src/institution-rules/institution-rule-duty.helper.ts:17-31",
     "backend/src/university/university-structure-write.helper.ts:55-97",
@@ -16,8 +16,9 @@
    ],
    "scenario": "Probe: the session's auth_mfa_elevations row was revoked after admission and before the writing transaction. Programme draft, curriculum rule, certification rule and certification decision each answered 201 and stored one row; a structure department create answered 201 and a course publication 200.",
    "against": "Addendum 2027-01-01 00:25 of b0101-RULES: a proof that ran out during the wait refuses, with no row and a free key. No test covers it.",
-   "why_not_high": "PROVISIONAL judgement. The person proved the factor when the request was admitted and still holds the grant, which is read again; the window is one request. A search of origin/dev for loadSessionElevation and loadSessionAssurance found no domain writer that reads it again. If the lead holds the addendum as a merge bar, this verdict becomes FIX.",
-   "smallest_repair": "Inside requireLiveRuleDuty and structureWrite, after the lock, call loadSessionElevation(tx, actor, providerSessionId) and refuse with SECURITY.STEP_UP.REQUIRED marked provenNoEffect; add one test for each writer family."
+   "smallest_repair": "In requireLiveRuleDuty and structureWrite (which also serves the course and structure writes), after the lock and in the writing transaction, call loadSessionElevation or loadSessionAssurance for the actor's provider session and refuse with SECURITY.STEP_UP.REQUIRED marked provenNoEffect. The actor objects must carry the session id. Department deletion goes through structureTransaction with its own liveSchools read and needs the same. One test per writer family: proof revoked after admission gives a refusal, no row and a free key.",
+   "provisional": true,
+   "why_high": "PROVISIONAL, the owner may re-rate. b0101-RULES names the live grant and its second factor together as fault (1), and its 00:25 addendum says the request's snapshot is not proof. requireLiveRuleDuty is new in bd635a2d7d and reads only the grant again. Against that: the window is one request, the grant is still read, and a search of origin/dev for loadSessionElevation and loadSessionAssurance found no domain writer that rereads the factor, so the lead may judge it platform-wide. The narrower choice is taken."
   },
   {
    "severity": "MEDIUM",
@@ -52,7 +53,7 @@
   },
   {
    "severity": "LOW",
-   "title": "The course page keeps one intent only",
+   "title": "The course page keeps one intent only (the undone edit of the rules' fault 4)",
    "where": [
     "apps/portal/src/pages/university/course-catalogue/useCourseCatalogue.ts"
    ],
@@ -78,10 +79,10 @@
   }
  ],
  "ac": {
-  "AC1": "PASS. Own probe over AppModule HTTP routes. Four rule writes: no grant 403, administrator label 403, other school 404, other tenant 404, support session 403, no factor 403 STEP_UP, 20-minute-old factor 403 STEP_UP, no row in any case. Eight structure and course writes: none, label, support, no factor, old factor 403 on all eight; sibling and foreign holders 404 on seven and 409 COURSE_DRAFT_NOT_OPEN on discard. The factor-after-admission case is the first MEDIUM.",
+  "AC1": "PASS at admission, FAIL after the lock. Own probe over AppModule HTTP routes. Four rule writes: no grant 403, administrator label 403, other school 404, other tenant 404, support session 403, no factor 403 STEP_UP, 20-minute-old factor 403 STEP_UP, no row in any case. Eight structure and course writes: none, label, support, no factor, old factor 403 on all eight; sibling and foreign holders 404 on seven and 409 on discard (the probe kept statuses only; by the code it is COURSE_DRAFT_NOT_OPEN). The factor-after-admission case is the HIGH.",
   "AC2": "PASS. Drafter holding both duties refused publication twice, second session included (403 COURSE_PUBLISHER_IS_DRAFTER). Programme self-publication refused in academic-programme.service.ts publish() (unchanged). Tenant and school predicates read in the changed queries. Department child counts are keyed on department_id alone on purpose, and can only refuse more.",
   "AC3": "PASS. Builder tests 'J103 AC1 ... withdrawal frees the key' and 'J103 AC2 draft first ... moved department refusal frees the key' pass. Probe: two concurrent programme drafts with one key answered 201 and 409, then replay 201, one row for that key. A second key is a second intent and makes a second draft.",
-  "AC4": "J103 FINAL yes (see items).",
+  "AC4": "J103 FINAL no (see items).",
   "AC5": "See answers.",
   "AC6": "No red found that origin/dev lacks (see reds)."
  },
@@ -90,13 +91,14 @@
   "2": "No. lockDepartmentSchool takes SELECT FOR UPDATE on the department before the counts, so every insert with a foreign key to it (academic_programs, university_courses ON DELETE CASCADE; university_course_versions RESTRICT) either commits before the count or waits and fails. The one child with no such key, academic_programme_drafts, has one writer (academic-programme.service.ts draft), which holds the structure lock. The writer that does not take the lock is the programme publication (academic-programme-publish.helper.ts academic_programs.create); the foreign key covers it. A grep of backend, edge functions and portal found no other insert.",
   "3": "No. academic_programme_drafts has no foreign key on department_id (migration 20261223225300), so nothing cascades, and an append-only trigger refuses deletion. A draft of a drifted tenant would stay as a dangling row, not be lost. The service writes only drafts whose department was checked in the tenant, so drift needs a direct database change.",
   "4": "Yes. The guard's grant source (schoolsHolding) and the new recheck both end in holdsCapability, so the same holders pass. All four write routes carry organization_id in the body; the programme draft route declares university.curriculum_rule.version, the duty the service rereads. Rule reads and TVET reads do not call the recheck. All four writes answered 201 for a holder in the builder tests. The named approver paths are unchanged.",
-  "5": "J103 FINAL: yes."
+  "5": "J103 FINAL: no, until the HIGH is repaired."
  },
  "items": [
   {
    "item": "J103",
-   "final": "yes",
-   "detail": "Menu entries /university/academic-structure and /university/course-catalogue (nav-bound-screens.ts:68-69), no typed identifiers, school, faculty, department and course lists come from product routes, admitted by stored grants and refused without. Release admission not counted. Listed limits: the four MEDIUM."
+   "final": "no",
+   "missing": "The second factor read again after the lock: backend/src/institution-rules/institution-rule-duty.helper.ts:17-31, backend/src/university/university-structure-write.helper.ts:55-97 and backend/src/university/university-department-delete.helper.ts (liveSchools), with a test per writer family.",
+   "otherwise": "Menu entries /university/academic-structure and /university/course-catalogue (nav-bound-screens.ts:68-69), no typed identifiers, school, faculty, department and course lists come from product routes, admitted by stored grants and refused without. Release admission not counted. Listed limits: the three MEDIUM."
   }
  ],
  "reds": {
@@ -126,7 +128,7 @@
   "Earlier LOW: a named programme publisher's stored answer after the nomination is withdrawn was not run again."
  ],
  "provisional": [
-  "The factor-after-lock finding is rated MEDIUM, not HIGH (reason in the finding)."
+  "The factor-after-lock finding is rated HIGH and decides the verdict (reasons in the finding)."
  ],
- "hand_written_lines": 0
+ "removed_or_weakened_tests": "None found. Test counts on origin/dev and head: university.service.spec.ts 86 and 86 (expect calls 197 and 197), university-department-delete-race.spec.ts 7 and 7 (32 and 33), university-coverage-gaps.spec.ts 21 and 21 (48 and 48). The four replaced service tests now assert that no dean or chair is named. The separation-of-duty census assertion is unchanged."
 }

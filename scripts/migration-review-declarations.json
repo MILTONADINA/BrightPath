@@ -1646,7 +1646,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables tertiary_section_allocations, tertiary_offering_sections, tertiary_section_policies.",
-        "Revert first, newest first, the later migrations that depend on these objects (20261126235000_scoped_access_path_indexes).",
+        "Revert first, newest first, the later migrations that depend on these objects (20261230031402_tertiary_attendance_grant_lifecycle, 20261126235000_scoped_access_path_indexes).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2039,7 +2039,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables boundary_case_records, capture_method_activation_evidence, feature_phone_checkins, academic_exceptions, engagement_indicators, attendance_excuse_evidence, attendance_excuse_decisions, attendance_excuses, attendance_notice_deliveries, attendance_notices, attendance_decision_appeal_outcomes, attendance_decision_appeals, attendance_eligibility_decisions, attendance_late_policies, tertiary_attendance_policy_rules, tertiary_attendance_capability_grants.",
-        "Revert first, newest first, the later migrations that depend on these objects (20261126235000_scoped_access_path_indexes).",
+        "Revert first, newest first, the later migrations that depend on these objects (20261230031403_tertiary_attendance_rule_lifecycle, 20261230031402_tertiary_attendance_grant_lifecycle, 20261126235000_scoped_access_path_indexes).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },

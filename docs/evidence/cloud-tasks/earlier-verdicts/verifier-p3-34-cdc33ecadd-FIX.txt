@@ -1,0 +1,456 @@
+VERDICT: FIX
+
+cdc33ecadd — P3-34 FINAL: NO. Do not merge this head into dev.
+
+HIGH — merge blockers
+
+1. H1 / AC1–AC3: replay bypasses current authorization.
+backend/src/identity/guardian-review.controller.ts:50–78
+backend/src/identity/guardian-review.service.ts:123–141
+backend/src/common/interceptors/idempotency.interceptor.ts:233–235,314–320,372–377
+
+After nomination revocation, GET and an uncached POST returned 403, but the original keyed POST returned 200 held. After school transfer, the former school received 409 without the header and 200 with it. Neither replay created another event, but both bypassed the current authorization decision.
+
+A separate pre-write nomination refusal stranded the intent: after nomination, GET returned 200 and the identical keyed POST returned 409 IDEMPOTENCY_OUTCOME_INDETERMINATE, with zero events.
+
+Repair: check current nomination, staff membership and learner school before serving cached decisions; release reservations for proven pre-write refusals only. Retain the transactional checks.
+
+2. AC2: the new grant-only link route accepts another school's guardian.
+backend/src/guardians/guardians-links-concurrency.helper.ts:38–41,65–68
+backend/src/guardians/guardian-link-admin.guard.ts:31–36
+
+An A administrator linked a guardian previously associated exclusively with B to an A learner. HTTP 201. The guardian's name then appeared in A's review picker. The guard scopes the learner, but both guardian lookups use tenant and ID alone.
+
+Repair: require independently authorized guardian scope inside the transaction. Preserve a separately authorized path for genuinely unlinked records.
+
+3. H5: invoice reminders can still reach a held person.
+backend/src/finance/finance-reminder-delivery.helper.ts:447–459,490–503
+backend/src/communication/email/email-effect-delivery.helper.ts:141–142
+backend/src/common/api-replay/api-replay-effect-boundary.service.ts:89–120
+
+The secondary-address and contact-change fixes work. The dispatch race does not.
+
+For SMS, the first address cleared, the hold committed, the second address was rejected, and the first reached the local relay while barred. For email, the hold committed before headroom reservation and profile rechecking, yet the local provider spy received the barred address.
+
+This is wider than the accepted provider-call window. Recheck the actual recipient at the final effect boundary, after intervening database work, and audit late suppression.
+
+4. H6: queue dispatch and withholding audit are not atomic.
+backend/src/queues/job-drain-run.helper.ts:102–138
+backend/src/queues/job-external-effect.helper.ts:31–43
+backend/src/queues/job-lease.helper.ts:146–156
+
+An email cleared the hold check, then the HTTP hold committed while the job was still processing. The job subsequently acquired its dispatch marker and reached the local send spy.
+
+Separately, replaying a stale lease increased the same job's withholding audit count from one to two, even though the second attempt lost its lease.
+
+Repair: serialize the final hold decision with the durable effect claim. Write the withholding audit inside the lease-fenced failure transaction, using the existing transaction callback.
+
+5. Existing dev migrations were modified.
+supabase/migrations/20261110124059_boarding_handover.sql:20
+supabase/migrations/20261110124421_21_identity_relationships_invitations.sql:32
+
+Both changes are reversal-declaration comments, not executable SQL. They nevertheless violate the explicit immutable-migration rule. Restore both files byte-for-byte and keep new dependency declarations outside previously landed migrations.
+
+6. A tenant-isolation test assertion was weakened.
+backend/src/guardians/guardians.service.spec.ts:301–322
+
+The replacement test correctly refuses deletion of linked guardians, but no longer checks the exact tenant-and-ID predicate when deleting an unlinked guardian. The implementation still has that predicate at guardians.service.ts:145. Restore the assertion alongside the new refusal test.
+
+MEDIUM
+
+M4. Transport rejects a school-authorized non-guardian even without a hold.
+backend/src/transport/transport-authorities.helper.ts:83–90
+features/feature-38-transport.md:100
+
+A verified recipient with a current authority passed the ordinary alighting evaluation and failed the locked evaluation with handover_unverified. A linked guardian passed both. FR-015 leaves recipient eligibility to the school. Resolve authorized, verified non-guardian identities without treating arbitrary references as sufficient.
+
+M5. A newly issued anonymous boarding authorization cannot be released after ending.
+backend/src/identity/guardian-review-decide.helper.ts:99–108
+backend/src/identity/guardian-hold-pickup.helper.ts:102–114
+features/feature-21-identity-relationships.md:144–152
+
+The old card correctly remained retired. A new boarding authorization appeared in the ended case but returned 409 on release. Distinguish newly issued authorizations from permanently retired ones and permit the independent reviewer to decide the former.
+
+LOW
+
+apps/portal/src/components/identity/GuardianReviewCards.tsx:166–175 offers Release for every returned suspended pickup, including the ended-case action the server refuses. Project eligibility from the server and hide unavailable actions.
+
+AC1–AC6
+
+AC1 — FAIL on replay; fresh admission passes.
+
+Admitting cases: real route, access_grants only: yes. SupabaseGuard supplied the synthetic session; the request snapshot supplied factor state. The exercised review chain was MfaPolicyGuard → SupabaseGuard → ApproverPathSchoolGuard → GuardianReviewProofGuard → IdempotencyInterceptor → transactional NamedApproverService and stored staff membership.
+
+The link route used SupabaseGuard → GuardianReviewProofGuard → GuardianLinkAdminGuard, followed by the transactional school check. The paused notice used SupabaseGuard and the authenticated principal.
+
+No grant, label alone, wrong school, wrong tenant, support, missing proof and expired proof all returned 403 on the review GET and POST.
+
+AC2 — FAIL. Current-school case reads and decisions and same-person restrictions passed the exercised scenarios. Cross-school guardian linking and cached authorization remain open.
+
+AC3 — FAIL. Missing-proof refusal followed by fresh concurrent requests and replay produced one effect. A pre-write nomination refusal did not release the keyed intent.
+
+AC4 — P3-34 FINAL: NO. The menu, name-based picker, product list routes and grant-only reviewer and administrator paths exist. The authorization, dispatch and pickup findings prevent completion. Release admission is excluded from this judgment.
+
+AC5 — Earlier findings:
+
+H1: Original transfer disclosure and mutation closed; keyed replay remains open.
+H2: Original companion, shared-holder and old-card bypasses closed.
+H3: Unresolved UUID handover closed; FR-015 regression recorded above.
+H4: Missing proof, expired proof and withdrawn-proposer lift closed, including fresh sessions.
+H5: Contact/import and already-held secondary address closed; dispatch race open.
+H6: Delayed and legacy address-only jobs caught; dispatch race and duplicate audit open.
+H7: Legacy preview and unread count closed, including with another linked learner.
+
+M1: Closed in the exercised restoration cases: one shared card, two distinct periods and one primary.
+M2: Grant-only creation closed; guardian-resource scope remains open.
+M3: Original substituted-approver and admitting-label deficiency closed in guardian-review.spec.ts. The committed test still lacks the global keyed replay path.
+
+AC6 — No repository-spec red used for this verdict. The independent behavioral failures above are the blockers. The related backend selector returned 918 suites, exceeding the instructed 300-suite cutoff: auth 93, common 84, sync 73, learner-membership 58, boarding 54.
+
+Verification limits
+
+The PGlite HTTP fixture used the repository's single-connection helper. Immediate duplicate-key reads intermittently produced Prisma P1017 and HTTP 503. Waiting 100 ms before the real Prisma reservation read, without substituting SQL or errors, reproduced the authorization and retry findings. This is not independent two-connection concurrency proof.
+
+Provider calls were local spies. No live provider, physical handover, release admission or full backend run was tested. The Edge test with its remote Deno import was not run.
+
+Worktree clean. No commits.
+
+```json
+{
+  "status": "done",
+  "summary": "VERDICT: FIX\nP3-34 FINAL: NO at cdc33ecadd. Current authorization is bypassed on keyed replay, a refused intent remains stranded, the school-scoped link writer accepts a sibling school's guardian, invoice and queue effects can cross a committed hold, withholding audit can repeat, existing migration files changed and a tenant-predicate assertion was removed.",
+  "claims": [
+    {
+      "kind": "fact",
+      "claim": "Candidate HEAD.",
+      "evidence_command": "git rev-parse HEAD",
+      "evidence_log_line": "cdc33ecaddf80065b738684edeaed668c81c55bd"
+    },
+    {
+      "kind": "fact",
+      "claim": "The origin/dev merge base.",
+      "evidence_command": "git merge-base origin/dev cdc33ecadd",
+      "evidence_log_line": "a9a6d453e86d25b2a33c22c7a0ef2b7bcf315da9"
+    },
+    {
+      "kind": "fact",
+      "claim": "Whole three-dot candidate difference.",
+      "evidence_command": "git diff --shortstat origin/dev...cdc33ecadd -- :/",
+      "evidence_log_line": " 122 files changed, 6682 insertions(+), 339 deletions(-)"
+    },
+    {
+      "kind": "fact",
+      "claim": "PGlite migration chain and grant-only admitting fixture.",
+      "evidence_command": "printf '%s\\n' \"$W34\" \"$RT34\" \"$A34\" \"$U34\" \"$V34\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "P3-34 migrations 830 failures 0 HTTP MfaPolicyGuard/SupabaseGuard/IdempotencyInterceptor/NamedApproverService session stub only; holder grants 2 labels 0"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1 fresh review HTTP refusal matrix.",
+      "evidence_command": "printf '%s\\n' \"$W34\" \"$RT34\" \"$A34\" \"$U34\" \"$V34\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "AC1 review GET/POST header no-grant=403/403 label-only=403/403 other-school=403/403 other-tenant=403/403 support=403/403 missing=403/403 expired=403/403 events 0"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1 and AC3 named picker, missing-proof retry and one durable event through concurrent HTTP submissions.",
+      "evidence_command": "printf '%s\\n' \"$W34\" \"$RT34\" \"$A34\" \"$U34\" \"$V34\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "AC1/3 grant-only picker 200 Sample Learner+Demo Guardian missing 403 events 0 fresh same key race 200/409 retry 200 held events 1"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH: revoked nomination still receives cached decision.",
+      "evidence_command": "printf '%s\\n' \"$W34\" \"$RT34\" \"$A34\" \"$U34\" \"$V34\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "AC1 revoked nomination: before 200 after GET 403 POST no header 403 same header replay 200 held events 1"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH: former school still receives cached hold outcome.",
+      "evidence_command": "printf '%s\\n' \"$W34\" \"$RT34\" \"$A34\" \"$U34\" \"$V34\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "H1 prior hold 200 transferred A sees case false A no-header 409 A same key 200 B link count 0"
+    },
+    {
+      "kind": "finding",
+      "claim": "AC3 pre-write nomination denial does not release the original request key.",
+      "evidence_command": "printf '%s\\n' \"$W34\" \"$RT34\" \"$A34\" \"$U34\" \"$V34\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "AC3 live proof/no nomination 403 APPROVER_NOT_NAMED events 0 now granted GET 200 same key POST 409 IDEMPOTENCY_OUTCOME_INDETERMINATE events 0"
+    },
+    {
+      "kind": "fact",
+      "claim": "Replay observation used a scheduling delay, not replacement SQL or replacement error codes.",
+      "evidence_command": "printf '%s\\n' \"$W34\" \"$RT34\" \"$A34\" \"$U34\" \"$V34\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "Replay: wait 100ms before Prisma idempotency_keys.findFirst; no SQL or error substitution"
+    },
+    {
+      "kind": "fact",
+      "claim": "The immediate-read fixture encountered a database connection error after duplicate reservation.",
+      "evidence_command": "printf '%s\\n' \"$W34\" \"$J34\" \"$A34\" \"$U34\" \"$V34\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "idem caught findFirst PrismaClientKnownRequestError P1017 undefined"
+    },
+    {
+      "kind": "pass",
+      "claim": "H4 holder, proposer and withdrawn proposer restrictions survive a new session.",
+      "evidence_command": "printf '%s\\n' \"$W34\" \"$RT34\" \"$A34\" \"$U34\" \"$V34\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "H4 expired replay 403 holder new session lift 403 propose 200 same person fresh session confirm 403 withdraw 200 new session lift 403 third lift 200 links 1"
+    },
+    {
+      "kind": "pass",
+      "claim": "M2 stored administrator creation and HTTP refusal matrix.",
+      "evidence_command": "printf '%s\\n' \"$R34\" \"$SCOPE34\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "M2 link POST absent=403 label=403 reviewer=403 wrong-school=403 wrong-tenant=403 support=403 missing=403 expired=403 unlinked record 201 labels 0"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH: A administrator can attach a previously B-only guardian and make that guardian visible in A.",
+      "evidence_command": "printf '%s\\n' \"$R34\" \"$SCOPE34\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "AC2 A admin, B-only guardian: A picker before false A link 201 after true B links 1"
+    },
+    {
+      "kind": "pass",
+      "claim": "H1 transferred case pickup visibility and decisions pass the current-school check.",
+      "evidence_command": "printf '%s\\n' \"$R34\" \"$C34\" \"$TR34\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "H1 A hold 200 A cases 0 B pickup visible to A false A release/lift 409 409 still held 1 B sees pickup true B release/lift 200 200"
+    },
+    {
+      "kind": "pass",
+      "claim": "H1 pre-transfer proposal cannot remove B's live link.",
+      "evidence_command": "printf '%s\\n' \"$R34\" \"$C34\" \"$TR34\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "H1 proposal 200 moved; old school hold 409 B links 1"
+    },
+    {
+      "kind": "pass",
+      "claim": "H2 independent holds cannot be bypassed through the other case.",
+      "evidence_command": "printf '%s\\n' \"$R34\" \"$C34\" \"$TR34\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "H2 independent holds 200 200 holder via other case 409 third via one 409 lifts 200 200 live after first/last 0 1"
+    },
+    {
+      "kind": "pass",
+      "claim": "H2 and M1 unseen companion refused; grouped lift restores one card and both periods.",
+      "evidence_command": "printf '%s\\n' \"$R34\" \"$C34\" \"$TR34\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "H2/M1 grouped hold 200 companions 1 unseen release 409 group lift 200 card copies 1 periods 2"
+    },
+    {
+      "kind": "finding",
+      "claim": "H2 old card stays retired; MEDIUM: new anonymous boarding authorization is listed but cannot be released after ending.",
+      "evidence_command": "printf '%s\\n' \"$R34\" \"$C34\" \"$TR34\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "H2 hold/propose/end 200 200 200 old card release 409 old live 0 new anonymous boarding listed true new release 409"
+    },
+    {
+      "kind": "finding",
+      "claim": "H3 unresolved and held recipients refused; MEDIUM FR-015 rejects verified non-guardian even without a hold.",
+      "evidence_command": "printf '%s\\n' \"$R34\" \"$C34\" \"$TR34\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "FR-015 no hold: verified non-guardian precheck alight locked handover_unverified guardian locked alight H3 held learner unresolved UUID handover_unverified held guardian handover_unverified"
+    },
+    {
+      "kind": "pass",
+      "claim": "M1 account-link restoration preserves one primary.",
+      "evidence_command": "printf '%s\\n' \"$R34\" \"$M34\" \"$H734\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "M1 hold/lift 200 200 restored total 2 primaries 1"
+    },
+    {
+      "kind": "pass",
+      "claim": "H7 compatibility preview and unread count blocked with a sibling link; paused notice exposes learner field only.",
+      "evidence_command": "printf '%s\\n' \"$R34\" \"$M34\" \"$H734\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "H7 preview before 200 true hold 200 sibling links 1 after 403 false unread 403 paused 200 learner"
+    },
+    {
+      "kind": "pass",
+      "claim": "H5 local verified spelling, linked edit, old and new secondary contact checks.",
+      "evidence_command": "printf '%s\\n' \"$R34\" \"$M34\" \"$H734\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "H5 verified local import GUARDIAN_LINK_HELD linked edit GUARDIAN_LINK_HELD old/new secondary held true true send check true"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH H5: a hold between two SMS address checks still allows a barred relay call.",
+      "evidence_command": "printf '%s\\n' \"$R34\" \"$FA34\" \"$F534\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "H5 multi-SMS email=false -> phone1=false -> HTTP-hold=200 -> phone2=true -> relay-spy:barred=true status failed barred relay calls 1 audit after claim 0"
+    },
+    {
+      "kind": "pass",
+      "claim": "H5 already-held secondary phone suppressed.",
+      "evidence_command": "printf '%s\\n' \"$R34\" \"$FA34\" \"$F534\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "H5 already held secondary status failed new relay calls 0 audit total 1"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH H5: local email effect reaches the provider spy after the hold and intervening reservation and authority steps.",
+      "evidence_command": "printf '%s\\n' \"$R34\" \"$FA34\" \"$FE34\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "H5 email, local profile/headroom/transport, legacy sender, grant-only reviewer: email-bar=false -> hold=200 -> reserved-headroom -> profile-check -> provider-spy:barred=true status queued links 0"
+    },
+    {
+      "kind": "pass",
+      "claim": "H6 aged recipientId and legacy address-only email and SMS jobs suppressed even with a sibling link.",
+      "evidence_command": "printf '%s\\n' \"$R34\" \"$Q34\" \"$Q634\" \"$QX34\" \"$RACE34\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "H6 day31 hold 200 sibling links 1 sends 0 queue:match:result:reason:audit email:id:failed:GUARDIAN_ACCESS_PAUSED:1 email:legacy:failed:GUARDIAN_ACCESS_PAUSED:1 sms:id:failed:GUARDIAN_ACCESS_PAUSED:1 sms:legacy:failed:GUARDIAN_ACCESS_PAUSED:1"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH H6: stale lease re-entry duplicates the withholding audit write.",
+      "evidence_command": "printf '%s\\n' \"$R34\" \"$Q34\" \"$Q634\" \"$QX34\" \"$RACE34\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "H6 stale lease re-entry lost audit before/after 1 2 sends 0"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH H6: committed hold precedes dispatch marker and still loses to the queued send.",
+      "evidence_command": "printf '%s\\n' \"$R34\" \"$Q34\" \"$Q634\" \"$QX34\" \"$RACE34\" \"$Z34\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -",
+      "evidence_log_line": "H6 interleave bar=false -> hold=200 -> pre-marker=processing -> send-spy outcome failed withheld 0 links 0"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH under immutable migration rule: existing boarding migration modified.",
+      "evidence_command": "git diff --name-status origin/dev...cdc33ecadd -- '../supabase/migrations/202611*.sql'",
+      "evidence_log_line": "M\tsupabase/migrations/20261110124059_boarding_handover.sql"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH under immutable migration rule: existing identity migration modified.",
+      "evidence_command": "git diff --name-status origin/dev...cdc33ecadd -- '../supabase/migrations/202611*.sql'",
+      "evidence_log_line": "M\tsupabase/migrations/20261110124421_21_identity_relationships_invitations.sql"
+    },
+    {
+      "kind": "fact",
+      "claim": "Existing migration edits are comments only.",
+      "evidence_command": "git diff -U0 origin/dev...cdc33ecadd -- ../supabase/migrations/20261110124059_boarding_handover.sql ../supabase/migrations/20261110124421_21_identity_relationships_invitations.sql | python3 -c 'import sys; a=[x for x in sys.stdin if x[0] in \"+-\" and not x.startswith((\"--- a/\",\"+++ b/\"))];print(\"existing SQL changes:\",len(a),\"diff lines; non-comments:\",sum(not s[1:].strip().startswith(\"--\") for s in a))'",
+      "evidence_log_line": "existing SQL changes: 6 diff lines; non-comments: 0"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH under test-preservation rule: exact guardian deletion tenant predicate assertion removed.",
+      "evidence_command": "git diff -U0 origin/dev...cdc33ecadd -- src/guardians/guardians.service.spec.ts",
+      "evidence_log_line": "-        where: { id: 'g-1', tenant_id: 'tenant-1' },"
+    },
+    {
+      "kind": "fact",
+      "claim": "The exact deletion predicate remains in production code.",
+      "evidence_command": "git grep -n 'deleteMany({ where: { id, tenant_id' -- src/guardians/guardians.service.ts",
+      "evidence_log_line": "src/guardians/guardians.service.ts:145:      return tx.guardians.deleteMany({ where: { id, tenant_id: tenantId } });"
+    },
+    {
+      "kind": "fact",
+      "claim": "M3 committed review spec now registers the actual named-approver service.",
+      "evidence_command": "git grep -nE '(roleRows: \\[\\]|\\.overrideGuard\\(SupabaseGuard\\)|NamedApproverService,|useGlobalGuards|\\.send\\(\\{ intent_id)' -- src/identity/guardian-review.spec.ts",
+      "evidence_log_line": "src/identity/guardian-review.spec.ts:128:        NamedApproverService,"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC4 header menu registration.",
+      "evidence_command": "git grep -nE 'GuardianReviewsMenuItem|view: .cases.|view: .links.|Find by learner|guardian-reviews' -- ../apps/portal/src/components/layout/AppHeader.tsx ../apps/portal/src/components/layout/GuardianReviewsMenuItem.tsx ../apps/portal/src/pages/identity/GuardianReviewPage.tsx ../apps/portal/src/routes/identity.routes.tsx",
+      "evidence_log_line": "../apps/portal/src/components/layout/AppHeader.tsx:180:              {portalRouteInBuild(\"/identity/guardian-reviews\") && <GuardianReviewsMenuItem />}"
+    },
+    {
+      "kind": "pass",
+      "claim": "Guardian review HTTP and persistence spec.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/identity/guardian-review.spec.ts",
+      "evidence_log_line": "Tests:       44 passed, 44 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Guardian hold table contract.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/identity/guardian-hold-tables.repo-contract.spec.ts",
+      "evidence_log_line": "Tests:       3 passed, 3 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Invoice reminder delivery spec.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/finance/finance-reminder-delivery.helper.spec.ts",
+      "evidence_log_line": "Tests:       37 passed, 37 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Queue drain spec.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/queues/job-drain.cov.spec.ts",
+      "evidence_log_line": "Tests:       13 passed, 13 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Notification admission spec.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/notifications/push-channel-admission.NOT_PROVEN.spec.ts",
+      "evidence_log_line": "Tests:       21 passed, 21 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Transport authority lock spec.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/transport/transport-authority-lock.spec.ts",
+      "evidence_log_line": "Tests:       3 passed, 3 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Boarding handover helper spec.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/boarding/boarding-handover.helper.spec.ts",
+      "evidence_log_line": "Tests:       11 passed, 11 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Guardian service spec.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/guardians/guardians.service.spec.ts",
+      "evidence_log_line": "Tests:       36 passed, 36 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Guardian access boundary spec.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/guardians/guardians-access-boundary.spec.ts",
+      "evidence_log_line": "Tests:       13 passed, 13 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Guardian link race spec.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/guardians/guardians-links-race.spec.ts",
+      "evidence_log_line": "Tests:       6 passed, 6 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Communications dispatch helper.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/communication/communications-dispatch.helper.spec.ts",
+      "evidence_log_line": "Tests:       12 passed, 12 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Compatibility parent-teacher controller.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/messages/conversations-parent-teacher.controller.spec.ts",
+      "evidence_log_line": "Tests:       4 passed, 4 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Release catalogue FR-007 spec.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/release-catalogue/release-catalogue-fr-007.spec.ts",
+      "evidence_log_line": "Tests:       6 passed, 6 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Release-list registration repo-contract, not release admission.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" -c jest.repo-contract.config.js --runTestsByPath src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts",
+      "evidence_log_line": "Tests:       151 passed, 151 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Portal reviewer page.",
+      "evidence_command": "nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache src/pages/identity/__tests__/GuardianReviewPage.test.tsx",
+      "evidence_log_line": "      Tests  3 passed (3)"
+    },
+    {
+      "kind": "pass",
+      "claim": "Portal approver panel and reviewer menu.",
+      "evidence_command": "nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache src/tests/pages/admin/role-grants/FR-073.approvers-panel.test.tsx",
+      "evidence_log_line": "      Tests  6 passed (6)"
+    },
+    {
+      "kind": "fact",
+      "claim": "Backend related selector exceeded the instructed execution cutoff.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --listTests --findRelatedTests $(git diff --name-only --relative origin/dev...cdc33ecadd -- 'src/**/*.ts' ':!*spec*' ':!*test*' ':!*release-catalogue*') | python3 -c 'import sys,collections; a=sys.stdin.read().splitlines();print(\"related\",len(a),collections.Counter(f.split(\"/src/\")[-1].split(\"/\")[0] for f in a).most_common(5))'",
+      "evidence_log_line": "related 918 [('auth', 93), ('common', 84), ('sync', 73), ('learner-membership', 58), ('boarding', 54)]"
+    },
+    {
+      "kind": "fact",
+      "claim": "Clean final worktree.",
+      "evidence_command": "git status --porcelain | python3 -c 'import sys;print(\"git status --porcelain entries:\",len(sys.stdin.read().splitlines()))'",
+      "evidence_log_line": "git status --porcelain entries: 0"
+    }
+  ],
+  "changed_files": [],
+  "commits": [],
+  "open_questions": [
+    "How should a school-authorized non-guardian recipient be resolved under FR-015 without admitting an arbitrary unbound reference?",
+    "Independent multi-connection concurrency, live provider delivery, physical handover and release admission were outside this verification.",
+    "The Edge guardian-hold test was not executed because its assertion dependency is a remote URL under the no-hosted-service restriction."
+  ]
+}
+```

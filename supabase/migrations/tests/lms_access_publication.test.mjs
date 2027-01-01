@@ -40,7 +40,7 @@ test('J146: policy, exact review, retry and partition withdrawal with both migra
     CREATE TABLE organizations(tenant_id uuid,id uuid,PRIMARY KEY(tenant_id,id));
     INSERT INTO organizations VALUES ('${tenantId}','${schoolId}');
     CREATE TABLE lms_accommodation_partitions(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),tenant_id uuid, organization_id uuid,owner_ref uuid,version_no int,payload jsonb);`);
-  for (const name of ['20261230024900_lms_access_decisions', '20261230025000_lms_access_drafts']) {
+  for (const name of ['20261230031140_lms_access_decisions', '20261230031141_lms_access_drafts']) {
     await db.exec(await readFile(new URL(`../${name}.sql`, import.meta.url), 'utf8'));
   }
   function adapter(client) {

@@ -39,6 +39,21 @@ export class RowCeilingExceededError extends Error {
   }
 }
 
+/** The most rows one school list walks before it says it is too long: 100 pages of 100. */
+export const SCHOOL_LIST_MAX_ROWS = 10_000;
+
+/** For a walk with its own page shape: refuses the next page instead of passing the ceiling. */
+export function assertRowCeiling(
+  resource: string,
+  held: number,
+  incoming: number,
+  maxRows: number = SCHOOL_LIST_MAX_ROWS,
+): void {
+  if (held + incoming > maxRows) {
+    throw new RowCeilingExceededError(resource, maxRows);
+  }
+}
+
 /**
  * Every row the endpoint reports, or a thrown error. Never a silently capped
  * slice, and never an unbounded materialisation.

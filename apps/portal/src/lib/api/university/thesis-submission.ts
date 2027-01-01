@@ -4,6 +4,7 @@
  * submission itself is in research-examination.ts.
  */
 import { backendApi } from '../backendApi';
+import { assertRowCeiling } from '@/lib/api/bounded-rows';
 
 export interface OwnResearchProject {
   id: string;
@@ -24,6 +25,7 @@ export async function fetchOwnResearchProjects(): Promise<OwnResearchProject[]> 
       '/university/research/own/projects',
       { params: { limit: 100, ...(cursor ? { cursor } : {}) } },
     );
+    assertRowCeiling('Your research projects', projects.length, response.data.items.length);
     projects.push(...response.data.items);
     cursor = response.data.next_cursor;
   } while (cursor);

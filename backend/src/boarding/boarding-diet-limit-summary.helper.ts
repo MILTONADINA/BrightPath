@@ -4,6 +4,7 @@ import type { ActorOrganizationScope } from '../common/organization-scope.helper
 import type { PrismaService } from '../prisma/prisma.service';
 import { DIET_LIMIT_MIGRATION } from './boarding-diet-limit-authority.helper';
 import { boardingOrganizationScopeSql } from './boarding-organization-scope.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 
 const PAGE_SIZE = 100;
 
@@ -57,6 +58,11 @@ export async function summariseDeclaredDietLimits(
       ORDER BY key ASC
       LIMIT ${PAGE_SIZE}
     `),
+    );
+    assertMaterializationWithinLimit(
+      limits.length,
+      rows.length,
+      'Boarding diet limits',
     );
     for (const row of rows) {
       limits.push({ type: row.type, count: Number(row.count) });

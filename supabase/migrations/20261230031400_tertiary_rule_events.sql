@@ -25,6 +25,8 @@ CREATE TABLE public.tertiary_rule_events (
          AND kinds <@ ARRAY['drop','swap'] AND notice_required IS NOT NULL AND refund_required IS NOT NULL))
 );
 ALTER TABLE public.tertiary_rule_events ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tertiary_rule_events_deny_direct ON public.tertiary_rule_events
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 REVOKE ALL ON public.tertiary_rule_events FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT, INSERT ON public.tertiary_rule_events TO service_role;
 COMMIT;

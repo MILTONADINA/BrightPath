@@ -12,6 +12,7 @@ import type { ClassFormAccess } from "@/hooks/useClassFormAccess";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import type { AcademicYear, AcademicYearInsert, ApiError } from "./types";
+import { assertRowCeiling } from '@/lib/api/bounded-rows';
 
 /** Every page of the school's year choices (the stored-grant read). */
 async function yearChoiceRows(): Promise<AcademicYear[]> {
@@ -19,6 +20,7 @@ async function yearChoiceRows(): Promise<AcademicYear[]> {
   let cursor: string | undefined;
   do {
     const page = await fetchYearChoices(cursor);
+    assertRowCeiling('Academic years', rows.length, page.data.length);
     rows.push(...(page.data as unknown as AcademicYear[]));
     cursor = page.meta.nextCursor ?? undefined;
   } while (cursor);

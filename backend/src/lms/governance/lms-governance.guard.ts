@@ -7,6 +7,7 @@ import {
 import type { Prisma } from '@prisma/client';
 import { isUUID } from 'class-validator';
 import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
+import { requestAuthorizationSnapshot } from '../../auth/request-authorization-snapshot.helper';
 import { loadSessionAssurance } from '../../auth/mfa-session-proof.helper';
 import { requireSchoolCapability } from '../../auth/role-grants/school-capability-holding.helper';
 import { releaseOnStepUp } from '../../common/errors/step-up-refusal.exception';
@@ -73,6 +74,9 @@ export class LmsGovernanceGuard implements CanActivate {
         !isUUID(schoolId)
       )
         throw new ForbiddenException();
+      // FR-018: a grant at a second school is not used while another one is the acting school.
+      const acting = await requestAuthorizationSnapshot(this.db, req);
+      if (acting?.leafSchoolId !== schoolId) throw new ForbiddenException();
       await authorize(this.db, req, schoolId, family);
       if (
         req.method === 'POST' &&

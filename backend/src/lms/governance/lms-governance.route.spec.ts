@@ -19,6 +19,7 @@ import {
 
 const schoolId = intent(1);
 const sourceId = intent(2);
+const otherSchool = intent(8);
 type Row = Record<string, unknown>;
 const families = [
   'lms_capability_profile',
@@ -33,6 +34,8 @@ describe.each(families)('J143 J144 J190 %s', (family) => {
   let rows: Row[], grant: Row, source: Row;
   let waiting: () => void;
   let proven: boolean;
+  let grants: Row[];
+  let database: object;
   const audit = jest.fn();
   const session = sessionAssurance();
   const match = (where: Row, row: Row) =>
@@ -49,8 +52,13 @@ describe.each(families)('J143 J144 J190 %s', (family) => {
     const tables = grantTables(
       [staffGrant({ organization_id: schoolId }), grant],
       [],
-      { tenant: TENANT, person: TEACHER, schools: [schoolId] },
+      { tenant: TENANT, person: TEACHER, schools: [schoolId, otherSchool] },
     );
+    grants = tables.access_grants.rows;
+    // The profile names no school: the acting one is the only one granted.
+    Object.assign(tables.profiles, {
+      findUnique: async () => ({ organization_id: null }),
+    });
     source = {
       tenant_id: TENANT,
       organization_id: schoolId,
@@ -107,6 +115,7 @@ describe.each(families)('J143 J144 J190 %s', (family) => {
         },
       },
     };
+    database = db;
     app = await bootLmsRoutes(
       db,
       person,
@@ -170,6 +179,32 @@ describe.each(families)('J143 J144 J190 %s', (family) => {
       await send().expect(403);
     }
     expect(rows).toHaveLength(0);
+  });
+  it('FR-018 a grant at a second school is not used while another one is the acting school, also for a stored answer', async () => {
+    await send().expect(201);
+    grants.push(
+      staffGrant({ id: intent(20), organization_id: otherSchool }),
+      namedGrant(capability, { id: intent(21), organization_id: otherSchool }),
+    );
+    // Two schools and no acting one: refused.
+    await get('sources').expect(403);
+    await app.close();
+    // The session acts in the other school; the first one is out of reach.
+    app = await bootLmsRoutes(
+      database,
+      person,
+      [{ role: 'teacher', organization_id: otherSchool }],
+      [{ provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor }],
+    );
+    await get('sources').expect(403);
+    await get('versions').expect(403);
+    await send().expect(403);
+    await send('draft', 1, 5).expect(403);
+    expect(rows).toHaveLength(1);
+    await request(app.getHttpServer())
+      .get(`${path}/versions`)
+      .query({ schoolId: otherSchool })
+      .expect(200);
   });
   it('AC-D rechecks after lock, releases refused keys, protects replay', async () => {
     proven = false;

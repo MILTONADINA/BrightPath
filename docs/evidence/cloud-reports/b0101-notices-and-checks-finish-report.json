@@ -3,7 +3,7 @@
  "brief": "lead-b0101-notices-and-checks-finish",
  "branch": "feature/cloud-b0101-notices-and-checks-finish",
  "base": "5bc53dcc90 (origin/feature/ready-group3-20270101, contains origin/dev) with feature/cloud-b0101-unavailable-reads 10289c7d21 merged",
- "head": "the commit carrying this report",
+ "head": "371cb13b0c (code); the commit that adds this report follows it",
  "items": [
   {
    "item": "J062",
@@ -23,14 +23,19 @@
     "A guardian or learner with no staff role can hold no school grant, so a guardian still cannot set their own preference (backend/src/auth/role-grants/school-capability-holding.helper.ts isStaffMemberOfSchool; comm-preference.service.ts assertOwnPerson).",
     "No menu entry for /communication/preferences: the page needs a guardian id in its address and has no picker (apps/portal/src/routes/shared.routes.tsx:184).",
     "Conversation sending still asks communication.message.send with no school, which no stored grant answers (backend/src/messages/conversation-send-policy.service.ts:183); outside the four named files.",
-    "No new portal test: the report and block dialogs and the preferences page follow the FR-027 answer, covered by us-09.1 and fr-012 tests."
+    "No new portal test: the report and block dialogs and the preferences page follow the FR-027 answer; us-09.1, fr-012 and comm-capabilities-fail-closed pass (102/102 in the 17 files run)."
    ]
   },
   {
    "item": "J064",
    "final": "no",
+   "done": "nothing new built. Already on the base: draft by the stored communication.dispatch grant, publish by a second person (comm-audience-publish.service.ts:87), accept with one effect per request id and consent read again (comm-dispatch-accept.helper.ts, comm-dispatch-audience.helper.ts), external sending off.",
    "missing": [
-    "not started"
+    "No whole-way HTTP test from an empty school, so AC1 and AC2 are not shown for this item.",
+    "A grant-only person cannot write the message a dispatch carries: conversation sending asks communication.message.send with no school (backend/src/messages/conversation-send-policy.service.ts:183) and messages.module.ts:61 binds the stored grants, which refuse that.",
+    "No stepping and no stored cursor. An audience is capped at 500 at the draft DTO (audiences/dto/comm-audience.dto.ts:50), at publish (audiences/comm-audience-publish.service.ts:123) and at resolve (outbox/comm-dispatch-audience.helper.ts:90), so one accept covers it and a larger notice is refused.",
+    "No dispatch screen is mounted: apps/portal/src/pages/communication/dispatch/DispatchComposer.tsx is imported only by its test.",
+    "The publisher is admitted by the school-named approver port (comm-approver.port.ts), not by a stored communication grant; kept as dev has it."
    ]
   }
  ],
@@ -41,11 +46,12 @@
   "FR-024.e: being able to message means the stored communication.message.send at the acting school; no single acting school, support session, or no staff role is refused."
  ],
  "tests": [
-  "jest src/analytics src/consents: 1467/1468 before the last fix, then the two J specs 45/45",
-  "portal and backend typecheck after the merge: 0 errors",
-  "jest src/communication: 2724/2731; the 7 failures are the base reds (approvals controller 6, sec019-future-clock)",
-  "comm-participant.http.spec.ts 13/13; removing the in-transaction question or the replay view fails 2 tests",
-  "backend tsc and eslint on changed files clean"
+  "jest src/communication: 2724/2731, the 7 failures are the base reds (approvals controller 6, sec019-future-clock)",
+  "comm-participant.http.spec.ts 19/19; removing the in-transaction question or the replay view failed 2 tests",
+  "jest src/common src/release-catalogue src/auth/role-grants: 30 suites red, failing test names identical to the base after one fix (grant-door.spec-helper pipe, FR-005)",
+  "jest src/analytics src/consents: 1467/1468 before the last fix, then the two J specs pass",
+  "backend tsc and portal typecheck: 0 errors; eslint clean on changed files",
+  "semgrep ratchet: SKIPPED, semgrep is not installed here"
  ],
  "reds_identical_on_base": {
   "backend": [
@@ -62,7 +68,8 @@
    "role-grant-rebinding",
    "role-grant.resolver.BP-REVOCATION-001",
    "school-capability.BP-GRANT-REBIND-001",
-   "staff-grant-routes.census"
+   "staff-grant-routes.census",
+   "also in src/common: SEC-F18, build-excluded-imports, fr-020-no-direct-secret-env, G5.5 census (pins), keyset-cursor-seven-routes, raw-sql guards, feature-79 and security-content specs, G6.3, G3.6 and the validation specs"
   ],
   "portal": [
    "FR-010.prototypeModulesAbsent",
@@ -71,12 +78,14 @@
   ],
   "other": [
    "check-openapi-freshness.mjs: app-module-routes.spec-helper.ts 'jest' not found"
-  ]
+  ],
+  "note": "names compared; census bodies read for separation-of-duty, catalogue scope and G5.5, no line names a route of this brief's J063"
  },
  "census_pins": "not written; stale at least compiledBindings 3553->3636, typedCatalogueBindings 538->719, cataloguedTenantRoutes 319->447 and several deciderCounts; 0 REFUSED lines",
  "process_notes": [
   "gitleaks was not re-run before the pushes of a16c60e64a and d1ac2028ed (the pre-commit secret scan passed); run afterwards over origin/dev..HEAD: no leaks."
  ],
- "hand_written": "backend/src/consents, backend/src/analytics, backend/src/auth/role-grants/grant-door.spec-helper.ts, features 63 and 83, portal merge resolutions in communication",
- "changed_assertions": "fr-024-capability-gate, fr-016-report-rows, FR-027 parity, service and controller specs now expect communication.message.send at the acting school for block, report and preference (FR-024.e)."
+ "hand_written": "backend/src/communication (participant helper, services, controllers, projection, specs), backend/src/consents, backend/src/analytics, backend/src/auth/role-grants/grant-door.spec-helper.ts, features 09, 63 and 83, portal merge resolutions in communication",
+ "changed_assertions": "fr-024-capability-gate, fr-016-report-rows, FR-027 parity, service and controller specs now expect communication.message.send at the acting school for block, report and preference (FR-024.e).",
+ "pin_notes": "the merged unavailable-reads entries move counts (SchoolGrantDoor deciders 34 to 41, compiledBindings 3629 to 3636, typedCatalogueBindings 712 to 719 against base measured values); J063 added no catalogue entry. The duplicate in separation-of-duty.census (sync.retained_report.create) is on the base."
 }

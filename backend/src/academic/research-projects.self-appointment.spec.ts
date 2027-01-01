@@ -59,6 +59,9 @@ async function build(held = project()) {
         return Promise.resolve(LINKS[id] ? { id, ...LINKS[id] } : null);
       }),
     },
+    academic_programs: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'academic-1' }),
+    },
     research_projects: {
       findFirst: jest.fn().mockResolvedValue(held),
       create: jest.fn().mockResolvedValue({ id: 'rp-1' }),
@@ -77,6 +80,7 @@ async function build(held = project()) {
 const body = (over: { supervisor_id?: string; co_supervisor_id?: string }) => ({
   title: 'Thesis',
   research_type: 'thesis',
+  academic_program_id: 'academic-1',
   student_program_enrollment_id: 'enr-1',
   supervisor_id: OTHER_STAFF,
   ...over,

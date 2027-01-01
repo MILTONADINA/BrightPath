@@ -1,7 +1,7 @@
 // Test-only Prisma-shaped SQL transport. Queries execute on the replayed
 // database; no target records or database outcomes are synthesised here.
 const assert = require('node:assert/strict');
-const tables = ['profiles', 'security_round_assignments', 'security_round_assignment_revocations', 'security_round_observations', 'operation_evidence_links', 'operation_evidence_publications', 'audit_logs', 'audit_facts'];
+const tables = ['profiles', 'security_rounds', 'security_round_assignments', 'security_round_assignment_revocations', 'security_round_observations', 'operation_evidence_links', 'operation_evidence_publications', 'audit_logs', 'audit_facts'];
 const ident = (name) => { assert.match(name, /^[a-z_]+$/); return name; };
 const scalar = (value) => value && typeof value === 'object' && !(value instanceof Date) && !Array.isArray(value) ? JSON.stringify(value) : value;
 function shim(connection, state) {

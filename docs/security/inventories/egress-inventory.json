@@ -21,7 +21,7 @@
   "totals": {
     "files": 87,
     "sites": 132,
-    "unlisted_files": 0,
+    "unlisted_files": 1,
     "guarded_consumers": 6
   },
   "files": [
@@ -756,7 +756,7 @@
       "reviewed_site_count": 1
     },
     {
-      "file": "backend/src/tertiary/tertiary-db.helper.ts",
+      "file": "backend/src/tertiary/tertiary-page.helper.ts",
       "surface": "backend",
       "sites": [
         {
@@ -767,10 +767,10 @@
       ],
       "literal_hosts": [],
       "config_keys": [],
-      "allowlisted": true,
-      "control": "INV-SEC-098:not-network",
-      "reason": "a local database-reader callback named fetch",
-      "reviewed_site_count": 1
+      "allowlisted": false,
+      "control": "UNLISTED",
+      "reason": null,
+      "reviewed_site_count": null
     },
     {
       "file": "supabase/functions/_shared/canonical-mobile-money-settlement.ts",

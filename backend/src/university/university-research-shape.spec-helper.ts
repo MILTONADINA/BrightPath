@@ -2,6 +2,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 import { UserRole } from '../auth/roles.decorator';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import { universityTestContext } from './university-test-context.spec-helper';
+import { academicProgramme } from './academic-programme.spec-helper';
 
 /**
  * Shared world for the university research `*.response-shape.spec.ts` files
@@ -86,9 +87,10 @@ export function seedProject(fake: FakePrisma, proposalVersion = 1): void {
     id: PROJECT,
     supervisor_id: STAFF,
     proposal_version: proposalVersion,
+    academic_programs: academicProgramme(PROGRAMME, TENANT, ORG),
     student_program_enrollments: {
       student_id: STUDENT,
-      program_id: PROGRAMME,
+      program_id: OTHER_ID,
       programs: { organization_id: ORG },
     },
   });

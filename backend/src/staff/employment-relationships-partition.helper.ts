@@ -1,31 +1,33 @@
+import type { StaffDataPartition } from '../common/capabilities/employment-relationships.capabilities';
 import {
   employmentCapabilityGranted,
   partitionReadCapability,
   STAFF_DATA_PARTITIONS,
-  type StaffDataPartition,
 } from '../common/capabilities/employment-relationships.capabilities';
 import type { EmploymentTx } from './employment-relationships.helper';
 
 /**
- * One table per purpose partition (`hr_partition_*`). Each read goes to exactly
- * one table; there is no join, view or JSON column that spans partitions.
- * Every payload is stored encrypted (EncryptionService), so a database read
- * outside this path never yields partition content in clear.
+ * One table per purpose partition (`hr_partition_*`). Each read and write goes
+ * to exactly one table; there is no join, view or JSON column that spans
+ * partitions. Sensitive values are stored encrypted (EncryptionService).
  */
 export interface PartitionRow {
   id: string;
   employment_id: string;
   classification: string;
-  payload_ciphertext: string;
+  payload_ciphertext: string | null;
+  actor_id: string | null;
+  [column: string]: unknown;
 }
 
 export interface PartitionDelegate {
   findMany(args: {
     where: Record<string, unknown>;
     take: number;
-    orderBy: { id: 'asc' };
-    select: Record<keyof PartitionRow, true>;
+    orderBy: Record<string, 'asc' | 'desc'>[];
+    select: Record<string, true>;
   }): Promise<PartitionRow[]>;
+  create(args: { data: Record<string, unknown> }): Promise<PartitionRow>;
 }
 
 export function partitionDelegate(
@@ -46,7 +48,7 @@ export function partitionDelegate(
   return delegates[partition] as PartitionDelegate;
 }
 
-export const PARTITION_ROW_SELECT: Record<keyof PartitionRow, true> = {
+export const PARTITION_ROW_SELECT: Record<string, true> = {
   id: true,
   employment_id: true,
   classification: true,

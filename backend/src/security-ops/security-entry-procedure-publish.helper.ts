@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
+import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import {
   applyOnce,
   intentDigest,
@@ -77,53 +78,66 @@ export function publishEntryProcedure(
         : entryProcedureStale();
     },
     effect: () =>
-      prisma.$transaction(async (tx) => {
-        await authorize(tx);
-        const draft = await tx.security_entry_procedure_drafts.findFirst({
-          where: { ...scope, id: draftId },
-        });
-        if (!draft) throw securityRecordNotFound();
-        refuseSelfApproval(draft.drafted_by, actor.userId, FAMILY);
-        const prior = await tx.security_entry_procedure_publications.findFirst({
-          where: { ...scope, draft_id: draftId },
-        });
-        if (prior) throw alreadyPublished();
-        const latest = await latestEntryProcedureVersion(tx, actor);
-        if (latest !== draft.base_version) throw entryProcedureStale();
-        const version = latest + 1;
-        await tx.security_entry_procedures.create({
-          data: {
-            ...scope,
-            version,
-            required_fields: draft.required_fields,
-            retention_class: draft.retention_class,
-            day_boundary_minutes: draft.day_boundary_minutes,
-            created_by: draft.drafted_by,
-            created_at: now,
-          },
-        });
-        const publication =
-          await tx.security_entry_procedure_publications.create({
+      withNaturalKeyLock(
+        prisma,
+        FAMILY,
+        [scope.tenant_id, scope.organization_id],
+        async (tx) => {
+          await authorize(tx);
+          const draft = await tx.security_entry_procedure_drafts.findFirst({
+            where: { ...scope, id: draftId },
+          });
+          if (!draft) throw securityRecordNotFound();
+          refuseSelfApproval(draft.drafted_by, actor.userId, FAMILY);
+          const prior =
+            await tx.security_entry_procedure_publications.findFirst({
+              where: { ...scope, draft_id: draftId },
+            });
+          if (prior) throw alreadyPublished();
+          const latest = await latestEntryProcedureVersion(tx, actor);
+          if (latest !== draft.base_version) throw entryProcedureStale();
+          // Only the newest draft of this version is publishable.
+          const newest = await tx.security_entry_procedure_drafts.findFirst({
+            where: { ...scope, base_version: draft.base_version },
+            orderBy: { created_at: 'desc' },
+          });
+          if (newest && newest.created_at > draft.created_at)
+            throw entryProcedureStale();
+          const version = latest + 1;
+          await tx.security_entry_procedures.create({
             data: {
               ...scope,
-              draft_id: draft.id,
-              drafted_by: draft.drafted_by,
-              published_by: actor.userId,
               version,
-              reason: body.reason,
-              intent_id: body.intent_id,
-              request_digest: digest,
-              published_at: now,
+              required_fields: draft.required_fields,
+              retention_class: draft.retention_class,
+              day_boundary_minutes: draft.day_boundary_minutes,
+              created_by: draft.drafted_by,
+              created_at: now,
             },
           });
-        await auditGovernedRecord(
-          tx,
-          actor,
-          'security.entry_procedure.published',
-          'SecurityEntryProcedurePublication',
-          publication.id,
-        );
-        return publication;
-      }),
+          const publication =
+            await tx.security_entry_procedure_publications.create({
+              data: {
+                ...scope,
+                draft_id: draft.id,
+                drafted_by: draft.drafted_by,
+                published_by: actor.userId,
+                version,
+                reason: body.reason,
+                intent_id: body.intent_id,
+                request_digest: digest,
+                published_at: now,
+              },
+            });
+          await auditGovernedRecord(
+            tx,
+            actor,
+            'security.entry_procedure.published',
+            'SecurityEntryProcedurePublication',
+            publication.id,
+          );
+          return publication;
+        },
+      ),
   });
 }

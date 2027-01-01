@@ -9,18 +9,18 @@ import { newIntentId } from '@/lib/api/hr-employments';
  * The id lives in memory only: nothing is stored or queued.
  */
 export function useDraftIntent() {
-  const ref = useRef<{ digest: string; id: string } | null>(null);
+  // Kept per content, so a change that is undone gets its first id back.
+  const ref = useRef(new Map<string, string>());
 
   const intentFor = useCallback((draft: unknown): string => {
     const digest = JSON.stringify(draft);
-    if (!ref.current || ref.current.digest !== digest) {
-      ref.current = { digest, id: newIntentId() };
-    }
-    return ref.current.id;
+    const held = ref.current.get(digest) ?? newIntentId();
+    ref.current.set(digest, held);
+    return held;
   }, []);
 
   const reset = useCallback(() => {
-    ref.current = null;
+    ref.current.clear();
   }, []);
 
   return { intentFor, reset };

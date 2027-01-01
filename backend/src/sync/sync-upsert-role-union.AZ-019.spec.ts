@@ -156,20 +156,34 @@ async function world() {
     access_grant_revocations: model([]),
     user_roles: model(roleRows),
     staff: model([
-      { id: 'st-mixed', tenant_id: T, user_id: MIXED, deleted_at: null },
+      {
+        id: 'st-mixed',
+        tenant_id: T,
+        organization_id: A,
+        user_id: MIXED,
+        deleted_at: null,
+      },
       {
         id: 'st-approver',
         tenant_id: T,
+        organization_id: A,
         user_id: APPROVER_ELSEWHERE,
         deleted_at: null,
       },
       {
         id: 'st-approver-a',
         tenant_id: T,
+        organization_id: A,
         user_id: APPROVER_A,
         deleted_at: null,
       },
-      { id: 'st-nurse', tenant_id: T, user_id: NURSE_MIXED, deleted_at: null },
+      {
+        id: 'st-nurse',
+        tenant_id: T,
+        organization_id: A,
+        user_id: NURSE_MIXED,
+        deleted_at: null,
+      },
     ]),
     classes: model([cls(ID.clsA1, 'st-mixed'), cls(ID.clsA2, null)]),
     class_sections: model([

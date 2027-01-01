@@ -6,6 +6,10 @@ import {
 import { budgetVerdictForRow } from './comm-outbox-reserve.helper';
 import { ACTIVE_STATES } from '../recipient-link-rules.helper';
 import { findBlockedRecipientIds } from '../user-block-rules.helper';
+import {
+  GUARDIAN_PAUSED_REASON,
+  heldForLearner,
+} from '../../identity/guardian-hold-recipient.helper';
 import { findCurrentPreference } from '../comm-preference-rules.helper';
 import { dropExplicitSmsOptOuts } from '../sms/sms-consent.helper';
 import { findActiveSmsBudget } from '../sms/sms-budget.helper';
@@ -135,6 +139,12 @@ export async function recheckOutboxRow(
     select: { user_id: true, phone_primary: true, sms_opt_in: true },
   });
   if (!guardian) return { ok: false, reason: SUPPRESS_RECIPIENT };
+  // Feature 21 P3-34: the relationship row above knows nothing of a hold.
+  const held = await heldForLearner(prisma, tenantId, link.learner_ref, {
+    guardianId: link.person_ref,
+    userId: guardian.user_id,
+  });
+  if (held) return { ok: false, reason: GUARDIAN_PAUSED_REASON };
   if (!guardian.sms_opt_in) return { ok: false, reason: SUPPRESS_OPTED_OUT };
 
   const kept = await dropExplicitSmsOptOuts(

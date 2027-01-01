@@ -31,6 +31,9 @@ import 'package:brightpath_api/src/model/progression_policies_controller_draft20
 import 'package:brightpath_api/src/model/progression_policies_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/progression_policy_approval_dto.dart';
 import 'package:brightpath_api/src/model/progression_policy_draft_dto.dart';
+import 'package:brightpath_api/src/model/progression_policy_reference_add_dto.dart';
+import 'package:brightpath_api/src/model/progression_policy_references_controller_add201_response.dart';
+import 'package:brightpath_api/src/model/progression_policy_references_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/transfers_controller_admit201_response.dart';
 import 'package:brightpath_api/src/model/transfers_controller_export201_response.dart';
 import 'package:brightpath_api/src/model/transfers_controller_get200_response.dart';
@@ -1373,6 +1376,214 @@ class LearnerMembershipApi {
     }
 
     return Response<ProgressionPoliciesControllerDraft201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Add one reference a progression policy of the school may cite
+  /// Needs a person the school named for progression.policy, or the school-issued progression.policy.approve operation grant. A reference is never edited: add another to replace it.
+  ///
+  /// Parameters:
+  /// * [idempotencyKey] - Client-generated key (8 to 128 URL-safe characters) bound to this operation, the caller and the request content. Send the same key with the same body to retry.
+  /// * [progressionPolicyReferenceAddDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ProgressionPolicyReferencesControllerAdd201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ProgressionPolicyReferencesControllerAdd201Response>>
+      progressionPolicyReferencesControllerAdd({
+    required String idempotencyKey,
+    required ProgressionPolicyReferenceAddDto progressionPolicyReferenceAddDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/progression/policy-references';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        r'Idempotency-Key': idempotencyKey,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(ProgressionPolicyReferenceAddDto);
+      _bodyData = _serializers.serialize(progressionPolicyReferenceAddDto,
+          specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ProgressionPolicyReferencesControllerAdd201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  ProgressionPolicyReferencesControllerAdd201Response),
+            ) as ProgressionPolicyReferencesControllerAdd201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ProgressionPolicyReferencesControllerAdd201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List the progression policy references of the school
+  /// Newest first, at most 100 a page, optionally of one kind. Needs the same person as drafting.
+  ///
+  /// Parameters:
+  /// * [kind]
+  /// * [limit]
+  /// * [cursor] - next_cursor of the previous page
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ProgressionPolicyReferencesControllerList200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ProgressionPolicyReferencesControllerList200Response>>
+      progressionPolicyReferencesControllerList({
+    String? kind,
+    num? limit = 50,
+    num? cursor,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/progression/policy-references';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (kind != null)
+        r'kind':
+            encodeQueryParameter(_serializers, kind, const FullType(String)),
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
+      if (cursor != null)
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(num)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ProgressionPolicyReferencesControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  ProgressionPolicyReferencesControllerList200Response),
+            ) as ProgressionPolicyReferencesControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ProgressionPolicyReferencesControllerList200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

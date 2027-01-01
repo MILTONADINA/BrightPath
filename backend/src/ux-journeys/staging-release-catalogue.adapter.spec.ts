@@ -68,6 +68,11 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
     // pending ids (FR-009d) and the named capabilities (FR-009a).
     const published = [
       'BP-ATTENDANCE-POLICY-001',
+      // J010 (PROVISIONAL b1229): the audience and quiet-hours menu ids.
+      'BP-COMMS-AUDIENCE-DRAFT-001',
+      'BP-COMMS-AUDIENCE-PUBLISH-001',
+      'BP-COMMS-QUIET-HOURS-DRAFT-001',
+      'BP-COMMS-QUIET-HOURS-SIGN-001',
       // Reason: FR-009d publishes the pending ids here.
       // Ledger BM-126, BM-139. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
       // supervisor ruling 2026-12-23, owner confirms before main
@@ -121,6 +126,10 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
         'BP-SAAS-ACTIVATE-001',
         'BP-TENANT-PROVISION-001',
         'BP-TENANT-RESTRICT-001',
+        // J111: no release row; answered to the holder of its stored duty.
+        'platform.plan_entitlements.list',
+        // J168: the operator's own duty rules, by the live grant alone.
+        'access.duty_rules.platform.draft_list',
         // Operator screens (J023-J027): vocabulary; answered per person only.
         'profile.claims.tenant_read',
         'profile.claims.check',
@@ -128,8 +137,14 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
         'profile.locale.evidence_submit',
         'profile.locale.admit',
         'ops.signal_inventory.draft',
+        'ops.webhook_retention.manage',
+        'ops.job_retention.manage',
         'ops.signal_inventory.approve',
         'release.cohort_membership.draft_list',
+        'platform.performance.read',
+        'platform.feature_catalogue.list',
+        // P5-44: the country profile catalogue screen.
+        'platform.country_profile.publish',
       ].map((operationId) => ({ operationId, surfaces: ['portal'] })),
     );
   });

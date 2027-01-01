@@ -14,6 +14,7 @@ import Tabs from '@mui/material/Tabs';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import {
+  STAFF_DATA_PARTITIONS,
   readStaffPartition,
   type HrPartitionResult,
   type StaffDataPartition,
@@ -27,6 +28,7 @@ import {
   EmploymentLoading,
 } from './EmploymentStatePanels';
 import { wrapTextSx } from './EmploymentStatePanels.helpers';
+import { PartitionWriteForm } from './PartitionWriteForm';
 
 const PARTITION_COPY: Record<StaffDataPartition, { label: string; purpose: string }> = {
   contact: { label: 'Contact', purpose: 'Work and emergency contact details.' },
@@ -58,7 +60,16 @@ function PayloadView({ payload }: { payload: unknown }) {
   );
 }
 
-function PartitionPanel({ staffId, partition, online }: { staffId: string; partition: StaffDataPartition; online: boolean }) {
+interface PanelProps {
+  staffId: string;
+  partition: StaffDataPartition;
+  online: boolean;
+  readable: boolean;
+  /** The record to write against; absent where the viewer may not write. */
+  writeTo?: string;
+}
+
+function PartitionPanel({ staffId, partition, online, readable, writeTo }: PanelProps) {
   const [purpose, setPurpose] = useState('');
   const [purposeError, setPurposeError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -90,6 +101,16 @@ function PartitionPanel({ staffId, partition, online }: { staffId: string; parti
   if (error?.kind === 'disabled') return <EmploymentDisabled what={copy.label} />;
   if (error && (error.kind === 'denied' || error.kind === 'notFound')) return <EmploymentDenied />;
 
+  const writer = writeTo && <PartitionWriteForm employmentId={writeTo} partition={partition} online={online} />;
+  if (!readable) {
+    return (
+      <Box sx={{ display: 'grid', gap: 2, pt: 2 }}>
+        <Typography variant="body2" sx={wrapTextSx}>{copy.purpose}</Typography>
+        {writer}
+      </Box>
+    );
+  }
+
   return (
     <Box sx={{ display: 'grid', gap: 2, pt: 2 }}>
       <Typography variant="body2" sx={wrapTextSx}>{copy.purpose}</Typography>
@@ -117,6 +138,7 @@ function PartitionPanel({ staffId, partition, online }: { staffId: string; parti
           ))}
         </Box>
       )}
+      {writer}
     </Box>
   );
 }
@@ -125,32 +147,39 @@ export interface PartitionTabsProps {
   staffId: string;
   /** Partitions whose read capability the viewer holds. Empty = deny all. */
   heldPartitions: readonly StaffDataPartition[];
+  /** Partitions whose write capability the viewer holds. */
+  writablePartitions?: readonly StaffDataPartition[];
+  employmentId?: string | null;
   online: boolean;
 }
 
-export function PartitionTabs({ staffId, heldPartitions, online }: PartitionTabsProps) {
+export function PartitionTabs({ staffId, heldPartitions, writablePartitions = [], employmentId, online }: PartitionTabsProps) {
+  const writable = employmentId ? writablePartitions : [];
+  const shown = STAFF_DATA_PARTITIONS.filter((p) => heldPartitions.includes(p) || writable.includes(p));
   const baseId = useId();
   const [active, setActive] = useState(0);
   useEffect(() => {
-    if (active >= heldPartitions.length) setActive(0);
-  }, [active, heldPartitions.length]);
+    if (active >= shown.length) setActive(0);
+  }, [active, shown.length]);
 
-  if (heldPartitions.length === 0) {
+  if (shown.length === 0) {
     return <EmploymentDenied label="You do not have access to any staff information sections." />;
   }
-  const partition = heldPartitions[Math.min(active, heldPartitions.length - 1)];
+  const partition = shown[Math.min(active, shown.length - 1)];
   return (
     <Box>
-      <Tabs value={Math.min(active, heldPartitions.length - 1)} onChange={(_, v: number) => setActive(v)}
+      <Tabs value={Math.min(active, shown.length - 1)} onChange={(_, v: number) => setActive(v)}
         variant="scrollable" scrollButtons="auto" aria-label="Staff information sections">
-        {heldPartitions.map((p, i) => (
+        {shown.map((p, i) => (
           <Tab key={p} label={PARTITION_COPY[p].label} id={`${baseId}-tab-${i}`}
             aria-controls={`${baseId}-panel-${i}`} sx={{ textTransform: 'none' }} />
         ))}
       </Tabs>
       <Box role="tabpanel" id={`${baseId}-panel-${active}`} aria-labelledby={`${baseId}-tab-${active}`}>
         {/* key remounts the panel so a previous section's payload is dropped */}
-        <PartitionPanel key={partition} staffId={staffId} partition={partition} online={online} />
+        <PartitionPanel key={partition} staffId={staffId} partition={partition} online={online}
+          readable={heldPartitions.includes(partition)}
+          writeTo={employmentId && writable.includes(partition) ? employmentId : undefined} />
       </Box>
     </Box>
   );

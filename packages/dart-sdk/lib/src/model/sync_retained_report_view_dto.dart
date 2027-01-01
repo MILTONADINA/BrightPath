@@ -19,6 +19,7 @@ part 'sync_retained_report_view_dto.g.dart';
 /// * [expiresAt]
 /// * [readAuthority]
 /// * [currentDataImplied]
+/// * [retentionRuleVersion] - The rule version stored at keep time; null on older rows.
 @BuiltValue()
 abstract class SyncRetainedReportViewDto
     implements
@@ -45,6 +46,10 @@ abstract class SyncRetainedReportViewDto
 
   @BuiltValueField(wireName: r'currentDataImplied')
   bool get currentDataImplied;
+
+  /// The rule version stored at keep time; null on older rows.
+  @BuiltValueField(wireName: r'retentionRuleVersion')
+  num? get retentionRuleVersion;
 
   SyncRetainedReportViewDto._();
 
@@ -111,6 +116,13 @@ class _$SyncRetainedReportViewDtoSerializer
       object.currentDataImplied,
       specifiedType: const FullType(bool),
     );
+    yield r'retentionRuleVersion';
+    yield object.retentionRuleVersion == null
+        ? null
+        : serializers.serialize(
+            object.retentionRuleVersion,
+            specifiedType: const FullType.nullable(num),
+          );
   }
 
   @override
@@ -185,6 +197,14 @@ class _$SyncRetainedReportViewDtoSerializer
             specifiedType: const FullType(bool),
           ) as bool;
           result.currentDataImplied = valueDes;
+          break;
+        case r'retentionRuleVersion':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
+          if (valueDes == null) continue;
+          result.retentionRuleVersion = valueDes;
           break;
         default:
           unhandled.add(key);

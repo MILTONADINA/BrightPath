@@ -28,6 +28,8 @@ const PASSED_THROUGH: Record<string, string> = {
   // supervisor ruling 2026-12-23, owner confirms before main
   'components/navigation/capability-projection/navOperationBindings.ts id': 'the two tables and entry ids',
   'components/navigation/capability-projection/useCapabilityProjection.ts operationId': 'useIsOperationAdmitted calls',
+  "components/navigation/capability-projection/navOperationBindings.ts TENANT_OWNER_OPERATIONS['school.create']":
+    'generated owner list (@brightpath/shared/capabilities), checked below',
   "components/navigation/capability-projection/navOperationBindings.ts TENANT_OWNER_OPERATIONS['school.rename']":
     'generated owner list (@brightpath/shared/capabilities), checked below',
   "components/navigation/capability-projection/navOperationBindings.ts TENANT_OWNER_OPERATIONS['tenant.lifecycle.read']":
@@ -81,6 +83,8 @@ describe('capability ids the portal asks the projection for', () => {
 
   it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every id asked for is published on a non-restricted stack to a role that uses the screen', () => {
     const unpublished = [...new Set(found.ids.map(({ id }) => id))]
+      // FR-009a: a named grant is published to its holder, and to no role.
+      .filter((id) => !NAMED_ONLY_CAPABILITY_IDS.has(id))
       .filter((id) => !usersOf(id).some((role) => stagingFor(role).has(id)))
       .map((id) => `${id} ${usersOf(id).join('+')}`)
       .sort();

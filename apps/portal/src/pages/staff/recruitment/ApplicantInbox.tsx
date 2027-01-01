@@ -18,6 +18,7 @@ import TableRow from '@mui/material/TableRow';
 import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import { listApplicationInbox, type InboxItem } from '@/lib/api/recruitment';
+import { ApplicationEntryForm } from './components/ApplicationEntryForm';
 import { CursorPager } from './components/CursorPager';
 import { RecruitmentPageHeader, RecruitmentStatusGate } from './components/RecruitmentStatus';
 import { RequisitionPicker } from './components/RequisitionPicker';
@@ -122,6 +123,8 @@ export default function ApplicantInbox() {
           />
         </RecruitmentStatusGate>
       )}
+
+      {requisitionId !== null && <ApplicationEntryForm key={requisitionId} requisitionId={requisitionId} />}
 
       {openId && <ReviewerPacketView applicationId={openId} />}
     </Box>

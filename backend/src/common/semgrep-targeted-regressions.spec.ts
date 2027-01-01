@@ -99,6 +99,7 @@ describe('targeted invariant regressions', () => {
           .mockResolvedValue({ country_code: 'KE', currency: 'KES' }),
       },
       commercial_offers,
+      plan_feature_catalog: { findFirst: jest.fn().mockResolvedValue(null) },
     } as unknown as Prisma.TransactionClient;
     await expect(
       requireOfferAsTerms(

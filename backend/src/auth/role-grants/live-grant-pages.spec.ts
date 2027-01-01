@@ -272,7 +272,11 @@ describe('row 87b: a grant read cap counts live rows, not revoked ones', () => {
         now: NOW,
       });
       expect(read.rows).toEqual([
-        { organizationId: SCHOOL, role: 'school_administrator' },
+        {
+          organizationId: SCHOOL,
+          role: 'school_administrator',
+          requiresFactor: true,
+        },
       ]);
       expect(read.complete).toBe(true);
     });

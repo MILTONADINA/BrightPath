@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { LiveKeysetModeDto } from '../../common/dto/keyset-list-mode.dto';
 import { Type } from 'class-transformer';
 import {
   IsIn,
@@ -210,7 +211,7 @@ export class FinanceFeeItemResponseDto {
   @ApiProperty() due_offset!: number;
 }
 
-export class FinanceFeeItemPageDto {
+export class FinanceFeeItemPageDto extends LiveKeysetModeDto {
   @ApiProperty({ type: [FinanceFeeItemResponseDto] })
   data!: FinanceFeeItemResponseDto[];
   @ApiProperty({

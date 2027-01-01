@@ -8,9 +8,11 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import type { RequisitionContent, RequisitionListItem } from '@/lib/api/recruitment';
+import { StaffPicker } from './StaffPicker';
 import { contentFrom, validate, valuesFrom, type RequisitionFormValues } from './requisition-form';
 
 interface Props {
+  organizationId: string;
   initial: RequisitionListItem | null;
   submitLabel: string;
   busy: boolean;
@@ -18,7 +20,7 @@ interface Props {
   onCancel: () => void;
 }
 
-export function RequisitionEditorForm({ initial, submitLabel, busy, onSubmit, onCancel }: Props) {
+export function RequisitionEditorForm({ organizationId, initial, submitLabel, busy, onSubmit, onCancel }: Props) {
   const [values, setValues] = useState<RequisitionFormValues>(() => valuesFrom(initial));
   const [touched, setTouched] = useState(false);
   const errors = validate(values);
@@ -26,7 +28,7 @@ export function RequisitionEditorForm({ initial, submitLabel, busy, onSubmit, on
   const field = (key: keyof RequisitionFormValues, label: string, extra: Record<string, unknown> = {}) => (
     <TextField
       label={label}
-      value={values[key]}
+      value={values[key] as string}
       onChange={(event) => setValues((prev) => ({ ...prev, [key]: event.target.value }))}
       error={touched && Boolean(errors[key])}
       helperText={touched ? errors[key] : undefined}
@@ -57,8 +59,18 @@ export function RequisitionEditorForm({ initial, submitLabel, busy, onSubmit, on
       {field('compensation_max', 'Compensation maximum', { inputProps: { inputMode: 'decimal' } })}
       {field('currency', 'Currency (ISO 4217)', { inputProps: { maxLength: 3 } })}
       {field('outreach_channels', 'Approved outreach channels (comma separated)')}
-      {field('reviewer_ids', 'Reviewer user ids (comma separated)')}
-      {field('conflict_declarations', 'Declared conflicted user ids (comma separated)')}
+      <StaffPicker
+        organizationId={organizationId}
+        label="Reviewers"
+        value={values.reviewer_ids}
+        onChange={(ids) => setValues((prev) => ({ ...prev, reviewer_ids: ids }))}
+      />
+      <StaffPicker
+        organizationId={organizationId}
+        label="Declared conflicts of interest"
+        value={values.conflict_declarations}
+        onChange={(ids) => setValues((prev) => ({ ...prev, conflict_declarations: ids }))}
+      />
       <Box sx={{ gridColumn: '1 / -1', display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
         <Button onClick={onCancel} disabled={busy}>Cancel</Button>
         <Button type="submit" variant="contained" disabled={busy}>{submitLabel}</Button>

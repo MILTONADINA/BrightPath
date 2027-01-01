@@ -3,6 +3,7 @@
  * Extracted from ResearchProjects page for component size management
  */
 
+import { ProgrammePicker } from './ProgrammePicker';
 import { useCallback } from 'react';
 import Box from '@mui/material/Box';
 import { Button } from '@/components/ui/button';
@@ -153,6 +154,7 @@ export function ResearchProjectDialog({
           </Box>
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            {!isEditing && <ProgrammePicker value={formData.academic_program_id} onChange={value=>updateField('academic_program_id',value)} />}
             <Label htmlFor="student">Student *</Label>
             <Select
               value={formData.student_program_enrollment_id}
@@ -265,6 +267,7 @@ export function ResearchProjectDialog({
             disabled={
               !formData.title ||
               !formData.research_type ||
+              (!isEditing && !formData.academic_program_id) ||
               !formData.student_program_enrollment_id ||
               !formData.supervisor_id ||
               isSaving

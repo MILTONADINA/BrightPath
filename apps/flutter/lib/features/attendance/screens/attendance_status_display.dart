@@ -17,13 +17,13 @@ const Set<String> kAttendanceWireValues = {
 };
 
 SemanticStatus attendanceSemanticStatus(String? wire) => switch (wire) {
-  attendanceUnmarked => SemanticStatus.neutral,
-  'present' => SemanticStatus.success,
-  'absent' => SemanticStatus.error,
-  'late' => SemanticStatus.warning,
-  'excused' => SemanticStatus.info,
-  _ => SemanticStatus.unknown,
-};
+      attendanceUnmarked => SemanticStatus.neutral,
+      'present' => SemanticStatus.success,
+      'absent' => SemanticStatus.error,
+      'late' => SemanticStatus.warning,
+      'excused' => SemanticStatus.info,
+      _ => SemanticStatus.unknown,
+    };
 
 /// The app's "no deliberate mark yet" value (feature 01 FR-002: every
 /// learner starts here).

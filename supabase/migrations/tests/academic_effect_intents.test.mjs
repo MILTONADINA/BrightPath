@@ -44,6 +44,7 @@ async function freshDb() {
   await db.exec(await readFile(join(migrationsDir, await migrationFile()), 'utf8'));
   await db.exec(await readFile(join(migrationsDir, '20261215120000_academic_year_create_intent.sql'), 'utf8'));
   await db.exec(await readFile(join(migrationsDir, '20261230003500_academic_class_teacher_intent.sql'), 'utf8'));
+  await db.exec(await readFile(join(migrationsDir, '20261230031358_grade_level_create_intent.sql'), 'utf8'));
   return db;
 }
 
@@ -82,6 +83,15 @@ test('FR-005: one intent per Idempotency-Key per school and operation; a reused 
   await insertIntent(db, { operation: 'ASSESSMENT_CHANGE' });
   await insertIntent(db, { operation: 'ACADEMIC_YEAR_CREATE' });
   await expectReject(insertIntent(db, { operation: 'ACADEMIC_YEAR_CREATE' }), /duplicate key value|unique/);
+  await db.close();
+});
+
+test('INV-AUTHZ-615: a grade level creation intent is stored, and the earlier operations still are', async () => {
+  const db = await freshDb();
+  for (const operation of ['GRADE_LEVEL_CREATE', 'CLASS_TEACHER_ASSIGN', 'ACADEMIC_YEAR_CREATE']) {
+    await insertIntent(db, { operation });
+  }
+  await expectReject(insertIntent(db, { operation: 'GRADE_LEVEL_CREATE' }), /duplicate key value|unique/);
   await db.close();
 });
 

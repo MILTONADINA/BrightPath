@@ -68,20 +68,44 @@ const NO_ENTRY: Record<string, string> = {
  * Plan features (feature 36 J091) is the same: its operation is not registered.
  */
 const NOT_IN_RELEASE_BUILD: readonly string[] = [
+  // J168: disabled duty-rule operations. no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  '/platform-admin/duty-rules',
+  '/admin/duty-rules',
+  // J198, J202: governed retention, deny-only until a release names it (ledger BM-242).
+  '/platform-admin/webhook-retention',
+  '/platform-admin/job-retention',
+  // J175: funds and the contribution link are not in the first-school profile.
+  '/finance/funds',
+  '/finance/contribution-links',
+  // FR-031.a, BM-061: pending registration, not in a release (no completion receipt yet).
+  '/finance/purchases', '/finance/suppliers',
+  // J158/J159, BM-242: pending, no accepted review on file.
+  '/tertiary/registration-rules',
   // J115/J165: pending school publication operations, not release screens.
   '/admin/core-subjects',
   '/admin/progression-policy',
   '/owner/billing',
+  // J160: the authority rule capabilities' routes are on no release list (BM-242).
+  '/tvet/authority-rules',
   '/owner/schools/topology',
   '/owner/settings/cancellation',
+  '/university/course-catalogue',
+  // BM-242 J103: structure duty is pending, not released. no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  '/university/academic-structure',
   // Feature 24 SV-8, SV-10: the school type pick is on no release list.
   '/owner/schools/institution-type',
+  // P5-44: the country profile catalogue is on no release list.
+  '/platform-admin/country-profiles',
   // Feature 24 SV-5: the school variant list is on no release list.
   '/settings/locale-policy/schema-variants',
   '/owner/settings/custom-domain',
   '/owner/settings/domain',
   '/owner/settings/lifecycle',
   '/platform-admin/plan-features',
+  // J111: staging-only catalogue, never a release menu item.
+  '/platform-admin/feature-catalogue',
   '/settings/billing/standing',
   // Operator claims and signals (J023-J027): no release requirement names them.
   '/platform-admin/tenant-claims',
@@ -96,10 +120,25 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/academic/selections',
   '/platform-admin/cohort-members',
   '/platform-admin/cancellation-terms',
+  // J076 (ledger BM-242): its operations are on pending requirements, on no release list.
+  '/finance/payment-status',
+  // J056 (ledger BM-242): its operation is on a pending requirement, on no release list.
+  '/platform-admin/performance',
+  // J082 (ledger BM-242): its operations are on pending requirements, on no release list.
+  '/employment/current-transition',
+  // Feature 33 (b0101): new security screens, on no release list.
+  '/security/record-round',
+  '/security/retention-policies',
   // Feature 09 FR-024.a: the communication screens are on no release list.
   '/communication/moderation',
   '/communication/emergency',
 ];
+
+/**
+ * Named-grant screens whose address is in a production build because a release
+ * requirement lists the grant (b0101 screens-finance, PROVISIONAL).
+ */
+const NAMED_IN_BUILD: readonly string[] = ['/finance/payments'];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */
 const SCREENS = Object.entries(NAV_OPERATION_BINDINGS)
@@ -188,6 +227,14 @@ describe('FR-010.a every bound screen is offered to the person who holds its cap
     for (const href of Object.keys(NO_ENTRY)) expect(Object.keys(NAV_OPERATION_BINDINGS)).toContain(href);
   });
 
+  it('J111 shows the catalogue only for a projected grant outside release', () => {
+    const href = '/platform-admin/feature-catalogue';
+    const held = emittable(['platform.feature_catalogue.list']);
+    expect(offered(held, 'development')).toContain(href);
+    expect(offered(new Set(), 'development')).not.toContain(href);
+    expect(offered(held, 'production')).not.toContain(href);
+  });
+
   it('keeps every listed entry in a production build', () => {
     expect(LISTED.length + PENDING.length + NAMED.length).toBe(SCREENS.length);
     // An address may demand its opener's requirement besides the screen's own (the route gate), so
@@ -212,7 +259,7 @@ describe('FR-010.a every bound screen is offered to the person who holds its cap
 
   it('offers no named-grant screen in a production build', () => {
     const hrefs = offered(emittable(NAMED.map(({ id }) => id)), 'production');
-    for (const { href } of NAMED) {
+    for (const { href } of NAMED.filter((row) => !NAMED_IN_BUILD.includes(row.href))) {
       expect(hrefs).not.toContain(href);
       expect(portalRouteInBuild(href, 'production')).toBe(false);
     }

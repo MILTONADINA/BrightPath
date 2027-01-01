@@ -34,13 +34,14 @@ final class AttendanceCommitIntent {
   });
 
   Map<String, dynamic> toBody() => {
-    'intent_id': intentId,
-    'base_roster_version': baseRosterVersion,
-    'policy_version_id': policyVersionId,
-    'marks': [
-      for (final e in marks.entries) {'learner_id': e.key, 'status': e.value},
-    ],
-  };
+        'intent_id': intentId,
+        'base_roster_version': baseRosterVersion,
+        'policy_version_id': policyVersionId,
+        'marks': [
+          for (final e in marks.entries)
+            {'learner_id': e.key, 'status': e.value},
+        ],
+      };
 }
 
 /// Builds the intent, or throws [StateError] with a teacher-facing reason when
@@ -99,8 +100,10 @@ final class AttendanceCommitRefused extends AttendanceCommitOutcome {
 }
 
 const _refusals = {
-  'ATTENDANCE_POLICY_NOT_CONFIGURED': 'Your school has not published an attendance policy, so attendance cannot be saved yet.',
-  'ATTENDANCE_POLICY_CONFLICT': 'The attendance policy changed since this register was opened. Reload it.',
+  'ATTENDANCE_POLICY_NOT_CONFIGURED':
+      'Your school has not published an attendance policy, so attendance cannot be saved yet.',
+  'ATTENDANCE_POLICY_CONFLICT':
+      'The attendance policy changed since this register was opened. Reload it.',
   'ATTENDANCE_COMMIT_INCOMPLETE':
       'Every learner on the roster must be marked exactly once.',
   'ATTENDANCE_STATUS_NOT_ENABLED':

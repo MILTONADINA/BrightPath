@@ -16,6 +16,22 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  // J145/J146: pin disabled school decision routes pending registration.
+  // no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'lms.access.list': 'GET /api/v1/lms/access/:family',
+  'lms.access.draft': 'POST /api/v1/lms/access/:family/drafts',
+  'lms.access.publish': 'POST /api/v1/lms/access/:family/publication',
+  'platform.feature_catalogue.list': 'GET /api/v1/platform/feature-catalogue',
+  'platform.feature_catalogue.draft': 'POST /api/v1/platform/feature-catalogue',
+  'platform.feature_catalogue.publish':
+    'POST /api/v1/platform/feature-catalogue/:id/publications',
+  // J158/J159 BM-242 pending: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'tertiary.registration_rules.history':
+    'GET /api/v1/tertiary/registration-rules/:family',
+  'tertiary.registration_rules.record':
+    'POST /api/v1/tertiary/registration-rules/:family',
   // J143/J144/J190 BM-242: pending registration, no release admission.
   // merge-receipts/verifier-codex-old-governance-a9a6d453e8.json
   // supervisor ruling 2026-12-23, owner confirms before main
@@ -24,6 +40,48 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/lms/governance/:family/versions',
   'lms.governance.record.publish':
     'POST /api/v1/lms/governance/:family/versions',
+  // BM-348: pin the disabled calendar and programme enrolment bindings.
+  // no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'tertiary.academic_period.draft':
+    'POST /api/v1/tertiary/academic-periods/drafts',
+  'tertiary.academic_period.drafts':
+    'GET /api/v1/tertiary/academic-periods/drafts',
+  'tertiary.academic_period.effective':
+    'GET /api/v1/tertiary/academic-periods/:periodKey/effective',
+  'tertiary.academic_period.publish':
+    'POST /api/v1/tertiary/academic-periods/versions',
+  'tertiary.academic_period.versions':
+    'GET /api/v1/tertiary/academic-periods/:periodKey/versions',
+  'tertiary.enrolment.allocate':
+    'POST /api/v1/tertiary/enrolments/:id/admission-identifier',
+  'tertiary.enrolment.create': 'POST /api/v1/tertiary/enrolments',
+  'tertiary.enrolment.list': 'GET /api/v1/tertiary/enrolments',
+  'tertiary.enrolment.offers': 'GET /api/v1/tertiary/enrolments/offers',
+  // BM-242: pin the nine provisional fund bindings, no release membership.
+  // no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'finance.restricted_fund.draft': 'POST /api/v1/finance/restricted-funds',
+  'finance.restricted_fund.update':
+    'PATCH /api/v1/finance/restricted-funds/:id',
+  'finance.restricted_fund.approve':
+    'POST /api/v1/finance/restricted-funds/:id/approve',
+  'finance.restricted_fund.close':
+    'POST /api/v1/finance/restricted-funds/:id/close',
+  'finance.restricted_fund.list': 'GET /api/v1/finance/restricted-funds',
+  'finance.restricted_fund.read': 'GET /api/v1/finance/restricted-funds/:id',
+  'finance.fund_allocation.settlement.list':
+    'GET /api/v1/finance/fund-allocations/settlements',
+  'finance.fund_allocation.create': 'POST /api/v1/finance/fund-allocations',
+  'finance.fund_allocation.correct':
+    'POST /api/v1/finance/fund-allocations/:id/corrections',
+  // J175: the two contribution link bindings, no release membership.
+  // no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'alumni.contribution.linkable_payment.list':
+    'GET /api/v1/alumni/contributions/finance-links/payments',
+  'alumni.contribution.link-finance':
+    'POST /api/v1/alumni/contributions/finance-links',
   'platform.plan_entitlements.list': 'GET /api/v1/platform/plan-entitlements',
   'platform.plan_entitlements.choices':
     'GET /api/v1/platform/plan-entitlements/choices',
@@ -58,6 +116,53 @@ const PINNED: Record<string, string> = {
   'university.research_thesis.dvc_stats': 'GET /api/v1/university/dvc/stats',
   'university.research_thesis.dvc_pending_list':
     'GET /api/v1/university/dvc/pending/thesis',
+  // Features 55 and 56, pending registration (ledger BM-242), deny-only.
+  // no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'ops.signals.read': 'GET /api/v1/ops/signals',
+  'provider.callback.receipt.list':
+    'GET /api/v1/integrations/callbacks/receipts',
+  'api.replay.effect.indeterminate_list':
+    'GET /api/v1/api-replay/effects/indeterminate',
+  'provider.callback.receipt.read':
+    'GET /api/v1/integrations/callbacks/receipts/:id',
+  'provider.callback.reconcile':
+    'POST /api/v1/integrations/callbacks/receipts/:id/reconcile',
+  'api.replay.status.read': 'GET /api/v1/api-replay/intents/:intentId',
+  'api.replay.effect.reconcile':
+    'POST /api/v1/api-replay/effects/:effectId/reconcile',
+  // P5-44 institution set-up and country profile rows, ledger BM-242.
+  'institution.setup.create': 'POST /api/v1/organization/institutions',
+  'institution.taxonomy_draft.save':
+    'POST /api/v1/organization/institutions/:id/taxonomy-drafts',
+  'institution.taxonomy_draft.read':
+    'GET /api/v1/organization/institutions/:id/taxonomy-draft',
+  'institution.taxonomy_version.publish':
+    'POST /api/v1/organization/institutions/:id/taxonomy-publications',
+  'institution.taxonomy_version.list':
+    'GET /api/v1/organization/institutions/:id/taxonomy-versions',
+  'institution.operation_access.read':
+    'GET /api/v1/organization/institutions/:id/operations/:operation/access',
+  'institution.policy_draft.save':
+    'POST /api/v1/organization/institutions/:id/policy/drafts',
+  'institution.policy_draft.read':
+    'GET /api/v1/organization/institutions/:id/policy/draft',
+  'institution.policy_version.publish':
+    'POST /api/v1/organization/institutions/:id/policy/publications',
+  'institution.policy_version.list':
+    'GET /api/v1/organization/institutions/:id/policy/history',
+  'settings.country_profile.list': 'GET /api/v1/settings/country-profiles',
+  'settings.country_profile.version_read':
+    'GET /api/v1/settings/country-profiles/:code/versions/:version',
+  'settings.country_profile.selection_read':
+    'GET /api/v1/settings/country-profile',
+  'settings.country_profile.select': 'PUT /api/v1/settings/country-profile',
+  'settings.locale.contact_check':
+    'POST /api/v1/settings/locale/validate-contact',
+  'settings.locale.name_check': 'POST /api/v1/settings/locale/validate-name',
+  'settings.labels.manage': 'PUT /api/v1/settings/locale/labels',
+  'platform.country_profile.publish':
+    'PUT /api/v1/platform/country-profiles/:code',
   // Feature 36 tenant lifecycle rows (J035/J036/J041-J043).
   'platform.tenant.cancel':
     'POST /api/v1/platform/tenants/:tenantId/cancellations',
@@ -78,6 +183,41 @@ const PINNED: Record<string, string> = {
   'organization.staff.transfer': 'POST /api/v1/organization/staff-transfers',
   'organization.staff.transfer_candidates_read':
     'GET /api/v1/organization/staff-transfers/candidates',
+  // J203, BM-242: retained metadata, no release identity. Review: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'sync.retained_report.list': 'GET /api/v1/sync/retained-reports',
+  'sync.retained_report.read': 'GET /api/v1/sync/retained-reports/:reportId',
+  'sync.retention_rule.draft': 'POST /api/v1/sync/retention-rules/draft',
+  'sync.retention_rule.publish': 'POST /api/v1/sync/retention-rules/publish',
+  'sync.retention_rule.state': 'GET /api/v1/sync/retention-rules',
+  'sync.retention_rule.terminate':
+    'POST /api/v1/sync/retention-rules/terminate',
+  'university.course.list': 'GET /api/v1/university/course-catalogue/courses',
+  // BM-242 scoped structure only; no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'academic.structure.faculties': 'GET /api/v1/university/structure/faculties',
+  'academic.structure.departments':
+    'GET /api/v1/university/structure/departments',
+  'academic.structure.manage': 'POST /api/v1/university/faculties',
+  'academic.structure.faculty_rename': 'PATCH /api/v1/university/faculties/:id',
+  'academic.structure.department_create': 'POST /api/v1/university/departments',
+  'academic.structure.department_rename':
+    'PATCH /api/v1/university/departments/:id',
+  'academic.structure.department_end':
+    'DELETE /api/v1/university/departments/:id',
+  'university.course.draft_list':
+    'GET /api/v1/university/course-catalogue/drafts',
+  'university.course.department_list':
+    'GET /api/v1/university/course-catalogue/departments',
+  'university.course.draft': 'POST /api/v1/university/course-catalogue/drafts',
+  'university.course.draft_edit':
+    'PUT /api/v1/university/course-catalogue/drafts/:draftId',
+  'university.course.draft_discard':
+    'POST /api/v1/university/course-catalogue/drafts/:draftId/discard',
+  'university.course.publish':
+    'POST /api/v1/university/course-catalogue/drafts/:draftId/publish',
+  'university.course.retire':
+    'POST /api/v1/university/course-catalogue/courses/:courseId/retire',
   // Operator-roster operations (ledger BM-242, order O97).
   'saas.cancellation_terms.organizations':
     'GET /api/v1/platform/cancellation-terms/organizations',
@@ -94,6 +234,25 @@ const PINNED: Record<string, string> = {
   'profile.claims.check': 'POST /api/v1/profile/claims/check',
   'profile.budget.record': 'POST /api/v1/profile/budgets',
   'profile.locale.admit': 'POST /api/v1/profile/locales/:locale/admission',
+  // Feature 55 J163, J198, J202: immutable bindings, not release admission.
+  // Review: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'file.evidence_hold.manage': 'GET /api/v1/governed/evidence-holds',
+  'file.evidence_hold.draft': 'POST /api/v1/governed/evidence-holds/draft',
+  'file.evidence_hold.publish': 'POST /api/v1/governed/evidence-holds/publish',
+  'file.evidence_hold.withdraw':
+    'POST /api/v1/governed/evidence-holds/withdraw',
+  'ops.job_retention.manage': 'GET /api/v1/governed/job-retention',
+  'ops.job_retention.draft': 'POST /api/v1/governed/job-retention/draft',
+  'ops.job_retention.publish': 'POST /api/v1/governed/job-retention/publish',
+  'ops.job_retention.withdraw': 'POST /api/v1/governed/job-retention/withdraw',
+  'ops.webhook_retention.manage': 'GET /api/v1/governed/webhook-retention',
+  'ops.webhook_retention.draft':
+    'POST /api/v1/governed/webhook-retention/draft',
+  'ops.webhook_retention.publish':
+    'POST /api/v1/governed/webhook-retention/publish',
+  'ops.webhook_retention.withdraw':
+    'POST /api/v1/governed/webhook-retention/withdraw',
   'ops.signal_inventory.approve': 'POST /api/v1/ops/signal-inventories',
   'ops.signal_inventory.draft': 'POST /api/v1/ops/signal-inventory-drafts',
   'release.manifest.admit': 'POST /api/v1/control/manifests',
@@ -339,6 +498,11 @@ const PINNED: Record<string, string> = {
   // Invitations and role grants (FIRST_SCHOOL_PORTAL_V1 rows 10, 12, 13, 14).
   'identity.invitation.issue': 'POST /api/v1/identity/invitations',
   'identity.invitation.revoke': 'POST /api/v1/identity/invitations/:id/revoke',
+  'guardian.access.paused.list': 'GET /api/v1/identity/me/guardian-access',
+  'guardian.review.decide':
+    'POST /api/v1/identity/schools/:organizationId/guardian-reviews',
+  'guardian.review.list':
+    'GET /api/v1/identity/schools/:organizationId/guardian-reviews',
   'identity.invitation.reissue':
     'POST /api/v1/identity/invitations/:id/reissue',
   'identity.recovery_link.issue':
@@ -453,6 +617,14 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/academic/assignments/staff-choices',
   'academic.calendar.publish': 'POST /api/v1/academic/calendars/:id/publish',
   'academic.grade_level.create': 'POST /api/v1/classes/grade-levels',
+  // Feature 30 AS-GL1 (brief b1231): the Grade Levels screen's routes.
+  'academic.grade_level.add': 'POST /api/v1/academic/grade-levels',
+  'academic.grade_level.delete': 'DELETE /api/v1/academic/grade-levels/:id',
+  'academic.grade_level.list': 'GET /api/v1/academic/grade-levels',
+  'academic.grade_level.read': 'GET /api/v1/academic/grade-levels/:id',
+  'academic.grade_level.schools': 'GET /api/v1/academic/grade-level-schools',
+  'security.client_event.record': 'POST /api/v1/security/events',
+  'academic.grade_level.update': 'PATCH /api/v1/academic/grade-levels/:id',
   'classes.class.create': 'POST /api/v1/classes',
   'academic.institution_level.set':
     'PUT /api/v1/organization/institution-level',
@@ -522,6 +694,8 @@ const PINNED: Record<string, string> = {
   'enrolment.prerequisite.list': 'GET /api/v1/enrolment-prerequisites',
   'university.research_catalogue.activation_list':
     'GET /api/v1/university/research-catalogue/:organizationId/activations',
+  'university.research_catalogue.draft':
+    'POST /api/v1/university/research-catalogue/:organizationId/activations/drafts',
   'university.research_catalogue.activate':
     'POST /api/v1/university/research-catalogue/:organizationId/activations',
   'university.research_catalogue.revoke':
@@ -596,6 +770,15 @@ const PINNED: Record<string, string> = {
   'timetable.version.student_projection_read':
     'GET /api/v1/timetables/student/:studentId/projection',
   'timetable.version.withdraw': 'POST /api/v1/timetables/versions/:id/withdraw',
+  // J109/J110: pending procurement bindings, BM-242.
+  // No receipt for the completion yet. Earlier check: verifier-procurement-87db51c28f.json.
+  'finance.supplier.list': 'GET /api/v1/finance/suppliers',
+  'finance.supplier.change': 'POST /api/v1/finance/suppliers',
+  'finance.purchase_currency.change':
+    'POST /api/v1/finance/purchases/currencies',
+  'finance.purchase.list': 'GET /api/v1/finance/purchases',
+  'finance.purchase.submit': 'POST /api/v1/finance/purchases',
+  'finance.purchase.decide': 'POST /api/v1/finance/purchases/decisions',
   // Feature 38 FR-015 (ledger BM-242): pinned as new ids.
   // Feature 24 SV-10 (ledger BM-242): pinned as new ids.
   'school.institution_type.list':
@@ -603,6 +786,17 @@ const PINNED: Record<string, string> = {
   'school.institution_type.pick':
     'POST /api/v1/organization/school-institution-types/:id',
   // Feature 24 SV-5 (ledger BM-242): pinned as a new id.
+  'lms.discussion.hold.draft':
+    'POST /api/v1/lms/governed/discussion-holds/drafts',
+  'lms.discussion.retention_plan.draft':
+    'POST /api/v1/lms/governed/discussion-retention/drafts',
+  'lms.governed.record.list': 'GET /api/v1/lms/governed/:family/records',
+  'lms.governed.record.post_options':
+    'GET /api/v1/lms/governed/:family/contributions',
+  'lms.governed.record.publish':
+    'POST /api/v1/lms/governed/:family/drafts/:draftId/publication',
+  'lms.offline.quiz.proof.draft':
+    'POST /api/v1/lms/governed/offline-quiz-proofs/drafts',
   'locale.schema_variant.in_force_list':
     'GET /api/v1/academic/institution-schema-variants/in-force',
   'transport.handover_authority.issue':
@@ -714,6 +908,38 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/alumni/international/wire-prerequisites',
   'alumni.wire_prerequisite.publish':
     'POST /api/v1/alumni/international/wire-prerequisites/:id/publish',
+  // Feature 49 evidence routes (ledger BM-242): pending requirement ids on no
+  // release list; supervisor ruling 2026-12-23, owner confirms before main.
+  'alumni.geography_evidence.submit':
+    'POST /api/v1/alumni/outcomes/evidence/geography',
+  'alumni.geography_evidence.publish':
+    'POST /api/v1/alumni/outcomes/evidence/geography/:id/publish',
+  'alumni.geography_evidence.list':
+    'GET /api/v1/alumni/outcomes/evidence/geography',
+  'alumni.geography_evidence.read':
+    'GET /api/v1/alumni/outcomes/evidence/geography/:subjectKey',
+  'alumni.evidence_receipt.measures':
+    'GET /api/v1/alumni/outcomes/receipts/measures',
+  'alumni.evidence_receipt.list': 'GET /api/v1/alumni/outcomes/receipts',
+  'alumni.evidence_receipt.enter': 'POST /api/v1/alumni/outcomes/receipts',
+  'alumni.evidence_receipt.verify':
+    'POST /api/v1/alumni/outcomes/receipts/:id/verify',
+  'alumni.journey_evidence.submit':
+    'POST /api/v1/alumni/outcomes/evidence/journeys',
+  'alumni.journey_evidence.publish':
+    'POST /api/v1/alumni/outcomes/evidence/journeys/:id/publish',
+  'alumni.journey_evidence.list':
+    'GET /api/v1/alumni/outcomes/evidence/journeys',
+  'alumni.journey_evidence.read':
+    'GET /api/v1/alumni/outcomes/evidence/journeys/:subjectKey',
+  'alumni.metric_values_evidence.submit':
+    'POST /api/v1/alumni/outcomes/evidence/metric-values',
+  'alumni.metric_values_evidence.publish':
+    'POST /api/v1/alumni/outcomes/evidence/metric-values/:id/publish',
+  'alumni.metric_values_evidence.list':
+    'GET /api/v1/alumni/outcomes/evidence/metric-values',
+  'alumni.metric_values_evidence.read':
+    'GET /api/v1/alumni/outcomes/evidence/metric-values/:subjectKey',
   // Wiring wave b (BP-SECURITY-*, audit evidence, report-card delivery, offline refusals): listed, none admitted.
   'security.entry_procedure.draft.create':
     'POST /api/v1/security-ops/entry-procedures/drafts',
@@ -737,6 +963,14 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/security-ops/retention-policies/in-force',
   'facility.workorder_type.publish':
     'POST /api/v1/security-ops/work-order-types',
+  // J133 picker (PENDING REGISTRATION, ledger BM-242): listed, not admitted.
+  'facility.workorder.read': 'GET /api/v1/security-ops/work-orders',
+  'facility.workorder_type.draft.create':
+    'POST /api/v1/security-ops/work-order-types/drafts',
+  'facility.workorder_type.draft.read':
+    'GET /api/v1/security-ops/work-order-types/drafts',
+  'facility.workorder_type.draft.publish':
+    'POST /api/v1/security-ops/work-order-types/drafts/:draftId/publish',
   'facility.workorder_type.read': 'GET /api/v1/security-ops/work-order-types',
   'facility.workorder.safety.record':
     'POST /api/v1/security-ops/work-orders/:id/safety-decisions',
@@ -750,6 +984,14 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/security-ops/round-appointments/:id/revoke',
   'security.round.assignment.reassign':
     'POST /api/v1/security-ops/round-appointments/:id/reassign',
+  // Feature 33, b0101 (PENDING REGISTRATION): listed, on no release list.
+  'security.round.school.read': 'GET /api/v1/security-ops/guard-rounds/schools',
+  'security.round.school.record':
+    'POST /api/v1/security-ops/guard-rounds/schools/:schoolId',
+  'security.round.assignment.round_choices':
+    'GET /api/v1/security-ops/round-appointments/rounds',
+  'security.round.assignment.officer_choices':
+    'GET /api/v1/security-ops/round-appointments/officers',
   'audit.operation_evidence.publish':
     'POST /api/v1/audit/operation-evidence/publications',
   'audit.operation_evidence.read':
@@ -775,6 +1017,108 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/schools/:organizationId/staff-candidates',
   'employment.existing_member.hire':
     'POST /api/v1/schools/:organizationId/staff-records',
+  // BM-242: pin school research routes pending registration, not release.
+  // no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'university.research_policy.draft':
+    'POST /api/v1/university/governance/research-policies/:family/drafts',
+  'university.research_policy.publish':
+    'POST /api/v1/university/governance/research-policies/:family/publications',
+  'university.research_policy.withdraw':
+    'POST /api/v1/university/governance/research-policies/:family/withdrawals',
+  'university.research_policy.read':
+    'GET /api/v1/university/governance/research-policies/programmes',
+  'university.research_policy.list_drafts':
+    'GET /api/v1/university/governance/research-policies/:family/drafts',
+  'university.research_policy.current':
+    'GET /api/v1/university/governance/research-policies/:family/current',
+  'university.research_policy.version':
+    'GET /api/v1/university/governance/research-policies/:family/versions/:id',
+  'university.research_decision.record':
+    'POST /api/v1/university/governance/research-decisions/appointments',
+  'university.research_decision.end':
+    'POST /api/v1/university/governance/research-decisions/endings',
+  'university.research_decision.issue':
+    'POST /api/v1/university/governance/research-decisions/capability-issues',
+  'university.research_decision.revoke':
+    'POST /api/v1/university/governance/research-decisions/capability-revocations',
+  'university.research_decision.read':
+    'GET /api/v1/university/governance/research-decisions/current',
+  'university.research_decision.version':
+    'GET /api/v1/university/governance/research-decisions/versions/:id',
+  'university.research_decision.list':
+    'GET /api/v1/university/governance/research-decisions',
+  'university.research_decision.list_choices':
+    'GET /api/v1/university/governance/research-decisions/choices',
+  'university.research_qualifications.approve':
+    'POST /api/v1/university/research/staff/:staffId/qualifications/:qualificationId/approve',
+  'university.research_supervisor.projects':
+    'GET /api/v1/university/research/supervisor-projects',
+  'university.research_supervisor.assignments':
+    'GET /api/v1/university/research/supervisor-projects/:id/assignments',
+  'university.research_supervisor.assign':
+    'POST /api/v1/university/research/supervisor-projects/:id/assignments',
+  'university.research_supervisor.end':
+    'POST /api/v1/university/research/supervisor-projects/:id/assignments/:assignmentId/end',
+  'university.research_qualifications.record':
+    'POST /api/v1/university/research/staff/:staffId/qualifications',
+  'university.research_qualifications.end':
+    'POST /api/v1/university/research/staff/:staffId/qualifications/:qualificationId/end',
+  'university.research_qualifications.list':
+    'GET /api/v1/university/research/staff/:staffId/qualifications',
+  'university.research_conflicts.record':
+    'POST /api/v1/university/research/staff/:staffId/conflicts',
+  'university.research_supervisor.choices':
+    'GET /api/v1/university/research/supervisor-choices',
+  'university.research_conflicts.list':
+    'GET /api/v1/university/research/staff/:staffId/conflicts',
+  // B1231 finance screen reads (BM-242, PENDING REGISTRATION): listed, not admitted.
+  'finance.fee_draft.read': 'GET /api/v1/finance/fee-policy-drafts/:id',
+  'finance.obligation_batch.read': 'GET /api/v1/finance/obligation-batches/:id',
+  'finance.fee_draft.list': 'GET /api/v1/finance/fee-policy-drafts',
+  'finance.fee_item.list': 'GET /api/v1/finance/fee-items',
+  'finance.obligation_batch_item.list':
+    'GET /api/v1/finance/obligation-batches/:id/items',
+  'finance.settlement_allocation.list':
+    'GET /api/v1/finance/settlements/:id/allocations',
+  'finance.outstanding_invoice.list':
+    'GET /api/v1/finance/students/:studentId/invoices/unpaid',
+  'finance.statement_student.list':
+    'GET /api/v1/finance/students/list-for-statements',
+  'finance.payment.list': 'GET /api/v1/finance/payments',
+  'finance.payment_export.list': 'GET /api/v1/finance/payments/export-page',
+  'finance.invoice_export.read': 'GET /api/v1/finance/invoices/export',
+  'finance.statement.read': 'GET /api/v1/finance/students/:studentId/statement',
+  'finance.fee_choice_school.list': 'GET /api/v1/finance/fee-choices/schools',
+  'finance.fee_choice_academic_year.list':
+    'GET /api/v1/finance/fee-choices/academic-years',
+  'finance.fee_choice_term.list': 'GET /api/v1/finance/fee-choices/terms',
+  'finance.fee_choice_grade_level.list':
+    'GET /api/v1/finance/fee-choices/grade-levels',
+  'finance.fee_choice_fee_structure.list':
+    'GET /api/v1/finance/fee-choices/fee-structures',
+  // Feature 17 employment records (P5-40), pending registration.
+  'employment.record.create': 'POST /api/v1/hr/employments',
+  'employment.record.version': 'POST /api/v1/hr/employments/:id/versions',
+  'employment.record.list': 'GET /api/v1/hr/employments',
+  'employment.record.read': 'GET /api/v1/hr/employments/:id',
+  'employment.record.choices_read': 'GET /api/v1/hr/employment-choices',
+  'employment.record.partition_read':
+    'GET /api/v1/hr/staff/:id/partitions/:partition',
+  'employment.record.exit_schedule': 'POST /api/v1/hr/employments/:id/exit',
+  'employment.record.exit_cancel': 'DELETE /api/v1/hr/employments/:id/exit',
+  'employment.record.partition_write':
+    'POST /api/v1/hr/employments/:id/partitions/:partition',
+  'employment.record.link_proposal_list':
+    'GET /api/v1/hr/schools/:organizationId/linkage-proposals',
+  'employment.record.link_propose':
+    'POST /api/v1/hr/schools/:organizationId/linkage-proposals',
+  'employment.record.link_confirm':
+    'POST /api/v1/hr/linkage-proposals/:id/confirm',
+  'employment.record.link_record': 'POST /api/v1/hr/linkages',
+  'employment.record.link_list': 'GET /api/v1/hr/linkages',
+  'employment.record.duplicate_list':
+    'GET /api/v1/hr/linkages/possible-duplicates',
   // Lanes 4 join: feature 82 duty rules, release evidence, feature 08 lifecycles, communications.
   'access.duty_rules.platform.draft_list':
     'GET /api/v1/access/duty-rules/platform/drafts',
@@ -822,6 +1166,133 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/communication/quiet-hours-policies/drafts',
   'communication.quiet_hours.list':
     'GET /api/v1/communication/quiet-hours-policies',
+  // J160-AUTHORITY-DATA (pending registration, on no release list).
+  'tvet.regulator_authority_draft.create':
+    'POST /api/v1/tvet/regulators/:id/authority-drafts',
+  'tvet.accreditor_vocabulary_draft.create':
+    'POST /api/v1/tvet/accreditors/:id/vocabulary-drafts',
+  'tvet.certification_rule_draft.create':
+    'POST /api/v1/tvet/programmes/:id/certification-rule-drafts',
+  'tvet.regulator_authority_draft.publish':
+    'POST /api/v1/tvet/regulator-authority-drafts/:draftId/publications',
+  'tvet.regulator_authority_draft.end':
+    'POST /api/v1/tvet/regulator-authority-drafts/:draftId/endings',
+  'tvet.accreditor_vocabulary_draft.publish':
+    'POST /api/v1/tvet/accreditor-vocabulary-drafts/:draftId/publications',
+  'tvet.accreditor_vocabulary_draft.end':
+    'POST /api/v1/tvet/accreditor-vocabulary-drafts/:draftId/endings',
+  'tvet.certification_rule_draft.publish':
+    'POST /api/v1/tvet/certification-rule-drafts/:draftId/publications',
+  'tvet.certification_rule_draft.end':
+    'POST /api/v1/tvet/certification-rule-drafts/:draftId/endings',
+  'tvet.regulator_authority_draft.list':
+    'GET /api/v1/tvet/regulator-authority-drafts',
+  'tvet.accreditor_vocabulary_draft.list':
+    'GET /api/v1/tvet/accreditor-vocabulary-drafts',
+  'tvet.certification_rule_draft.list':
+    'GET /api/v1/tvet/certification-rule-drafts',
+  'tvet.certification_rule_programme.list':
+    'GET /api/v1/tvet/certification-rule-programmes',
+  'tvet.regulator_authority_version.list':
+    'GET /api/v1/tvet/regulator-authority-versions',
+  'tvet.accreditor_vocabulary_version.list':
+    'GET /api/v1/tvet/accreditor-vocabulary-versions',
+  'tvet.certification_rule_version.list':
+    'GET /api/v1/tvet/programmes/:id/certification-rule-versions',
+  'university.curriculum_rule_version.list':
+    'GET /api/v1/university/programmes/:id/curriculum-rule-versions',
+  // J076 and J082 reads (BM-242, PENDING REGISTRATION): listed, not admitted.
+  'finance.payment_status.list': 'GET /api/v1/payments/initiations',
+  'finance.payment_status.read': 'GET /api/v1/payments/status/:reference',
+  'employment.exit.read':
+    'GET /api/v1/staff/:id/employment-transitions/current',
+  'employment.exit_subject.list': 'GET /api/v1/employment-exit/staff',
+  'platform.performance.read': 'GET /api/v1/platform/performance',
+  'platform.performance.database_size_read':
+    'GET /api/v1/analytics/performance/metrics',
+  // Feature 09 J009 (ledger BM-242, PENDING REGISTRATION).
+  'communication.audience.candidates.list':
+    'GET /api/v1/communication/audiences/member-candidates',
+  'communication.recipient_link.list':
+    'GET /api/v1/communication/recipient-links',
+  'communication.audience.conversation_candidates':
+    'GET /api/v1/communication/audiences/conversation-candidates',
+  'communication.recipient_link.establish':
+    'POST /api/v1/communication/recipient-links',
+  'communication.recipient_link.change':
+    'PATCH /api/v1/communication/recipient-links/:id',
+  'communication.recipient_link.check':
+    'GET /api/v1/communication/recipient-links/dispatchable',
+  'communication.recipient_link.learner_candidates':
+    'GET /api/v1/communication/recipient-links/learner-candidates',
+  'communication.recipient_link.guardian_candidates':
+    'GET /api/v1/communication/recipient-links/guardian-candidates',
+  // Staff recruitment (feature 32, ledger BM-242, PENDING REGISTRATION).
+  'recruitment.staff.policy.draft': 'POST /api/v1/recruitment/policies',
+  'recruitment.staff.policy.publish':
+    'POST /api/v1/recruitment/policies/:id/publish',
+  'recruitment.staff.requisition.draft':
+    'POST /api/v1/recruitment/requisitions',
+  'recruitment.staff.requisition.edit':
+    'PATCH /api/v1/recruitment/requisitions/:id',
+  'recruitment.staff.requisition.publish':
+    'POST /api/v1/recruitment/requisitions/:id/publish',
+  'recruitment.staff.requisition.supersede':
+    'POST /api/v1/recruitment/requisitions/:id/supersede',
+  'recruitment.staff.requisition.checklist':
+    'GET /api/v1/recruitment/requisitions/:id/checklist',
+  'recruitment.staff.requisition.review_status':
+    'GET /api/v1/recruitment/requisitions/:id/review-status',
+  'recruitment.staff.application.submit':
+    'POST /api/v1/recruitment/requisitions/:id/applications',
+  'recruitment.staff.application.correct':
+    'POST /api/v1/recruitment/applications/:id/corrections',
+  'recruitment.staff.application.withdraw':
+    'POST /api/v1/recruitment/applications/:id/withdrawals',
+  'recruitment.staff.application.packet':
+    'GET /api/v1/recruitment/applications/:id/packet',
+  'recruitment.staff.application.completeness':
+    'GET /api/v1/recruitment/applications/:id/completeness',
+  'recruitment.staff.assessment.record':
+    'POST /api/v1/recruitment/applications/:id/assessments',
+  'recruitment.staff.accommodation.record':
+    'POST /api/v1/recruitment/applications/:id/accommodations',
+  'recruitment.staff.check.record':
+    'POST /api/v1/recruitment/applications/:id/checks',
+  'recruitment.staff.check.dispute':
+    'POST /api/v1/recruitment/applications/:id/checks/:checkId/disputes',
+  'recruitment.staff.check.dispute_resolve':
+    'POST /api/v1/recruitment/applications/:id/checks/:checkId/dispute-resolutions',
+  'recruitment.staff.decision.record':
+    'POST /api/v1/recruitment/applications/:id/decisions',
+  'recruitment.staff.appeal.record':
+    'POST /api/v1/recruitment/decisions/:id/appeals',
+  'recruitment.staff.offer.issue': 'POST /api/v1/recruitment/offers',
+  'recruitment.staff.offer.accept':
+    'POST /api/v1/recruitment/offers/:id/accept',
+  'recruitment.staff.offer.reject':
+    'POST /api/v1/recruitment/offers/:id/reject',
+  'recruitment.staff.offer.withdraw':
+    'POST /api/v1/recruitment/offers/:id/withdraw',
+  'recruitment.staff.offer.intent_read':
+    'GET /api/v1/recruitment/offers/intents/:intentId',
+  'recruitment.staff.offer.deliver':
+    'POST /api/v1/recruitment/offers/:id/deliveries',
+  'recruitment.staff.conversion.complete':
+    'POST /api/v1/recruitment/offers/:id/conversion',
+  'recruitment.staff.conversion.abandon':
+    'POST /api/v1/recruitment/offers/:id/conversion/abandon',
+  'recruitment.staff.policy.list': 'GET /api/v1/recruitment/policies',
+  'recruitment.staff.requisition.list': 'GET /api/v1/recruitment/requisitions',
+  'recruitment.staff.application.inbox':
+    'GET /api/v1/recruitment/requisitions/:id/applications',
+  'recruitment.staff.check.list':
+    'GET /api/v1/recruitment/applications/:id/checks',
+  'recruitment.staff.appeal.list':
+    'GET /api/v1/recruitment/decisions/:id/appeals',
+  'recruitment.staff.candidate.list':
+    'GET /api/v1/recruitment/staff-candidates',
+  'recruitment.staff.offer.list': 'GET /api/v1/recruitment/offers',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {
@@ -846,6 +1317,7 @@ describe('FR-007 closed, versioned operation catalogue', () => {
       ]),
     );
     expect(actual).toEqual(PINNED);
+    expect(Object.keys(actual)).toHaveLength(RELEASE_CATALOGUE_ENTRIES.length);
     expect(new Set(RELEASE_CATALOGUE_ENTRIES.map((e) => e.binding)).size).toBe(
       RELEASE_CATALOGUE_ENTRIES.length,
     );

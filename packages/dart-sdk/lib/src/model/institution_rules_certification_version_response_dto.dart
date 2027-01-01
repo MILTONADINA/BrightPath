@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/date.dart';
 import 'package:brightpath_api/src/model/institution_rules_composition_rule_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -23,6 +24,7 @@ part 'institution_rules_certification_version_response_dto.g.dart';
 /// * [regulatorAuthorityVersionId]
 /// * [accreditorVocabularyVersionId]
 /// * [compositionRule]
+/// * [sourceDocumentDate] - Date of the source document, as the school recorded it.
 @BuiltValue()
 abstract class InstitutionRulesCertificationVersionResponseDto
     implements
@@ -61,6 +63,10 @@ abstract class InstitutionRulesCertificationVersionResponseDto
 
   @BuiltValueField(wireName: r'composition_rule')
   InstitutionRulesCompositionRuleDto get compositionRule;
+
+  /// Date of the source document, as the school recorded it.
+  @BuiltValueField(wireName: r'source_document_date')
+  Date? get sourceDocumentDate;
 
   InstitutionRulesCertificationVersionResponseDto._();
 
@@ -154,6 +160,13 @@ class _$InstitutionRulesCertificationVersionResponseDtoSerializer
       object.compositionRule,
       specifiedType: const FullType(InstitutionRulesCompositionRuleDto),
     );
+    if (object.sourceDocumentDate != null) {
+      yield r'source_document_date';
+      yield serializers.serialize(
+        object.sourceDocumentDate,
+        specifiedType: const FullType.nullable(Date),
+      );
+    }
   }
 
   @override
@@ -256,6 +269,14 @@ class _$InstitutionRulesCertificationVersionResponseDtoSerializer
             specifiedType: const FullType(InstitutionRulesCompositionRuleDto),
           ) as InstitutionRulesCompositionRuleDto;
           result.compositionRule.replace(valueDes);
+          break;
+        case r'source_document_date':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(Date),
+          ) as Date?;
+          if (valueDes == null) continue;
+          result.sourceDocumentDate = valueDes;
           break;
         default:
           unhandled.add(key);

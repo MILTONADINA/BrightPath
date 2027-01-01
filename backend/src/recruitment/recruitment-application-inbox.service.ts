@@ -132,6 +132,7 @@ export class RecruitmentApplicationInboxService {
       data: page.map((row) =>
         projectInboxItem(row, requisition.revision, policy),
       ),
+      pagination: 'LIVE_KEYSET' as const,
       has_more: rows.length > limit,
       next_after: rows.length > limit ? page[page.length - 1].id : null,
     };

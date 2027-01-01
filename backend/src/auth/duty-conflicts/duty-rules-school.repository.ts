@@ -47,13 +47,19 @@ export function createSchoolDutyRuleRepository(
              AND id = ${id}::uuid`,
       );
     },
-    async findDraftByIntent(intentId) {
+    async findDraftByIntent(intentId, equivalent) {
+      // The school grant lock serializes drafts. Prefer an exact intent so
+      // a reused key with different content still fails the digest check.
       return first(
         await db.$queryRaw<DraftRecord[]>`
           SELECT d.*, ${PAIRS} FROM public.access_duty_school_rule_drafts d
            WHERE tenant_id = ${tenantId}::uuid
              AND organization_id = ${organizationId}::uuid
-             AND intent_id = ${intentId}::uuid`,
+             AND (intent_id = ${intentId}::uuid OR
+                  (drafted_by = ${equivalent?.author ?? null}::uuid
+                   AND request_digest = ${equivalent?.digest ?? null}::text))
+           ORDER BY (intent_id = ${intentId}::uuid) DESC, drafted_at, id
+           LIMIT 1`,
       );
     },
     async findApproval(draftId) {
@@ -161,8 +167,11 @@ export function createSchoolDutyRuleRepository(
         SELECT d.*, ${PAIRS} FROM public.access_duty_school_rule_drafts d
          WHERE tenant_id = ${tenantId}::uuid
            AND organization_id = ${organizationId}::uuid
-           AND (${cursor ?? null}::uuid IS NULL OR id > ${cursor ?? null}::uuid)
-         ORDER BY id
+           AND (${cursor ?? null}::uuid IS NULL OR (d.drafted_at, d.id) < (
+             SELECT c.drafted_at, c.id FROM public.access_duty_school_rule_drafts c
+              WHERE c.tenant_id = ${tenantId}::uuid AND c.organization_id = ${organizationId}::uuid
+                AND c.id = ${cursor ?? null}::uuid))
+         ORDER BY d.drafted_at DESC, d.id DESC
          LIMIT ${take}::int`;
     },
   };

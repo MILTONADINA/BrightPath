@@ -19,6 +19,8 @@ import {
   submitEvidence,
 } from './evidence-steps';
 
+import type { StepRunner } from '../receipts/publication-steps.helper';
+
 /**
  * Controlled server lifecycle (creator, then school-named reviewer), not a
  * generic CRUD or ready-flag endpoint. Pattern:
@@ -40,10 +42,13 @@ export class GovernedAlumniEvidenceService {
     ctx: AlumniOutcomesContext,
     family: EvidenceFamily,
     receiptId: string,
+    runner: StepRunner = (_tx, run) => run(),
   ) {
     await this.admit(ctx, family);
     return serializableStep(this.prisma, (tx) =>
-      submitEvidence(tx, ctx, family, receiptId, this.bindings()),
+      runner(tx, () =>
+        submitEvidence(tx, ctx, family, receiptId, this.bindings()),
+      ),
     );
   }
 
@@ -51,14 +56,17 @@ export class GovernedAlumniEvidenceService {
     ctx: AlumniOutcomesContext,
     family: EvidenceFamily,
     submissionId: string,
+    runner: StepRunner = (_tx, run) => run(),
   ) {
     await this.admit(ctx, family);
     return withHeldApprover(this.approvers, (approvers) =>
       serializableStep(this.prisma, (tx) =>
-        publishEvidence(tx, ctx, family, submissionId, {
-          ...this.bindings(),
-          approvers,
-        }),
+        runner(tx, () =>
+          publishEvidence(tx, ctx, family, submissionId, {
+            ...this.bindings(),
+            approvers,
+          }),
+        ),
       ),
     );
   }
@@ -94,6 +102,29 @@ export class GovernedAlumniEvidenceService {
       subjects.map((key) => this.findInForce(ctx, family, key)),
     );
     return versions.flatMap((version) => version ?? []);
+  }
+
+  /** One keyset page of the versions in force, by subject key, at most 100. */
+  async pageInForce(
+    ctx: AlumniOutcomesContext,
+    family: EvidenceFamily,
+    { limit = 25, after }: { limit?: number; after?: string },
+  ) {
+    await this.admit(ctx, family);
+    const subjects = await publishedSubjects(this.prisma, ctx, family);
+    const rest = subjects.filter((key) => !after || key > after);
+    const page = rest.slice(0, Math.min(limit, 100));
+    const versions = await Promise.all(
+      page.map(async (subjectKey) => {
+        const version = await this.findInForce(ctx, family, subjectKey);
+        return version && { subject_key: subjectKey, ...version };
+      }),
+    );
+    return {
+      pagination: 'LIVE_KEYSET' as const,
+      data: versions.flatMap((version) => version ?? []),
+      next_cursor: rest.length > page.length ? page[page.length - 1] : null,
+    };
   }
 
   private bindings() {

@@ -14,17 +14,18 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useParentStudentLinks, useDeleteParentStudentLink } from "@/hooks/useParentStudentLinks";
+import { useParentStudentLinks } from "@/hooks/useParentStudentLinks";
 import { useAuth } from "@/contexts/AuthContext";
 
 import Box from "@mui/material/Box";
+import { useNavigate } from "react-router-dom";
 
 interface ParentStudentLink { id: string; relationship?: string; is_primary?: boolean; can_view_grades?: boolean; can_view_fees?: boolean; can_make_payments?: boolean; students?: { first_name?: string; last_name?: string; admission_number?: string } }
 
 export default function ParentStudentLinksPage() {
   const { user, } = useAuth();
   const { data: links, isLoading, error, } = useParentStudentLinks(user?.id || "");
-  const deleteLink = useDeleteParentStudentLink();
+  const navigate = useNavigate();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
@@ -98,7 +99,7 @@ export default function ParentStudentLinksPage() {
                     <TableCell sx={{ textAlign: 'center' }}>{l.can_view_fees ? "✓" : "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{l.can_make_payments ? "✓" : "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      <Button size="sm" variant="outline" onClick={() => deleteLink.mutate(l.id)} sx={{ color: 'error.main' }}>
+                      <Button size="sm" variant="outline" aria-label="Open Guardian reviews" onClick={() => void navigate("/identity/guardian-reviews")} sx={{ color: 'error.main' }}>
                         <DeleteIcon sx={{ height: 16, width: 16 }} />
                       </Button>
                     </TableCell>

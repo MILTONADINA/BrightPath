@@ -134,6 +134,7 @@
 - **FR-022** (`BP-TERTIARY-OFFERING-BROWSE-001`; atomic requirement; full-scope proposal, outside the pilot subset): An authorised learner or explicitly delegated actor MAY read and filter the currently published offerings for the learner's exact programme, period and school using only policy-selected categories and stages with truthful eligibility, capacity and freshness labels; unpublished, wrong-programme, wrong-school or unauthorised offerings affect neither rows nor counts; revoked membership or a changed query or cursor refuses or restarts explicitly; empty, unavailable and stale results stay distinct; eligibility and capacity previews are advisory and reserve nothing.
 - **FR-023** (`BP-TERTIARY-REGISTRATION-DRAFT-001`; atomic requirement; full-scope proposal, outside the pilot subset): An authorised learner or permitted allocation actor MAY create, replace or discard one versioned server-retained draft selection for an exact programme and period under its explicit choice policy; the draft shows advisory conflicts and exact load but creates no reservation, enrolment, fee or message; wrong learner or school, a forbidden choice mode, a stale draft base and concurrent replacement refuse or conflict without losing the prior draft; final submit uses `BP-BLUEPRINT-0507-001` and revalidates current catalogue, authority, load, timetable and capacity; unsupported offline persistence is not implied; later committed add or swap uses `BP-BLUEPRINT-0508-*`, never the draft operation.
 - **FR-024** (`BP-BLUEPRINT-0505-001`): The portal MUST NOT submit a registration from a learner, offering and enrolment identifier alone, and MUST NOT write a course grade to a registration row: while the screen cannot supply the governed programme, period and intent inputs, and while no published operation accepts such a grade write, it MUST refuse both as not available, send no request and report nothing as registered or graded. *Verified by:* `apps/portal/src/tests/bindings-1/`.
+- **FR-025** (university course writer; CTO ruling PROVISIONAL, roadmap J103, owner confirms before main; requirement ids pending registration, ledger BM-242): university courses (`university_courses`) MUST be written only through one service, by a person the institution granted by name: `university.course.draft` creates and edits a draft for a department of the own institution (the server checks tenant, school and department), and `university.course.publish`, never held by the same person at the same school and never used on a draft that person wrote or edited, publishes and retires. States are draft, published and retired. A published course MUST NOT be edited in place: a change is a new version that replaces the current one only when published, and earlier versions are kept. Retiring keeps history, sections and enrolments. A course code MUST be unique per tenant and school among live courses and open drafts. Existing rows keep their id, count as published version 1 and are not otherwise changed. No role label, support session or other school admits. Every course figure MUST come from one shared count: distinct published, not retired courses of the school (and department where filtered), one per course whatever its versions or sections; drafts and retired courses are separate figures and never inside it. This replaces no tertiary catalogue draft or publication (FR-020, FR-021).
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -567,6 +568,18 @@ Anchors named in the Test Coverage Map are `JEST-CASE <file>::<describe> <it>` s
 
 ### US-88.1 — Registration policy stays distinct from timetable, attendance, progression and examination
 
+J158/J159 AC1 (FR-001, FR-009; PROVISIONAL). With no publication the
+institution cannot use the corresponding rule. A named, stepped-up school
+drafter records load kinds and integer limits, optional accommodation authority,
+or late drop/swap terms (notation and explicit notice/refund decisions).
+A different named publisher reviews the newest unchanged draft. Only publication
+adds a reader version. New evaluations use the highest effective version from
+the UTC start date, never before publication; a late permission must match it.
+No existing decision changes. Both families are institution-wide, not scoped
+by programme or period. History is paged newest first. Each act records reason,
+actor and intent. Refuse stale or changed intents; recheck acting school, live
+grant and session after locking even on replay. No other outcome is approved.
+
 #### Scenario: Registration approved alone claims no timetable, attendance, progression or examination coverage (BP-BLUEPRINT-0503-AC-001 / BP-BLUEPRINT-0503-001)
 *   **Given** registration approved while timetable, progression and examinations remain unapproved
 *   **And** a registration proposal with an independent mapping removed
@@ -578,6 +591,15 @@ Anchors named in the Test Coverage Map are `JEST-CASE <file>::<describe> <it>` s
 ---
 
 ### US-88.2 — Academic periods are an effective-dated model, not an inference from institution type
+
+#### Scenario: J094-AC1 — School calendar publication (BM-348, PROVISIONAL)
+*   **Given** a live school grant `tertiary.academic_period.draft` or `tertiary.academic_period.publish`, either holder can read that school's versions and drafts from Academic periods.
+*   **When** the drafter saves a version and a different publisher proves a second factor and publishes that exact draft
+*   **Then** the transaction appends history and maintains one semester by tenant, institution and period key, including on supersession. Reject an ambiguous academic year and inclusive date overlap with another published period of the same model. No role label, support session, other tenant or sibling school admits.
+*   **J094-AC2** Registration sources, windows and grade terms treat a semester without a link to the same tenant and school as absent.
+*   **J094-AC3** Only the newest unchanged draft for that school and period may be published. Recheck authority in the transaction. Missing or ambiguous year refuses before any write and allows retry with the same intent.
+*   **J094-AC4** Derive the key from the selected academic year and period name. Keep the same intent through retries and reverted edits in the same school.
+*   **J094-R2 (PROVISIONAL)** Dean sections read only the acting school’s linked semester. Publication and replay require live session assurance after the school lock. A missing draft releases the request key.
 
 #### Scenario: Switching from semesters to blocks keeps history and infers no dates (BP-BLUEPRINT-0504-AC-001 / BP-BLUEPRINT-0504-001)
 *   **Given** a profile switching from semesters to blocks across an effective date
@@ -806,6 +828,25 @@ Anchors named in the Test Coverage Map are `JEST-CASE <file>::<describe> <it>` s
 *   **And** final submit uses the registration commit and revalidates catalogue, authority, load, timetable and capacity
 *   **And** unsupported offline persistence is not implied
 *   **And** a draft retains the exact selected section but allocates no seat until the independent commit
+
+### FR-025 — University course writer
+
+- **FR-025-AC1** Given a person holding only the stored `university.course.draft` grant at a school, when they draft a course for a department of that school and edit it, then one draft is kept and no course exists yet; a person without the grant, another school's holder, a support session and a role label are refused, and another school's department is not found.
+- **FR-025-AC2** Given a draft, when a different person holding `university.course.publish` publishes it, then the course is published; the drafter or an editor of that draft is refused.
+- **FR-025-AC3** Given a published or existing course, when a new version is drafted, then the course is unchanged until the version is published, the earlier version is kept and the course id does not change.
+- **FR-025-AC4** Given a published course, when it is retired, then its sections and enrolments are kept, it leaves the course figure and it accepts no new version or section.
+- **FR-025-AC5** Given a live course or open draft with a code, when the same school drafts that code, then it is refused; another school may use it, and a retired course frees it.
+- **FR-025-AC6** Given published, draft, retired and legacy courses, when any course figure is read, then it counts published, not retired courses once each, and drafts and retired are their own figures.
+- **FR-025-AC7** Given a holder of either grant, when they open the portal, then the menu offers "Course catalogue", departments and courses are chosen from lists, and a person without either grant sees no entry.
+- **FR-025-AC8** Given a department with course versions, when it is deleted, then the delete is refused with their number and nothing is deleted; a department with none is still deleted.
+- **FR-025-AC9** Given an open draft whose department has moved to another school, when it is edited or published, then it is refused as moved and nothing changes.
+- **FR-025-AC10** Given a draft of a new course, when its author discards it, then it is recorded and removed, its code is free and it no longer blocks deleting the department; no one else may discard it, and a new version of an existing course is not discarded.
+- **FR-025-AC11** Discard preserves a terminal tenant intent receipt. Concurrent retries produce at most one draft and creation audit. After discard the same intent must report that the draft was discarded, without allocating another course. Only the initiating author sees Discard.
+- **FR-025-AC12** Publication, discard and retirement must predicate each write on the current school. An open draft from another school blocks retirement without naming that school or showing draft contents.
+- **FR-025-AC13** (PROVISIONAL J103) From the menu, a named `academic.structure.manage` holder with a second factor can list, create and rename faculties and departments of their own operational school and end an empty department. No person, course, history or programme may be detached. No role label, support session, other school or other tenant admits. Refusal consumes no intent; repeating an accepted request creates no duplicate. A drafter can then select the department and a different publisher can publish the listed course.
+- **FR-025-AC14** (PROVISIONAL J103) Every course and structure write takes the tenant's structure lock and, behind it, reads the caller's live duty and the unit's present school again. Given a duty that ended or a unit that moved school while the request waited, then nothing is written, and the same request key works once the cause is gone. A request id stands for its content: other content under it, or another intent under one request key, is refused.
+- **FR-025-AC15** (PROVISIONAL J103) The answer of a rename or a move names no dean and no chair. The stored answer of a repeated request is given only while the record belongs to a school where the caller still holds the duty; a discarded draft answers that it was discarded.
+- **FR-025-AC16** (PROVISIONAL J103, feature 62 FR-006..008) The institution rules port is answered by the stored grants. Given a holder of `university.curriculum_rule.version` with a second factor, when they draft a programme of a department of their school, then the person that school named for `institution.programme`, never the drafter, publishes it.
 
 ---
 

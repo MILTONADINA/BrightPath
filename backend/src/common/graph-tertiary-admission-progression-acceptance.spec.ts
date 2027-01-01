@@ -65,6 +65,11 @@ const code = (c: ErrorCode) => ({ response: { code: c } });
 const UNKNOWN_ID = '99999999-9999-4999-8999-999999999999';
 const ISSUER_MATERIAL = 'test-only-issuer-material';
 
+import {
+  learnerId,
+  seedLearner,
+  seedProgramme,
+} from '../tertiary/programme-enrolment.spec-helper';
 type World = ReturnType<typeof makeWorld>;
 const services = <T>(
   w: World,
@@ -112,7 +117,7 @@ async function admissionWorld(
   const submitted = await admission.submit(w.actor, {
     organization_id: SCHOOL,
     offering_id: offering.id,
-    applicant_ref: 'applicant-1',
+    applicant_ref: seedLearner(w, 1),
     ...caseOver,
     evidence: [
       {
@@ -145,7 +150,7 @@ async function admissionWorld(
       organization_id: SCHOOL,
       response: 'ACCEPT',
       offer_version: 1,
-      applicant_ref: 'applicant-1',
+      applicant_ref: learnerId(1),
       intent_id: 'intent-offer-accept-1',
       ...over,
     } as never);
@@ -692,7 +697,7 @@ describe('BPB-TERTIARY-ADMISSION-PROGRESSION acceptance', () => {
       'accommodation',
       'admission_number_format',
     ]);
-    const offering = w.seedOffering();
+    const offering = seedProgramme(w);
     const identifiers = services(w, TertiaryIdentifierService);
     const enrolments = new TertiaryEnrolmentService(
       w.prisma,
@@ -704,7 +709,7 @@ describe('BPB-TERTIARY-ADMISSION-PROGRESSION acceptance', () => {
         tenant_id: TENANT,
         organization_id: SCHOOL,
         offering_id: offering.id,
-        applicant_ref: `applicant-${n}`,
+        applicant_ref: seedLearner(w, n),
         applicant_user_id: null,
         declared_conflict_user_ids: [],
         status,
@@ -725,7 +730,7 @@ describe('BPB-TERTIARY-ADMISSION-PROGRESSION acceptance', () => {
       enrolments.enrol(w.actor, {
         organization_id: SCHOOL,
         case_id: caseId,
-        learner_ref: `learner-${n}`,
+        learner_ref: learnerId(n),
         intent_id: `intent-enrol-${n}`,
       });
     // Only after the exact enrolment commits.
@@ -749,7 +754,7 @@ describe('BPB-TERTIARY-ADMISSION-PROGRESSION acceptance', () => {
     // Replay returns the same identifier; attribute changes never re-derive it.
     const firstCase = w.db
       .rows('tertiary_admission_cases')
-      .find((c) => c.applicant_ref === 'applicant-1')!;
+      .find((c) => c.applicant_ref === learnerId(1))!;
     (
       firstCase.evidence as Array<{ fields: Record<string, string> }>
     )[0].fields = { nationality: 'NG', department: 'MEDICINE' };
@@ -779,7 +784,7 @@ describe('BPB-TERTIARY-ADMISSION-PROGRESSION acceptance', () => {
         w.actor,
         {
           organization_id: SCHOOL,
-          learner_ref: 'learner-1',
+          learner_ref: learnerId(1),
           kind: 'PROBATION',
           outcome_code: 'SUPPORT_INTERVAL',
           rule_version_id: (rule?.id as string) ?? 'no-rule',
@@ -817,6 +822,8 @@ describe('BPB-TERTIARY-ADMISSION-PROGRESSION acceptance', () => {
     // With the approved rule and exact calculated evidence: one reasoned decision.
     const w = makeWorld();
     w.seedPolicies(['grading', 'examination', 'standing']);
+    seedLearner(w, 1);
+    w.db.rows('students')[0].profile_id = SIBLING_SCHOOL;
     const first = await decideIn(w);
     expect(first).toMatchObject({
       kind: 'PROBATION',

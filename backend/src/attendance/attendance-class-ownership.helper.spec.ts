@@ -70,6 +70,7 @@ describe('assertCanMarkClass', () => {
     expect((prisma as any).staff.findFirst).toHaveBeenCalledWith({
       where: {
         tenant_id: 'tenant-tag',
+        organization_id: 'organization-1',
         deleted_at: null,
         OR: [
           { user_id: 'auth-user-different-tag' },

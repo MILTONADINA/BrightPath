@@ -4,6 +4,7 @@ import {
   IsOptional,
   IsNumber,
   IsObject,
+  Matches,
   MaxLength,
   Min,
   IsIn,
@@ -45,4 +46,13 @@ export class CreatePlanTemplateDto {
   @IsOptional()
   @IsObject()
   pricing?: Record<string, unknown>;
+
+  @ApiPropertyOptional({
+    description:
+      'Currency of the amounts. With features it is theirs; a plan priced by seats alone must name it.',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Z]{3}$/)
+  currency?: string;
 }

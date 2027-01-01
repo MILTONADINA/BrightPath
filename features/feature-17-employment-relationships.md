@@ -92,7 +92,7 @@
 
 The register names no act for this: BP-EMPLOYMENT-ACCOUNT-BOUNDARY-001 reads "Hiring and staff exit do not implicitly grant or erase application authority." It bounds a hire and does not cover creating the account-to-employment link. The two routes are catalogued DISABLED under the proposed id `BP-EMPLOYMENT-HIRE-001`, PENDING REGISTRATION (ledger BM-070): the register is the owner's, and the id must be registered before main.
 
-- **D17-HIRE-001 (who)**: Only a school administrator of the school in the path, by a stored live role grant there, with this session's provider-verified second factor, MUST be able to list members or hire. A missing factor answers `AUTH.MFA.REQUIRED`; impersonation, another school's administrator, another tenant and a school that is not an active school of the tenant are refused. A delegable hiring capability (`staff.create`, `hr.employment.create`) is not in the catalogue and is not part of this.
+- **D17-HIRE-001 (who)**: Only a school administrator of the school in the path, by a stored live role grant there, with this session's provider-verified second factor, MUST be able to list members or hire. A missing factor answers `AUTH.MFA.REQUIRED`; impersonation, another school's administrator, another tenant and a school that is not an active school of the tenant are refused. No delegable hiring capability is part of this: `hr.employment.create` (below) records the terms of a person who already has a staff record and hires nobody.
 - **D17-HIRE-001a (open question)**: Hiring is admitted by the school administrator's role grant, and no row of this specification names who holds the act. The supervisor's rule for a spec-silent act inside one school is a grantable capability and never a role default: the question is with the supervisor, and the guard stays as it is until it answers. Screen visibility follows feature 41 FR-009d.
 - **D17-HIRE-002 (member list)**: `GET /schools/{organizationId}/staff-candidates` lists people who hold a live staff role grant at that school and have no `staff` row there: sign-in id and display name only, `LIVE_KEYSET`, at most 100. The cursor is a threshold on the id: one naming a person outside the school behaves like one naming nobody.
 - **D17-HIRE-003 (hire)**: `POST /schools/{organizationId}/staff-records` names the chosen member. Inside the write, under the school grant lock, the administrator and the member's live staff grant are checked again. It creates exactly one `staff` row linked to that sign-in id, records `staff.hire`, takes a staff seat (feature 36 FR-002) and grants nothing (FR-013). An `Idempotency-Key` is required. A second hire of the same person at the same school is refused `STAFF.RECORD.ALREADY_EXISTS`.
@@ -128,6 +128,48 @@ Acceptance (PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms be
 - **AS-HA-AC8**: The same intent replays the same decision; a changed reason, evidence reference or provenance is refused (409). A revocation's receipt says when the assignment ends.
 - **AS-HA-AC9**: Nobody can name themselves approver (`APPROVER_SELF_NAMING`). A named approver who is also the assignee is refused (403 `ASSIGNMENT_SELF_APPROVAL_REFUSED`) on an issue, a correction and a revocation of their own assignment, and nothing is written.
 - **AS-HA-AC10** (PROVISIONAL, ledger BM-185): Whether the caller is the school's named approver is decided before any target is read. A staff member of the school who is not gets the same 403 `ASSIGNMENT_NAMED_APPROVER_REQUIRED` for a real target and an unknown one, and nothing is written.
+
+### Named school capabilities for employment records (P5-40; PROVISIONAL, CTO defaults 20 and 21 of 2026-12-31; owner confirms before main)
+
+The empty employment role map admits nobody and a role label admits nobody. Each route under `/hr` MUST be admitted only by a live stored school grant of the capability named here, issued by the school's administrator on the permissions panel, and reaches only the schools where it is held. Impersonation is refused.
+
+- **CAP-CREATE**: `hr.employment.create` records an employment for an existing staff record (`POST /hr/employments`). Second factor.
+- **CAP-VERSION**: `hr.employment.version` adds a terms version (`POST /hr/employments/:id/versions`). Second factor.
+- **CAP-READ**: `hr.employment.read` reads employments and the screen's staff choices (`GET /hr/employments`, `GET /hr/employments/:id`, `GET /hr/employment-choices`: name, ids, current period and exit state only).
+- **CAP-EXIT**: `hr.exit.schedule` schedules and cancels an exit. Second factor; scheduling and cancelling also need a fresh step-up, and whoever recorded or changed the employment MUST NOT schedule its end.
+- **CAP-LINK-READ**: `hr.linkage.read` reads recorded links and possible-duplicate signals.
+- **CAP-CONTACT**: `hr.partition.contact.read` reads the contact partition. Second factor.
+- **CAP-IDENTITY**: `hr.partition.identity.read` reads the identity and right-to-work partition. Second factor.
+- **CAP-SAFEGUARDING**: `hr.partition.safeguarding.read` reads the safeguarding partition. Second factor.
+- **CAP-QUALIFICATIONS**: `hr.partition.qualifications.read` reads the qualifications partition. Second factor.
+- **CAP-HEALTH**: `hr.partition.health.read` reads the health and accommodation partition. Second factor.
+- **CAP-CONDUCT**: `hr.partition.conduct.read` reads the conduct and grievance partition. Second factor.
+- **CAP-PERFORMANCE**: `hr.partition.performance.read` reads the performance partition. Second factor.
+- **CAP-COMPENSATION**: `hr.partition.compensation.read` reads the compensation partition. Second factor.
+- **CAP-BANK-TAX**: `hr.partition.bank_tax.read` reads the bank and tax partition. Second factor.
+- **Linkage record stays refused**: `POST /hr/linkages` takes the verifier as a typed field, so one person can assert a second person's check. It MUST answer `404 RELEASE.OPERATION.DISABLED` to everyone until the requester records a draft and the verifier approves the version they reviewed in their own session (needs a migration).
+- **Release**: every route has a catalogue row on the pending id `BP-EMPLOYMENT-RECORDS-001`, on no release list. A release-restricted runtime refuses all of them, and FR-008's `PENDING` cells keep blocking there.
+
+Acceptance (PROVISIONAL):
+
+- **AS-EC-AC1**: From a school with a staff record and no employment, the holder of the create and read grants picks the person from the choices, records the employment and reads it; another holder of the exit grant ends it.
+- **AS-EC-AC2**: Without the grant, with only a role grant, with a sibling school's or another tenant's grant, or in a support session, every route refuses and nothing is written.
+- **AS-EC-AC3**: Without a proven second factor a write answers `403 SECURITY.STEP_UP.REQUIRED`; the same intent retried after the step-up is done exactly once.
+
+### Partition writes, cancelled exits and linked staff records (ruled 2027-01-01, PROVISIONAL; owner confirms before main)
+
+- **CAP-PARTITION-WRITE**: each partition has its own write grant, `hr.partition.<partition>.write`, beside its read grant. Second factor. It writes one partition at a time (`POST /hr/employments/:id/partitions/<partition>`); every value is a typed column; a write appends a row and never edits one. Identity numbers, bank account and tax numbers and health or conduct text are stored encrypted. A person without the grant gets the same refusal whether or not the partition has a value. Nobody writes their own partition.
+- **CAP-LINK-WRITE**: `hr.linkage.verify` proposes and confirms that two staff records of one school belong to one person. Second factor; confirming also needs a fresh step-up. One holder proposes, another confirms the version they read (409 when it changed). Nobody who proposed confirms, and neither may be the person on either record. A link merges nothing and grants nothing. `POST /hr/linkages` stays refused.
+- Cancelling a scheduled exit gives access back: it needs a fresh step-up and a person other than the one who scheduled it, never the person who is leaving. Scheduling names the employment version that was read, and is never done by the person who is leaving.
+- Every act above reads the live grant and the second factor again inside its writing transaction, and stores its intent with person, school, act and content.
+
+Acceptance (PROVISIONAL):
+
+- **AS-EC-AC4**: From an empty school, a holder with no role row records the staff record, employment and one partition value through product routes with grants the school administrator issued; the holder of the read grant sees the value.
+- **AS-EC-AC5**: Without that partition's write grant (none, another partition's, the read grant alone, a sibling school's, another tenant's, a support session, no second factor) nothing is written.
+- **AS-EC-AC6**: The scheduler, the person leaving and a person with a stale step-up cannot cancel an exit; another holder cancels it once.
+- **AS-EC-AC7**: The proposer cannot confirm; another holder confirms the version read; an older version answers 409; neither person on the two records can propose or confirm.
+- **AS-EC-AC8**: A grant revoked, or a second factor lost, between the route guard and the write leaves no row.
 
 ## Assumptions
 

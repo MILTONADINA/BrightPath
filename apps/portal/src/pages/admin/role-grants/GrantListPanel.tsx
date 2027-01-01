@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Box, Button, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { PurchaseNomination } from './PurchaseNomination';
 import { fetchGrants } from './grants-api';
 
-export function GrantListPanel({ school, tenant, online, canRevoke, onRevoke }: {
-  school: string; tenant?: string | null; online: boolean; canRevoke: boolean; onRevoke: (id: string) => void;
+export function GrantListPanel({ school, tenant, online, canRevoke, canNominate, onRevoke }: {
+  school: string; tenant?: string | null; online: boolean; canRevoke: boolean; canNominate?: boolean; onRevoke: (id: string) => void;
 }) {
   const [page, setPage] = useState(1);
   const [principalId, setPrincipalId] = useState('');
@@ -35,7 +36,10 @@ export function GrantListPanel({ school, tenant, online, canRevoke, onRevoke }: 
         <TableCell>{grant.effective_from} → {grant.effective_to ?? 'No end date'}</TableCell>
         <TableCell>{grant.granted_by.display_name ?? grant.granted_by.id}</TableCell><TableCell>{grant.granted_at}</TableCell>
         <TableCell>{grant.state}</TableCell><TableCell>{grant.state !== 'REVOKED' && canRevoke &&
-          <Button disabled={!online || list.isFetching} onClick={() => onRevoke(grant.id)}>Revoke access</Button>}</TableCell>
+          <Button disabled={!online || list.isFetching} onClick={() => onRevoke(grant.id)}>Revoke access</Button>}
+          {online && canNominate && grant.state === 'ACTIVE' && grant.role === 'finance_approver' && grant.school_id === school &&
+            <PurchaseNomination school={school} person={grant.principal_id} name={grant.principal_display_name ?? 'Finance approver'} />}
+        </TableCell>
       </TableRow>)}</TableBody></Table>
       {list.data?.data.length === 0 && <Typography>No access grants match these filters.</Typography>}
     </Box>}

@@ -67,7 +67,14 @@ export class SchoolInstitutionTypeMetaDto {
   @ApiProperty() complete!: boolean;
 }
 
+export class SchoolInstitutionTypeChoiceDto {
+  @ApiProperty({ enum: INSTITUTION_TYPES }) code!: InstitutionType;
+  @ApiProperty() name!: string;
+}
+
 export class SchoolInstitutionTypePageDto {
+  @ApiProperty({ type: [SchoolInstitutionTypeChoiceDto] })
+  institution_types!: SchoolInstitutionTypeChoiceDto[];
   @ApiProperty({ type: [SchoolInstitutionTypeItemDto] })
   data!: SchoolInstitutionTypeItemDto[];
   @ApiProperty({ type: SchoolInstitutionTypeMetaDto })

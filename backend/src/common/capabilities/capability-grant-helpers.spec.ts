@@ -6,7 +6,6 @@ import * as alumniJobs from './alumni-jobs-community.capabilities';
 import * as alumniOec from './alumni-onboarding-events-contribution.capabilities';
 import * as alumniOutcomes from './alumni-outcomes.capabilities';
 import * as apiCohortExport from './api-cohort-export.capabilities';
-import * as apiProviderObs from './api-provider-observability.capabilities';
 import * as conduct from './conduct-due-process.capabilities';
 import * as consentScope from './consent-scope.capabilities';
 import * as domainPersistence from './domain-persistence.capabilities';
@@ -50,31 +49,10 @@ const JUNK_ROLES = ['TECHNICIAN', '*', 'ADMIN_LOOKALIKE', ''];
 describe('injected grant tables are the only authority', () => {
   const table = { 'cap.a': ['teacher'], 'cap.empty': [] as string[] };
 
-  it('alumni outcomes', () => {
-    const fn = alumniOutcomes.rolesHoldAlumniOutcomesCapability as (
-      r: string[] | undefined,
-      c: string,
-      g: Record<string, string[]>,
-    ) => boolean;
-    const g = { teacher: ['cap.a'], __proto__x: ['cap.a'] };
-    expect(fn(['teacher'], 'cap.a', g)).toBe(true);
-    expect(fn(['teacher'], 'cap.b', g)).toBe(false);
-    expect(fn(['student'], 'cap.a', g)).toBe(false);
-    expect(fn(undefined, 'cap.a', g)).toBe(false);
-    expect(fn([], 'cap.a', g)).toBe(false);
-    // an inherited key is not a grant
-    expect(fn(['constructor'], 'cap.a', g)).toBe(false);
-    expect(fn(['teacher', 'student'], 'cap.a', g)).toBe(true);
-    // the shipped table is deny-by-default: no role holds any alumni-outcomes capability
-    for (const cap of ids(alumniOutcomes.ALUMNI_OUTCOMES_CAPABILITIES)) {
-      expect(
-        fn(
-          ['admin', 'owner', 'platform_admin', ...JUNK_ROLES],
-          cap,
-          alumniOutcomes.ALUMNI_OUTCOMES_GRANTS as never,
-        ),
-      ).toBe(false);
-    }
+  it('alumni outcomes has no role grant table to inject', () => {
+    expect(Object.keys(alumniOutcomes)).toEqual([
+      'ALUMNI_OUTCOMES_CAPABILITIES',
+    ]);
   });
 
   it('cohort export', () => {
@@ -246,12 +224,10 @@ describe('injected grant tables are the only authority', () => {
       timetable.roleHoldsTimetableCapability({} as never, 'c' as never, 'a'),
     ).toBe(false);
 
-    expect(
-      institutionSetup.rolesGrantedFor({ c: ['a'] } as never, 'c' as never),
-    ).toEqual(['a']);
-    expect(institutionSetup.rolesGrantedFor({} as never, 'c' as never)).toEqual(
-      [],
-    );
+    // Creating an institution is the one tenant-level set-up duty.
+    expect(institutionSetup.TENANT_LEVEL_SETUP_CAPABILITIES).toEqual([
+      institutionSetup.INSTITUTION_SETUP_CAPABILITIES.CREATE,
+    ]);
   });
 
   it('employment relationships: explicit grants only, partition read ids are exact', () => {
@@ -471,11 +447,6 @@ describe('shipped grant tables are deny-by-default and consistent with their loo
         recordBoundaries.recordBoundaryRoles as never,
         recordBoundaries.RECORD_BOUNDARY_OPERATIONS,
       ],
-      [
-        'api provider observability',
-        apiProviderObs.apiProviderObservabilityGrantRoles as never,
-        apiProviderObs.API_PROVIDER_OBSERVABILITY_CAPABILITIES,
-      ],
     ];
     for (const [name, lookup, vocab] of emptyByDefault) {
       for (const cap of ids(vocab)) {
@@ -501,10 +472,6 @@ describe('shipped grant tables are deny-by-default and consistent with their loo
         domainPersistence.rolesForDomainPersistenceCapability as never,
       ],
       ['jobs', workflowJobs.rolesForJobsCapability as never],
-      [
-        'api provider observability',
-        apiProviderObs.apiProviderObservabilityGrantRoles as never,
-      ],
     ];
     for (const [name, lookup] of unknownIsEmpty) {
       expect({ name, roles: lookup('no.such.capability' as never) }).toEqual({
@@ -592,7 +559,7 @@ describe('shipped grant tables are deny-by-default and consistent with their loo
     ).toBe(false);
   });
 
-  it('web-native credentials, tertiary attendance, workflow contract, api observability', () => {
+  it('web-native credentials, tertiary attendance, workflow contract', () => {
     expect(
       Array.from(ids(webNative.WEB_NATIVE_CREDENTIAL_OPERATIONS)).length,
     ).toBeGreaterThan(0);
@@ -628,22 +595,6 @@ describe('shipped grant tables are deny-by-default and consistent with their loo
         workflowContract.workflowContractCapabilityGranted(
           cap as never,
           JUNK_ROLES,
-        ),
-      ).toBe(false);
-    }
-    for (const cap of ids(
-      apiProviderObs.API_PROVIDER_OBSERVABILITY_CAPABILITIES,
-    )) {
-      expect(
-        apiProviderObs.holdsApiProviderObservabilityCapability(
-          [],
-          cap as never,
-        ),
-      ).toBe(false);
-      expect(
-        apiProviderObs.holdsApiProviderObservabilityCapability(
-          JUNK_ROLES,
-          cap as never,
         ),
       ).toBe(false);
     }

@@ -248,7 +248,13 @@ function world() {
       roleRow(REVOKED, 'teacher', 'org-A'),
     ]),
     staff: model([
-      { id: 'st-teacher', tenant_id: T, user_id: TEACHER, deleted_at: null },
+      {
+        id: 'st-teacher',
+        tenant_id: T,
+        organization_id: 'org-A',
+        user_id: TEACHER,
+        deleted_at: null,
+      },
     ]),
     classes: model([
       cls(ID.clsA1, 'org-A', 'st-teacher'),

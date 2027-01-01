@@ -1,3 +1,9 @@
+import { attachSnapshot } from '../../../auth-ceremonies/authorization-snapshot.helper';
+import { HireExistingMemberController } from '../../../staff/hire/hire-existing-member.controller';
+import { HireExistingMemberService } from '../../../staff/hire/hire-existing-member.service';
+import { HiringAdministratorGuard } from '../../../staff/hire/hire-existing-member.authority';
+import { IdempotencyInterceptor } from '../../../common/interceptors/idempotency.interceptor';
+import { PurposeElevationInterceptor } from '../../web-credentials/purpose-elevation.interceptor';
 /**
  * Feature 30 FR-090 / FR-074 (AS-R7-AC3, AC4): the tenant-owner routes over the
  * record a real sign-up writes, on the replayed migration chain. Each request
@@ -32,6 +38,7 @@ import { LifecycleTimelineService } from '../../../tenancy-lifecycle/lifecycle-t
 import { SchoolArchiveController } from '../../../tenancy-lifecycle/school-archive.controller';
 import { SchoolArchiveService } from '../../../tenancy-lifecycle/school-archive.service';
 import { SchoolCreateController } from '../../../tenancy-lifecycle/school-create.controller';
+import { SchoolGroupController } from '../../../tenancy-lifecycle/school-group.controller';
 import { SchoolCreateService } from '../../../tenancy-lifecycle/school-create.service';
 import { SchoolMoveController } from '../../../tenancy-lifecycle/school-move.controller';
 import { SchoolMoveService } from '../../../tenancy-lifecycle/school-move.service';
@@ -124,7 +131,9 @@ beforeAll(async () => {
   );
   const module = await Test.createTestingModule({
     controllers: [
+      HireExistingMemberController,
       SchoolCreateController,
+      SchoolGroupController,
       SchoolRenameController,
       SchoolArchiveController,
       SchoolMoveController,
@@ -146,6 +155,8 @@ beforeAll(async () => {
         provide: TENANCY_LIFECYCLE_STEP_UP,
         useExisting: SessionElevationTenancyLifecycleStepUp,
       },
+      HireExistingMemberService,
+      HiringAdministratorGuard,
       SchoolCreateService,
       SchoolRenameService,
       SchoolArchiveService,
@@ -164,7 +175,30 @@ beforeAll(async () => {
           return provider;
         },
       },
-      { provide: PrismaService, useValue: prisma },
+      {
+        provide: PrismaService,
+        // A duplicate error closes the single PGlite socket. Let PostgreSQL
+        // arbitrate the insert and translate only an actual skipped row.
+        useValue: prisma.$extends({
+          query: {
+            idempotency_keys: {
+              async create({ args }) {
+                const [row] = await prisma.idempotency_keys.createManyAndReturn(
+                  {
+                    data: args.data,
+                    skipDuplicates: true,
+                  },
+                );
+                if (!row)
+                  throw Object.assign(new Error('Duplicate reservation'), {
+                    code: 'P2002',
+                  });
+                return row;
+              },
+            },
+          },
+        }),
+      },
       { provide: WEB_CEREMONIES_RUNTIME, useValue: runtime },
     ],
   })
@@ -186,12 +220,21 @@ beforeAll(async () => {
               : {}),
           },
         });
+        if (context.getClass() === HireExistingMemberController) {
+          attachSnapshot(context.switchToHttp().getRequest(), {
+            assurance: 'aal2',
+          } as Parameters<typeof attachSnapshot>[1]);
+        }
         return true;
       },
     })
     .compile();
   resolver = module.get(AuthoritySourceResolver);
   app = module.createNestApplication();
+  app.useGlobalInterceptors(
+    new PurposeElevationInterceptor(runtime),
+    new IdempotencyInterceptor(module.get(PrismaService)),
+  );
   app.useGlobalPipes(new BrightPathValidationPipe());
   await app.init();
 });
@@ -207,7 +250,11 @@ afterAll(async () => {
 });
 
 /** This person signs in to this tenant and completes the lifecycle step-up. */
-async function stepUp(userId: string, tenantId: string): Promise<void> {
+async function stepUp(
+  userId: string,
+  tenantId: string,
+  age = 1000,
+): Promise<void> {
   acting = { userId, tenantId, sessionId: randomUUID() };
   if ((await factors.active(userId)).length === 0) {
     await prisma.mfa_factor_bindings.create({
@@ -230,11 +277,27 @@ async function stepUp(userId: string, tenantId: string): Promise<void> {
     'TENANT_LIFECYCLE',
     { id: factor.providerFactorId, version: factor.factorVersion },
     'PASSWORD_TOTP',
-    Date.now() - 1000,
+    Date.now() - age,
   );
 }
 
 /** A group founder, signed in and stepped up. */
+/** A member of the tenant holding the owner and administrator labels. */
+async function labelled(tenantId: string): Promise<void> {
+  const person = await providerSubject(prisma);
+  await prisma.profiles.create({
+    data: {
+      id: person.id,
+      tenant_id: tenantId,
+      email: person.email,
+      full_name: 'Fixture Administrator',
+      status: 'active',
+    },
+  });
+  await seedRoleLabels(prisma, person.id, tenantId, ['owner', 'admin']);
+  await stepUp(person.id, tenantId);
+}
+
 async function founder() {
   const made = await signUp(prisma, { setupType: SetupType.GROUP });
   await stepUp(made.founder, made.tenantId);
@@ -342,14 +405,7 @@ describe('FR-090 AS-R7-AC4 the founder recorded by sign-up', () => {
   it('J037 school.move: moves the school to the other group', async () => {
     const who = await founder();
     const school = await createSchool(who);
-    const other = await prisma.organizations.create({
-      data: {
-        tenant_id: who.tenantId,
-        name: 'Second Group',
-        type: 'group',
-        is_active: true,
-      },
-    });
+    const other = await createGroup();
     await ok(`/organization/schools/${school.organization_id}/move`, {
       destination_parent_id: other.id,
       expected_parent_id: who.organizationId,
@@ -368,29 +424,10 @@ describe('FR-090 AS-R7-AC4 the founder recorded by sign-up', () => {
     const who = await founder();
     const from = await createSchool(who);
     const to = await createSchool(who);
-    const person = await providerSubject(prisma);
-    await prisma.public_users.create({
-      data: {
-        id: person.id,
-        tenant_id: who.tenantId,
-        email: person.email,
-        first_name: 'Fixture',
-        last_name: 'Teacher',
-      },
-    });
-    const staff = await prisma.staff.create({
-      data: {
-        tenant_id: who.tenantId,
-        organization_id: from.organization_id,
-        user_id: person.id,
-        staff_number: 'F-1',
-        employee_type: 'teaching',
-        designation: 'Teacher',
-        gender: 'female',
-        phone: '0700000000',
-        hire_date: new Date('2026-01-05'),
-      },
-    });
+    const grants: string[] = [];
+    const staff = {
+      id: await staffAt(who.tenantId, from.organization_id, grants),
+    };
     await ok('/organization/staff-transfers', {
       staff_id: staff.id,
       source_organization_id: from.organization_id,
@@ -398,6 +435,23 @@ describe('FR-090 AS-R7-AC4 the founder recorded by sign-up', () => {
       reason: 'Staffing balance',
       intent_id: randomUUID(),
     });
+    expect(grants).toHaveLength(2);
+    for (const grant_id of grants) {
+      const where = {
+        tenant_id: who.tenantId,
+        organization_id: from.organization_id,
+        grant_id,
+        reason: 'transferred',
+      };
+      await expect(
+        prisma.access_grant_revocations.count({ where }),
+      ).resolves.toBe(1);
+      await expect(
+        prisma.access_grant_events.count({
+          where: { ...where, kind: 'REVOKED' },
+        }),
+      ).resolves.toBe(1);
+    }
     await expect(
       prisma.staff.findFirst({
         where: { id: staff.id, tenant_id: who.tenantId },
@@ -451,22 +505,6 @@ describe('FR-074 AS-R7-AC3who is refused', () => {
     expect(response.status).toBe(403);
     expect(JSON.stringify(response.body)).toContain(NOT_GRANTED);
   };
-
-  /** A member of the tenant holding the owner and administrator labels. */
-  async function labelled(tenantId: string): Promise<void> {
-    const person = await providerSubject(prisma);
-    await prisma.profiles.create({
-      data: {
-        id: person.id,
-        tenant_id: tenantId,
-        email: person.email,
-        full_name: 'Fixture Administrator',
-        status: 'active',
-      },
-    });
-    await seedRoleLabels(prisma, person.id, tenantId, ['owner', 'admin']);
-    await stepUp(person.id, tenantId);
-  }
 
   it('a platform-created tenant has no record and its routes refuse', async () => {
     // The creating operator: a user row the audit fact can name.
@@ -565,24 +603,17 @@ async function invited(
   };
 }
 
-/**
- * Fixture only: no product path makes a group for a provisioned tenant. Puts the
- * school under one and answers the group as the create route's root.
- */
+const createGroup = () =>
+  ok('/organization/schools/groups', {
+    name: 'Regional Group',
+    intent_id: randomUUID(),
+  });
+
 async function grouped(who: Founder): Promise<Founder & { schoolId: string }> {
-  const group = await prisma.organizations.create({
-    data: {
-      tenant_id: who.tenantId,
-      name: `Group ${randomUUID().slice(0, 8)}`,
-      type: 'group',
-      is_active: true,
-    },
-  });
-  await prisma.organizations.updateMany({
-    where: { id: who.organizationId, tenant_id: who.tenantId },
-    data: { parent_organization_id: group.id },
-  });
-  return { ...who, organizationId: group.id, schoolId: who.organizationId };
+  const group = await createGroup();
+  const owner = { ...who, organizationId: group.id };
+  const school = await createSchool(owner);
+  return { ...owner, schoolId: school.organization_id };
 }
 
 const rename = (organizationId: string) =>
@@ -765,14 +796,7 @@ describe('FR-075a AS-R8-AC1 the invitation-path owner, with no role label', () =
   it('creates, moves, transfers and archives inside a group', async () => {
     const who = await grouped(await invited());
     const to = await createSchool(who);
-    const other = await prisma.organizations.create({
-      data: {
-        tenant_id: who.tenantId,
-        name: 'Second Group',
-        type: 'group',
-        is_active: true,
-      },
-    });
+    const other = await createGroup();
     const staff = await staffAt(who.tenantId, who.schoolId);
     await ok('/organization/staff-transfers', {
       staff_id: staff,
@@ -794,31 +818,53 @@ describe('FR-075a AS-R8-AC1 the invitation-path owner, with no role label', () =
 async function staffAt(
   tenantId: string,
   organizationId: string,
+  issued?: string[],
 ): Promise<string> {
-  const person = await providerSubject(prisma);
-  await prisma.public_users.create({
-    data: {
-      id: person.id,
-      tenant_id: tenantId,
-      email: person.email,
-      first_name: 'Fixture',
-      last_name: 'Teacher',
-    },
-  });
-  const staff = await prisma.staff.create({
-    data: {
-      tenant_id: tenantId,
-      organization_id: organizationId,
-      user_id: person.id,
-      staff_number: `F-${randomUUID().slice(0, 8)}`,
-      employee_type: 'teaching',
-      designation: 'Teacher',
-      gender: 'female',
-      phone: '0700000000',
-      hire_date: new Date('2026-01-05'),
-    },
-  });
-  return staff.id;
+  // Two independently invited members: a hiring administrator cannot hire
+  // themselves. Only the product route creates a staff record.
+  const invite = async () => {
+    const email = `member-${randomUUID()}@fixture.example`;
+    const link = await platformInvite(
+      provisioning,
+      { tenantId, organizationId },
+      email,
+    );
+    return accept(provisioning, link, email);
+  };
+  const admin = await invite();
+  const userId = await invite();
+  const original = acting;
+  try {
+    acting = { userId: admin, tenantId, sessionId: randomUUID() };
+    const response = await post(`/schools/${organizationId}/staff-records`, {
+      userId,
+    }).set('Idempotency-Key', randomUUID());
+    expect(response.status).toBe(201);
+    expect(response.body.accessGranted).toBe(false);
+    if (issued) {
+      const service = new RoleGrantsService(prisma);
+      for (const role of ['teacher', 'finance_preparer'] as const) {
+        const grant = await service.issue(
+          { tenantId, principalId: admin, impersonated: false },
+          {
+            role,
+            principal_id: userId,
+            organization_id: organizationId,
+            intent_id: randomUUID(),
+            ...(role === 'teacher'
+              ? {}
+              : {
+                  effective_from: new Date(Date.now() + 3600000).toISOString(),
+                }),
+          },
+        );
+        issued.push(grant.id);
+      }
+    }
+    return response.body.staffId;
+  } finally {
+    acting = original;
+  }
 }
 
 const candidates = (organizationId: string) =>
@@ -884,8 +930,90 @@ describe('FR-075a AS-R8-AC2 who the owner path refuses', () => {
       })
     ).status,
     (await candidates(organizationId)).status,
+    (
+      await post('/organization/schools/groups', {
+        name: 'Refused',
+        intent_id: randomUUID(),
+      })
+    ).status,
   ];
-  const REFUSED = [403, 403, 403, 403, 403, 403, 403, 403];
+  const REFUSED = [403, 403, 403, 403, 403, 403, 403, 403, 403];
+
+  it.each(['missing', 'expired', 'label', 'foreign'])(
+    'AC1 refuses %s authority across the owner routes',
+    async (kind) => {
+      const who = await invited();
+      if (kind === 'missing') acting.sessionId = randomUUID();
+      if (kind === 'expired') await stepUp(who.founder, who.tenantId, 3600000);
+      if (kind === 'label') await labelled(who.tenantId);
+      if (kind === 'foreign') acting.tenantId = randomUUID();
+      await expect(
+        statuses(acting.tenantId, who.organizationId),
+      ).resolves.toEqual(REFUSED);
+    },
+  );
+
+  it('AC1 completed keys require both current proof and current ownership', async () => {
+    const who = await grouped(await invited());
+    const to = await createSchool(who);
+    const other = await createGroup();
+    const staff = await staffAt(who.tenantId, who.schoolId);
+    const base = '/organization/schools';
+    const acts: [string, object][] = [
+      [base + '/groups', { name: 'North' }],
+      [
+        base,
+        {
+          group_root_id: who.organizationId,
+          display_name: 'New school',
+          school_type: 'secondary',
+        },
+      ],
+      [
+        `${base}/${who.schoolId}/name-versions`,
+        { display_name: 'Renamed', base_version: 0 },
+      ],
+      [
+        '/organization/staff-transfers',
+        {
+          staff_id: staff,
+          source_organization_id: who.schoolId,
+          destination_organization_id: to.organization_id,
+          reason: 'Staffing balance',
+        },
+      ],
+      [
+        `${base}/${to.organization_id}/move`,
+        {
+          expected_parent_id: who.organizationId,
+          destination_parent_id: other.id,
+          reason: 'New region',
+        },
+      ],
+      [`${base}/${to.organization_id}/archive`, { reason: 'Closing school' }],
+    ];
+    const repeats = acts.map(([path, data]) => {
+      const intent = randomUUID();
+      return () =>
+        post(path, { ...data, intent_id: intent }).set(
+          'Idempotency-Key',
+          intent,
+        );
+    });
+    for (const send of repeats) {
+      const result = await send();
+      expect(result.status).toBe(201);
+      expect((await send()).body).toEqual(result.body);
+    }
+    await stepUp(who.founder, who.tenantId, 3600000);
+    for (const send of repeats) expect((await send()).status).toBe(403);
+    await stepUp(who.founder, who.tenantId);
+    await prisma.tenant_owner_records.updateMany({
+      where: { tenant_id: who.tenantId, owner_person_id: who.founder },
+      data: { ended_at: new Date() },
+    });
+    for (const send of repeats) expect((await send()).status).toBe(403);
+  });
 
   it('refuses an administrator who is not the owner', async () => {
     const who = await invited('none');

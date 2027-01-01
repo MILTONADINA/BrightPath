@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/date.dart';
 import 'package:brightpath_api/src/model/institution_rules_competency_dto.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/institution_rules_result_term_dto.dart';
@@ -25,6 +26,7 @@ part 'institution_rules_vocabulary_version_response_dto.g.dart';
 /// * [accreditorName]
 /// * [competencies]
 /// * [resultTerms]
+/// * [sourceDocumentDate] - Date of the source document, as the school recorded it.
 @BuiltValue()
 abstract class InstitutionRulesVocabularyVersionResponseDto
     implements
@@ -63,6 +65,10 @@ abstract class InstitutionRulesVocabularyVersionResponseDto
 
   @BuiltValueField(wireName: r'result_terms')
   BuiltList<InstitutionRulesResultTermDto> get resultTerms;
+
+  /// Date of the source document, as the school recorded it.
+  @BuiltValueField(wireName: r'source_document_date')
+  Date? get sourceDocumentDate;
 
   InstitutionRulesVocabularyVersionResponseDto._();
 
@@ -158,6 +164,13 @@ class _$InstitutionRulesVocabularyVersionResponseDtoSerializer
       specifiedType:
           const FullType(BuiltList, [FullType(InstitutionRulesResultTermDto)]),
     );
+    if (object.sourceDocumentDate != null) {
+      yield r'source_document_date';
+      yield serializers.serialize(
+        object.sourceDocumentDate,
+        specifiedType: const FullType.nullable(Date),
+      );
+    }
   }
 
   @override
@@ -262,6 +275,14 @@ class _$InstitutionRulesVocabularyVersionResponseDtoSerializer
                 BuiltList, [FullType(InstitutionRulesResultTermDto)]),
           ) as BuiltList<InstitutionRulesResultTermDto>;
           result.resultTerms.replace(valueDes);
+          break;
+        case r'source_document_date':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(Date),
+          ) as Date?;
+          if (valueDes == null) continue;
+          result.sourceDocumentDate = valueDes;
           break;
         default:
           unhandled.add(key);

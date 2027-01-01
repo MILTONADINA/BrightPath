@@ -92,14 +92,14 @@ function signIn(operations: string[], roles: string[] = []) {
   });
 }
 
-function openScreen() {
+function openScreen(warm = false) {
   const route = sharedRoutes.find((candidate) => candidate.path === '/grades/manager');
   const element = route?.children?.[0].element as ReactElement;
   const router = createMemoryRouter([{ path: '/grades/manager', element }], {
     initialEntries: ['/grades/manager'],
   });
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, ...(warm ? { staleTime: Infinity, refetchOnMount: false } : {}) } } })}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
@@ -125,6 +125,21 @@ afterEach(() => {
 });
 
 describe('BP-GRADE-PUBLISH-001 FR-022 first publication through /grades/manager', () => {
+  it('AC2 shows an approval on returning to the previously empty awaiting tab', async () => {
+    signIn([PUBLISH]);
+    waiting = [];
+    openScreen(true);
+    const tab = await screen.findByRole('tab', { name: 'Awaiting publication' }, PAGE_LOAD);
+    fireEvent.click(tab);
+    expect(await screen.findByText(/No approved grade/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Assessments' }));
+    await waitFor(() => expect(screen.queryByText(/No approved grade/)).toBeNull());
+    waiting = [item(1, 'Midterm')];
+    fireEvent.click(tab);
+    expect(await screen.findByTestId('awaiting-row-version-1')).toHaveTextContent('Midterm');
+    expect(listReads()).toHaveLength(2);
+  }, SLOW);
+
   it('publishes the chosen approved version with no typed id and no history read', async () => {
     signIn([PUBLISH]);
     await openSection();

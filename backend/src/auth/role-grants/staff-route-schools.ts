@@ -1,4 +1,9 @@
 import { isUUID } from 'class-validator';
+import {
+  syncIntentBatchSchool,
+  syncIntentSchool,
+  syncIntentStatusSchool,
+} from '../../sync/sync-intent-schools.helper';
 import type { RouteSchool } from './staff-grant-route';
 
 /**
@@ -81,4 +86,7 @@ export const STAFF_ROUTE_SCHOOLS: readonly RouteSchool[] = [
   namedSchool,
   quizSchool,
   quizAnchorSchool,
+  syncIntentSchool,
+  syncIntentBatchSchool,
+  syncIntentStatusSchool,
 ];

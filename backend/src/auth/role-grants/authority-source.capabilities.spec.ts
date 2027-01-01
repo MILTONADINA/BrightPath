@@ -81,22 +81,41 @@ const LIFECYCLE: Row[] = [
   ['tenant.delete', 'TENANT_OWNER', 'TENANT', 'NO_TARGET_TENANT'],
   ['saas.suspend', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
   ['saas.trial.start', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  ['saas.feature_catalog.draft', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  ['saas.feature_catalog.publish', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
 ];
 
 const COMMERCIAL: Row[] = [
   ['saas.catalog.manage', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
   ['saas.catalog.approve', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
   ['saas.cancellation_terms.draft', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
-  ['saas.cancellation_terms.publish', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  [
+    'saas.cancellation_terms.publish',
+    'PLATFORM_OPERATOR',
+    'PLATFORM',
+    'ADMITS',
+  ],
+];
+
+const COUNTRY: Row[] = [
+  [
+    'platform.country_profile.publish',
+    'PLATFORM_OPERATOR',
+    'PLATFORM',
+    'ADMITS',
+  ],
 ];
 
 const ROWS: Row[] = [
+  // Feature 55 AC-J056-3: the platform performance duty.
+  ['ops.platform_performance.read', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
   ...RESEARCH,
   ...PROFILE,
   ...OPS,
   ...RELEASE,
   ...LIFECYCLE,
   ...COMMERCIAL,
+  ...COUNTRY,
 ];
 
 beforeAll(() => {

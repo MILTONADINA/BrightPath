@@ -10,6 +10,15 @@ import { RecruitmentChecksService } from '../../recruitment/recruitment-checks.s
 import { RecruitmentDecisionsService } from '../../recruitment/recruitment-decisions.service';
 import type { RequisitionActor } from '../../recruitment/recruitment-requisition-model.helper';
 
+// The live grant re-read and the second-person rule are proved through the routes
+// in recruitment-second-person.route.http.spec.ts; this file is about the rest.
+jest.mock('../../recruitment/recruitment-live-grant.helper', () => ({
+  assertRecruitmentGrantNow: jest.fn(),
+  refuseOwnRecord: jest.fn(),
+  refuseOwnRequisition: jest.fn(),
+  refuseOwnCase: jest.fn(),
+}));
+
 // D3 primitive anchor for BPA-RECRUITMENT (features/feature-32-recruitment.md,
 // US-32.3 / FR-005, FR-006; BP-RECRUITMENT-ASSESSMENT-RIGHTS-AC-001).
 // Real assessment, accommodation, check, review and decision services run

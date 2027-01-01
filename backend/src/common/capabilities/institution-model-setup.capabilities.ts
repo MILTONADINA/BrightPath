@@ -1,6 +1,3 @@
-import { UserRole } from '../../auth/roles.decorator';
-import type { AppRole } from '../../auth/app-roles';
-
 /**
  * BPB-INSTITUTION-MODEL (feature 62) setup capabilities: institution creation
  * (FR-004), taxonomy versions (FR-003), per-institution policy (FR-005) and the
@@ -10,12 +7,10 @@ import type { AppRole } from '../../auth/app-roles';
  * PROPOSED working ids (LB-09 assigns the final catalogue ids); the requirement
  * row each operation belongs to is what the activation-applicability gate reads.
  *
- * Grants are DENY BY DEFAULT. OWNER-GRANT-001 (which roles hold which setup
- * capability) is undecided, so every grant list below is empty and the service
- * refuses the operation for every principal. A role label never creates
- * authority here: the grant list is the only input, and it is injected through
- * INSTITUTION_SETUP_GRANTS so an approved owner decision (or a test) supplies
- * it without editing authorization code.
+ * Who holds them (CTO default 21, P5-44): append, read, publish and the access
+ * probe are named school capabilities (school-capability.catalogue.ts) given by
+ * the school's administrator; creating an institution is the recorded tenant
+ * owner's school.create act. A role label never creates authority here.
  */
 export const INSTITUTION_SETUP_CAPABILITIES = {
   CREATE: 'institution_model.institution.create',
@@ -47,43 +42,3 @@ export const INSTITUTION_SETUP_OPERATION_ROW: Readonly<
 /** Capabilities that act on the tenant (no leaf exists yet), not on one leaf. */
 export const TENANT_LEVEL_SETUP_CAPABILITIES: readonly InstitutionSetupCapability[] =
   [INSTITUTION_SETUP_CAPABILITIES.CREATE];
-
-export type InstitutionSetupGrants = Readonly<
-  Record<InstitutionSetupCapability, readonly AppRole[]>
->;
-
-/** OWNER-GRANT-001 undecided: no role holds any setup capability. */
-export const DEFAULT_INSTITUTION_SETUP_GRANTS: InstitutionSetupGrants = {
-  [INSTITUTION_SETUP_CAPABILITIES.CREATE]: [],
-  [INSTITUTION_SETUP_CAPABILITIES.TAXONOMY_APPEND]: [],
-  [INSTITUTION_SETUP_CAPABILITIES.TAXONOMY_READ]: [],
-  [INSTITUTION_SETUP_CAPABILITIES.POLICY_PUBLISH]: [],
-  [INSTITUTION_SETUP_CAPABILITIES.POLICY_READ]: [],
-  [INSTITUTION_SETUP_CAPABILITIES.POLICY_RESOLVE]: [],
-  [INSTITUTION_SETUP_CAPABILITIES.OPERATION_ACCESS_READ]: [],
-};
-
-/** Nest injection token for the grant table. */
-export const INSTITUTION_SETUP_GRANTS = Symbol('INSTITUTION_SETUP_GRANTS');
-
-/**
- * Coarse route prefilter only (RolesGuard refuses an empty @Roles list). It is
- * NOT the grant: the service still requires the capability grant above, so
- * passing this list authorizes nothing by itself.
- */
-export const INSTITUTION_SETUP_ROUTE_ROLES: readonly AppRole[] = [
-  UserRole.OWNER,
-  UserRole.SCHOOL_OWNER,
-  UserRole.ORG_ADMIN,
-  UserRole.ADMIN,
-  UserRole.SCHOOL_ADMIN,
-  UserRole.PRINCIPAL,
-];
-
-/** Roles granted a capability; an unknown capability grants nothing. */
-export function rolesGrantedFor(
-  grants: InstitutionSetupGrants,
-  capability: InstitutionSetupCapability,
-): readonly AppRole[] {
-  return grants[capability] ?? [];
-}

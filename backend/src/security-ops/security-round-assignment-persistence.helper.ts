@@ -1,3 +1,4 @@
+import { ConflictException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import {
   securityIntentDigest,
@@ -44,6 +45,21 @@ export async function appendRoundAssignment(
     await requireReceipt(tx, actor, command.id, digest);
     return { assignment: prior, replayed: true };
   }
+  // A round is issued on only at the school it records; one written before the
+  // school was recorded is issued on nowhere.
+  const round = await tx.security_rounds.findFirst({
+    where: {
+      tenant_id: actor.tenantId,
+      organization_id: actor.schoolId,
+      id: command.roundId,
+    },
+    select: { id: true },
+  });
+  if (!round)
+    throw Object.assign(
+      new ConflictException({ code: 'SECURITY_ROUND_SCHOOL_NOT_RECORDED' }),
+      { provenNoEffect: true },
+    );
   const occupied = await tx.security_round_assignments.findFirst({
     where: {
       ...scope,

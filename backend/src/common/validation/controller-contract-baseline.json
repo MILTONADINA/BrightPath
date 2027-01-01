@@ -60,7 +60,6 @@
   "RESPONSE_SCHEMA_MISSING::billing/billing-bank-transfers.controller.ts::BillingBankTransfersController.logPaymentEvent",
   "RESPONSE_SCHEMA_MISSING::billing/billing-bank-transfers.controller.ts::BillingBankTransfersController.review",
   "RESPONSE_SCHEMA_MISSING::billing/billing-catalog.controller.ts::BillingCatalogController.addons",
-  "RESPONSE_SCHEMA_MISSING::billing/billing-catalog.controller.ts::BillingCatalogController.features",
   "RESPONSE_SCHEMA_MISSING::billing/billing-catalog.controller.ts::BillingCatalogController.parameters",
   "RESPONSE_SCHEMA_MISSING::billing/billing-catalog.controller.ts::BillingCatalogController.pricingRules",
   "RESPONSE_SCHEMA_MISSING::billing/billing-currency-rates.controller.ts::BillingCurrencyRatesController.getRate",
@@ -283,7 +282,6 @@
   "RESPONSE_SCHEMA_MISSING::finance/finance-students.controller.ts::FinanceStudentsController.invoiceStudentProfile",
   "RESPONSE_SCHEMA_MISSING::finance/finance-students.controller.ts::FinanceStudentsController.invoiceTenant",
   "RESPONSE_SCHEMA_MISSING::finance/finance-students.controller.ts::FinanceStudentsController.listBasic",
-  "RESPONSE_SCHEMA_MISSING::finance/finance-students.controller.ts::FinanceStudentsController.listForStatements",
   "RESPONSE_SCHEMA_MISSING::finance/finance-students.controller.ts::FinanceStudentsController.search",
   "RESPONSE_SCHEMA_MISSING::finance/finance-subscription-reads.controller.ts::FinanceSubscriptionReadsController.invoices",
   "RESPONSE_SCHEMA_MISSING::finance/finance-subscription-reads.controller.ts::FinanceSubscriptionReadsController.payments",
@@ -789,8 +787,6 @@
   "RESPONSE_SCHEMA_MISSING::university/university-chair.controller.ts::UniversityChairController.getDeptCoursesPage",
   "RESPONSE_SCHEMA_MISSING::university/university-chair.controller.ts::UniversityChairController.getDeptStaffPage",
   "RESPONSE_SCHEMA_MISSING::university/university-dvc-pending.controller.ts::UniversityDVCPendingController.getPending",
-  "RESPONSE_SCHEMA_MISSING::university/university-structure-pages.controller.ts::UniversityStructurePagesController.departments",
-  "RESPONSE_SCHEMA_MISSING::university/university-structure-pages.controller.ts::UniversityStructurePagesController.faculties",
   "RESPONSE_SCHEMA_MISSING::users/users-admin.controller.ts::UsersAdminController.getUserRoles",
   "RESPONSE_SCHEMA_MISSING::users/users-profile-pages.controller.ts::UsersProfilePagesController.list"
  ]

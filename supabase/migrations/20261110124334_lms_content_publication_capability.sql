@@ -22,7 +22,8 @@
 --   (20261110124338_lms_assignment_model, 20261110124456_66_lms_content_policy_intent,
 --   20261118180010_lms_provenance_lms_content_publication_capability,
 --   20261118180110_lms_accommodation_refs_partition_pointer,
---   20261126235000_scoped_access_path_indexes, 20261230031153_lms_governance_versions).
+--   20261126235000_scoped_access_path_indexes, 20261230031153_lms_governance_versions,
+--   20261230031357_lms_governed_records).
 --   Reversal is a new migration that runs these steps in this order, so that each object goes only
 --   after everything that depends on it.
 --   First it undoes the changes to earlier objects: remove trigger course_materials_source_guard

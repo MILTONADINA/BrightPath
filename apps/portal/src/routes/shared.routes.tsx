@@ -20,11 +20,11 @@ import { TeacherEntryGate } from "@/components/navigation/capability-projection/
 // All lazy-loaded page imports are centralized in shared.routes.imports.ts
 import {
   DashboardPage, MonitoringDashboardDirect, MessageDetailPage, Students, Staff, StaffDetails,
-  StaffDetailsEdit, Departments, Settings, Reports, Analytics, LibraryPage, Communication, HouseholdsPage,
+  StaffDetailsEdit, Departments, Settings, Reports, RetainedReportsPage, RetentionRulePage, Analytics, LibraryPage, Communication, HouseholdsPage,
   CommunicationHub, StudentDetails, Calendar, ClassesManagement, LibraryDashboard, LibraryCatalogue,
   OverdueBooks, BorrowingHistory, LibraryCopiesLicences, LibraryCirculationDesk, LibraryLossDamage,
   LibraryFinesAppeals, ClassTimetable, TimetableViewer, TimetableAuthoring, TimetableGeneratorPage,
-  ScheduleCreator, AdvancedScheduling, AnnouncementsPage, SMSBroadcast, AnnouncementVersionsPage,
+  ScheduleCreator, AdvancedScheduling, AnnouncementsPage, SMSBroadcast, AnnouncementVersionsPage, SchoolAudiencesPage, SchoolQuietHoursPage, RecipientLinksPage,
   InboxMessages, BroadcastLogsDashboard, CommunicationTemplatesManager, SMSMessagingCenter,
   WhatsAppMessagingPage, DeliveryTrackingPage, MessagingChannelsPage, ConversationsPage, NotificationCenter,
   ReportCardGenerator, ClassGradeEntry, RubricsManager, ReportCardsGenerator, GradesManager,
@@ -174,6 +174,9 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/communication/announcements", AnnouncementsPage),
   rbacRoute("/communication/sms-broadcast", SMSBroadcast),
   rbacRoute("/communication/announcement-versions", AnnouncementVersionsPage),
+  rbacRoute("/communication/audiences", SchoolAudiencesPage),
+  rbacRoute("/communication/recipient-links", RecipientLinksPage),
+  rbacRoute("/communication/quiet-hours", SchoolQuietHoursPage),
   // features/feature-09: emergency is a separate route, never linked from compose
   rbacRoute("/communication/moderation", ModerationWorkspacePage),
   rbacRoute("/communication/emergency", EmergencyConsolePage),
@@ -263,6 +266,10 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/security/sessions", SessionManagementDashboard),
   // FR-016 / O-05-2: support impersonation is absent from release 1, so
   // /security/impersonation-audit has no route entry (not merely denied).
+  ...routesInBuild([
+    universalRoute("/retained-reports", RetainedReportsPage),
+    universalRoute("/retention-rules", RetentionRulePage),
+  ]),
   universalRoute("/security/mfa", MFASettingsPage),
   universalRoute("/profile", Profile),
   universalRoute("/subscription-required", SubscriptionRequired),

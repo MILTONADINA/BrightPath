@@ -3,10 +3,10 @@
  * Reconciliation never initiates an effect; it requires a reason, the
  * receipt version the operator reviewed (409 when stale) and one client
  * intent sent as both Idempotency-Key and intent_id. The intent stays the
- * same while the operator retries the same decision, so a retry after an
+ * same for one school and content, also after an undone edit, so a retry after an
  * ambiguous failure can never record twice.
  */
-import { useRef, useState } from "react";
+import { useState } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import FormControl from "@mui/material/FormControl";
@@ -31,6 +31,9 @@ const OUTCOME_LABEL: Record<ReconcileOutcome, string> = {
 
 export interface ReconcileReceiptFormProps {
   receipt: CallbackReceipt;
+  school: string;
+  /** Owned by the screen, so an undone edit finds its first intent again. */
+  intents: Map<string, string>;
   disabled: boolean;
   submitting: boolean;
   onSubmit: (input: {
@@ -43,6 +46,8 @@ export interface ReconcileReceiptFormProps {
 
 export function ReconcileReceiptForm({
   receipt,
+  school,
+  intents,
   disabled,
   submitting,
   onSubmit,
@@ -50,7 +55,6 @@ export function ReconcileReceiptForm({
   const [outcome, setOutcome] = useState<ReconcileOutcome>("RECONCILED");
   const [reason, setReason] = useState("");
   const [touched, setTouched] = useState(false);
-  const intent = useRef<{ key: string; id: string } | null>(null);
 
   const trimmed = reason.trim();
   const reasonValid =
@@ -60,12 +64,11 @@ export function ReconcileReceiptForm({
   const submit = () => {
     setTouched(true);
     if (!reasonValid || disabled || submitting) return;
-    const decision = `${receipt.id}|${receipt.version}|${outcome}|${trimmed}`;
-    if (!intent.current || intent.current.key !== decision) {
-      intent.current = { key: decision, id: newIntentId() };
-    }
+    const decision = JSON.stringify([school, receipt.id, receipt.version, outcome, trimmed]);
+    const intentId = intents.get(decision) ?? newIntentId();
+    intents.set(decision, intentId);
     onSubmit({
-      intentId: intent.current.id,
+      intentId,
       baseVersion: receipt.version,
       outcome,
       reason: trimmed,

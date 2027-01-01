@@ -1,5 +1,5 @@
 import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
-import { AlumniContributionModelController } from './alumni-contribution-model.controller';
+import { AlumniContributionFinanceLinkController } from './alumni-contribution-finance-link.controller';
 import {
   ALUMNUS,
   CTX,
@@ -12,7 +12,7 @@ import { shapeAudit } from './alumni-shape.spec-helper';
 
 /** INV-CONTRACT-023: a finance link publishes what linkFinanceContribution returns. */
 describe('INV-CONTRACT-023 alumni contribution model responses match their published DTOs', () => {
-  it('linkFinance: first write and the same alumnus replaying the link', async () => {
+  it('linkFinance: first write and the same intent replaying the link', async () => {
     const db = world();
     const deps = {
       prisma: db.prisma,
@@ -49,7 +49,7 @@ describe('INV-CONTRACT-023 alumni contribution model responses match their publi
     for (const value of [linked, replayed]) {
       expect(
         routeResponseMismatches(
-          AlumniContributionModelController,
+          AlumniContributionFinanceLinkController,
           'linkFinance',
           value,
         ),

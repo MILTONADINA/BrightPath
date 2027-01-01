@@ -18,11 +18,16 @@ const api = vi.hoisted(() => ({
   updateFeeDraft: vi.fn(),
 }));
 vi.mock('./collection-api', () => api);
+const choices = vi.hoisted(() => ({ listFeeChoices: vi.fn() }));
+vi.mock('./fee-choice-api', () => choices);
 
 import { FeeDraftEditor } from './FeeDraftEditor';
+import { ChoiceProviders } from '@/tests/support/fee-choice-providers';
+import { choicePages, pick } from '@/tests/support/fee-choices';
 
 const UUID = '3f1c9a2e-8b4d-4f6a-9c1e-2d5b7a8c0e11';
 const GRADE = '6b2d7c11-4a3e-4c8f-9d10-58e2a9f4b6c3';
+const SCHOOL = '5e1f0002-0000-4000-8000-000000000001';
 
 const row = {
   id: 'd1',
@@ -53,6 +58,17 @@ const row = {
 beforeEach(() => {
   online.value = true;
   Object.values(api).forEach((fn) => fn.mockReset());
+  choices.listFeeChoices.mockImplementation(
+    choicePages({
+      schools: [[SCHOOL, 'North']],
+      'academic-years': [[UUID, '2026']],
+      'grade-levels': [[GRADE, 'Grade 4']],
+      'fee-structures': [
+        [UUID, 'Tuition fee'],
+        [GRADE, 'Lab fee'],
+      ],
+    }),
+  );
 });
 
 /** MUI's select is a combobox without native options until it is opened. */
@@ -65,15 +81,17 @@ describe('FR-015 fee draft editor request body', () => {
   it('sends the declared create fields and reports the returned row', async () => {
     api.createFeeDraft.mockResolvedValue({ ...row, revision: 1 });
     const onSaved = vi.fn();
-    render(<FeeDraftEditor draft={null} onSaved={onSaved} onCancel={() => undefined} />);
+    render(<FeeDraftEditor draft={null} onSaved={onSaved} onCancel={() => undefined} />, { wrapper: ChoiceProviders });
 
     await userEvent.type(screen.getByLabelText(/Fee name/), 'Tuition');
-    await userEvent.type(screen.getByLabelText(/Academic year \(UUID\)/), UUID);
+    await pick(/^School/, 'North');
+    await pick(/Academic year/, '2026');
     await userEvent.type(screen.getByLabelText(/Currency code \(3 letters\)/), 'KES');
     await choose(/Due rule/, 'Days after the issue date (1-366)');
     await userEvent.type(screen.getByLabelText(/Due offset/), '14');
     await userEvent.type(screen.getByLabelText(/Discount order/), 'sibling, staff');
-    await userEvent.type(screen.getByLabelText(/Fee structure IDs/), `${UUID}, ${GRADE}`);
+    await pick(/Fee structures/, 'Tuition fee');
+    await pick(/Fee structures/, 'Lab fee');
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(api.createFeeDraft).toHaveBeenCalledTimes(1);
@@ -81,6 +99,7 @@ describe('FR-015 fee draft editor request body', () => {
     expect(intent).toMatch(/^[0-9a-f-]{36}$/);
     expect(body).toEqual({
       name: 'Tuition',
+      organization_id: SCHOOL,
       academic_year_id: UUID,
       cohort_all_grades: true,
       currency: 'KES',
@@ -95,7 +114,7 @@ describe('FR-015 fee draft editor request body', () => {
   it('sends an edit without the fixed scope and with the row revision', async () => {
     api.updateFeeDraft.mockResolvedValue({ ...row, revision: 4 });
     const onSaved = vi.fn();
-    render(<FeeDraftEditor draft={row} onSaved={onSaved} onCancel={() => undefined} />);
+    render(<FeeDraftEditor draft={row} onSaved={onSaved} onCancel={() => undefined} />, { wrapper: ChoiceProviders });
 
     await userEvent.type(screen.getByLabelText(/Fee name/), ' 2026');
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
@@ -123,17 +142,18 @@ describe('FR-015 fee draft editor request body', () => {
 
   it('sends exactly one cohort field when one grade level is chosen', async () => {
     api.createFeeDraft.mockResolvedValue(row);
-    render(<FeeDraftEditor draft={null} onSaved={() => undefined} onCancel={() => undefined} />);
+    render(<FeeDraftEditor draft={null} onSaved={() => undefined} onCancel={() => undefined} />, { wrapper: ChoiceProviders });
 
     await userEvent.type(screen.getByLabelText(/Fee name/), 'Tuition');
-    await userEvent.type(screen.getByLabelText(/Academic year \(UUID\)/), UUID);
+    await pick(/^School/, 'North');
+    await pick(/Academic year/, '2026');
     await userEvent.type(screen.getByLabelText(/Currency code \(3 letters\)/), 'KES');
     await choose(/Learner group/, 'One grade level');
-    await userEvent.type(screen.getByLabelText(/Grade level \(UUID\)/), GRADE);
+    await pick(/Grade level/, 'Grade 4');
     await choose(/Due rule/, 'Day of the month (1-31)');
     await userEvent.type(screen.getByLabelText(/Due offset/), '5');
     await userEvent.type(screen.getByLabelText(/Discount order/), 'sibling');
-    await userEvent.type(screen.getByLabelText(/Fee structure IDs/), UUID);
+    await pick(/Fee structures/, 'Tuition fee');
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
 
     const body = api.createFeeDraft.mock.calls[0][1];
@@ -142,7 +162,7 @@ describe('FR-015 fee draft editor request body', () => {
   });
 
   it('refuses a due rule without its offset before any request', async () => {
-    render(<FeeDraftEditor draft={row} onSaved={() => undefined} onCancel={() => undefined} />);
+    render(<FeeDraftEditor draft={row} onSaved={() => undefined} onCancel={() => undefined} />, { wrapper: ChoiceProviders });
     await userEvent.clear(screen.getByLabelText(/Due offset/));
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(screen.getByText('Set both a due rule and its offset.')).toBeInTheDocument();

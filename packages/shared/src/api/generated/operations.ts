@@ -185,9 +185,14 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic/enrollment',
     tags: ['Academic Enrollment'],
   },
-  AcademicGradeLevelsController_createGradeLevel: {
+  AcademicGradeLevelSetupController_create: {
     method: 'POST',
     path: '/api/v1/academic/grade-levels',
+    tags: ['Academic'],
+  },
+  AcademicGradeLevelSetupController_schools: {
+    method: 'GET',
+    path: '/api/v1/academic/grade-level-schools',
     tags: ['Academic'],
   },
   AcademicGradeLevelsController_findAllGradeLevels: {
@@ -990,19 +995,24 @@ export const API_OPERATIONS = {
     path: '/api/v1/alumni/contributions/{id}/corrections',
     tags: ['Alumni'],
   },
+  AlumniContributionFinanceLinkController_linkFinance: {
+    method: 'POST',
+    path: '/api/v1/alumni/contributions/finance-links',
+    tags: ['Alumni'],
+  },
   AlumniContributionIndexController_list: {
     method: 'GET',
     path: '/api/v1/alumni/{alumniId}/contribution-families',
     tags: ['Alumni'],
   },
+  AlumniContributionLinkableController_payments: {
+    method: 'GET',
+    path: '/api/v1/alumni/contributions/finance-links/payments',
+    tags: ['Alumni'],
+  },
   AlumniContributionModelController_accept: {
     method: 'POST',
     path: '/api/v1/alumni/contributions/{id}/accept',
-    tags: ['Alumni'],
-  },
-  AlumniContributionModelController_linkFinance: {
-    method: 'POST',
-    path: '/api/v1/alumni/contributions/finance-links',
     tags: ['Alumni'],
   },
   AlumniContributionModelController_offer: {
@@ -1290,6 +1300,46 @@ export const API_OPERATIONS = {
     path: '/api/v1/alumni/events/{id}/thanks/{childId}/dispatch',
     tags: ['Alumni event operations'],
   },
+  AlumniEvidenceReceiptsController_enter: {
+    method: 'POST',
+    path: '/api/v1/alumni/outcomes/receipts',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniEvidenceReceiptsController_list: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/receipts',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniEvidenceReceiptsController_measures: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/receipts/measures',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniEvidenceReceiptsController_verify: {
+    method: 'POST',
+    path: '/api/v1/alumni/outcomes/receipts/{id}/verify',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniGeographyEvidenceController_list: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/evidence/geography',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniGeographyEvidenceController_publish: {
+    method: 'POST',
+    path: '/api/v1/alumni/outcomes/evidence/geography/{id}/publish',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniGeographyEvidenceController_read: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/evidence/geography/{subjectKey}',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniGeographyEvidenceController_submit: {
+    method: 'POST',
+    path: '/api/v1/alumni/outcomes/evidence/geography',
+    tags: ['Alumni Outcomes'],
+  },
   AlumniInternationalController_initiateWire: {
     method: 'POST',
     path: '/api/v1/alumni/international/wires',
@@ -1344,6 +1394,26 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/alumni/jobs/{id}/reports',
     tags: ['Alumni'],
+  },
+  AlumniJourneyEvidenceController_list: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/evidence/journeys',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniJourneyEvidenceController_publish: {
+    method: 'POST',
+    path: '/api/v1/alumni/outcomes/evidence/journeys/{id}/publish',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniJourneyEvidenceController_read: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/evidence/journeys/{subjectKey}',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniJourneyEvidenceController_submit: {
+    method: 'POST',
+    path: '/api/v1/alumni/outcomes/evidence/journeys',
+    tags: ['Alumni Outcomes'],
   },
   AlumniMentorshipController_offer: {
     method: 'POST',
@@ -1404,6 +1474,26 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/mentorship/relationships/{id}/exit',
     tags: ['Alumni Mentorship'],
+  },
+  AlumniMetricValuesEvidenceController_list: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/evidence/metric-values',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniMetricValuesEvidenceController_publish: {
+    method: 'POST',
+    path: '/api/v1/alumni/outcomes/evidence/metric-values/{id}/publish',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniMetricValuesEvidenceController_read: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/evidence/metric-values/{subjectKey}',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniMetricValuesEvidenceController_submit: {
+    method: 'POST',
+    path: '/api/v1/alumni/outcomes/evidence/metric-values',
+    tags: ['Alumni Outcomes'],
   },
   AlumniMetricsController_activate: {
     method: 'POST',
@@ -3810,6 +3900,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/communication/audiences/drafts',
     tags: ['Communication'],
   },
+  CommAudienceController_listCandidates: {
+    method: 'GET',
+    path: '/api/v1/communication/audiences/member-candidates',
+    tags: ['Communication'],
+  },
   CommAudienceController_listDraftMembers: {
     method: 'GET',
     path: '/api/v1/communication/audiences/drafts/{id}/members',
@@ -3828,6 +3923,11 @@ export const API_OPERATIONS = {
   CommAudienceController_publish: {
     method: 'POST',
     path: '/api/v1/communication/audiences/drafts/{id}/publish',
+    tags: ['Communication'],
+  },
+  CommAudienceConversationsController_listConversations: {
+    method: 'GET',
+    path: '/api/v1/communication/audiences/conversation-candidates',
     tags: ['Communication'],
   },
   CommDispatchAcceptController_accept: {
@@ -5000,6 +5100,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/staff/employment-complaints/{id}/workspace',
     tags: ['Staff'],
   },
+  EmploymentChoicesController_list: {
+    method: 'GET',
+    path: '/api/v1/hr/employment-choices',
+    tags: ['HR Employment'],
+  },
   EmploymentComplaintCaseController_route: {
     method: 'POST',
     path: '/api/v1/staff/employment-complaints/{id}/routing',
@@ -5013,6 +5118,11 @@ export const API_OPERATIONS = {
   EmploymentComplaintController_submit: {
     method: 'POST',
     path: '/api/v1/staff/employment-complaints',
+    tags: ['Staff'],
+  },
+  EmploymentCurrentTransitionController_current: {
+    method: 'GET',
+    path: '/api/v1/staff/{id}/employment-transitions/current',
     tags: ['Staff'],
   },
   EmploymentDecisionController_commit: {
@@ -5045,6 +5155,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/staff/{id}/employment-transitions/{transitionId}/custody-items',
     tags: ['Staff'],
   },
+  EmploymentExitSubjectsController_list: {
+    method: 'GET',
+    path: '/api/v1/employment-exit/staff',
+    tags: ['Staff'],
+  },
   EmploymentFindingController_record: {
     method: 'POST',
     path: '/api/v1/staff/{id}/employment-findings',
@@ -5064,6 +5179,26 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/staff/employment-investigations/{id}/evidence',
     tags: ['Staff'],
+  },
+  EmploymentLinkageProposalController_confirm: {
+    method: 'POST',
+    path: '/api/v1/hr/linkage-proposals/{id}/confirm',
+    tags: ['HR Employment'],
+  },
+  EmploymentLinkageProposalController_list: {
+    method: 'GET',
+    path: '/api/v1/hr/schools/{organizationId}/linkage-proposals',
+    tags: ['HR Employment'],
+  },
+  EmploymentLinkageProposalController_propose: {
+    method: 'POST',
+    path: '/api/v1/hr/schools/{organizationId}/linkage-proposals',
+    tags: ['HR Employment'],
+  },
+  EmploymentPartitionWriteController_write: {
+    method: 'POST',
+    path: '/api/v1/hr/employments/{id}/partitions/{partition}',
+    tags: ['HR Employment'],
   },
   EmploymentRedundancyController_propose: {
     method: 'POST',
@@ -5425,6 +5560,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/communication/evidence-holds/{id}/snapshot',
     tags: ['Communication'],
   },
+  EvidenceHoldsController_draft: {
+    method: 'POST',
+    path: '/api/v1/governed/evidence-holds/draft',
+    tags: ['Governed records'],
+  },
+  EvidenceHoldsController_list: {
+    method: 'GET',
+    path: '/api/v1/governed/evidence-holds',
+    tags: ['Governed records'],
+  },
+  EvidenceHoldsController_publish: {
+    method: 'POST',
+    path: '/api/v1/governed/evidence-holds/publish',
+    tags: ['Governed records'],
+  },
+  EvidenceHoldsController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/governed/evidence-holds/withdraw',
+    tags: ['Governed records'],
+  },
   ExamTimetableSlotsController_createSlot: {
     method: 'POST',
     path: '/api/v1/exams/timetable/slots',
@@ -5629,6 +5784,21 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/security-ops/work-orders',
     tags: ['SecurityOps'],
+  },
+  FeatureCatalogueController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/feature-catalogue',
+    tags: ['Tenancy Lifecycle'],
+  },
+  FeatureCatalogueController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/feature-catalogue',
+    tags: ['Tenancy Lifecycle'],
+  },
+  FeatureCatalogueController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/feature-catalogue/{id}/publications',
+    tags: ['Tenancy Lifecycle'],
   },
   FeatureFlagsController_createFlag: {
     method: 'POST',
@@ -5848,6 +6018,31 @@ export const API_OPERATIONS = {
   FinanceDuePolicyController_record: {
     method: 'POST',
     path: '/api/v1/finance/due-policies',
+    tags: ['Finance'],
+  },
+  FinanceFeeChoiceController_academicYears: {
+    method: 'GET',
+    path: '/api/v1/finance/fee-choices/academic-years',
+    tags: ['Finance'],
+  },
+  FinanceFeeChoiceController_feeStructures: {
+    method: 'GET',
+    path: '/api/v1/finance/fee-choices/fee-structures',
+    tags: ['Finance'],
+  },
+  FinanceFeeChoiceController_gradeLevels: {
+    method: 'GET',
+    path: '/api/v1/finance/fee-choices/grade-levels',
+    tags: ['Finance'],
+  },
+  FinanceFeeChoiceController_schools: {
+    method: 'GET',
+    path: '/api/v1/finance/fee-choices/schools',
+    tags: ['Finance'],
+  },
+  FinanceFeeChoiceController_terms: {
+    method: 'GET',
+    path: '/api/v1/finance/fee-choices/terms',
     tags: ['Finance'],
   },
   FinanceFeeItemController_create: {
@@ -7230,10 +7425,25 @@ export const API_OPERATIONS = {
     path: '/api/v1/grades/scale-versions/current',
     tags: ['Grades'],
   },
+  GuardianAccessPausedController_paused: {
+    method: 'GET',
+    path: '/api/v1/identity/me/guardian-access',
+    tags: ['Identity'],
+  },
   GuardianImportController_importLink: {
     method: 'POST',
     path: '/api/v1/guardians/import-link',
     tags: ['Guardians'],
+  },
+  GuardianReviewController_decide: {
+    method: 'POST',
+    path: '/api/v1/identity/schools/{organizationId}/guardian-reviews',
+    tags: ['Identity'],
+  },
+  GuardianReviewController_list: {
+    method: 'GET',
+    path: '/api/v1/identity/schools/{organizationId}/guardian-reviews',
+    tags: ['Identity'],
   },
   GuardiansController_create: {
     method: 'POST',
@@ -7945,6 +8155,71 @@ export const API_OPERATIONS = {
     path: '/api/v1/tvet/accreditors/{id}/vocabulary-versions',
     tags: ['Institution rules (TVET authorities)'],
   },
+  InstitutionRulesDraftEndingsController_endCertification: {
+    method: 'POST',
+    path: '/api/v1/tvet/certification-rule-drafts/{draftId}/endings',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesDraftEndingsController_endRegulator: {
+    method: 'POST',
+    path: '/api/v1/tvet/regulator-authority-drafts/{draftId}/endings',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesDraftEndingsController_endVocabulary: {
+    method: 'POST',
+    path: '/api/v1/tvet/accreditor-vocabulary-drafts/{draftId}/endings',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesDraftListsController_certificationDrafts: {
+    method: 'GET',
+    path: '/api/v1/tvet/certification-rule-drafts',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesDraftListsController_programmes: {
+    method: 'GET',
+    path: '/api/v1/tvet/certification-rule-programmes',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesDraftListsController_regulatorDrafts: {
+    method: 'GET',
+    path: '/api/v1/tvet/regulator-authority-drafts',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesDraftListsController_vocabularyDrafts: {
+    method: 'GET',
+    path: '/api/v1/tvet/accreditor-vocabulary-drafts',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesDraftPublicationsController_publishCertification: {
+    method: 'POST',
+    path: '/api/v1/tvet/certification-rule-drafts/{draftId}/publications',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesDraftPublicationsController_publishRegulator: {
+    method: 'POST',
+    path: '/api/v1/tvet/regulator-authority-drafts/{draftId}/publications',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesDraftPublicationsController_publishVocabulary: {
+    method: 'POST',
+    path: '/api/v1/tvet/accreditor-vocabulary-drafts/{draftId}/publications',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesDraftsController_draftCertification: {
+    method: 'POST',
+    path: '/api/v1/tvet/programmes/{id}/certification-rule-drafts',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesDraftsController_draftRegulator: {
+    method: 'POST',
+    path: '/api/v1/tvet/regulators/{id}/authority-drafts',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesDraftsController_draftVocabulary: {
+    method: 'POST',
+    path: '/api/v1/tvet/accreditors/{id}/vocabulary-drafts',
+    tags: ['Institution rules (TVET authorities)'],
+  },
   InstitutionRulesProgrammesController_appendCertification: {
     method: 'POST',
     path: '/api/v1/tvet/programmes/{id}/certification-rule-versions',
@@ -8309,6 +8584,26 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/queues/jobs/{jobId}/result',
     tags: ['Queues'],
+  },
+  JobRetentionController_draft: {
+    method: 'POST',
+    path: '/api/v1/governed/job-retention/draft',
+    tags: ['Governed records'],
+  },
+  JobRetentionController_list: {
+    method: 'GET',
+    path: '/api/v1/governed/job-retention',
+    tags: ['Governed records'],
+  },
+  JobRetentionController_publish: {
+    method: 'POST',
+    path: '/api/v1/governed/job-retention/publish',
+    tags: ['Governed records'],
+  },
+  JobRetentionController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/governed/job-retention/withdraw',
+    tags: ['Governed records'],
   },
   KcseAnalyticsController_getYear: {
     method: 'GET',
@@ -9165,6 +9460,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/tenants/{tenantId}/lifecycle',
     tags: ['Tenancy Lifecycle'],
   },
+  LmsAccessController_draft: {
+    method: 'POST',
+    path: '/api/v1/lms/access/{family}/drafts',
+    tags: ['LMS Access'],
+  },
+  LmsAccessController_list: {
+    method: 'GET',
+    path: '/api/v1/lms/access/{family}',
+    tags: ['LMS Access'],
+  },
+  LmsAccessController_publish: {
+    method: 'POST',
+    path: '/api/v1/lms/access/{family}/publication',
+    tags: ['LMS Access'],
+  },
   LmsAssignmentAuditController_decide: {
     method: 'POST',
     path: '/api/v1/lms/assignments/{id}/lateness/{factId}/consequence',
@@ -9464,6 +9774,36 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/lms/governance/{family}/sources',
     tags: ['LMS Governance'],
+  },
+  LmsGovernedRecordsController_draftHold: {
+    method: 'POST',
+    path: '/api/v1/lms/governed/discussion-holds/drafts',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsController_draftPlan: {
+    method: 'POST',
+    path: '/api/v1/lms/governed/discussion-retention/drafts',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsController_draftProof: {
+    method: 'POST',
+    path: '/api/v1/lms/governed/offline-quiz-proofs/drafts',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsController_publish: {
+    method: 'POST',
+    path: '/api/v1/lms/governed/{family}/drafts/{draftId}/publication',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsReadsController_contributions: {
+    method: 'GET',
+    path: '/api/v1/lms/governed/{family}/contributions',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsReadsController_records: {
+    method: 'GET',
+    path: '/api/v1/lms/governed/{family}/records',
+    tags: ['LMS Governed Records'],
   },
   LmsMaterialContentController_read: {
     method: 'GET',
@@ -10880,14 +11220,34 @@ export const API_OPERATIONS = {
     path: '/api/v1/organization/institutions/{id}/policy/history',
     tags: ['Organization institutions'],
   },
-  OrganizationInstitutionPolicyController_publish: {
-    method: 'PUT',
-    path: '/api/v1/organization/institutions/{id}/policy',
+  OrganizationInstitutionPolicyDraftsController_draftPolicy: {
+    method: 'POST',
+    path: '/api/v1/organization/institutions/{id}/policy/drafts',
     tags: ['Organization institutions'],
   },
-  OrganizationInstitutionsController_appendTaxonomy: {
+  OrganizationInstitutionPolicyDraftsController_policyDraft: {
+    method: 'GET',
+    path: '/api/v1/organization/institutions/{id}/policy/draft',
+    tags: ['Organization institutions'],
+  },
+  OrganizationInstitutionPolicyDraftsController_publishPolicy: {
     method: 'POST',
-    path: '/api/v1/organization/institutions/{id}/taxonomy-versions',
+    path: '/api/v1/organization/institutions/{id}/policy/publications',
+    tags: ['Organization institutions'],
+  },
+  OrganizationInstitutionTaxonomyDraftsController_draftTaxonomy: {
+    method: 'POST',
+    path: '/api/v1/organization/institutions/{id}/taxonomy-drafts',
+    tags: ['Organization institutions'],
+  },
+  OrganizationInstitutionTaxonomyDraftsController_publishTaxonomy: {
+    method: 'POST',
+    path: '/api/v1/organization/institutions/{id}/taxonomy-publications',
+    tags: ['Organization institutions'],
+  },
+  OrganizationInstitutionTaxonomyDraftsController_taxonomyDraft: {
+    method: 'GET',
+    path: '/api/v1/organization/institutions/{id}/taxonomy-draft',
     tags: ['Organization institutions'],
   },
   OrganizationInstitutionsController_create: {
@@ -11335,6 +11695,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/payments/providers/{operationId}/callbacks',
     tags: ['Finance'],
   },
+  PaymentStatusController_initiations: {
+    method: 'GET',
+    path: '/api/v1/payments/initiations',
+    tags: ['Finance'],
+  },
+  PaymentStatusController_status: {
+    method: 'GET',
+    path: '/api/v1/payments/status/{reference}',
+    tags: ['Finance'],
+  },
   PaymentsGatewayController_airtel: {
     method: 'POST',
     path: '/api/v1/payments/airtel/initiate',
@@ -11679,6 +12049,11 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/platform/audit-logs/search',
     tags: ['Platform Admin'],
+  },
+  PlatformPerformanceController_read: {
+    method: 'GET',
+    path: '/api/v1/platform/performance',
+    tags: ['Platform'],
   },
   PlatformPoliciesController_createPolicy: {
     method: 'POST',
@@ -12110,6 +12485,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic/program-pages',
     tags: ['Academic'],
   },
+  ProgrammeEnrolmentReadController_list: {
+    method: 'GET',
+    path: '/api/v1/tertiary/enrolments',
+    tags: ['Tertiary'],
+  },
+  ProgrammeEnrolmentReadController_offers: {
+    method: 'GET',
+    path: '/api/v1/tertiary/enrolments/offers',
+    tags: ['Tertiary'],
+  },
   ProgressionBatchesController_create: {
     method: 'POST',
     path: '/api/v1/progression/batches',
@@ -12292,6 +12677,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/integrations/callbacks/receipts/{id}',
     tags: ['Provider callbacks'],
   },
+  ProviderCallbackReceiptsController_list: {
+    method: 'GET',
+    path: '/api/v1/integrations/callbacks/receipts',
+    tags: ['Provider callbacks'],
+  },
   ProviderCallbackReceiptsController_reconcile: {
     method: 'POST',
     path: '/api/v1/integrations/callbacks/receipts/{id}/reconcile',
@@ -12462,6 +12852,36 @@ export const API_OPERATIONS = {
     path: '/api/v1/integrations/webhooks/{id}/deliveries/replay',
     tags: ['Integrations'],
   },
+  PurchasesController_board: {
+    method: 'GET',
+    path: '/api/v1/finance/purchases',
+    tags: ['Finance'],
+  },
+  PurchasesController_currency: {
+    method: 'POST',
+    path: '/api/v1/finance/purchases/currencies',
+    tags: ['Finance'],
+  },
+  PurchasesController_decide: {
+    method: 'POST',
+    path: '/api/v1/finance/purchases/decisions',
+    tags: ['Finance'],
+  },
+  PurchasesController_submit: {
+    method: 'POST',
+    path: '/api/v1/finance/purchases',
+    tags: ['Finance'],
+  },
+  PurchasesController_supplier: {
+    method: 'POST',
+    path: '/api/v1/finance/suppliers',
+    tags: ['Finance'],
+  },
+  PurchasesController_suppliers: {
+    method: 'GET',
+    path: '/api/v1/finance/suppliers',
+    tags: ['Finance'],
+  },
   QueueStatusController_getStatus: {
     method: 'GET',
     path: '/api/v1/queues/status',
@@ -12476,6 +12896,21 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/messages',
     tags: ['Real-Time Messages'],
+  },
+  RecipientLinkCandidatesController_guardians: {
+    method: 'GET',
+    path: '/api/v1/communication/recipient-links/guardian-candidates',
+    tags: ['Communication'],
+  },
+  RecipientLinkCandidatesController_learners: {
+    method: 'GET',
+    path: '/api/v1/communication/recipient-links/learner-candidates',
+    tags: ['Communication'],
+  },
+  RecipientLinkCandidatesController_list: {
+    method: 'GET',
+    path: '/api/v1/communication/recipient-links',
+    tags: ['Communication'],
   },
   RecipientLinkController_change: {
     method: 'PATCH',
@@ -12847,6 +13282,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/recruitment/requisitions/{id}/supersede',
     tags: ['Recruitment'],
   },
+  RecruitmentStaffCandidatesController_list: {
+    method: 'GET',
+    path: '/api/v1/recruitment/staff-candidates',
+    tags: ['Recruitment'],
+  },
+  RegistrationRulesController_history: {
+    method: 'GET',
+    path: '/api/v1/tertiary/registration-rules/{family}',
+    tags: ['Tertiary registration rules'],
+  },
+  RegistrationRulesController_record: {
+    method: 'POST',
+    path: '/api/v1/tertiary/registration-rules/{family}',
+    tags: ['Tertiary registration rules'],
+  },
   ReleaseActivationController_getProfile: {
     method: 'GET',
     path: '/api/v1/platform/release/profiles/{profileId}',
@@ -13017,6 +13467,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/research-catalogue/{organizationId}/activations',
     tags: ['University'],
   },
+  ResearchCatalogueController_draft: {
+    method: 'POST',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations/drafts',
+    tags: ['University'],
+  },
   ResearchCatalogueController_list: {
     method: 'GET',
     path: '/api/v1/university/research-catalogue/{organizationId}/activations',
@@ -13057,6 +13512,41 @@ export const API_OPERATIONS = {
     path: '/api/v1/finance/fund-allocations/{id}/corrections',
     tags: ['Finance restricted funds'],
   },
+  RestrictedFundSettlementsController_list: {
+    method: 'GET',
+    path: '/api/v1/finance/fund-allocations/settlements',
+    tags: ['Finance restricted funds'],
+  },
+  RestrictedFundsController_approve: {
+    method: 'POST',
+    path: '/api/v1/finance/restricted-funds/{id}/approve',
+    tags: ['Finance restricted funds'],
+  },
+  RestrictedFundsController_close: {
+    method: 'POST',
+    path: '/api/v1/finance/restricted-funds/{id}/close',
+    tags: ['Finance restricted funds'],
+  },
+  RestrictedFundsController_draft: {
+    method: 'POST',
+    path: '/api/v1/finance/restricted-funds',
+    tags: ['Finance restricted funds'],
+  },
+  RestrictedFundsController_list: {
+    method: 'GET',
+    path: '/api/v1/finance/restricted-funds',
+    tags: ['Finance restricted funds'],
+  },
+  RestrictedFundsController_read: {
+    method: 'GET',
+    path: '/api/v1/finance/restricted-funds/{id}',
+    tags: ['Finance restricted funds'],
+  },
+  RestrictedFundsController_update: {
+    method: 'PATCH',
+    path: '/api/v1/finance/restricted-funds/{id}',
+    tags: ['Finance restricted funds'],
+  },
   ResultMappingController_listMappings: {
     method: 'GET',
     path: '/api/v1/grades/result-mappings/{gradeId}',
@@ -13066,6 +13556,26 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/grades/result-mappings/{gradeId}',
     tags: ['Grades'],
+  },
+  RetentionRuleController_draft: {
+    method: 'POST',
+    path: '/api/v1/sync/retention-rules/draft',
+    tags: ['Sync'],
+  },
+  RetentionRuleController_publish: {
+    method: 'POST',
+    path: '/api/v1/sync/retention-rules/publish',
+    tags: ['Sync'],
+  },
+  RetentionRuleController_state: {
+    method: 'GET',
+    path: '/api/v1/sync/retention-rules',
+    tags: ['Sync'],
+  },
+  RetentionRuleController_terminate: {
+    method: 'POST',
+    path: '/api/v1/sync/retention-rules/terminate',
+    tags: ['Sync'],
   },
   RightsCaseExportController_issue: {
     method: 'POST',
@@ -13357,6 +13867,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/access/duty-rules/school/drafts/{id}/publications',
     tags: ['Access - Duty rules'],
   },
+  SchoolGroupController_createGroup: {
+    method: 'POST',
+    path: '/api/v1/organization/schools/groups',
+    tags: ['Organization'],
+  },
   SchoolInstitutionTypeController_list: {
     method: 'GET',
     path: '/api/v1/organization/school-institution-types',
@@ -13555,6 +14070,16 @@ export const API_OPERATIONS = {
   SecurityGovernedController_publishType: {
     method: 'POST',
     path: '/api/v1/security-ops/work-order-types',
+    tags: ['SecurityOps'],
+  },
+  SecurityGuardRoundsController_record: {
+    method: 'POST',
+    path: '/api/v1/security-ops/guard-rounds/schools/{schoolId}',
+    tags: ['SecurityOps'],
+  },
+  SecurityGuardRoundsController_schools: {
+    method: 'GET',
+    path: '/api/v1/security-ops/guard-rounds/schools',
     tags: ['SecurityOps'],
   },
   SecurityIncidentRecordsController_append: {
@@ -13852,6 +14377,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/security-ops/rounds/{roundId}/observations',
     tags: ['SecurityOps'],
   },
+  SecurityRoundPickersController_officers: {
+    method: 'GET',
+    path: '/api/v1/security-ops/round-appointments/officers',
+    tags: ['SecurityOps'],
+  },
+  SecurityRoundPickersController_rounds: {
+    method: 'GET',
+    path: '/api/v1/security-ops/round-appointments/rounds',
+    tags: ['SecurityOps'],
+  },
   SecurityVisitorsController_checkIn: {
     method: 'POST',
     path: '/api/v1/security/visitors/check-in',
@@ -13861,6 +14396,21 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/security/visitors/{visitorLogId}/check-out',
     tags: ['Security'],
+  },
+  SecurityWorkOrderTypeDraftsController_draft: {
+    method: 'POST',
+    path: '/api/v1/security-ops/work-order-types/drafts',
+    tags: ['SecurityOps'],
+  },
+  SecurityWorkOrderTypeDraftsController_list: {
+    method: 'GET',
+    path: '/api/v1/security-ops/work-order-types/drafts',
+    tags: ['SecurityOps'],
+  },
+  SecurityWorkOrderTypeDraftsController_publish: {
+    method: 'POST',
+    path: '/api/v1/security-ops/work-order-types/drafts/{draftId}/publish',
+    tags: ['SecurityOps'],
   },
   SecurityWriteController_clearLoginAttempts: {
     method: 'DELETE',
@@ -14467,6 +15017,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/subscription-policies',
     tags: ['Subscription Policies'],
   },
+  SupervisorProjectsController_assign: {
+    method: 'POST',
+    path: '/api/v1/university/research/supervisor-projects/{id}/assignments',
+    tags: ['University'],
+  },
+  SupervisorProjectsController_end: {
+    method: 'POST',
+    path: '/api/v1/university/research/supervisor-projects/{id}/assignments/{assignmentId}/end',
+    tags: ['University'],
+  },
+  SupervisorProjectsController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research/supervisor-projects/{id}/assignments',
+    tags: ['University'],
+  },
+  SupervisorProjectsController_projects: {
+    method: 'GET',
+    path: '/api/v1/university/research/supervisor-projects',
+    tags: ['University'],
+  },
   SupportCuesController_generateFromValue: {
     method: 'POST',
     path: '/api/v1/analytics/support-cues/indicator-values/{valueId}/cues',
@@ -14569,7 +15139,56 @@ export const API_OPERATIONS = {
     extensions: {
       'x-brightpath-replay': {
         dispatch_body_field: 'operation_id',
-        operations: {},
+        operations: {
+          'attendance_records.delete': {
+            base_version_fields: ['base_version'],
+            catalogue_operation_id: 'SYNC.ATTENDANCE_RECORDS.DELETE',
+            client_replay_policy: 'RECONCILE_BEFORE_RETRY',
+            digest_version: 1,
+            replay_semantic: 'STATE_TRANSITION',
+            school_scoped: false,
+          },
+          'attendance_records.upsert': {
+            base_version_fields: ['base_version'],
+            catalogue_operation_id: 'SYNC.ATTENDANCE_RECORDS.UPSERT',
+            client_replay_policy: 'AFTER_REFRESH',
+            digest_version: 1,
+            replay_semantic: 'AGGREGATE_REPLACE',
+            school_scoped: false,
+          },
+          'grades.delete': {
+            base_version_fields: ['base_version'],
+            catalogue_operation_id: 'SYNC.GRADES.DELETE',
+            client_replay_policy: 'RECONCILE_BEFORE_RETRY',
+            digest_version: 1,
+            replay_semantic: 'STATE_TRANSITION',
+            school_scoped: false,
+          },
+          'grades.upsert': {
+            base_version_fields: ['base_version'],
+            catalogue_operation_id: 'SYNC.GRADES.UPSERT',
+            client_replay_policy: 'AFTER_REFRESH',
+            digest_version: 1,
+            replay_semantic: 'AGGREGATE_REPLACE',
+            school_scoped: false,
+          },
+          'security_rounds.delete': {
+            base_version_fields: ['base_version'],
+            catalogue_operation_id: 'SYNC.SECURITY_ROUNDS.DELETE',
+            client_replay_policy: 'RECONCILE_BEFORE_RETRY',
+            digest_version: 1,
+            replay_semantic: 'STATE_TRANSITION',
+            school_scoped: false,
+          },
+          'security_rounds.upsert': {
+            base_version_fields: ['base_version'],
+            catalogue_operation_id: 'SYNC.SECURITY_ROUNDS.UPSERT',
+            client_replay_policy: 'AFTER_REFRESH',
+            digest_version: 1,
+            replay_semantic: 'AGGREGATE_REPLACE',
+            school_scoped: false,
+          },
+        },
         undeclared_value: 'REFUSED',
       },
     },
@@ -14581,7 +15200,56 @@ export const API_OPERATIONS = {
     extensions: {
       'x-brightpath-replay': {
         dispatch_body_field: 'operation_id',
-        operations: {},
+        operations: {
+          'attendance_records.delete': {
+            base_version_fields: ['base_version'],
+            catalogue_operation_id: 'SYNC.ATTENDANCE_RECORDS.DELETE',
+            client_replay_policy: 'RECONCILE_BEFORE_RETRY',
+            digest_version: 1,
+            replay_semantic: 'STATE_TRANSITION',
+            school_scoped: false,
+          },
+          'attendance_records.upsert': {
+            base_version_fields: ['base_version'],
+            catalogue_operation_id: 'SYNC.ATTENDANCE_RECORDS.UPSERT',
+            client_replay_policy: 'AFTER_REFRESH',
+            digest_version: 1,
+            replay_semantic: 'AGGREGATE_REPLACE',
+            school_scoped: false,
+          },
+          'grades.delete': {
+            base_version_fields: ['base_version'],
+            catalogue_operation_id: 'SYNC.GRADES.DELETE',
+            client_replay_policy: 'RECONCILE_BEFORE_RETRY',
+            digest_version: 1,
+            replay_semantic: 'STATE_TRANSITION',
+            school_scoped: false,
+          },
+          'grades.upsert': {
+            base_version_fields: ['base_version'],
+            catalogue_operation_id: 'SYNC.GRADES.UPSERT',
+            client_replay_policy: 'AFTER_REFRESH',
+            digest_version: 1,
+            replay_semantic: 'AGGREGATE_REPLACE',
+            school_scoped: false,
+          },
+          'security_rounds.delete': {
+            base_version_fields: ['base_version'],
+            catalogue_operation_id: 'SYNC.SECURITY_ROUNDS.DELETE',
+            client_replay_policy: 'RECONCILE_BEFORE_RETRY',
+            digest_version: 1,
+            replay_semantic: 'STATE_TRANSITION',
+            school_scoped: false,
+          },
+          'security_rounds.upsert': {
+            base_version_fields: ['base_version'],
+            catalogue_operation_id: 'SYNC.SECURITY_ROUNDS.UPSERT',
+            client_replay_policy: 'AFTER_REFRESH',
+            digest_version: 1,
+            replay_semantic: 'AGGREGATE_REPLACE',
+            school_scoped: false,
+          },
+        },
         undeclared_value: 'REFUSED',
       },
     },
@@ -14608,6 +15276,11 @@ export const API_OPERATIONS = {
   },
   SyncRetainedReportController_create: {
     method: 'POST',
+    path: '/api/v1/sync/retained-reports',
+    tags: ['Sync'],
+  },
+  SyncRetainedReportController_list: {
+    method: 'GET',
     path: '/api/v1/sync/retained-reports',
     tags: ['Sync'],
   },
@@ -14929,6 +15602,16 @@ export const API_OPERATIONS = {
   TertiaryAcademicPeriodController_createVersion: {
     method: 'POST',
     path: '/api/v1/tertiary/academic-periods/versions',
+    tags: ['Tertiary Academic Periods'],
+  },
+  TertiaryAcademicPeriodController_draft: {
+    method: 'POST',
+    path: '/api/v1/tertiary/academic-periods/drafts',
+    tags: ['Tertiary Academic Periods'],
+  },
+  TertiaryAcademicPeriodController_drafts: {
+    method: 'GET',
+    path: '/api/v1/tertiary/academic-periods/drafts',
     tags: ['Tertiary Academic Periods'],
   },
   TertiaryAcademicPeriodController_effectiveOn: {
@@ -16726,6 +17409,46 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/vc/stats',
     tags: ['University'],
   },
+  UniversityCourseCatalogueController_createDraft: {
+    method: 'POST',
+    path: '/api/v1/university/course-catalogue/drafts',
+    tags: ['University course catalogue'],
+  },
+  UniversityCourseCatalogueController_discard: {
+    method: 'POST',
+    path: '/api/v1/university/course-catalogue/drafts/{draftId}/discard',
+    tags: ['University course catalogue'],
+  },
+  UniversityCourseCatalogueController_editDraft: {
+    method: 'PUT',
+    path: '/api/v1/university/course-catalogue/drafts/{draftId}',
+    tags: ['University course catalogue'],
+  },
+  UniversityCourseCatalogueController_publish: {
+    method: 'POST',
+    path: '/api/v1/university/course-catalogue/drafts/{draftId}/publish',
+    tags: ['University course catalogue'],
+  },
+  UniversityCourseCatalogueController_retire: {
+    method: 'POST',
+    path: '/api/v1/university/course-catalogue/courses/{courseId}/retire',
+    tags: ['University course catalogue'],
+  },
+  UniversityCourseCatalogueReadController_courses: {
+    method: 'GET',
+    path: '/api/v1/university/course-catalogue/courses',
+    tags: ['University course catalogue'],
+  },
+  UniversityCourseCatalogueReadController_departments: {
+    method: 'GET',
+    path: '/api/v1/university/course-catalogue/departments',
+    tags: ['University course catalogue'],
+  },
+  UniversityCourseCatalogueReadController_drafts: {
+    method: 'GET',
+    path: '/api/v1/university/course-catalogue/drafts',
+    tags: ['University course catalogue'],
+  },
   UniversityCoursesReadController_listCourseOfferings: {
     method: 'GET',
     path: '/api/v1/university/course-offerings',
@@ -17241,10 +17964,60 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/research/{id}/capstone',
     tags: ['University'],
   },
+  UniversityResearchConflictsController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research/staff/{staffId}/conflicts',
+    tags: ['University'],
+  },
+  UniversityResearchConflictsController_record: {
+    method: 'POST',
+    path: '/api/v1/university/research/staff/{staffId}/conflicts',
+    tags: ['University'],
+  },
   UniversityResearchCorrectionController_resubmit: {
     method: 'POST',
     path: '/api/v1/university/research/{id}/corrections',
     tags: ['University'],
+  },
+  UniversityResearchDecisionListsController_choices: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-decisions/choices',
+    tags: ['University research panel and capability decisions'],
+  },
+  UniversityResearchDecisionListsController_list: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-decisions',
+    tags: ['University research panel and capability decisions'],
+  },
+  UniversityResearchDecisionsController_appoint: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-decisions/appointments',
+    tags: ['University research panel and capability decisions'],
+  },
+  UniversityResearchDecisionsController_current: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-decisions/current',
+    tags: ['University research panel and capability decisions'],
+  },
+  UniversityResearchDecisionsController_end: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-decisions/endings',
+    tags: ['University research panel and capability decisions'],
+  },
+  UniversityResearchDecisionsController_issue: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-decisions/capability-issues',
+    tags: ['University research panel and capability decisions'],
+  },
+  UniversityResearchDecisionsController_revoke: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-decisions/capability-revocations',
+    tags: ['University research panel and capability decisions'],
+  },
+  UniversityResearchDecisionsController_version: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-decisions/versions/{id}',
+    tags: ['University research panel and capability decisions'],
   },
   UniversityResearchDefenceController_issueDecision: {
     method: 'POST',
@@ -17306,6 +18079,41 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/research/own/projects',
     tags: ['University'],
   },
+  UniversityResearchPoliciesController_draft: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-policies/{family}/drafts',
+    tags: ['University research policy lifecycles'],
+  },
+  UniversityResearchPoliciesController_publish: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-policies/{family}/publications',
+    tags: ['University research policy lifecycles'],
+  },
+  UniversityResearchPoliciesController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-policies/{family}/withdrawals',
+    tags: ['University research policy lifecycles'],
+  },
+  UniversityResearchPolicyReadsController_current: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-policies/{family}/current',
+    tags: ['University research policy lifecycles'],
+  },
+  UniversityResearchPolicyReadsController_drafts: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-policies/{family}/drafts',
+    tags: ['University research policy lifecycles'],
+  },
+  UniversityResearchPolicyReadsController_programmes: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-policies/programmes',
+    tags: ['University research policy lifecycles'],
+  },
+  UniversityResearchPolicyReadsController_version: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-policies/{family}/versions/{id}',
+    tags: ['University research policy lifecycles'],
+  },
   UniversityResearchProgressController_createCheckIn: {
     method: 'POST',
     path: '/api/v1/university/research/{id}/progress',
@@ -17334,6 +18142,31 @@ export const API_OPERATIONS = {
   UniversityResearchPublicationController_createPublication: {
     method: 'POST',
     path: '/api/v1/university/research/{id}/publications',
+    tags: ['University'],
+  },
+  UniversityResearchQualificationsController_approve: {
+    method: 'POST',
+    path: '/api/v1/university/research/staff/{staffId}/qualifications/{qualificationId}/approve',
+    tags: ['University'],
+  },
+  UniversityResearchQualificationsController_choices: {
+    method: 'GET',
+    path: '/api/v1/university/research/supervisor-choices',
+    tags: ['University'],
+  },
+  UniversityResearchQualificationsController_end: {
+    method: 'POST',
+    path: '/api/v1/university/research/staff/{staffId}/qualifications/{qualificationId}/end',
+    tags: ['University'],
+  },
+  UniversityResearchQualificationsController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research/staff/{staffId}/qualifications',
+    tags: ['University'],
+  },
+  UniversityResearchQualificationsController_record: {
+    method: 'POST',
+    path: '/api/v1/university/research/staff/{staffId}/qualifications',
     tags: ['University'],
   },
   UniversityResearchReminderController_createRule: {
@@ -17671,6 +18504,26 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/auth/web-session/mfa/verify',
     tags: ['Auth'],
+  },
+  WebhookRetentionController_draft: {
+    method: 'POST',
+    path: '/api/v1/governed/webhook-retention/draft',
+    tags: ['Governed records'],
+  },
+  WebhookRetentionController_list: {
+    method: 'GET',
+    path: '/api/v1/governed/webhook-retention',
+    tags: ['Governed records'],
+  },
+  WebhookRetentionController_publish: {
+    method: 'POST',
+    path: '/api/v1/governed/webhook-retention/publish',
+    tags: ['Governed records'],
+  },
+  WebhookRetentionController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/governed/webhook-retention/withdraw',
+    tags: ['Governed records'],
   },
   WelfareRecordsController_create: {
     method: 'POST',

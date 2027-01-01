@@ -24,6 +24,7 @@ import {
 import { auditFactsTableFake } from '../../../audit/integrity/testing/audit-facts.spec-helper';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { UniversityModule } from '../../../university/university.module';
+import { academicProgramme } from '../../../university/academic-programme.spec-helper';
 import { SupabaseGuard } from '../../supabase.guard';
 
 export const PROJECT = '40000000-0000-4000-8000-000000000001';
@@ -56,6 +57,7 @@ const holds = (value: unknown, condition: unknown): boolean => {
     if (operator === 'in') return (bound as unknown[]).includes(value);
     if (operator === 'gt') return (value as Date) > (bound as Date);
     if (operator === 'lte') return (value as Date) <= (bound as Date);
+    if (operator === 'not') return value !== bound;
     throw new Error(`unmodelled operator ${operator}`);
   });
 };
@@ -114,7 +116,20 @@ function researchTables() {
     user_id,
     deleted_at: null,
   });
+  // A gate reads only the row whose publication is in force in the ledger.
+  const published = (family: string) => ({
+    ...programme,
+    id: `publication-${family}`,
+    family,
+    revision: 1,
+    transition: 'publish',
+  });
   return {
+    research_policy_events: table([
+      published('supervision_rules'),
+      published('examiner_rules'),
+      published('decision_vocabularies'),
+    ]),
     students: table([
       { id: 'student-row', tenant_id: TENANT, profile_id: RESEARCHER },
     ]),
@@ -123,6 +138,7 @@ function researchTables() {
       { ...scope, project_id: PROJECT, version: 1, transition: 'approved' },
     ]),
     research_capability_grants: table(),
+    research_governance_decisions: table(),
     research_ethics_approvals: table([], {
       state: 'active',
       state_changed_at: null,
@@ -132,6 +148,7 @@ function researchTables() {
     supervision_rules: table([
       {
         ...programme,
+        id: 'publication-supervision_rules',
         version: 1,
         qualifications: [],
         capacity: 3,
@@ -147,6 +164,7 @@ function researchTables() {
     examiner_rules: table([
       {
         ...programme,
+        id: 'publication-examiner_rules',
         version: 1,
         external_examiner_required: false,
         viva_required: false,
@@ -156,6 +174,7 @@ function researchTables() {
       {
         ...scope,
         id: APPOINTMENT,
+        rule_version: 1,
         project_id: PROJECT,
         examiner_id: EXAMINER,
         external: false,
@@ -174,7 +193,9 @@ function researchTables() {
         timezone_rule_version: '2025b',
       },
     ]),
-    decision_vocabularies: table([{ ...programme, version: 'v1' }]),
+    decision_vocabularies: table([
+      { ...programme, id: 'publication-decision_vocabularies', version: 'v1' },
+    ]),
     research_defence_records: table(),
     research_data_grants: table([], { active: true, revoked_at: null }),
   };
@@ -223,10 +244,12 @@ const projects = {
     return Promise.resolve({
       id: where.id,
       supervisor_id: null,
+      academic_program_id: 'programme',
+      academic_programs: academicProgramme('programme', TENANT, school),
       proposal_version: 1,
       student_program_enrollments: {
         student_id: 'student-row',
-        program_id: 'programme',
+        program_id: 'legacy',
         programs: { organization_id: school },
       },
     });
@@ -236,7 +259,27 @@ const projects = {
 export function campus() {
   const stored = world();
   const research = researchTables();
+  const raw = stored.db.$queryRaw;
   Object.assign(stored.db, {
+    $queryRaw: (sql: Parameters<typeof raw>[0], ...args: string[]) => {
+      if (
+        Array.isArray(sql) &&
+        sql.join('').includes('FOR UPDATE OF s,r,e,p,a,d,f')
+      ) {
+        return Promise.resolve(
+          args.join() === [TENANT, SCHOOL, SUPERVISOR, PROJECT].join()
+            ? [
+                {
+                  proposal_version: 1,
+                  academic_program_id: 'programme',
+                  student_id: 'student-row',
+                },
+              ]
+            : [],
+        );
+      }
+      return raw(sql);
+    },
     // The service itself, not a transaction of a caller.
     $connect: jest.fn(),
     ...auditFactsTableFake(),

@@ -6,6 +6,11 @@ import { OrganizationOnboardingService } from './organization-onboarding.service
 import { PrismaService } from '../prisma/prisma.service';
 import { InitializeOrgDto, SetupType } from './dto/initialize-org.dto';
 
+// The founding classification has its own spec and whole-way test.
+jest.mock('./organization-institution-founding.helper', () => ({
+  recordFoundingClassification: jest.fn(),
+}));
+
 type RoleRow = { tenant_id: string | null; role?: string } | null;
 
 const dto = (over: Partial<InitializeOrgDto> = {}): InitializeOrgDto =>

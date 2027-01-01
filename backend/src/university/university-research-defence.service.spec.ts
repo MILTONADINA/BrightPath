@@ -1,3 +1,4 @@
+import { academicProgramme } from './academic-programme.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
@@ -44,6 +45,7 @@ const project = {
   id: PROJECT,
   supervisor_id: SUPERVISOR,
   proposal_version: 2,
+  academic_programs: academicProgramme(PROGRAMME, TENANT, ORG),
   student_program_enrollments: {
     student_id: STUDENT,
     program_id: PROGRAMME,
@@ -113,6 +115,7 @@ function grants() {
 
 describe('FR-014 / US-77.7 defence and decision', () => {
   const mockTx = {
+    research_policy_events: { findFirst: jest.fn(), count: jest.fn() },
     $queryRaw: jest.fn(),
     research_calendar_intervals: { findFirst: jest.fn() },
     decision_vocabularies: { findFirst: jest.fn() },
@@ -125,6 +128,7 @@ describe('FR-014 / US-77.7 defence and decision', () => {
 
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
+    research_governance_decisions: { findFirst: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     research_defence_records: { findFirst: jest.fn() },
     research_examination_decisions: { findFirst: jest.fn() },
@@ -140,6 +144,14 @@ describe('FR-014 / US-77.7 defence and decision', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    // The programme has published vocabulary and no capstone policy.
+    mockTx.research_policy_events.findFirst.mockImplementation(
+      async ({ where }: { where: { family: string } }) =>
+        where.family === 'capstone_rules'
+          ? null
+          : { id: 'publication', transition: 'publish', valid_to: null },
+    );
+    mockTx.research_policy_events.count.mockResolvedValue(0);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UniversityResearchDefenceService,

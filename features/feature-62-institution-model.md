@@ -1113,3 +1113,31 @@ Acceptance:
 - **SR-AC13**: With more people at the school than one page, a name search and the next page each reach a person the first page does not hold; no search, cursor or id answers a person of another school.
 - **SR-AC14**: A draft is listed with its drafter and the version in force, and the screen shows every field of both.
 - **SR-AC15**: Another school's derived subject is neither offered by the choices read nor accepted by a draft.
+
+## Who holds the institution set-up duties (P5-44, PROVISIONAL 2026-12-31, CTO default 21)
+
+The empty role map `INSTITUTION_SETUP_GRANTS` is retired; a role label admits nobody.
+
+- Appending and reading taxonomy versions, publishing and reading policy versions and the operation-access probe are named school capabilities (`institution_model.taxonomy_version.append`/`.read`, `institution_model.policy_version.publish`/`.read`, `institution_model.operation_access.read`), given by the school's administrator. Append and publish need a proven second factor. A grant counts only at its own school; a support session is refused.
+- Creating an institution creates a school leaf, so it is the recorded tenant owner's `school.create` act with that act's step-up (US-62.2).
+- Outside a release-restricted runtime these set-up operations run for a PRIMARY or SECONDARY classification. A classification that adds a tier dependency stays refused (FR-003). In a release-restricted runtime every route stays not enabled until the catalogue admits it (FR-021).
+- Publishing a policy or a classification takes two people (next section). No reader of a published policy version exists yet.
+
+## Two people publish a policy or a classification (PROVISIONAL 2027-01-01)
+
+One holder saves a draft; another publishes it. The direct publish and append routes are gone. Draft and publish use the same capability (`institution_model.policy_version.publish`, `institution_model.taxonomy_version.append`), each with a proven second factor. `base_version_no` is the version the draft was written against; `0` is accepted only while no version exists.
+
+**Acceptance scenarios**
+
+- **IS-AC1**: Given two holders at one school, when one drafts and the other publishes the draft number they read, then one new version exists, naming who drafted and who published.
+- **IS-AC2**: Given the person who drafted, or who saved any draft since the last published version, when they publish, then it is refused and no version exists.
+- **IS-AC3**: Given a newer draft was saved after the reviewer read one, when the reviewer publishes the number they read, then it answers a conflict; only the newest draft is published or offered.
+- **IS-AC4**: Given the grant ends or the second factor runs out while a publication waits for the lock, then it is refused, nothing is written and the same key can be used again.
+- **IS-AC5**: Given a published or drafted answer stored under an Idempotency-Key, when it is repeated after the grant ended, then the stored answer is not returned.
+- **IS-AC6**: Given an intent already used, when it arrives again with other content or from another person, then it is refused.
+- **IS-AC7**: Given no grant, a role label only, another school, another tenant, a support session or no second factor, then draft and publish are refused and nothing is written.
+
+## A school made by sign-up starts classified (PROVISIONAL 2027-01-01)
+
+- **IS-AC8**: Given a standalone school sign-up, then the transaction that makes the school also writes version 1 of its classification from the school type chosen, with source `school founding`. Chosen values map: kindergarten, preschool, pre_primary to `PRE_PRIMARY`; primary to `PRIMARY`; secondary to `SECONDARY`; college to `COLLEGE`; university to `UNIVERSITY`; vocational to `TVET`. A value with no single meaning (tertiary, middle, postgraduate, k12, other) records nothing; a holder drafts it. No value chosen means the sign-up default, secondary. A group sign-up records nothing.
+- **IS-AC9**: Given a school made before this rule, then it has no version; a holder drafts the first with `base_version_no` 0 and another publishes it.

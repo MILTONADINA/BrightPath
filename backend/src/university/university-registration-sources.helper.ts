@@ -1,3 +1,4 @@
+import { findSemester } from './school-semester.helper';
 import type { Prisma } from '@prisma/client';
 import { readCompleteSet } from '../common/complete-read.helper';
 import {
@@ -204,18 +205,10 @@ export async function loadSubmitRows(
   >,
   requested: string[],
 ) {
-  const [student, semester, offerings] = await Promise.all([
+  const [student, offerings] = await Promise.all([
     tx.students.findFirst({
       where: { id: dto.student_id, tenant_id: tenantId, deleted_at: null },
       select: { organization_id: true, current_status: true },
-    }),
-    tx.semesters.findFirst({
-      where: {
-        tenant_id: tenantId,
-        academic_year_id: dto.academic_year_id,
-        semester_number: dto.semester,
-      },
-      select: { registration_start: true, add_drop_deadline: true },
     }),
     tx.course_offerings.findMany({
       where: {
@@ -235,5 +228,15 @@ export async function loadSubmitRows(
       },
     }),
   ]);
+  const school = offerings[0]?.organization_id;
+  const semester =
+    school &&
+    student?.organization_id === school &&
+    offerings.every((row) => row.organization_id === school)
+      ? await findSemester(tx, tenantId, school, {
+          academic_year_id: dto.academic_year_id,
+          semester_number: dto.semester,
+        })
+      : null;
   return { student, semester, offerings };
 }

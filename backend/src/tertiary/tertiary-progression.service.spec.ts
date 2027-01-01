@@ -16,6 +16,7 @@ import {
   reinstatementRefusals,
   standingDecisionAllowed,
 } from './tertiary-progression-rules.helper';
+import { seedLearner } from './programme-enrolment.spec-helper';
 import {
   ACTOR,
   POLICY_BODIES,
@@ -38,6 +39,8 @@ function progressionSetup(
   const rule = w.db
     .rows('tertiary_policy_versions')
     .find((p) => p.policy_kind === 'standing');
+  const learner = seedLearner(w, 1);
+  w.db.rows('students')[0].profile_id = SIBLING_SCHOOL;
   const service = new TertiaryProgressionService(w.prisma, w.audit as never);
   const decide = (
     over: Record<string, unknown> = {},
@@ -47,7 +50,7 @@ function progressionSetup(
       w.actor,
       {
         organization_id: SCHOOL,
-        learner_ref: 'learner-1',
+        learner_ref: learner,
         kind: 'PROBATION',
         outcome_code: 'SUPPORT_INTERVAL',
         rule_version_id: (rule?.id as string) ?? 'no-rule',
@@ -170,6 +173,20 @@ describe('FR-008 / US-84.7 BP-BLUEPRINT-0550-001: standing and probation are rea
     expect(s.w.db.rows('tertiary_progression_decisions')).toHaveLength(2);
   });
 
+  it('J094-AC6 refuses stored self identity when the request omits the link', async () => {
+    const s = progressionSetup();
+    const learner = s.w.db.seed('students', {
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      profile_id: ACTOR,
+      deleted_at: null,
+    });
+    await expect(s.decide({ learner_ref: learner.id })).rejects.toMatchObject(
+      code(ErrorCode.TERTIARY_CONFLICT_OF_INTEREST),
+    );
+    expect(s.w.db.rows('tertiary_progression_decisions')).toHaveLength(0);
+  });
+
   it('FR-008: discontinuation needs its own route and authority and is never produced by the standing route', async () => {
     const s = progressionSetup();
     const discontinue = {
@@ -196,13 +213,25 @@ describe('FR-008 / US-84.7 BP-BLUEPRINT-0550-001: standing and probation are rea
         ROLES_KEY,
         TertiaryProgressionController.prototype.discontinue,
       ),
-    ).toEqual([...discontinueRoles]);
+    ).toBeUndefined();
+    expect(
+      Reflect.getMetadata(
+        'storedSchoolCapability',
+        TertiaryProgressionController.prototype.discontinue,
+      ),
+    ).toEqual(['tertiary.progression.discontinue']);
     expect(
       Reflect.getMetadata(
         ROLES_KEY,
         TertiaryProgressionController.prototype.decide,
       ),
-    ).toEqual([...decide]);
+    ).toBeUndefined();
+    expect(
+      Reflect.getMetadata(
+        'storedSchoolCapability',
+        TertiaryProgressionController.prototype.decide,
+      ),
+    ).toEqual(['tertiary.progression.decide']);
   });
 
   it('FR-008: nothing but the explicit decision route can create a progression decision (no cache-derived side effect)', () => {

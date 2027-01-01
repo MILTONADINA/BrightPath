@@ -48,6 +48,55 @@ export class WorkOrderTypePublishDto {
   required_evidence_kinds!: string[];
 }
 
+export class WorkOrderTypeDraftDto {
+  @ApiProperty({ format: 'uuid', description: 'Client id of this write' })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiProperty({ minimum: 0, description: 'Latest version the caller saw' })
+  @IsInt()
+  @Min(0)
+  @Max(2147483646)
+  expected_version!: number;
+
+  @ApiProperty({ pattern: '^[a-z][a-z0-9_]{0,39}$' })
+  @Matches(/^[a-z][a-z0-9_]{0,39}$/)
+  type_code!: string;
+
+  @ApiProperty({ type: [String], minItems: 1, maxItems: 30 })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(30)
+  @ArrayUnique()
+  @IsString({ each: true })
+  @MaxLength(40, { each: true })
+  required_evidence_kinds!: string[];
+}
+
+export class WorkOrderTypeDraftPublishDto {
+  @ApiProperty({ format: 'uuid', description: 'Client id of the publication' })
+  @IsUUID()
+  intent_id!: string;
+}
+
+export class WorkOrderTypeDraftView {
+  @ApiProperty() id!: string;
+  @ApiProperty() type_code!: string;
+  @ApiProperty({ type: [String] }) required_evidence_kinds!: string[];
+  @ApiProperty() base_version!: number;
+  @ApiProperty() revision!: number;
+  @ApiProperty() drafted_by!: string;
+  @ApiProperty() created_at!: Date;
+}
+
+export class WorkOrderTypeDraftPage {
+  @ApiProperty({ type: [WorkOrderTypeDraftView] })
+  data!: WorkOrderTypeDraftView[];
+  @ApiProperty() has_more!: boolean;
+  @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+}
+
 export class SafetyDecisionCreateDto {
   @ApiProperty({ format: 'uuid', description: 'Client id; the intent_id' })
   @IsUUID()

@@ -66,6 +66,7 @@ describe('FR-003 immutable proposal versions (UniversityResearchProposalVersionS
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
     staff: { findFirst: jest.fn() },
+    research_governance_decisions: { findFirst: jest.fn() },
     research_panel_members: { findFirst: jest.fn() },
     research_proposal_versions: { findFirst: jest.fn(), findMany: jest.fn() },
     $transaction: jest.fn(),

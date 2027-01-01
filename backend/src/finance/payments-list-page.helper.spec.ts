@@ -143,6 +143,7 @@ describe('findPaymentsList', () => {
         nextCursor: null,
         generation: '0'.repeat(32),
       },
+      pagination: 'LIVE_KEYSET',
     });
     expect(prisma.payments.findMany).not.toHaveBeenCalled();
   });

@@ -1,7 +1,7 @@
+import type { ExecutionContext } from '@nestjs/common';
 import { Logger, ValidationPipe, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
-import type { Request } from 'express';
 import request from 'supertest';
 import { approverOperation } from '../approver-grants/approver-families';
 import { attachSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
@@ -685,7 +685,9 @@ describe('FR-012 (e) a stored answer stays in the school it was given in', () =>
     const acting = (who: PolicyPerson) => {
       const session = { user: { sub: who.id, tenant_id: who.tenantId } };
       attachSnapshot(session, policySnapshotFor(who));
-      return session as unknown as Request;
+      return {
+        switchToHttp: () => ({ getRequest: () => session }),
+      } as unknown as ExecutionContext;
     };
     const elsewhere = { ...f.drafter, schoolId: f.world.ids.sibling };
     for (const [view, record] of [

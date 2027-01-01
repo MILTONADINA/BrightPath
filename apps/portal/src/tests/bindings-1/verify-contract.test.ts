@@ -8,7 +8,6 @@ const catalogue: { operations: Array<{ method: string; path: string; source: str
   JSON.parse(readFileSync(resolve(root, 'backend/operation-catalogue.json'), 'utf8'));
 const normalize = (path: string) => path.replace(/\{[^}]+\}|:[^/]+/g, ':param');
 const bindings = [
-  ['J056', 'GET', '/platform/performance'],
   ['J062', 'GET', '/analytics/risk/scores/:param'],
   ['J064', 'POST', '/communication/notifications/bulk'],
   ['J067', 'POST', '/platform/custom-reports'],
@@ -38,6 +37,12 @@ describe('predecessor verification: method-aware compiled catalogue and generate
       op.method === 'GET' && normalize(op.path) === `/api/v1${path}`;
     expect(catalogue.operations.filter(same)).toHaveLength(1);
     expect(Object.values(API_OPERATIONS).filter(same)).toHaveLength(1);
+  });
+
+  it('J056 the stored platform request figures are published', () => {
+    const route = { method: 'GET', path: '/api/v1/platform/performance' };
+    expect(catalogue.operations).toContainEqual(expect.objectContaining(route));
+    expect(Object.values(API_OPERATIONS)).toContainEqual(expect.objectContaining(route));
   });
 
   it('J075 canonical flags route exists in both projections with its controller source', () => {

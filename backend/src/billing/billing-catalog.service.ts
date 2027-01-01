@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import type { BillingCatalogFeatureDto } from './dto/billing-catalog-feature.dto';
 
 /**
  * Read-only access to the GLOBAL plan-builder catalogs used by the owner
@@ -11,13 +12,23 @@ import { PrismaService } from '../prisma/prisma.service';
 export class BillingCatalogService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Feature options with per-feature base price. */
-  listFeatures() {
-    return this.prisma.plan_feature_catalog.findMany({
-      where: { is_active: true },
+  /** Published features with a price: key, name, amount and its currency only. */
+  async listFeatures(): Promise<BillingCatalogFeatureDto[]> {
+    const rows = await this.prisma.plan_feature_catalog.findMany({
+      where: {
+        is_active: true,
+        price_minor: { not: null },
+        currency: { not: null },
+      },
+      select: { key: true, name: true, price_minor: true, currency: true },
       orderBy: { name: 'asc' },
       take: 200,
     });
+    return rows.flatMap(({ key, name, price_minor, currency }) =>
+      price_minor !== null && currency
+        ? [{ key, name, price_minor: price_minor.toString(), currency }]
+        : [],
+    );
   }
 
   /** Numeric parameters (e.g. max_seats) with tiered pricing. */

@@ -1,3 +1,5 @@
+import SchoolGroupDialog from './SchoolGroupDialog';
+import { withStepUp } from '@/lib/web-session/step-up-broker';
 /**
  * School settings: group/school topology with the school create, rename,
  * archive and move dialogs and the staff transfer form (feature 36 US-36.4,
@@ -62,9 +64,9 @@ function SchoolTopologySettings() {
     queryKey: ['tenancy-lifecycle', 'school-topology'],
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) => {
-      const response = await backendApi.get<TopologyPage>('/organization/school-topology', {
+      const response = await withStepUp('TENANT_LIFECYCLE', () => backendApi.get<TopologyPage>('/organization/school-topology', {
         params: { after: pageParam, limit: 100 },
-      });
+      }));
       return response.data;
     },
     getNextPageParam: (last) => last.next_cursor ?? undefined,
@@ -87,6 +89,7 @@ function SchoolTopologySettings() {
         <Typography variant="h4" component="h1">
           Schools and groups
         </Typography>
+        <SchoolGroupDialog onCreated={() => { setNotice('Group created.'); void topology.refetch(); }} />
         <Button
           variant="contained"
           disabled={!online || groups.length === 0}

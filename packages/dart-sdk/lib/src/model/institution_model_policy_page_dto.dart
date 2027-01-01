@@ -15,6 +15,7 @@ part 'institution_model_policy_page_dto.g.dart';
 /// Properties:
 /// * [items]
 /// * [nextBeforeVersionNo]
+/// * [pagination]
 @BuiltValue()
 abstract class InstitutionModelPolicyPageDto
     implements
@@ -25,6 +26,10 @@ abstract class InstitutionModelPolicyPageDto
 
   @BuiltValueField(wireName: r'next_before_version_no')
   num? get nextBeforeVersionNo;
+
+  @BuiltValueField(wireName: r'pagination')
+  InstitutionModelPolicyPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
 
   InstitutionModelPolicyPageDto._();
 
@@ -69,6 +74,12 @@ class _$InstitutionModelPolicyPageDtoSerializer
             object.nextBeforeVersionNo,
             specifiedType: const FullType.nullable(num),
           );
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(InstitutionModelPolicyPageDtoPaginationEnum),
+    );
   }
 
   @override
@@ -110,6 +121,14 @@ class _$InstitutionModelPolicyPageDtoSerializer
           if (valueDes == null) continue;
           result.nextBeforeVersionNo = valueDes;
           break;
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(InstitutionModelPolicyPageDtoPaginationEnum),
+          ) as InstitutionModelPolicyPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -137,4 +156,21 @@ class _$InstitutionModelPolicyPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class InstitutionModelPolicyPageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const InstitutionModelPolicyPageDtoPaginationEnum LIVE_KEYSET =
+      _$institutionModelPolicyPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<InstitutionModelPolicyPageDtoPaginationEnum>
+      get serializer => _$institutionModelPolicyPageDtoPaginationEnumSerializer;
+
+  const InstitutionModelPolicyPageDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<InstitutionModelPolicyPageDtoPaginationEnum> get values =>
+      _$institutionModelPolicyPageDtoPaginationEnumValues;
+  static InstitutionModelPolicyPageDtoPaginationEnum valueOf(String name) =>
+      _$institutionModelPolicyPageDtoPaginationEnumValueOf(name);
 }

@@ -1,4 +1,5 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { CreateSchoolDto } from '../../owner/dto/create-school.dto';
+import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
 import {
   IsIn,
   IsOptional,
@@ -32,7 +33,13 @@ export type TenancyLifecycleSchoolType =
  * The tenant is server-derived; unknown fields (tenant, identity, archive) are
  * rejected by the global whitelist pipe.
  */
-export class TenancyLifecycleCreateSchoolDto {
+export class TenancyLifecycleCreateSchoolDto extends PickType(CreateSchoolDto, [
+  'address',
+  'phone',
+  'email',
+  'city',
+  'country',
+] as const) {
   @ApiProperty({
     format: 'uuid',
     description: 'Group root organization id (same tenant)',

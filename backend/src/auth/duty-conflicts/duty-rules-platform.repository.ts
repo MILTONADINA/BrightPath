@@ -129,8 +129,10 @@ export function createPlatformDutyRuleRepository(
     listDrafts({ take, cursor }) {
       return db.$queryRaw<DraftRecord[]>`
         SELECT d.*, ${PAIRS} FROM public.access_duty_platform_rule_drafts d
-         WHERE (${cursor ?? null}::uuid IS NULL OR id > ${cursor ?? null}::uuid)
-         ORDER BY id
+         WHERE (${cursor ?? null}::uuid IS NULL OR (d.drafted_at, d.id) < (
+           SELECT c.drafted_at, c.id FROM public.access_duty_platform_rule_drafts c
+           WHERE c.id = ${cursor ?? null}::uuid))
+         ORDER BY d.drafted_at DESC, d.id DESC
          LIMIT ${take}::int`;
     },
   };

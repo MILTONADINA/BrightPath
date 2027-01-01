@@ -12,10 +12,13 @@ import { DENIED_COPY, OFFLINE_COPY } from '../lifecycle-screen-shared';
 import LifecycleTimelineList from '../platform/LifecycleTimelineList';
 import { timelineQueryKey } from '../platform/LifecycleTimelineList.helpers';
 import TenantCancellationDialog, { type CancellationResult } from '../platform/TenantCancellationDialog';
-import { formatInstant, platformRefusalMessage, UUID_PATTERN } from '../platform/platform-lifecycle-shared';
+import { platformRefusalMessage, UUID_PATTERN } from '../platform/platform-lifecycle-shared';
 import OwnerStepUpGate from './OwnerStepUpGate';
 import { useStepUpLapse } from './step-up-lapse';
 import { useOnline } from './organization-screen-shared';
+import ScheduledCancellationNotice, { type ScheduledCancellation } from './ScheduledCancellationNotice';
+import { useContentIntent } from '../useContentIntent';
+import { CANCELLATION_PATHS } from '@/lib/api/cancellation';
 
 export function ServiceHistoryPage() {
   return <OwnerServicePage action="history" />;
@@ -53,6 +56,8 @@ function OwnerServicePage({ action }: { action: 'history' | 'cancel' }) {
 function OwnerCancellation({ tenantId, online }: { tenantId: string; online: boolean }) {
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<CancellationResult | null>(null);
+  // Held above the dialog, so reopening it keeps the intent of one content.
+  const { intentFor } = useContentIntent();
   const client = useQueryClient();
   const lapsed = useStepUpLapse();
   const details = useQuery({
@@ -65,8 +70,10 @@ function OwnerCancellation({ tenantId, online }: { tenantId: string; online: boo
         tenant_id: string; tenant_name: string; subscription_id: string | null;
         policy_version: number | null; earliest_effective_at: string | null; retained_paths: string[];
         notice_ends_at: string | null; appeal_ends_at: string | null;
-      }>(`/platform/tenants/${tenantId}/cancellations`);
+        scheduled?: ScheduledCancellation | null;
+      }>(CANCELLATION_PATHS.review(tenantId));
       if (data.tenant_id !== tenantId) return null;
+      if (data.scheduled) return { scheduled: data.scheduled };
       if (data.subscription_id === null) return { subscriptionId: null };
       if (!UUID_PATTERN.test(data.subscription_id) || !data.tenant_name.trim() || !data.policy_version ||
           ![data.earliest_effective_at, data.notice_ends_at, data.appeal_ends_at]
@@ -84,21 +91,19 @@ function OwnerCancellation({ tenantId, online }: { tenantId: string; online: boo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readError]);
 
-  if (result) return (
-    <Alert severity="success" role="status">
-      Cancellation recorded. Notice ends {formatInstant(result.notice_ends_at)} and appeals close{' '}
-      {formatInstant(result.appeal_ends_at)}. Service ends {formatInstant(result.effective_at)}.
-      Data is kept. Reactivation is possible until {formatInstant(result.reactivation_eligible_until)}.
-      Billing stop: {result.billing_stop_state}.
-    </Alert>
-  );
+  if (result) return <ScheduledCancellationNotice value={result} />;
   if (details.isPending) return <Skeleton aria-label="Loading subscription" />;
+  // After the effective time this read is closed like the rest of the service.
+  if (details.isError && refusalCode(details.error) === 'TENANT.SERVICE.CANCELLED') return <Alert severity="info">
+    Service has been cancelled. Your school’s data is kept and data export stays open.
+  </Alert>;
   if (details.isError) return <Alert severity="error">
     {refusalCode(details.error) === 'TENANT.CANCELLATION.POLICY_UNAVAILABLE'
       ? 'Cancellation is unavailable until your institution publishes one current approved policy.'
       : platformRefusalMessage(details.error)}
   </Alert>;
   if (!details.data) return <Alert severity="info">{DENIED_COPY}</Alert>;
+  if (details.data.scheduled) return <ScheduledCancellationNotice value={details.data.scheduled} />;
   const { name, subscriptionId, version, earliest, noticeEnds, appealEnds, retained } = details.data;
   if (!subscriptionId) return <Alert severity="info">There is no subscription to cancel.</Alert>;
   return (
@@ -113,6 +118,7 @@ function OwnerCancellation({ tenantId, online }: { tenantId: string; online: boo
           tenantName={name}
           subscriptionId={subscriptionId}
           review={{ version, earliest, noticeEnds, appealEnds, retained }}
+          intentFor={intentFor}
           onClose={() => setOpen(false)}
           onDone={(recorded) => {
             setOpen(false);

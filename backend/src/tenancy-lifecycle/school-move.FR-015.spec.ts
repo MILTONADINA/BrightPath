@@ -63,6 +63,7 @@ function makeMoveDb(opts: { failAudit?: boolean; profiles?: number } = {}) {
   const moves: any[] = [];
   const audits: any[] = [];
   const build = (staged: Map<string, any>, stagedMoves: any[]) => ({
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'owner' }]),
     $executeRaw: jest.fn(() => Promise.resolve(1)),
     organizations: {
       findFirst: jest.fn(({ where }) => {

@@ -187,8 +187,39 @@ export const editRequisition = (id: string, content: RequisitionContent, expecte
   mutate<RequisitionListItem>('patch', `${R}/requisitions/${id}`, intentId, { ...content, expected_revision: expectedRevision });
 export const publishRequisition = (id: string, reviewedRevision: number, intentId: string) =>
   mutate<RequisitionListItem>('post', `${R}/requisitions/${id}/publish`, intentId, { reviewed_revision: reviewedRevision });
-export const supersedeRequisition = (id: string, content: RequisitionContent, intentId: string) =>
-  mutate<RequisitionListItem>('post', `${R}/requisitions/${id}/supersede`, intentId, { ...content });
+
+export interface PolicyVersion {
+  id: string;
+  organization_id: string;
+  version_no: number;
+  policy_reference: string;
+  status: 'draft' | 'published';
+  required_application_fields: string[];
+  approved_at: string | null;
+}
+
+export interface StaffCandidatePage {
+  data: Array<{ id: string; name: string }>;
+  next_after: string | null;
+}
+
+// FR-007 school policy versions
+export const listPolicies = (params: { organization_id: string; after?: string; limit?: number }) =>
+  read<{ data: PolicyVersion[]; meta: { hasMore: boolean; nextCursor: string | null } }>(`${R}/policies`, params);
+export const createPolicyDraft = (
+  input: { organization_id: string; policy_reference: string; required_application_fields: string[] },
+  intentId: string,
+) => mutate<PolicyVersion>('post', `${R}/policies`, intentId, { ...input });
+export const publishPolicy = (id: string, intentId: string) =>
+  mutate<PolicyVersion>('post', `${R}/policies/${id}/publish`, intentId);
+
+// Reviewers and declared conflicts are picked from the school's staff.
+export const listStaffCandidates = (params: { organization_id: string; after?: string; limit?: number }) =>
+  read<StaffCandidatePage>(`${R}/staff-candidates`, params);
+
+// An application received by staff for a person.
+export const submitApplication = (requisitionId: string, fields: Record<string, string>, intentId: string) =>
+  mutate<{ id: string }>('post', `${R}/requisitions/${requisitionId}/applications`, intentId, { fields });
 
 // US-32.2 inbox and reviewer packet
 export const listApplicationInbox = (requisitionId: string, params: { after?: string; limit?: number; status?: string } = {}) =>

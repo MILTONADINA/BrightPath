@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { requireLiveRuleDuty } from '../institution-rules/institution-rule-duty.helper';
 import { evaluateCertification } from '../institution-rules/institution-rules-decision.helper';
 import {
   auditInstitutionRule,
@@ -20,6 +21,8 @@ import {
   storedDecision,
   toDecisionResponse,
 } from './tvet-certification-decision.helper';
+
+const DUTY = 'tvet.certification_decision.record';
 
 type AssessmentRow = Prisma.competency_assessmentsGetPayload<{
   select: typeof CERTIFICATION_ASSESSMENT_SELECT;
@@ -58,6 +61,7 @@ export class TvetCertificationDecisionService {
     }
     try {
       return await this.prisma.$transaction(async (tx) => {
+        await requireLiveRuleDuty(tx, ctx, DUTY);
         const current = await this.findInLeaf(tx, ctx, assessmentId);
         if (current.certification_rule_version_id !== null) alreadyDecided();
         const inputs = await selectedCertificationInputs(
@@ -154,6 +158,7 @@ export class TvetCertificationDecisionService {
     ) {
       throw new NotFoundException('Not found');
     }
+    await this.prisma.$transaction((tx) => requireLiveRuleDuty(tx, ctx, DUTY));
     const rule = await this.prisma.certification_rule_versions.findFirst({
       where: {
         id: row.certification_rule_version_id,

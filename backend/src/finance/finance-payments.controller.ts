@@ -18,6 +18,7 @@ import {
 } from '@nestjs/swagger';
 import { PaymentsService } from './payments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreatePaymentDto } from './dto/create-payment.dto';
@@ -68,6 +69,7 @@ export class FinancePaymentsController {
     );
   }
   @Get('payments')
+  @AdmitsSchoolGrant('finance.report.view')
   @ApiFinancePaymentList()
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
   findAllPayments(

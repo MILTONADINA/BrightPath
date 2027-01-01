@@ -2615,6 +2615,7 @@ describe('FinanceController', () => {
         'user-1',
         'stu-1',
         organizationScope,
+        { limit: undefined, after: undefined },
       );
     });
 

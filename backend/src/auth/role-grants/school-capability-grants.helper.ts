@@ -4,7 +4,7 @@ import {
   rolesHolding,
 } from './first-school-role.catalogue';
 import type { Prisma } from '@prisma/client';
-import type { RoleGrantClient, RoleGrantRow } from './role-grant.resolver';
+import type { RoleGrantClient } from './role-grant.resolver';
 import { afterId, readLiveGrantPages } from './live-grant-pages.helper';
 
 /**
@@ -21,6 +21,7 @@ import { afterId, readLiveGrantPages } from './live-grant-pages.helper';
  * answers nothing even though its grant row is still ACTIVE.
  */
 export interface SchoolCapabilityGrant {
+  readonly requiresFactor?: boolean;
   organizationId: string;
   role: FirstSchoolRole;
   capability: RoleCapability;
@@ -54,6 +55,7 @@ export async function activeLeafSchools(
 
 /** One live SCHOOL grant row at an active leaf school (no capability expansion). */
 export interface LiveSchoolGrantRow {
+  readonly requiresFactor?: boolean;
   readonly organizationId: string;
   readonly role: FirstSchoolRole;
 }
@@ -105,7 +107,7 @@ export async function liveSchoolGrantRows(
   const read = await readLiveGrantPages({
     cap: SCHOOL_GRANT_MAX,
     readPage: async (after) =>
-      (await client.access_grants.findMany({
+      client.access_grants.findMany({
         where: {
           tenant_id: input.tenantId,
           scope_kind: 'SCHOOL',
@@ -116,10 +118,15 @@ export async function liveSchoolGrantRows(
           OR: [{ effective_to: null }, { effective_to: { gt: now } }],
           ...afterId(after),
         },
-        select: { id: true, organization_id: true, role: true },
+        select: {
+          id: true,
+          organization_id: true,
+          role: true,
+          mfa_condition: true,
+        },
         orderBy: { id: 'asc' },
         take: SCHOOL_GRANT_MAX,
-      })) as Pick<RoleGrantRow, 'id' | 'organization_id' | 'role'>[],
+      }),
     keepLive: async (page) => {
       if (page.length === 0) return page;
       const revoked = await client.access_grant_revocations.findMany({
@@ -146,6 +153,7 @@ export async function liveSchoolGrantRows(
       .map((r) => ({
         organizationId: r.organization_id as string,
         role: r.role as FirstSchoolRole,
+        ...(r.mfa_condition !== 'NONE' && { requiresFactor: true }),
       })),
     complete: read.complete,
   };
@@ -162,6 +170,7 @@ function expandGrants(
         out.push({
           organizationId: row.organizationId,
           role: row.role,
+          ...(row.requiresFactor && { requiresFactor: true }),
           capability,
         });
       }

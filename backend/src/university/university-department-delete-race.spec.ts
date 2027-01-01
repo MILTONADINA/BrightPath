@@ -12,6 +12,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { UniversityDepartmentsService } from './university-departments.service';
 import { universityTestContext } from './university-test-context.spec-helper';
 
+jest.mock('../auth/role-grants/school-capability-schools.helper', () => ({
+  schoolsHolding: jest.fn(() => Promise.resolve(['leaf-1'])),
+}));
+
 function deferred() {
   let resolve!: () => void;
   const promise = new Promise<void>((done) => {
@@ -30,7 +34,7 @@ function deferred() {
 describe('department delete / programme creation serialization', () => {
   const DEPARTMENT = '11111111-1111-4111-8111-111111111111';
   const TENANT = '22222222-2222-4222-8222-222222222222';
-  const CONTEXT = universityTestContext(TENANT);
+  const CONTEXT = universityTestContext(TENANT, 'user-1', 'none', 'leaf-1');
   const OTHER_TENANT = '99999999-9999-4999-8999-999999999999';
   // Tagged so a programme resurrected from any other source cannot pass for it.
   const PROGRAM_NAME = 'PROGRAM-WRITER-P-SAVED';
@@ -108,6 +112,8 @@ describe('department delete / programme creation serialization', () => {
           return where.department_id === DEPARTMENT ? programs.length : 0;
         }),
       },
+      university_course_versions: { count: jest.fn(async () => 0) },
+      academic_programme_drafts: { count: jest.fn(async () => 0) },
       university_courses: {
         count: jest.fn(async ({ where }: { where: Record<string, string> }) => {
           guardRead.resolve();
@@ -124,10 +130,14 @@ describe('department delete / programme creation serialization', () => {
           const values = Array.isArray(query)
             ? []
             : (query as Prisma.Sql).values;
+          if (values.some((value) => value === 'f1'))
+            return [{ organization_id: 'leaf-1' }];
           const scoped =
             values.includes(DEPARTMENT as never) &&
             values.includes(TENANT as never);
-          return departmentExists && scoped ? [{ id: DEPARTMENT }] : [];
+          return departmentExists && scoped
+            ? [{ id: DEPARTMENT, faculty_id: 'f1' }]
+            : [];
         }
         return [];
       }),
@@ -204,6 +214,9 @@ describe('department delete / programme creation serialization', () => {
     await db.service.deleteDepartment(CONTEXT, DEPARTMENT);
 
     expect(db.prisma.$transaction as jest.Mock).toHaveBeenCalledTimes(1);
+    expect(db.prisma.$executeRaw).toHaveBeenCalledWith(
+      expect.objectContaining({ values: [`university-structure:${TENANT}`] }),
+    );
     // The guard must be taken under SELECT ... FOR UPDATE, tenant-scoped.
     expect(db.lockSql.some((sql) => sql.includes('FOR UPDATE'))).toBe(true);
     const values = (db.prisma.$queryRaw as jest.Mock).mock.calls[0][0].values;
@@ -225,7 +238,13 @@ describe('department delete / programme creation serialization', () => {
     expect(
       (db.prisma.academic_departments as { deleteMany: jest.Mock }).deleteMany,
     ).toHaveBeenCalledWith({
-      where: { id: DEPARTMENT, tenant_id: TENANT },
+      where: {
+        id: DEPARTMENT,
+        tenant_id: TENANT,
+        faculties: { tenant_id: TENANT, organization_id: { in: ['leaf-1'] } },
+        chair_id: null,
+        deputy_chair_id: null,
+      },
     });
   });
 

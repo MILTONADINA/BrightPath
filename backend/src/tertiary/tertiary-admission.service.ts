@@ -1,3 +1,5 @@
+import { applicantIdentity } from './applicant-identity.helper';
+import { requireTertiaryDuty } from './tertiary-authority.helper';
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -22,6 +24,10 @@ import {
 } from './tertiary-scope.helper';
 
 const NEW_CASE_SELECT = {
+  submitted_by: true,
+  applicant_user_id: true,
+  declared_conflict_user_ids: true,
+  evidence: true,
   id: true,
   offering_id: true,
   applicant_ref: true,
@@ -56,11 +62,16 @@ export class TertiaryAdmissionService {
           select: NEW_CASE_SELECT,
         }),
       expected: {
+        submitted_by: ctx.actorId,
+        applicant_user_id: dto.applicant_user_id ?? null,
+        declared_conflict_user_ids: dto.declared_conflict_user_ids ?? [],
+        evidence: dto.evidence,
         offering_id: dto.offering_id,
         applicant_ref: dto.applicant_ref,
       },
       create: () =>
         this.prisma.$transaction(async (tx) => {
+          await requireTertiaryDuty(tx, ctx, 'tertiary.application.submit');
           const offering = await tx.tertiary_programme_offerings.findFirst({
             where: {
               id: dto.offering_id,
@@ -101,6 +112,10 @@ export class TertiaryAdmissionService {
           return created;
         }),
     });
+    if (replayed)
+      await this.prisma.$transaction((tx) =>
+        requireTertiaryDuty(tx, ctx, 'tertiary.application.submit'),
+      );
     return { ...caseView(row), replayed };
   }
 
@@ -119,7 +134,11 @@ export class TertiaryAdmissionService {
       query.organization_id,
     );
     const admissionCase = await loadCase(this.prisma, ctx, id);
-    const conflict = reviewerConflict(admissionCase, ctx.actorId);
+    const conflict =
+      reviewerConflict(admissionCase, ctx.actorId) ??
+      ((await applicantIdentity(this.prisma, ctx, admissionCase)) === 'self'
+        ? 'applicant'
+        : null);
     const profile = await loadTertiaryProfile(this.prisma, ctx, ['programme']);
     return {
       ...caseView(admissionCase),

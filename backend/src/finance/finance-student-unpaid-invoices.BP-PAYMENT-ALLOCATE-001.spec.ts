@@ -104,6 +104,7 @@ describe('BP-PAYMENT-ALLOCATE-001: the allocation picker read is admitted by the
       STAFF,
       STUDENT,
       scope,
+      { limit: undefined, after: undefined },
     );
     // The invoice predicate built from that scope names the tenant AND the
     // granted school (Prisma bypasses RLS).

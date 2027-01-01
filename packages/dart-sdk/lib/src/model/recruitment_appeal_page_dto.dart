@@ -13,6 +13,7 @@ part 'recruitment_appeal_page_dto.g.dart';
 /// RecruitmentAppealPageDto
 ///
 /// Properties:
+/// * [pagination]
 /// * [data]
 /// * [hasMore]
 /// * [nextAfter]
@@ -20,6 +21,10 @@ part 'recruitment_appeal_page_dto.g.dart';
 abstract class RecruitmentAppealPageDto
     implements
         Built<RecruitmentAppealPageDto, RecruitmentAppealPageDtoBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  RecruitmentAppealPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<RecruitmentAppealViewDto> get data;
 
@@ -59,6 +64,11 @@ class _$RecruitmentAppealPageDtoSerializer
     RecruitmentAppealPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(RecruitmentAppealPageDtoPaginationEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -102,6 +112,14 @@ class _$RecruitmentAppealPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(RecruitmentAppealPageDtoPaginationEnum),
+          ) as RecruitmentAppealPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -152,4 +170,20 @@ class _$RecruitmentAppealPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class RecruitmentAppealPageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const RecruitmentAppealPageDtoPaginationEnum LIVE_KEYSET =
+      _$recruitmentAppealPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<RecruitmentAppealPageDtoPaginationEnum> get serializer =>
+      _$recruitmentAppealPageDtoPaginationEnumSerializer;
+
+  const RecruitmentAppealPageDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<RecruitmentAppealPageDtoPaginationEnum> get values =>
+      _$recruitmentAppealPageDtoPaginationEnumValues;
+  static RecruitmentAppealPageDtoPaginationEnum valueOf(String name) =>
+      _$recruitmentAppealPageDtoPaginationEnumValueOf(name);
 }

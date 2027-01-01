@@ -1,3 +1,4 @@
+import { findSemester, institutionCalendar } from './school-semester.helper';
 import {
   ConflictException,
   Injectable,
@@ -81,10 +82,12 @@ export class UniversityExamsService {
     const { tenantId } = context;
 
     // The semester must belong to the caller's tenant (guards IDOR).
-    const semester = await this.prisma.semesters.findFirst({
-      where: { id: dto.semester_id, tenant_id: tenantId },
-      select: { id: true },
-    });
+    const semester = await findSemester(
+      this.prisma,
+      tenantId,
+      institutionCalendar,
+      { id: dto.semester_id },
+    );
     if (!semester) {
       throw new NotFoundException('Semester not found for this tenant');
     }

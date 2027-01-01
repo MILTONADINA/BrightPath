@@ -9,12 +9,12 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { multiplyExactMoneyByInteger, subtractExactMoney } from "@/lib/exact-money";
-import { PLAN_CATALOG_CURRENCY } from "@/lib/platform-billing";
-import { formatCurrency } from "@/lib/utils";
+import { formatPlanMoney, fromMinor, toMinor } from "./plan-money";
 
 interface OwnerPlanPricingSummaryProps {
   pricing: { monthly: string; annual: string };
+  /** The one currency of every chosen price; the plan has no other. */
+  currency: string;
   cadence: string;
   planName: string;
   setPlanName: (name: string) => void;
@@ -23,11 +23,17 @@ interface OwnerPlanPricingSummaryProps {
 
 export function OwnerPlanPricingSummary({
   pricing,
+  currency,
   cadence,
   planName,
   setPlanName,
   onSaveTemplate,
 }: OwnerPlanPricingSummaryProps) {
+  const monthly = toMinor(pricing.monthly, currency);
+  const annual = toMinor(pricing.annual, currency);
+  const saved = (monthly !== null && annual !== null && monthly * 12n >= annual
+    ? fromMinor((monthly * 12n - annual).toString(), currency)
+    : null) ?? "0";
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 3, sm: 2.5, md: 2 } }}>
       <Card sx={{ position: 'sticky', top: 16 }}>
@@ -43,7 +49,7 @@ export function OwnerPlanPricingSummary({
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Monthly</Box>
               <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {formatCurrency(pricing.monthly, PLAN_CATALOG_CURRENCY)}
+                {formatPlanMoney(pricing.monthly, currency)}
               </Box>
             </Box>
             <Separator />
@@ -51,16 +57,10 @@ export function OwnerPlanPricingSummary({
               <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Annual</Box>
               <Box sx={{ textAlign: 'right' }}>
                 <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                  {formatCurrency(pricing.annual, PLAN_CATALOG_CURRENCY)}
+                  {formatPlanMoney(pricing.annual, currency)}
                 </Box>
                 <Box sx={{ fontSize: '0.75rem', color: 'success.main' }}>
-                  Save {formatCurrency(
-                    subtractExactMoney(
-                      multiplyExactMoneyByInteger(pricing.monthly, 12),
-                      pricing.annual,
-                    ) ?? "0.00",
-                    PLAN_CATALOG_CURRENCY,
-                  )}
+                  Save {formatPlanMoney(saved, currency)}
                 </Box>
               </Box>
             </Box>
@@ -90,7 +90,7 @@ export function OwnerPlanPricingSummary({
           </Box>
 
           <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-            <p>- Prices use the published {PLAN_CATALOG_CURRENCY} catalog</p>
+            <p>- Prices use the published {currency} catalog</p>
             <p>- Pricing includes all discounts</p>
             <p>- Templates can be assigned to organizations</p>
             <p>- Prices are in {cadence === "annual" ? "annual" : "monthly"} terms</p>

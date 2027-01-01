@@ -7,6 +7,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -36,6 +37,10 @@ import { RecruitmentRequisitionReadsService } from './recruitment-requisition-re
 @UseGuards(SupabaseGuard, RolesGuard, RecruitmentReadCapabilityGuard)
 @RequireRecruitmentCapability('recruitment.application.review')
 @AlsoAdmitRecruitmentCapability('recruitment.requisition.publish')
+@AdmitsSchoolGrant(
+  'recruitment.application.review',
+  'recruitment.requisition.publish',
+)
 export class RecruitmentRequisitionReadsController {
   constructor(private readonly service: RecruitmentRequisitionReadsService) {}
 

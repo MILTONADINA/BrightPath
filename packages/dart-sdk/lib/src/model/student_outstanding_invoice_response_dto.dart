@@ -15,6 +15,7 @@ part 'student_outstanding_invoice_response_dto.g.dart';
 /// * [invoiceNumber]
 /// * [totalAmount] - Invoice total, decimal string
 /// * [balance] - Outstanding balance stored on issue, decimal string; null on an untouched legacy row
+/// * [amountPaid] - Amount already paid, decimal string
 /// * [currency]
 /// * [dueDate] - A @db.Date column; serialized as the ISO instant of that date at 00:00 UTC
 /// * [status]
@@ -36,6 +37,10 @@ abstract class StudentOutstandingInvoiceResponseDto
   /// Outstanding balance stored on issue, decimal string; null on an untouched legacy row
   @BuiltValueField(wireName: r'balance')
   String? get balance;
+
+  /// Amount already paid, decimal string
+  @BuiltValueField(wireName: r'amount_paid')
+  String? get amountPaid;
 
   @BuiltValueField(wireName: r'currency')
   String? get currency;
@@ -97,6 +102,13 @@ class _$StudentOutstandingInvoiceResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.balance,
+            specifiedType: const FullType.nullable(String),
+          );
+    yield r'amount_paid';
+    yield object.amountPaid == null
+        ? null
+        : serializers.serialize(
+            object.amountPaid,
             specifiedType: const FullType.nullable(String),
           );
     yield r'currency';
@@ -169,6 +181,14 @@ class _$StudentOutstandingInvoiceResponseDtoSerializer
           ) as String?;
           if (valueDes == null) continue;
           result.balance = valueDes;
+          break;
+        case r'amount_paid':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.amountPaid = valueDes;
           break;
         case r'currency':
           final valueDes = serializers.deserialize(

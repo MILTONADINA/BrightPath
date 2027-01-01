@@ -1,0 +1,258 @@
+{
+  "brief": "lead-b0101-j175-finish",
+  "verdict": "DONE",
+  "head": "bb0e1e5dfcee6b2dadf85fe423ef750ee1cf2e33",
+  "head_note": "the commit that adds this report sits on top of head",
+  "branch": "feature/cloud-b0101-j175-finish",
+  "base": "origin/feature/base-j175-finish-0101 5c5d2e37b5, then origin/dev 487a994598 merged once",
+  "items": [
+    {
+      "item": "1 named school capability alumni.contribution.link-finance",
+      "final": "yes",
+      "missing": []
+    },
+    {
+      "item": "2 journey and refund through HTTP only",
+      "final": "yes",
+      "missing": [],
+      "note": "the collected payment and its settlement are seeded as stored rows (backend/src/finance/restricted-fund-world.spec-helper.ts); recording a collection is outside this lane"
+    },
+    {
+      "item": "3 screen /finance/contribution-links",
+      "final": "yes",
+      "missing": [],
+      "note": "disabled behind alumni.fundalloc.enabled, on no release list, NOT_IN_RELEASE_BUILD"
+    },
+    {
+      "item": "4 the ten red portal tests of the base",
+      "final": "yes",
+      "missing": [],
+      "note": "all ten are also red by name on origin/dev 487a994598, so none was left to repair; one base-only entry inside the capability id census (pages/alumni/capabilities.ts id) was repaired by asking each id by name"
+    },
+    {
+      "item": "AC1 refusals",
+      "final": "yes",
+      "missing": [],
+      "note": "backend/src/finance/contribution-link-routes.http.spec.ts"
+    },
+    {
+      "item": "AC2 one link per request, freed key, linked sentence",
+      "final": "yes",
+      "missing": []
+    },
+    {
+      "item": "AC3 types, lint, reds",
+      "final": "yes",
+      "missing": [],
+      "note": "backend tsc (both configs) and portal typecheck 0 errors; eslint clean on changed files; no backend or portal red that dev lacks by name"
+    }
+  ],
+  "the_ten_portal_reds_all_also_red_on_dev": [
+    "src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts > FR-010 prototype modules stay absent > ships exactly the reviewed list A bindings, so no unbound portal entry is admitted",
+    "src/tests/bindings-1/screens-a11y.test.tsx > affected screens: real MUI, axe and keyboard > J075 refused flags are not an empty inventory and retry is keyboard operable",
+    "src/tests/capability-ids/portal-capability-id-census.test.ts > capability ids the portal asks the projection for > feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every ask is read, and every passed-in id is accounted for",
+    "src/tests/capability-ids/portal-capability-id-census.test.ts > capability ids the portal asks the projection for > feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every id asked for is one the server can emit",
+    "src/tests/capability-ids/portal-capability-id-census.test.ts > capability ids the portal asks the projection for > feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every id asked for is published on a non-restricted stack to a role that uses the screen",
+    "src/tests/portal-navigation/teacherEntries.declarations.test.ts > P1-56 teacher entry declarations > /grades/class-entry declares no operation its screen does not call, and every one it does",
+    "src/tests/portal-navigation/teacherEntries.declarations.test.ts > P1-56 teacher entry declarations > /grades/manager declares no operation its screen does not call, and every one it does",
+    "src/tests/portal-navigation/teacherEntries.declarations.test.ts > P1-56 teacher entry declarations > /students declares no operation its screen does not call, and every one it does",
+    "src/tests/portal-navigation/teacherEntries.declarations.test.ts > P1-56 teacher entry declarations > /teacher/attendance/configured declares no operation its screen does not call, and every one it does",
+    "src/tests/portal-navigation/teacherEntries.declarations.test.ts > P1-56 teacher entry declarations > records for each declared operation the requirement the release catalogue gives it"
+  ],
+  "also_repaired": [
+    "finance/refund-approval-separation.fr-027.spec.ts: stand-in updated for the base's shared refund and fund balance",
+    "INV-VERIFY-202: the restricted fund detail states pagination; the link picker has its own controller",
+    "restricted fund write guards are classes, so the production admission census can stand in for them",
+    "the restricted fund migration is numbered after dev; the base's edit to dev migration 20261110124445 and its line in scripts/migration-review-declarations.json were returned to dev's text"
+  ],
+  "tests": [
+    {
+      "run": "backend jest src/alumni src/common src/auth src/finance src/release-catalogue src/release-authority src/school-capability-grants src/ux-journeys",
+      "last_lines": [
+        "Test Suites: 33 failed, 2179 passed, 2212 total",
+        "Tests:       63 failed, 31169 passed, 31232 total"
+      ]
+    },
+    {
+      "run": "same folders on origin/dev (release-authority run apart)",
+      "last_lines": [
+        "Test Suites: 30 failed, 2064 passed, 2094 total",
+        "Tests:       57 failed, 28252 passed, 28309 total",
+        "Test Suites: 3 failed, 110 passed, 113 total",
+        "Tests:       6 failed, 2798 passed, 2804 total"
+      ]
+    },
+    {
+      "run": "portal full suite before the last screen changes",
+      "last_lines": [
+        "Test Files  14 failed | 3516 passed (3530)",
+        "Tests  41 failed | 31080 passed (31121)"
+      ]
+    },
+    {
+      "run": "portal: the 14 failing files plus J175, US-48, alumni, FR-010, receipts after the repairs",
+      "last_lines": [
+        "Test Files  14 failed | 129 passed (143)",
+        "Tests  41 failed | 1099 passed (1140)"
+      ]
+    },
+    {
+      "run": "portal J175 and g52 receipt census after the last edit",
+      "last_lines": [
+        "Test Files  1 failed | 1 passed (2)",
+        "Tests  2 failed | 18 passed (20)"
+      ]
+    },
+    {
+      "run": "packages/shared",
+      "last_lines": [
+        "Test Files 4 passed (4)",
+        "Tests 25 passed (25)"
+      ]
+    },
+    {
+      "run": "gitleaks 8.30.1 origin/dev..HEAD",
+      "last_lines": [
+        "no leaks found"
+      ]
+    }
+  ],
+  "provisional": [
+    "link-finance: second factor REQUIRED, spec 44:147; the holder must also be a staff member of the school",
+    "the ADMIN/PRINCIPAL role decorator stays only as the first door; the stored grant decides and a role label alone is refused",
+    "the operations are new pending ids, disabled behind alumni.fundalloc.enabled",
+    "a different intent on an already linked payment is refused with a sentence (before: the same alumnus linking again replayed)",
+    "nobody links their own money",
+    "the picker lists manually collected payments only",
+    "no separation-of-duty pair was added between linking and finance.fund.allocate",
+    "stored answers pass the live read because the guard runs before the idempotency interceptor, so no @ReplayedThrough was added",
+    "migration numbers 20261230031324 and 20261230031325 are provisional"
+  ],
+  "hand_written_lines_added": 5898,
+  "hand_written_lines_note": "added lines of this branch's own non-merge commits since origin/dev, generated files left out; includes the base's rounds",
+  "over_size": [
+    "backend/src/alumni/alumni-finance-link.helper.ts is 342 lines (dev: 273); backend helpers are uncapped by CLAUDE.md"
+  ],
+  "reds_by_name": {
+    "backend": [
+      "\u25cf AC3 registered default bindings \u203a with release and receipts opened, the default approver still refuses",
+      "\u25cf ADR-007 TCB measurement import closure \u203a a measured module value-imports no unmeasured module outside the allowlist",
+      "\u25cf ADR-007 envelope end to end over one real catalogued business read \u203a pins the tenant business read separately from this school-scoped read",
+      "\u25cf API-PAGE-AC-002: the seven reachable list routes \u203a GET /assessments \u203a keeps the rest of the list when the first unseen row changes state",
+      "\u25cf API-PAGE-AC-002: the seven reachable list routes \u203a GET /assessments \u203a refuses a foreign-tenant and a sibling cursor exactly as an unknown id",
+      "\u25cf API-PAGE-AC-002: the seven reachable list routes \u203a GET /enrollments/batches/options \u203a refuses foreign and sibling ids as an unknown one and continues from an own id",
+      "\u25cf API-PAGE-AC-002: the seven reachable list routes \u203a GET /finance/students/list-for-statements \u203a keeps the rest of the list when the first unseen row changes state",
+      "\u25cf API-PAGE-AC-002: the seven reachable list routes \u203a GET /finance/students/list-for-statements \u203a refuses a foreign-tenant and a sibling cursor exactly as an unknown id",
+      "\u25cf API-PAGE-AC-002: the seven reachable list routes \u203a GET /messages/conversations answers an error, not an empty page, when the caller left the first unseen conversation",
+      "\u25cf API-PAGE-AC-002: the seven reachable list routes \u203a GET /messages/conversations \u203a keeps the rest of the list when the first unseen row changes state",
+      "\u25cf API-PAGE-AC-002: the seven reachable list routes \u203a GET /messages/conversations \u203a refuses a foreign-tenant and a sibling cursor exactly as an unknown id",
+      "\u25cf API-PAGE-AC-002: the seven reachable list routes \u203a GET /notifications \u203a keeps the rest of the list when the first unseen row changes state",
+      "\u25cf API-PAGE-AC-002: the seven reachable list routes \u203a GET /notifications \u203a refuses a foreign-tenant and a sibling cursor exactly as an unknown id",
+      "\u25cf API-PAGE-AC-002: the seven reachable list routes \u203a GET /notifications?unreadOnly=true keeps the rest when the first unseen row is read",
+      "\u25cf API-PAGE-AC-002: the seven reachable list routes \u203a GET /onboarding/state \u203a refuses another user's id as an unknown one and continues from an own id",
+      "\u25cf API-PAGE-AC-002: the seven reachable list routes \u203a GET /onboarding/status \u203a refuses another user's id as an unknown one and continues from an own id",
+      "\u25cf BP-PAYER-LINK-001 / US-21.9 payer read path by relationship purpose \u203a FR-012: an ended payer relationship (not yet effective) is refused on the next request",
+      "\u25cf FR-001 every route binds a request DTO and a response schema \u203a BP-BLUEPRINT-0387-001 FR-001 SC-004 introduces no new route without a request DTO or explicit response schema",
+      "\u25cf FR-002 no source file replaces or weakens the global pipe (R-3) \u203a BP-BLUEPRINT-0387-001 FR-002 finds no local ValidationPipe, @UsePipes or whitelist switch in production source",
+      "\u25cf FR-003 every collection, string and integer is bounded \u203a BP-BLUEPRINT-0387-001 FR-003 introduces no new unbounded collection, string or integer",
+      "\u25cf FR-003 parameterised queries and the Prisma.raw closed allowlist \u203a lists every Prisma.raw call site on the reviewed allowlist",
+      "\u25cf FR-004 DTOs do not declare caller-supplied authority fields \u203a BP-BLUEPRINT-0387-001 FR-004 introduces no new DTO that accepts an authority field as input",
+      "\u25cf FR-006 route-wide projection ratchet \u203a BP-BLUEPRINT-0387-001 FR-006 the unprojected route count never exceeds its shrink-only ceiling",
+      "\u25cf FR-009e every published id is one a catalogue row cites \u203a FR-009e: every published id is cited by a catalogue row or named in the file",
+      "\u25cf FR-009e the approve duty of a named approver \u203a FR-009e: the drafter the school did not name is not answered it",
+      "\u25cf FR-009e the approve duty of a named approver \u203a FR-009e: the person the school named is answered it at that school",
+      "\u25cf FR-009e the approve duty of a named approver \u203a FR-009e: the school administrator is not answered it",
+      "\u25cf FR-009e the approve duty of a named approver \u203a FR-009e: they are not answered it at the other school, where nobody named them",
+      "\u25cf FR-009e the approve duty of a named approver \u203a FR-009e: they are not answered it before the nomination begins",
+      "\u25cf FR-009e the approve duty of a named approver \u203a FR-009e: they are not answered it once the nomination has ended",
+      "\u25cf FR-009e the approve duty of a named approver \u203a FR-009e: they are not answered it once the nomination is withdrawn",
+      "\u25cf FR-009e the approve duty of a named approver \u203a FR-009e: they are not answered it while they hold a duty the school forbids beside it",
+      "\u25cf FR-014 / FR-015 DTO bounds inventory \u203a every string, array, nested object and page size is bounded beyond the ratchet baseline",
+      "\u25cf FR-014 list page size is capped at 100 (repo-wide, every list query DTO) \u203a no page-size field lacks a literal @Max <= 100 beyond the ratchet baseline",
+      "\u25cf FR-020 no direct process.env reads of inventoried secrets \u203a every direct read is a recorded, still-present pre-existing call site",
+      "\u25cf FR-020 no direct process.env reads of inventoried secrets \u203a no file outside config/ reads ENCRYPTION_KEY from process.env",
+      "\u25cf FR-081 no other writer makes a capability grant \u203a grant rows are inserted only by these files",
+      "\u25cf G2.5 generated operation census \u203a preserves the complete conservative selection, including unresolved auth",
+      "\u25cf G3.6 release catalogue route census \u203a rejects a hostile nested shape in every validated field of every such DTO, naming that field",
+      "\u25cf INV-AUTHZ-350 every platform route \u203a closes over every route under /platform/ by path, role marker or none",
+      "\u25cf INV-AUTHZ-355 every writer of a profile row \u203a is in the closed list, the stated number of times",
+      "\u25cf J168 r2 AC4 every read stays in its tenant, person and school \u203a J168 r2 AC4 a school rule does not bind two tenant-wide duties",
+      "\u25cf OWNER-GRANT-001 DenyAll grant-source rebinding \u203a BP-GRANT-REBIND-RATCHET: label-gated list A controllers only shrink",
+      "\u25cf OWNER-GRANT-001 DenyAll grant-source rebinding \u203a DenyAllCommCapabilityGrants gives way to the stored named grants in exactly its bound modules",
+      "\u25cf OWNER-GRANT-001 DenyAll grant-source rebinding \u203a enumerates every DenyAll* source definition (a new or removed one fails here)",
+      "\u25cf OWNER-GRANT-001 closed catalogue \u203a the @Roles rank map is never the grant source (gate [37])",
+      "\u25cf PREFLIGHT G1.6 separation-of-duty census \u203a classifies every catalogue entry exactly once",
+      "\u25cf PREFLIGHT G3.3 enumeration (INV-TENANCY-099) \u203a G3.3 every catalogue entry has a row, named here when it has none",
+      "\u25cf PREFLIGHT G3.3 per-operation authority scenarios through the real deciding guard \u203a G3.3 analytics.participation_definition.publish [PARTICIPATION_DEFINITION]: authority scenarios through the real deciding class",
+      "\u25cf PREFLIGHT G3.3 per-operation authority scenarios through the real deciding guard \u203a G3.3 students.picker.list [STUDENTS_LIST_READ]: authority scenarios through the real deciding class",
+      "\u25cf SEC-064 provider MFA level creates no operation authority \u203a refuses provider aal2/TOTP claims twice without a backend elevation",
+      "\u25cf SEC-F18 scrub patterns run in linear time \u203a SEC-F18 sibling ICT reference secret check on a 50,000-character scheme-like run is linear",
+      "\u25cf US-79.1 bounded input, safe queries and quarantined uploads (hostile corpus) \u203a SQL-like filter text stays a bound parameter \u203a no source file uses $queryRawUnsafe/$executeRawUnsafe and every Prisma.raw site is reviewed",
+      "\u25cf a:48 production import closure \u203a non-test sources never import a source excluded by tsconfig.build.json",
+      "\u25cf feature 79 row proofs \u203a BP-BLUEPRINT-0422-001 FR-003: no unsafe raw API outside tests and every Prisma.raw call site is on the closed allowlist",
+      "\u25cf feature 79 row proofs \u203a BP-BLUEPRINT-0422-001 FR-005: conformance is established per endpoint by the inventory ratchet, not assumed",
+      "\u25cf installs two admitted manifests and one exact ENABLED baseline; exact replay is a no-op",
+      "\u25cf raw SQL call sites pass a closed allow-list to the guard \u203a subject delete counts nothing and deletes nothing when the guard refuses",
+      "\u25cf raw SQL call sites pass a closed allow-list to the guard \u203a subject delete guards each dependent table against the closed list",
+      "\u25cf records a different bootstrap pin once without changing the previously enabled baseline",
+      "\u25cf refuses revocation and rolls back the installation receipt with the baseline",
+      "\u25cf validates exact baseline operations, signature and pinned digest again at database time",
+      "\u25cf wave a2 admitting case through the real route \u203a analytics.participation_definition.publish admits a holder of access_grants rows only, and no one without them"
+    ],
+    "portal": [
+      "src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts > FR-010 prototype modules stay absent > ships exactly the reviewed list A bindings, so no unbound portal entry is admitted",
+      "src/pages/assessments/AssessmentsManagement.quiz-journey.test.tsx > BPB-LMS-QUIZ-JOURNEY D4 joined journey > BP-BLUEPRINT-0657-AC-001: Publish an inaccessible question or an unapproved timing policy",
+      "src/pages/assessments/AssessmentsManagement.test.tsx > BPB-LMS-QUIZ-MODEL D4 joined journey > BP-BLUEPRINT-0643-AC-001: Omit scoring, publication, timing or attempt rules from a quiz",
+      "src/pages/assessments/AssessmentsManagement.test.tsx > BPB-LMS-QUIZ-MODEL D4 joined journey > BP-BLUEPRINT-0647-AC-001: Reorder questions after publishing a quiz version",
+      "src/tests/bindings-1/operations-census.test.ts > PB-15 no call to a path the backend does not publish > PB-15 allows the generated-operation request form in the flag reader only",
+      "src/tests/bindings-1/operations-census.test.ts > PB-15 no call to a path the backend does not publish > PB-15 invokes every export far enough to see what it sends",
+      "src/tests/bindings-1/screen-states.test.tsx > PB-10 release control flag screen states > PB-10 lists the served flag",
+      "src/tests/bindings-1/screen-states.test.tsx > PB-10 release control flag screen states > PB-10 says empty only when the server answered with no flags",
+      "src/tests/bindings-1/screens-a11y.test.tsx > affected screens: real MUI, axe and keyboard > J075 refused flags are not an empty inventory and retry is keyboard operable",
+      "src/tests/capability-ids/portal-capability-id-census.test.ts > capability ids the portal asks the projection for > feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every ask is read, and every passed-in id is accounted for",
+      "src/tests/capability-ids/portal-capability-id-census.test.ts > capability ids the portal asks the projection for > feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every id asked for is one the server can emit",
+      "src/tests/capability-ids/portal-capability-id-census.test.ts > capability ids the portal asks the projection for > feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every id asked for is published on a non-restricted stack to a role that uses the screen",
+      "src/tests/portal-navigation/teacherEntries.declarations.test.ts > P1-56 teacher entry declarations > /grades/class-entry declares no operation its screen does not call, and every one it does",
+      "src/tests/portal-navigation/teacherEntries.declarations.test.ts > P1-56 teacher entry declarations > /grades/manager declares no operation its screen does not call, and every one it does",
+      "src/tests/portal-navigation/teacherEntries.declarations.test.ts > P1-56 teacher entry declarations > /students declares no operation its screen does not call, and every one it does",
+      "src/tests/portal-navigation/teacherEntries.declarations.test.ts > P1-56 teacher entry declarations > /teacher/attendance/configured declares no operation its screen does not call, and every one it does",
+      "src/tests/portal-navigation/teacherEntries.declarations.test.ts > P1-56 teacher entry declarations > records for each declared operation the requirement the release catalogue gives it",
+      "src/tests/receipts/g52-receipt-census.test.ts > INV-VERIFY-217 named debt: intent-less portal writers > names every writer that sends a mutating call without minting an intent, and nothing else",
+      "src/tests/receipts/g52-receipt-census.test.ts > INV-VERIFY-217 receipt census of effectful portal saves > lists every effectful save unit and nothing else",
+      "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > advanced-analytics retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > analytics_kpis retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > bulk-sms retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > cohort-exports retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > consents_enforcement retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > entitlements_v1 retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > mobile-money-payments retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > multilingual_packs retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > networks_flow retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > offline_packs retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > otp_signup retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > parent-portal retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > payments_skeleton retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > payments_webhooks retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > per_schema_isolation retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > platform_console retains its original build override and precedence",
+      "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > realtime-messaging retains its original build override and precedence",
+      "src/tests/security/no-api-service-worker-cache.test.ts > INV-SEC-047 portal service workers never cache /api/ > every application source file (any name or extension, tests excluded only under src/tests/) passes the positive global-object grammar",
+      "src/tests/security/portal-csv-guard.test.ts > SEC-013 static guard and hostile canaries reject raw CSV joins across portal source",
+      "src/tests/version-actions/portal-version-actions.test.tsx > J049 > freezes indeterminate entries and retries the identical intent and payload",
+      "src/tests/version-actions/portal-version-actions.test.tsx > J049 > sends the DTO shape; stale refusal keeps the draft, success shows new and original versions",
+      "src/tests/wave-e/attendance-wrappers.openapi.test.ts > attendance wrappers against the published contract > covers every backend-calling export of the two wrapper modules"
+    ]
+  },
+  "other_reds_also_on_dev": [
+    "scripts/check-openapi-freshness.mjs: Cannot find name 'jest' in src/common/testing/app-module-routes.spec-helper.ts (openapi.json was exported from the built app instead)",
+    "scripts/check-migration-review.mjs: platform_pricing, subscription_policy_drafts and access_duty findings",
+    "scripts/check-wire-contract-roundtrip.mjs: platform_school_offers.amount_minor and hr_staff_assignments baseline lines",
+    "portal eslint: pages/tenancy-lifecycle/platform/CancellationTermsDraftForm.tsx:60"
+  ],
+  "not_run": [
+    "scripts/canonical-backend-verification.mjs",
+    "scripts/ci-local-gates.sh",
+    "portal Playwright",
+    "a real database: the migrations were not applied"
+  ]
+}

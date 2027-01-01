@@ -12,10 +12,15 @@ import {
   type CapstoneRule,
   type CapstoneStep,
 } from './research-capstone.helper';
+import {
+  inForceRowId,
+  publicationInForce,
+} from './examination-policies/published-policy.helper';
 
 type CapstoneDb = Pick<
   PrismaService,
   | 'capstone_rules'
+  | 'research_policy_events'
   | 'research_proposal_versions'
   | 'supervisor_assignments'
   | 'research_progress_records'
@@ -54,12 +59,13 @@ function isAuthority(value: string): value is CapstoneAuthority {
 
 /** The capstone rule in force for the project's programme, or null when none is current. */
 export async function loadCapstoneRule(
-  db: Pick<PrismaService, 'capstone_rules'>,
+  db: Pick<PrismaService, 'capstone_rules' | 'research_policy_events'>,
   project: ResearchProjectInScope,
   now: Date,
 ): Promise<LoadedCapstoneRule | null> {
   const row = await db.capstone_rules.findFirst({
     where: {
+      id: await inForceRowId(db, project, 'capstone_rules', now),
       tenant_id: project.tenantId,
       organization_id: project.organizationId,
       programme_id: project.programId,
@@ -151,10 +157,39 @@ export async function loadHeldCapstoneAuthorities(
 }
 
 /**
- * Gate for the presentation (the defence record write). A programme with no capstone
- * rule row at all is not a capstone programme and is not gated. A programme whose
- * rule rows exist but none is current, or whose current rule is undecided, refuses
- * (never a default). A missing required authority or a pending predecessor refuses.
+ * No rule was loaded: is this programme free of a capstone gate? Yes when a
+ * non_capstone publication is in force, or when no capstone publication has
+ * taken effect and no capstone rule is stored. Anything else is a programme
+ * whose rule is not in force now.
+ */
+async function capstoneUngated(
+  db: Pick<PrismaService, 'capstone_rules' | 'research_policy_events'>,
+  project: ResearchProjectInScope,
+  now: Date,
+): Promise<boolean> {
+  const inForce = await publicationInForce(db, project, 'capstone_rules', now);
+  if (inForce) return inForce.classification === 'non_capstone';
+  const scope = {
+    tenant_id: project.tenantId,
+    organization_id: project.organizationId,
+    programme_id: project.programId,
+  };
+  const published = await db.research_policy_events.count({
+    where: {
+      ...scope,
+      family: 'capstone_rules',
+      transition: 'publish',
+      valid_from: { lte: now },
+    },
+  });
+  if (published > 0) return false;
+  return (await db.capstone_rules.count({ where: scope })) === 0;
+}
+
+/**
+ * Gate for the presentation (the defence record write). A programme that is free of
+ * a capstone gate (capstoneUngated) passes. A programme with a capstone rule but
+ * none in force, or whose rule in force is undecided, refuses (never a default). A missing required authority or a pending predecessor refuses.
  */
 export async function capstonePresentationGate(
   db: CapstoneDb,
@@ -163,14 +198,7 @@ export async function capstonePresentationGate(
 ): Promise<CapstoneGate> {
   const loaded = await loadCapstoneRule(db, project, now);
   if (!loaded) {
-    const any = await db.capstone_rules.count({
-      where: {
-        tenant_id: project.tenantId,
-        organization_id: project.organizationId,
-        programme_id: project.programId,
-      },
-    });
-    return any === 0
+    return (await capstoneUngated(db, project, now))
       ? { ok: true }
       : {
           ok: false,

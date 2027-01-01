@@ -5,8 +5,8 @@ import {
 } from '@nestjs/common';
 
 import type { RoleScopedRequest } from '../../auth/roles.guard';
+import { StoredSchoolCapabilityGuard } from '../../auth/role-grants/stored-school-capability.guard';
 import type { PrismaService } from '../../prisma/prisma.service';
-import { API_REPLAY_CAPABILITY_GRANTS } from './api-replay.capabilities';
 import type { ApiReplayEffectBoundaryService } from './api-replay-effect-boundary.service';
 import { ApiReplayReconciliationController } from './api-replay-reconciliation.controller';
 import {
@@ -26,7 +26,6 @@ const EFFECT = '22222222-2222-4222-8222-222222222222';
 const caller = (over: Partial<ApiReplayCaller> = {}): ApiReplayCaller => ({
   tenantId: TENANT,
   actorId: 'actor-1',
-  roles: ['admin'],
   scope: { tenantWide: false, organizationIds: [SCHOOL] },
   ...over,
 });
@@ -49,32 +48,20 @@ function build() {
   return { prisma, effects, service };
 }
 
-const grant = (roles: string[]) => {
-  jest.replaceProperty(
-    API_REPLAY_CAPABILITY_GRANTS as Record<string, readonly string[]>,
-    'api_replay.status.read',
-    roles,
-  );
-  jest.replaceProperty(
-    API_REPLAY_CAPABILITY_GRANTS as Record<string, readonly string[]>,
-    'api_replay.effect.reconcile',
-    roles,
-  );
-};
-
 afterEach(() => jest.restoreAllMocks());
 
 describe('ApiReplayReconciliationService', () => {
-  describe('authorization (deny by default)', () => {
-    it('denies every operation while no role is granted, before any read', async () => {
+  describe('tenant (the route guard decides who holds the duty)', () => {
+    it('denies every operation without a tenant, before any read', async () => {
       const { prisma, service } = build();
-      await expect(service.intentStatus(caller(), INTENT)).rejects.toThrow(
+      const tenantless = caller({ tenantId: '' });
+      await expect(service.intentStatus(tenantless, INTENT)).rejects.toThrow(
         /Reconciliation is not authorized/,
       );
-      await expect(service.listIndeterminate(caller(), {})).rejects.toThrow(
+      await expect(service.listIndeterminate(tenantless, {})).rejects.toThrow(
         /Reconciliation is not authorized/,
       );
-      await expect(service.reconcile(caller(), EFFECT)).rejects.toThrow(
+      await expect(service.reconcile(tenantless, EFFECT)).rejects.toThrow(
         /Reconciliation is not authorized/,
       );
       expect(
@@ -84,19 +71,9 @@ describe('ApiReplayReconciliationService', () => {
         prisma.api_replay_external_effects.findMany,
       ).not.toHaveBeenCalled();
     });
-
-    it('denies a granted role without a tenant', async () => {
-      grant(['admin']);
-      const { service } = build();
-      await expect(
-        service.intentStatus(caller({ tenantId: '' }), INTENT),
-      ).rejects.toThrow(/Reconciliation is not authorized/);
-    });
   });
 
   describe('intentStatus', () => {
-    beforeEach(() => grant(['admin']));
-
     it('returns the effect state with tenant and school predicates', async () => {
       const { prisma, service } = build();
       prisma.api_replay_external_effects.findFirst.mockResolvedValue({
@@ -165,7 +142,6 @@ describe('ApiReplayReconciliationService', () => {
   });
 
   describe('listIndeterminate', () => {
-    beforeEach(() => grant(['admin']));
     const row = (i: number) => ({
       id: `3333333${i}-3333-4333-8333-333333333333`,
       intent_id: INTENT,
@@ -229,6 +205,7 @@ describe('ApiReplayReconciliationService', () => {
       await expect(service.listIndeterminate(caller(), {})).resolves.toEqual({
         items: [],
         next_cursor: null,
+        pagination: 'LIVE_KEYSET',
       });
       expect(prisma.api_replay_external_effects.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ take: 26 }),
@@ -244,8 +221,6 @@ describe('ApiReplayReconciliationService', () => {
   });
 
   describe('reconcile', () => {
-    beforeEach(() => grant(['admin']));
-
     it('answers not found for an effect outside the caller scope', async () => {
       const { prisma, effects, service } = build();
       prisma.api_replay_external_effects.findFirst.mockResolvedValue(null);
@@ -295,15 +270,36 @@ describe('ApiReplayReconciliationController', () => {
   const req = {
     tenantId: TENANT,
     user: { sub: 'actor-1' },
-    authorizedRoles: ['admin'],
     organizationScope: scope,
   } as unknown as RoleScopedRequest;
   const expected = {
     tenantId: TENANT,
     actorId: 'actor-1',
-    roles: ['admin'],
     scope,
   };
+
+  it.each([
+    ['intentStatus', 'api.replay.status.read'],
+    ['listIndeterminate', 'api.replay.status.read'],
+    ['reconcile', 'api.replay.effect.reconcile'],
+  ] as const)(
+    'admits %s only by the stored school capability %s',
+    (handler, capability) => {
+      expect(
+        Reflect.getMetadata('__guards__', ApiReplayReconciliationController),
+      ).toContain(StoredSchoolCapabilityGuard);
+      const declared = Reflect.getMetadataKeys(
+        ApiReplayReconciliationController.prototype[handler],
+      ).map(
+        (key) =>
+          Reflect.getMetadata(
+            key,
+            ApiReplayReconciliationController.prototype[handler],
+          ) as unknown,
+      );
+      expect(declared).toContainEqual([capability]);
+    },
+  );
 
   it('derives the caller from the authenticated request for every route', async () => {
     await expect(controller.intentStatus(INTENT, req)).resolves.toBe('status');
@@ -318,7 +314,7 @@ describe('ApiReplayReconciliationController', () => {
     expect(service.reconcile).toHaveBeenCalledWith(expected, EFFECT);
   });
 
-  it('falls back to the token tenant and empty roles/scope', async () => {
+  it('falls back to the token tenant and an empty scope', async () => {
     await controller.intentStatus(INTENT, {
       user: { sub: 'actor-2', tenant_id: 'tenant-b' },
     } as unknown as RoleScopedRequest);
@@ -326,7 +322,6 @@ describe('ApiReplayReconciliationController', () => {
       expect.objectContaining({
         tenantId: 'tenant-b',
         actorId: 'actor-2',
-        roles: [],
       }),
       INTENT,
     );

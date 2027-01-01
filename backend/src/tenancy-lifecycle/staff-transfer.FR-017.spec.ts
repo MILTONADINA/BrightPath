@@ -23,6 +23,8 @@ const bothScopes = { tenantWide: false, organizationIds: [SCHOOL_A, SCHOOL_B] };
 type State = ReturnType<typeof seed>;
 function seed() {
   return {
+    events: [] as object[],
+    revocations: [] as object[],
     orgs: [
       {
         id: ROOT,
@@ -119,12 +121,30 @@ const matches = (row: any, where: any) =>
   );
 
 function tx(s: State, opts: { failAudit?: boolean }) {
+  const source = s.staff[0]?.organization_id;
   return {
+    access_grant_revocations: {
+      create: ({ data }: { data: object }) => s.revocations.push(data),
+    },
+    access_grant_events: {
+      create: ({ data }: { data: object }) => s.events.push(data),
+    },
     $executeRaw: jest.fn(() => Promise.resolve(1)),
     // Feature 36 FR-003/FR-004 (499c70952): re-filing a principal's school
     // scope bumps their authority generation in-tx (INSERT .. ON CONFLICT
     // .. RETURNING generation); modelled as a monotonic per-subject counter.
     $queryRaw: jest.fn((q: { sql: string; values: unknown[] }) => {
+      if (q.sql.includes('profiles') || q.sql.includes('tenant_owner_records'))
+        return Promise.resolve([{ id: ACTOR }]);
+      if (q.sql.includes('FROM public.access_grants')) {
+        expect(q.values.slice(0, 3)).toEqual([TENANT, source, STAFF_USER]);
+        expect(q.sql).not.toContain('effective_from');
+        expect(q.sql).toContain("IS DISTINCT FROM 'school_administrator'");
+        return Promise.resolve([
+          { id: 'live', version: 1 },
+          { id: 'scheduled', version: 2 },
+        ]);
+      }
       if (!q.sql.includes('authority_generations')) return Promise.resolve([]);
       const key = `${q.values[0]}:${q.values[1]}:${q.values[2]}`;
       s.generations[key] = (s.generations[key] ?? 0) + 1;
@@ -377,7 +397,7 @@ describe('FR-017 staff transfer between sibling schools', () => {
     expect(db.box.state.transfers).toHaveLength(1);
   });
 
-  it('BP-STAFF-SCHOOL-TRANSFER-001 FR-017: role rows are re-filed, never added: access does not broaden', async () => {
+  it('BP-STAFF-SCHOOL-TRANSFER-001 FR-017: source roles are removed, never added: access does not broaden', async () => {
     const db = makeDb();
     await new StaffTransferService(db.prisma).transfer(
       TENANT,
@@ -392,7 +412,7 @@ describe('FR-017 staff transfer between sibling schools', () => {
         .filter((r) => r.organization_id === SCHOOL_B)
         .map((r) => r.role)
         .sort(),
-    ).toEqual(['hod', 'teacher']);
+    ).toEqual(['hod']);
     expect(roles.some((r) => r.organization_id === null)).toBe(false);
     expect(db.box.state.profiles[0]).toMatchObject({
       organization_id: SCHOOL_B,
@@ -479,4 +499,20 @@ describe('FR-017 staff transfer between sibling schools', () => {
       2,
     );
   });
+});
+it('J038 revokes current and scheduled grants once without issuing a destination grant', async () => {
+  const db = makeDb();
+  const service = new StaffTransferService(db.prisma);
+  for (let i = 0; i < 2; i++)
+    await service.transfer(TENANT, ACTOR, bothScopes, dto());
+  const facts = ['live', 'scheduled'].map((grant_id) => ({
+    grant_id,
+    organization_id: SCHOOL_A,
+    tenant_id: TENANT,
+    reason: 'transferred',
+  }));
+  expect(db.box.state.revocations).toMatchObject(facts);
+  expect(db.box.state.events).toMatchObject(
+    facts.map((row) => ({ ...row, kind: 'REVOKED', actor_id: ACTOR })),
+  );
 });

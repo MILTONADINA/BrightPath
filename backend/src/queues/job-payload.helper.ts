@@ -84,6 +84,7 @@ const TENANT_KINDS: Readonly<
       template: req(isNonEmpty),
       context: req(isJsonObject),
       subject: req(isText),
+      recipientId: opt(isUuid),
     }),
   },
   'email/send-bulk-email': {
@@ -101,6 +102,7 @@ const TENANT_KINDS: Readonly<
     shape: tenant({
       to: req(isAddressList),
       message: req(isText),
+      recipientId: opt(isUuid),
       governance: opt(isSmsGovernance),
     }),
   },

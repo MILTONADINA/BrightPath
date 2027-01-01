@@ -171,7 +171,8 @@ export function AccreditorVocabulariesPanel({ organizationId }: PanelProps) {
         <Paper key={v.id} variant="outlined" sx={{ p: 1.5 }} data-testid={`vocabulary-${v.id}`}>
           <Typography variant="subtitle2">{versionLabel(v)}</Typography>
           <Typography variant="caption" color="text.secondary" component="p">
-            {v.competencies.length} competencies; source {v.source_document_ref}
+            {v.competencies.length} competencies; source {v.source_document_ref}; recorded by the
+            school
           </Typography>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 0.5 }}>
             {v.result_terms.map((t) => (

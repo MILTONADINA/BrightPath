@@ -19,6 +19,8 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
+import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import { RecipientLinkService } from './recipient-link.service';
 import {
   ChangeRecipientLinkDto,
@@ -29,20 +31,14 @@ import {
 import { RecipientLinkDispatchableResponseDto } from './dto/comm-internal-cron-response.dto';
 import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 
-const LINK_ROLES = [
-  UserRole.ADMIN,
-  UserRole.SCHOOL_ADMIN,
-  UserRole.PRINCIPAL,
-] as const;
-
 /**
  * features/feature-09 FR-015 (BP-COMMS-RECIPIENT-LINK-001). Purpose-specific recipient
- * relationship routes. Authority is the school role plus the learner's school scope,
- * never a caller-supplied recipient list.
+ * relationship routes. Authority is the stored communication.dispatch grant of the learner's school,
+ * never a role label or a caller-supplied recipient list.
  */
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
@@ -54,7 +50,8 @@ export class RecipientLinkController {
   constructor(private readonly links: RecipientLinkService) {}
 
   @Post()
-  @Roles(...LINK_ROLES)
+  @Roles()
+  @AdmitsSchoolGrant('communication.dispatch')
   @ApiOperation({
     summary: 'Establish a purpose-specific recipient relationship',
   })
@@ -66,13 +63,15 @@ export class RecipientLinkController {
     return this.links.establish(
       requireTenantId(req.user?.tenant_id),
       requireActorId(req.user?.sub),
-      scopeOf(req),
+      actingScope(req, dto.organization_id),
       dto,
+      req.user?.sessionId ?? null,
     );
   }
 
   @Patch(':id')
-  @Roles(...LINK_ROLES)
+  @Roles()
+  @AdmitsSchoolGrant('communication.dispatch')
   @ApiOperation({
     summary: 'Dispute, narrow or revoke a recipient relationship',
   })
@@ -85,14 +84,16 @@ export class RecipientLinkController {
     return this.links.change(
       requireTenantId(req.user?.tenant_id),
       requireActorId(req.user?.sub),
-      scopeOf(req),
+      actingScope(req, dto.organization_id),
       id,
       dto,
+      req.user?.sessionId ?? null,
     );
   }
 
   @Get('dispatchable')
-  @Roles(...LINK_ROLES)
+  @Roles()
+  @AdmitsSchoolGrant('communication.dispatch')
   @ApiOperation({
     summary: 'Recheck whether a relationship permits delayed dispatch',
   })
@@ -114,7 +115,16 @@ export class RecipientLinkController {
   }
 }
 
-function scopeOf(req: RoleScopedRequest) {
+/** The acting school: one the grant covers, and nothing outside it. */
+export function actingScope(req: RoleScopedRequest, organizationId: string) {
+  const held = scopeOf(req);
+  if (!scopeCoversOrganization(held, organizationId)) {
+    throw new ForbiddenException('Recipient relationship school refused');
+  }
+  return { tenantWide: false, organizationIds: [organizationId] };
+}
+
+export function scopeOf(req: RoleScopedRequest) {
   if (!req.organizationScope) {
     throw new ForbiddenException('Recipient relationship scope is unavailable');
   }

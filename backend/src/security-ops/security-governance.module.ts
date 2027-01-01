@@ -11,6 +11,8 @@ import { SecurityEntryProceduresService } from './security-entry-procedures.serv
 import { SecurityGovernanceAccess } from './security-governance-access.service';
 import { SecurityRetentionPoliciesController } from './security-retention-policies.controller';
 import { SecurityRetentionPoliciesService } from './security-retention-policies.service';
+import { SECURITY_CAPABILITY_GRANTS } from './security-operations-capability.guard';
+import { StoredSecurityCapabilityGrants } from './stored-security-capability-grants';
 
 /** Absent from a release-restricted runtime, like the rest of the family. */
 export const SECURITY_GOVERNANCE_CONTROLLERS = familyControllersInBuild(
@@ -21,9 +23,8 @@ export const SECURITY_GOVERNANCE_CONTROLLERS = familyControllersInBuild(
 /**
  * Feature 33 FR-029/FR-030. Part of the security department family. The entry
  * procedure and retention policy publishers are the school-named grants. This
- * module has its own injection scope: a SECURITY_CAPABILITY_GRANTS source must
- * be bound here to reach it, and none exists yet, so drafting refuses
- * (OWNER-GRANT-001).
+ * module has its own injection scope, so the stored grant source is bound here
+ * too: drafting admits a holder of the capability at their school.
  */
 @Module({
   imports: [PrismaModule, ApproverGrantsModule],
@@ -33,6 +34,10 @@ export const SECURITY_GOVERNANCE_CONTROLLERS = familyControllersInBuild(
       provide: SCHOOL_APPROVERS,
       useFactory: schoolApproversFrom,
       inject: [NamedApproverService],
+    },
+    {
+      provide: SECURITY_CAPABILITY_GRANTS,
+      useClass: StoredSecurityCapabilityGrants,
     },
     SecurityActorService,
     SecurityGovernanceAccess,

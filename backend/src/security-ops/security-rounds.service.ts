@@ -12,6 +12,7 @@ import {
   listRoundsInScope,
   listTodayRoundsInScope,
 } from './security-record-scope.helper';
+import { resolveRoundSchool } from './security-round-school.helper';
 
 const TODAY_PREVIEW_LIMIT = 200;
 
@@ -69,9 +70,15 @@ export class SecurityRoundsService {
       assertRoundOwnership(existing, userId, roles);
       return existing;
     }
+    const school = await resolveRoundSchool(this.prisma, tenantId, userId);
     try {
       return await this.prisma.security_rounds.create({
-        data: { id: data.id, tenant_id: tenantId, ...payload },
+        data: {
+          id: data.id,
+          tenant_id: tenantId,
+          organization_id: school,
+          ...payload,
+        },
       });
     } catch (error) {
       if ((error as { code?: string })?.code === 'P2002') {

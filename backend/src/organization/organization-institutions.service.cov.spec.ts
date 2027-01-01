@@ -7,16 +7,13 @@ jest.mock('./organization-activation-applicability.helper', () => ({
   INSTITUTION_ACTIVATION_SOURCE: 'INSTITUTION_ACTIVATION_SOURCE',
   assertInstitutionOperationAdmitted: jest.fn(),
 }));
-jest.mock('./organization-institutions-scope.helper', () => {
-  const actual = jest.requireActual('./organization-institutions-scope.helper');
-  return { ...actual, authorizeSetup: jest.fn().mockResolvedValue(undefined) };
-});
 import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
 import { semanticDigest } from './organization-institutions-scope.helper';
 import { OrganizationInstitutionsService } from './organization-institutions.service';
 
 const actor = { tenantId: 'tenant-1', userId: 'user-1' };
+const authority = { assert: jest.fn().mockResolvedValue(undefined) };
 const dto = {
   intent_id: 'idem-test-1',
   name: 'North',
@@ -45,7 +42,7 @@ describe('institution create race', () => {
     };
     const svc = new OrganizationInstitutionsService(
       prisma as never,
-      {} as never,
+      authority,
       {} as never,
     );
     await expect(
@@ -64,7 +61,7 @@ describe('institution create race', () => {
     };
     const svc = new OrganizationInstitutionsService(
       prisma as never,
-      {} as never,
+      authority,
       {} as never,
     );
     await expect(

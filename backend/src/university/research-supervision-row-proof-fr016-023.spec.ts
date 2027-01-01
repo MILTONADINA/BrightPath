@@ -1,3 +1,4 @@
+import { academicProgramme } from './academic-programme.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 // BPB-RESEARCH-SUPERVISION row proof - one executable test per spec row
 // FR-016..FR-023 (BP-BLUEPRINT-0604-001 .. 0609-001, 0595-001, 0600-001).
@@ -278,12 +279,26 @@ describe('research supervision row proof FR-016..FR-023', () => {
       const tx = {
         $queryRaw: jest.fn(async (strings: TemplateStringsArray) => {
           lockSql.push(strings.join('?'));
-          return [{ id: SUPERVISOR }];
+          return [
+            {
+              id: SUPERVISOR,
+              proposal_version: 2,
+              academic_program_id: PROGRAMME,
+              student_id: STUDENT,
+            },
+          ];
         }),
         staff: {
           findFirst: jest
             .fn()
             .mockResolvedValue({ id: SUPERVISOR, user_id: 'user-supervisor' }),
+        },
+        research_policy_events: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'publication',
+            transition: 'publish',
+            valid_to: null,
+          }),
         },
         supervision_rules: {
           findFirst: jest.fn().mockResolvedValue({
@@ -334,6 +349,7 @@ describe('research supervision row proof FR-016..FR-023', () => {
             id: PROJECT,
             supervisor_id: 'staff-old',
             proposal_version: 2,
+            academic_programs: academicProgramme(PROGRAMME, TENANT, ORG),
             student_program_enrollments: {
               student_id: STUDENT,
               program_id: PROGRAMME,
@@ -341,6 +357,7 @@ describe('research supervision row proof FR-016..FR-023', () => {
             },
           }),
         },
+        research_governance_decisions: { findFirst: jest.fn() },
         research_capability_grants: {
           findMany: jest.fn().mockResolvedValue([
             {
@@ -357,7 +374,7 @@ describe('research supervision row proof FR-016..FR-023', () => {
         ...auditFactsFake(),
         audit_logs: { create: jest.fn() },
         $transaction: jest.fn((fn: (t: unknown) => Promise<unknown>) => {
-          const run = chain.then(() => fn(tx));
+          const run = chain.then(() => fn({ ...prisma, ...tx }));
           chain = run.catch(() => undefined);
           return run;
         }),
@@ -450,6 +467,7 @@ describe('research supervision row proof FR-016..FR-023', () => {
             id: PROJECT,
             supervisor_id: SUPERVISOR,
             proposal_version: 1,
+            academic_programs: academicProgramme('prog-1', TENANT, ORG),
             student_program_enrollments: {
               student_id: 's-1',
               program_id: 'prog-1',

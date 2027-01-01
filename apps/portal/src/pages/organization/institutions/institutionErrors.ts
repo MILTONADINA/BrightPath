@@ -10,26 +10,45 @@ export type InstitutionErrorState =
   | { kind: 'invalid'; message: string }
   | { kind: 'error'; message: string };
 
+interface ErrorBody {
+  code?: string;
+  message?: string | string[];
+  details?: { missing?: string[] } | null;
+}
+
 interface ErrorLike {
   response?: {
     status?: number;
-    data?: { code?: string; message?: string | string[]; details?: { missing?: string[] } | null };
+    data?: ErrorBody & { error?: ErrorBody };
   };
 }
 
+/** The shared transport asks for the factor; this is the cancelled ceremony. */
+export const STEP_UP_MESSAGE =
+  'Your second factor was not confirmed. Nothing was changed.';
+export const SELF_APPROVAL_MESSAGE =
+  'Another person must publish this draft: you saved it.';
+
 export function institutionErrorState(error: unknown): InstitutionErrorState {
   const res = (error as ErrorLike)?.response;
-  const code = res?.data?.code;
-  const raw = res?.data?.message;
+  // The server's envelope is { error: { code } }; older shapes are flat.
+  const body = res?.data?.error ?? res?.data;
+  const code = body?.code;
+  const raw = body?.message;
   const message = Array.isArray(raw) ? raw.join('; ') : (raw ?? 'Something went wrong. Try again.');
   switch (code) {
+    // Refused before any write, so the same action is safe to repeat.
+    case 'SECURITY.STEP_UP.REQUIRED':
+      return { kind: 'error', message: STEP_UP_MESSAGE };
     case 'RELEASE.OPERATION.DISABLED':
     case 'RELEASE_AUTHORITY_UNAVAILABLE':
       return { kind: 'disabled' };
     case 'INSTITUTION.POLICY.INCOMPLETE':
-      return { kind: 'incomplete', missing: res?.data?.details?.missing ?? [] };
+      return { kind: 'incomplete', missing: body?.details?.missing ?? [] };
     case 'INSTITUTION.LEAF_TYPE.INVALID':
       return { kind: 'invalid', message };
+    case 'SECURITY.VERSION.SELF_APPROVAL':
+      return { kind: 'invalid', message: SELF_APPROVAL_MESSAGE };
     case 'INSTITUTION.VERSION.CONFLICT':
     case 'INSTITUTION.POLICY.WINDOW_OVERLAP':
     case 'IDEMPOTENCY.KEY.REUSED_WITH_DIFFERENT_REQUEST':

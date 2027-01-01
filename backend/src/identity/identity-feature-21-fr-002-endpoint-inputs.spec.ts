@@ -29,6 +29,7 @@ import {
   type IdentityRequirementId,
 } from './identity-requirement-gate';
 import { IdentityModule } from './identity.module';
+import { GuardianReviewService } from './guardian-review.service';
 import { IdentityAccountService } from './identity-account.service';
 import { PAYER_ITEMS_MAX } from './learner-relationship-payer-items.helper';
 import { readPayerSelfObligations } from './learner-relationship-payer-self.helper';
@@ -287,12 +288,71 @@ const obligations: ListDriver = async (total, _limit, cursor) => {
   );
 };
 
+/** `$queryRaw` double for a keyset on the last bound value but one. */
+function rawKeyset(total: number, takes: number[]) {
+  const ids = Array.from({ length: total }, (_, i) => seededId(i));
+  return (sql: { values?: unknown[] }) => {
+    // The clock read binds no value.
+    if (!sql.values?.length)
+      return Promise.resolve([
+        { epoch_ms: NOW.getTime(), isolation: 'read committed' },
+      ]);
+    const take = sql.values[sql.values.length - 1] as number;
+    const after = sql.values[sql.values.length - 2] as string;
+    takes.push(take);
+    const from = ids.indexOf(after) + 1;
+    return Promise.resolve(
+      ids.slice(from, from + take).map((id) => ({ id, learner: id })),
+    );
+  };
+}
+
+function guardianReviews(total: number, takes: number[]) {
+  const tx = { $queryRaw: rawKeyset(total, takes) };
+  return new GuardianReviewService(
+    { ...tx, $transaction: (run: (t: unknown) => unknown) => run(tx) } as never,
+    { requireNamedApproverInTransaction: () => Promise.resolve() } as never,
+  );
+}
+
+const reviewCases: ListDriver = async (total, limit, cursor) => {
+  const takes: number[] = [];
+  const page = await guardianReviews(total, takes).list(
+    { tenant: T, school: ORG_A, actor: ME },
+    { limit, after: asString(cursor) },
+  );
+  return pageView(
+    page.items.map((i) => (i as { case_id: string }).case_id),
+    page,
+    takes,
+  );
+};
+
+const pausedAccess: ListDriver = async (total, limit, cursor) => {
+  const takes: number[] = [];
+  const page = await guardianReviews(total, takes).paused(T, ME, {
+    limit,
+    after: asString(cursor),
+  });
+  return pageView(
+    page.items.map((i) => i.learner),
+    page,
+    takes,
+  );
+};
+
 const DRIVEN: Record<string, ListDriver> = {
+  'GuardianAccessPausedController.paused': pausedAccess,
+  'GuardianReviewController.list': reviewCases,
   'IdentityAccountController.listContexts': contexts,
   'LearnerRelationshipsController.list': relationships,
   'LearnerRelationshipsSelfController.myLearners': selfView,
   'LearnerRelationshipsSelfController.myObligations': obligations,
 };
+
+jest.mock('../auth/role-grants/school-capability-holding.helper', () => ({
+  isStaffMemberOfSchool: () => Promise.resolve(true),
+}));
 
 describe('feature 21 BP-GLOBAL-AC-002 FR-002 identity endpoint inputs', () => {
   it('feature 21 BP-GLOBAL-AC-002 FR-002: every identity endpoint takes a bounded whitelisted DTO or piped id, unknown fields are refused before the handler without echo, enumerated inputs are closed IsIn/IsEnum vocabularies refused out of vocabulary by the real pipe, and every list is driven through its real service: capped at 100 with truthful completeness', async () => {
@@ -302,9 +362,9 @@ describe('feature 21 BP-GLOBAL-AC-002 FR-002 identity endpoint inputs', () => {
       transform: true,
     });
     const controllers = moduleControllers(IdentityModule);
-    expect(controllers.length).toBe(9);
+    expect(controllers.length).toBe(11);
     const { findings, routes, dtos } = await featureDtoFindings(controllers);
-    expect(routes.length).toBe(24);
+    expect(routes.length).toBe(27);
     expect(dtos.size).toBeGreaterThanOrEqual(20);
     // The payer obligation page takes no limit: its size is server-fixed at
     // 100 (proved below by driving it), so the census can only name it.
@@ -366,6 +426,9 @@ describe('feature 21 BP-GLOBAL-AC-002 FR-002 identity endpoint inputs', () => {
     const vocabulary = await vocabularyFindings(routes);
     expect(vocabulary.findings).toEqual([]);
     expect(vocabulary.probed).toEqual([
+      'GuardianReviewDto.action',
+      'GuardianReviewDto.party_type',
+      'GuardianReviewDto.reason',
       'IdentityAccountStatusTransitionDto.to_status',
       'IdentityContactChangeStartDto.channel',
       'IdentityInvitationIssueDto.purpose',
@@ -373,6 +436,7 @@ describe('feature 21 BP-GLOBAL-AC-002 FR-002 identity endpoint inputs', () => {
       'IdentityLearnerRelationshipEstablishDto.purpose',
       'IdentityLearnerRelationshipListQueryDto.purpose',
       'IdentityLearnerRelationshipTransitionDto.transition',
+      'ReviewQueryDto.view',
     ]);
   });
 });

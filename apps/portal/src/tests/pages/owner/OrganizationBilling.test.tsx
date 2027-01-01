@@ -135,4 +135,23 @@ describe("OrganizationBilling", () => {
     expect(await screen.findByText("No plan is in force.")).toBeTruthy();
     expect(screen.queryByText(/State:/)).toBeNull();
   });
+
+  it("shows every included feature, page by page (J108)", async () => {
+    const page = (features: string[], features_next: string | null) => ({
+      school: "Unity School", plan_code: "price-list-v1", status: "contracted", features, features_next,
+      started_at: "2026-08-01T00:00:00Z", expires_at: "2027-09-01T00:00:00Z", in_force: true,
+    });
+    readContract.mockImplementation((after?: string) => Promise.resolve(
+      after === "labs" ? page(["Old switch (2019)"], null) : page(["grades", "labs"], "labs")));
+    renderPage();
+    expect(await screen.findByText("Included features: grades, labs")).toBeTruthy();
+    readContract.mockRejectedValueOnce(new Error("offline"));
+    fireEvent.click(screen.getByRole("button", { name: "Show more features" }));
+    expect(await screen.findByText("Plan information is unavailable. Try again.")).toBeTruthy();
+    // What was read stays on the screen, and the rest can be asked for again.
+    expect(screen.getByText("Included features: grades, labs")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Show more features" }));
+    expect(await screen.findByText("Included features: grades, labs, Old switch (2019)")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Show more features" })).toBeNull();
+  });
 });

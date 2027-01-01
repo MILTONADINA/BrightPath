@@ -1,10 +1,9 @@
 /**
  * FR-014 fee item form state. The checks mirror the declared DTO shapes for
- * UX only (amount `^\d+\.\d{2}$`, currency `^[A-Z]{3}$`, UUID scope ids, the
+ * UX only (amount `^\d+\.\d{2}$`, currency `^[A-Z]{3}$`, chosen scope records, the
  * due rule's offset range); the server decides scope, overlap and versions.
  * There is no default school, period, cohort, currency or due rule.
  */
-import { isUuid } from './collection-ids';
 import { DUE_OFFSET_MAX, type FeePolicyDueRule } from './collection-fee-types';
 import type { FeeItem, FeeItemCreateFields, FeeItemSupersedeFields } from './fee-item-types';
 
@@ -56,22 +55,26 @@ function dueOffsetError(rule: FeeItemForm['due_rule'], raw: string): string | un
 }
 
 /** Scope fields are checked only on create: a supersede keeps the current version's scope. */
-export function validateFeeItemForm(form: FeeItemForm, options: { creating: boolean }): FeeItemErrors {
+export function validateFeeItemForm(
+  form: FeeItemForm,
+  options: { creating: boolean }
+): FeeItemErrors {
   const errors: FeeItemErrors = {};
   const name = textError(form.name, 255, 'fee name');
   if (name) errors.name = name;
   const category = textError(form.category, 50, 'category');
   if (category) errors.category = category;
-  if (!AMOUNT.test(form.amount.trim())) errors.amount = 'Enter the amount with two decimals, for example 1500.00.';
+  if (!AMOUNT.test(form.amount.trim()))
+    errors.amount = 'Enter the amount with two decimals, for example 1500.00.';
   if (form.due_rule === '') errors.due_rule = 'Choose a due rule.';
   const offset = dueOffsetError(form.due_rule, form.due_offset);
   if (offset) errors.due_offset = offset;
   if (!options.creating) return errors;
-  if (!CURRENCY.test(form.currency.trim())) errors.currency = 'Enter a three-letter currency code, for example KES.';
-  if (!isUuid(form.organization_id)) errors.organization_id = 'Enter the school as a UUID.';
-  if (!isUuid(form.academic_year_id)) errors.academic_year_id = 'Enter the academic year as a UUID.';
-  if (form.term_id.trim() !== '' && !isUuid(form.term_id)) errors.term_id = 'Enter the term as a UUID, or leave it empty.';
-  if (!isUuid(form.cohort_grade_level_id)) errors.cohort_grade_level_id = 'Enter the grade level as a UUID.';
+  if (!CURRENCY.test(form.currency.trim()))
+    errors.currency = 'Enter a three-letter currency code, for example KES.';
+  if (!form.organization_id) errors.organization_id = 'Choose the school.';
+  if (!form.academic_year_id) errors.academic_year_id = 'Choose the academic year.';
+  if (!form.cohort_grade_level_id) errors.cohort_grade_level_id = 'Choose the grade level.';
   return errors;
 }
 

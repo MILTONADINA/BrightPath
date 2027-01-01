@@ -112,9 +112,39 @@ async function resolveAuthorizedAttendanceClassOrganizationFromRows(
   if (effectiveRoles.length === 0) {
     throw new ForbiddenException(ATTENDANCE_SCHOOL_SCOPE_DENIED);
   }
+  return assignedSchool(prisma, userId, classId, tenantId, assignedClass);
+}
+
+/** Grant-only capture has no privileged-role shortcut. */
+export async function assignedCaptureSchool(
+  prisma: Prisma.TransactionClient,
+  userId: string,
+  classId: string,
+  tenantId: string,
+  school: string,
+): Promise<string> {
+  const grants = await requireAttendanceCaptureGrants(prisma, userId, tenantId);
+  if (!captureGrantsAt(grants, school).length)
+    throw new ForbiddenException(ATTENDANCE_SCHOOL_SCOPE_DENIED);
+  const row = await prisma.classes.findFirst({
+    where: { id: classId, tenant_id: tenantId, organization_id: school },
+    select: { class_teacher_id: true, organization_id: true },
+  });
+  if (!row) throw new ForbiddenException(ATTENDANCE_SCHOOL_SCOPE_DENIED);
+  return assignedSchool(prisma, userId, classId, tenantId, row);
+}
+
+async function assignedSchool(
+  prisma: AttendanceClassScopeReader,
+  userId: string,
+  classId: string,
+  tenantId: string,
+  assignedClass: { class_teacher_id: string | null; organization_id: string },
+): Promise<string> {
   const staff = await prisma.staff.findFirst({
     where: {
       tenant_id: tenantId,
+      organization_id: assignedClass.organization_id,
       deleted_at: null,
       OR: [{ user_id: userId }, { profile_id: userId }],
     },

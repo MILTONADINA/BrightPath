@@ -97,6 +97,21 @@ describe('PlanTemplatesTab', () => {
     expect(screen.queryByText(/KES/)).toBeNull();
   });
 
+  it("shows the currency the server derived, before any text in the row (J111)", async () => {
+    fetchPlanTemplates.mockResolvedValue([{ ...sampleTemplate, currency: 'KES' }]);
+    wrap(<PlanTemplatesTab />);
+    expect(await screen.findByText('KSh 1,000')).toBeTruthy();
+    expect(screen.queryByText('$ 1,000')).toBeNull();
+  });
+
+  it('J111: shows a minor-unit TND price with three decimals', async () => {
+    fetchPlanTemplates.mockResolvedValue([
+      { ...sampleTemplate, currency: 'TND', pricing: { base_monthly_minor: '2250765' } },
+    ]);
+    wrap(<PlanTemplatesTab />);
+    expect(await screen.findByText('TND 2,250.765')).toBeTruthy();
+  });
+
   it('opens the edit dialog when Edit is clicked', async () => {
     wrap(<PlanTemplatesTab />);
     fireEvent.click(await screen.findByLabelText('Edit plan Basic'));

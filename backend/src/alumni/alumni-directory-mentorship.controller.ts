@@ -37,6 +37,7 @@ import {
   AlumniDirectoryPageDto,
   AlumniDirectorySearchQueryDto,
 } from './dto/alumni-directory-mentorship.dto';
+import { SchoolDataExport } from '../common/decorators/school-data-export.decorator';
 
 /**
  * Feature 45 directory routes (API Requirements). Capability-gated
@@ -106,6 +107,7 @@ export class AlumniDirectoryMentorshipController {
   }
 
   @Post('exports')
+  @SchoolDataExport()
   @HttpCode(202)
   @AlumniDmOperation('ALUMNI_DIRECTORY_EXPORT')
   @ApiOperation({

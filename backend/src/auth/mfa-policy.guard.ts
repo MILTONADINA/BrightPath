@@ -6,6 +6,9 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { PATH_METADATA } from '@nestjs/common/constants';
+import { ErrorCode } from '../common/errors';
+import { StepUpRefusal } from '../common/errors/step-up-refusal.exception';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { IS_PUBLIC_KEY } from './public.decorator';
@@ -185,6 +188,21 @@ export class MfaPolicyGuard implements CanActivate {
       `Blocked API access for user ${userId}: this session has no current ` +
         `second-factor proof${proofMode ? ' for an MFA mutation' : ''}`,
     );
+    // Preserve the enrollment redirect elsewhere. Grade screens use the
+    // shared school-duty challenge and resend the original keyed request.
+    const route = this.reflector.getAllAndOverride<string>(PATH_METADATA, [
+      context.getClass(),
+    ]);
+    if (
+      route === 'academic-publication/grades' ||
+      route === 'academic-publication/policy' ||
+      (route === 'assessments' && request.query?.publication !== undefined)
+    ) {
+      throw new StepUpRefusal(
+        ErrorCode.SECURITY_STEP_UP_REQUIRED,
+        MFA_REQUIRED_MESSAGE,
+      );
+    }
     throw new ForbiddenException({
       statusCode: 403,
       error: 'Forbidden',

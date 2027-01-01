@@ -31,9 +31,17 @@ function makeReq(): any {
     tenantId: TENANT,
     tenant_id: TENANT,
     schoolId: SCHOOL,
-    organizationScope: { tenantId: TENANT, actorId: ACTOR, tenantWide: true, organizationIds: [SCHOOL], schoolIds: [SCHOOL] },
+    organizationScope: {
+      tenantId: TENANT,
+      actorId: ACTOR,
+      tenantWide: true,
+      organizationIds: [SCHOOL],
+      schoolIds: [SCHOOL],
+    },
     authorizedRoleRows: [{ role: 'admin', organization_id: null }],
-    capabilityGrants: { 'generated.capability': { tenantWide: false, organizationIds: [SCHOOL] } },
+    capabilityGrants: {
+      'generated.capability': { tenantWide: false, organizationIds: [SCHOOL] },
+    },
     principalActor: { tenantId: TENANT, actorId: ACTOR, principalId: ACTOR },
     headers: { 'idempotency-key': IDEM },
     ip: '127.0.0.1',
@@ -42,13 +50,17 @@ function makeReq(): any {
   };
 }
 
-function makeDep(label: string): Record<string, jest.Mock & { sentinel: object }> {
+function makeDep(
+  label: string,
+): Record<string, jest.Mock & { sentinel: object }> {
   return new Proxy({} as Record<string, jest.Mock & { sentinel: object }>, {
     get(target, key) {
       if (typeof key !== 'string' || key === 'then') return undefined;
       if (!target[key]) {
         const sentinel = { __sentinel: label + '.' + key };
-        const fn = jest.fn().mockReturnValue(sentinel) as jest.Mock & { sentinel: object };
+        const fn = jest.fn().mockReturnValue(sentinel) as jest.Mock & {
+          sentinel: object;
+        };
         fn.sentinel = sentinel;
         target[key] = fn;
       }
@@ -67,8 +79,13 @@ async function thrown(run: () => unknown): Promise<unknown> {
 }
 
 function errorText(error: any): string {
-  const response = typeof error?.getResponse === 'function' ? error.getResponse() : undefined;
-  return JSON.stringify({ message: error?.message, response, code: error?.code });
+  const response =
+    typeof error?.getResponse === 'function' ? error.getResponse() : undefined;
+  return JSON.stringify({
+    message: error?.message,
+    response,
+    code: error?.code,
+  });
 }
 
 describe('EmploymentExitCustodyController (generated delegation)', () => {
@@ -76,7 +93,9 @@ describe('EmploymentExitCustodyController (generated delegation)', () => {
     const deps = {
       custody: makeDep('custody'),
     };
-    const controller = new EmploymentExitCustodyController(deps.custody as never);
+    const controller = new EmploymentExitCustodyController(
+      deps.custody as never,
+    );
     return { deps, controller };
   }
 
@@ -86,11 +105,23 @@ describe('EmploymentExitCustodyController (generated delegation)', () => {
     const transitionId: any = '00000000-0000-4000-8000-000000000002';
     const dto: any = { __arg: 'openItem.dto' };
     const req: any = makeReq();
-    const result = await (controller as any).openItem(id, transitionId, dto, req);
+    const result = await (controller as any).openItem(
+      id,
+      transitionId,
+      dto,
+      req,
+    );
     const target = deps.custody.open;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(id, transitionId, requireTenantId(req.user?.tenant_id), req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE, dto, requireActorId(req.user?.sub));
+    expect(target).toHaveBeenCalledWith(
+      id,
+      transitionId,
+      requireTenantId(req.user?.tenant_id),
+      req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
+      dto,
+      requireActorId(req.user?.sub),
+    );
   });
 
   it('listItems delegates to custody.list', async () => {
@@ -99,11 +130,22 @@ describe('EmploymentExitCustodyController (generated delegation)', () => {
     const transitionId: any = '00000000-0000-4000-8000-000000000002';
     const query: any = { __arg: 'listItems.query' };
     const req: any = makeReq();
-    const result = await (controller as any).listItems(id, transitionId, query, req);
+    const result = await (controller as any).listItems(
+      id,
+      transitionId,
+      query,
+      req,
+    );
     const target = deps.custody.list;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(id, transitionId, requireTenantId(req.user?.tenant_id), req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE, query);
+    expect(target).toHaveBeenCalledWith(
+      id,
+      transitionId,
+      requireTenantId(req.user?.tenant_id),
+      req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
+      query,
+    );
   });
 
   it('completeItem delegates to custody.complete', async () => {
@@ -114,6 +156,11 @@ describe('EmploymentExitCustodyController (generated delegation)', () => {
     const target = deps.custody.complete;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(itemId, requireTenantId(req.user?.tenant_id), req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE, requireActorId(req.user?.sub));
+    expect(target).toHaveBeenCalledWith(
+      itemId,
+      requireTenantId(req.user?.tenant_id),
+      req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
+      requireActorId(req.user?.sub),
+    );
   });
 });

@@ -47,12 +47,16 @@ export async function checkWhatsappConfigured(): Promise<boolean> {
 
 /** GET /integrations/provider/{provider} answers null when the provider is not configured. */
 export async function checkAirtelConfigured(): Promise<boolean> {
-  const { data } = await backendApi.get<{ is_active: boolean | null } | null>('/integrations/provider/airtel');
+  const { data } = await backendApi.get<{ is_active: boolean | null } | null>(
+    '/integrations/provider/airtel'
+  );
   return data?.is_active === true;
 }
 
 export async function checkMtnConfigured(): Promise<boolean> {
-  const { data } = await backendApi.get<{ is_active: boolean | null } | null>('/integrations/provider/mtn');
+  const { data } = await backendApi.get<{ is_active: boolean | null } | null>(
+    '/integrations/provider/mtn'
+  );
   return data?.is_active === true;
 }
 
@@ -180,7 +184,9 @@ export async function createBulkNotificationRecords(
 ): Promise<Array<{ id: string }>> {
   // Recipient records and send authority belong to the durable server dispatch.
   // The legacy browser payload cannot be translated into a dispatch intent.
-  throw new Error('Bulk notification creation is not available. Use an authorized server dispatch workflow.');
+  throw new Error(
+    'Bulk notification creation is not available. Use an authorized server dispatch workflow.'
+  );
 }
 
 // ============================================================================

@@ -55,17 +55,23 @@ export class SyncOperationStatusService {
     intentId: string,
     tenantId: string,
     userId: string,
+    captureSchool?: string,
   ): Promise<SyncIntentStatusResult> {
-    const scope = await resolveActorOrganizationScope(
-      this.prisma,
-      tenantId,
-      userId,
-    );
+    const scopeFilter = captureSchool
+      ? {
+          organization_id: captureSchool,
+          operation_id: 'attendance_records.upsert',
+        }
+      : {
+          AND: schoolClause(
+            await resolveActorOrganizationScope(this.prisma, tenantId, userId),
+          ),
+        };
     const where = {
       tenant_id: tenantId,
       intent_id: intentId,
       principal_id: userId,
-      AND: schoolClause(scope),
+      ...scopeFilter,
     };
     const intent = await this.prisma.sync_operation_intents.findFirst({
       where,

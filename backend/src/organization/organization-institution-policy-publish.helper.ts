@@ -12,6 +12,7 @@ import {
   semanticDigest,
   versionConflict,
 } from './organization-institutions-scope.helper';
+import type { PublicationApproval } from './organization-institution-approval.types';
 import { policyView } from './organization-institutions-policy-view.helper';
 import { InstitutionModelPublishPolicyDto } from './dto/organization-institutions.dto';
 
@@ -36,6 +37,7 @@ export async function publishPolicyVersion(
   dto: InstitutionModelPublishPolicyDto,
   idempotencyKey: string,
   missing: string[],
+  approval?: PublicationApproval,
 ) {
   if (missing.length > 0) {
     throw new DomainException(
@@ -65,6 +67,7 @@ export async function publishPolicyVersion(
     effective_from: from.toISOString(),
     effective_to: to?.toISOString() ?? null,
     elements: JSON.stringify(elements),
+    ...approval?.content,
   });
   const scope = {
     tenant_id: ctx.tenantId,
@@ -93,6 +96,7 @@ export async function publishPolicyVersion(
     }
     try {
       return await prisma.$transaction(async (tx) => {
+        const approved = await approval?.inTransaction(tx);
         const row = await tx.institution_policy_versions.create({
           data: {
             ...scope,
@@ -108,6 +112,7 @@ export async function publishPolicyVersion(
             intent_digest: digest,
             idempotency_key: idempotencyKey,
             created_by: ctx.userId,
+            ...approved,
           },
         });
         await auditSetup(

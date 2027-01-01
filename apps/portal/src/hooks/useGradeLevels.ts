@@ -28,16 +28,23 @@ export interface CreateGradeLevelInput {
     organization_id?: string;
 }
 
+/** The Grade Levels screen's create: one intent at one school. */
+export type GradeLevelSetupInput = CreateGradeLevelInput & {
+    organization_id: string;
+    intent_id: string;
+};
+
 export type UpdateGradeLevelInput = Partial<CreateGradeLevelInput>;
 
-export function useGradeLevels(form?: ClassFormAccess) {
+/** `school` narrows the list to one held school; null reads nothing yet. */
+export function useGradeLevels(form?: ClassFormAccess, school?: string | null) {
     const queryClient = useQueryClient();
     const { profile } = useAuth();
 
     const granted = form?.granted ?? false;
     const query = useQuery({
-        queryKey: granted ? ['grade-levels', 'form'] : ['grade-levels'],
-        enabled: form?.ready ?? true,
+        queryKey: granted ? ['grade-levels', 'form'] : ['grade-levels', ...(school ? [school] : [])],
+        enabled: (form?.ready ?? true) && school !== null,
         queryFn: async () => {
             if (granted) {
                 // The grant's own read: the whole list, already in level order.
@@ -45,7 +52,7 @@ export function useGradeLevels(form?: ClassFormAccess) {
                 return response.data;
             }
             const rows = await fetchAllRows<GradeLevel>(async (after) => {
-                const response = await backendApi.get<{ data: GradeLevel[]; meta: { hasMore: boolean; nextCursor: string | null } }>('/academic/grade-levels', { params: { limit: 100, after } });
+                const response = await backendApi.get<{ data: GradeLevel[]; meta: { hasMore: boolean; nextCursor: string | null } }>('/academic/grade-levels', { params: { limit: 100, after, ...(school ? { organization_id: school } : {}) } });
                 return response;
             }, { resource: 'Grade-level vocabulary' });
             return rows.sort((a, b) => a.level - b.level || a.id.localeCompare(b.id));
@@ -64,10 +71,9 @@ export function useGradeLevels(form?: ClassFormAccess) {
     };
 
     const createMutation = useMutation({
-        mutationFn: async (data: CreateGradeLevelInput) => {
+        // No role check here: the stored grant admits, and the server decides.
+        mutationFn: async (data: GradeLevelSetupInput) => {
             if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-
-            await requirePermission(profile.id, "create", "grade_levels");
 
             const response = await backendApi.post<GradeLevel>('/academic/grade-levels', data);
 

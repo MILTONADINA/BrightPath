@@ -54,6 +54,9 @@ export const AdvancedScheduling = lazyWithRetry(() => import("@/pages/scheduling
 export const AnnouncementsPage = lazyWithRetry(() => import("@/pages/communication/AnnouncementsPage"), "AnnouncementsPage");
 export const SMSBroadcast = lazyWithRetry(() => import("@/pages/communication/SMSBroadcast"), "SMSBroadcast");
 export const AnnouncementVersionsPage = lazyWithRetry(() => import("@/pages/communication/versions/AnnouncementVersionsPage"), "AnnouncementVersionsPage");
+export const SchoolAudiencesPage = lazyWithRetry(() => import("@/pages/communication/school-lifecycle/SchoolAudiencesPage"), "SchoolAudiencesPage");
+export const RecipientLinksPage = lazyWithRetry(() => import("@/pages/communication/school-lifecycle/RecipientLinksPage"), "RecipientLinksPage");
+export const SchoolQuietHoursPage = lazyWithRetry(() => import("@/pages/communication/school-lifecycle/SchoolQuietHoursPage"), "SchoolQuietHoursPage");
 
 // Messaging
 export const InboxMessages = lazyWithRetry(() => import("@/pages/messaging/InboxMessages"), "InboxMessages");
@@ -114,6 +117,8 @@ export const PrivacySettingsPage = lazyWithRetry(() => import("@/pages/settings/
 // Security
 export const SessionManagementDashboard = lazyWithRetry(() => import("@/pages/security/SessionManagementDashboard"), "SessionManagementDashboard");
 export const ImpersonationAuditDashboard = lazyWithRetry(() => import("@/pages/security/ImpersonationAuditDashboard"), "ImpersonationAuditDashboard");
+export const RetainedReportsPage = lazyWithRetry(() => import("@/pages/reports/RetainedReportsPage"), "RetainedReportsPage");
+export const RetentionRulePage = lazyWithRetry(() => import("@/pages/reports/RetentionRulePage"), "RetentionRulePage");
 export const MFASettingsPage = lazyWithRetry(() => import("@/pages/security/MFASettingsPage"), "MFASettingsPage");
 
 // Activities
@@ -141,6 +146,8 @@ export const ReportTemplatesManager = lazyWithRetry(() => import("@/pages/report
 
 // Alumni
 export const AlumniDonations = lazyWithRetry(() => import("@/pages/alumni/AlumniDonations"), "AlumniDonations");
+export const ContributionLinks = lazyWithRetry(() => import("@/pages/alumni/ContributionLinks"), "ContributionLinks");
+export const AlumniFunds = lazyWithRetry(() => import("@/pages/alumni/AlumniFunds"), "AlumniFunds");
 export const AlumniManager = lazyWithRetry(() => import("@/pages/alumni/AlumniManager"), "AlumniManager");
 
 // LMS

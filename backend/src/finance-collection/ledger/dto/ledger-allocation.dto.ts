@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { LiveKeysetModeDto } from '../../../common/dto/keyset-list-mode.dto';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -147,7 +148,7 @@ export class FinanceLedgerAllocateResponseDto {
   replayed!: boolean;
 }
 
-export class FinanceLedgerAllocationPageDto {
+export class FinanceLedgerAllocationPageDto extends LiveKeysetModeDto {
   @ApiProperty({ type: [FinanceLedgerAllocationResponseDto] })
   data!: FinanceLedgerAllocationResponseDto[];
   @ApiProperty({

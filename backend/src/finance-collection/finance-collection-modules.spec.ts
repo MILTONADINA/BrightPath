@@ -1,3 +1,4 @@
+import { FinanceFeeChoiceController } from './choices/finance-fee-choice.controller';
 import 'reflect-metadata';
 import { FinanceCollectionModule } from './finance-collection.module';
 import { FinanceLedgerModule } from './ledger/finance-ledger.module';
@@ -23,6 +24,7 @@ describe('finance collection module wiring', () => {
       FinanceWaiverController,
       FinanceDisputeController,
       FinanceFeeItemController,
+      FinanceFeeChoiceController,
       FinanceObligationBatchController,
       FinanceDuePolicyController,
     ]);

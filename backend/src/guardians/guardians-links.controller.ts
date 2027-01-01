@@ -9,7 +9,6 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  ForbiddenException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -19,6 +18,9 @@ import {
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
+import { GuardianLinkAdminGuard } from './guardian-link-admin.guard';
+import { GuardianReviewProofGuard } from '../identity/guardian-review-proof.guard';
+import { requestGrantPrincipalId } from '../common/request-identity';
 import { GuardiansService } from './guardians.service';
 import { LinkGuardianToStudentDto } from './dto/link-guardian.dto';
 import { UpdateGuardianLinkDto } from './dto/update-guardian-link.dto';
@@ -28,21 +30,17 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requireTenantId } from '../common/require-tenant-id';
 
-/**
- * Guardians Links Controller (split from GuardiansController)
- * Handles guardian-student link operations.
- */
 @ApiTags('Guardians')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('guardians')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard)
 export class GuardiansLinksController {
   constructor(private readonly guardiansService: GuardiansService) {}
 
   @Post('link')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @UseGuards(GuardianReviewProofGuard, GuardianLinkAdminGuard)
   @ApiOperation({ summary: 'Link a guardian to a student' })
   @ApiResponse({
     status: 201,
@@ -55,17 +53,16 @@ export class GuardiansLinksController {
     @Body() linkDto: LinkGuardianToStudentDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id;
-    if (!tenantId) {
-      throw new ForbiddenException(
-        'User not found or not associated with a tenant',
-      );
-    }
-    linkDto.tenant_id = tenantId;
-    return this.guardiansService.linkToStudent(linkDto, req.organizationScope);
+    linkDto.tenant_id = requireTenantId(req.user?.tenant_id);
+    return this.guardiansService.linkToStudent(
+      linkDto,
+      req.organizationScope,
+      requestGrantPrincipalId(req),
+    );
   }
 
   @Delete('link/:studentId/:guardianId')
+  @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Unlink a guardian from a student' })
   @ApiResponse({ status: 200, description: 'Guardian unlinked from student' })
@@ -86,6 +83,7 @@ export class GuardiansLinksController {
   }
 
   @Get(':guardianId/students')
+  @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'List students linked to a guardian (parent)' })
   @ApiResponse({ status: 200, description: 'Linked students returned' })
@@ -103,6 +101,7 @@ export class GuardiansLinksController {
   }
 
   @Delete('link/:linkId')
+  @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Delete a guardian-student link by id' })
   @ApiResponse({ status: 200, description: 'Guardian-student link deleted' })
@@ -121,6 +120,7 @@ export class GuardiansLinksController {
   }
 
   @Patch('link/:linkId')
+  @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Update a guardian-student link' })
   @ApiResponse({ status: 200, description: 'Guardian-student link updated' })

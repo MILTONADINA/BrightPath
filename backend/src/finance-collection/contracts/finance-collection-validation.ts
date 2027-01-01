@@ -52,6 +52,11 @@ export const FINANCE_COLLECTION_READ_COMPLETENESS: Readonly<
     bound:
       'one row per currency and state group, capped by LEDGER_RECONCILIATION_GROUP_CAP',
   }),
+  'GET /finance/fee-choices/schools': PAGINATED,
+  'GET /finance/fee-choices/academic-years': PAGINATED,
+  'GET /finance/fee-choices/terms': PAGINATED,
+  'GET /finance/fee-choices/grade-levels': PAGINATED,
+  'GET /finance/fee-choices/fee-structures': PAGINATED,
   'GET /payments/intents': PAGINATED,
   'GET /payments/intents/:id': SINGLE,
 });

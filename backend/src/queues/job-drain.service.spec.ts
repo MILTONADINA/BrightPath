@@ -39,6 +39,9 @@ describe('JobDrainService', () => {
   const count = jest.fn();
   const reclaimOrphaned = jest.fn(); // JobReaperService collaborator
   let scanned: Row[] = [];
+  const audit = jest.fn();
+  let heldAtClaim = false;
+  let lost = false;
 
   const txQueryRaw = jest.fn(async (q: { sql: string }): Promise<unknown> => {
     if (q.sql.includes('SELECT id, tenant_id')) {
@@ -59,6 +62,9 @@ describe('JobDrainService', () => {
       }));
     }
     // assertLeaseInTx: the claimant still holds its lease.
+    if (q.sql.includes('bp_guardian_barred'))
+      return [{ guardian_hold: heldAtClaim }];
+    if (lost) return [];
     return [{ id: 'held' }];
   });
 
@@ -66,12 +72,14 @@ describe('JobDrainService', () => {
   const transaction = jest.fn(async (cb: (tx: unknown) => Promise<unknown>) =>
     cb({
       $queryRaw: txQueryRaw,
+      audit_logs: { create: audit },
       $executeRaw: executeRaw,
       job_queue: { update },
     }),
   );
 
   const mockPrisma = {
+    $queryRaw: jest.fn().mockResolvedValue([{ guardian_hold: false }]),
     // FR-011 archive gate: no lifecycle transition => tenant not archived.
     tenant_lifecycle_transitions: {
       findFirst: jest.fn().mockResolvedValue(null),
@@ -169,6 +177,30 @@ describe('JobDrainService', () => {
     expect(executeRaw).not.toHaveBeenCalled();
     expect(email.process).not.toHaveBeenCalled();
   });
+
+  it.each(['email', 'sms'])(
+    'AC2 %s hold committed after preflight wins at claim and a lost lease cannot audit twice',
+    async (queue) => {
+      queryRaw.mockResolvedValue([row({ queue })]);
+      mockPrisma.$queryRaw.mockImplementationOnce(async () => {
+        heldAtClaim = true;
+        return [{ guardian_hold: false }];
+      });
+      try {
+        await service.drain();
+        expect(email.process).not.toHaveBeenCalled();
+        expect(sms.process).not.toHaveBeenCalled();
+        expect(audit).toHaveBeenCalledTimes(1);
+        lost = true;
+        mockPrisma.$queryRaw.mockResolvedValueOnce([{ guardian_hold: true }]);
+        await service.drain();
+        expect(audit).toHaveBeenCalledTimes(1);
+      } finally {
+        heldAtClaim = false;
+        lost = false;
+      }
+    },
+  );
 
   it('claims, dispatches to email processor, and marks completed', async () => {
     queryRaw.mockResolvedValue([row()]);

@@ -34,7 +34,7 @@ describe('FakeLearnerMembershipPrisma uncovered operators', () => {
 
   it('throws on an unknown model, skips dollar props, and raises unique violations', async () => {
     const db = new FakeLearnerMembershipPrisma();
-    expect((db as unknown as { $queryRaw: unknown }).$queryRaw).toBeUndefined();
+    expect((db as unknown as { $connect: unknown }).$connect).toBeUndefined();
     expect(() => (db as unknown as { grades: unknown }).grades).toThrow(
       'feature 22 must not touch model grades',
     );

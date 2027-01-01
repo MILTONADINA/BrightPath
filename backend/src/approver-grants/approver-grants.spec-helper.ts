@@ -67,10 +67,20 @@ function matches(row: Row, where: Row = {}): boolean {
         return JSON.stringify(value) === JSON.stringify(bound);
       if (operator === 'in' && Array.isArray(bound))
         return bound.includes(value);
+      if (operator === 'has')
+        return Array.isArray(value) && value.includes(bound);
+      if (operator === 'isEmpty')
+        return Array.isArray(value) && (value.length === 0) === bound;
       if (operator === 'hasSome' && Array.isArray(bound))
         return (
           Array.isArray(value) && value.some((item) => bound.includes(item))
         );
+      if (operator === 'has')
+        return Array.isArray(value) && value.includes(bound);
+      if (operator === 'has')
+        return Array.isArray(value) && value.includes(bound);
+      if (operator === 'isEmpty')
+        return Array.isArray(value) && (value.length === 0) === bound;
       if (operator === 'not') return value !== bound;
       // A to-one relation filter: the related record rides on the row.
       if (operator === 'is' && object(bound))
@@ -118,7 +128,7 @@ function table(rows: Row[] = []) {
   };
 }
 
-export function world() {
+export function world(labels = true) {
   /** What the database clock and isolation level answer; tests move them. */
   const clock = { now: NOW, isolation: 'read committed' };
   const db = {
@@ -144,7 +154,7 @@ export function world() {
       })),
     ),
     user_roles: table(
-      [ADMIN, PERSON, OTHER].map((user_id) => ({
+      (labels ? [ADMIN, PERSON, OTHER] : []).map((user_id) => ({
         id: randomUUID(),
         user_id,
         tenant_id: TENANT,

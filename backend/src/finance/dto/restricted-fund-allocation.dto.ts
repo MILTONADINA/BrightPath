@@ -55,11 +55,11 @@ export class RestrictedFundAllocationCreateDto {
 
   @ApiProperty({
     description: 'Restricted purpose reference the approver saw',
-    maxLength: 128,
+    maxLength: 200,
   })
   @IsString()
   @IsNotEmpty()
-  @MaxLength(128)
+  @MaxLength(200)
   purpose_ref!: string;
 
   @ApiProperty({

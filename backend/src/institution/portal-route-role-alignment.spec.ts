@@ -1,5 +1,5 @@
-import { INSTITUTION_SETUP_ROUTE_ROLES as F62_ROUTE_ROLES } from '../common/capabilities/institution-model-setup.capabilities';
 import { OrganizationInstitutionsController as F62InstitutionsController } from '../organization/organization-institutions.controller';
+import { OrganizationInstitutionTaxonomyDraftsController as F62TaxonomyDraftsController } from '../organization/organization-institution-taxonomy-drafts.controller';
 import * as F62 from '../organization/organization-institutions-spec-fixture';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { ClassesController } from '../classes/classes.controller';
@@ -107,8 +107,8 @@ it('BP-BLUEPRINT-0495-001 BP-BLUEPRINT-0495-AC-001: Changing institution type en
   expect(created.enabled_operations).toEqual([]);
   const leaf = created.organization_id;
 
-  const appended = await controller.appendTaxonomy(
-    req,
+  const appended = await s.taxonomy.append(
+    F62.actor,
     leaf,
     {
       intent_id: '87000000-0000-4000-8000-000000000001',
@@ -135,15 +135,16 @@ it('BP-BLUEPRINT-0495-001 BP-BLUEPRINT-0495-AC-001: Changing institution type en
 
   // A type change through the route needs an Idempotency-Key and writes nothing without it.
   const versions = s.tables.institution_taxonomy_versions.length;
+  const drafts = new F62TaxonomyDraftsController({} as never, {} as never);
   expect(() =>
-    controller.appendTaxonomy(
+    drafts.publishTaxonomy(
       req,
       leaf,
       {
         intent_id: '87000000-0000-4000-8000-000000000002',
-        base_version_no: 2,
-        institution_type: 'SECONDARY',
-      } as never,
+        draft_id: '87000000-0000-4000-8000-000000000003',
+        draft_no: 1,
+      },
       undefined,
       undefined,
     ),
@@ -155,7 +156,8 @@ it('BP-BLUEPRINT-0495-001 BP-BLUEPRINT-0495-AC-001: Changing institution type en
     Reflect.getMetadata(ROLES_KEY, c.prototype[m] as object),
   );
   expect(rolesAfter).toEqual(rolesBefore);
-  expect(Reflect.getMetadata(ROLES_KEY, F62InstitutionsController)).toEqual([
-    ...F62_ROUTE_ROLES,
-  ]);
+  // Feature 62 admits by stored authority only: no role list on the class.
+  expect(
+    Reflect.getMetadata(ROLES_KEY, F62InstitutionsController),
+  ).toBeUndefined();
 });

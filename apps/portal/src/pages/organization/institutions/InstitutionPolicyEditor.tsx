@@ -1,94 +1,73 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Alert, AlertTitle, Box, Button, Typography } from '@mui/material';
 import {
-  Alert,
-  AlertTitle,
-  Box,
-  Button,
-  CircularProgress,
-  MenuItem,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
-import {
+  type PolicyDraft,
   type PolicyElements,
   type PolicyVersion,
+  latestPolicyDraft,
   listPolicyHistory,
-  newIntent,
-  publishPolicy,
+  publishDraft,
+  savePolicyDraft,
 } from './institutionsApi';
 import { POLICY_FIELD_LABELS, type InstitutionErrorState, institutionErrorState } from './institutionErrors';
 import { InstitutionStateNotice } from './InstitutionStateNotice';
 import { InstitutionPolicyHistory } from './InstitutionPolicyHistory';
-
-/** Yes/No with no pre-selected answer: an unanswered question stays missing. */
-function YesNo({ label, value, onChange }: { label: string; value: boolean | undefined; onChange: (v: boolean) => void }) {
-  return (
-    <TextField select label={label} value={value === undefined ? '' : value ? 'yes' : 'no'} onChange={(e) => onChange(e.target.value === 'yes')}>
-      <MenuItem value="yes">Yes</MenuItem>
-      <MenuItem value="no">No</MenuItem>
-    </TextField>
-  );
-}
+import { InstitutionPolicyForm } from './InstitutionPolicyForm';
+import { DraftReview } from './DraftReview';
+import { useDraftAct } from './useDraftAct';
 
 const EMPTY: PolicyElements = { age: {}, guardian: {}, calendar: {}, grading: {}, attendance: {} };
+const yesNo = (v: boolean) => (v ? 'Yes' : 'No');
 
-/** US-62.3 policy editor: no value is pre-filled from the institution type. */
+const reviewRows = (d: PolicyDraft) =>
+  [
+    ['Effective from', new Date(d.effective_from).toLocaleString()],
+    ['Age of majority', String(d.age_of_majority_years)],
+    ['Minors need a guardian', yesNo(d.minor_requires_guardian)],
+    ['Guardian access to adults', d.adult_guardian_access === 'none' ? 'Never' : 'Only with the adult’s own grant'],
+    ['Calendar', d.calendar_ref],
+    ['Time zone', d.timezone],
+    ['Grading scheme', d.grading_scheme_ref],
+    ['Attendance mode', d.attendance_mode === 'daily' ? 'Daily' : 'Per session'],
+    ['Tell guardians about a minor’s absence', yesNo(d.notify_guardian_of_minor_absence)],
+  ] as const;
+
+/** US-62.3 policy editor: one person drafts, another publishes. Keyed by school. */
 export function InstitutionPolicyEditor({ organizationId }: { organizationId: string }) {
   const [history, setHistory] = useState<PolicyVersion[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadState, setLoadState] = useState<InstitutionErrorState | null>(null);
+  const [historyState, setHistoryState] = useState<InstitutionErrorState | null>(null);
   const [form, setForm] = useState<PolicyElements>(EMPTY);
   const [effectiveFrom, setEffectiveFrom] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [failure, setFailure] = useState<InstitutionErrorState | null>(null);
-  const [intent, setIntent] = useState(newIntent);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const loadHistory = useCallback(async () => {
     try {
       setHistory((await listPolicyHistory(organizationId)).items);
-      setLoadState(null);
+      setHistoryState(null);
     } catch (error) {
-      setLoadState(institutionErrorState(error));
-    } finally {
-      setLoading(false);
+      setHistoryState(institutionErrorState(error));
     }
   }, [organizationId]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    void loadHistory();
+  }, [loadHistory]);
 
-  const set = <K extends keyof PolicyElements>(element: K, patch: Partial<PolicyElements[K]>) => {
+  const { latest, loadState, failure, busy, act } = useDraftAct(organizationId, latestPolicyDraft, loadHistory);
+
+  const set = <K extends keyof PolicyElements>(element: K, patch: Partial<PolicyElements[K]>) =>
     setForm((f) => ({ ...f, [element]: { ...f[element], ...patch } }));
-    setIntent(newIntent());
+
+  const save = () => {
+    if (!latest) return;
+    const body = {
+      ...form,
+      base_version_no: latest.current_version_no,
+      effective_from: new Date(effectiveFrom).toISOString(),
+    };
+    void act('policy.draft', body, (intent) => savePolicyDraft(organizationId, body, intent));
   };
 
-  const publish = async () => {
-    setSaving(true);
-    setFailure(null);
-    try {
-      await publishPolicy(
-        organizationId,
-        {
-          ...form,
-          base_version_no: history[0]?.version_no ?? null,
-          effective_from: effectiveFrom ? new Date(effectiveFrom).toISOString() : '',
-        },
-        intent,
-      );
-      setIntent(newIntent());
-      await load();
-    } catch (error) {
-      setFailure(institutionErrorState(error));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  if (loading) return <CircularProgress aria-label="Loading policy" />;
-  if (loadState) return <InstitutionStateNotice state={loadState} />;
+  const draft = latest?.draft ?? null;
 
   return (
     <Box component="section" aria-labelledby="policy-editor-title" sx={{ maxWidth: 720 }}>
@@ -107,38 +86,30 @@ export function InstitutionPolicyEditor({ organizationId }: { organizationId: st
         </Alert>
       )}
       {failure && failure.kind !== 'incomplete' && <Box sx={{ mb: 2 }}><InstitutionStateNotice state={failure} /></Box>}
+      {loadState && <InstitutionStateNotice state={loadState} />}
 
-      <Stack spacing={2}>
-        <TextField label="Effective from" type="datetime-local" value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} InputLabelProps={{ shrink: true }} required />
-        <TextField
-          label="Age of majority (years)"
-          type="number"
-          value={form.age.age_of_majority_years ?? ''}
-          onChange={(e) => set('age', { age_of_majority_years: e.target.value === '' ? undefined : Number(e.target.value) })}
-          inputProps={{ min: 1, max: 40 }}
-        />
-        <YesNo label="Minors need an active guardian relationship" value={form.guardian.minor_requires_guardian} onChange={(v) => set('guardian', { minor_requires_guardian: v })} />
-        <TextField select label="Guardian access to adult learners" value={form.guardian.adult_guardian_access ?? ''} onChange={(e) => set('guardian', { adult_guardian_access: e.target.value as 'explicit_grant_only' | 'none' })}>
-          <MenuItem value="explicit_grant_only">Only with the adult’s own grant</MenuItem>
-          <MenuItem value="none">Never</MenuItem>
-        </TextField>
-        <TextField label="Calendar" value={form.calendar.calendar_ref ?? ''} onChange={(e) => set('calendar', { calendar_ref: e.target.value || undefined })} />
-        <TextField label="Time zone (e.g. Africa/Accra)" value={form.calendar.timezone ?? ''} onChange={(e) => set('calendar', { timezone: e.target.value || undefined })} />
-        <TextField label="Grading scheme" value={form.grading.grading_scheme_ref ?? ''} onChange={(e) => set('grading', { grading_scheme_ref: e.target.value || undefined })} />
-        <TextField select label="Attendance mode" value={form.attendance.attendance_mode ?? ''} onChange={(e) => set('attendance', { attendance_mode: e.target.value as 'daily' | 'per_session' })}>
-          <MenuItem value="daily">Daily</MenuItem>
-          <MenuItem value="per_session">Per session</MenuItem>
-        </TextField>
-        <YesNo label="Tell a minor’s guardian about absences" value={form.attendance.notify_guardian_of_minor_absence} onChange={(v) => set('attendance', { notify_guardian_of_minor_absence: v })} />
-        <Box>
-          <Button variant="contained" onClick={() => { void publish(); }} disabled={saving || !effectiveFrom}>
-            {saving ? 'Publishing…' : 'Publish new version'}
+      {latest && (
+        <>
+          <InstitutionPolicyForm form={form} effectiveFrom={effectiveFrom} onEffectiveFrom={setEffectiveFrom} onChange={set} />
+          <Button sx={{ mt: 2 }} variant="contained" onClick={save} disabled={busy || !effectiveFrom}>
+            Save draft
           </Button>
-        </Box>
-      </Stack>
+        </>
+      )}
+      {draft && (
+        <DraftReview
+          rows={reviewRows(draft)}
+          busy={busy}
+          onPublish={() => {
+            void act('policy.publish', [draft.id, draft.draft_no], (intent) =>
+              publishDraft(organizationId, 'policy/publications', draft, intent),
+            );
+          }}
+        />
+      )}
 
       <Typography variant="h6" component="h3" sx={{ mt: 4, mb: 1 }}>Version history</Typography>
-      <InstitutionPolicyHistory versions={history} />
+      {historyState ? <InstitutionStateNotice state={historyState} /> : <InstitutionPolicyHistory versions={history} />}
     </Box>
   );
 }

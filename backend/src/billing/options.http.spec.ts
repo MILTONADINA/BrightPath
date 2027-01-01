@@ -50,7 +50,16 @@ const db = {
       { id: school, type: 'school', is_active: true, archived_at: null },
     ],
   },
-  $queryRaw: query,
+  // The re-reads inside the write are answered apart from the queued rows.
+  $queryRaw: (strings: TemplateStringsArray | { sql: string }, ...args: []) => {
+    const sql = 'sql' in strings ? strings.sql : strings.join('?');
+    if (sql.includes('auth_mfa_elevations'))
+      return Promise.resolve([
+        { factor_id: 'factor', elevated_at: new Date(), principal_epoch: 1 },
+      ]);
+    if (sql.includes('from school_option_intents')) return Promise.resolve([]);
+    return query(strings, ...args) as Promise<object[]>;
+  },
   $transaction: async (fn: (tx: object) => Promise<object>) => fn(db),
 };
 let app: INestApplication;

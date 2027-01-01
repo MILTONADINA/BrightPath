@@ -1,3 +1,8 @@
+import {
+  GUARDIAN_PAUSED_REASON,
+  withholdDelivery,
+  heldContacts,
+} from '../identity/guardian-hold-recipient.helper';
 import { createHash } from 'crypto';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -49,6 +54,7 @@ export type ReminderDeliveryOutcome = {
 };
 
 export interface ReminderPayload {
+  withholdPhones?: (addresses: string[]) => Promise<boolean>;
   channel: string;
   emails?: string[];
   phones?: string[];
@@ -265,6 +271,9 @@ async function deliverPhoneReminder(
           .update(recipientIdentity)
           .digest('hex')
           .slice(0, 24);
+        const targets =
+          payload.channel === 'sms' ? [recipientIdentity] : phones;
+        if (await payload.withholdPhones?.(targets)) return false;
         const result = await payload.relay!.functions.invoke(functionName, {
           body,
           headers: {
@@ -374,13 +383,33 @@ export async function resolveInvoiceReminderContacts(
       };
     }),
   });
+  // Feature 21 P3-34: a held person's address typed on the learner is not used.
+  const held = await heldContacts(prisma, tenantId, studentId);
+  const phones =
+    directPhones.length > 0 ? directPhones : guardianContacts.phones;
+  const emails =
+    directEmails.length > 0 ? directEmails : guardianContacts.emails;
+  // Staff see in the audit log that an address was left out, and why.
+  const withheld = [...phones.filter(held.phone), ...emails.filter(held.email)];
+  if (withheld.length) {
+    await prisma.audit_logs.create({
+      data: {
+        tenant_id: tenantId,
+        action: 'finance.reminder_contact_withheld',
+        resource_type: 'student',
+        resource_id: studentId,
+        status: 'success',
+        changes: { reason: GUARDIAN_PAUSED_REASON, count: withheld.length },
+      },
+    });
+  }
   return {
     contacts: {
       // Guardian contacts are fallbacks. A student profile that already has a
       // channel address must behave exactly as before and receive one reminder,
       // rather than unexpectedly fanning out to every linked guardian.
-      phones: directPhones.length > 0 ? directPhones : guardianContacts.phones,
-      emails: directEmails.length > 0 ? directEmails : guardianContacts.emails,
+      phones: phones.filter((value) => !held.phone(value)),
+      emails: emails.filter((value) => !held.email(value)),
     },
     studentName: `${student.first_name} ${student.last_name}`.trim(),
   };
@@ -419,10 +448,25 @@ export async function sendResolvedInvoiceReminder(
   }
   const log = claimed;
   const claimedOutstanding = claimed.balance ?? '0.00';
+  // A hold placed after the claim counts too: ask again right before sending.
+  const withheld = (addresses: string[]) =>
+    withholdDelivery(
+      prisma,
+      tenantId,
+      claimed.studentId ?? null,
+      addresses,
+      log.id,
+    );
+  const recipients: string[] = [];
+  const contacts = channel === 'email' ? claimed.emails : claimed.phones;
+  for (const address of contacts ?? []) {
+    if (!(await withheld([address]))) recipients.push(address);
+  }
   const outcome = await deliverInvoiceReminder({
     channel,
-    emails: claimed.emails,
-    phones: claimed.phones,
+    emails: channel === 'email' ? recipients : [],
+    phones: channel === 'email' ? [] : recipients,
+    withholdPhones: withheld,
     tenantId,
     invoiceId,
     dispatchId: log.id,
@@ -479,6 +523,8 @@ type DispatchLog = {
   id: string;
   status?: string | null;
   acquired: boolean;
+  /** The invoice's learner; the hold check before sending is about them. */
+  studentId?: string;
   /** The invoice's school; the email effect is scoped to it. */
   organizationId?: string | null;
   balance?: string;
@@ -791,6 +837,7 @@ async function claimReminderDispatchLocked(
       currency,
       subject,
       message,
+      studentId: resolved.studentId,
       emails: contacts.emails,
       phones: contacts.phones,
     };
@@ -829,6 +876,7 @@ function reminderEmailEffect(
         actorId: effectActor.actorId,
       },
       intentId: log.id,
+      reminderLearner: log.studentId,
     },
   };
 }

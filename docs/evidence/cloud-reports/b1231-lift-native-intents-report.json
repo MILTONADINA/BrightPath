@@ -1,0 +1,41 @@
+{
+  "verdict": "PARTIAL",
+  "why_partial": "The lift is complete and adds no new failure in the runs below, but the brief asks for all green and dev itself is not: the same failures show on the untouched base. The lifted item also keeps its own PARTIAL: a stored intent still cannot be sent in the product.",
+  "branch": "feature/cloud-b1231-lift-native-intents",
+  "head": "ea1f647f1212d38f82dac878f62ddd55b33f287e (lifted code; this report commit follows it)",
+  "base": "origin/dev df4e8c83041ab739d7cc1f084fce4cd8a7e59a1a. origin/dev moved to e8dfb020fbd304e70f6b487ef4262fdf4addc7f1 during the run; none of the lifted files changed there; not merged, checks not rerun on it",
+  "lift": "git cherry-pick 9f402f1494..d826ce3373 (14 commits, no conflict). 20 of the 21 files are identical to d826ce3373. features/feature-57-api-sync.md differs only by dev's own +3/-1 change",
+  "commits": "14 cherry-picked commits, df4e8c8304..ea1f647f12, original messages kept",
+  "hand_written_lines": [],
+  "hand_written_note": "No line of the lifted files was written by hand. Only this report file is new.",
+  "migration_numbers_needed": 0,
+  "checks": {
+    "migrations_of_dev": "git diff --no-renames origin/dev HEAD -- supabase/migrations: empty",
+    "forbidden_heads": "full clone: 012b1416b8, 2b1a9d22df, a432f79de9, fd6f990fd5 are ancestors of neither dev nor d826ce3373",
+    "gitleaks": "8.24.3, --log-opts=origin/dev..HEAD: no leaks found",
+    "unbounded_queries": "PASS: 9116 backend files, 1931 findMany calls, zero unbounded",
+    "god_files": "PASS: 8548 source files scanned with four per-tree floors",
+    "backend_tsc": "exit 0",
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0); PASS",
+    "backend_jest_sync_offline_common_release_authority": "base and head identical: 89 failed, 14844 passed, 14933 total; same failing cases (includes the production admission census, which is not among the failures)",
+    "backend_repo_contract_whole_config": "base 62 failed, 1641 passed, 1703 total; head 61 failed, 1654 passed, 1715 total. No new failing case. One staff-grant-admission case failed on base only. The two lifted .postgres.repo-contract files pass",
+    "backend_specs_outside_those_folders_that_read_the_files": "7 suites, base and head identical: 3 failed, 92 passed",
+    "node_tests_that_read_the_files": "base and head identical: 556 pass, 21 fail of 577",
+    "flutter_analyze": "No issues found!",
+    "flutter_whole_suite": "head: 5340 passed, 2 failed (local_store_plaintext_purge_test, sync_queue_sqlite_lock_test). Those two files alone on base: the same 2 tests fail",
+    "gates_36_43_44": "[36] selftest PASS; [43] PASS; [44] both checkers PASS",
+    "migration_rls_and_restore_notes": "PASS; PASS: restore-note dependencies - 292 notes, 0 problems",
+    "gate_72_persistence_contract": "exit 1 on base and head with identical output (platform price/trial tables without tenant_id class; subscription_policy_drafts nullable tenant_id). Not from this item",
+    "openapi_freshness": "exit 1 on base and head: nest build, Cannot find name 'jest' (src/common/testing/app-module-routes.spec-helper.ts:69). swagger:export fails too. openapi.json is therefore NOT verified on the lifted head",
+    "routes_and_catalogue_ids": "the lift changes no catalogue file and adds no route"
+  },
+  "refused_command": "PreToolUse:Bash hook error: [command hook 3]: [guard-dangerous-bash] Refusing: rm -rf outside temp/build dirs needs a human. The command was an rm -rf of backend/dist ahead of a hand-run OpenAPI export. It was not retried in any form and the export was dropped.",
+  "missing": [
+    "All-green: the reds above are on dev and were not fixed (the brief says build nothing new)",
+    "OpenAPI freshness or export on the lifted head",
+    "Checks on origin/dev e8dfb020fb",
+    "f5c3978d38 and daa72cab39 (two later commits of the b1229 lane) are not in the accepted head and were not lifted",
+    "From the item itself: POST /sync/intents and /batch still answer 400 IDEMPOTENCY.KEY.UNSUPPORTED; no screen calls the new save functions; the grant-only admitting case waits for staff admission on dev",
+    "Verifier follow-up MEDIUM, not fixed here: the sync attendance upsert has no tenant-day future bound; fix before submit is opened"
+  ]
+}

@@ -143,6 +143,7 @@ async function world(caller: string, facts: Facts) {
         Promise.resolve('intent_id' in query.where ? null : approval),
       ),
     },
+    research_governance_decisions: { findFirst: jest.fn() },
     research_capability_grants: table(
       facts.holding === 'grant row'
         ? [

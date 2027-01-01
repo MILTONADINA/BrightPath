@@ -7,6 +7,7 @@ import {
 
 describe('CreateResearchProjectDto keyword transform', () => {
   const base = {
+    academic_program_id: '33333333-3333-4333-8333-333333333333',
     title: 'Thesis on X',
     research_type: 'thesis',
     student_program_enrollment_id: '11111111-1111-4111-8111-111111111111',

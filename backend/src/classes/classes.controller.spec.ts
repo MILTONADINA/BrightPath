@@ -180,7 +180,7 @@ describe('ClassesController', () => {
 
     it('findAllGradeLevels should delegate with userId', () => {
       ctrl.findAllGradeLevels(req);
-      expect(mockSvc.findAllGradeLevels).toHaveBeenCalledWith('u1');
+      expect(mockSvc.findAllGradeLevels).toHaveBeenCalledWith('u1', undefined);
     });
 
     it('removeGradeLevel should delegate with id and tenant_id', () => {

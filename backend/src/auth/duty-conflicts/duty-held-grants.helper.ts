@@ -1,5 +1,6 @@
 import { type Prisma } from '@prisma/client';
 import { type GrantRecord } from '../principal-grant.store';
+import { assertMaterializationWithinLimit } from '../../common/materialization-limit.helper';
 
 const PAGE = 200;
 
@@ -50,6 +51,7 @@ export async function readHeldGrants(
       orderBy: { id: 'asc' },
       take: PAGE,
     })) as GrantRecord[];
+    assertMaterializationWithinLimit(held.length, rows.length, 'Held grants');
     held.push(...(await unrevoked(client, tenantId, rows)));
     if (rows.length < PAGE) return held;
     after = rows[rows.length - 1].id;

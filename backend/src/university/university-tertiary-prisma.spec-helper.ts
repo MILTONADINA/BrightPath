@@ -8,6 +8,9 @@ export type Row = Record<string, unknown>;
 export type Tables = Record<string, Row[]>;
 
 type Cond = {
+  is?: Row;
+  has?: string;
+  isEmpty?: boolean;
   in?: unknown[];
   not?: unknown;
   lte?: unknown;
@@ -22,14 +25,35 @@ function cmp(a: unknown, b: unknown): number {
   return x < y ? -1 : x > y ? 1 : 0;
 }
 
+/** The raw reads of a duty check: this session's factor, and database time. */
+function rawRows(query?: { sql?: string }): unknown[] {
+  const sql = query?.sql ?? '';
+  if (sql.includes('has_verified_factor'))
+    return [
+      {
+        factor_id: 'factor-1',
+        elevated_at: new Date(),
+        principal_epoch: 0,
+        has_verified_factor: true,
+      },
+    ];
+  return sql.includes('clock_timestamp()') ? [{ now: new Date() }] : [];
+}
+
 export function matches(row: Row, where: Row = {}): boolean {
   return Object.entries(where).every(([key, cond]) => {
     if (key === 'OR') return (cond as Row[]).some((c) => matches(row, c));
+    if (key === 'AND') return (cond as Row[]).every((c) => matches(row, c));
+    if (key === 'NOT') return !matches(row, cond as Row);
     const value = row[key];
     if (cond === null) return value == null;
     if (cond instanceof Date) return value instanceof Date && +value === +cond;
     if (cond && typeof cond === 'object') {
       const c = cond as Cond;
+      if (c.is) return !!value && matches(value as Row, c.is);
+      if (c.has) return Array.isArray(value) && value.includes(c.has);
+      if (c.isEmpty !== undefined)
+        return Array.isArray(value) && (value.length === 0) === c.isEmpty;
       if (c.in) return c.in.includes(value);
       if (c.not !== undefined) return value !== c.not;
       if (c.lte !== undefined) return value != null && cmp(value, c.lte) <= 0;
@@ -41,12 +65,18 @@ export function matches(row: Row, where: Row = {}): boolean {
   });
 }
 
-function sorted(rows: Row[], orderBy?: Record<string, 'asc' | 'desc'>): Row[] {
+type SortField = Record<string, 'asc' | 'desc'>;
+function sorted(rows: Row[], orderBy?: SortField | SortField[]): Row[] {
   if (!orderBy) return rows;
-  const [[key, dir]] = Object.entries(orderBy);
-  return [...rows].sort((a, b) =>
-    dir === 'desc' ? cmp(b[key], a[key]) : cmp(a[key], b[key]),
-  );
+  const fields = Array.isArray(orderBy) ? orderBy : [orderBy];
+  return [...rows].sort((a, b) => {
+    for (const field of fields) {
+      const [[key, dir]] = Object.entries(field);
+      const delta = dir === 'desc' ? cmp(b[key], a[key]) : cmp(a[key], b[key]);
+      if (delta) return delta;
+    }
+    return 0;
+  });
 }
 
 export function buildTertiaryPrisma(tables: Tables, counter = { n: 0 }) {
@@ -146,7 +176,8 @@ export function buildTertiaryPrisma(tables: Tables, counter = { n: 0 }) {
     {},
     {
       get: (_t, name: string) => {
-        if (name === '$queryRaw') return () => Promise.resolve([]);
+        if (name === '$queryRaw')
+          return (query?: { sql?: string }) => Promise.resolve(rawRows(query));
         if (name === '$executeRaw') return () => Promise.resolve(1);
         // The chained audit fact (feature 15 FR-003): empty head, recorded append.
         if (name === 'audit_facts') return auditFacts;

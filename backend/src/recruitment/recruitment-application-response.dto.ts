@@ -146,6 +146,9 @@ export class RecruitmentAppealViewDto {
 
 /** One keyset page of appeals; `has_more` declares completeness. */
 export class RecruitmentAppealPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [RecruitmentAppealViewDto] })
   data!: RecruitmentAppealViewDto[];
 
@@ -231,6 +234,9 @@ export class RecruitmentCheckViewDto {
 
 /** One keyset page of checks; `has_more` declares completeness. */
 export class RecruitmentCheckPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [RecruitmentCheckViewDto] })
   data!: RecruitmentCheckViewDto[];
 

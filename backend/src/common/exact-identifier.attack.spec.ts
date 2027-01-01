@@ -324,6 +324,8 @@ describe('F2 privacy rights subject key', () => {
 describe('F2 report-card recipient authorization', () => {
   it('a wildcard recipient is not "a guardian address on file"', async () => {
     const prisma = await prismaOf({
+      // No guardian hold exists for this learner.
+      $queryRaw: async () => [],
       student_guardians: {
         findFirst: async (args: { where: { guardians: Where } }) =>
           matches({ email: 'alice@school.org' }, args.where.guardians)

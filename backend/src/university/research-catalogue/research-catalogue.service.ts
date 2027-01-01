@@ -4,6 +4,7 @@ import { ErrorCode } from '../../common/errors/error-codes';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ResearchCatalogueApproverPort } from './research-catalogue-approver.port';
 import {
+  change,
   activateFamily,
   revokeActivation,
 } from './research-catalogue-write.helper';
@@ -19,6 +20,8 @@ import type {
   ResearchCatalogueListQueryDto,
   ResearchCatalogueRevokeDto,
 } from './dto/research-catalogue.dto';
+
+import { choices, addDraft } from './research-catalogue-drafts.helper';
 
 const PAGE = 100;
 
@@ -75,11 +78,25 @@ export class ResearchCatalogueService {
     });
     const page = rows.slice(0, limit);
     return {
+      choices: await choices(this.prisma, scope),
       items: page.map(activationView),
       pagination: 'LIVE_KEYSET' as const,
       limit,
       next_cursor: rows.length > limit ? page[page.length - 1].id : null,
     };
+  }
+
+  draft(
+    actor: CatalogueActor,
+    organizationId: string,
+    dto: ResearchCatalogueActivateDto,
+  ) {
+    const scope = scopeOf(actor, organizationId);
+    return change(
+      { prisma: this.prisma, approver: this.approver },
+      scope,
+      (tx) => addDraft(tx, scope, dto),
+    );
   }
 
   async activate(

@@ -235,14 +235,7 @@ export async function rotateAssignmentHistory(
   });
 }
 
-/**
- * Re-file only the staff member's SOURCE-scoped role rows to the destination.
- * Nothing is added: tenant-wide rows and rows for other schools are untouched,
- * a row the destination already holds is dropped rather than duplicated, and
- * the source keeps no residual authority. The transfer therefore never
- * broadens what the person can reach. The profile's legacy school pointer is
- * moved only while it still names the source.
- */
+/** Remove source authority. Destination appointments are independent. */
 export async function refileSchoolScope(
   tx: Prisma.TransactionClient,
   tenantId: string,
@@ -250,37 +243,13 @@ export async function refileSchoolScope(
   sourceId: string,
   destinationId: string,
 ): Promise<void> {
-  const held = await tx.user_roles.findMany({
-    // prisma-scan-allow-unbounded: one person's roles in two schools, bounded
-    // by the finite role catalogue (unique user/tenant/organization/role).
+  await tx.user_roles.deleteMany({
     where: {
       user_id: staff.user_id,
       tenant_id: tenantId,
-      organization_id: { in: [sourceId, destinationId] },
-    },
-    select: { id: true, role: true, organization_id: true },
-  });
-  const atDestination = new Set(
-    held
-      .filter((row) => row.organization_id === destinationId)
-      .map((row) => row.role),
-  );
-  for (const row of held.filter((r) => r.organization_id === sourceId)) {
-    const where = {
-      id: row.id,
-      user_id: staff.user_id,
-      tenant_id: tenantId,
       organization_id: sourceId,
-    };
-    if (atDestination.has(row.role)) {
-      await tx.user_roles.deleteMany({ where });
-    } else {
-      await tx.user_roles.updateMany({
-        where,
-        data: { organization_id: destinationId, updated_at: new Date() },
-      });
-    }
-  }
+    },
+  });
   // FR-003: the source-school scope stops authorizing at the next request.
   await bumpPrincipalAuthority(tx, {
     tenantId,

@@ -211,7 +211,20 @@ export function buildFakePrisma(seed: { timezone?: string } = {}) {
   prisma.$transaction = jest.fn(
     async (fn: (tx: unknown) => Promise<unknown>) => {
       const journal: Undo[] = [];
-      const tx: Record<string, unknown> = {};
+      const tx: Record<string, unknown> = {
+        $queryRaw: (
+          _parts: TemplateStringsArray,
+          tenant: string,
+          school: string,
+          id: string,
+        ) =>
+          t.lms_accommodation_partitions.rows.filter(
+            (row) =>
+              row.tenant_id === tenant &&
+              row.organization_id === school &&
+              row.id === id,
+          ),
+      };
       for (const [name, table] of Object.entries(t)) {
         tx[name] = {
           findFirst: table.findFirst,

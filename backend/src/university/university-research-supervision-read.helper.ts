@@ -105,6 +105,19 @@ export async function loadAssignedProjectPage(
     where: {
       tenant_id: tenantId,
       id: { in: page.map((row) => row.project_id) },
+      academic_programs: {
+        is: {
+          tenant_id: tenantId,
+          academic_departments: {
+            is: {
+              tenant_id: tenantId,
+              faculties: {
+                is: { tenant_id: tenantId, organization_id: { in: schools } },
+              },
+            },
+          },
+        },
+      },
       student_program_enrollments: {
         is: {
           tenant_id: tenantId,
@@ -121,21 +134,21 @@ export async function loadAssignedProjectPage(
       proposal_version: true,
       proposal_date: true,
       submission_date: true,
-      student_program_enrollments: { select: { program_id: true } },
+      academic_program_id: true,
     },
     take: limit,
   });
   const byId = new Map(projects.map((row) => [row.id, row]));
   const items = page.flatMap((assignment) => {
     const project = byId.get(assignment.project_id);
-    if (!project) return [];
+    if (!project?.academic_program_id) return [];
     return [
       {
         id: project.id,
         title: project.title,
         status: project.status,
         proposal_version: project.proposal_version,
-        programme_id: project.student_program_enrollments.program_id,
+        programme_id: project.academic_program_id,
         relationship_role: assignment.role,
         proposal_date: project.proposal_date,
         submission_date: project.submission_date,

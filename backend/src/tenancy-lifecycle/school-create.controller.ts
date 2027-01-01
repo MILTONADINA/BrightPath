@@ -1,3 +1,6 @@
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { ownerReplay } from './owner-lifecycle.helper';
+import { beforeWrite } from '../common/errors/before-write.helper';
 import { requestGrantPrincipalId } from '../common/request-identity';
 import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
 import {
@@ -48,6 +51,7 @@ export class SchoolCreateController {
     private readonly creates: SchoolCreateService,
   ) {}
 
+  @ReplayedThrough(ownerReplay)
   @Post()
   @ApiOperation({
     summary:
@@ -73,7 +77,7 @@ export class SchoolCreateController {
     @Req() req: RoleScopedRequest & Request,
   ): Promise<TenancyLifecycleSchoolCreateResponseDto> {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'school.create', req);
+    await beforeWrite(() => this.authority.assert(actor, 'school.create', req));
     return this.creates.create(
       requireTenantId(req.user?.tenant_id),
       actor,

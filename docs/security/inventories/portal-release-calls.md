@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=104 UNCATALOGUED=4028 NOT-ENABLED=797; unsuppressed failures=4825. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=104 UNCATALOGUED=3918 NOT-ENABLED=927; unsuppressed failures=4845. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -22,12 +22,12 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | default / (shared application shell) | WebSessionMfaCeremonyController_enroll | POST /api/v1/auth/web-session/mfa/enroll | auth.bff.web_session_mfa_enroll | yes | OK | apps/portal/src/lib/api/auth/web-session.ts:128 |
 | default / (shared application shell) | BffMfaChallengeController_challenge | POST /api/v1/auth/web-session/mfa/challenge | auth.bff.web_session_mfa_challenge | no | NOT-ENABLED | apps/portal/src/lib/api/auth/web-session.ts:136 |
 | default / (shared application shell) | WebSessionMfaCeremonyController_verify | POST /api/v1/auth/web-session/mfa/verify | auth.bff.web_session_mfa_verify | no | NOT-ENABLED | apps/portal/src/lib/api/auth/web-session.ts:146 |
-| default / (shared application shell) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| default / (shared application shell) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | default / (shared application shell) | EventsController_list | GET /api/v1/events | — | no | UNCATALOGUED | apps/portal/src/lib/api/realtime.ts:34 |
 | default / (shared application shell) | OrganizationDetailController_getDetailedConfig | GET /api/v1/organization/config/detailed | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/plans.ts:185 |
-| default / (shared application shell) | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| default / (shared application shell) | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | default / (shared application shell) | SecurityWriteController_logSensitiveAction | POST /api/v1/security/sensitive-action-log | — | no | UNCATALOGUED | apps/portal/src/lib/auth/reauth.ts:121 |
-| default / (shared application shell) | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/auth/securityAuditLogger.ts:77 |
+| default / (shared application shell) | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/auth/securityAuditLogger.ts:77 |
 | default / (shared application shell) | (no generated operation) | GET :dynamic/auth/roles | — | no | UNCATALOGUED | apps/portal/src/lib/auth/session-roles.ts:143 |
 | default / (shared application shell) | UsersController_getMyProfile | GET /api/v1/users/me/profile | identity.self.profile.read | no | NOT-ENABLED | apps/portal/src/lib/auth/user-data-reads.ts:156 |
 | default / (shared application shell) | AuthIdentityController_triggerReauth | POST /api/v1/auth/identity/:userId/reauth | — | no | UNCATALOGUED | apps/portal/src/lib/auth/usernameAuth.ts:144 |
@@ -108,7 +108,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ProtectedRoute / (shared protected boundary) | AnalyticsPlatformMetricsController_fetchSystemHealthMetrics | GET /api/v1/analytics/system/health | — | no | UNCATALOGUED | apps/portal/src/lib/api/analytics/tracking.ts:134 |
 | ProtectedRoute / (shared protected boundary) | AnalyticsMetricsController_fetchValidationRules | GET /api/v1/analytics/validation-rules | — | no | UNCATALOGUED | apps/portal/src/lib/api/analytics/tracking.ts:181 |
 | ProtectedRoute / (shared protected boundary) | AnalyticsMetricsController_updateValidationRules | PUT /api/v1/analytics/validation-rules | — | no | UNCATALOGUED | apps/portal/src/lib/api/analytics/tracking.ts:188 |
-| ProtectedRoute / (shared protected boundary) | AnalyticsPlatformMetricsController_fetchPerformanceMetrics | GET /api/v1/analytics/performance/metrics | — | no | UNCATALOGUED | apps/portal/src/lib/api/analytics/tracking.ts:19 |
+| ProtectedRoute / (shared protected boundary) | AnalyticsPlatformMetricsController_fetchPerformanceMetrics | GET /api/v1/analytics/performance/metrics | platform.performance.database_size_read | no | NOT-ENABLED | apps/portal/src/lib/api/analytics/tracking.ts:19 |
 | ProtectedRoute / (shared protected boundary) | AnalyticsPlatformMetricsController_getNetworkAnalytics | GET /api/v1/analytics/network/analytics | — | no | UNCATALOGUED | apps/portal/src/lib/api/analytics/tracking.ts:201 |
 | ProtectedRoute / (shared protected boundary) | AnalyticsOnboardingController_getIncompleteOnboarding | GET /api/v1/analytics/onboarding/incomplete | — | no | UNCATALOGUED | apps/portal/src/lib/api/analytics/tracking.ts:251 |
 | ProtectedRoute / (shared protected boundary) | OrganizationOnboardingController_getUserOnboardingState | GET /api/v1/organization/onboarding-state | — | no | UNCATALOGUED | apps/portal/src/lib/api/analytics/tracking.ts:269 |
@@ -118,7 +118,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ProtectedRoute / (shared protected boundary) | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | ProtectedRoute / (shared protected boundary) | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | ProtectedRoute / (shared protected boundary) | UsersController_getMyProfile | GET /api/v1/users/me/profile | identity.self.profile.read | no | NOT-ENABLED | apps/portal/src/lib/api/auth/core.ts:56 |
-| ProtectedRoute / (shared protected boundary) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| ProtectedRoute / (shared protected boundary) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | ProtectedRoute / (shared protected boundary) | HodController_capabilities | GET /api/v1/hod/capabilities | — | no | UNCATALOGUED | apps/portal/src/lib/api/hod/department.ts:108 |
 | ProtectedRoute / (shared protected boundary) | OwnerDirectoryPagesController_organizations | GET /api/v1/owner/directory-pages/organizations | — | no | UNCATALOGUED | apps/portal/src/lib/api/owner-directory-pages.ts:7 |
 | ProtectedRoute / (shared protected boundary) | OwnerDirectoryPagesController_schools | GET /api/v1/owner/directory-pages/organizations/:id/schools | — | no | UNCATALOGUED | apps/portal/src/lib/api/owner-directory-pages.ts:7 |
@@ -131,7 +131,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ProtectedRoute / (shared protected boundary) | UsersController_getPasswordStatus | GET /api/v1/users/me/password-status | identity.self.password_status.read | yes | OK | apps/portal/src/lib/api/profile.ts:88 |
 | ProtectedRoute / (shared protected boundary) | SettingsIntegrationsController_findAllCountries | GET /api/v1/settings/countries | — | no | UNCATALOGUED | apps/portal/src/lib/api/settings/country-and-signup.ts:47 |
 | ProtectedRoute / (shared protected boundary) | SettingsIntegrationsExtController_findCountryById | GET /api/v1/settings/countries/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/settings/country-and-signup.ts:80 |
-| ProtectedRoute / (shared protected boundary) | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/auth/securityAuditLogger.ts:77 |
+| ProtectedRoute / (shared protected boundary) | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/auth/securityAuditLogger.ts:77 |
 | ProtectedRoute / (shared protected boundary) | (no generated operation) | GET :dynamic/auth/roles | — | no | UNCATALOGUED | apps/portal/src/lib/auth/session-roles.ts:143 |
 | ProtectedRoute / (shared protected boundary) | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | ProtectedRoute / (shared protected boundary) | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -150,6 +150,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ProtectedRoute / (shared protected boundary) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | ProtectedRoute / (shared protected boundary) | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | ProtectedRoute / (shared protected boundary) | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
+| RoleBasedLayout / (shared protected layout) | GuardianReviewController_list | GET /api/v1/identity/schools/:organizationId/guardian-reviews | guardian.review.list | no | NOT-ENABLED | apps/portal/src/components/identity/guardian-review-api.ts:57 |
 | RoleBasedLayout / (shared protected layout) | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | identity.self.capabilities.read | no | NOT-ENABLED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
 | RoleBasedLayout / (shared protected layout) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111 |
 | RoleBasedLayout / (shared protected layout) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
@@ -159,13 +160,13 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | RoleBasedLayout / (shared protected layout) | UsersPreferencesController_updateAccessibilityPreferences | POST /api/v1/users/accessibility | — | no | UNCATALOGUED | apps/portal/src/lib/api/accessibility-preferences.ts:26 |
 | RoleBasedLayout / (shared protected layout) | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | RoleBasedLayout / (shared protected layout) | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| RoleBasedLayout / (shared protected layout) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| RoleBasedLayout / (shared protected layout) | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:27 |
-| RoleBasedLayout / (shared protected layout) | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| RoleBasedLayout / (shared protected layout) | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| RoleBasedLayout / (shared protected layout) | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| RoleBasedLayout / (shared protected layout) | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:52 |
-| RoleBasedLayout / (shared protected layout) | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:57 |
+| RoleBasedLayout / (shared protected layout) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
+| RoleBasedLayout / (shared protected layout) | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:30 |
+| RoleBasedLayout / (shared protected layout) | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| RoleBasedLayout / (shared protected layout) | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| RoleBasedLayout / (shared protected layout) | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| RoleBasedLayout / (shared protected layout) | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:53 |
+| RoleBasedLayout / (shared protected layout) | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:58 |
 | RoleBasedLayout / (shared protected layout) | HodController_capabilities | GET /api/v1/hod/capabilities | — | no | UNCATALOGUED | apps/portal/src/lib/api/hod/department.ts:108 |
 | RoleBasedLayout / (shared protected layout) | ItSupportController_createTicket | POST /api/v1/it-support/tickets | — | no | UNCATALOGUED | apps/portal/src/lib/api/itSupport.ts:85 |
 | RoleBasedLayout / (shared protected layout) | NotificationController_getNotifications | GET /api/v1/notifications | notification.inbox.list | no | NOT-ENABLED | apps/portal/src/lib/api/notifications.ts:114 |
@@ -218,7 +219,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | RoleBasedLayout / (shared protected layout) | OwnerBillingController_createPrincipalTransferRequest | POST /api/v1/owner/principal-transfer-requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:45 |
 | RoleBasedLayout / (shared protected layout) | OrganizationBillingController_cancelTransfer | POST /api/v1/organization/transfer-requests/:id/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:49 |
 | RoleBasedLayout / (shared protected layout) | OrganizationBillingController_decideTransfer | POST /api/v1/organization/transfer-requests/:id/decide | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:57 |
-| RoleBasedLayout / (shared protected layout) | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| RoleBasedLayout / (shared protected layout) | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | RoleBasedLayout / (shared protected layout) | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | RoleBasedLayout / (shared protected layout) | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | RoleBasedLayout / (shared protected layout) | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -241,7 +242,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ProtectedPageLayout / (shared ProtectedPageLayout) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
 | ProtectedPageLayout / (shared ProtectedPageLayout) | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | ProtectedPageLayout / (shared ProtectedPageLayout) | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| ProtectedPageLayout / (shared ProtectedPageLayout) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| ProtectedPageLayout / (shared ProtectedPageLayout) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | ProtectedPageLayout / (shared ProtectedPageLayout) | HodController_capabilities | GET /api/v1/hod/capabilities | — | no | UNCATALOGUED | apps/portal/src/lib/api/hod/department.ts:108 |
 | ProtectedPageLayout / (shared ProtectedPageLayout) | EntitlementsSubscriptionController_getActivePlans | GET /api/v1/entitlements/plans | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:104 |
 | ProtectedPageLayout / (shared ProtectedPageLayout) | EntitlementsSubscriptionController_getActivePlans | GET /api/v1/entitlements/plans | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:130 |
@@ -269,7 +270,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PublicPageLayout / (shared PublicPageLayout) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
 | PublicPageLayout / (shared PublicPageLayout) | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | PublicPageLayout / (shared PublicPageLayout) | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| PublicPageLayout / (shared PublicPageLayout) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| PublicPageLayout / (shared PublicPageLayout) | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | PublicPageLayout / (shared PublicPageLayout) | HodController_capabilities | GET /api/v1/hod/capabilities | — | no | UNCATALOGUED | apps/portal/src/lib/api/hod/department.ts:108 |
 | PublicPageLayout / (shared PublicPageLayout) | EntitlementsSubscriptionController_getActivePlans | GET /api/v1/entitlements/plans | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:104 |
 | PublicPageLayout / (shared PublicPageLayout) | EntitlementsSubscriptionController_getActivePlans | GET /api/v1/entitlements/plans | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:130 |
@@ -297,7 +298,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AssessmentDefinitionsPage / /academic/assessment-definitions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
 | AssessmentDefinitionsPage / /academic/assessment-definitions | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | AssessmentDefinitionsPage / /academic/assessment-definitions | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| AssessmentDefinitionsPage / /academic/assessment-definitions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| AssessmentDefinitionsPage / /academic/assessment-definitions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | AssessmentDefinitionsPage / /academic/assessment-definitions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | AssessmentDefinitionsPage / /academic/assessment-definitions | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | AssessmentDefinitionsPage / /academic/assessment-definitions | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -326,7 +327,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-publication/policy.ts:65 |
 | AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | AssessmentPolicyManager / /academic/assessment-policies | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | AssessmentPolicyManager / /academic/assessment-policies | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | AssessmentPolicyManager / /academic/assessment-policies | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -348,7 +349,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AcademicCalendarManager / /academic/calendar | AcademicController_findAllYears | GET /api/v1/academic/years | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
 | AcademicCalendarManager / /academic/calendar | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | AcademicCalendarManager / /academic/calendar | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| AcademicCalendarManager / /academic/calendar | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| AcademicCalendarManager / /academic/calendar | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | AcademicCalendarManager / /academic/calendar | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | AcademicCalendarManager / /academic/calendar | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | AcademicCalendarManager / /academic/calendar | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -373,7 +374,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | CalendarVersionsPage / /academic/calendar-versions | AcademicCalendarVersionController_validation | GET /api/v1/academic/calendars/:id/validation | academic.calendar.validation | yes | OK | apps/portal/src/lib/api/academic-versions.ts:99 |
 | CalendarVersionsPage / /academic/calendar-versions | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | CalendarVersionsPage / /academic/calendar-versions | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| CalendarVersionsPage / /academic/calendar-versions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| CalendarVersionsPage / /academic/calendar-versions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | CalendarVersionsPage / /academic/calendar-versions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | CalendarVersionsPage / /academic/calendar-versions | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | CalendarVersionsPage / /academic/calendar-versions | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -397,7 +398,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:152 |
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| CohortVersionsPage / /academic/cohort-versions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| CohortVersionsPage / /academic/cohort-versions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | CohortVersionsPage / /academic/cohort-versions | CohortSectionLinkController_list | GET /api/v1/enrolment/schools/:organizationId/cohort-section-links | enrolment.cohort_section_link.list | no | NOT-ENABLED | apps/portal/src/lib/api/cohort-section-links.ts:26 |
 | CohortVersionsPage / /academic/cohort-versions | CohortSectionLinkController_sectionOptions | GET /api/v1/enrolment/schools/:organizationId/cohort-section-links/section-options | enrolment.cohort_section_link.section_options | no | NOT-ENABLED | apps/portal/src/lib/api/cohort-section-links.ts:32 |
 | CohortVersionsPage / /academic/cohort-versions | LocalePolicyLevelStructureController_inForce | GET /api/v1/academic/level-structures/in-force | academic.level_structure.in_force | yes | OK | apps/portal/src/lib/api/locale-policy.ts:121 |
@@ -426,7 +427,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AcademicDataManager / /academic/data | ProgramPagesController_findPage | GET /api/v1/academic/program-pages | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-program-pages.ts:15 |
 | AcademicDataManager / /academic/data | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | AcademicDataManager / /academic/data | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| AcademicDataManager / /academic/data | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| AcademicDataManager / /academic/data | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | AcademicDataManager / /academic/data | AcademicCoursesController_findAllCourses | GET /api/v1/academic/courses | — | no | UNCATALOGUED | apps/portal/src/lib/api/classes.ts:209 |
 | AcademicDataManager / /academic/data | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | AcademicDataManager / /academic/data | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -446,7 +447,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | EnrollmentsManager / /academic/enrollments/:classId? | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
 | EnrollmentsManager / /academic/enrollments/:classId? | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | EnrollmentsManager / /academic/enrollments/:classId? | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| EnrollmentsManager / /academic/enrollments/:classId? | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| EnrollmentsManager / /academic/enrollments/:classId? | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | EnrollmentsManager / /academic/enrollments/:classId? | EnrollmentsController_checkExisting | GET /api/v1/enrollments/check | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:13 |
 | EnrollmentsManager / /academic/enrollments/:classId? | ClassesController_findOne | GET /api/v1/classes/:id | classes.class.read | no | NOT-ENABLED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
 | EnrollmentsManager / /academic/enrollments/:classId? | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
@@ -484,7 +485,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | EnrollmentsManager / /academic/enrollments/:classId? | EnrollmentsController_findAll | GET /api/v1/enrollments | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/core.ts:85 |
 | EnrollmentsManager / /academic/enrollments/:classId? | EnrollmentsController_findByStudent | GET /api/v1/enrollments/student/:studentId | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/core.ts:94 |
 | EnrollmentsManager / /academic/enrollments/:classId? | EnrolmentExitController_read | GET /api/v1/enrollments/:id/exit | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/core.ts:94 |
-| EnrollmentsManager / /academic/enrollments/:classId? | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| EnrollmentsManager / /academic/enrollments/:classId? | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | EnrollmentsManager / /academic/enrollments/:classId? | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | EnrollmentsManager / /academic/enrollments/:classId? | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | EnrollmentsManager / /academic/enrollments/:classId? | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -508,13 +509,13 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | UsersPreferencesController_updateAccessibilityPreferences | POST /api/v1/users/accessibility | — | no | UNCATALOGUED | apps/portal/src/lib/api/accessibility-preferences.ts:26 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:27 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:52 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:57 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:30 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:53 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:58 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | EnrollmentsMutationsController_withdraw | POST /api/v1/enrollments/:id/withdraw | progression.enrolment.withdraw | yes | OK | apps/portal/src/lib/api/enrolment-exit.ts:75 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | EnrollmentsClassQueriesController_findByClass | GET /api/v1/enrollments/class/:classSectionId | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrolment-exit.ts:86 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | EnrollmentsController_findByStudent | GET /api/v1/enrollments/student/:studentId | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrolment-exit.ts:86 |
@@ -571,7 +572,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | OwnerBillingController_createPrincipalTransferRequest | POST /api/v1/owner/principal-transfer-requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:45 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | OrganizationBillingController_cancelTransfer | POST /api/v1/organization/transfer-requests/:id/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:49 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | OrganizationBillingController_decideTransfer | POST /api/v1/organization/transfer-requests/:id/decide | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:57 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -589,16 +590,16 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| GradeLevelsManager / /academic/grade-levels | AcademicGradeLevelsController_updateGradeLevel | PATCH /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:100 |
-| GradeLevelsManager / /academic/grade-levels | AcademicGradeLevelsController_removeGradeLevel | DELETE /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:128 |
-| GradeLevelsManager / /academic/grade-levels | ClassFormChoicesController_gradeLevels | GET /api/v1/classes/form/grade-levels | classes.class_form.grade_level_list | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:44 |
-| GradeLevelsManager / /academic/grade-levels | AcademicGradeLevelsController_findAllGradeLevels | GET /api/v1/academic/grade-levels | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:48 |
-| GradeLevelsManager / /academic/grade-levels | AcademicGradeLevelsController_findOneGradeLevel | GET /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:59 |
-| GradeLevelsManager / /academic/grade-levels | AcademicGradeLevelsController_createGradeLevel | POST /api/v1/academic/grade-levels | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:72 |
+| GradeLevelsManager / /academic/grade-levels | AcademicGradeLevelsController_updateGradeLevel | PATCH /api/v1/academic/grade-levels/:id | academic.grade_level.update | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:106 |
+| GradeLevelsManager / /academic/grade-levels | AcademicGradeLevelsController_removeGradeLevel | DELETE /api/v1/academic/grade-levels/:id | academic.grade_level.delete | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:134 |
+| GradeLevelsManager / /academic/grade-levels | ClassFormChoicesController_gradeLevels | GET /api/v1/classes/form/grade-levels | classes.class_form.grade_level_list | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:51 |
+| GradeLevelsManager / /academic/grade-levels | AcademicGradeLevelsController_findAllGradeLevels | GET /api/v1/academic/grade-levels | academic.grade_level.list | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:55 |
+| GradeLevelsManager / /academic/grade-levels | AcademicGradeLevelsController_findOneGradeLevel | GET /api/v1/academic/grade-levels/:id | academic.grade_level.read | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:66 |
+| GradeLevelsManager / /academic/grade-levels | AcademicGradeLevelSetupController_create | POST /api/v1/academic/grade-levels | academic.grade_level.add | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:78 |
 | GradeLevelsManager / /academic/grade-levels | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | GradeLevelsManager / /academic/grade-levels | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| GradeLevelsManager / /academic/grade-levels | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| GradeLevelsManager / /academic/grade-levels | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| GradeLevelsManager / /academic/grade-levels | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
+| GradeLevelsManager / /academic/grade-levels | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | GradeLevelsManager / /academic/grade-levels | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | GradeLevelsManager / /academic/grade-levels | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | GradeLevelsManager / /academic/grade-levels | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -628,7 +629,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:176 |
 | StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | StaffAssignmentsPage / /academic/staff-assignments | HireExistingMemberController_candidates | GET /api/v1/schools/:organizationId/staff-candidates | employment.existing_member.candidates.read | no | NOT-ENABLED | apps/portal/src/lib/api/staff/hire.ts:24 |
 | StaffAssignmentsPage / /academic/staff-assignments | HireExistingMemberController_hire | POST /api/v1/schools/:organizationId/staff-records | employment.existing_member.hire | no | NOT-ENABLED | apps/portal/src/lib/api/staff/hire.ts:36 |
 | StaffAssignmentsPage / /academic/staff-assignments | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
@@ -646,7 +647,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | StaffAssignmentsPage / /academic/staff-assignments | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | AcceptInvitation / /accept | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | AcceptInvitation / /accept | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| AcceptInvitation / /accept | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| AcceptInvitation / /accept | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | AcceptInvitation / /accept | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | AcceptInvitation / /accept | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | AcceptInvitation / /accept | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -662,7 +663,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AcceptInvitation / /accept | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | AcceptInvitation / /accept-invitation | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | AcceptInvitation / /accept-invitation | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| AcceptInvitation / /accept-invitation | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| AcceptInvitation / /accept-invitation | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | AcceptInvitation / /accept-invitation | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | AcceptInvitation / /accept-invitation | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | AcceptInvitation / /accept-invitation | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -678,7 +679,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AcceptInvitation / /accept-invitation | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | AcceptInvitation / /accept-invitation/:token | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | AcceptInvitation / /accept-invitation/:token | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| AcceptInvitation / /accept-invitation/:token | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| AcceptInvitation / /accept-invitation/:token | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | AcceptInvitation / /accept-invitation/:token | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | AcceptInvitation / /accept-invitation/:token | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | AcceptInvitation / /accept-invitation/:token | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -692,9 +693,9 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AcceptInvitation / /accept-invitation/:token | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AcceptInvitation / /accept-invitation/:token | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | AcceptInvitation / /accept-invitation/:token | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| AcademicStructure / /admin/academic-structure | AcademicController_updateYear | PATCH /api/v1/academic/years/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useAcademicData/academic-years.ts:108 |
-| AcademicStructure / /admin/academic-structure | AcademicController_removeYear | DELETE /api/v1/academic/years/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useAcademicData/academic-years.ts:142 |
-| AcademicStructure / /admin/academic-structure | AcademicYearCreateController_create | POST /api/v1/academic/calendar-years | academic.year.create | yes | OK | apps/portal/src/hooks/useAcademicData/academic-years.ts:64 |
+| AcademicStructure / /admin/academic-structure | AcademicController_updateYear | PATCH /api/v1/academic/years/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useAcademicData/academic-years.ts:110 |
+| AcademicStructure / /admin/academic-structure | AcademicController_removeYear | DELETE /api/v1/academic/years/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useAcademicData/academic-years.ts:144 |
+| AcademicStructure / /admin/academic-structure | AcademicYearCreateController_create | POST /api/v1/academic/calendar-years | academic.year.create | yes | OK | apps/portal/src/hooks/useAcademicData/academic-years.ts:66 |
 | AcademicStructure / /admin/academic-structure | AcademicCoursesController_updateCourse | PATCH /api/v1/academic/courses/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useAcademicData/courses.ts:105 |
 | AcademicStructure / /admin/academic-structure | AcademicCoursesController_removeCourse | DELETE /api/v1/academic/courses/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useAcademicData/courses.ts:139 |
 | AcademicStructure / /admin/academic-structure | AcademicCoursesController_createCourse | POST /api/v1/academic/courses | — | no | UNCATALOGUED | apps/portal/src/hooks/useAcademicData/courses.ts:71 |
@@ -712,18 +713,18 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AcademicStructure / /admin/academic-structure | ClassesController_remove | DELETE /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:182 |
 | AcademicStructure / /admin/academic-structure | ClassFormChoicesController_classes | GET /api/v1/classes/form/classes | classes.class_form.class_list | no | NOT-ENABLED | apps/portal/src/hooks/useClasses.ts:67 |
 | AcademicStructure / /admin/academic-structure | ClassesController_findAll | GET /api/v1/classes | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:78 |
-| AcademicStructure / /admin/academic-structure | AcademicGradeLevelsController_updateGradeLevel | PATCH /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:100 |
-| AcademicStructure / /admin/academic-structure | AcademicGradeLevelsController_removeGradeLevel | DELETE /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:128 |
-| AcademicStructure / /admin/academic-structure | ClassFormChoicesController_gradeLevels | GET /api/v1/classes/form/grade-levels | classes.class_form.grade_level_list | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:44 |
-| AcademicStructure / /admin/academic-structure | AcademicGradeLevelsController_findAllGradeLevels | GET /api/v1/academic/grade-levels | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:48 |
-| AcademicStructure / /admin/academic-structure | AcademicGradeLevelsController_findOneGradeLevel | GET /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:59 |
-| AcademicStructure / /admin/academic-structure | AcademicGradeLevelsController_createGradeLevel | POST /api/v1/academic/grade-levels | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:72 |
+| AcademicStructure / /admin/academic-structure | AcademicGradeLevelsController_updateGradeLevel | PATCH /api/v1/academic/grade-levels/:id | academic.grade_level.update | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:106 |
+| AcademicStructure / /admin/academic-structure | AcademicGradeLevelsController_removeGradeLevel | DELETE /api/v1/academic/grade-levels/:id | academic.grade_level.delete | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:134 |
+| AcademicStructure / /admin/academic-structure | ClassFormChoicesController_gradeLevels | GET /api/v1/classes/form/grade-levels | classes.class_form.grade_level_list | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:51 |
+| AcademicStructure / /admin/academic-structure | AcademicGradeLevelsController_findAllGradeLevels | GET /api/v1/academic/grade-levels | academic.grade_level.list | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:55 |
+| AcademicStructure / /admin/academic-structure | AcademicGradeLevelsController_findOneGradeLevel | GET /api/v1/academic/grade-levels/:id | academic.grade_level.read | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:66 |
+| AcademicStructure / /admin/academic-structure | AcademicGradeLevelSetupController_create | POST /api/v1/academic/grade-levels | academic.grade_level.add | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:78 |
 | AcademicStructure / /admin/academic-structure | AcademicCalendarYearChoicesController_list | GET /api/v1/academic/calendar-years | academic.year.choices_read | no | NOT-ENABLED | apps/portal/src/lib/api/academic-choices.ts:26 |
 | AcademicStructure / /admin/academic-structure | AcademicController_findAllYears | GET /api/v1/academic/years | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
 | AcademicStructure / /admin/academic-structure | ProgramPagesController_findPage | GET /api/v1/academic/program-pages | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-program-pages.ts:15 |
 | AcademicStructure / /admin/academic-structure | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | AcademicStructure / /admin/academic-structure | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| AcademicStructure / /admin/academic-structure | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| AcademicStructure / /admin/academic-structure | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | AcademicStructure / /admin/academic-structure | ClassesController_create | POST /api/v1/classes | classes.class.create | no | NOT-ENABLED | apps/portal/src/lib/api/classes-create.ts:14 |
 | AcademicStructure / /admin/academic-structure | AcademicCoursesController_findAllCourses | GET /api/v1/academic/courses | — | no | UNCATALOGUED | apps/portal/src/lib/api/classes.ts:209 |
 | AcademicStructure / /admin/academic-structure | StaffController_findAll | GET /api/v1/staff | — | no | UNCATALOGUED | apps/portal/src/lib/api/staff/crud.ts:134 |
@@ -776,7 +777,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AcademicStructure / /admin/academic-structure | OwnerBillingController_createPrincipalTransferRequest | POST /api/v1/owner/principal-transfer-requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:45 |
 | AcademicStructure / /admin/academic-structure | OrganizationBillingController_cancelTransfer | POST /api/v1/organization/transfer-requests/:id/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:49 |
 | AcademicStructure / /admin/academic-structure | OrganizationBillingController_decideTransfer | POST /api/v1/organization/transfer-requests/:id/decide | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:57 |
-| AcademicStructure / /admin/academic-structure | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| AcademicStructure / /admin/academic-structure | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | AcademicStructure / /admin/academic-structure | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | AcademicStructure / /admin/academic-structure | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | AcademicStructure / /admin/academic-structure | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -791,14 +792,14 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AcademicStructure / /admin/academic-structure | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AcademicStructure / /admin/academic-structure | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | AcademicStructure / /admin/academic-structure | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| AcademicYearManagement / /admin/academic-years | AcademicYearCreateController_create | POST /api/v1/academic/calendar-years | academic.year.create | yes | OK | apps/portal/src/hooks/useAcademicData/academic-years.ts:64 |
+| AcademicYearManagement / /admin/academic-years | AcademicYearCreateController_create | POST /api/v1/academic/calendar-years | academic.year.create | yes | OK | apps/portal/src/hooks/useAcademicData/academic-years.ts:66 |
 | AcademicYearManagement / /admin/academic-years | AcademicTermsController_findAllTerms | GET /api/v1/academic/terms | — | no | UNCATALOGUED | apps/portal/src/hooks/useAcademicData/terms.ts:24 |
 | AcademicYearManagement / /admin/academic-years | AcademicCalendarYearChoicesController_list | GET /api/v1/academic/calendar-years | academic.year.choices_read | no | NOT-ENABLED | apps/portal/src/lib/api/academic-choices.ts:26 |
 | AcademicYearManagement / /admin/academic-years | AcademicController_findAllYears | GET /api/v1/academic/years | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
 | AcademicYearManagement / /admin/academic-years | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | AcademicYearManagement / /admin/academic-years | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| AcademicYearManagement / /admin/academic-years | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| AcademicYearManagement / /admin/academic-years | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| AcademicYearManagement / /admin/academic-years | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
+| AcademicYearManagement / /admin/academic-years | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | AcademicYearManagement / /admin/academic-years | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | AcademicYearManagement / /admin/academic-years | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | AcademicYearManagement / /admin/academic-years | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -814,8 +815,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AcademicYearManagement / /admin/academic-years | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | AuditLogViewer / /admin/audit-logs | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | AuditLogViewer / /admin/audit-logs | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| AuditLogViewer / /admin/audit-logs | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| AuditLogViewer / /admin/audit-logs | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/core.ts:100 |
+| AuditLogViewer / /admin/audit-logs | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
+| AuditLogViewer / /admin/audit-logs | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/api/sessions/core.ts:100 |
 | AuditLogViewer / /admin/audit-logs | SecurityOnpremController_getSettings | GET /api/v1/security/settings | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/core.ts:128 |
 | AuditLogViewer / /admin/audit-logs | SecurityWriteController_updateSettings | POST /api/v1/security/settings | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/core.ts:142 |
 | AuditLogViewer / /admin/audit-logs | SecurityApiKeysController_list | GET /api/v1/security/api-keys | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/core.ts:188 |
@@ -858,7 +859,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AuditLogViewer / /admin/audit-logs | MiscSecurityController_removeIp | DELETE /api/v1/security/ip-whitelist/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/mfa-and-devices.ts:205 |
 | AuditLogViewer / /admin/audit-logs | Security2faController_status | GET /api/v1/security/2fa/status | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/mfa-and-devices.ts:21 |
 | AuditLogViewer / /admin/audit-logs | MiscSecurityController_checkIp | POST /api/v1/security/ip-whitelist/check | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/mfa-and-devices.ts:212 |
-| AuditLogViewer / /admin/audit-logs | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/mfa-and-devices.ts:256 |
+| AuditLogViewer / /admin/audit-logs | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/api/sessions/mfa-and-devices.ts:256 |
 | AuditLogViewer / /admin/audit-logs | SecurityWriteController_resolveAuditEvent | POST /api/v1/security/audit-events/:eventId/resolve | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/mfa-and-devices.ts:266 |
 | AuditLogViewer / /admin/audit-logs | SecurityMfaController_enableMfa | POST /api/v1/security/mfa/:userId/enable | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/mfa-and-devices.ts:31 |
 | AuditLogViewer / /admin/audit-logs | SecurityMfaController_verifyMfa | POST /api/v1/security/mfa/:userId/verify | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/mfa-and-devices.ts:40 |
@@ -891,7 +892,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AuditLogViewer / /admin/audit-logs | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | AuditSearch / /admin/audit-search | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | AuditSearch / /admin/audit-search | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| AuditSearch / /admin/audit-search | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| AuditSearch / /admin/audit-search | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | AuditSearch / /admin/audit-search | AuditSearchSnapshotController_search | GET /api/v1/audit/search | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant-isolation-audit.ts:105 |
 | AuditSearch / /admin/audit-search | AuditSearchSnapshotController_createSnapshot | POST /api/v1/audit/search/snapshots | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant-isolation-audit.ts:122 |
 | AuditSearch / /admin/audit-search | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
@@ -917,19 +918,19 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ClassesManagement / /admin/classes | ClassesController_remove | DELETE /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:182 |
 | ClassesManagement / /admin/classes | ClassFormChoicesController_classes | GET /api/v1/classes/form/classes | classes.class_form.class_list | no | NOT-ENABLED | apps/portal/src/hooks/useClasses.ts:67 |
 | ClassesManagement / /admin/classes | ClassesController_findAll | GET /api/v1/classes | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:78 |
-| ClassesManagement / /admin/classes | AcademicGradeLevelsController_updateGradeLevel | PATCH /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:100 |
-| ClassesManagement / /admin/classes | AcademicGradeLevelsController_removeGradeLevel | DELETE /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:128 |
-| ClassesManagement / /admin/classes | ClassFormChoicesController_gradeLevels | GET /api/v1/classes/form/grade-levels | classes.class_form.grade_level_list | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:44 |
-| ClassesManagement / /admin/classes | AcademicGradeLevelsController_findAllGradeLevels | GET /api/v1/academic/grade-levels | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:48 |
-| ClassesManagement / /admin/classes | AcademicGradeLevelsController_findOneGradeLevel | GET /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:59 |
-| ClassesManagement / /admin/classes | AcademicGradeLevelsController_createGradeLevel | POST /api/v1/academic/grade-levels | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:72 |
+| ClassesManagement / /admin/classes | AcademicGradeLevelsController_updateGradeLevel | PATCH /api/v1/academic/grade-levels/:id | academic.grade_level.update | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:106 |
+| ClassesManagement / /admin/classes | AcademicGradeLevelsController_removeGradeLevel | DELETE /api/v1/academic/grade-levels/:id | academic.grade_level.delete | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:134 |
+| ClassesManagement / /admin/classes | ClassFormChoicesController_gradeLevels | GET /api/v1/classes/form/grade-levels | classes.class_form.grade_level_list | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:51 |
+| ClassesManagement / /admin/classes | AcademicGradeLevelsController_findAllGradeLevels | GET /api/v1/academic/grade-levels | academic.grade_level.list | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:55 |
+| ClassesManagement / /admin/classes | AcademicGradeLevelsController_findOneGradeLevel | GET /api/v1/academic/grade-levels/:id | academic.grade_level.read | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:66 |
+| ClassesManagement / /admin/classes | AcademicGradeLevelSetupController_create | POST /api/v1/academic/grade-levels | academic.grade_level.add | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:78 |
 | ClassesManagement / /admin/classes | AcademicCalendarYearChoicesController_list | GET /api/v1/academic/calendar-years | academic.year.choices_read | no | NOT-ENABLED | apps/portal/src/lib/api/academic-choices.ts:26 |
 | ClassesManagement / /admin/classes | AcademicController_findAllYears | GET /api/v1/academic/years | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
 | ClassesManagement / /admin/classes | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | ClassesManagement / /admin/classes | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| ClassesManagement / /admin/classes | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| ClassesManagement / /admin/classes | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | ClassesManagement / /admin/classes | ClassesController_create | POST /api/v1/classes | classes.class.create | no | NOT-ENABLED | apps/portal/src/lib/api/classes-create.ts:14 |
-| ClassesManagement / /admin/classes | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| ClassesManagement / /admin/classes | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | ClassesManagement / /admin/classes | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | ClassesManagement / /admin/classes | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | ClassesManagement / /admin/classes | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -953,7 +954,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AdminDashboard / /admin/dashboard | AcademicController_findAllYears | GET /api/v1/academic/years | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
 | AdminDashboard / /admin/dashboard | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | AdminDashboard / /admin/dashboard | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| AdminDashboard / /admin/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| AdminDashboard / /admin/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | AdminDashboard / /admin/dashboard | FinanceReconciliationController_listCreditNotes | GET /api/v1/finance/credit-notes | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/credit-notes.ts:111 |
 | AdminDashboard / /admin/dashboard | FinanceReconciliationController_applyCreditNote | POST /api/v1/finance/credit-notes/:creditNoteId/apply | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/credit-notes.ts:170 |
 | AdminDashboard / /admin/dashboard | FinanceFeeRemindersController_listRules | GET /api/v1/finance/fee-reminders/rules | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/fee-reminders.ts:105 |
@@ -995,12 +996,12 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AdminDashboard / /admin/dashboard | FinanceInvoiceActionsController_cancel | POST /api/v1/finance/invoices/:id/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:139 |
 | AdminDashboard / /admin/dashboard | FinanceInvoicesController_updateInvoice | PATCH /api/v1/finance/invoices/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:154 |
 | AdminDashboard / /admin/dashboard | FinanceInvoicesController_createInvoice | POST /api/v1/finance/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:165 |
-| AdminDashboard / /admin/dashboard | FinanceInvoiceOpsController_exportInvoices | GET /api/v1/finance/invoices/export | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:170 |
+| AdminDashboard / /admin/dashboard | FinanceInvoiceOpsController_exportInvoices | GET /api/v1/finance/invoices/export | finance.invoice_export.read | no | NOT-ENABLED | apps/portal/src/lib/api/financial/invoices.ts:170 |
 | AdminDashboard / /admin/dashboard | FinanceInvoicesController_findOneInvoice | GET /api/v1/finance/invoices/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:170 |
 | AdminDashboard / /admin/dashboard | FinanceInvoicesController_getRecentInvoices | GET /api/v1/finance/invoices/recent | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:170 |
 | AdminDashboard / /admin/dashboard | FinancePaymentsExtraController_unreconciledInvoices | GET /api/v1/finance/invoices/unreconciled | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:170 |
 | AdminDashboard / /admin/dashboard | FinanceReconciliationCandidatesController_unpaid | GET /api/v1/finance/invoices/unpaid | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:170 |
-| AdminDashboard / /admin/dashboard | FinanceInvoiceOpsController_exportInvoices | GET /api/v1/finance/invoices/export | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:188 |
+| AdminDashboard / /admin/dashboard | FinanceInvoiceOpsController_exportInvoices | GET /api/v1/finance/invoices/export | finance.invoice_export.read | no | NOT-ENABLED | apps/portal/src/lib/api/financial/invoices.ts:188 |
 | AdminDashboard / /admin/dashboard | FinanceInvoiceOpsController_bulkInvoices | POST /api/v1/finance/invoices/bulk | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:195 |
 | AdminDashboard / /admin/dashboard | FinanceStudentsController_invoiceTenant | GET /api/v1/finance/invoices/:id/tenant | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:215 |
 | AdminDashboard / /admin/dashboard | FinanceStudentsController_search | GET /api/v1/finance/students/search | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:231 |
@@ -1010,14 +1011,14 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AdminDashboard / /admin/dashboard | FinanceInvoicesController_createInvoice | POST /api/v1/finance/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:48 |
 | AdminDashboard / /admin/dashboard | FinanceFeeStructuresController_createFeeStructure | POST /api/v1/finance/fee-structures | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:98 |
 | AdminDashboard / /admin/dashboard | FinanceAnalyticsController_paymentAnalytics | GET /api/v1/finance/analytics/payments | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-analytics.ts:71 |
-| AdminDashboard / /admin/dashboard | FinancePaymentsExtraController_exportPaymentsPage | GET /api/v1/finance/payments/export-page | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-export-pages.ts:57 |
+| AdminDashboard / /admin/dashboard | FinancePaymentsExtraController_exportPaymentsPage | GET /api/v1/finance/payments/export-page | finance.payment_export.list | no | NOT-ENABLED | apps/portal/src/lib/api/financial/payment-export-pages.ts:57 |
 | AdminDashboard / /admin/dashboard | FinancePaymentsController_getPaymentsByInvoices | GET /api/v1/finance/payments/by-invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-history-helper.ts:16 |
 | AdminDashboard / /admin/dashboard | FinancePaymentHistoryController_getStudentPaymentHistory | GET /api/v1/finance/students/:studentId/payments | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-history-helper.ts:34 |
 | AdminDashboard / /admin/dashboard | FinanceGatewayPaymentsController_mpesa | POST /api/v1/finance/mpesa/initiate | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-initiations.ts:27 |
 | AdminDashboard / /admin/dashboard | FinanceGatewayPaymentsController_stripe | POST /api/v1/finance/stripe/create-intent | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-initiations.ts:36 |
 | AdminDashboard / /admin/dashboard | FinanceGatewayPaymentsController_mtn | POST /api/v1/finance/payments/mtn/initiate | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-initiations.ts:55 |
 | AdminDashboard / /admin/dashboard | FinanceGatewayPaymentsController_airtel | POST /api/v1/finance/payments/airtel/initiate | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-initiations.ts:68 |
-| AdminDashboard / /admin/dashboard | FinancePaymentsController_findAllPayments | GET /api/v1/finance/payments | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-pages.ts:46 |
+| AdminDashboard / /admin/dashboard | FinancePaymentsController_findAllPayments | GET /api/v1/finance/payments | finance.payment.list | no | NOT-ENABLED | apps/portal/src/lib/api/financial/payment-pages.ts:46 |
 | AdminDashboard / /admin/dashboard | FinancePayerPaymentsController_receipt | GET /api/v1/finance/payer/payments/:id/receipt | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:104 |
 | AdminDashboard / /admin/dashboard | FinanceParentReceiptsController_pdfForStudent | GET /api/v1/finance/students/:studentId/payments/:paymentId/receipt-pdf | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:114 |
 | AdminDashboard / /admin/dashboard | FinanceDocumentsController_receiptEmail | POST /api/v1/finance/receipts/email | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:129 |
@@ -1033,7 +1034,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AdminDashboard / /admin/dashboard | FinancePaymentsController_getPaymentsByInvoices | GET /api/v1/finance/payments/by-invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
 | AdminDashboard / /admin/dashboard | FinancePaymentsController_getRecentPayments | GET /api/v1/finance/payments/recent | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
 | AdminDashboard / /admin/dashboard | FinancePaymentsExtraController_checkDuplicate | GET /api/v1/finance/payments/check-duplicate | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
-| AdminDashboard / /admin/dashboard | FinancePaymentsExtraController_exportPaymentsPage | GET /api/v1/finance/payments/export-page | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
+| AdminDashboard / /admin/dashboard | FinancePaymentsExtraController_exportPaymentsPage | GET /api/v1/finance/payments/export-page | finance.payment_export.list | no | NOT-ENABLED | apps/portal/src/lib/api/financial/payments.ts:79 |
 | AdminDashboard / /admin/dashboard | FinancePaymentsExtraController_unreconciledPayments | GET /api/v1/finance/payments/unreconciled | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
 | AdminDashboard / /admin/dashboard | FinanceReconciliationCandidatesController_quarantinePage | GET /api/v1/finance/payments/quarantine | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
 | AdminDashboard / /admin/dashboard | FinanceReconciliationCandidatesController_unmatched | GET /api/v1/finance/payments/unmatched | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
@@ -1047,10 +1048,10 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AdminDashboard / /admin/dashboard | FinanceDashboardController_overdueFees | GET /api/v1/finance/overdue-fees | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/refunds.ts:218 |
 | AdminDashboard / /admin/dashboard | FinanceRefundsController_findAllRefunds | GET /api/v1/finance/refunds | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/refunds.ts:90 |
 | AdminDashboard / /admin/dashboard | FinanceRefundsController_findAllRefunds | GET /api/v1/finance/refunds | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/refunds.ts:91 |
-| AdminDashboard / /admin/dashboard | FinanceStudentsController_listForStatements | GET /api/v1/finance/students/list-for-statements | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/statement-students.ts:15 |
+| AdminDashboard / /admin/dashboard | FinanceStudentsController_listForStatements | GET /api/v1/finance/students/list-for-statements | finance.statement_student.list | no | NOT-ENABLED | apps/portal/src/lib/api/financial/statement-students.ts:15 |
 | AdminDashboard / /admin/dashboard | FinanceStudentFinanceController_getStudentInvoices | GET /api/v1/finance/students/:studentId/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/student-invoice-pages.ts:9 |
 | AdminDashboard / /admin/dashboard | FinanceStudentsController_listBasic | GET /api/v1/finance/students/list-basic | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/student-selectors.ts:9 |
-| AdminDashboard / /admin/dashboard | FinanceStudentsController_statement | GET /api/v1/finance/students/:studentId/statement | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/student-statement.ts:20 |
+| AdminDashboard / /admin/dashboard | FinanceStudentsController_statement | GET /api/v1/finance/students/:studentId/statement | finance.statement.read | no | NOT-ENABLED | apps/portal/src/lib/api/financial/student-statement.ts:20 |
 | AdminDashboard / /admin/dashboard | FinanceSubscriptionsController_allInvoices | GET /api/v1/finance/subscription-invoices/all | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/subscription-dashboard.ts:25 |
 | AdminDashboard / /admin/dashboard | FinancePlatformInvoicesController_listAll | GET /api/v1/finance/platform/subscription-invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/subscription-dashboard.ts:43 |
 | AdminDashboard / /admin/dashboard | FinancePlatformInvoicesController_update | PATCH /api/v1/finance/platform/subscription-invoices/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/subscription-dashboard.ts:54 |
@@ -1122,8 +1123,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Enrollment / /admin/enrollment | AssignmentsController_findAll | GET /api/v1/assignments | — | no | UNCATALOGUED | apps/portal/src/lib/api/assignments/pages.ts:15 |
 | Enrollment / /admin/enrollment | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | Enrollment / /admin/enrollment | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| Enrollment / /admin/enrollment | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| Enrollment / /admin/enrollment | CommunicationMessagesReadController_getMessages | GET /api/v1/communication/messages | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/mailbox-pages.ts:75 |
+| Enrollment / /admin/enrollment | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
+| Enrollment / /admin/enrollment | CommunicationMessagesReadController_getMessages | GET /api/v1/communication/messages | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/mailbox-pages.ts:73 |
 | Enrollment / /admin/enrollment | FinanceStudentFinanceController_getStudentInvoices | GET /api/v1/finance/students/:studentId/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/student-invoice-pages.ts:9 |
 | Enrollment / /admin/enrollment | FinanceStudentFinanceController_getStudentFinancialSummary | GET /api/v1/finance/students/:studentId/summary | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/student-summary.ts:38 |
 | Enrollment / /admin/enrollment | GradesReadController_findByStudent | GET /api/v1/grades/student/:studentId | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/student-grade-pages.ts:10 |
@@ -1247,7 +1248,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Enrollment / /admin/enrollment | OwnerBillingController_createPrincipalTransferRequest | POST /api/v1/owner/principal-transfer-requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:45 |
 | Enrollment / /admin/enrollment | OrganizationBillingController_cancelTransfer | POST /api/v1/organization/transfer-requests/:id/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:49 |
 | Enrollment / /admin/enrollment | OrganizationBillingController_decideTransfer | POST /api/v1/organization/transfer-requests/:id/decide | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:57 |
-| Enrollment / /admin/enrollment | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| Enrollment / /admin/enrollment | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | Enrollment / /admin/enrollment | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | Enrollment / /admin/enrollment | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | Enrollment / /admin/enrollment | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -1266,7 +1267,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Enrollment / /admin/enrollment | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | EnrollmentManager / /admin/enrollments | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | EnrollmentManager / /admin/enrollments | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| EnrollmentManager / /admin/enrollments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| EnrollmentManager / /admin/enrollments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | EnrollmentManager / /admin/enrollments | EnrollmentsController_checkExisting | GET /api/v1/enrollments/check | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:13 |
 | EnrollmentManager / /admin/enrollments | ClassesController_findOne | GET /api/v1/classes/:id | classes.class.read | no | NOT-ENABLED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
 | EnrollmentManager / /admin/enrollments | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
@@ -1317,16 +1318,20 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | EnrollmentManager / /admin/enrollments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | EnrollmentManager / /admin/enrollments | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | EnrollmentManager / /admin/enrollments | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| GradeLevelManagement / /admin/grade-levels | AcademicGradeLevelsController_updateGradeLevel | PATCH /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:100 |
-| GradeLevelManagement / /admin/grade-levels | AcademicGradeLevelsController_removeGradeLevel | DELETE /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:128 |
-| GradeLevelManagement / /admin/grade-levels | ClassFormChoicesController_gradeLevels | GET /api/v1/classes/form/grade-levels | classes.class_form.grade_level_list | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:44 |
-| GradeLevelManagement / /admin/grade-levels | AcademicGradeLevelsController_findAllGradeLevels | GET /api/v1/academic/grade-levels | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:48 |
-| GradeLevelManagement / /admin/grade-levels | AcademicGradeLevelsController_findOneGradeLevel | GET /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:59 |
-| GradeLevelManagement / /admin/grade-levels | AcademicGradeLevelsController_createGradeLevel | POST /api/v1/academic/grade-levels | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:72 |
+| GradeLevelManagement / /admin/grade-levels | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | identity.self.capabilities.read | no | NOT-ENABLED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
+| GradeLevelManagement / /admin/grade-levels | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111 |
+| GradeLevelManagement / /admin/grade-levels | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
+| GradeLevelManagement / /admin/grade-levels | AcademicGradeLevelsController_updateGradeLevel | PATCH /api/v1/academic/grade-levels/:id | academic.grade_level.update | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:106 |
+| GradeLevelManagement / /admin/grade-levels | AcademicGradeLevelsController_removeGradeLevel | DELETE /api/v1/academic/grade-levels/:id | academic.grade_level.delete | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:134 |
+| GradeLevelManagement / /admin/grade-levels | ClassFormChoicesController_gradeLevels | GET /api/v1/classes/form/grade-levels | classes.class_form.grade_level_list | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:51 |
+| GradeLevelManagement / /admin/grade-levels | AcademicGradeLevelsController_findAllGradeLevels | GET /api/v1/academic/grade-levels | academic.grade_level.list | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:55 |
+| GradeLevelManagement / /admin/grade-levels | AcademicGradeLevelsController_findOneGradeLevel | GET /api/v1/academic/grade-levels/:id | academic.grade_level.read | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:66 |
+| GradeLevelManagement / /admin/grade-levels | AcademicGradeLevelSetupController_create | POST /api/v1/academic/grade-levels | academic.grade_level.add | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:78 |
+| GradeLevelManagement / /admin/grade-levels | AcademicGradeLevelSetupController_schools | GET /api/v1/academic/grade-level-schools | academic.grade_level.schools | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevelSetup.ts:33 |
 | GradeLevelManagement / /admin/grade-levels | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | GradeLevelManagement / /admin/grade-levels | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| GradeLevelManagement / /admin/grade-levels | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| GradeLevelManagement / /admin/grade-levels | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| GradeLevelManagement / /admin/grade-levels | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
+| GradeLevelManagement / /admin/grade-levels | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | GradeLevelManagement / /admin/grade-levels | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | GradeLevelManagement / /admin/grade-levels | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | GradeLevelManagement / /admin/grade-levels | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -1346,7 +1351,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | RoleGrantsPage / /admin/role-grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
 | RoleGrantsPage / /admin/role-grants | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | RoleGrantsPage / /admin/role-grants | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| RoleGrantsPage / /admin/role-grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| RoleGrantsPage / /admin/role-grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | RoleGrantsPage / /admin/role-grants | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | RoleGrantsPage / /admin/role-grants | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | RoleGrantsPage / /admin/role-grants | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -1360,9 +1365,9 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | RoleGrantsPage / /admin/role-grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | RoleGrantsPage / /admin/role-grants | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | RoleGrantsPage / /admin/role-grants | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| RoleGrantsPage / /admin/role-grants | ApproverNominationsController_list | GET /api/v1/access/schools/:organizationId/approvers | access.named_approver.read | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/approvers-api.ts:34 |
-| RoleGrantsPage / /admin/role-grants | ApproverNominationsController_name | POST /api/v1/access/schools/:organizationId/approvers | access.named_approver.issue | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/approvers-api.ts:46 |
-| RoleGrantsPage / /admin/role-grants | ApproverNominationsController_withdraw | POST /api/v1/access/schools/:organizationId/approvers/:id/withdrawals | access.named_approver.withdraw | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/approvers-api.ts:46 |
+| RoleGrantsPage / /admin/role-grants | ApproverNominationsController_list | GET /api/v1/access/schools/:organizationId/approvers | access.named_approver.read | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/approvers-api.ts:35 |
+| RoleGrantsPage / /admin/role-grants | ApproverNominationsController_name | POST /api/v1/access/schools/:organizationId/approvers | access.named_approver.issue | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/approvers-api.ts:48 |
+| RoleGrantsPage / /admin/role-grants | ApproverNominationsController_withdraw | POST /api/v1/access/schools/:organizationId/approvers/:id/withdrawals | access.named_approver.withdraw | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/approvers-api.ts:48 |
 | RoleGrantsPage / /admin/role-grants | RoleGrantsController_candidates | GET /api/v1/access/role-grants/candidates | — | no | UNCATALOGUED | apps/portal/src/pages/admin/role-grants/grants-api.ts:102 |
 | RoleGrantsPage / /admin/role-grants | RoleGrantsController_issue | POST /api/v1/access/role-grants | access.role_grant.issue | yes | OK | apps/portal/src/pages/admin/role-grants/grants-api.ts:36 |
 | RoleGrantsPage / /admin/role-grants | RoleGrantsController_revoke | POST /api/v1/access/role-grants/:id/revocations | access.role_grant.revoke | yes | OK | apps/portal/src/pages/admin/role-grants/grants-api.ts:36 |
@@ -1373,23 +1378,26 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | RoleGrantsPage / /admin/role-grants | SchoolCapabilityGrantsController_grant | POST /api/v1/access/schools/:organizationId/capabilities | access.school_capability.issue | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/named-permissions/named-permissions-api.ts:81 |
 | RoleGrantsPage / /admin/role-grants | SchoolCapabilityGrantsController_withdraw | POST /api/v1/access/schools/:organizationId/capabilities/:id/withdrawals | access.school_capability.withdraw | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/named-permissions/named-permissions-api.ts:81 |
 | RoleGrantsPage / /admin/role-grants | SecurityWriteController_revokeAll | POST /api/v1/security/sessions/:userId/revoke-all | identity.session.principal.revoke_all | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/session-revoke-api.ts:23 |
-| SchoolSettings / /admin/school-settings | AcademicYearCreateController_create | POST /api/v1/academic/calendar-years | academic.year.create | yes | OK | apps/portal/src/hooks/useAcademicData/academic-years.ts:64 |
+| RoleGrantsPage / /admin/role-grants | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/pages/finance/purchases/purchase-wire.ts:57 |
+| SchoolSettings / /admin/school-settings | AcademicYearCreateController_create | POST /api/v1/academic/calendar-years | academic.year.create | yes | OK | apps/portal/src/hooks/useAcademicData/academic-years.ts:66 |
 | SchoolSettings / /admin/school-settings | AcademicTermsController_findAllTerms | GET /api/v1/academic/terms | — | no | UNCATALOGUED | apps/portal/src/hooks/useAcademicData/terms.ts:24 |
 | SchoolSettings / /admin/school-settings | AcademicTermsController_createTerm | POST /api/v1/academic/terms | — | no | UNCATALOGUED | apps/portal/src/hooks/useAcademicData/terms.ts:44 |
 | SchoolSettings / /admin/school-settings | AcademicTermsController_updateTerm | PATCH /api/v1/academic/terms/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useAcademicData/terms.ts:77 |
 | SchoolSettings / /admin/school-settings | AcademicCalendarYearChoicesController_list | GET /api/v1/academic/calendar-years | academic.year.choices_read | no | NOT-ENABLED | apps/portal/src/lib/api/academic-choices.ts:26 |
 | SchoolSettings / /admin/school-settings | AcademicController_findAllYears | GET /api/v1/academic/years | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
-| SchoolSettings / /admin/school-settings | CommunicationSettingsController_saveSettings | POST /api/v1/communication/settings | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/school-settings.ts:120 |
-| SchoolSettings / /admin/school-settings | OrganizationConfigController_getTenantConfig | GET /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/school-settings.ts:130 |
-| SchoolSettings / /admin/school-settings | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/school-settings.ts:141 |
-| SchoolSettings / /admin/school-settings | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/admin/school-settings.ts:141 |
-| SchoolSettings / /admin/school-settings | OrganizationController_getSchoolBasic | GET /api/v1/organization/schools/:id/basic | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/school-settings.ts:71 |
-| SchoolSettings / /admin/school-settings | OrganizationSchoolController_updateSchool | PATCH /api/v1/organization/schools/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/school-settings.ts:79 |
+| SchoolSettings / /admin/school-settings | CommunicationSettingsController_saveSettings | POST /api/v1/communication/settings | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/school-settings.ts:121 |
+| SchoolSettings / /admin/school-settings | OrganizationConfigController_getTenantConfig | GET /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/school-settings.ts:131 |
+| SchoolSettings / /admin/school-settings | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/school-settings.ts:142 |
+| SchoolSettings / /admin/school-settings | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/admin/school-settings.ts:142 |
+| SchoolSettings / /admin/school-settings | OrganizationController_getSchoolBasic | GET /api/v1/organization/schools/:id/basic | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/school-settings.ts:72 |
 | SchoolSettings / /admin/school-settings | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | SchoolSettings / /admin/school-settings | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| SchoolSettings / /admin/school-settings | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| SchoolSettings / /admin/school-settings | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | SchoolSettings / /admin/school-settings | CommunicationSettingsController_getSettings | GET /api/v1/communication/settings | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/tenant-wide-refusal.ts:35 |
-| SchoolSettings / /admin/school-settings | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| SchoolSettings / /admin/school-settings | OrganizationController_getSchoolBasic | GET /api/v1/organization/schools/:id/basic | — | no | UNCATALOGUED | apps/portal/src/lib/api/school-lifecycle.ts:14 |
+| SchoolSettings / /admin/school-settings | OrganizationSchoolController_updateSchool | PATCH /api/v1/organization/schools/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/school-lifecycle.ts:23 |
+| SchoolSettings / /admin/school-settings | SchoolRenameController_rename | POST /api/v1/organization/schools/:id/name-versions | organization.school.rename | no | NOT-ENABLED | apps/portal/src/lib/api/school-lifecycle.ts:7 |
+| SchoolSettings / /admin/school-settings | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | SchoolSettings / /admin/school-settings | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | SchoolSettings / /admin/school-settings | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | SchoolSettings / /admin/school-settings | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -1407,7 +1415,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | SchoolSettings / /admin/school-settings | SettingsSystemController_updateTenant | PATCH /api/v1/settings/tenants | — | no | UNCATALOGUED | apps/portal/src/pages/admin/hooks/useSchoolSettingsConfig.ts:117 |
 | SubjectCatalog / /admin/subjects | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | SubjectCatalog / /admin/subjects | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| SubjectCatalog / /admin/subjects | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| SubjectCatalog / /admin/subjects | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | SubjectCatalog / /admin/subjects | SubjectsController_findAll | GET /api/v1/academic/subjects | — | no | UNCATALOGUED | apps/portal/src/lib/api/subject-pages.ts:27 |
 | SubjectCatalog / /admin/subjects | SubjectsAdminController_create | POST /api/v1/academic/subjects | — | no | UNCATALOGUED | apps/portal/src/lib/api/subjects.ts:102 |
 | SubjectCatalog / /admin/subjects | SubjectsAdminController_update | PATCH /api/v1/academic/subjects/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/subjects.ts:125 |
@@ -1415,7 +1423,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | SubjectCatalog / /admin/subjects | SubjectsAdminController_create | POST /api/v1/academic/subjects | — | no | UNCATALOGUED | apps/portal/src/lib/api/subjects.ts:167 |
 | SubjectCatalog / /admin/subjects | SubjectsAdminController_update | PATCH /api/v1/academic/subjects/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/subjects.ts:181 |
 | SubjectCatalog / /admin/subjects | SubjectsAdminController_update | PATCH /api/v1/academic/subjects/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/subjects.ts:191 |
-| SubjectCatalog / /admin/subjects | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| SubjectCatalog / /admin/subjects | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | SubjectCatalog / /admin/subjects | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | SubjectCatalog / /admin/subjects | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | SubjectCatalog / /admin/subjects | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -1433,10 +1441,10 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | UsersRoles / /admin/users-roles | UserRolesController_updateAccount | PUT /api/v1/user-roles/:id/account | — | no | UNCATALOGUED | apps/portal/src/components/admin/EditUserRoleDialog.tsx:73 |
 | UsersRoles / /admin/users-roles | UserRolesController_listAssignableRoles | GET /api/v1/user-roles/all | — | no | UNCATALOGUED | apps/portal/src/components/admin/useEditUserRoleTicks.ts:25 |
 | UsersRoles / /admin/users-roles | UserRolesController_listRoles | GET /api/v1/user-roles/:id | — | no | UNCATALOGUED | apps/portal/src/components/admin/useEditUserRoleTicks.ts:25 |
-| UsersRoles / /admin/users-roles | UsersProfilePagesController_list | GET /api/v1/users/profiles-with-roles/page | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/dashboard.ts:129 |
+| UsersRoles / /admin/users-roles | UsersProfilePagesController_list | GET /api/v1/users/profiles-with-roles/page | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/dashboard.ts:130 |
 | UsersRoles / /admin/users-roles | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | UsersRoles / /admin/users-roles | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| UsersRoles / /admin/users-roles | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| UsersRoles / /admin/users-roles | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | UsersRoles / /admin/users-roles | IdentityRecoveryAssistController_issue | POST /api/v1/identity/users/:userId/recovery-link | identity.recovery_link.issue | no | NOT-ENABLED | apps/portal/src/lib/api/identity/identity-links-api.ts:49 |
 | UsersRoles / /admin/users-roles | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | UsersRoles / /admin/users-roles | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -1458,6 +1466,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ConfiguredSessionMark / /attendance/configured/mark | LibraryCirculationController_returnBook | POST /api/v1/library/return/:borrowingId | — | no | UNCATALOGUED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | ConfiguredSessionMark / /attendance/configured/mark | MessagePrefsController_upsertOptIn | POST /api/v1/messages/opt-ins/:userId | — | no | UNCATALOGUED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | ConfiguredSessionMark / /attendance/configured/mark | ProviderCallbackController_receive | POST /api/v1/integrations/callbacks/:providerOperation | — | no | UNCATALOGUED | apps/portal/src/components/corrections/correctionClient.ts:75 |
+| ConfiguredSessionMark / /attendance/configured/mark | RegistrationRulesController_record | POST /api/v1/tertiary/registration-rules/:family | tertiary.registration_rules.record | no | NOT-ENABLED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | ConfiguredSessionMark / /attendance/configured/mark | ResultMappingController_mapResult | POST /api/v1/grades/result-mappings/:gradeId | — | no | UNCATALOGUED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | ConfiguredSessionMark / /attendance/configured/mark | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | ConfiguredSessionMark / /attendance/configured/mark | SyncRecordController_syncRecordCreate | POST /api/v1/sync/record/:table | legacy.sync.record_create | no | NOT-ENABLED | apps/portal/src/components/corrections/correctionClient.ts:75 |
@@ -1474,7 +1483,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ConfiguredSessionMark / /attendance/configured/mark | AttendanceMarkableClassesController_findMarkableClasses | GET /api/v1/attendance/markable-classes | attendance.class.markable_list | no | NOT-ENABLED | apps/portal/src/lib/api/attendance-configured.ts:240 |
 | ConfiguredSessionMark / /attendance/configured/mark | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | ConfiguredSessionMark / /attendance/configured/mark | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| ConfiguredSessionMark / /attendance/configured/mark | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| ConfiguredSessionMark / /attendance/configured/mark | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | ConfiguredSessionMark / /attendance/configured/mark | BillingPaymentMethodsController_remove | DELETE /api/v1/organization/billing/payment-methods/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/billing.ts:103 |
 | ConfiguredSessionMark / /attendance/configured/mark | BillingPaymentMethodsController_setDefault | POST /api/v1/organization/billing/payment-methods/:id/set-default | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/billing.ts:107 |
 | ConfiguredSessionMark / /attendance/configured/mark | OrganizationBillingController_upgradePlan | POST /api/v1/organization/plan/upgrade | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/billing.ts:122 |
@@ -1544,13 +1553,13 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | MarkAttendance / /attendance/mark/:classId | AttendancePolicyController_current | GET /api/v1/attendance/policies/current | attendance.policy.current | yes | OK | apps/portal/src/lib/api/attendance-configured.ts:267 |
 | MarkAttendance / /attendance/mark/:classId | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | MarkAttendance / /attendance/mark/:classId | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| MarkAttendance / /attendance/mark/:classId | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| MarkAttendance / /attendance/mark/:classId | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:27 |
-| MarkAttendance / /attendance/mark/:classId | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| MarkAttendance / /attendance/mark/:classId | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| MarkAttendance / /attendance/mark/:classId | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| MarkAttendance / /attendance/mark/:classId | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:52 |
-| MarkAttendance / /attendance/mark/:classId | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:57 |
+| MarkAttendance / /attendance/mark/:classId | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
+| MarkAttendance / /attendance/mark/:classId | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:30 |
+| MarkAttendance / /attendance/mark/:classId | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| MarkAttendance / /attendance/mark/:classId | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| MarkAttendance / /attendance/mark/:classId | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| MarkAttendance / /attendance/mark/:classId | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:53 |
+| MarkAttendance / /attendance/mark/:classId | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:58 |
 | MarkAttendance / /attendance/mark/:classId | EnrollmentsController_checkExisting | GET /api/v1/enrollments/check | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:13 |
 | MarkAttendance / /attendance/mark/:classId | ClassesController_findOne | GET /api/v1/classes/:id | classes.class.read | no | NOT-ENABLED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
 | MarkAttendance / /attendance/mark/:classId | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
@@ -1639,7 +1648,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | MarkAttendance / /attendance/mark/:classId | OwnerBillingController_createPrincipalTransferRequest | POST /api/v1/owner/principal-transfer-requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:45 |
 | MarkAttendance / /attendance/mark/:classId | OrganizationBillingController_cancelTransfer | POST /api/v1/organization/transfer-requests/:id/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:49 |
 | MarkAttendance / /attendance/mark/:classId | OrganizationBillingController_decideTransfer | POST /api/v1/organization/transfer-requests/:id/decide | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:57 |
-| MarkAttendance / /attendance/mark/:classId | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| MarkAttendance / /attendance/mark/:classId | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | MarkAttendance / /attendance/mark/:classId | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | MarkAttendance / /attendance/mark/:classId | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | MarkAttendance / /attendance/mark/:classId | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -1663,7 +1672,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AttendancePolicyAdmin / /attendance/policy | AttendancePolicyController_list | GET /api/v1/attendance/policies | attendance.policy.list | yes | OK | apps/portal/src/lib/api/attendance-configured.ts:138 |
 | AttendancePolicyAdmin / /attendance/policy | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | AttendancePolicyAdmin / /attendance/policy | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| AttendancePolicyAdmin / /attendance/policy | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| AttendancePolicyAdmin / /attendance/policy | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | AttendancePolicyAdmin / /attendance/policy | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | AttendancePolicyAdmin / /attendance/policy | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | AttendancePolicyAdmin / /attendance/policy | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -1684,6 +1693,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AttendanceSessionDetail / /attendance/session/:id | LibraryCirculationController_returnBook | POST /api/v1/library/return/:borrowingId | — | no | UNCATALOGUED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | AttendanceSessionDetail / /attendance/session/:id | MessagePrefsController_upsertOptIn | POST /api/v1/messages/opt-ins/:userId | — | no | UNCATALOGUED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | AttendanceSessionDetail / /attendance/session/:id | ProviderCallbackController_receive | POST /api/v1/integrations/callbacks/:providerOperation | — | no | UNCATALOGUED | apps/portal/src/components/corrections/correctionClient.ts:75 |
+| AttendanceSessionDetail / /attendance/session/:id | RegistrationRulesController_record | POST /api/v1/tertiary/registration-rules/:family | tertiary.registration_rules.record | no | NOT-ENABLED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | AttendanceSessionDetail / /attendance/session/:id | ResultMappingController_mapResult | POST /api/v1/grades/result-mappings/:gradeId | — | no | UNCATALOGUED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | AttendanceSessionDetail / /attendance/session/:id | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | AttendanceSessionDetail / /attendance/session/:id | SyncRecordController_syncRecordCreate | POST /api/v1/sync/record/:table | legacy.sync.record_create | no | NOT-ENABLED | apps/portal/src/components/corrections/correctionClient.ts:75 |
@@ -1694,7 +1704,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AttendanceSessionDetail / /attendance/session/:id | AttendanceSessionsController_getSession | GET /api/v1/attendance/sessions/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/attendance.ts:291 |
 | AttendanceSessionDetail / /attendance/session/:id | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | AttendanceSessionDetail / /attendance/session/:id | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| AttendanceSessionDetail / /attendance/session/:id | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| AttendanceSessionDetail / /attendance/session/:id | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | AttendanceSessionDetail / /attendance/session/:id | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | AttendanceSessionDetail / /attendance/session/:id | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | AttendanceSessionDetail / /attendance/session/:id | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -1711,7 +1721,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AttendanceStatsDashboard / /attendance/stats | AttendanceStatsController_getSchoolStats | GET /api/v1/attendance/stats/school | — | no | UNCATALOGUED | apps/portal/src/hooks/useAttendanceStats.ts:58 |
 | AttendanceStatsDashboard / /attendance/stats | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | AttendanceStatsDashboard / /attendance/stats | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| AttendanceStatsDashboard / /attendance/stats | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| AttendanceStatsDashboard / /attendance/stats | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | AttendanceStatsDashboard / /attendance/stats | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | AttendanceStatsDashboard / /attendance/stats | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | AttendanceStatsDashboard / /attendance/stats | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -1734,8 +1744,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AttendanceTracker / /attendance/tracker | AttendanceController_findAllRecords | GET /api/v1/attendance/records | — | no | UNCATALOGUED | apps/portal/src/hooks/useAttendance.ts:84 |
 | AttendanceTracker / /attendance/tracker | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | AttendanceTracker / /attendance/tracker | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| AttendanceTracker / /attendance/tracker | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| AttendanceTracker / /attendance/tracker | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| AttendanceTracker / /attendance/tracker | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
+| AttendanceTracker / /attendance/tracker | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | AttendanceTracker / /attendance/tracker | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | AttendanceTracker / /attendance/tracker | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | AttendanceTracker / /attendance/tracker | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -1762,7 +1772,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Auth / /auth | WebSessionMfaCeremonyController_enroll | POST /api/v1/auth/web-session/mfa/enroll | auth.bff.web_session_mfa_enroll | yes | OK | apps/portal/src/lib/api/auth/web-session.ts:128 |
 | Auth / /auth | BffMfaChallengeController_challenge | POST /api/v1/auth/web-session/mfa/challenge | auth.bff.web_session_mfa_challenge | no | NOT-ENABLED | apps/portal/src/lib/api/auth/web-session.ts:136 |
 | Auth / /auth | WebSessionMfaCeremonyController_verify | POST /api/v1/auth/web-session/mfa/verify | auth.bff.web_session_mfa_verify | no | NOT-ENABLED | apps/portal/src/lib/api/auth/web-session.ts:146 |
-| Auth / /auth | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| Auth / /auth | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | Auth / /auth | AuthIdentityController_triggerReauth | POST /api/v1/auth/identity/:userId/reauth | — | no | UNCATALOGUED | apps/portal/src/lib/auth/usernameAuth.ts:144 |
 | Auth / /auth | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | Auth / /auth | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -1794,7 +1804,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | MfaCeremonyPage / /auth/mfa | WebSessionMfaCeremonyController_enroll | POST /api/v1/auth/web-session/mfa/enroll | auth.bff.web_session_mfa_enroll | yes | OK | apps/portal/src/lib/api/auth/web-session.ts:128 |
 | MfaCeremonyPage / /auth/mfa | BffMfaChallengeController_challenge | POST /api/v1/auth/web-session/mfa/challenge | auth.bff.web_session_mfa_challenge | no | NOT-ENABLED | apps/portal/src/lib/api/auth/web-session.ts:136 |
 | MfaCeremonyPage / /auth/mfa | WebSessionMfaCeremonyController_verify | POST /api/v1/auth/web-session/mfa/verify | auth.bff.web_session_mfa_verify | no | NOT-ENABLED | apps/portal/src/lib/api/auth/web-session.ts:146 |
-| MfaCeremonyPage / /auth/mfa | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| MfaCeremonyPage / /auth/mfa | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | MfaCeremonyPage / /auth/mfa | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | MfaCeremonyPage / /auth/mfa | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | MfaCeremonyPage / /auth/mfa | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -1817,7 +1827,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | MfaCeremonyPage / /auth/mfa | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | ResetPassword / /auth/recovery | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | ResetPassword / /auth/recovery | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| ResetPassword / /auth/recovery | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| ResetPassword / /auth/recovery | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | ResetPassword / /auth/recovery | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | ResetPassword / /auth/recovery | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | ResetPassword / /auth/recovery | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -1836,7 +1846,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ResetPassword / /auth/recovery | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | SetupAccount / /auth/setup | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | SetupAccount / /auth/setup | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| SetupAccount / /auth/setup | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| SetupAccount / /auth/setup | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | SetupAccount / /auth/setup | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | SetupAccount / /auth/setup | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | SetupAccount / /auth/setup | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -1863,19 +1873,19 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ClassesManagement / /classes | ClassesController_remove | DELETE /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:182 |
 | ClassesManagement / /classes | ClassFormChoicesController_classes | GET /api/v1/classes/form/classes | classes.class_form.class_list | no | NOT-ENABLED | apps/portal/src/hooks/useClasses.ts:67 |
 | ClassesManagement / /classes | ClassesController_findAll | GET /api/v1/classes | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:78 |
-| ClassesManagement / /classes | AcademicGradeLevelsController_updateGradeLevel | PATCH /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:100 |
-| ClassesManagement / /classes | AcademicGradeLevelsController_removeGradeLevel | DELETE /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:128 |
-| ClassesManagement / /classes | ClassFormChoicesController_gradeLevels | GET /api/v1/classes/form/grade-levels | classes.class_form.grade_level_list | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:44 |
-| ClassesManagement / /classes | AcademicGradeLevelsController_findAllGradeLevels | GET /api/v1/academic/grade-levels | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:48 |
-| ClassesManagement / /classes | AcademicGradeLevelsController_findOneGradeLevel | GET /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:59 |
-| ClassesManagement / /classes | AcademicGradeLevelsController_createGradeLevel | POST /api/v1/academic/grade-levels | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:72 |
+| ClassesManagement / /classes | AcademicGradeLevelsController_updateGradeLevel | PATCH /api/v1/academic/grade-levels/:id | academic.grade_level.update | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:106 |
+| ClassesManagement / /classes | AcademicGradeLevelsController_removeGradeLevel | DELETE /api/v1/academic/grade-levels/:id | academic.grade_level.delete | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:134 |
+| ClassesManagement / /classes | ClassFormChoicesController_gradeLevels | GET /api/v1/classes/form/grade-levels | classes.class_form.grade_level_list | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:51 |
+| ClassesManagement / /classes | AcademicGradeLevelsController_findAllGradeLevels | GET /api/v1/academic/grade-levels | academic.grade_level.list | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:55 |
+| ClassesManagement / /classes | AcademicGradeLevelsController_findOneGradeLevel | GET /api/v1/academic/grade-levels/:id | academic.grade_level.read | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:66 |
+| ClassesManagement / /classes | AcademicGradeLevelSetupController_create | POST /api/v1/academic/grade-levels | academic.grade_level.add | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:78 |
 | ClassesManagement / /classes | AcademicCalendarYearChoicesController_list | GET /api/v1/academic/calendar-years | academic.year.choices_read | no | NOT-ENABLED | apps/portal/src/lib/api/academic-choices.ts:26 |
 | ClassesManagement / /classes | AcademicController_findAllYears | GET /api/v1/academic/years | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
 | ClassesManagement / /classes | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | ClassesManagement / /classes | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| ClassesManagement / /classes | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| ClassesManagement / /classes | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | ClassesManagement / /classes | ClassesController_create | POST /api/v1/classes | classes.class.create | no | NOT-ENABLED | apps/portal/src/lib/api/classes-create.ts:14 |
-| ClassesManagement / /classes | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| ClassesManagement / /classes | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | ClassesManagement / /classes | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | ClassesManagement / /classes | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | ClassesManagement / /classes | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -1892,7 +1902,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ClassesManagement / /classes | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | SubjectCatalogManager / /curriculum/subjects | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | SubjectCatalogManager / /curriculum/subjects | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| SubjectCatalogManager / /curriculum/subjects | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| SubjectCatalogManager / /curriculum/subjects | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | SubjectCatalogManager / /curriculum/subjects | SubjectsController_findAll | GET /api/v1/academic/subjects | — | no | UNCATALOGUED | apps/portal/src/lib/api/subject-pages.ts:27 |
 | SubjectCatalogManager / /curriculum/subjects | SubjectsAdminController_create | POST /api/v1/academic/subjects | — | no | UNCATALOGUED | apps/portal/src/lib/api/subjects.ts:102 |
 | SubjectCatalogManager / /curriculum/subjects | SubjectsAdminController_update | PATCH /api/v1/academic/subjects/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/subjects.ts:125 |
@@ -1900,7 +1910,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | SubjectCatalogManager / /curriculum/subjects | SubjectsAdminController_create | POST /api/v1/academic/subjects | — | no | UNCATALOGUED | apps/portal/src/lib/api/subjects.ts:167 |
 | SubjectCatalogManager / /curriculum/subjects | SubjectsAdminController_update | PATCH /api/v1/academic/subjects/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/subjects.ts:181 |
 | SubjectCatalogManager / /curriculum/subjects | SubjectsAdminController_update | PATCH /api/v1/academic/subjects/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/subjects.ts:191 |
-| SubjectCatalogManager / /curriculum/subjects | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| SubjectCatalogManager / /curriculum/subjects | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | SubjectCatalogManager / /curriculum/subjects | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | SubjectCatalogManager / /curriculum/subjects | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | SubjectCatalogManager / /curriculum/subjects | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -1922,7 +1932,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | DashboardPage / /dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
 | DashboardPage / /dashboard | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | DashboardPage / /dashboard | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| DashboardPage / /dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| DashboardPage / /dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | DashboardPage / /dashboard | HodController_capabilities | GET /api/v1/hod/capabilities | — | no | UNCATALOGUED | apps/portal/src/lib/api/hod/department.ts:108 |
 | DashboardPage / /dashboard | EntitlementsSubscriptionController_getActivePlans | GET /api/v1/entitlements/plans | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:104 |
 | DashboardPage / /dashboard | EntitlementsSubscriptionController_getActivePlans | GET /api/v1/entitlements/plans | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:130 |
@@ -1947,7 +1957,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | DashboardPage / /dashboard | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | CorrectionsPage / /finance/adjustments/corrections | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | CorrectionsPage / /finance/adjustments/corrections | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| CorrectionsPage / /finance/adjustments/corrections | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| CorrectionsPage / /finance/adjustments/corrections | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | CorrectionsPage / /finance/adjustments/corrections | FinanceSettlementsController_get | GET /api/v1/finance/settlements/:id | finance.settlement.get | yes | OK | apps/portal/src/lib/api/financial/finance-adjustments/client.ts:105 |
 | CorrectionsPage / /finance/adjustments/corrections | FinanceSettlementsController_prepare | POST /api/v1/finance/corrections | finance.correction.prepare | yes | OK | apps/portal/src/lib/api/financial/finance-adjustments/client.ts:115 |
 | CorrectionsPage / /finance/adjustments/corrections | FinanceSettlementsController_decide | POST /api/v1/finance/corrections/:id/approve | finance.correction.approve | yes | OK | apps/portal/src/lib/api/financial/finance-adjustments/client.ts:130 |
@@ -1966,7 +1976,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | CorrectionsPage / /finance/adjustments/corrections | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | FinanceSettlementsController_decide | POST /api/v1/finance/corrections/:id/approve | finance.correction.approve | yes | OK | apps/portal/src/lib/api/financial/finance-adjustments/client.ts:130 |
 | CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | FinanceCorrectionsController_list | GET /api/v1/finance/corrections | finance.correction.list | yes | OK | apps/portal/src/lib/api/financial/finance-adjustments/client.ts:151 |
 | CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | FinanceCorrectionsController_get | GET /api/v1/finance/corrections/:id | finance.correction.get | yes | OK | apps/portal/src/lib/api/financial/finance-adjustments/client.ts:157 |
@@ -1985,7 +1995,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | CorrectionApprovalsPage / /finance/adjustments/corrections/approvals | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | LedgerReportsPage / /finance/adjustments/reports | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | LedgerReportsPage / /finance/adjustments/reports | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| LedgerReportsPage / /finance/adjustments/reports | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| LedgerReportsPage / /finance/adjustments/reports | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | LedgerReportsPage / /finance/adjustments/reports | FinanceLedgerReportsController_view | GET /api/v1/finance/ledger-reports/:kind | finance.report.view | yes | OK | apps/portal/src/lib/api/financial/finance-adjustments/client.ts:171 |
 | LedgerReportsPage / /finance/adjustments/reports | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | LedgerReportsPage / /finance/adjustments/reports | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -2002,9 +2012,9 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | LedgerReportsPage / /finance/adjustments/reports | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | RecordSettlementPage / /finance/adjustments/settlements/new | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | RecordSettlementPage / /finance/adjustments/settlements/new | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| RecordSettlementPage / /finance/adjustments/settlements/new | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| RecordSettlementPage / /finance/adjustments/settlements/new | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | RecordSettlementPage / /finance/adjustments/settlements/new | FinanceSettlementsController_record | POST /api/v1/finance/settlements/manual | finance.settlement.record_manual | yes | OK | apps/portal/src/lib/api/financial/finance-adjustments/client.ts:98 |
-| RecordSettlementPage / /finance/adjustments/settlements/new | FinanceStudentsController_listForStatements | GET /api/v1/finance/students/list-for-statements | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/statement-students.ts:15 |
+| RecordSettlementPage / /finance/adjustments/settlements/new | FinanceStudentsController_listForStatements | GET /api/v1/finance/students/list-for-statements | finance.statement_student.list | no | NOT-ENABLED | apps/portal/src/lib/api/financial/statement-students.ts:15 |
 | RecordSettlementPage / /finance/adjustments/settlements/new | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | RecordSettlementPage / /finance/adjustments/settlements/new | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | RecordSettlementPage / /finance/adjustments/settlements/new | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -2020,7 +2030,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | RecordSettlementPage / /finance/adjustments/settlements/new | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | FeeDraftsPage / /finance/collection/fee-drafts | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | FeeDraftsPage / /finance/collection/fee-drafts | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| FeeDraftsPage / /finance/collection/fee-drafts | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| FeeDraftsPage / /finance/collection/fee-drafts | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | FeeDraftsPage / /finance/collection/fee-drafts | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | FeeDraftsPage / /finance/collection/fee-drafts | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | FeeDraftsPage / /finance/collection/fee-drafts | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -2036,11 +2046,16 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | FeeDraftsPage / /finance/collection/fee-drafts | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | FeeDraftsPage / /finance/collection/fee-drafts | FinanceFeePolicyController_updateFeePolicy | PATCH /api/v1/finance/fee-policy-drafts/:id | finance.fee_policy_draft.revise | yes | OK | apps/portal/src/pages/finance/collection/collection-api.ts:105 |
 | FeeDraftsPage / /finance/collection/fee-drafts | FinanceFeePolicyController_publishFeePolicy | POST /api/v1/finance/fee-policy-drafts/:id/publish | finance.fee_policy.publish | yes | OK | apps/portal/src/pages/finance/collection/collection-api.ts:122 |
-| FeeDraftsPage / /finance/collection/fee-drafts | FinanceFeePolicyController_listFeePolicies | GET /api/v1/finance/fee-policy-drafts | — | no | UNCATALOGUED | apps/portal/src/pages/finance/collection/collection-api.ts:78 |
+| FeeDraftsPage / /finance/collection/fee-drafts | FinanceFeePolicyController_listFeePolicies | GET /api/v1/finance/fee-policy-drafts | finance.fee_draft.list | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/collection-api.ts:78 |
 | FeeDraftsPage / /finance/collection/fee-drafts | FinanceFeePolicyController_createFeePolicy | POST /api/v1/finance/fee-policy-drafts | finance.fee_policy_draft.create | yes | OK | apps/portal/src/pages/finance/collection/collection-api.ts:89 |
+| FeeDraftsPage / /finance/collection/fee-drafts | FinanceFeeChoiceController_academicYears | GET /api/v1/finance/fee-choices/academic-years | finance.fee_choice_academic_year.list | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-choice-api.ts:33 |
+| FeeDraftsPage / /finance/collection/fee-drafts | FinanceFeeChoiceController_feeStructures | GET /api/v1/finance/fee-choices/fee-structures | finance.fee_choice_fee_structure.list | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-choice-api.ts:33 |
+| FeeDraftsPage / /finance/collection/fee-drafts | FinanceFeeChoiceController_gradeLevels | GET /api/v1/finance/fee-choices/grade-levels | finance.fee_choice_grade_level.list | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-choice-api.ts:33 |
+| FeeDraftsPage / /finance/collection/fee-drafts | FinanceFeeChoiceController_schools | GET /api/v1/finance/fee-choices/schools | finance.fee_choice_school.list | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-choice-api.ts:33 |
+| FeeDraftsPage / /finance/collection/fee-drafts | FinanceFeeChoiceController_terms | GET /api/v1/finance/fee-choices/terms | finance.fee_choice_term.list | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-choice-api.ts:33 |
 | FeeItemsPage / /finance/collection/fee-items | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | FeeItemsPage / /finance/collection/fee-items | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| FeeItemsPage / /finance/collection/fee-items | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| FeeItemsPage / /finance/collection/fee-items | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | FeeItemsPage / /finance/collection/fee-items | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | FeeItemsPage / /finance/collection/fee-items | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | FeeItemsPage / /finance/collection/fee-items | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -2054,12 +2069,17 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | FeeItemsPage / /finance/collection/fee-items | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | FeeItemsPage / /finance/collection/fee-items | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | FeeItemsPage / /finance/collection/fee-items | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| FeeItemsPage / /finance/collection/fee-items | FinanceFeeItemController_list | GET /api/v1/finance/fee-items | — | no | UNCATALOGUED | apps/portal/src/pages/finance/collection/fee-item-api.ts:27 |
+| FeeItemsPage / /finance/collection/fee-items | FinanceFeeChoiceController_academicYears | GET /api/v1/finance/fee-choices/academic-years | finance.fee_choice_academic_year.list | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-choice-api.ts:33 |
+| FeeItemsPage / /finance/collection/fee-items | FinanceFeeChoiceController_feeStructures | GET /api/v1/finance/fee-choices/fee-structures | finance.fee_choice_fee_structure.list | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-choice-api.ts:33 |
+| FeeItemsPage / /finance/collection/fee-items | FinanceFeeChoiceController_gradeLevels | GET /api/v1/finance/fee-choices/grade-levels | finance.fee_choice_grade_level.list | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-choice-api.ts:33 |
+| FeeItemsPage / /finance/collection/fee-items | FinanceFeeChoiceController_schools | GET /api/v1/finance/fee-choices/schools | finance.fee_choice_school.list | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-choice-api.ts:33 |
+| FeeItemsPage / /finance/collection/fee-items | FinanceFeeChoiceController_terms | GET /api/v1/finance/fee-choices/terms | finance.fee_choice_term.list | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-choice-api.ts:33 |
+| FeeItemsPage / /finance/collection/fee-items | FinanceFeeItemController_list | GET /api/v1/finance/fee-items | finance.fee_item.list | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-item-api.ts:27 |
 | FeeItemsPage / /finance/collection/fee-items | FinanceFeeItemController_create | POST /api/v1/finance/fee-items | finance.fee_item.create | yes | OK | apps/portal/src/pages/finance/collection/fee-item-api.ts:35 |
 | FeeItemsPage / /finance/collection/fee-items | FinanceFeeItemController_supersede | POST /api/v1/finance/fee-items/:id/supersede | finance.fee_item.supersede | yes | OK | apps/portal/src/pages/finance/collection/fee-item-api.ts:47 |
 | ObligationIssuePage / /finance/collection/issue | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | ObligationIssuePage / /finance/collection/issue | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| ObligationIssuePage / /finance/collection/issue | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| ObligationIssuePage / /finance/collection/issue | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | ObligationIssuePage / /finance/collection/issue | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | ObligationIssuePage / /finance/collection/issue | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | ObligationIssuePage / /finance/collection/issue | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -2073,15 +2093,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ObligationIssuePage / /finance/collection/issue | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | ObligationIssuePage / /finance/collection/issue | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | ObligationIssuePage / /finance/collection/issue | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| ObligationIssuePage / /finance/collection/issue | FinanceFeePolicyController_getFeePolicy | GET /api/v1/finance/fee-policy-drafts/:id | — | no | UNCATALOGUED | apps/portal/src/pages/finance/collection/collection-api.ts:134 |
-| ObligationIssuePage / /finance/collection/issue | FinanceFeePolicyController_listFeePolicies | GET /api/v1/finance/fee-policy-drafts | — | no | UNCATALOGUED | apps/portal/src/pages/finance/collection/collection-api.ts:78 |
+| ObligationIssuePage / /finance/collection/issue | FinanceFeePolicyController_getFeePolicy | GET /api/v1/finance/fee-policy-drafts/:id | finance.fee_draft.read | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/collection-api.ts:134 |
+| ObligationIssuePage / /finance/collection/issue | FinanceFeePolicyController_listFeePolicies | GET /api/v1/finance/fee-policy-drafts | finance.fee_draft.list | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/collection-api.ts:78 |
 | ObligationIssuePage / /finance/collection/issue | FinanceObligationBatchController_create | POST /api/v1/finance/obligation-batches | finance.obligation.batch.create | yes | OK | apps/portal/src/pages/finance/collection/collection-batch-api.ts:44 |
 | ObligationIssuePage / /finance/collection/issue | FinanceObligationBatchController_resume | POST /api/v1/finance/obligation-batches/:id/resume | finance.obligation.batch.resume | yes | OK | apps/portal/src/pages/finance/collection/collection-batch-api.ts:63 |
-| ObligationIssuePage / /finance/collection/issue | FinanceObligationBatchController_read | GET /api/v1/finance/obligation-batches/:id | — | no | UNCATALOGUED | apps/portal/src/pages/finance/collection/collection-batch-api.ts:75 |
-| ObligationIssuePage / /finance/collection/issue | FinanceObligationBatchController_items | GET /api/v1/finance/obligation-batches/:id/items | — | no | UNCATALOGUED | apps/portal/src/pages/finance/collection/collection-batch-api.ts:86 |
+| ObligationIssuePage / /finance/collection/issue | FinanceObligationBatchController_read | GET /api/v1/finance/obligation-batches/:id | finance.obligation_batch.read | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/collection-batch-api.ts:75 |
+| ObligationIssuePage / /finance/collection/issue | FinanceObligationBatchController_items | GET /api/v1/finance/obligation-batches/:id/items | finance.obligation_batch_item.list | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/collection-batch-api.ts:86 |
 | ReversalsPage / /finance/collection/reversals | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | ReversalsPage / /finance/collection/reversals | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| ReversalsPage / /finance/collection/reversals | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| ReversalsPage / /finance/collection/reversals | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | ReversalsPage / /finance/collection/reversals | FinanceLedgerReportsController_view | GET /api/v1/finance/ledger-reports/:kind | finance.report.view | yes | OK | apps/portal/src/lib/api/financial/finance-adjustments/client.ts:171 |
 | ReversalsPage / /finance/collection/reversals | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | ReversalsPage / /finance/collection/reversals | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -2096,13 +2116,13 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ReversalsPage / /finance/collection/reversals | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | ReversalsPage / /finance/collection/reversals | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | ReversalsPage / /finance/collection/reversals | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| ReversalsPage / /finance/collection/reversals | FinanceLedgerAllocationController_list | GET /api/v1/finance/settlements/:id/allocations | — | no | UNCATALOGUED | apps/portal/src/pages/finance/collection/collection-api.ts:168 |
+| ReversalsPage / /finance/collection/reversals | FinanceLedgerAllocationController_list | GET /api/v1/finance/settlements/:id/allocations | finance.settlement_allocation.list | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/collection-api.ts:168 |
 | ReversalsPage / /finance/collection/reversals | FinanceLedgerReversalController_list | GET /api/v1/finance/reversals | finance.reversal.list | yes | OK | apps/portal/src/pages/finance/collection/collection-reversal-api.ts:112 |
 | ReversalsPage / /finance/collection/reversals | FinanceLedgerReversalController_request | POST /api/v1/finance/reversals | finance.reversal.record | yes | OK | apps/portal/src/pages/finance/collection/collection-reversal-api.ts:81 |
 | ReversalsPage / /finance/collection/reversals | FinanceLedgerReversalController_decide | POST /api/v1/finance/reversals/:id/decision | finance.reversal.decide | yes | OK | apps/portal/src/pages/finance/collection/collection-reversal-api.ts:97 |
 | SettlementAllocationPage / /finance/collection/settlements/:settlementId | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | SettlementAllocationPage / /finance/collection/settlements/:settlementId | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| SettlementAllocationPage / /finance/collection/settlements/:settlementId | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| SettlementAllocationPage / /finance/collection/settlements/:settlementId | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | SettlementAllocationPage / /finance/collection/settlements/:settlementId | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | SettlementAllocationPage / /finance/collection/settlements/:settlementId | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | SettlementAllocationPage / /finance/collection/settlements/:settlementId | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -2117,12 +2137,12 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | SettlementAllocationPage / /finance/collection/settlements/:settlementId | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | SettlementAllocationPage / /finance/collection/settlements/:settlementId | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | SettlementAllocationPage / /finance/collection/settlements/:settlementId | FinanceSettlementsController_get | GET /api/v1/finance/settlements/:id | finance.settlement.get | yes | OK | apps/portal/src/pages/finance/collection/collection-api.ts:154 |
-| SettlementAllocationPage / /finance/collection/settlements/:settlementId | FinanceLedgerAllocationController_list | GET /api/v1/finance/settlements/:id/allocations | — | no | UNCATALOGUED | apps/portal/src/pages/finance/collection/collection-api.ts:168 |
+| SettlementAllocationPage / /finance/collection/settlements/:settlementId | FinanceLedgerAllocationController_list | GET /api/v1/finance/settlements/:id/allocations | finance.settlement_allocation.list | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/collection-api.ts:168 |
 | SettlementAllocationPage / /finance/collection/settlements/:settlementId | FinanceLedgerAllocationController_allocate | POST /api/v1/finance/settlements/:id/allocations | finance.settlement.allocate | yes | OK | apps/portal/src/pages/finance/collection/collection-api.ts:185 |
-| SettlementAllocationPage / /finance/collection/settlements/:settlementId | FinanceStudentFinanceController_getStudentUnpaidInvoices | GET /api/v1/finance/students/:studentId/invoices/unpaid | — | no | UNCATALOGUED | apps/portal/src/pages/finance/collection/collection-invoices-api.ts:31 |
+| SettlementAllocationPage / /finance/collection/settlements/:settlementId | FinanceStudentFinanceController_getStudentUnpaidInvoices | GET /api/v1/finance/students/:studentId/invoices/unpaid | finance.outstanding_invoice.list | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/collection-invoices-api.ts:34 |
 | FinanceDashboard / /finance/dashboard | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | FinanceDashboard / /finance/dashboard | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| FinanceDashboard / /finance/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| FinanceDashboard / /finance/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | FinanceDashboard / /finance/dashboard | FinanceInvoicesController_getSummary | GET /api/v1/finance/summary | — | no | UNCATALOGUED | apps/portal/src/lib/api/finance/dashboard.ts:111 |
 | FinanceDashboard / /finance/dashboard | FinanceInvoicesController_getRecentInvoices | GET /api/v1/finance/invoices/recent | — | no | UNCATALOGUED | apps/portal/src/lib/api/finance/dashboard.ts:62 |
 | FinanceDashboard / /finance/dashboard | FinancePaymentsController_getRecentPayments | GET /api/v1/finance/payments/recent | — | no | UNCATALOGUED | apps/portal/src/lib/api/finance/dashboard.ts:66 |
@@ -2186,7 +2206,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | InvoicesPage / /finance/invoices | AcademicController_findAllYears | GET /api/v1/academic/years | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
 | InvoicesPage / /finance/invoices | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | InvoicesPage / /finance/invoices | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| InvoicesPage / /finance/invoices | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| InvoicesPage / /finance/invoices | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | InvoicesPage / /finance/invoices | FinanceReconciliationController_listCreditNotes | GET /api/v1/finance/credit-notes | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/credit-notes.ts:111 |
 | InvoicesPage / /finance/invoices | FinanceReconciliationController_applyCreditNote | POST /api/v1/finance/credit-notes/:creditNoteId/apply | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/credit-notes.ts:170 |
 | InvoicesPage / /finance/invoices | FinanceFeeRemindersController_listRules | GET /api/v1/finance/fee-reminders/rules | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/fee-reminders.ts:105 |
@@ -2228,12 +2248,12 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | InvoicesPage / /finance/invoices | FinanceInvoiceActionsController_cancel | POST /api/v1/finance/invoices/:id/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:139 |
 | InvoicesPage / /finance/invoices | FinanceInvoicesController_updateInvoice | PATCH /api/v1/finance/invoices/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:154 |
 | InvoicesPage / /finance/invoices | FinanceInvoicesController_createInvoice | POST /api/v1/finance/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:165 |
-| InvoicesPage / /finance/invoices | FinanceInvoiceOpsController_exportInvoices | GET /api/v1/finance/invoices/export | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:170 |
+| InvoicesPage / /finance/invoices | FinanceInvoiceOpsController_exportInvoices | GET /api/v1/finance/invoices/export | finance.invoice_export.read | no | NOT-ENABLED | apps/portal/src/lib/api/financial/invoices.ts:170 |
 | InvoicesPage / /finance/invoices | FinanceInvoicesController_findOneInvoice | GET /api/v1/finance/invoices/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:170 |
 | InvoicesPage / /finance/invoices | FinanceInvoicesController_getRecentInvoices | GET /api/v1/finance/invoices/recent | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:170 |
 | InvoicesPage / /finance/invoices | FinancePaymentsExtraController_unreconciledInvoices | GET /api/v1/finance/invoices/unreconciled | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:170 |
 | InvoicesPage / /finance/invoices | FinanceReconciliationCandidatesController_unpaid | GET /api/v1/finance/invoices/unpaid | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:170 |
-| InvoicesPage / /finance/invoices | FinanceInvoiceOpsController_exportInvoices | GET /api/v1/finance/invoices/export | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:188 |
+| InvoicesPage / /finance/invoices | FinanceInvoiceOpsController_exportInvoices | GET /api/v1/finance/invoices/export | finance.invoice_export.read | no | NOT-ENABLED | apps/portal/src/lib/api/financial/invoices.ts:188 |
 | InvoicesPage / /finance/invoices | FinanceInvoiceOpsController_bulkInvoices | POST /api/v1/finance/invoices/bulk | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:195 |
 | InvoicesPage / /finance/invoices | FinanceStudentsController_invoiceTenant | GET /api/v1/finance/invoices/:id/tenant | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:215 |
 | InvoicesPage / /finance/invoices | FinanceStudentsController_search | GET /api/v1/finance/students/search | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:231 |
@@ -2243,14 +2263,14 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | InvoicesPage / /finance/invoices | FinanceInvoicesController_createInvoice | POST /api/v1/finance/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:48 |
 | InvoicesPage / /finance/invoices | FinanceFeeStructuresController_createFeeStructure | POST /api/v1/finance/fee-structures | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:98 |
 | InvoicesPage / /finance/invoices | FinanceAnalyticsController_paymentAnalytics | GET /api/v1/finance/analytics/payments | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-analytics.ts:71 |
-| InvoicesPage / /finance/invoices | FinancePaymentsExtraController_exportPaymentsPage | GET /api/v1/finance/payments/export-page | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-export-pages.ts:57 |
+| InvoicesPage / /finance/invoices | FinancePaymentsExtraController_exportPaymentsPage | GET /api/v1/finance/payments/export-page | finance.payment_export.list | no | NOT-ENABLED | apps/portal/src/lib/api/financial/payment-export-pages.ts:57 |
 | InvoicesPage / /finance/invoices | FinancePaymentsController_getPaymentsByInvoices | GET /api/v1/finance/payments/by-invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-history-helper.ts:16 |
 | InvoicesPage / /finance/invoices | FinancePaymentHistoryController_getStudentPaymentHistory | GET /api/v1/finance/students/:studentId/payments | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-history-helper.ts:34 |
 | InvoicesPage / /finance/invoices | FinanceGatewayPaymentsController_mpesa | POST /api/v1/finance/mpesa/initiate | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-initiations.ts:27 |
 | InvoicesPage / /finance/invoices | FinanceGatewayPaymentsController_stripe | POST /api/v1/finance/stripe/create-intent | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-initiations.ts:36 |
 | InvoicesPage / /finance/invoices | FinanceGatewayPaymentsController_mtn | POST /api/v1/finance/payments/mtn/initiate | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-initiations.ts:55 |
 | InvoicesPage / /finance/invoices | FinanceGatewayPaymentsController_airtel | POST /api/v1/finance/payments/airtel/initiate | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-initiations.ts:68 |
-| InvoicesPage / /finance/invoices | FinancePaymentsController_findAllPayments | GET /api/v1/finance/payments | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-pages.ts:46 |
+| InvoicesPage / /finance/invoices | FinancePaymentsController_findAllPayments | GET /api/v1/finance/payments | finance.payment.list | no | NOT-ENABLED | apps/portal/src/lib/api/financial/payment-pages.ts:46 |
 | InvoicesPage / /finance/invoices | FinancePayerPaymentsController_receipt | GET /api/v1/finance/payer/payments/:id/receipt | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:104 |
 | InvoicesPage / /finance/invoices | FinanceParentReceiptsController_pdfForStudent | GET /api/v1/finance/students/:studentId/payments/:paymentId/receipt-pdf | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:114 |
 | InvoicesPage / /finance/invoices | FinanceDocumentsController_receiptEmail | POST /api/v1/finance/receipts/email | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:129 |
@@ -2266,7 +2286,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | InvoicesPage / /finance/invoices | FinancePaymentsController_getPaymentsByInvoices | GET /api/v1/finance/payments/by-invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
 | InvoicesPage / /finance/invoices | FinancePaymentsController_getRecentPayments | GET /api/v1/finance/payments/recent | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
 | InvoicesPage / /finance/invoices | FinancePaymentsExtraController_checkDuplicate | GET /api/v1/finance/payments/check-duplicate | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
-| InvoicesPage / /finance/invoices | FinancePaymentsExtraController_exportPaymentsPage | GET /api/v1/finance/payments/export-page | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
+| InvoicesPage / /finance/invoices | FinancePaymentsExtraController_exportPaymentsPage | GET /api/v1/finance/payments/export-page | finance.payment_export.list | no | NOT-ENABLED | apps/portal/src/lib/api/financial/payments.ts:79 |
 | InvoicesPage / /finance/invoices | FinancePaymentsExtraController_unreconciledPayments | GET /api/v1/finance/payments/unreconciled | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
 | InvoicesPage / /finance/invoices | FinanceReconciliationCandidatesController_quarantinePage | GET /api/v1/finance/payments/quarantine | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
 | InvoicesPage / /finance/invoices | FinanceReconciliationCandidatesController_unmatched | GET /api/v1/finance/payments/unmatched | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
@@ -2280,10 +2300,10 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | InvoicesPage / /finance/invoices | FinanceDashboardController_overdueFees | GET /api/v1/finance/overdue-fees | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/refunds.ts:218 |
 | InvoicesPage / /finance/invoices | FinanceRefundsController_findAllRefunds | GET /api/v1/finance/refunds | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/refunds.ts:90 |
 | InvoicesPage / /finance/invoices | FinanceRefundsController_findAllRefunds | GET /api/v1/finance/refunds | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/refunds.ts:91 |
-| InvoicesPage / /finance/invoices | FinanceStudentsController_listForStatements | GET /api/v1/finance/students/list-for-statements | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/statement-students.ts:15 |
+| InvoicesPage / /finance/invoices | FinanceStudentsController_listForStatements | GET /api/v1/finance/students/list-for-statements | finance.statement_student.list | no | NOT-ENABLED | apps/portal/src/lib/api/financial/statement-students.ts:15 |
 | InvoicesPage / /finance/invoices | FinanceStudentFinanceController_getStudentInvoices | GET /api/v1/finance/students/:studentId/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/student-invoice-pages.ts:9 |
 | InvoicesPage / /finance/invoices | FinanceStudentsController_listBasic | GET /api/v1/finance/students/list-basic | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/student-selectors.ts:9 |
-| InvoicesPage / /finance/invoices | FinanceStudentsController_statement | GET /api/v1/finance/students/:studentId/statement | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/student-statement.ts:20 |
+| InvoicesPage / /finance/invoices | FinanceStudentsController_statement | GET /api/v1/finance/students/:studentId/statement | finance.statement.read | no | NOT-ENABLED | apps/portal/src/lib/api/financial/student-statement.ts:20 |
 | InvoicesPage / /finance/invoices | FinanceSubscriptionsController_allInvoices | GET /api/v1/finance/subscription-invoices/all | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/subscription-dashboard.ts:25 |
 | InvoicesPage / /finance/invoices | FinancePlatformInvoicesController_listAll | GET /api/v1/finance/platform/subscription-invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/subscription-dashboard.ts:43 |
 | InvoicesPage / /finance/invoices | FinancePlatformInvoicesController_update | PATCH /api/v1/finance/platform/subscription-invoices/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/subscription-dashboard.ts:54 |
@@ -2365,7 +2385,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | InvoicesPage / /finance/invoices | OwnerBillingController_createPrincipalTransferRequest | POST /api/v1/owner/principal-transfer-requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:45 |
 | InvoicesPage / /finance/invoices | OrganizationBillingController_cancelTransfer | POST /api/v1/organization/transfer-requests/:id/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:49 |
 | InvoicesPage / /finance/invoices | OrganizationBillingController_decideTransfer | POST /api/v1/organization/transfer-requests/:id/decide | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:57 |
-| InvoicesPage / /finance/invoices | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| InvoicesPage / /finance/invoices | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | InvoicesPage / /finance/invoices | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | InvoicesPage / /finance/invoices | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | InvoicesPage / /finance/invoices | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -2382,8 +2402,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | InvoicesPage / /finance/invoices | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | PaymentsReceipts / /finance/payments | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | PaymentsReceipts / /finance/payments | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| PaymentsReceipts / /finance/payments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| PaymentsReceipts / /finance/payments | FinancePaymentsController_findAllPayments | GET /api/v1/finance/payments | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-pages.ts:46 |
+| PaymentsReceipts / /finance/payments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
+| PaymentsReceipts / /finance/payments | FinancePaymentsController_findAllPayments | GET /api/v1/finance/payments | finance.payment.list | no | NOT-ENABLED | apps/portal/src/lib/api/financial/payment-pages.ts:46 |
 | PaymentsReceipts / /finance/payments | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | PaymentsReceipts / /finance/payments | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | PaymentsReceipts / /finance/payments | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -2399,8 +2419,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PaymentsReceipts / /finance/payments | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | PaymentsReceipts / /finance/payments-receipts | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | PaymentsReceipts / /finance/payments-receipts | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| PaymentsReceipts / /finance/payments-receipts | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| PaymentsReceipts / /finance/payments-receipts | FinancePaymentsController_findAllPayments | GET /api/v1/finance/payments | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-pages.ts:46 |
+| PaymentsReceipts / /finance/payments-receipts | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
+| PaymentsReceipts / /finance/payments-receipts | FinancePaymentsController_findAllPayments | GET /api/v1/finance/payments | finance.payment.list | no | NOT-ENABLED | apps/portal/src/lib/api/financial/payment-pages.ts:46 |
 | PaymentsReceipts / /finance/payments-receipts | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | PaymentsReceipts / /finance/payments-receipts | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | PaymentsReceipts / /finance/payments-receipts | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -2419,11 +2439,11 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | FinanceReports / /finance/reports | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
 | FinanceReports / /finance/reports | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | FinanceReports / /finance/reports | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| FinanceReports / /finance/reports | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| FinanceReports / /finance/reports | FinanceInvoiceOpsController_exportInvoices | GET /api/v1/finance/invoices/export | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:188 |
-| FinanceReports / /finance/reports | FinancePaymentsExtraController_exportPaymentsPage | GET /api/v1/finance/payments/export-page | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-export-pages.ts:57 |
-| FinanceReports / /finance/reports | FinanceStudentsController_listForStatements | GET /api/v1/finance/students/list-for-statements | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/statement-students.ts:15 |
-| FinanceReports / /finance/reports | FinanceStudentsController_statement | GET /api/v1/finance/students/:studentId/statement | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/student-statement.ts:20 |
+| FinanceReports / /finance/reports | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
+| FinanceReports / /finance/reports | FinanceInvoiceOpsController_exportInvoices | GET /api/v1/finance/invoices/export | finance.invoice_export.read | no | NOT-ENABLED | apps/portal/src/lib/api/financial/invoices.ts:188 |
+| FinanceReports / /finance/reports | FinancePaymentsExtraController_exportPaymentsPage | GET /api/v1/finance/payments/export-page | finance.payment_export.list | no | NOT-ENABLED | apps/portal/src/lib/api/financial/payment-export-pages.ts:57 |
+| FinanceReports / /finance/reports | FinanceStudentsController_listForStatements | GET /api/v1/finance/students/list-for-statements | finance.statement_student.list | no | NOT-ENABLED | apps/portal/src/lib/api/financial/statement-students.ts:15 |
+| FinanceReports / /finance/reports | FinanceStudentsController_statement | GET /api/v1/finance/students/:studentId/statement | finance.statement.read | no | NOT-ENABLED | apps/portal/src/lib/api/financial/student-statement.ts:20 |
 | FinanceReports / /finance/reports | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | FinanceReports / /finance/reports | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | FinanceReports / /finance/reports | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -2440,7 +2460,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | StudentFinancialSummary / /finance/student-summary | AcademicController_findAllYears | GET /api/v1/academic/years | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
 | StudentFinancialSummary / /finance/student-summary | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | StudentFinancialSummary / /finance/student-summary | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| StudentFinancialSummary / /finance/student-summary | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| StudentFinancialSummary / /finance/student-summary | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | StudentFinancialSummary / /finance/student-summary | FinanceReconciliationController_listCreditNotes | GET /api/v1/finance/credit-notes | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/credit-notes.ts:111 |
 | StudentFinancialSummary / /finance/student-summary | FinanceReconciliationController_applyCreditNote | POST /api/v1/finance/credit-notes/:creditNoteId/apply | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/credit-notes.ts:170 |
 | StudentFinancialSummary / /finance/student-summary | FinanceFeeRemindersController_listRules | GET /api/v1/finance/fee-reminders/rules | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/fee-reminders.ts:105 |
@@ -2482,12 +2502,12 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | StudentFinancialSummary / /finance/student-summary | FinanceInvoiceActionsController_cancel | POST /api/v1/finance/invoices/:id/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:139 |
 | StudentFinancialSummary / /finance/student-summary | FinanceInvoicesController_updateInvoice | PATCH /api/v1/finance/invoices/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:154 |
 | StudentFinancialSummary / /finance/student-summary | FinanceInvoicesController_createInvoice | POST /api/v1/finance/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:165 |
-| StudentFinancialSummary / /finance/student-summary | FinanceInvoiceOpsController_exportInvoices | GET /api/v1/finance/invoices/export | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:170 |
+| StudentFinancialSummary / /finance/student-summary | FinanceInvoiceOpsController_exportInvoices | GET /api/v1/finance/invoices/export | finance.invoice_export.read | no | NOT-ENABLED | apps/portal/src/lib/api/financial/invoices.ts:170 |
 | StudentFinancialSummary / /finance/student-summary | FinanceInvoicesController_findOneInvoice | GET /api/v1/finance/invoices/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:170 |
 | StudentFinancialSummary / /finance/student-summary | FinanceInvoicesController_getRecentInvoices | GET /api/v1/finance/invoices/recent | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:170 |
 | StudentFinancialSummary / /finance/student-summary | FinancePaymentsExtraController_unreconciledInvoices | GET /api/v1/finance/invoices/unreconciled | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:170 |
 | StudentFinancialSummary / /finance/student-summary | FinanceReconciliationCandidatesController_unpaid | GET /api/v1/finance/invoices/unpaid | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:170 |
-| StudentFinancialSummary / /finance/student-summary | FinanceInvoiceOpsController_exportInvoices | GET /api/v1/finance/invoices/export | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:188 |
+| StudentFinancialSummary / /finance/student-summary | FinanceInvoiceOpsController_exportInvoices | GET /api/v1/finance/invoices/export | finance.invoice_export.read | no | NOT-ENABLED | apps/portal/src/lib/api/financial/invoices.ts:188 |
 | StudentFinancialSummary / /finance/student-summary | FinanceInvoiceOpsController_bulkInvoices | POST /api/v1/finance/invoices/bulk | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:195 |
 | StudentFinancialSummary / /finance/student-summary | FinanceStudentsController_invoiceTenant | GET /api/v1/finance/invoices/:id/tenant | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:215 |
 | StudentFinancialSummary / /finance/student-summary | FinanceStudentsController_search | GET /api/v1/finance/students/search | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:231 |
@@ -2497,14 +2517,14 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | StudentFinancialSummary / /finance/student-summary | FinanceInvoicesController_createInvoice | POST /api/v1/finance/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:48 |
 | StudentFinancialSummary / /finance/student-summary | FinanceFeeStructuresController_createFeeStructure | POST /api/v1/finance/fee-structures | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:98 |
 | StudentFinancialSummary / /finance/student-summary | FinanceAnalyticsController_paymentAnalytics | GET /api/v1/finance/analytics/payments | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-analytics.ts:71 |
-| StudentFinancialSummary / /finance/student-summary | FinancePaymentsExtraController_exportPaymentsPage | GET /api/v1/finance/payments/export-page | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-export-pages.ts:57 |
+| StudentFinancialSummary / /finance/student-summary | FinancePaymentsExtraController_exportPaymentsPage | GET /api/v1/finance/payments/export-page | finance.payment_export.list | no | NOT-ENABLED | apps/portal/src/lib/api/financial/payment-export-pages.ts:57 |
 | StudentFinancialSummary / /finance/student-summary | FinancePaymentsController_getPaymentsByInvoices | GET /api/v1/finance/payments/by-invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-history-helper.ts:16 |
 | StudentFinancialSummary / /finance/student-summary | FinancePaymentHistoryController_getStudentPaymentHistory | GET /api/v1/finance/students/:studentId/payments | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-history-helper.ts:34 |
 | StudentFinancialSummary / /finance/student-summary | FinanceGatewayPaymentsController_mpesa | POST /api/v1/finance/mpesa/initiate | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-initiations.ts:27 |
 | StudentFinancialSummary / /finance/student-summary | FinanceGatewayPaymentsController_stripe | POST /api/v1/finance/stripe/create-intent | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-initiations.ts:36 |
 | StudentFinancialSummary / /finance/student-summary | FinanceGatewayPaymentsController_mtn | POST /api/v1/finance/payments/mtn/initiate | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-initiations.ts:55 |
 | StudentFinancialSummary / /finance/student-summary | FinanceGatewayPaymentsController_airtel | POST /api/v1/finance/payments/airtel/initiate | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-initiations.ts:68 |
-| StudentFinancialSummary / /finance/student-summary | FinancePaymentsController_findAllPayments | GET /api/v1/finance/payments | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-pages.ts:46 |
+| StudentFinancialSummary / /finance/student-summary | FinancePaymentsController_findAllPayments | GET /api/v1/finance/payments | finance.payment.list | no | NOT-ENABLED | apps/portal/src/lib/api/financial/payment-pages.ts:46 |
 | StudentFinancialSummary / /finance/student-summary | FinancePayerPaymentsController_receipt | GET /api/v1/finance/payer/payments/:id/receipt | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:104 |
 | StudentFinancialSummary / /finance/student-summary | FinanceParentReceiptsController_pdfForStudent | GET /api/v1/finance/students/:studentId/payments/:paymentId/receipt-pdf | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:114 |
 | StudentFinancialSummary / /finance/student-summary | FinanceDocumentsController_receiptEmail | POST /api/v1/finance/receipts/email | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:129 |
@@ -2520,7 +2540,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | StudentFinancialSummary / /finance/student-summary | FinancePaymentsController_getPaymentsByInvoices | GET /api/v1/finance/payments/by-invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
 | StudentFinancialSummary / /finance/student-summary | FinancePaymentsController_getRecentPayments | GET /api/v1/finance/payments/recent | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
 | StudentFinancialSummary / /finance/student-summary | FinancePaymentsExtraController_checkDuplicate | GET /api/v1/finance/payments/check-duplicate | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
-| StudentFinancialSummary / /finance/student-summary | FinancePaymentsExtraController_exportPaymentsPage | GET /api/v1/finance/payments/export-page | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
+| StudentFinancialSummary / /finance/student-summary | FinancePaymentsExtraController_exportPaymentsPage | GET /api/v1/finance/payments/export-page | finance.payment_export.list | no | NOT-ENABLED | apps/portal/src/lib/api/financial/payments.ts:79 |
 | StudentFinancialSummary / /finance/student-summary | FinancePaymentsExtraController_unreconciledPayments | GET /api/v1/finance/payments/unreconciled | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
 | StudentFinancialSummary / /finance/student-summary | FinanceReconciliationCandidatesController_quarantinePage | GET /api/v1/finance/payments/quarantine | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
 | StudentFinancialSummary / /finance/student-summary | FinanceReconciliationCandidatesController_unmatched | GET /api/v1/finance/payments/unmatched | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
@@ -2534,10 +2554,10 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | StudentFinancialSummary / /finance/student-summary | FinanceDashboardController_overdueFees | GET /api/v1/finance/overdue-fees | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/refunds.ts:218 |
 | StudentFinancialSummary / /finance/student-summary | FinanceRefundsController_findAllRefunds | GET /api/v1/finance/refunds | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/refunds.ts:90 |
 | StudentFinancialSummary / /finance/student-summary | FinanceRefundsController_findAllRefunds | GET /api/v1/finance/refunds | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/refunds.ts:91 |
-| StudentFinancialSummary / /finance/student-summary | FinanceStudentsController_listForStatements | GET /api/v1/finance/students/list-for-statements | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/statement-students.ts:15 |
+| StudentFinancialSummary / /finance/student-summary | FinanceStudentsController_listForStatements | GET /api/v1/finance/students/list-for-statements | finance.statement_student.list | no | NOT-ENABLED | apps/portal/src/lib/api/financial/statement-students.ts:15 |
 | StudentFinancialSummary / /finance/student-summary | FinanceStudentFinanceController_getStudentInvoices | GET /api/v1/finance/students/:studentId/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/student-invoice-pages.ts:9 |
 | StudentFinancialSummary / /finance/student-summary | FinanceStudentsController_listBasic | GET /api/v1/finance/students/list-basic | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/student-selectors.ts:9 |
-| StudentFinancialSummary / /finance/student-summary | FinanceStudentsController_statement | GET /api/v1/finance/students/:studentId/statement | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/student-statement.ts:20 |
+| StudentFinancialSummary / /finance/student-summary | FinanceStudentsController_statement | GET /api/v1/finance/students/:studentId/statement | finance.statement.read | no | NOT-ENABLED | apps/portal/src/lib/api/financial/student-statement.ts:20 |
 | StudentFinancialSummary / /finance/student-summary | FinanceSubscriptionsController_allInvoices | GET /api/v1/finance/subscription-invoices/all | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/subscription-dashboard.ts:25 |
 | StudentFinancialSummary / /finance/student-summary | FinancePlatformInvoicesController_listAll | GET /api/v1/finance/platform/subscription-invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/subscription-dashboard.ts:43 |
 | StudentFinancialSummary / /finance/student-summary | FinancePlatformInvoicesController_update | PATCH /api/v1/finance/platform/subscription-invoices/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/subscription-dashboard.ts:54 |
@@ -2601,14 +2621,14 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AssessmentDetail / /grades/assessment/:id | UsersPreferencesController_updateAccessibilityPreferences | POST /api/v1/users/accessibility | — | no | UNCATALOGUED | apps/portal/src/lib/api/accessibility-preferences.ts:26 |
 | AssessmentDetail / /grades/assessment/:id | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | AssessmentDetail / /grades/assessment/:id | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| AssessmentDetail / /grades/assessment/:id | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| AssessmentDetail / /grades/assessment/:id | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:27 |
-| AssessmentDetail / /grades/assessment/:id | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| AssessmentDetail / /grades/assessment/:id | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| AssessmentDetail / /grades/assessment/:id | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| AssessmentDetail / /grades/assessment/:id | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:52 |
-| AssessmentDetail / /grades/assessment/:id | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:57 |
-| AssessmentDetail / /grades/assessment/:id | GradesVerificationController_getAssessmentDetail | GET /api/v1/grades/assessments/:id/detail | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:147 |
+| AssessmentDetail / /grades/assessment/:id | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
+| AssessmentDetail / /grades/assessment/:id | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:30 |
+| AssessmentDetail / /grades/assessment/:id | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| AssessmentDetail / /grades/assessment/:id | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| AssessmentDetail / /grades/assessment/:id | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| AssessmentDetail / /grades/assessment/:id | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:53 |
+| AssessmentDetail / /grades/assessment/:id | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:58 |
+| AssessmentDetail / /grades/assessment/:id | GradesVerificationController_getAssessmentDetail | GET /api/v1/grades/assessments/:id/detail | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:148 |
 | AssessmentDetail / /grades/assessment/:id | HodController_capabilities | GET /api/v1/hod/capabilities | — | no | UNCATALOGUED | apps/portal/src/lib/api/hod/department.ts:108 |
 | AssessmentDetail / /grades/assessment/:id | NotificationController_getNotifications | GET /api/v1/notifications | notification.inbox.list | no | NOT-ENABLED | apps/portal/src/lib/api/notifications.ts:114 |
 | AssessmentDetail / /grades/assessment/:id | NotificationController_getUnreadCount | GET /api/v1/notifications/unread-count | notification.inbox.unread-count | no | NOT-ENABLED | apps/portal/src/lib/api/notifications.ts:129 |
@@ -2660,7 +2680,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AssessmentDetail / /grades/assessment/:id | OwnerBillingController_createPrincipalTransferRequest | POST /api/v1/owner/principal-transfer-requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:45 |
 | AssessmentDetail / /grades/assessment/:id | OrganizationBillingController_cancelTransfer | POST /api/v1/organization/transfer-requests/:id/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:49 |
 | AssessmentDetail / /grades/assessment/:id | OrganizationBillingController_decideTransfer | POST /api/v1/organization/transfer-requests/:id/decide | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:57 |
-| AssessmentDetail / /grades/assessment/:id | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| AssessmentDetail / /grades/assessment/:id | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | AssessmentDetail / /grades/assessment/:id | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | AssessmentDetail / /grades/assessment/:id | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | AssessmentDetail / /grades/assessment/:id | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -2689,7 +2709,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ClassGradeEntry / /grades/class-entry | AcademicPublicationDraftAssessmentsController_listDraftAssessments | GET /api/v1/academic-publication/grades/draft-assessments | publication.grade.draft.assessments.read | yes | OK | apps/portal/src/lib/api/academic-publication/grade-drafts.ts:268 |
 | ClassGradeEntry / /grades/class-entry | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | ClassGradeEntry / /grades/class-entry | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| ClassGradeEntry / /grades/class-entry | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| ClassGradeEntry / /grades/class-entry | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | ClassGradeEntry / /grades/class-entry | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | ClassGradeEntry / /grades/class-entry | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | ClassGradeEntry / /grades/class-entry | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -2703,7 +2723,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ClassGradeEntry / /grades/class-entry | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | ClassGradeEntry / /grades/class-entry | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | ClassGradeEntry / /grades/class-entry | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| GradesManager / /grades/manager | AcademicAssessmentReadController_list | GET /api/v1/academic/assessments | academic.assessment_definition.list | no | NOT-ENABLED | apps/portal/src/components/grades/lifecycle-review/submitted-grade-choices.ts:19 |
+| GradesManager / /grades/manager | AcademicAssessmentReadController_list | GET /api/v1/academic/assessments | academic.assessment_definition.list | no | NOT-ENABLED | apps/portal/src/components/grades/lifecycle-review/submitted-grade-choices.ts:20 |
 | GradesManager / /grades/manager | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | identity.self.capabilities.read | no | NOT-ENABLED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
 | GradesManager / /grades/manager | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111 |
 | GradesManager / /grades/manager | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
@@ -2720,7 +2740,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradesManager / /grades/manager | AcademicPublicationReadsController_listReviewQueue | GET /api/v1/academic-publication/grades/review-queue | publication.grade.review_queue.read | no | NOT-ENABLED | apps/portal/src/lib/api/academic-publication/grade-reviews.ts:264 |
 | GradesManager / /grades/manager | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | GradesManager / /grades/manager | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| GradesManager / /grades/manager | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| GradesManager / /grades/manager | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | GradesManager / /grades/manager | AssessmentsReadController_findAll | GET /api/v1/assessments | assessments.assessment.list | no | NOT-ENABLED | apps/portal/src/lib/api/grades/assessments.ts:27 |
 | GradesManager / /grades/manager | StudentsController_findAll | GET /api/v1/students | — | no | UNCATALOGUED | apps/portal/src/lib/api/students/list.ts:33 |
 | GradesManager / /grades/manager | GradingScaleVersionController_currentVersion | GET /api/v1/grades/scale-versions/current | — | no | UNCATALOGUED | apps/portal/src/lib/api/transcript-gpa-config.ts:119 |
@@ -2747,7 +2767,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradesManager / /grades/manager | AcademicAssessmentAssignmentsController_school | GET /api/v1/academic/assessment-assignments/school | academic.assessment_assignment.list_school | no | NOT-ENABLED | apps/portal/src/pages/academic/assessment-definition-queries.ts:50 |
 | GradeScaleSnapshotPage / /grading/scale | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | GradeScaleSnapshotPage / /grading/scale | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| GradeScaleSnapshotPage / /grading/scale | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| GradeScaleSnapshotPage / /grading/scale | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | GradeScaleSnapshotPage / /grading/scale | GradesEnrollmentsController_listEnrollments | GET /api/v1/grades/students/:studentId/enrollments | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/academic.ts:134 |
 | GradeScaleSnapshotPage / /grading/scale | GradesEnrollmentsController_createEnrollment | POST /api/v1/grades/students/:studentId/enrollments | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/academic.ts:149 |
 | GradeScaleSnapshotPage / /grading/scale | GradesEnrollmentsController_updateEnrollment | PATCH /api/v1/grades/enrollments/:enrollmentId | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/academic.ts:161 |
@@ -2755,26 +2775,26 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradeScaleSnapshotPage / /grading/scale | GradesAcademicStandingController_calculateGpa | POST /api/v1/grades/students/:studentId/gpa/calculate | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/academic.ts:204 |
 | GradeScaleSnapshotPage / /grading/scale | GradesAcademicStandingController_performance | GET /api/v1/grades/students/:studentId/performance | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/academic.ts:53 |
 | GradeScaleSnapshotPage / /grading/scale | GradesAcademicStandingController_myGpaRecords | GET /api/v1/grades/me/gpa | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/academic.ts:77 |
-| GradeScaleSnapshotPage / /grading/scale | GradesVerificationController_getAssessmentDetail | GET /api/v1/grades/assessments/:id/detail | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:102 |
-| GradeScaleSnapshotPage / /grading/scale | GradesAssessmentsController_getStatistics | GET /api/v1/grades/assessments/:id/statistics | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:123 |
-| GradeScaleSnapshotPage / /grading/scale | AssessmentsListController_workflowStats | GET /api/v1/grades/assessments/workflow-stats | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:138 |
-| GradeScaleSnapshotPage / /grading/scale | GradesVerificationController_getAssessmentDetail | GET /api/v1/grades/assessments/:id/detail | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:147 |
-| GradeScaleSnapshotPage / /grading/scale | AssessmentsListController_getScores | GET /api/v1/grades/assessments/:id/scores | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:156 |
-| GradeScaleSnapshotPage / /grading/scale | AssessmentsListController_list | GET /api/v1/grades/assessments/list | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:184 |
-| GradeScaleSnapshotPage / /grading/scale | GradesAssessmentsController_updateStatus | PATCH /api/v1/grades/assessments/:id/status | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:202 |
+| GradeScaleSnapshotPage / /grading/scale | GradesVerificationController_getAssessmentDetail | GET /api/v1/grades/assessments/:id/detail | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:103 |
+| GradeScaleSnapshotPage / /grading/scale | GradesAssessmentsController_getStatistics | GET /api/v1/grades/assessments/:id/statistics | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:124 |
+| GradeScaleSnapshotPage / /grading/scale | AssessmentsListController_workflowStats | GET /api/v1/grades/assessments/workflow-stats | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:139 |
+| GradeScaleSnapshotPage / /grading/scale | GradesVerificationController_getAssessmentDetail | GET /api/v1/grades/assessments/:id/detail | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:148 |
+| GradeScaleSnapshotPage / /grading/scale | AssessmentsListController_getScores | GET /api/v1/grades/assessments/:id/scores | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:157 |
+| GradeScaleSnapshotPage / /grading/scale | AssessmentsListController_list | GET /api/v1/grades/assessments/list | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:185 |
+| GradeScaleSnapshotPage / /grading/scale | GradesAssessmentsController_updateStatus | PATCH /api/v1/grades/assessments/:id/status | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:203 |
 | GradeScaleSnapshotPage / /grading/scale | AssessmentsController_create | POST /api/v1/assessments | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:21 |
-| GradeScaleSnapshotPage / /grading/scale | GradesVerificationController_verifyAsHOD | POST /api/v1/grades/assessments/:id/verify-hod | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:217 |
-| GradeScaleSnapshotPage / /grading/scale | GradesVerificationController_verifyAsExamOfficer | POST /api/v1/grades/assessments/:id/verify-exam-officer | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:228 |
-| GradeScaleSnapshotPage / /grading/scale | GradesVerificationController_releaseGrades | POST /api/v1/grades/assessments/:id/release | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:237 |
-| GradeScaleSnapshotPage / /grading/scale | GradesVerificationController_rejectAssessment | POST /api/v1/grades/assessments/:id/reject | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:244 |
-| GradeScaleSnapshotPage / /grading/scale | GradesVerificationController_rejectAssessment | POST /api/v1/grades/assessments/:id/reject | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:254 |
+| GradeScaleSnapshotPage / /grading/scale | GradesVerificationController_verifyAsHOD | POST /api/v1/grades/assessments/:id/verify-hod | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:218 |
+| GradeScaleSnapshotPage / /grading/scale | GradesVerificationController_verifyAsExamOfficer | POST /api/v1/grades/assessments/:id/verify-exam-officer | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:229 |
+| GradeScaleSnapshotPage / /grading/scale | GradesVerificationController_releaseGrades | POST /api/v1/grades/assessments/:id/release | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:238 |
+| GradeScaleSnapshotPage / /grading/scale | GradesVerificationController_rejectAssessment | POST /api/v1/grades/assessments/:id/reject | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:245 |
+| GradeScaleSnapshotPage / /grading/scale | GradesVerificationController_rejectAssessment | POST /api/v1/grades/assessments/:id/reject | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:255 |
 | GradeScaleSnapshotPage / /grading/scale | AssessmentsReadController_findAll | GET /api/v1/assessments | assessments.assessment.list | no | NOT-ENABLED | apps/portal/src/lib/api/grades/assessments.ts:27 |
-| GradeScaleSnapshotPage / /grading/scale | GradesVerificationController_importGrades | POST /api/v1/grades/assessments/:id/import | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:274 |
-| GradeScaleSnapshotPage / /grading/scale | AssessmentsReadController_findOne | GET /api/v1/assessments/:id | assessments.assessment.read | no | NOT-ENABLED | apps/portal/src/lib/api/grades/assessments.ts:39 |
-| GradeScaleSnapshotPage / /grading/scale | AssessmentsController_update | PATCH /api/v1/assessments/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:47 |
-| GradeScaleSnapshotPage / /grading/scale | AssessmentsController_updateStatus | PATCH /api/v1/assessments/:id/status | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:58 |
-| GradeScaleSnapshotPage / /grading/scale | AssessmentsController_remove | DELETE /api/v1/assessments/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:66 |
-| GradeScaleSnapshotPage / /grading/scale | AssessmentsReadController_getStatistics | GET /api/v1/assessments/:id/statistics | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:72 |
+| GradeScaleSnapshotPage / /grading/scale | GradesVerificationController_importGrades | POST /api/v1/grades/assessments/:id/import | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:275 |
+| GradeScaleSnapshotPage / /grading/scale | AssessmentsReadController_findOne | GET /api/v1/assessments/:id | assessments.assessment.read | no | NOT-ENABLED | apps/portal/src/lib/api/grades/assessments.ts:40 |
+| GradeScaleSnapshotPage / /grading/scale | AssessmentsController_update | PATCH /api/v1/assessments/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:48 |
+| GradeScaleSnapshotPage / /grading/scale | AssessmentsController_updateStatus | PATCH /api/v1/assessments/:id/status | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:59 |
+| GradeScaleSnapshotPage / /grading/scale | AssessmentsController_remove | DELETE /api/v1/assessments/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:67 |
+| GradeScaleSnapshotPage / /grading/scale | AssessmentsReadController_getStatistics | GET /api/v1/assessments/:id/statistics | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:73 |
 | GradeScaleSnapshotPage / /grading/scale | GradesController_bulkUpsert | POST /api/v1/grades/bulk-upsert | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/bulk-grade-writes.ts:25 |
 | GradeScaleSnapshotPage / /grading/scale | GradesController_bulkUpsert | POST /api/v1/grades/bulk-upsert | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/bulk-grade-writes.ts:56 |
 | GradeScaleSnapshotPage / /grading/scale | GradesReadController_findAll | GET /api/v1/grades | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/class-grade-pages.ts:14 |
@@ -2798,7 +2818,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradeScaleSnapshotPage / /grading/scale | GradesReadController_findByStudent | GET /api/v1/grades/student/:studentId | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/student-grade-pages.ts:10 |
 | GradeScaleSnapshotPage / /grading/scale | GradesRevisionController_listRevisions | GET /api/v1/grades/:id/revisions | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/student-grade-pages.ts:10 |
 | GradeScaleSnapshotPage / /grading/scale | StudentsByProfileController_getStudentIdByProfile | GET /api/v1/students/by-profile/:profileId/id | — | no | UNCATALOGUED | apps/portal/src/lib/api/students/pages.ts:28 |
-| GradeScaleSnapshotPage / /grading/scale | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| GradeScaleSnapshotPage / /grading/scale | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | GradeScaleSnapshotPage / /grading/scale | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | GradeScaleSnapshotPage / /grading/scale | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | GradeScaleSnapshotPage / /grading/scale | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -2815,7 +2835,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradeScaleSnapshotPage / /grading/scale | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | GradeVerificationPage / /grading/verification | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | GradeVerificationPage / /grading/verification | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| GradeVerificationPage / /grading/verification | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| GradeVerificationPage / /grading/verification | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | GradeVerificationPage / /grading/verification | GradesEnrollmentsController_listEnrollments | GET /api/v1/grades/students/:studentId/enrollments | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/academic.ts:134 |
 | GradeVerificationPage / /grading/verification | GradesEnrollmentsController_createEnrollment | POST /api/v1/grades/students/:studentId/enrollments | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/academic.ts:149 |
 | GradeVerificationPage / /grading/verification | GradesEnrollmentsController_updateEnrollment | PATCH /api/v1/grades/enrollments/:enrollmentId | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/academic.ts:161 |
@@ -2823,26 +2843,26 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradeVerificationPage / /grading/verification | GradesAcademicStandingController_calculateGpa | POST /api/v1/grades/students/:studentId/gpa/calculate | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/academic.ts:204 |
 | GradeVerificationPage / /grading/verification | GradesAcademicStandingController_performance | GET /api/v1/grades/students/:studentId/performance | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/academic.ts:53 |
 | GradeVerificationPage / /grading/verification | GradesAcademicStandingController_myGpaRecords | GET /api/v1/grades/me/gpa | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/academic.ts:77 |
-| GradeVerificationPage / /grading/verification | GradesVerificationController_getAssessmentDetail | GET /api/v1/grades/assessments/:id/detail | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:102 |
-| GradeVerificationPage / /grading/verification | GradesAssessmentsController_getStatistics | GET /api/v1/grades/assessments/:id/statistics | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:123 |
-| GradeVerificationPage / /grading/verification | AssessmentsListController_workflowStats | GET /api/v1/grades/assessments/workflow-stats | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:138 |
-| GradeVerificationPage / /grading/verification | GradesVerificationController_getAssessmentDetail | GET /api/v1/grades/assessments/:id/detail | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:147 |
-| GradeVerificationPage / /grading/verification | AssessmentsListController_getScores | GET /api/v1/grades/assessments/:id/scores | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:156 |
-| GradeVerificationPage / /grading/verification | AssessmentsListController_list | GET /api/v1/grades/assessments/list | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:184 |
-| GradeVerificationPage / /grading/verification | GradesAssessmentsController_updateStatus | PATCH /api/v1/grades/assessments/:id/status | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:202 |
+| GradeVerificationPage / /grading/verification | GradesVerificationController_getAssessmentDetail | GET /api/v1/grades/assessments/:id/detail | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:103 |
+| GradeVerificationPage / /grading/verification | GradesAssessmentsController_getStatistics | GET /api/v1/grades/assessments/:id/statistics | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:124 |
+| GradeVerificationPage / /grading/verification | AssessmentsListController_workflowStats | GET /api/v1/grades/assessments/workflow-stats | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:139 |
+| GradeVerificationPage / /grading/verification | GradesVerificationController_getAssessmentDetail | GET /api/v1/grades/assessments/:id/detail | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:148 |
+| GradeVerificationPage / /grading/verification | AssessmentsListController_getScores | GET /api/v1/grades/assessments/:id/scores | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:157 |
+| GradeVerificationPage / /grading/verification | AssessmentsListController_list | GET /api/v1/grades/assessments/list | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:185 |
+| GradeVerificationPage / /grading/verification | GradesAssessmentsController_updateStatus | PATCH /api/v1/grades/assessments/:id/status | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:203 |
 | GradeVerificationPage / /grading/verification | AssessmentsController_create | POST /api/v1/assessments | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:21 |
-| GradeVerificationPage / /grading/verification | GradesVerificationController_verifyAsHOD | POST /api/v1/grades/assessments/:id/verify-hod | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:217 |
-| GradeVerificationPage / /grading/verification | GradesVerificationController_verifyAsExamOfficer | POST /api/v1/grades/assessments/:id/verify-exam-officer | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:228 |
-| GradeVerificationPage / /grading/verification | GradesVerificationController_releaseGrades | POST /api/v1/grades/assessments/:id/release | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:237 |
-| GradeVerificationPage / /grading/verification | GradesVerificationController_rejectAssessment | POST /api/v1/grades/assessments/:id/reject | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:244 |
-| GradeVerificationPage / /grading/verification | GradesVerificationController_rejectAssessment | POST /api/v1/grades/assessments/:id/reject | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:254 |
+| GradeVerificationPage / /grading/verification | GradesVerificationController_verifyAsHOD | POST /api/v1/grades/assessments/:id/verify-hod | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:218 |
+| GradeVerificationPage / /grading/verification | GradesVerificationController_verifyAsExamOfficer | POST /api/v1/grades/assessments/:id/verify-exam-officer | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:229 |
+| GradeVerificationPage / /grading/verification | GradesVerificationController_releaseGrades | POST /api/v1/grades/assessments/:id/release | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:238 |
+| GradeVerificationPage / /grading/verification | GradesVerificationController_rejectAssessment | POST /api/v1/grades/assessments/:id/reject | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:245 |
+| GradeVerificationPage / /grading/verification | GradesVerificationController_rejectAssessment | POST /api/v1/grades/assessments/:id/reject | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:255 |
 | GradeVerificationPage / /grading/verification | AssessmentsReadController_findAll | GET /api/v1/assessments | assessments.assessment.list | no | NOT-ENABLED | apps/portal/src/lib/api/grades/assessments.ts:27 |
-| GradeVerificationPage / /grading/verification | GradesVerificationController_importGrades | POST /api/v1/grades/assessments/:id/import | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:274 |
-| GradeVerificationPage / /grading/verification | AssessmentsReadController_findOne | GET /api/v1/assessments/:id | assessments.assessment.read | no | NOT-ENABLED | apps/portal/src/lib/api/grades/assessments.ts:39 |
-| GradeVerificationPage / /grading/verification | AssessmentsController_update | PATCH /api/v1/assessments/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:47 |
-| GradeVerificationPage / /grading/verification | AssessmentsController_updateStatus | PATCH /api/v1/assessments/:id/status | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:58 |
-| GradeVerificationPage / /grading/verification | AssessmentsController_remove | DELETE /api/v1/assessments/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:66 |
-| GradeVerificationPage / /grading/verification | AssessmentsReadController_getStatistics | GET /api/v1/assessments/:id/statistics | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:72 |
+| GradeVerificationPage / /grading/verification | GradesVerificationController_importGrades | POST /api/v1/grades/assessments/:id/import | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:275 |
+| GradeVerificationPage / /grading/verification | AssessmentsReadController_findOne | GET /api/v1/assessments/:id | assessments.assessment.read | no | NOT-ENABLED | apps/portal/src/lib/api/grades/assessments.ts:40 |
+| GradeVerificationPage / /grading/verification | AssessmentsController_update | PATCH /api/v1/assessments/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:48 |
+| GradeVerificationPage / /grading/verification | AssessmentsController_updateStatus | PATCH /api/v1/assessments/:id/status | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:59 |
+| GradeVerificationPage / /grading/verification | AssessmentsController_remove | DELETE /api/v1/assessments/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:67 |
+| GradeVerificationPage / /grading/verification | AssessmentsReadController_getStatistics | GET /api/v1/assessments/:id/statistics | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:73 |
 | GradeVerificationPage / /grading/verification | GradesController_bulkUpsert | POST /api/v1/grades/bulk-upsert | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/bulk-grade-writes.ts:25 |
 | GradeVerificationPage / /grading/verification | GradesController_bulkUpsert | POST /api/v1/grades/bulk-upsert | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/bulk-grade-writes.ts:56 |
 | GradeVerificationPage / /grading/verification | GradesReadController_findAll | GET /api/v1/grades | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/class-grade-pages.ts:14 |
@@ -2866,7 +2886,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradeVerificationPage / /grading/verification | GradesReadController_findByStudent | GET /api/v1/grades/student/:studentId | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/student-grade-pages.ts:10 |
 | GradeVerificationPage / /grading/verification | GradesRevisionController_listRevisions | GET /api/v1/grades/:id/revisions | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/student-grade-pages.ts:10 |
 | GradeVerificationPage / /grading/verification | StudentsByProfileController_getStudentIdByProfile | GET /api/v1/students/by-profile/:profileId/id | — | no | UNCATALOGUED | apps/portal/src/lib/api/students/pages.ts:28 |
-| GradeVerificationPage / /grading/verification | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| GradeVerificationPage / /grading/verification | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | GradeVerificationPage / /grading/verification | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | GradeVerificationPage / /grading/verification | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | GradeVerificationPage / /grading/verification | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -2890,7 +2910,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | IdentityAcceptInvitationPage / /identity/accept | WebSessionMfaCeremonyController_enroll | POST /api/v1/auth/web-session/mfa/enroll | auth.bff.web_session_mfa_enroll | yes | OK | apps/portal/src/lib/api/auth/web-session.ts:128 |
 | IdentityAcceptInvitationPage / /identity/accept | BffMfaChallengeController_challenge | POST /api/v1/auth/web-session/mfa/challenge | auth.bff.web_session_mfa_challenge | no | NOT-ENABLED | apps/portal/src/lib/api/auth/web-session.ts:136 |
 | IdentityAcceptInvitationPage / /identity/accept | WebSessionMfaCeremonyController_verify | POST /api/v1/auth/web-session/mfa/verify | auth.bff.web_session_mfa_verify | no | NOT-ENABLED | apps/portal/src/lib/api/auth/web-session.ts:146 |
-| IdentityAcceptInvitationPage / /identity/accept | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| IdentityAcceptInvitationPage / /identity/accept | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | IdentityAcceptInvitationPage / /identity/accept | IdentityInvitationsController_accept | POST /api/v1/identity/invitations/accept | — | no | UNCATALOGUED | apps/portal/src/lib/api/identity/identity-api.ts:96 |
 | IdentityAcceptInvitationPage / /identity/accept | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | IdentityAcceptInvitationPage / /identity/accept | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -2917,7 +2937,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | IdentityAcceptInvitationPage / /identity/accept | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | IdentityInvitationsPage / /identity/invitations | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | IdentityInvitationsPage / /identity/invitations | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| IdentityInvitationsPage / /identity/invitations | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| IdentityInvitationsPage / /identity/invitations | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | IdentityInvitationsPage / /identity/invitations | IdentityInvitationsController_revoke | POST /api/v1/identity/invitations/:id/revoke | identity.invitation.revoke | yes | OK | apps/portal/src/lib/api/identity/identity-api.ts:108 |
 | IdentityInvitationsPage / /identity/invitations | IdentityInvitationsController_issue | POST /api/v1/identity/invitations | identity.invitation.issue | yes | OK | apps/portal/src/lib/api/identity/identity-api.ts:88 |
 | IdentityInvitationsPage / /identity/invitations | IdentityInvitationReissueController_reissue | POST /api/v1/identity/invitations/:id/reissue | identity.invitation.reissue | no | NOT-ENABLED | apps/portal/src/lib/api/identity/identity-links-api.ts:28 |
@@ -2989,13 +3009,13 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | InvoiceDetail / /invoice/:id | UsersPreferencesController_updateAccessibilityPreferences | POST /api/v1/users/accessibility | — | no | UNCATALOGUED | apps/portal/src/lib/api/accessibility-preferences.ts:26 |
 | InvoiceDetail / /invoice/:id | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | InvoiceDetail / /invoice/:id | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| InvoiceDetail / /invoice/:id | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| InvoiceDetail / /invoice/:id | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:27 |
-| InvoiceDetail / /invoice/:id | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| InvoiceDetail / /invoice/:id | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| InvoiceDetail / /invoice/:id | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| InvoiceDetail / /invoice/:id | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:52 |
-| InvoiceDetail / /invoice/:id | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:57 |
+| InvoiceDetail / /invoice/:id | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
+| InvoiceDetail / /invoice/:id | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:30 |
+| InvoiceDetail / /invoice/:id | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| InvoiceDetail / /invoice/:id | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| InvoiceDetail / /invoice/:id | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| InvoiceDetail / /invoice/:id | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:53 |
+| InvoiceDetail / /invoice/:id | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:58 |
 | InvoiceDetail / /invoice/:id | FinanceReconciliationController_listCreditNotes | GET /api/v1/finance/credit-notes | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/credit-notes.ts:111 |
 | InvoiceDetail / /invoice/:id | FinanceReconciliationController_applyCreditNote | POST /api/v1/finance/credit-notes/:creditNoteId/apply | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/credit-notes.ts:170 |
 | InvoiceDetail / /invoice/:id | FinanceFeeRemindersController_listRules | GET /api/v1/finance/fee-reminders/rules | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/fee-reminders.ts:105 |
@@ -3037,12 +3057,12 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | InvoiceDetail / /invoice/:id | FinanceInvoiceActionsController_cancel | POST /api/v1/finance/invoices/:id/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:139 |
 | InvoiceDetail / /invoice/:id | FinanceInvoicesController_updateInvoice | PATCH /api/v1/finance/invoices/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:154 |
 | InvoiceDetail / /invoice/:id | FinanceInvoicesController_createInvoice | POST /api/v1/finance/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:165 |
-| InvoiceDetail / /invoice/:id | FinanceInvoiceOpsController_exportInvoices | GET /api/v1/finance/invoices/export | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:170 |
+| InvoiceDetail / /invoice/:id | FinanceInvoiceOpsController_exportInvoices | GET /api/v1/finance/invoices/export | finance.invoice_export.read | no | NOT-ENABLED | apps/portal/src/lib/api/financial/invoices.ts:170 |
 | InvoiceDetail / /invoice/:id | FinanceInvoicesController_findOneInvoice | GET /api/v1/finance/invoices/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:170 |
 | InvoiceDetail / /invoice/:id | FinanceInvoicesController_getRecentInvoices | GET /api/v1/finance/invoices/recent | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:170 |
 | InvoiceDetail / /invoice/:id | FinancePaymentsExtraController_unreconciledInvoices | GET /api/v1/finance/invoices/unreconciled | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:170 |
 | InvoiceDetail / /invoice/:id | FinanceReconciliationCandidatesController_unpaid | GET /api/v1/finance/invoices/unpaid | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:170 |
-| InvoiceDetail / /invoice/:id | FinanceInvoiceOpsController_exportInvoices | GET /api/v1/finance/invoices/export | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:188 |
+| InvoiceDetail / /invoice/:id | FinanceInvoiceOpsController_exportInvoices | GET /api/v1/finance/invoices/export | finance.invoice_export.read | no | NOT-ENABLED | apps/portal/src/lib/api/financial/invoices.ts:188 |
 | InvoiceDetail / /invoice/:id | FinanceInvoiceOpsController_bulkInvoices | POST /api/v1/finance/invoices/bulk | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:195 |
 | InvoiceDetail / /invoice/:id | FinanceStudentsController_invoiceTenant | GET /api/v1/finance/invoices/:id/tenant | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:215 |
 | InvoiceDetail / /invoice/:id | FinanceStudentsController_search | GET /api/v1/finance/students/search | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:231 |
@@ -3052,14 +3072,14 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | InvoiceDetail / /invoice/:id | FinanceInvoicesController_createInvoice | POST /api/v1/finance/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:48 |
 | InvoiceDetail / /invoice/:id | FinanceFeeStructuresController_createFeeStructure | POST /api/v1/finance/fee-structures | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:98 |
 | InvoiceDetail / /invoice/:id | FinanceAnalyticsController_paymentAnalytics | GET /api/v1/finance/analytics/payments | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-analytics.ts:71 |
-| InvoiceDetail / /invoice/:id | FinancePaymentsExtraController_exportPaymentsPage | GET /api/v1/finance/payments/export-page | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-export-pages.ts:57 |
+| InvoiceDetail / /invoice/:id | FinancePaymentsExtraController_exportPaymentsPage | GET /api/v1/finance/payments/export-page | finance.payment_export.list | no | NOT-ENABLED | apps/portal/src/lib/api/financial/payment-export-pages.ts:57 |
 | InvoiceDetail / /invoice/:id | FinancePaymentsController_getPaymentsByInvoices | GET /api/v1/finance/payments/by-invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-history-helper.ts:16 |
 | InvoiceDetail / /invoice/:id | FinancePaymentHistoryController_getStudentPaymentHistory | GET /api/v1/finance/students/:studentId/payments | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-history-helper.ts:34 |
 | InvoiceDetail / /invoice/:id | FinanceGatewayPaymentsController_mpesa | POST /api/v1/finance/mpesa/initiate | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-initiations.ts:27 |
 | InvoiceDetail / /invoice/:id | FinanceGatewayPaymentsController_stripe | POST /api/v1/finance/stripe/create-intent | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-initiations.ts:36 |
 | InvoiceDetail / /invoice/:id | FinanceGatewayPaymentsController_mtn | POST /api/v1/finance/payments/mtn/initiate | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-initiations.ts:55 |
 | InvoiceDetail / /invoice/:id | FinanceGatewayPaymentsController_airtel | POST /api/v1/finance/payments/airtel/initiate | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-initiations.ts:68 |
-| InvoiceDetail / /invoice/:id | FinancePaymentsController_findAllPayments | GET /api/v1/finance/payments | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-pages.ts:46 |
+| InvoiceDetail / /invoice/:id | FinancePaymentsController_findAllPayments | GET /api/v1/finance/payments | finance.payment.list | no | NOT-ENABLED | apps/portal/src/lib/api/financial/payment-pages.ts:46 |
 | InvoiceDetail / /invoice/:id | FinancePayerPaymentsController_receipt | GET /api/v1/finance/payer/payments/:id/receipt | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:104 |
 | InvoiceDetail / /invoice/:id | FinanceParentReceiptsController_pdfForStudent | GET /api/v1/finance/students/:studentId/payments/:paymentId/receipt-pdf | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:114 |
 | InvoiceDetail / /invoice/:id | FinanceDocumentsController_receiptEmail | POST /api/v1/finance/receipts/email | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:129 |
@@ -3075,7 +3095,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | InvoiceDetail / /invoice/:id | FinancePaymentsController_getPaymentsByInvoices | GET /api/v1/finance/payments/by-invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
 | InvoiceDetail / /invoice/:id | FinancePaymentsController_getRecentPayments | GET /api/v1/finance/payments/recent | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
 | InvoiceDetail / /invoice/:id | FinancePaymentsExtraController_checkDuplicate | GET /api/v1/finance/payments/check-duplicate | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
-| InvoiceDetail / /invoice/:id | FinancePaymentsExtraController_exportPaymentsPage | GET /api/v1/finance/payments/export-page | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
+| InvoiceDetail / /invoice/:id | FinancePaymentsExtraController_exportPaymentsPage | GET /api/v1/finance/payments/export-page | finance.payment_export.list | no | NOT-ENABLED | apps/portal/src/lib/api/financial/payments.ts:79 |
 | InvoiceDetail / /invoice/:id | FinancePaymentsExtraController_unreconciledPayments | GET /api/v1/finance/payments/unreconciled | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
 | InvoiceDetail / /invoice/:id | FinanceReconciliationCandidatesController_quarantinePage | GET /api/v1/finance/payments/quarantine | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
 | InvoiceDetail / /invoice/:id | FinanceReconciliationCandidatesController_unmatched | GET /api/v1/finance/payments/unmatched | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
@@ -3089,10 +3109,10 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | InvoiceDetail / /invoice/:id | FinanceDashboardController_overdueFees | GET /api/v1/finance/overdue-fees | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/refunds.ts:218 |
 | InvoiceDetail / /invoice/:id | FinanceRefundsController_findAllRefunds | GET /api/v1/finance/refunds | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/refunds.ts:90 |
 | InvoiceDetail / /invoice/:id | FinanceRefundsController_findAllRefunds | GET /api/v1/finance/refunds | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/refunds.ts:91 |
-| InvoiceDetail / /invoice/:id | FinanceStudentsController_listForStatements | GET /api/v1/finance/students/list-for-statements | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/statement-students.ts:15 |
+| InvoiceDetail / /invoice/:id | FinanceStudentsController_listForStatements | GET /api/v1/finance/students/list-for-statements | finance.statement_student.list | no | NOT-ENABLED | apps/portal/src/lib/api/financial/statement-students.ts:15 |
 | InvoiceDetail / /invoice/:id | FinanceStudentFinanceController_getStudentInvoices | GET /api/v1/finance/students/:studentId/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/student-invoice-pages.ts:9 |
 | InvoiceDetail / /invoice/:id | FinanceStudentsController_listBasic | GET /api/v1/finance/students/list-basic | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/student-selectors.ts:9 |
-| InvoiceDetail / /invoice/:id | FinanceStudentsController_statement | GET /api/v1/finance/students/:studentId/statement | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/student-statement.ts:20 |
+| InvoiceDetail / /invoice/:id | FinanceStudentsController_statement | GET /api/v1/finance/students/:studentId/statement | finance.statement.read | no | NOT-ENABLED | apps/portal/src/lib/api/financial/student-statement.ts:20 |
 | InvoiceDetail / /invoice/:id | FinanceSubscriptionsController_allInvoices | GET /api/v1/finance/subscription-invoices/all | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/subscription-dashboard.ts:25 |
 | InvoiceDetail / /invoice/:id | FinancePlatformInvoicesController_listAll | GET /api/v1/finance/platform/subscription-invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/subscription-dashboard.ts:43 |
 | InvoiceDetail / /invoice/:id | FinancePlatformInvoicesController_update | PATCH /api/v1/finance/platform/subscription-invoices/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/subscription-dashboard.ts:54 |
@@ -3192,7 +3212,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | InvoiceDetail / /invoice/:id | OwnerBillingController_createPrincipalTransferRequest | POST /api/v1/owner/principal-transfer-requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:45 |
 | InvoiceDetail / /invoice/:id | OrganizationBillingController_cancelTransfer | POST /api/v1/organization/transfer-requests/:id/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:49 |
 | InvoiceDetail / /invoice/:id | OrganizationBillingController_decideTransfer | POST /api/v1/organization/transfer-requests/:id/decide | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:57 |
-| InvoiceDetail / /invoice/:id | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| InvoiceDetail / /invoice/:id | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | InvoiceDetail / /invoice/:id | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | InvoiceDetail / /invoice/:id | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | InvoiceDetail / /invoice/:id | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -3212,7 +3232,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | InvoiceDetail / /invoice/:id | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | PlatformAdminDashboard / /platform-admin | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | PlatformAdminDashboard / /platform-admin | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| PlatformAdminDashboard / /platform-admin | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| PlatformAdminDashboard / /platform-admin | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | PlatformAdminDashboard / /platform-admin | PlatformSystemController_getSystemHealth | GET /api/v1/platform/system/health | — | no | UNCATALOGUED | apps/portal/src/lib/api/platform/core.ts:169 |
 | PlatformAdminDashboard / /platform-admin | PlatformController_getQuotaBreaches | GET /api/v1/platform/quota-breaches | — | no | UNCATALOGUED | apps/portal/src/lib/api/platform/dashboard.ts:199 |
 | PlatformAdminDashboard / /platform-admin | PlatformRevenueController_getDashboardTenants | GET /api/v1/platform/dashboard/tenants | — | no | UNCATALOGUED | apps/portal/src/lib/api/platform/revenue.ts:113 |
@@ -3232,7 +3252,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PlatformAdminDashboard / /platform-admin | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | AuditSearchSnapshotController_search | GET /api/v1/audit/search | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant-isolation-audit.ts:105 |
 | OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | AuditSearchSnapshotController_createSnapshot | POST /api/v1/audit/search/snapshots | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant-isolation-audit.ts:122 |
 | OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
@@ -3250,7 +3270,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | OperatorControlPlaneAuditSearch / /platform-admin/audit-logs/control-plane | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | PlatformAdminDashboard / /platform-admin/dashboard | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | PlatformAdminDashboard / /platform-admin/dashboard | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| PlatformAdminDashboard / /platform-admin/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| PlatformAdminDashboard / /platform-admin/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | PlatformAdminDashboard / /platform-admin/dashboard | PlatformSystemController_getSystemHealth | GET /api/v1/platform/system/health | — | no | UNCATALOGUED | apps/portal/src/lib/api/platform/core.ts:169 |
 | PlatformAdminDashboard / /platform-admin/dashboard | PlatformController_getQuotaBreaches | GET /api/v1/platform/quota-breaches | — | no | UNCATALOGUED | apps/portal/src/lib/api/platform/dashboard.ts:199 |
 | PlatformAdminDashboard / /platform-admin/dashboard | PlatformRevenueController_getDashboardTenants | GET /api/v1/platform/dashboard/tenants | — | no | UNCATALOGUED | apps/portal/src/lib/api/platform/revenue.ts:113 |
@@ -3273,7 +3293,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PlatformGrantsPage / /platform-admin/platform-grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
 | PlatformGrantsPage / /platform-admin/platform-grants | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | PlatformGrantsPage / /platform-admin/platform-grants | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| PlatformGrantsPage / /platform-admin/platform-grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| PlatformGrantsPage / /platform-admin/platform-grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | PlatformGrantsPage / /platform-admin/platform-grants | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | PlatformGrantsPage / /platform-admin/platform-grants | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | PlatformGrantsPage / /platform-admin/platform-grants | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -3291,7 +3311,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PlatformGrantsPage / /platform-admin/platform-grants | RoleGrantsController_revokePlatform | POST /api/v1/access/role-grants/platform/:id/revocations | — | no | UNCATALOGUED | apps/portal/src/pages/platform/platform-grants/platform-grants-api.ts:29 |
 | Subscriptions / /platform-admin/subscriptions | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | Subscriptions / /platform-admin/subscriptions | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| Subscriptions / /platform-admin/subscriptions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| Subscriptions / /platform-admin/subscriptions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | Subscriptions / /platform-admin/subscriptions | PlatformTenantsController_getSubscriptionSummary | GET /api/v1/platform/subscriptions/summary | — | no | UNCATALOGUED | apps/portal/src/lib/api/platform/subscription-summary.ts:22 |
 | Subscriptions / /platform-admin/subscriptions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | Subscriptions / /platform-admin/subscriptions | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -3311,9 +3331,9 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Tenants / /platform-admin/tenants | PlatformTenantsController_createTenant | POST /api/v1/platform/tenants | — | no | UNCATALOGUED | apps/portal/src/hooks/useTenants.ts:83 |
 | Tenants / /platform-admin/tenants | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | Tenants / /platform-admin/tenants | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| Tenants / /platform-admin/tenants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| Tenants / /platform-admin/tenants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | Tenants / /platform-admin/tenants | PlatformTenantsController_getTenants | GET /api/v1/platform/tenants | — | no | UNCATALOGUED | apps/portal/src/lib/api/platform/tenant-pages.ts:9 |
-| Tenants / /platform-admin/tenants | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| Tenants / /platform-admin/tenants | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | Tenants / /platform-admin/tenants | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | Tenants / /platform-admin/tenants | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | Tenants / /platform-admin/tenants | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -3333,7 +3353,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -3356,7 +3376,6 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | DeletionPlanController_create | POST /api/v1/platform/tenants/:tenantId/deletion-plans | platform.tenant.delete | no | NOT-ENABLED | apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:83 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | EntitlementSuspensionController_lift | POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions/:suspensionId/lift | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:83 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | EntitlementSuspensionController_suspend | POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:83 |
-| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | TenantCancellationController_cancel | POST /api/v1/platform/tenants/:tenantId/cancellations | platform.tenant.cancel | no | NOT-ENABLED | apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:83 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | TenantSubscriptionTermsController_activate | POST /api/v1/platform/tenants/:tenantId/subscriptions | platform.tenant.subscription_activate | yes | OK | apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:83 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | TenantSubscriptionTermsController_startTrial | POST /api/v1/platform/tenants/:tenantId/trials | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:83 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | PlatformTenantsController_getTenantAnalyticsComparison | GET /api/v1/platform/tenants/analytics-comparison | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:55 |
@@ -3364,7 +3383,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | PlatformTenantsController_getTenantCountsByLevel | GET /api/v1/platform/tenants/counts-by-level | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:55 |
 | PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -3392,13 +3411,13 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | UsersPreferencesController_updateAccessibilityPreferences | POST /api/v1/users/accessibility | — | no | UNCATALOGUED | apps/portal/src/lib/api/accessibility-preferences.ts:26 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| TenantProvisioningStatus / /platform-admin/tenants/provisioning | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:27 |
-| TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:52 |
-| TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:57 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:30 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:53 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:58 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | HodController_capabilities | GET /api/v1/hod/capabilities | — | no | UNCATALOGUED | apps/portal/src/lib/api/hod/department.ts:108 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | NotificationController_getNotifications | GET /api/v1/notifications | notification.inbox.list | no | NOT-ENABLED | apps/portal/src/lib/api/notifications.ts:114 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | NotificationController_getUnreadCount | GET /api/v1/notifications/unread-count | notification.inbox.unread-count | no | NOT-ENABLED | apps/portal/src/lib/api/notifications.ts:129 |
@@ -3460,7 +3479,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | OwnerBillingController_createPrincipalTransferRequest | POST /api/v1/owner/principal-transfer-requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:45 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | OrganizationBillingController_cancelTransfer | POST /api/v1/organization/transfer-requests/:id/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:49 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | OrganizationBillingController_decideTransfer | POST /api/v1/organization/transfer-requests/:id/decide | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:57 |
-| TenantProvisioningStatus / /platform-admin/tenants/provisioning | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -3480,7 +3499,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | ExitChecklist / /principal/access/exits/:exitId | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | ExitChecklist / /principal/access/exits/:exitId | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| ExitChecklist / /principal/access/exits/:exitId | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| ExitChecklist / /principal/access/exits/:exitId | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | ExitChecklist / /principal/access/exits/:exitId | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | ExitChecklist / /principal/access/exits/:exitId | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | ExitChecklist / /principal/access/exits/:exitId | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -3499,7 +3518,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ExitChecklist / /principal/access/exits/:exitId | PrincipalAccessController_check | POST /api/v1/access/permissions/check | — | no | UNCATALOGUED | apps/portal/src/pages/principal/accessCapabilities.ts:55 |
 | AccessGrants / /principal/access/grants | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | AccessGrants / /principal/access/grants | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| AccessGrants / /principal/access/grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| AccessGrants / /principal/access/grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | AccessGrants / /principal/access/grants | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | AccessGrants / /principal/access/grants | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | AccessGrants / /principal/access/grants | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -3524,7 +3543,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PrincipalDashboard / /principal/dashboard | AcademicController_findAllYears | GET /api/v1/academic/years | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
 | PrincipalDashboard / /principal/dashboard | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | PrincipalDashboard / /principal/dashboard | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| PrincipalDashboard / /principal/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| PrincipalDashboard / /principal/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | PrincipalDashboard / /principal/dashboard | FinanceReconciliationController_listCreditNotes | GET /api/v1/finance/credit-notes | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/credit-notes.ts:111 |
 | PrincipalDashboard / /principal/dashboard | FinanceReconciliationController_applyCreditNote | POST /api/v1/finance/credit-notes/:creditNoteId/apply | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/credit-notes.ts:170 |
 | PrincipalDashboard / /principal/dashboard | FinanceFeeRemindersController_listRules | GET /api/v1/finance/fee-reminders/rules | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/fee-reminders.ts:105 |
@@ -3566,12 +3585,12 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PrincipalDashboard / /principal/dashboard | FinanceInvoiceActionsController_cancel | POST /api/v1/finance/invoices/:id/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:139 |
 | PrincipalDashboard / /principal/dashboard | FinanceInvoicesController_updateInvoice | PATCH /api/v1/finance/invoices/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:154 |
 | PrincipalDashboard / /principal/dashboard | FinanceInvoicesController_createInvoice | POST /api/v1/finance/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:165 |
-| PrincipalDashboard / /principal/dashboard | FinanceInvoiceOpsController_exportInvoices | GET /api/v1/finance/invoices/export | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:170 |
+| PrincipalDashboard / /principal/dashboard | FinanceInvoiceOpsController_exportInvoices | GET /api/v1/finance/invoices/export | finance.invoice_export.read | no | NOT-ENABLED | apps/portal/src/lib/api/financial/invoices.ts:170 |
 | PrincipalDashboard / /principal/dashboard | FinanceInvoicesController_findOneInvoice | GET /api/v1/finance/invoices/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:170 |
 | PrincipalDashboard / /principal/dashboard | FinanceInvoicesController_getRecentInvoices | GET /api/v1/finance/invoices/recent | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:170 |
 | PrincipalDashboard / /principal/dashboard | FinancePaymentsExtraController_unreconciledInvoices | GET /api/v1/finance/invoices/unreconciled | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:170 |
 | PrincipalDashboard / /principal/dashboard | FinanceReconciliationCandidatesController_unpaid | GET /api/v1/finance/invoices/unpaid | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:170 |
-| PrincipalDashboard / /principal/dashboard | FinanceInvoiceOpsController_exportInvoices | GET /api/v1/finance/invoices/export | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:188 |
+| PrincipalDashboard / /principal/dashboard | FinanceInvoiceOpsController_exportInvoices | GET /api/v1/finance/invoices/export | finance.invoice_export.read | no | NOT-ENABLED | apps/portal/src/lib/api/financial/invoices.ts:188 |
 | PrincipalDashboard / /principal/dashboard | FinanceInvoiceOpsController_bulkInvoices | POST /api/v1/finance/invoices/bulk | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:195 |
 | PrincipalDashboard / /principal/dashboard | FinanceStudentsController_invoiceTenant | GET /api/v1/finance/invoices/:id/tenant | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:215 |
 | PrincipalDashboard / /principal/dashboard | FinanceStudentsController_search | GET /api/v1/finance/students/search | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:231 |
@@ -3581,14 +3600,14 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PrincipalDashboard / /principal/dashboard | FinanceInvoicesController_createInvoice | POST /api/v1/finance/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:48 |
 | PrincipalDashboard / /principal/dashboard | FinanceFeeStructuresController_createFeeStructure | POST /api/v1/finance/fee-structures | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:98 |
 | PrincipalDashboard / /principal/dashboard | FinanceAnalyticsController_paymentAnalytics | GET /api/v1/finance/analytics/payments | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-analytics.ts:71 |
-| PrincipalDashboard / /principal/dashboard | FinancePaymentsExtraController_exportPaymentsPage | GET /api/v1/finance/payments/export-page | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-export-pages.ts:57 |
+| PrincipalDashboard / /principal/dashboard | FinancePaymentsExtraController_exportPaymentsPage | GET /api/v1/finance/payments/export-page | finance.payment_export.list | no | NOT-ENABLED | apps/portal/src/lib/api/financial/payment-export-pages.ts:57 |
 | PrincipalDashboard / /principal/dashboard | FinancePaymentsController_getPaymentsByInvoices | GET /api/v1/finance/payments/by-invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-history-helper.ts:16 |
 | PrincipalDashboard / /principal/dashboard | FinancePaymentHistoryController_getStudentPaymentHistory | GET /api/v1/finance/students/:studentId/payments | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-history-helper.ts:34 |
 | PrincipalDashboard / /principal/dashboard | FinanceGatewayPaymentsController_mpesa | POST /api/v1/finance/mpesa/initiate | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-initiations.ts:27 |
 | PrincipalDashboard / /principal/dashboard | FinanceGatewayPaymentsController_stripe | POST /api/v1/finance/stripe/create-intent | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-initiations.ts:36 |
 | PrincipalDashboard / /principal/dashboard | FinanceGatewayPaymentsController_mtn | POST /api/v1/finance/payments/mtn/initiate | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-initiations.ts:55 |
 | PrincipalDashboard / /principal/dashboard | FinanceGatewayPaymentsController_airtel | POST /api/v1/finance/payments/airtel/initiate | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-initiations.ts:68 |
-| PrincipalDashboard / /principal/dashboard | FinancePaymentsController_findAllPayments | GET /api/v1/finance/payments | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payment-pages.ts:46 |
+| PrincipalDashboard / /principal/dashboard | FinancePaymentsController_findAllPayments | GET /api/v1/finance/payments | finance.payment.list | no | NOT-ENABLED | apps/portal/src/lib/api/financial/payment-pages.ts:46 |
 | PrincipalDashboard / /principal/dashboard | FinancePayerPaymentsController_receipt | GET /api/v1/finance/payer/payments/:id/receipt | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:104 |
 | PrincipalDashboard / /principal/dashboard | FinanceParentReceiptsController_pdfForStudent | GET /api/v1/finance/students/:studentId/payments/:paymentId/receipt-pdf | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:114 |
 | PrincipalDashboard / /principal/dashboard | FinanceDocumentsController_receiptEmail | POST /api/v1/finance/receipts/email | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:129 |
@@ -3604,7 +3623,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PrincipalDashboard / /principal/dashboard | FinancePaymentsController_getPaymentsByInvoices | GET /api/v1/finance/payments/by-invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
 | PrincipalDashboard / /principal/dashboard | FinancePaymentsController_getRecentPayments | GET /api/v1/finance/payments/recent | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
 | PrincipalDashboard / /principal/dashboard | FinancePaymentsExtraController_checkDuplicate | GET /api/v1/finance/payments/check-duplicate | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
-| PrincipalDashboard / /principal/dashboard | FinancePaymentsExtraController_exportPaymentsPage | GET /api/v1/finance/payments/export-page | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
+| PrincipalDashboard / /principal/dashboard | FinancePaymentsExtraController_exportPaymentsPage | GET /api/v1/finance/payments/export-page | finance.payment_export.list | no | NOT-ENABLED | apps/portal/src/lib/api/financial/payments.ts:79 |
 | PrincipalDashboard / /principal/dashboard | FinancePaymentsExtraController_unreconciledPayments | GET /api/v1/finance/payments/unreconciled | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
 | PrincipalDashboard / /principal/dashboard | FinanceReconciliationCandidatesController_quarantinePage | GET /api/v1/finance/payments/quarantine | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
 | PrincipalDashboard / /principal/dashboard | FinanceReconciliationCandidatesController_unmatched | GET /api/v1/finance/payments/unmatched | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/payments.ts:79 |
@@ -3618,10 +3637,10 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PrincipalDashboard / /principal/dashboard | FinanceDashboardController_overdueFees | GET /api/v1/finance/overdue-fees | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/refunds.ts:218 |
 | PrincipalDashboard / /principal/dashboard | FinanceRefundsController_findAllRefunds | GET /api/v1/finance/refunds | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/refunds.ts:90 |
 | PrincipalDashboard / /principal/dashboard | FinanceRefundsController_findAllRefunds | GET /api/v1/finance/refunds | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/refunds.ts:91 |
-| PrincipalDashboard / /principal/dashboard | FinanceStudentsController_listForStatements | GET /api/v1/finance/students/list-for-statements | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/statement-students.ts:15 |
+| PrincipalDashboard / /principal/dashboard | FinanceStudentsController_listForStatements | GET /api/v1/finance/students/list-for-statements | finance.statement_student.list | no | NOT-ENABLED | apps/portal/src/lib/api/financial/statement-students.ts:15 |
 | PrincipalDashboard / /principal/dashboard | FinanceStudentFinanceController_getStudentInvoices | GET /api/v1/finance/students/:studentId/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/student-invoice-pages.ts:9 |
 | PrincipalDashboard / /principal/dashboard | FinanceStudentsController_listBasic | GET /api/v1/finance/students/list-basic | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/student-selectors.ts:9 |
-| PrincipalDashboard / /principal/dashboard | FinanceStudentsController_statement | GET /api/v1/finance/students/:studentId/statement | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/student-statement.ts:20 |
+| PrincipalDashboard / /principal/dashboard | FinanceStudentsController_statement | GET /api/v1/finance/students/:studentId/statement | finance.statement.read | no | NOT-ENABLED | apps/portal/src/lib/api/financial/student-statement.ts:20 |
 | PrincipalDashboard / /principal/dashboard | FinanceSubscriptionsController_allInvoices | GET /api/v1/finance/subscription-invoices/all | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/subscription-dashboard.ts:25 |
 | PrincipalDashboard / /principal/dashboard | FinancePlatformInvoicesController_listAll | GET /api/v1/finance/platform/subscription-invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/subscription-dashboard.ts:43 |
 | PrincipalDashboard / /principal/dashboard | FinancePlatformInvoicesController_update | PATCH /api/v1/finance/platform/subscription-invoices/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/subscription-dashboard.ts:54 |
@@ -3738,7 +3757,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PrincipalDashboard / /principal/dashboard | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | GradeRelease / /principal/grade-release | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | GradeRelease / /principal/grade-release | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| GradeRelease / /principal/grade-release | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| GradeRelease / /principal/grade-release | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | GradeRelease / /principal/grade-release | PrincipalApprovalsListController_pendingAssessments | GET /api/v1/principal/approvals/assessments | — | no | UNCATALOGUED | apps/portal/src/lib/api/principal-portal/approvals.ts:18 |
 | GradeRelease / /principal/grade-release | PrincipalApprovalsListController_pendingLeaveRequests | GET /api/v1/principal/approvals/leave-requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/principal-portal/approvals.ts:24 |
 | GradeRelease / /principal/grade-release | GradesVerificationController_verifyAsHOD | POST /api/v1/grades/assessments/:id/verify-hod | — | no | UNCATALOGUED | apps/portal/src/lib/api/principal-portal/approvals.ts:29 |
@@ -3815,7 +3834,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradeRelease / /principal/grade-release | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | PrincipalReports / /principal/reports | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | PrincipalReports / /principal/reports | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| PrincipalReports / /principal/reports | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| PrincipalReports / /principal/reports | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | PrincipalReports / /principal/reports | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | PrincipalReports / /principal/reports | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | PrincipalReports / /principal/reports | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -3831,7 +3850,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PrincipalReports / /principal/reports | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | ReportProjectionView / /principal/reports/projections/:projection | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | ReportProjectionView / /principal/reports/projections/:projection | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| ReportProjectionView / /principal/reports/projections/:projection | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| ReportProjectionView / /principal/reports/projections/:projection | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | ReportProjectionView / /principal/reports/projections/:projection | ReportProjectionController_view | GET /api/v1/reports/:projection | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant-isolation-reports.ts:116 |
 | ReportProjectionView / /principal/reports/projections/:projection | ReportTemplatesController_getReportTemplates | GET /api/v1/reports/templates | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant-isolation-reports.ts:116 |
 | ReportProjectionView / /principal/reports/projections/:projection | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
@@ -3862,13 +3881,13 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Reports / /reports | UsersPreferencesController_updateAccessibilityPreferences | POST /api/v1/users/accessibility | — | no | UNCATALOGUED | apps/portal/src/lib/api/accessibility-preferences.ts:26 |
 | Reports / /reports | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | Reports / /reports | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| Reports / /reports | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| Reports / /reports | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:27 |
-| Reports / /reports | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| Reports / /reports | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| Reports / /reports | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:39 |
-| Reports / /reports | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:52 |
-| Reports / /reports | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:57 |
+| Reports / /reports | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
+| Reports / /reports | CommunicationsController_createDraft | POST /api/v1/communications | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:30 |
+| Reports / /reports | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| Reports / /reports | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| Reports / /reports | CommunicationsController_candidates | GET /api/v1/communications/recipients/:type | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:40 |
+| Reports / /reports | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:53 |
+| Reports / /reports | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:58 |
 | Reports / /reports | AcademicTermsController_findAllTerms | GET /api/v1/academic/terms | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:259 |
 | Reports / /reports | FinanceReportsController_reportByTerm | GET /api/v1/finance/reports/by-term | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/term-report-pages.ts:230 |
 | Reports / /reports | HodController_capabilities | GET /api/v1/hod/capabilities | — | no | UNCATALOGUED | apps/portal/src/lib/api/hod/department.ts:108 |
@@ -3937,7 +3956,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Reports / /reports | OwnerBillingController_createPrincipalTransferRequest | POST /api/v1/owner/principal-transfer-requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:45 |
 | Reports / /reports | OrganizationBillingController_cancelTransfer | POST /api/v1/organization/transfer-requests/:id/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:49 |
 | Reports / /reports | OrganizationBillingController_decideTransfer | POST /api/v1/organization/transfer-requests/:id/decide | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:57 |
-| Reports / /reports | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| Reports / /reports | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | Reports / /reports | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | Reports / /reports | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | Reports / /reports | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -3959,7 +3978,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Reports / /reports | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | ResetPassword / /reset-password | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | ResetPassword / /reset-password | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| ResetPassword / /reset-password | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| ResetPassword / /reset-password | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | ResetPassword / /reset-password | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | ResetPassword / /reset-password | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | ResetPassword / /reset-password | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -3980,8 +3999,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | SessionManagementDashboard / /security/sessions | SecurityController_terminateAllMySessions | POST /api/v1/security/sessions/me/terminate-all | — | no | UNCATALOGUED | apps/portal/src/hooks/useSessionManagement.ts:201 |
 | SessionManagementDashboard / /security/sessions | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | SessionManagementDashboard / /security/sessions | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| SessionManagementDashboard / /security/sessions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| SessionManagementDashboard / /security/sessions | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/core.ts:100 |
+| SessionManagementDashboard / /security/sessions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
+| SessionManagementDashboard / /security/sessions | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/api/sessions/core.ts:100 |
 | SessionManagementDashboard / /security/sessions | SecurityOnpremController_getSettings | GET /api/v1/security/settings | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/core.ts:128 |
 | SessionManagementDashboard / /security/sessions | SecurityWriteController_updateSettings | POST /api/v1/security/settings | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/core.ts:142 |
 | SessionManagementDashboard / /security/sessions | SecurityApiKeysController_list | GET /api/v1/security/api-keys | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/core.ts:188 |
@@ -4024,7 +4043,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | SessionManagementDashboard / /security/sessions | MiscSecurityController_removeIp | DELETE /api/v1/security/ip-whitelist/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/mfa-and-devices.ts:205 |
 | SessionManagementDashboard / /security/sessions | Security2faController_status | GET /api/v1/security/2fa/status | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/mfa-and-devices.ts:21 |
 | SessionManagementDashboard / /security/sessions | MiscSecurityController_checkIp | POST /api/v1/security/ip-whitelist/check | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/mfa-and-devices.ts:212 |
-| SessionManagementDashboard / /security/sessions | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/mfa-and-devices.ts:256 |
+| SessionManagementDashboard / /security/sessions | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/api/sessions/mfa-and-devices.ts:256 |
 | SessionManagementDashboard / /security/sessions | SecurityWriteController_resolveAuditEvent | POST /api/v1/security/audit-events/:eventId/resolve | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/mfa-and-devices.ts:266 |
 | SessionManagementDashboard / /security/sessions | SecurityMfaController_enableMfa | POST /api/v1/security/mfa/:userId/enable | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/mfa-and-devices.ts:31 |
 | SessionManagementDashboard / /security/sessions | SecurityMfaController_verifyMfa | POST /api/v1/security/mfa/:userId/verify | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/mfa-and-devices.ts:40 |
@@ -4041,7 +4060,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | SessionManagementDashboard / /security/sessions | SecurityMfaController_disableMfa | POST /api/v1/security/mfa/:userId/disable | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/sessions-mfa.helper.ts:39 |
 | SessionManagementDashboard / /security/sessions | SecurityMfaMethodsController_verifyMethod | POST /api/v1/security/mfa/methods/:mfaId/verify | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/sessions-mfa.helper.ts:84 |
 | SessionManagementDashboard / /security/sessions | SecurityMfaMethodsController_removeMethod | DELETE /api/v1/security/mfa/methods/:mfaId | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/sessions-mfa.helper.ts:88 |
-| SessionManagementDashboard / /security/sessions | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| SessionManagementDashboard / /security/sessions | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | SessionManagementDashboard / /security/sessions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | SessionManagementDashboard / /security/sessions | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | SessionManagementDashboard / /security/sessions | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -4063,8 +4082,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | SessionManagement / /settings/sessions | SecurityController_terminateAllMySessions | POST /api/v1/security/sessions/me/terminate-all | — | no | UNCATALOGUED | apps/portal/src/hooks/useSessionManagement.ts:201 |
 | SessionManagement / /settings/sessions | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | SessionManagement / /settings/sessions | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| SessionManagement / /settings/sessions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| SessionManagement / /settings/sessions | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/core.ts:100 |
+| SessionManagement / /settings/sessions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
+| SessionManagement / /settings/sessions | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/api/sessions/core.ts:100 |
 | SessionManagement / /settings/sessions | SecurityOnpremController_getSettings | GET /api/v1/security/settings | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/core.ts:128 |
 | SessionManagement / /settings/sessions | SecurityWriteController_updateSettings | POST /api/v1/security/settings | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/core.ts:142 |
 | SessionManagement / /settings/sessions | SecurityApiKeysController_list | GET /api/v1/security/api-keys | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/core.ts:188 |
@@ -4107,7 +4126,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | SessionManagement / /settings/sessions | MiscSecurityController_removeIp | DELETE /api/v1/security/ip-whitelist/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/mfa-and-devices.ts:205 |
 | SessionManagement / /settings/sessions | Security2faController_status | GET /api/v1/security/2fa/status | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/mfa-and-devices.ts:21 |
 | SessionManagement / /settings/sessions | MiscSecurityController_checkIp | POST /api/v1/security/ip-whitelist/check | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/mfa-and-devices.ts:212 |
-| SessionManagement / /settings/sessions | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/mfa-and-devices.ts:256 |
+| SessionManagement / /settings/sessions | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/api/sessions/mfa-and-devices.ts:256 |
 | SessionManagement / /settings/sessions | SecurityWriteController_resolveAuditEvent | POST /api/v1/security/audit-events/:eventId/resolve | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/mfa-and-devices.ts:266 |
 | SessionManagement / /settings/sessions | SecurityMfaController_enableMfa | POST /api/v1/security/mfa/:userId/enable | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/mfa-and-devices.ts:31 |
 | SessionManagement / /settings/sessions | SecurityMfaController_verifyMfa | POST /api/v1/security/mfa/:userId/verify | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/mfa-and-devices.ts:40 |
@@ -4124,7 +4143,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | SessionManagement / /settings/sessions | SecurityMfaController_disableMfa | POST /api/v1/security/mfa/:userId/disable | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/sessions-mfa.helper.ts:39 |
 | SessionManagement / /settings/sessions | SecurityMfaMethodsController_verifyMethod | POST /api/v1/security/mfa/methods/:mfaId/verify | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/sessions-mfa.helper.ts:84 |
 | SessionManagement / /settings/sessions | SecurityMfaMethodsController_removeMethod | DELETE /api/v1/security/mfa/methods/:mfaId | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/sessions-mfa.helper.ts:88 |
-| SessionManagement / /settings/sessions | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| SessionManagement / /settings/sessions | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | SessionManagement / /settings/sessions | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | SessionManagement / /settings/sessions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | SessionManagement / /settings/sessions | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -4157,8 +4176,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Students / /students | AssignmentsController_findAll | GET /api/v1/assignments | — | no | UNCATALOGUED | apps/portal/src/lib/api/assignments/pages.ts:15 |
 | Students / /students | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | Students / /students | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| Students / /students | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| Students / /students | CommunicationMessagesReadController_getMessages | GET /api/v1/communication/messages | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/mailbox-pages.ts:75 |
+| Students / /students | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
+| Students / /students | CommunicationMessagesReadController_getMessages | GET /api/v1/communication/messages | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/mailbox-pages.ts:73 |
 | Students / /students | EnrollmentsController_checkExisting | GET /api/v1/enrollments/check | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:13 |
 | Students / /students | ClassesController_findOne | GET /api/v1/classes/:id | classes.class.read | no | NOT-ENABLED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
 | Students / /students | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
@@ -4325,7 +4344,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Students / /students | OwnerBillingController_createPrincipalTransferRequest | POST /api/v1/owner/principal-transfer-requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:45 |
 | Students / /students | OrganizationBillingController_cancelTransfer | POST /api/v1/organization/transfer-requests/:id/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:49 |
 | Students / /students | OrganizationBillingController_decideTransfer | POST /api/v1/organization/transfer-requests/:id/decide | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:57 |
-| Students / /students | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| Students / /students | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | Students / /students | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | Students / /students | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | Students / /students | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -4350,7 +4369,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | LearnerOnboardPage / /students/onboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
 | LearnerOnboardPage / /students/onboard | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | LearnerOnboardPage / /students/onboard | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| LearnerOnboardPage / /students/onboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| LearnerOnboardPage / /students/onboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | LearnerOnboardPage / /students/onboard | LearnerOnboardController_onboard | POST /api/v1/schools/:organizationId/learner-onboarding | learner.onboard.create | yes | OK | apps/portal/src/lib/api/learner-onboard.ts:84 |
 | LearnerOnboardPage / /students/onboard | AcademicCohortVersionController_list | GET /api/v1/academic/cohorts | academic.cohort.list | no | NOT-ENABLED | apps/portal/src/lib/api/learner-onboard.ts:98 |
 | LearnerOnboardPage / /students/onboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
@@ -4372,7 +4391,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | RosterBatchRoutePage / /students/roster-batch | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
 | RosterBatchRoutePage / /students/roster-batch | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | RosterBatchRoutePage / /students/roster-batch | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| RosterBatchRoutePage / /students/roster-batch | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| RosterBatchRoutePage / /students/roster-batch | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_options | GET /api/v1/enrollments/batches/options | enrolment.batch.options.read | no | NOT-ENABLED | apps/portal/src/lib/api/learner-batch-roster-options.ts:46 |
 | RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_options | GET /api/v1/enrollments/batches/options | enrolment.batch.options.read | no | NOT-ENABLED | apps/portal/src/lib/api/learner-batch-roster-options.ts:55 |
 | RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_create | POST /api/v1/enrollments/batches | enrolment.batch.create | no | NOT-ENABLED | apps/portal/src/lib/api/learner-batches.ts:159 |
@@ -4399,15 +4418,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | RosterBatchRoutePage / /students/roster-batch | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/pages/academic/enrolment/useEnrolmentWrite.ts:32 |
 | RosterBatchRoutePage / /students/roster-batch | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/pages/academic/enrolment/useEnrolmentWrite.ts:33 |
 | RosterBatchRoutePage / /students/roster-batch | RoleGrantsController_list | GET /api/v1/access/role-grants | — | no | UNCATALOGUED | apps/portal/src/pages/admin/role-grants/grants-api.ts:98 |
-| RosterBatchRoutePage / /students/roster-batch | EnrolmentBatchController_items | GET /api/v1/enrolment-batches/:batchId/items | enrolment.existing_batch.items | yes | OK | apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:104 |
-| RosterBatchRoutePage / /students/roster-batch | AcademicCohortVersionController_list | GET /api/v1/academic/cohorts | academic.cohort.list | no | NOT-ENABLED | apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:56 |
-| RosterBatchRoutePage / /students/roster-batch | EnrolmentBatchController_create | POST /api/v1/enrolment-batches | enrolment.existing_batch.validate | yes | OK | apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:67 |
-| RosterBatchRoutePage / /students/roster-batch | EnrolmentBatchController_commit | POST /api/v1/enrolment-batches/:batchId/commit | enrolment.existing_batch.commit | yes | OK | apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:88 |
+| RosterBatchRoutePage / /students/roster-batch | EnrolmentBatchController_items | GET /api/v1/enrolment-batches/:batchId/items | enrolment.existing_batch.items | yes | OK | apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:106 |
+| RosterBatchRoutePage / /students/roster-batch | AcademicCohortVersionController_list | GET /api/v1/academic/cohorts | academic.cohort.list | no | NOT-ENABLED | apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:57 |
+| RosterBatchRoutePage / /students/roster-batch | EnrolmentBatchController_create | POST /api/v1/enrolment-batches | enrolment.existing_batch.validate | yes | OK | apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:69 |
+| RosterBatchRoutePage / /students/roster-batch | EnrolmentBatchController_commit | POST /api/v1/enrolment-batches/:batchId/commit | enrolment.existing_batch.commit | yes | OK | apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:90 |
 | RosterBatchRoutePage / /students/roster-batch | EnrolmentPolicyController_published | GET /api/v1/enrolment-prerequisite-policies/published | enrolment.prerequisite-policy.read | no | NOT-ENABLED | apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersForm.tsx:68 |
 | RosterBatchRoutePage / /students/roster-batch | LearnerBatchListController_list | GET /api/v1/enrollments/batches | — | no | UNCATALOGUED | apps/portal/src/pages/students/roster-batch/place-learners/SchoolBatchList.tsx:52 |
 | TeacherAssessments / /teacher/assessments | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | TeacherAssessments / /teacher/assessments | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| TeacherAssessments / /teacher/assessments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| TeacherAssessments / /teacher/assessments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | TeacherAssessments / /teacher/assessments | AssessmentsReadController_findAll | GET /api/v1/assessments | assessments.assessment.list | no | NOT-ENABLED | apps/portal/src/lib/api/exams/reports.ts:176 |
 | TeacherAssessments / /teacher/assessments | AssessmentsController_create | POST /api/v1/assessments | — | no | UNCATALOGUED | apps/portal/src/lib/api/exams/reports.ts:203 |
 | TeacherAssessments / /teacher/assessments | AssessmentsController_remove | DELETE /api/v1/assessments/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/exams/reports.ts:234 |
@@ -4457,7 +4476,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | TeacherAssessments / /teacher/assessments | OwnerBillingController_createPrincipalTransferRequest | POST /api/v1/owner/principal-transfer-requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:45 |
 | TeacherAssessments / /teacher/assessments | OrganizationBillingController_cancelTransfer | POST /api/v1/organization/transfer-requests/:id/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:49 |
 | TeacherAssessments / /teacher/assessments | OrganizationBillingController_decideTransfer | POST /api/v1/organization/transfer-requests/:id/decide | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/transfer-requests.ts:57 |
-| TeacherAssessments / /teacher/assessments | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| TeacherAssessments / /teacher/assessments | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | TeacherAssessments / /teacher/assessments | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | TeacherAssessments / /teacher/assessments | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | TeacherAssessments / /teacher/assessments | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -4481,7 +4500,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | TeacherAttendance / /teacher/attendance | AttendanceController_findAllRecords | GET /api/v1/attendance/records | — | no | UNCATALOGUED | apps/portal/src/hooks/useAttendance.ts:84 |
 | TeacherAttendance / /teacher/attendance | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | TeacherAttendance / /teacher/attendance | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| TeacherAttendance / /teacher/attendance | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| TeacherAttendance / /teacher/attendance | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | TeacherAttendance / /teacher/attendance | TimetableEntriesCrudController_findEntries | GET /api/v1/timetables/entries | — | no | UNCATALOGUED | apps/portal/src/lib/api/scheduling/entry-pages.ts:10 |
 | TeacherAttendance / /teacher/attendance | SubjectsController_findAll | GET /api/v1/academic/subjects | — | no | UNCATALOGUED | apps/portal/src/lib/api/subject-pages.ts:27 |
 | TeacherAttendance / /teacher/attendance | BillingPaymentMethodsController_remove | DELETE /api/v1/organization/billing/payment-methods/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/billing.ts:103 |
@@ -4547,7 +4566,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | TeacherAttendance / /teacher/attendance | StudentsPagesController_classSection | GET /api/v1/students/:id/class-section | — | no | UNCATALOGUED | apps/portal/src/lib/api/timetable/teachers.ts:37 |
 | TeacherAttendance / /teacher/attendance | TimetableEntriesController_checkSlotConflicts | POST /api/v1/timetables/check-slot-conflicts | — | no | UNCATALOGUED | apps/portal/src/lib/api/timetable/teachers.ts:57 |
 | TeacherAttendance / /teacher/attendance | TimetableEntriesController_getAvailableSlots | GET /api/v1/timetables/available-slots | — | no | UNCATALOGUED | apps/portal/src/lib/api/timetable/teachers.ts:76 |
-| TeacherAttendance / /teacher/attendance | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
+| TeacherAttendance / /teacher/attendance | SecurityEventsController_logEvent | POST /api/v1/security/events | security.client_event.record | no | NOT-ENABLED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | TeacherAttendance / /teacher/attendance | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | TeacherAttendance / /teacher/attendance | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | TeacherAttendance / /teacher/attendance | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
@@ -4569,6 +4588,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ConfiguredSessionMark / /teacher/attendance/configured | LibraryCirculationController_returnBook | POST /api/v1/library/return/:borrowingId | — | no | UNCATALOGUED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | ConfiguredSessionMark / /teacher/attendance/configured | MessagePrefsController_upsertOptIn | POST /api/v1/messages/opt-ins/:userId | — | no | UNCATALOGUED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | ConfiguredSessionMark / /teacher/attendance/configured | ProviderCallbackController_receive | POST /api/v1/integrations/callbacks/:providerOperation | — | no | UNCATALOGUED | apps/portal/src/components/corrections/correctionClient.ts:75 |
+| ConfiguredSessionMark / /teacher/attendance/configured | RegistrationRulesController_record | POST /api/v1/tertiary/registration-rules/:family | tertiary.registration_rules.record | no | NOT-ENABLED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | ConfiguredSessionMark / /teacher/attendance/configured | ResultMappingController_mapResult | POST /api/v1/grades/result-mappings/:gradeId | — | no | UNCATALOGUED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | ConfiguredSessionMark / /teacher/attendance/configured | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/components/corrections/correctionClient.ts:75 |
 | ConfiguredSessionMark / /teacher/attendance/configured | SyncRecordController_syncRecordCreate | POST /api/v1/sync/record/:table | legacy.sync.record_create | no | NOT-ENABLED | apps/portal/src/components/corrections/correctionClient.ts:75 |
@@ -4585,7 +4605,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ConfiguredSessionMark / /teacher/attendance/configured | AttendanceMarkableClassesController_findMarkableClasses | GET /api/v1/attendance/markable-classes | attendance.class.markable_list | no | NOT-ENABLED | apps/portal/src/lib/api/attendance-configured.ts:240 |
 | ConfiguredSessionMark / /teacher/attendance/configured | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | ConfiguredSessionMark / /teacher/attendance/configured | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| ConfiguredSessionMark / /teacher/attendance/configured | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| ConfiguredSessionMark / /teacher/attendance/configured | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | ConfiguredSessionMark / /teacher/attendance/configured | BillingPaymentMethodsController_remove | DELETE /api/v1/organization/billing/payment-methods/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/billing.ts:103 |
 | ConfiguredSessionMark / /teacher/attendance/configured | BillingPaymentMethodsController_setDefault | POST /api/v1/organization/billing/payment-methods/:id/set-default | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/billing.ts:107 |
 | ConfiguredSessionMark / /teacher/attendance/configured | OrganizationBillingController_upgradePlan | POST /api/v1/organization/plan/upgrade | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/billing.ts:122 |
@@ -4647,8 +4667,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | TeacherHome / /teacher/dashboard | GradesTeacherStatsController_getAssessmentStats | GET /api/v1/grades/teacher/:teacherId/assessment-stats | — | no | UNCATALOGUED | apps/portal/src/hooks/useGrades.ts:90 |
 | TeacherHome / /teacher/dashboard | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | TeacherHome / /teacher/dashboard | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| TeacherHome / /teacher/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| TeacherHome / /teacher/dashboard | HealthController_getHealth | GET /api/v1/health | meta.health.liveness | no | NOT-ENABLED | apps/portal/src/lib/api/backend-api-client.ts:235 |
+| TeacherHome / /teacher/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
+| TeacherHome / /teacher/dashboard | HealthController_getHealth | GET /api/v1/health | meta.health.liveness | no | NOT-ENABLED | apps/portal/src/lib/api/backend-api-client.ts:241 |
 | TeacherHome / /teacher/dashboard | AssessmentsReadController_findAll | GET /api/v1/assessments | assessments.assessment.list | no | NOT-ENABLED | apps/portal/src/lib/api/grades/assessments.ts:27 |
 | TeacherHome / /teacher/dashboard | TimetableEntriesCrudController_findEntries | GET /api/v1/timetables/entries | — | no | UNCATALOGUED | apps/portal/src/lib/api/scheduling/entry-pages.ts:10 |
 | TeacherHome / /teacher/dashboard | SubjectsController_findAll | GET /api/v1/academic/subjects | — | no | UNCATALOGUED | apps/portal/src/lib/api/subject-pages.ts:27 |
@@ -4751,7 +4771,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | TeacherHome / /teacher/dashboard | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | GradeEntry / /teacher/grade-entry | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | GradeEntry / /teacher/grade-entry | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| GradeEntry / /teacher/grade-entry | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
+| GradeEntry / /teacher/grade-entry | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
 | GradeEntry / /teacher/grade-entry | TimetableEntriesCrudController_findEntries | GET /api/v1/timetables/entries | — | no | UNCATALOGUED | apps/portal/src/lib/api/scheduling/entry-pages.ts:10 |
 | GradeEntry / /teacher/grade-entry | SubjectsController_findAll | GET /api/v1/academic/subjects | — | no | UNCATALOGUED | apps/portal/src/lib/api/subject-pages.ts:27 |
 | GradeEntry / /teacher/grade-entry | AssessmentsReadController_findAll | GET /api/v1/assessments | assessments.assessment.list | no | NOT-ENABLED | apps/portal/src/lib/api/teacher-assessments.fetch.ts:29 |
@@ -4811,8 +4831,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradeEntry / /teacher/grade-entry | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | GradeEntryDetail / /teacher/grade-entry/:assessmentId | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | GradeEntryDetail / /teacher/grade-entry/:assessmentId | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| GradeEntryDetail / /teacher/grade-entry/:assessmentId | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| GradeEntryDetail / /teacher/grade-entry/:assessmentId | AssessmentsReadController_findOne | GET /api/v1/assessments/:id | assessments.assessment.read | no | NOT-ENABLED | apps/portal/src/lib/api/grades/assessments.ts:39 |
+| GradeEntryDetail / /teacher/grade-entry/:assessmentId | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
+| GradeEntryDetail / /teacher/grade-entry/:assessmentId | AssessmentsReadController_findOne | GET /api/v1/assessments/:id | assessments.assessment.read | no | NOT-ENABLED | apps/portal/src/lib/api/grades/assessments.ts:40 |
 | GradeEntryDetail / /teacher/grade-entry/:assessmentId | TeacherAssessmentsController_saveGrades | POST /api/v1/teacher/assessments/:assessmentId/grades | — | no | UNCATALOGUED | apps/portal/src/lib/api/teacher/assessments-and-grades.ts:99 |
 | GradeEntryDetail / /teacher/grade-entry/:assessmentId | TeacherAssessmentsController_getAssessmentRoster | GET /api/v1/teacher/assessments/:assessmentId/roster | — | no | UNCATALOGUED | apps/portal/src/lib/api/teacher/grade-roster-pagination.ts:32 |
 | GradeEntryDetail / /teacher/grade-entry/:assessmentId | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
@@ -4839,8 +4859,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | TeacherHome / /teacher/home | GradesTeacherStatsController_getAssessmentStats | GET /api/v1/grades/teacher/:teacherId/assessment-stats | — | no | UNCATALOGUED | apps/portal/src/hooks/useGrades.ts:90 |
 | TeacherHome / /teacher/home | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | TeacherHome / /teacher/home | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| TeacherHome / /teacher/home | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
-| TeacherHome / /teacher/home | HealthController_getHealth | GET /api/v1/health | meta.health.liveness | no | NOT-ENABLED | apps/portal/src/lib/api/backend-api-client.ts:235 |
+| TeacherHome / /teacher/home | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:213 |
+| TeacherHome / /teacher/home | HealthController_getHealth | GET /api/v1/health | meta.health.liveness | no | NOT-ENABLED | apps/portal/src/lib/api/backend-api-client.ts:241 |
 | TeacherHome / /teacher/home | AssessmentsReadController_findAll | GET /api/v1/assessments | assessments.assessment.list | no | NOT-ENABLED | apps/portal/src/lib/api/grades/assessments.ts:27 |
 | TeacherHome / /teacher/home | TimetableEntriesCrudController_findEntries | GET /api/v1/timetables/entries | — | no | UNCATALOGUED | apps/portal/src/lib/api/scheduling/entry-pages.ts:10 |
 | TeacherHome / /teacher/home | SubjectsController_findAll | GET /api/v1/academic/subjects | — | no | UNCATALOGUED | apps/portal/src/lib/api/subject-pages.ts:27 |

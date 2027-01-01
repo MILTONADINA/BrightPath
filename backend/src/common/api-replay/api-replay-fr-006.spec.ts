@@ -99,6 +99,28 @@ describe('FR-006 email (the one V1 external effect) goes through the reserve-fir
 
   const message = { to: 'parent@x.test', subject: 'Reminder', text: 'Owed' };
 
+  it('AC2 a hold on a copied address after the claim suppresses the entire envelope', async () => {
+    const { h, service, send } = emailBoundary();
+    h.prisma.$queryRaw.mockImplementation(({ values }) =>
+      Promise.resolve([
+        {
+          guardian_hold:
+            h.events.includes('idempotency.indeterminate') &&
+            values[4].includes('copy@x.test'),
+        },
+      ]),
+    );
+    const result = await deliverEmailThroughEffectBoundary(
+      service,
+      h.prisma as never,
+      { scope: h.scope, intentId: h.intent.intentId },
+      { ...message, cc: 'copy@x.test' },
+    );
+    expect(send).not.toHaveBeenCalled();
+    expect(result.success).toBe(false);
+    expect(h.prisma.audit_logs.create).toHaveBeenCalledTimes(1);
+  });
+
   it('BP-BLUEPRINT-0391-001 FR-006 reserves headroom and the audit fact before the sandbox adapter is reached, then stays INDETERMINATE', async () => {
     process.env.NODE_ENV = 'test';
     const { h, service, send } = emailBoundary();

@@ -41,7 +41,7 @@ type Row = Record<string, unknown>;
 
 const request = (who: string) =>
   ({
-    user: { sub: who, tenant_id: TENANT },
+    user: { sub: who, tenant_id: TENANT, sessionId: 'session-1' },
     authorizedRoles: [],
     params: {},
     query: {},

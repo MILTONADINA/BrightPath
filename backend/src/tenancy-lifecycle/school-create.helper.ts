@@ -57,6 +57,10 @@ export interface PairInput {
   groupRootId: string;
   displayName: string;
   schoolType: string;
+  contact?: Pick<
+    import('./dto/school-create.dto').TenancyLifecycleCreateSchoolDto,
+    'address' | 'phone' | 'email' | 'city' | 'country'
+  >;
   /** Validated closed-vocabulary level, or null (fail closed). */
   institutionLevel: string | null;
 }
@@ -92,6 +96,7 @@ export async function insertLeafProfilePair(
       name: input.displayName,
       type: input.schoolType,
       level: input.institutionLevel,
+      ...input.contact,
       is_active: true,
       created_at: now,
       updated_at: now,

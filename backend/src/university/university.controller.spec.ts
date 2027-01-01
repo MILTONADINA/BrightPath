@@ -18,6 +18,7 @@ import { UniversityDepartmentVersionsController as DepartmentVersionsController6
 import { UniversityDepartmentVersionsService as DepartmentVersions62 } from './university-department-versions.service';
 import { InstitutionModelDepartmentVersionCreateDto as DepartmentVersionCreate62 } from './dto/university-structure-versions.dto';
 import { Test, TestingModule } from '@nestjs/testing';
+import { PrismaService } from '../prisma/prisma.service';
 import { UniversityController } from './university.controller';
 import { UniversityFacultyController } from './university-faculty.controller';
 import { UniversityDepartmentsController } from './university-departments.controller';
@@ -123,6 +124,7 @@ describe('UniversityController', () => {
         UniversityThesisListController,
       ],
       providers: [
+        { provide: PrismaService, useValue: {} },
         {
           provide: UniversityThesisPageService,
           useValue: { list: mockUniversityService.getThesisSubmissions },

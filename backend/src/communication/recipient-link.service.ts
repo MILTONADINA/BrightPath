@@ -51,6 +51,7 @@ export class RecipientLinkService {
     actorId: string,
     scope: ActorOrganizationScope,
     dto: EstablishRecipientLinkDto,
+    sessionId: string | null = null,
   ) {
     await this.assertLearnerInScope(tenantId, dto.learner_ref, scope);
     const guardian = await this.prisma.guardians.findFirst({
@@ -65,6 +66,7 @@ export class RecipientLinkService {
     return establishRecipientLinkTx(this.prisma, {
       tenantId,
       actorId,
+      sessionId,
       dto,
       from,
       digest,
@@ -77,6 +79,7 @@ export class RecipientLinkService {
     scope: ActorOrganizationScope,
     id: string,
     dto: ChangeRecipientLinkDto,
+    sessionId: string | null = null,
   ) {
     const row = await this.prisma.comm_recipient_relationships.findFirst({
       where: { id, tenant_id: tenantId },
@@ -88,6 +91,7 @@ export class RecipientLinkService {
     return changeRecipientLinkWithIntent(this.prisma, {
       tenantId,
       actorId,
+      sessionId,
       id,
       row,
       dto,

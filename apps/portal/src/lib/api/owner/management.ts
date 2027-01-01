@@ -1,5 +1,6 @@
-import { backendApi } from '../backendApi';
 import { isAxiosError } from 'axios';
+import { backendApi } from '../backendApi';
+import { schoolAct } from '../school-lifecycle';
 import type {
   SchoolFormData,
   OrganizationSchool,
@@ -36,65 +37,24 @@ function toSchoolDto(data: Partial<SchoolFormData>): Record<string, string> {
   return dto;
 }
 
-/**
- * Create a new school in an organization.
- * Backend endpoint: POST /owner/organizations/:id/schools (CreateSchoolDto)
- */
+/** The canonical response names the profile separately from the leaf and creation fact. */
 export async function createSchool(
   organizationId: string,
   data: SchoolFormData,
   idempotencyKey?: string,
 ): Promise<{ id: string }> {
-  const path = `/owner/organizations/${organizationId}/schools`;
-  const body = toSchoolDto(data);
-  const operationKey = idempotencyKey ?? crypto.randomUUID();
-  try {
-    const { data: result } = await backendApi.post<{ id: string }>(path, body, {
-      headers: { 'Idempotency-Key': operationKey },
-    });
-    return result;
-  } catch (error: unknown) {
-    // A timeout/5xx/indeterminate conflict can happen after the atomic pair
-    // committed. Resolve the stable operation identity before offering a retry;
-    // blindly using a new key could create a second school.
-    const status = isAxiosError(error) ? error.response?.status : undefined;
-    const mayHaveCommitted =
-      isAxiosError(error) &&
-      (!error.response || status === 409 || (status !== undefined && status >= 500));
-    if (mayHaveCommitted) {
-      try {
-        const recovered = await reconcileSchoolCreation(
-          organizationId,
-          operationKey,
-          body,
-        );
-        if (recovered.status === 'completed') {
-          return { id: recovered.school_id };
-        }
-      } catch {
-        // Preserve the original POST failure; the UI keeps the row retryable.
-      }
-    }
+  const { name, type, level, ...contact } = toSchoolDto(data);
+  const intent = idempotencyKey ?? crypto.randomUUID();
+  const send = () => schoolAct<{ school_id: string }>('/organization/schools', {
+    ...contact, group_root_id: organizationId, display_name: name, school_type: type ?? 'k12',
+    ...(level ? { institution_level: level } : {}),
+  }, intent);
+  const created = await send().catch((error: unknown) => {
+    // Recover a lost response through the canonical intent, never a new key.
+    if (isAxiosError(error) && !error.response) return send();
     throw error;
-  }
-}
-
-export async function reconcileSchoolCreation(
-  organizationId: string,
-  operationKey: string,
-  request: Record<string, string>,
-): Promise<
-  | { status: 'completed'; school_id: string }
-  | { status: 'not_found' }
-> {
-  const { data } = await backendApi.post<
-    | { status: 'completed'; school_id: string }
-    | { status: 'not_found' }
-  >(
-    `/owner/organizations/${organizationId}/schools/provisioning/${encodeURIComponent(operationKey)}/reconcile`,
-    request,
-  );
-  return data;
+  });
+  return { id: created.school_id };
 }
 
 /**
@@ -105,19 +65,31 @@ export async function updateSchool(
   schoolId: string,
   data: Partial<SchoolFormData>,
 ): Promise<OrganizationSchool> {
+  const { name, ...patch } = toSchoolDto(data);
+  if (name) {
+    const { data: current } = await backendApi.get<OrganizationSchool>(`/owner/schools/${schoolId}`);
+    if (!current.organization_id) throw new Error('School record unavailable');
+    if (current.name !== name) {
+      await schoolAct(`/organization/schools/${current.organization_id}/name-versions`, {
+        display_name: name, base_version: 0,
+      });
+    }
+    if (!Object.keys(patch).length) return { ...current, name };
+  }
   const { data: result } = await backendApi.patch<OrganizationSchool>(
     `/owner/schools/${schoolId}`,
-    toSchoolDto(data),
+    patch,
   );
   return result;
 }
 
-/**
- * Delete a school.
- * Backend endpoint: DELETE /owner/schools/:id (exists)
- */
-export async function deleteSchool(schoolId: string): Promise<void> {
-  await backendApi.delete(`/owner/schools/${schoolId}`);
+/** Archive only after the caller supplies the exact name and a reason. */
+export async function deleteSchool(schoolId: string, confirmation?: string, reason?: string): Promise<void> {
+  const { data } = await backendApi.get<OrganizationSchool>(`/owner/schools/${schoolId}`);
+  if (!data.organization_id || confirmation !== data.name || !reason?.trim()) {
+    throw new Error('Confirm the school name and reason in School records.');
+  }
+  await schoolAct(`/organization/schools/${data.organization_id}/archive`, { reason: reason.trim() });
 }
 
 /**

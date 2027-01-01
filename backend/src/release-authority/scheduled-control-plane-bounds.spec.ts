@@ -65,6 +65,9 @@ it('drain caps hostile deployment configuration and accounts for all six bounded
     drain: jest.fn().mockResolvedValue({}),
     reconcilePending: jest.fn().mockResolvedValue({}),
     repairPending: jest.fn().mockResolvedValue({}),
+    // Feature 55 AC-J056-7: telemetry housekeeping has its own bound and is not
+    // one of the declared work items.
+    purge: jest.fn().mockResolvedValue({}),
   };
   try {
     await subject(JobQueueController, {}, leaves, async (controller) => {

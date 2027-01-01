@@ -23,6 +23,7 @@ part 'institution_rules_regulator_version_response_dto.g.dart';
 /// * [regulatorName]
 /// * [jurisdictionCountry]
 /// * [effectiveFrom]
+/// * [sourceDocumentDate] - Date of the source document, as the school recorded it.
 @BuiltValue()
 abstract class InstitutionRulesRegulatorVersionResponseDto
     implements
@@ -61,6 +62,10 @@ abstract class InstitutionRulesRegulatorVersionResponseDto
 
   @BuiltValueField(wireName: r'effective_from')
   Date get effectiveFrom;
+
+  /// Date of the source document, as the school recorded it.
+  @BuiltValueField(wireName: r'source_document_date')
+  Date? get sourceDocumentDate;
 
   InstitutionRulesRegulatorVersionResponseDto._();
 
@@ -153,6 +158,13 @@ class _$InstitutionRulesRegulatorVersionResponseDtoSerializer
       object.effectiveFrom,
       specifiedType: const FullType(Date),
     );
+    if (object.sourceDocumentDate != null) {
+      yield r'source_document_date';
+      yield serializers.serialize(
+        object.sourceDocumentDate,
+        specifiedType: const FullType.nullable(Date),
+      );
+    }
   }
 
   @override
@@ -255,6 +267,14 @@ class _$InstitutionRulesRegulatorVersionResponseDtoSerializer
             specifiedType: const FullType(Date),
           ) as Date;
           result.effectiveFrom = valueDes;
+          break;
+        case r'source_document_date':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(Date),
+          ) as Date?;
+          if (valueDes == null) continue;
+          result.sourceDocumentDate = valueDes;
           break;
         default:
           unhandled.add(key);

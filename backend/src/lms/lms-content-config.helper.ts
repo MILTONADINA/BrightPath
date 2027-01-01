@@ -37,7 +37,7 @@ export async function loadLmsContentPolicy(
 
 /** The school's approved external destinations (empty = every link refused). */
 export async function loadExternalRegistry(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, 'lms_external_resource_registry'>,
   tenantId: string,
   organizationId: string,
 ): Promise<ExternalRegistryEntry[]> {

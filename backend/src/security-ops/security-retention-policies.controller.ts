@@ -17,6 +17,7 @@ import {
 } from '@nestjs/swagger';
 import type { Request as ExpressRequest } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { SkipIdempotency } from '../common/skip-idempotency.decorator';
 import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
   GovernedPageQueryDto,
@@ -31,6 +32,7 @@ import {
   RetentionVersionQueryDto,
 } from './dto/security-governance.dto';
 import { SecurityActorService } from './security-actor.service';
+import { SecurityStepUpGuard } from './security-step-up.guard';
 import { SecurityRetentionPoliciesService } from './security-retention-policies.service';
 
 /**
@@ -48,6 +50,8 @@ export class SecurityRetentionPoliciesController {
   ) {}
 
   @Post('drafts')
+  // Replayed by the service's own intent, after the live authority read.
+  @SkipIdempotency()
   @ProjectResponseOnto(RetentionPolicyDraftView)
   @ApiOperation({ summary: 'Draft a retention policy version' })
   @ApiResponse({ status: 201, type: RetentionPolicyDraftView })
@@ -60,6 +64,9 @@ export class SecurityRetentionPoliciesController {
   }
 
   @Post('drafts/:draftId/publish')
+  // Replayed by the service's own intent, after the live authority read.
+  @SkipIdempotency()
+  @UseGuards(SecurityStepUpGuard)
   @ProjectResponseOnto(RetentionPublicationView)
   @ApiOperation({ summary: 'Publish a draft as a named approver' })
   @ApiResponse({ status: 201, type: RetentionPublicationView })

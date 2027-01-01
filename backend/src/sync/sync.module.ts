@@ -20,7 +20,11 @@ import { ReleaseControlModule } from '../release-control/release-control.module'
 import { OfflineEnvelopeAdmissionHelper } from '../offline/offline-envelope-admission.helper';
 
 import { SyncRetainedReportController } from './sync-retained-report.controller';
+import { RetentionRuleController } from './retention-rule.controller';
 import { SyncRetainedReportService } from './sync-retained-report.service';
+import { SyncRetainedReportAccessService } from './sync-retained-report-access.service';
+import { RetentionRuleService } from './retention-rule.service';
+import { RetainedReportDataGuard } from './retained-report-data.guard';
 import { SyncConflictResolutionService } from './sync-conflict-resolution.service';
 import { SyncOperationStatusService } from './sync-operation-status.service';
 import { SyncRepairAdvisoryController } from './sync-repair-advisory.controller';
@@ -30,6 +34,8 @@ import { SyncDatasetPreloadService } from './sync-dataset-preload.service';
 import { SyncAuthorizationLeaseService } from './sync-authorization-lease.service';
 import { SyncLeaseTokenService } from './sync-lease-token.service';
 import { SyncRecordController } from './sync-record.controller';
+import { RetainedReportAudit } from './retained-report-audit.port';
+import { AuditService } from '../audit/audit.service';
 
 @Module({
   // ReleaseDisableStateService (emergency disable) feeds the PROFILE fact of
@@ -44,6 +50,7 @@ import { SyncRecordController } from './sync-record.controller';
     SyncConflictReadController,
     NativeOfflineJourneysController,
     SyncRetainedReportController,
+    RetentionRuleController,
     SyncRepairAdvisoryController,
     SyncDatasetPreloadController,
     SyncOfflineController,
@@ -70,6 +77,10 @@ import { SyncRecordController } from './sync-record.controller';
     SyncOperationStatusService,
     SyncRepairAdvisoryService,
     SyncRetainedReportService,
+    SyncRetainedReportAccessService,
+    RetentionRuleService,
+    { provide: RetainedReportAudit, useExisting: AuditService },
+    RetainedReportDataGuard,
     SyncDatasetPreloadService,
     SyncAuthorizationLeaseService,
     SyncLeaseTokenService,

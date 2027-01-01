@@ -1,3 +1,4 @@
+import { academicProgramme } from './academic-programme.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import 'reflect-metadata';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -31,6 +32,7 @@ const project = {
   id: PROJECT,
   supervisor_id: SUPERVISOR,
   proposal_version: 2,
+  academic_programs: academicProgramme(PROGRAMME, TENANT, ORG),
   student_program_enrollments: {
     student_id: 'student-1',
     program_id: PROGRAMME,
@@ -62,6 +64,7 @@ describe('FR-020 / FR-021 / US-77.12 capstone (status route and presentation wri
     research_results: { count: jest.fn() },
   };
   const mockTx = {
+    research_policy_events: { findFirst: jest.fn(), count: jest.fn() },
     $queryRaw: jest.fn(),
     ...counts,
     capstone_rules: { findFirst: jest.fn(), count: jest.fn() },
@@ -74,6 +77,7 @@ describe('FR-020 / FR-021 / US-77.12 capstone (status route and presentation wri
   const mockPrisma = {
     ...mockTx,
     research_projects: { findFirst: jest.fn() },
+    research_governance_decisions: { findFirst: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     research_defence_records: {
       count: jest.fn(),
@@ -107,6 +111,11 @@ describe('FR-020 / FR-021 / US-77.12 capstone (status route and presentation wri
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockTx.research_policy_events.findFirst.mockResolvedValue({
+      id: 'publication',
+      transition: 'publish',
+      valid_to: null,
+    });
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UniversityResearchCapstoneService,
@@ -325,6 +334,8 @@ describe('FR-020 / FR-021 / US-77.12 capstone (status route and presentation wri
   });
 
   it('FR-020 does not gate a programme that has no capstone rule row at all', async () => {
+    mockTx.research_policy_events.findFirst.mockResolvedValue(null);
+    mockTx.research_policy_events.count.mockResolvedValue(0);
     mockTx.capstone_rules.findFirst.mockResolvedValue(null);
     mockTx.capstone_rules.count.mockResolvedValue(0);
     steps([]);

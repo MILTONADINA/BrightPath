@@ -54,7 +54,7 @@ export function mergeTimelineFacts(
       occurred_at: e.created_at,
       effective_at: e.activated_at,
       actor_id: e.activated_by,
-      reason: null,
+      reason: e.held_reason ?? null,
     })),
     ...trials.map((e) => ({
       id: e.id,

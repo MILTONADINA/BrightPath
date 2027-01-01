@@ -6,7 +6,7 @@
   },
   "activation": "OWNER_SIGNED_ADR012_A2_REQUIRED; inventory is not release approval",
   "operation_count": 92,
-  "catalogued_count": 19,
+  "catalogued_count": 20,
   "operations": [
     {
       "binding": "DELETE /api/v1/notifications/device-token",
@@ -59,7 +59,7 @@
       "sources": [
         {
           "file": "apps/flutter/lib/features/dashboard/screens/home_screen.dart",
-          "line": 13,
+          "line": 14,
           "feature": "dashboard",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -117,7 +117,7 @@
         },
         {
           "file": "apps/flutter/lib/features/attendance/data/attendance_configured_session.dart",
-          "line": 143,
+          "line": 144,
           "feature": "attendance",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -158,14 +158,14 @@
         },
         {
           "file": "apps/flutter/lib/features/attendance/data/attendance_configured_session.dart",
-          "line": 94,
+          "line": 95,
           "feature": "attendance",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
         },
         {
           "file": "apps/flutter/lib/features/attendance/screens/attendance_session_gate.dart",
-          "line": 32,
+          "line": 39,
           "feature": "attendance",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -870,10 +870,10 @@
     {
       "binding": "GET /api/v1/sync/retained-reports/:reportId",
       "operation": "backend:GET /api/v1/sync/retained-reports/:reportId",
-      "catalogue_operation_id": null,
-      "catalogued": false,
-      "operation_class": null,
-      "verdict": "REFUSED_UNCATALOGUED",
+      "catalogue_operation_id": "sync.retained_report.read",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "REFUSED_NOT_INSTALLED_NATIVE",
       "sources": [
         {
           "file": "apps/flutter/lib/core/offline/pull/retained_report_client.dart",
@@ -1133,7 +1133,7 @@
         },
         {
           "file": "apps/flutter/lib/features/attendance/data/attendance_configured_session.dart",
-          "line": 114,
+          "line": 115,
           "feature": "attendance",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -1157,14 +1157,14 @@
         },
         {
           "file": "apps/flutter/lib/features/attendance/data/attendance_configured_aggregate_commit.dart",
-          "line": 99,
+          "line": 101,
           "feature": "attendance",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
         },
         {
           "file": "apps/flutter/lib/features/attendance/data/attendance_configured_commit.dart",
-          "line": 121,
+          "line": 124,
           "feature": "attendance",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -1722,6 +1722,126 @@
   ],
   "native_step_up_unavailable": [
     {
+      "handler": "SchoolCreateController.create",
+      "purpose": "TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "SchoolGroupController.createGroup",
+      "purpose": "TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "SchoolRenameController.rename",
+      "purpose": "TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "SchoolMoveController.topology",
+      "purpose": "TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "SchoolMoveController.move",
+      "purpose": "TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "SchoolArchiveController.archive",
+      "purpose": "TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "StaffTransferController.candidates",
+      "purpose": "TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "StaffTransferController.transfer",
+      "purpose": "TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "SchoolInstitutionTypeController.list",
+      "purpose": "TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "SchoolInstitutionTypeController.pick",
+      "purpose": "TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "WebhookRetentionController.list",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "WebhookRetentionController.draft",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "WebhookRetentionController.publish",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "WebhookRetentionController.withdraw",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "JobRetentionController.list",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "JobRetentionController.draft",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "JobRetentionController.publish",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "JobRetentionController.withdraw",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "PlatformDutyRulesController.draft",
+      "purpose": "PLATFORM_ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "PlatformDutyRulesController.approve",
+      "purpose": "PLATFORM_ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "PlatformDutyRulesController.publish",
+      "purpose": "PLATFORM_ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "SchoolDutyRulesController.draft",
+      "purpose": "SCHOOL_DUTY",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "SchoolDutyRulesController.approve",
+      "purpose": "SCHOOL_DUTY",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "SchoolDutyRulesController.publish",
+      "purpose": "SCHOOL_DUTY",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
       "handler": "RoleGrantsController.issue",
       "purpose": "ROLE_GRANT",
       "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
@@ -1739,6 +1859,21 @@
     {
       "handler": "RoleGrantsController.revokePlatform",
       "purpose": "PLATFORM_ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "EmploymentRelationshipsBoundaryController.scheduleExit",
+      "purpose": "ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "EmploymentRelationshipsBoundaryController.cancelExit",
+      "purpose": "ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "EmploymentLinkageProposalController.confirm",
+      "purpose": "ROLE_GRANT",
       "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
     },
     {
@@ -1847,6 +1982,16 @@
       "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
     },
     {
+      "handler": "FeatureCatalogueController.draft",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "FeatureCatalogueController.publish",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
       "handler": "TenantRestrictionController.restrict",
       "purpose": "PLATFORM_TENANT_LIFECYCLE",
       "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
@@ -1900,12 +2045,12 @@
     },
     {
       "file": "apps/flutter/lib/features/attendance/screens/attendance_online_save.dart",
-      "line": 13,
+      "line": 12,
       "expression": "get(path)"
     },
     {
       "file": "apps/flutter/lib/features/attendance/screens/attendance_online_save.dart",
-      "line": 17,
+      "line": 16,
       "expression": "post(path)"
     },
     {

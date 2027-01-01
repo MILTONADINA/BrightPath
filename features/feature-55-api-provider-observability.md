@@ -74,6 +74,7 @@
 - **FR-016** (BP-BLUEPRINT-0415-001): The completion evaluator MUST count only a publication that passed, is inside its effective window, is not superseded and whose link still matches the digest sealed at publication; a link with no publication, and a superseded success behind a failed correction, count as missing.
 - **FR-017** (BP-BLUEPRINT-0414-001): Publication MUST be reachable only through `POST /audit/operation-evidence/publications`, with a validated DTO that takes no tenant, school, actor or time from the caller, and the school's own publications readable only through `GET` on the same path by a named collector, as keyset pages of at most 100 rows of the caller's tenant and school without digests. A refused collector on the route MUST leave a denied audit fact with no target identifier. With no binding both routes refuse.
 - **FR-018** (BP-BLUEPRINT-0414-001): When the bound source says the school has named no evidence collector, publication and the list MUST refuse with `OPERATION_EVIDENCE_COLLECTOR_NOT_NAMED`, carrying `prompt: name_approver` and the family, and write no publication.
+- **AC-J140 (PROVISIONAL)** (BP-BLUEPRINT-0414-001): While no pipeline is bound (FR-014) the portal operation evidence screen MUST say that publishing is not available and name the missing decision: who owns the server pipeline that supplies the artifact binding and validates a retained result. It offers no publication form. A school-side list of publications for named collectors is not built: no capability id is emitted for a named evidence collector, so it could have no menu entry.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -84,6 +85,13 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 | `BP-BLUEPRINT-0411-PROVIDER-CALLBACK-001`, `BP-BLUEPRINT-0413-001`, `BP-BLUEPRINT-0414-001`, `BP-BLUEPRINT-0415-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
+
+### GR-07 / GR-06 — governed holds and retention (pending, online only)
+
+- AC1 J163: the school grants `file.evidence_hold.manage` through Permissions. A holder selects a file of the acting school, drafts a hold with purpose and expiry and another holder publishes the exact newest draft. Publication locks the file against cleanup and records the hold atomically. PROVISIONAL: only usable file objects, one active placement per object; no message, legal hold, unconfirmed cleanup or early release of a published hold.
+- AC1 J198 and J202: a signed, installed roster must name `ops.webhook_retention.manage` or `ops.job_retention.manage` respectively in addition to live platform standing. A second such operator publishes the outbox/history or completed/terminal periods as the next immutable policy version; no period is supplied by the product. PROVISIONAL: only existing queues, effective at publication for later evaluations, no backdating or retroactive change.
+- AC2: refuse support sessions, wrong scope, missing authority or second factor, self-publication and stale versions. PROVISIONAL: withdrawal cancels only one's own newest undecided draft. Correction requires a new version. Preserve actor, reason, timestamps and typed decision history; no policy values are seeded.
+- AC-D: check standing before replay and again after locks in the writing transaction. Only a pre-write refusal proves no effect. Keep one intent per normalized content and acting scope across retries, prevent concurrent submission, and isolate pages by scope. Each family has a separate, unpublished operation binding and paged history. No release activation follows from registration.
 
 ## Assumptions
 
@@ -627,3 +635,30 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
 - ADR-007 acceptance for artifact binding: release-authority lane (TRUST-R1/R2).
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+## PROVISIONAL 2026-12-31: platform request telemetry (J056)
+
+`BP-OPS-SIGNAL-001` operator observability; this section is pending the owner and names no new invariant clause. The measure is deliberately small: counts, server-error counts and handler latency of signed-in tenant requests. It holds no principal, address, parameter, query or body.
+
+- **AC-J056-1 (store):** every request of a session with a tenant that reaches a handler adds to one durable row per tenant, UTC hour, method and route template (`platform_request_telemetry`): request count, server-error (status 500 or above) count, total and maximum latency. The addition is one atomic statement, so instances cannot overwrite each other. A request with no tenant, or with no matched route, is not recorded. A failed write never changes the response.
+- **AC-J056-2 (read):** `GET /platform/performance` answers the last 24 hours from that store only, never from a process-local counter: totals, per-hour and per-route figures (at most 100 routes, with a truncation flag). A figure with no sample is `null`, not zero latency. Uptime and latency percentiles are not measured and are not answered.
+- **AC-J056-3 (admission, CTO default 23, PROVISIONAL):** platform performance is one platform duty, `ops.platform_performance.read`: a signed operator roster entry naming exactly that duty plus a live `platform_operator` grant (feature 30 FR-091, FR-094). A role label, the grant without the entry, an entry naming another duty, a revoked grant, a tenant principal and a support session are refused. As every operator read, it admits only the roster recorded as the mark (FR-056). The operation is listed on the pending requirement `BP-PLATFORM-PERFORMANCEREAD-001` (ledger BM-242), deny-only, on no release list, and refused in a release-restricted runtime.
+- **AC-J056-4 (screen):** the screen is in the menu only for a person the route would admit (`platform.performance.read`, answered by the roster and the stored grant), reads the two routes, and shows a failed or refused read as such, never as zero.
+- **AC-J056-5 (database size):** `GET /analytics/performance/metrics` is admitted by the same duty and by no role label (pending requirement `BP-PLATFORM-DATABASESIZEREAD-001`).
+- **AC-J056-6 (not measured):** the platform stores no health-check history, no latency distribution and no page-load timing, so uptime, p95, p99 and page loads each read "not measured" with that reason, and an average with no recorded request does too. No figure is estimated.
+- **AC-J056-7 (retention, PROVISIONAL):** given hourly rows of any tenant, when the job drain runs, then every row whose `bucket_start` is more than 90 days before the run is removed in batches of at most 1,000 rows, and a row exactly 90 days old or younger stays. One run removes at most 25 batches and starts no batch after 10 seconds; what is left is logged as backlog and removed by a later run. A run with nothing old changes nothing. A failed removal is logged and does not fail the drain. The removal is housekeeping outside the work items the drain declares to the scheduler.
+- **AC-J056-8 (roster order, PROVISIONAL):** given nothing has recorded the order of the installed signed roster (a start records it, feature 30 FR-099, as does an operator write), when a rostered operator opens the screen, then the reads are refused and the page says in one sentence that the figures stay refused until the roster has been recorded.
+
+## PROVISIONAL holders of the capability routes (the owner confirms before main)
+
+- `ops.evidence.read` and `ops.signals.read` are platform duties: a signed operator roster entry naming the capability plus a live `platform_operator` grant. No tenant role, tenant administrator or impersonating session is admitted.
+- `provider.callback.receipt.read` and `provider.callback.reconcile` are school duties: named school capabilities of the closed catalogue, held by a stored grant and scoped to the schools where it is held.
+- A receipt is picked from a paged list; no receipt id is typed or pasted.
+
+### PROVISIONAL acceptance scenarios (no clause id is issued; the owner confirms before main)
+
+- **Receipt list.** Given a holder of `provider.callback.receipt.read`, when they ask for receipts, then at most 100 come back per page, newest first, by a keyset cursor, and only receipts of the school they act in. A person with grants at two schools never sees the other school's receipts until they act there; with no single acting school they are refused.
+- **Acting school.** Given a holder at two schools, the receipt read and reconciliation reach only the acting school.
+- **Live grant under the lock.** Given a grant revoked after the request was admitted, reconciliation writes nothing and the refusal releases the intent.
+- **One intent, one content.** Given an intent already recorded, another person, receipt, outcome or reason under it is refused; the screen keeps one intent per school and content, also after an undone edit.
+- **Callback history.** The guarded receipt transitions that reconciliation performs hold on the in-process database carrying the migration chain.

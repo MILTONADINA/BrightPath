@@ -1,6 +1,9 @@
 {
   "_comment": "INV-VERIFY-217 census of effectful portal save units (see src/tests/receipts/receipt-census-scan.ts). Every unit is covered by named G5.2 receipt suites, unreachable from main.tsx, a reviewed exception, or ratcheted residue.",
   "units": {
+    "pages/tvet/authority-rules/authorityDraftsApi.ts": {
+      "suites": ["tests/receipts/j160-authority-drafts.g52.test.ts"]
+    },
     "components/academic-publication-policy/PublicationPolicySection.tsx": {
       "suites": [
         "components/academic-publication-policy/PublicationPolicySection.test.tsx"
@@ -9,11 +12,37 @@
     "pages/academic/enrolment-memberships/useEnrolmentWrite.ts": {
       "suites": ["tests/pages/academic/g52-enrolment-receipt.test.tsx"]
     },
+    "lib/api/feature-catalogue.ts": {
+      "suites": ["tests/receipts/feature-catalogue.g52.test.tsx"]
+    },
+    "pages/platform/FeatureCatalogue.tsx": {
+      "suites": ["tests/receipts/feature-catalogue.g52.test.tsx"]
+    },
     "lib/api/classes-create.ts": {
       "suites": ["tests/receipts/class-create.g52.test.ts"]
     },
+    "pages/support/security-ops/SecurityEntryProcedureDraftItem.tsx": {
+      "suites": ["tests/receipts/security-ops.g52.test.tsx"]
+    },
+    "pages/support/security-ops/SecurityEntryProcedureForm.tsx": {
+      "suites": ["tests/receipts/security-ops.g52.test.tsx"]
+    },
+    "pages/support/security-ops/SecurityRetentionPolicyDraftItem.tsx": {
+      "suites": ["tests/receipts/security-ops.g52.test.tsx"]
+    },
+    "pages/support/security-ops/SecurityRetentionPolicyForm.tsx": {
+      "suites": ["tests/receipts/security-ops.g52.test.tsx"]
+    },
+    "pages/support/security-ops/SecurityWorkOrderTypeDrafts.tsx": {
+      "suites": ["tests/receipts/security-ops.g52.test.tsx"]
+    },
     "pages/identity/AdministratorInvitationPage.tsx": {
       "suites": ["tests/receipts/admin-invitation.g52.test.tsx"]
+    },
+    "lib/api/contribution-links.ts": {
+      "suites": [
+        "tests/pages/alumni/J175.contribution-link.test.tsx"
+      ]
     },
     "lib/api/identity/administrator-invitation-api.ts": {
       "suites": ["tests/receipts/admin-invitation.g52.test.tsx"]
@@ -842,6 +871,12 @@
     },
     "pages/tvet/competency-attempts/competency-contract.ts": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/university/academic-structure.ts": {
+      "suites": ["tests/features/feature-88/FR-025.courseCatalogue.test.tsx"]
+    },
+    "pages/university/course-catalogue/useCourseCatalogue.ts": {
+      "suites": ["tests/features/feature-88/FR-025.courseDraftReceipt.test.tsx"]
     },
     "pages/university/professional-registration/professionalRegistrationApi.ts": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."

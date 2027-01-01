@@ -1,3 +1,4 @@
+import { withStepUp } from '@/lib/web-session/step-up-broker';
 /**
  * Shared helpers for the organization-side feature 36 screens (school create,
  * rename and archive; slug and domain claims). Extends the copy in
@@ -67,11 +68,12 @@ export async function postLifecycleMutation<T>(
   intentId: string,
   body: Record<string, unknown>,
 ): Promise<T> {
-  const response = await backendApi.post<T>(
+  const send = () => backendApi.post<T>(
     path,
     { ...body, intent_id: intentId },
     { headers: { 'Idempotency-Key': intentId } },
   );
+  const response = await (path.startsWith('/organization/') ? withStepUp('TENANT_LIFECYCLE', send) : send());
   return response.data;
 }
 

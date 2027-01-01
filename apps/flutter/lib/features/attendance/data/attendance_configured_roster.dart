@@ -127,8 +127,8 @@ Future<ConfiguredAttendanceRoster> loadConfiguredAttendanceRoster({
   final config = unwrapped is Map ? unwrapped['configuration'] : null;
   final sessions = attendanceSessionOptions(policy);
   final statuses = config is Map ? config['statuses'] : null;
-  final selected = configuredSessionId ??
-      (sessions.length == 1 ? sessions.single.id : null);
+  final selected =
+      configuredSessionId ?? (sessions.length == 1 ? sessions.single.id : null);
   if (selected == null || !sessions.any((s) => s.id == selected)) {
     throw const ConfiguredRosterRefusal(
       'ATTENDANCE_SESSION_CHOICE_REQUIRED',

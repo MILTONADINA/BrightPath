@@ -63,6 +63,7 @@ function makeCreateDb(opts: { failProfile?: boolean } = {}) {
         const sCreations = [...creations];
         const sAudits = [...audits];
         const tx = {
+          $queryRaw: jest.fn().mockResolvedValue([{ id: 'owner' }]),
           $executeRaw: jest.fn(() => Promise.resolve(1)),
           organizations: {
             findFirst: jest.fn(({ where }) => {

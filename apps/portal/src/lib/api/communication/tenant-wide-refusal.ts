@@ -29,14 +29,17 @@ export function isSchoolScopedRefusal(error: unknown): boolean {
  * than a fault. A school-scoped refusal always degrades; everything else throws.
  */
 export async function readCommunicationSettings<T>(
-  degradeStatuses: readonly number[] = [],
+  degradeStatuses: readonly number[] = []
 ): Promise<T | null> {
   try {
     const { data } = await backendApi.get<T | null>('/communication/settings');
     return data ?? null;
   } catch (error) {
     const status = axios.isAxiosError(error) ? error.response?.status : undefined;
-    if ((status !== undefined && degradeStatuses.includes(status)) || isSchoolScopedRefusal(error)) {
+    if (
+      (status !== undefined && degradeStatuses.includes(status)) ||
+      isSchoolScopedRefusal(error)
+    ) {
       return null;
     }
     throw error;

@@ -71,6 +71,10 @@ const ROLE_GRANT_PROOFS = [
   'src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts',
 ] as const;
 const APPROVER_PROOF = 'src/approver-grants/approver-grants.spec.ts';
+const RESEARCH_POLICY_PROOF =
+  'src/university/examination-policies/policy-separation.http.spec.ts';
+const RESEARCH_DECISION_PROOF =
+  'src/university/university-research-decisions.http.spec.ts';
 const SECTION_LINK_PROOF =
   'src/enrolment-read/cohort-section-link.service.spec.ts';
 // AS-BA-AC9 and AS-HA-AC9: the assignee, a named approver too, through the route.
@@ -123,6 +127,26 @@ const COST_APPROVAL_PROOF =
 const ALUMNI_APPROVERS_PROOF = 'src/alumni/alumni.module.approvers.spec.ts';
 const WIRE_PREREQUISITE_PROOF =
   'src/alumni-outcomes/alumni-wire-prerequisites.spec.ts';
+const EVIDENCE_PROOF =
+  'src/alumni-outcomes/governed-evidence/evidence-lifecycle.spec.ts';
+/** Feature 49 evidence routes (ledger BM-242). */
+// FR-019 receipts. no accepted review on file;
+// supervisor ruling 2026-12-23, owner confirms before main
+const ALUMNI_EVIDENCE_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  ...['enter', 'verify'].map((act) => ({
+    id: `alumni.evidence_receipt.${act}`,
+    proofs: [
+      'src/alumni-outcomes/alumni-outcomes-stored-holder.repo-contract.test.ts',
+    ],
+  })),
+  ...['metric_values', 'geography', 'journey'].flatMap((family) =>
+    ['submit', 'publish'].map((act) => ({
+      id: `alumni.${family}_evidence.${act}`,
+      proofs: [EVIDENCE_PROOF],
+    })),
+  ),
+];
+
 const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   {
     id: 'tvet.assessor_qualification_request.create',
@@ -163,8 +187,86 @@ const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   },
 ];
 
+/**
+ * J160 authority data: drafted by one person, published or rejected by another.
+ * no accepted review on file; supervisor ruling 2026-12-23,
+ * owner confirms before main.
+ */
+const AUTHORITY_DRAFT_PROOF =
+  'src/institution-rules/institution-rules-drafts.repo-contract.test.ts';
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  // J203: another person than the drafter publishes the retention rule.
+  // Review: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'sync.retention_rule.publish',
+    proofs: ['src/sync/retained-reports.route.repo-contract.test.ts'],
+  },
+  // J022 FR-029: another named approver than the drafter activates.
+  // Review file: no accepted review on file.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'university.research_catalogue.activate',
+    proofs: [
+      'src/university/research-catalogue/research-catalogue.named.http.spec.ts',
+    ],
+  },
+  {
+    id: 'tvet.regulator_authority_draft.create',
+    proofs: [AUTHORITY_DRAFT_PROOF],
+  },
+  {
+    id: 'tvet.regulator_authority_draft.publish',
+    proofs: [AUTHORITY_DRAFT_PROOF],
+  },
+  {
+    id: 'tvet.regulator_authority_draft.end',
+    proofs: [AUTHORITY_DRAFT_PROOF],
+  },
+  {
+    id: 'tvet.accreditor_vocabulary_draft.create',
+    proofs: [AUTHORITY_DRAFT_PROOF],
+  },
+  {
+    id: 'tvet.accreditor_vocabulary_draft.publish',
+    proofs: [AUTHORITY_DRAFT_PROOF],
+  },
+  {
+    id: 'tvet.accreditor_vocabulary_draft.end',
+    proofs: [AUTHORITY_DRAFT_PROOF],
+  },
+  {
+    id: 'tvet.certification_rule_draft.create',
+    proofs: [AUTHORITY_DRAFT_PROOF],
+  },
+  {
+    id: 'tvet.certification_rule_draft.publish',
+    proofs: [AUTHORITY_DRAFT_PROOF],
+  },
+  {
+    id: 'tvet.certification_rule_draft.end',
+    proofs: [AUTHORITY_DRAFT_PROOF],
+  },
+  // Feature 17 employment records. Ledger BM-242.
+  // Review file: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  ...['exit_cancel', 'link_propose', 'link_confirm'].map((act) => ({
+    id: `employment.record.${act}`,
+    proofs: ['src/staff/employment-ruled-acts.spec.ts'],
+  })),
+  // Governed LMS records: the drafter never publishes.
+  // Review file: no accepted review on file.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  ...[
+    'lms.discussion.hold.draft',
+    'lms.discussion.retention_plan.draft',
+    'lms.offline.quiz.proof.draft',
+    'lms.governed.record.publish',
+  ].map((id) => ({
+    id,
+    proofs: ['src/lms/governed-records/lms-governed-records.http.spec.ts'],
+  })),
   // Feature 09 FR-024.d. no accepted review on file;
   // supervisor ruling 2026-12-23, owner confirms before main.
   {
@@ -174,6 +276,48 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   {
     id: 'communication.moderation.decision.restrict',
     proofs: ['src/communication/moderation/fr-024b-case-school.spec.ts'],
+  },
+  // J175: the author of a fund never approves or closes it alone, and an
+  // allocation rests on a fund a second person approved.
+  // no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  ...[
+    'finance.restricted_fund.draft',
+    'finance.restricted_fund.update',
+    'finance.restricted_fund.approve',
+    'finance.restricted_fund.close',
+    'finance.fund_allocation.create',
+    'finance.fund_allocation.correct',
+  ].map((id) => ({
+    id,
+    proofs: ['src/finance/restricted-fund-routes.http.spec.ts'],
+  })),
+  // J175: the linker is never the alumnus whose money it is.
+  // no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'alumni.contribution.link-finance',
+    proofs: ['src/finance/contribution-link-routes.http.spec.ts'],
+  },
+  // J109/J110: school grant routes; BM-242.
+  // No receipt for the completion yet. Earlier check: verifier-procurement-87db51c28f.json.
+  // Review: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'finance.supplier.change',
+    proofs: ['src/purchases/purchases.spec.ts'],
+  },
+  {
+    id: 'finance.purchase_currency.change',
+    proofs: ['src/purchases/purchases.spec.ts'],
+  },
+  {
+    id: 'finance.purchase.submit',
+    proofs: ['src/purchases/purchases.spec.ts'],
+  },
+  {
+    id: 'finance.purchase.decide',
+    proofs: ['src/purchases/purchases.spec.ts'],
   },
   ...['draft', 'publish', 'propose', 'confirm', 'select', 'withdraw'].map(
     (act) => ({
@@ -190,6 +334,7 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
       'src/academic-publication/academic-publication-policy-signing.spec.ts',
     ],
   },
+  ...ALUMNI_EVIDENCE_TWO_ACTOR_ENTRIES,
   {
     id: 'identity.platform_administrator.invitation_issue',
     proofs: [
@@ -203,6 +348,12 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   {
     id: 'platform.pricing.school_offer.approve',
     proofs: ['src/platform-pricing/price-list.service.spec.ts'],
+  },
+  // J111 (ledger BM-346). Review file: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'platform.feature_catalogue.publish',
+    proofs: ['src/tenancy-lifecycle/feature-catalogue.service.spec.ts'],
   },
   {
     id: 'platform.plan_entitlements.publish',
@@ -239,6 +390,10 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'finance.credit.decide', proofs: [CREDIT_PROOF] },
   { id: 'finance.waiver.request', proofs: [WAIVER_PROOF] },
   { id: 'finance.waiver.decide', proofs: [WAIVER_PROOF] },
+  {
+    id: 'guardian.review.decide',
+    proofs: ['src/identity/guardian-review.spec.ts'],
+  },
   {
     id: 'finance.reversal.record',
     proofs: [REVERSAL_PROOF, REVERSAL_BRANCHES],
@@ -277,6 +432,79 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: [PARTICIPATION_PROOF],
   },
   ...WAVE_C1_TWO_ACTOR_ENTRIES,
+  // Feature 88 FR-025: a drafter never publishes.
+  ...[
+    'university.course.draft',
+    'university.course.draft_edit',
+    'university.course.publish',
+  ].map((id) => ({
+    id,
+    proofs: [
+      'src/university/university-course-writer.FR-025.repo-contract.test.ts',
+    ],
+  })),
+  // BM-242: pin school research routes pending registration, not release.
+  // no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  // Feature 77 FR-029 / FR-031: nobody decides their own draft or appointment.
+  {
+    id: 'university.research_policy.publish',
+    proofs: [RESEARCH_POLICY_PROOF],
+  },
+  {
+    id: 'university.research_policy.withdraw',
+    proofs: [RESEARCH_POLICY_PROOF],
+  },
+  {
+    id: 'university.research_decision.record',
+    proofs: [RESEARCH_DECISION_PROOF],
+  },
+  {
+    id: 'university.research_decision.end',
+    proofs: [RESEARCH_DECISION_PROOF],
+  },
+  {
+    id: 'university.research_decision.issue',
+    proofs: [RESEARCH_DECISION_PROOF],
+  },
+  {
+    id: 'university.research_decision.revoke',
+    proofs: [RESEARCH_DECISION_PROOF],
+  },
+  // BM-242: supervisor decisions await registration; no release admission.
+  // no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'university.research_qualifications.approve',
+    proofs: [
+      'src/university/university-research-supervisor-records.http.spec.ts',
+    ],
+  },
+  {
+    id: 'university.research_supervisor.assign',
+    proofs: [
+      'src/university/university-research-supervisor-records.http.spec.ts',
+    ],
+  },
+  {
+    id: 'university.research_supervisor.end',
+    proofs: [
+      'src/university/university-research-supervisor-records.http.spec.ts',
+    ],
+  },
+  {
+    id: 'university.research_qualifications.end',
+    proofs: [
+      'src/university/university-research-supervisor-records.http.spec.ts',
+    ],
+  },
+  // Feature 77 FR-033: nobody records their own supervisor qualification.
+  {
+    id: 'university.research_qualifications.record',
+    proofs: [
+      'src/university/university-research-supervisor-records.http.spec.ts',
+    ],
+  },
   // Wiring wave b: each named rule is refused in the listed specs.
   {
     id: 'security.entry_procedure.draft.create',
@@ -374,6 +602,27 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'staffing.subject_assignment.version.publish',
     proofs: ['src/hod/subject-assignments/subject-assignment.spec.ts'],
   },
+  // P5-44: publisher and drafter are two people.
+  // no accepted review on file; supervisor ruling
+  // 2026-12-23, owner confirms before main.
+  {
+    id: 'institution.policy_version.publish',
+    proofs: [
+      'src/organization/P5-44.institution-country-setup.repo-contract.test.ts',
+    ],
+  },
+  {
+    id: 'institution.taxonomy_version.publish',
+    proofs: [
+      'src/organization/P5-44.institution-country-setup.repo-contract.test.ts',
+    ],
+  },
+  {
+    id: 'platform.country_profile.publish',
+    proofs: [
+      'src/organization/P5-44.institution-country-setup.repo-contract.test.ts',
+    ],
+  },
   {
     id: 'institution.milestone_definition.version.publish',
     proofs: [
@@ -383,6 +632,21 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   {
     id: 'learner.record.version.publish',
     proofs: ['src/students/learner-records/learner-record-achievement.spec.ts'],
+  },
+  // J145/J146: only a second nominee can publish the draft.
+  // no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'lms.access.publish',
+    proofs: ['src/lms/access-grants/access-route.spec.ts'],
+  },
+  // J158/J159 independent publisher: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'tertiary.registration_rules.record',
+    proofs: [
+      'src/university/registration-rules/registration-rules.route.spec.ts',
+    ],
   },
   // J143/J144/J190: only another holder publishes or withdraws the draft.
   // Review file: merge-receipts/verifier-codex-old-governance-land.json.
@@ -508,6 +772,10 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
 const FINDINGS: readonly FindingRow[] = [
   {
+    id: 'university.course.retire',
+    note: 'FINDING retiring is not compared with who drafted the course: retireCourse (src/university/university-course-publication.helper.ts) refuses only a person without the publish grant; the grant route never gives one person both course duties at once',
+  },
+  {
     id: 'release.control.admit_manifest',
     note: 'FINDING manifest signers are not compared with the admitting operator: admit (src/release-control/release-control.service.ts:53) passes actorUserId only into the receipt (:74), and checkSignatures (src/common/release-manifest-validation.helper.ts:296) never receives it; the root clause is enforced at src/common/release-manifest-validation.helper.ts:211',
   },
@@ -526,6 +794,20 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // J160 authority data reads.
+  'tvet.regulator_authority_draft.list',
+  'tvet.accreditor_vocabulary_draft.list',
+  'tvet.certification_rule_draft.list',
+  'tvet.regulator_authority_version.list',
+  'tvet.accreditor_vocabulary_version.list',
+  'tvet.certification_rule_version.list',
+  'tvet.certification_rule_programme.list',
+  'university.curriculum_rule_version.list',
+  // Governed LMS reads: they record and decide nothing.
+  // Review file: no accepted review on file.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'lms.governed.record.list',
+  'lms.governed.record.post_options',
   // Feature 09: parties are refused; the text names no second actor.
   // no accepted review on file; supervisor ruling
   // 2026-12-23, owner confirms before main.
@@ -548,6 +830,24 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // Feature 36 FR-018b reads.
   'saas.cancellation_terms.organizations',
   'saas.cancellation_terms.list',
+  // Finance screen reads (B1231): read-only; no second actor.
+  'finance.fee_draft.read',
+  'finance.obligation_batch.read',
+  'finance.fee_draft.list',
+  'finance.fee_item.list',
+  'finance.obligation_batch_item.list',
+  'finance.settlement_allocation.list',
+  'finance.outstanding_invoice.list',
+  'finance.statement_student.list',
+  'finance.payment.list',
+  'finance.payment_export.list',
+  'finance.invoice_export.read',
+  'finance.statement.read',
+  'finance.fee_choice_school.list',
+  'finance.fee_choice_academic_year.list',
+  'finance.fee_choice_term.list',
+  'finance.fee_choice_grade_level.list',
+  'finance.fee_choice_fee_structure.list',
   // Feature 77 FR-032: the enrolled student alone; no second actor.
   'university.research_thesis.submit',
   // Supporting reads of the thesis screens: read-only; no second actor.
@@ -579,9 +879,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'attendance.register.mark.correct',
   'attendance.register.reopen',
   // Feature 77 FR-025 to FR-028: the school-named research catalogue approver
-  // alone lists, activates and revokes; the text names no second actor.
+  // alone lists, drafts and revokes; activation takes a second person (FR-029).
   'university.research_catalogue.activation_list',
-  'university.research_catalogue.activate',
+  'university.research_catalogue.draft',
   'university.research_catalogue.revoke',
   // Wave c1 reads and the cost revocation: the text names no second person.
   'tvet.assessor_qualification_request.list',
@@ -590,6 +890,23 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'alumni.cost_owner_approval.list',
   'alumni.cost_owner_approval.revoke',
   'alumni.wire_prerequisite.list',
+  // Feature 49 evidence reads (ledger BM-242): no second actor.
+  'alumni.metric_values_evidence.list',
+  'alumni.metric_values_evidence.read',
+  'alumni.geography_evidence.list',
+  'alumni.geography_evidence.read',
+  'alumni.journey_evidence.list',
+  'alumni.journey_evidence.read',
+  'alumni.evidence_receipt.measures',
+  'alumni.evidence_receipt.list',
+  // J175: a read of linkable payments; no second actor.
+  // no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'alumni.contribution.linkable_payment.list',
+  // J175: reads of the fund pages; they record no act.
+  'finance.restricted_fund.list',
+  'finance.restricted_fund.read',
+  'finance.fund_allocation.settlement.list',
   // FR-026 reads and authoring: the text names no second person.
   'admissions.evidence_criteria.record.list',
   'admissions.evidence_criteria.record.create',
@@ -721,7 +1038,12 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'release.control.emergency_disable',
   'release.control.list_receipts',
   'sync.reconciliation.conflict_read',
+  'finance.supplier.list',
+  'finance.purchase.list',
   'finance.settlement.get',
+  // Feature 21 P3-34: two reads, no second actor.
+  'guardian.review.list',
+  'guardian.access.paused.list',
   'finance.correction.list',
   'finance.reversal.list',
   'finance.correction.get',
@@ -885,17 +1207,41 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'staffing.department_membership.version.list',
   'staffing.subject_assignment.version.draft',
   'staffing.subject_assignment.version.list',
+  // P5-44 set-up and country profile rows: one actor (same receipt).
+  'institution.operation_access.read',
+  'institution.policy_draft.read',
+  'institution.policy_draft.save',
+  'institution.policy_version.list',
+  'institution.setup.create',
+  'institution.taxonomy_draft.read',
+  'institution.taxonomy_draft.save',
+  'institution.taxonomy_version.list',
+  'settings.country_profile.list',
+  'settings.country_profile.select',
+  'settings.country_profile.selection_read',
+  'settings.country_profile.version_read',
+  'settings.labels.manage',
+  'settings.locale.contact_check',
+  'settings.locale.name_check',
   'institution.milestone_definition.version.draft',
   'institution.milestone_definition.version.list',
   'learner.achievement_record.version.draft',
   'learner.certificate_record.version.draft',
   'learner.team_membership_record.version.draft',
   'learner.record.version.list',
+  // J145/J146: neither drafts nor reads confer access; publication does.
+  // no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'lms.access.draft',
+  'lms.access.list',
   // J143/J144/J190: reads; they confer nothing.
   // Review file: merge-receipts/verifier-codex-old-governance-land.json.
   // supervisor ruling 2026-12-23, owner confirms before main
   'lms.governance.record.sources',
   'lms.governance.record.history',
+  // J158/J159 read only: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'tertiary.registration_rules.history',
   // Wave c2 assignment history: reads by the school-named approver.
   'boarding.welfare_assignments.history',
   'boarding.placement_assignments.history',
@@ -908,7 +1254,18 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'security.retention_policy.version.read',
   'security.retention_policy.in_force.read',
   'facility.workorder_type.publish',
+  // FR-017: two-person rule of the draft publication is the service's own
+  // author refusal, proven in security-appointments.J132-J133.http.spec.ts.
+  'facility.workorder_type.draft.create',
+  'facility.workorder_type.draft.publish',
+  'facility.workorder_type.draft.read',
   'facility.workorder_type.read',
+  // Ledger BM-242: a list read, no second actor.
+  'facility.workorder.read',
+  'security.round.assignment.officer_choices',
+  'security.round.assignment.round_choices',
+  'security.round.school.read',
+  'security.round.school.record',
   'facility.workorder.safety.read',
   'security.round.assignment.read',
   'audit.operation_evidence.read',
@@ -917,17 +1274,118 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'reportcard.delivery.observation.read',
   'offline.boundary.manifest.publish',
   'sync.retained_report.create',
+  // Feature 17 employment records. Ledger BM-242.
+  // Review file: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'employment.record.choices_read',
+  'employment.record.create',
+  'employment.record.duplicate_list',
+  'employment.record.exit_schedule',
+  'employment.record.link_list',
+  'employment.record.link_proposal_list',
+  'employment.record.link_record',
+  'employment.record.list',
+  'employment.record.partition_read',
+  'employment.record.partition_write',
+  'employment.record.read',
+  'employment.record.version',
   // A hire grants nothing and names no second actor (feature 17 D17-HIRE-005).
   // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
   // supervisor ruling 2026-12-23, owner confirms before main
   'employment.existing_member.candidates.read',
   'employment.existing_member.hire',
+  // BM-242: pin school research routes pending registration, not release.
+  // no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  // Feature 77 FR-029..FR-031: drafting and reading name no second actor.
+  'university.research_policy.draft',
+  'university.research_policy.read',
+  'university.research_policy.list_drafts',
+  'university.research_policy.current',
+  'university.research_policy.version',
+  'university.research_decision.read',
+  'university.research_decision.version',
+  'university.research_decision.list',
+  'university.research_decision.list_choices',
+  // Feature 77 FR-033 / FR-034: declaring and reading name no second actor.
+  'university.research_supervisor.projects',
+  'university.research_supervisor.assignments',
+  'university.research_qualifications.list',
+  'university.research_conflicts.record',
+  'university.research_conflicts.list',
+  'university.research_supervisor.choices',
+  // Feature 32 staff routes (PROVISIONAL): each entry's text names one stored
+  // grant and no second person. Whether a publication or an offer needs two
+  // people is an owner question.
+  'recruitment.staff.accommodation.record',
+  'recruitment.staff.appeal.list',
+  'recruitment.staff.appeal.record',
+  'recruitment.staff.application.completeness',
+  'recruitment.staff.application.correct',
+  'recruitment.staff.application.inbox',
+  'recruitment.staff.application.packet',
+  'recruitment.staff.application.submit',
+  'recruitment.staff.application.withdraw',
+  'recruitment.staff.assessment.record',
+  'recruitment.staff.candidate.list',
+  'recruitment.staff.check.dispute',
+  'recruitment.staff.check.dispute_resolve',
+  'recruitment.staff.check.list',
+  'recruitment.staff.check.record',
+  'recruitment.staff.conversion.abandon',
+  'recruitment.staff.conversion.complete',
+  'recruitment.staff.decision.record',
+  'recruitment.staff.offer.accept',
+  'recruitment.staff.offer.deliver',
+  'recruitment.staff.offer.intent_read',
+  'recruitment.staff.offer.issue',
+  'recruitment.staff.offer.list',
+  'recruitment.staff.offer.reject',
+  'recruitment.staff.offer.withdraw',
+  'recruitment.staff.policy.draft',
+  'recruitment.staff.policy.list',
+  'recruitment.staff.policy.publish',
+  'recruitment.staff.requisition.checklist',
+  'recruitment.staff.requisition.draft',
+  'recruitment.staff.requisition.edit',
+  'recruitment.staff.requisition.list',
+  'recruitment.staff.requisition.publish',
+  'recruitment.staff.requisition.review_status',
+  'recruitment.staff.requisition.supersede',
   // Platform pricing: one operator drafts or reads; the approvals are above.
   'platform.pricing.version.list',
   'platform.pricing.version.in_force_read',
   'platform.pricing.version.draft',
   'platform.pricing.school_offer.draft',
+  // J203, BM-242: single-actor retention. Review: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'sync.retained_report.create',
+  'sync.retention_rule.state',
+  'sync.retention_rule.draft',
+  'sync.retention_rule.terminate',
+  'sync.retained_report.list',
+  'sync.retained_report.read',
+  // FR-025 AC13: one named manager, no approval or publication step.
+  'academic.structure.faculties', // Read the school's faculty choices.
+  'academic.structure.departments', // Read its department choices.
+  'academic.structure.manage', // Create a faculty, not appoint its dean.
+  'academic.structure.faculty_rename', // Change the name, not the dean.
+  'academic.structure.department_create', // Add a unit, not a chair.
+  'academic.structure.department_rename', // Change the name, not the chair.
+  'academic.structure.department_end', // Delete an empty unit only.
+  // Feature 88 FR-025 reads: the text names no second person.
+  'university.course.list',
+  'university.course.draft_list',
+  'university.course.department_list',
+  // Feature 88 FR-025: the author alone takes back an unpublished draft.
+  'university.course.draft_discard',
+  // Record screens: one actor reads the choices of their own school.
+  'school.record_choices.read',
   // Plan features: one operator drafts or reads; publishing is above.
+  // J111 (ledger BM-346). Review file: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'platform.feature_catalogue.list',
+  'platform.feature_catalogue.draft',
   'platform.plan_entitlements.list',
   'platform.plan_entitlements.choices',
   'platform.plan_entitlements.read',
@@ -955,6 +1413,15 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'release.cohort_membership.version_list',
   'communication.audience.draft',
   'communication.audience.draft_list',
+  // J009 (BM-242): one actor each; no second person is named in the text.
+  'communication.audience.candidates.list',
+  'communication.recipient_link.list',
+  'communication.audience.conversation_candidates',
+  'communication.recipient_link.establish',
+  'communication.recipient_link.change',
+  'communication.recipient_link.check',
+  'communication.recipient_link.learner_candidates',
+  'communication.recipient_link.guardian_candidates',
   'communication.audience.draft_member_list',
   'communication.audience.list',
   'communication.quiet_hours.draft',
@@ -979,6 +1446,39 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'tenant.domain.verify',
   'tenant.domain.rotate',
   'tenant.domain.remove',
+  // J056, J076, J082 (ledger BM-242): reads only; no record is changed and no
+  // second actor is named.
+  // Review file: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'finance.payment_status.list',
+  'finance.payment_status.read',
+  'employment.exit.read',
+  'employment.exit_subject.list',
+  'platform.performance.read',
+  'platform.performance.database_size_read',
+  // Feature 30 AS-GL1 to AS-GL4 (brief b0101): one school's grade-level reads
+  // and upkeep, and the screen's own client audit event; no text names a second
+  // actor (a grade level is not a publication).
+  // Review file: no accepted review on file.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'academic.grade_level.add',
+  'academic.grade_level.delete',
+  'academic.grade_level.list',
+  'academic.grade_level.read',
+  'academic.grade_level.schools',
+  'academic.grade_level.update',
+  'security.client_event.record',
+  // Features 55 and 56: one actor reads, or reconciles by provider status; the
+  // routes name no second actor and never initiate an effect.
+  // no accepted review on file;
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  'ops.signals.read',
+  'provider.callback.receipt.list',
+  'api.replay.effect.indeterminate_list',
+  'provider.callback.receipt.read',
+  'provider.callback.reconcile',
+  'api.replay.status.read',
+  'api.replay.effect.reconcile',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

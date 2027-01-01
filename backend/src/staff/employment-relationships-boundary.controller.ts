@@ -11,9 +11,9 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { RecentReauthGuard } from '../auth/recent-reauth.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 import {
@@ -37,26 +37,23 @@ import {
   EmploymentRelationshipsPartitionParamsDto,
   EmploymentRelationshipsPartitionQueryDto,
 } from './dto/employment-relationships.dto';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import {
+  employmentReplayView,
+  sessionOf,
+} from './employment-write-fence.helper';
 import * as Docs from './employment-relationships-docs.helper';
 
-/**
- * feature-17 boundary operations: one-partition staff data reads
- * (BP-EMPLOYMENT-DATA-PURPOSE-001), scheduled exits
- * (BP-EMPLOYMENT-ACCOUNT-BOUNDARY-001) and verified linkages
- * (BP-EMPLOYMENT-IDENTITY-LINK-001). Disabled in every profile; there is no
- * payroll route (BP-BLUEPRINT-0216-001).
- */
+const exitReplayView = employmentReplayView(
+  () => EMPLOYMENT_CAPABILITIES.EXIT_SCHEDULE,
+);
+
+/** feature-17 partition reads, exits and linkages; no payroll route. */
 @ApiTags('HR Employment')
 @ApiBearerAuth('supabase-jwt')
 @Docs.ApiEmploymentRefusals()
 @Controller('hr')
-@UseGuards(
-  EmploymentAdmissionGuard,
-  SupabaseGuard,
-  RolesGuard,
-  EmploymentCapabilityGuard,
-)
-@Roles(UserRole.ADMIN)
+@UseGuards(EmploymentAdmissionGuard, SupabaseGuard, EmploymentCapabilityGuard)
 export class EmploymentRelationshipsBoundaryController {
   constructor(
     private readonly reads: EmploymentRelationshipsReadService,
@@ -86,6 +83,8 @@ export class EmploymentRelationshipsBoundaryController {
   }
 
   @Post('employments/:id/exit')
+  @UseGuards(RecentReauthGuard)
+  @ReplayedThrough(exitReplayView)
   @EmploymentOperation(
     EMPLOYMENT_OPERATIONS.EXIT_SCHEDULE,
     EMPLOYMENT_CAPABILITIES.EXIT_SCHEDULE,
@@ -96,16 +95,19 @@ export class EmploymentRelationshipsBoundaryController {
     @Body() dto: EmploymentRelationshipsExitDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.exits.schedule(
+    return this.exits.scheduleGranted(
       requireTenantId(req.user?.tenant_id),
       req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
       id,
       dto,
       requireActorId(req.user?.sub),
+      sessionOf(req),
     );
   }
 
   @Delete('employments/:id/exit')
+  @UseGuards(RecentReauthGuard)
+  @ReplayedThrough(exitReplayView)
   @EmploymentOperation(
     EMPLOYMENT_OPERATIONS.EXIT_CANCEL,
     EMPLOYMENT_CAPABILITIES.EXIT_SCHEDULE,
@@ -122,6 +124,8 @@ export class EmploymentRelationshipsBoundaryController {
       id,
       dto,
       requireActorId(req.user?.sub),
+      new Date(),
+      sessionOf(req),
     );
   }
 

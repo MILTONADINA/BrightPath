@@ -21,6 +21,17 @@ function principalScopeSql(scope: ActorOrganizationScope, alias: string) {
   return Prisma.sql`AND officer.organization_id IN (${Prisma.join(scope.organizationIds)})`;
 }
 
+/**
+ * The school recorded on the incident, never the reporter's current one, which a
+ * transfer moves. A row with no school matches no school-scoped reader.
+ */
+function incidentSchoolSql(scope: ActorOrganizationScope) {
+  if (scope.tenantWide) return Prisma.empty;
+  if (scope.organizationIds.length === 0) return Prisma.sql`AND FALSE`;
+  const schools = scope.organizationIds.map((id) => Prisma.sql`${id}::uuid`);
+  return Prisma.sql`AND incident.organization_id IN (${Prisma.join(schools)})`;
+}
+
 export async function assertSecurityPrincipalInScope(
   prisma: ScopeReader,
   tenantId: string,
@@ -48,15 +59,12 @@ export async function listIncidentsInScope(
   page: number,
   limit: number,
 ) {
-  const filter = principalScopeSql(safeScope(scope), 'reporter');
+  const filter = incidentSchoolSql(safeScope(scope));
   const offset = (page - 1) * limit;
   const [data, totals] = await Promise.all([
     prisma.$queryRaw<unknown[]>(Prisma.sql`
       SELECT incident.*
       FROM security_incidents incident
-      LEFT JOIN profiles reporter
-        ON reporter.id = incident.reported_by
-       AND reporter.tenant_id = incident.tenant_id
       WHERE incident.tenant_id = ${tenantId}::uuid
       ${filter}
       ORDER BY incident.occurred_at DESC, incident.id DESC
@@ -65,9 +73,6 @@ export async function listIncidentsInScope(
     prisma.$queryRaw<Array<{ total: bigint | number }>>(Prisma.sql`
       SELECT COUNT(*)::bigint AS total
       FROM security_incidents incident
-      LEFT JOIN profiles reporter
-        ON reporter.id = incident.reported_by
-       AND reporter.tenant_id = incident.tenant_id
       WHERE incident.tenant_id = ${tenantId}::uuid
       ${filter}
     `),

@@ -151,8 +151,10 @@ describe('BP-EMPLOYMENT-DATA-PURPOSE-001 staff data is purpose-partitioned', () 
     });
   });
 
-  it('denies every partition capability by default, including to admin-labelled callers', () => {
-    const guard = new EmploymentCapabilityGuard(new Reflector());
+  it('denies every partition capability without a stored grant, including to admin-labelled callers', async () => {
+    const guard = new EmploymentCapabilityGuard(new Reflector(), {
+      access_grants: { findMany: () => Promise.resolve([]) },
+    } as never);
     expect(Array.from(STAFF_DATA_PARTITIONS).length).toBeGreaterThan(0);
     for (const partition of STAFF_DATA_PARTITIONS) {
       const ctx = contextFor(
@@ -161,18 +163,20 @@ describe('BP-EMPLOYMENT-DATA-PURPOSE-001 staff data is purpose-partitioned', () 
           capability: PARTITION_CAPABILITY,
         },
         {
+          user: { sub: TENANT, tenant_id: TENANT },
           authorizedRoles: ['admin', 'owner', 'principal'],
           params: { partition },
         },
       );
-      expect(() => guard.canActivate(ctx)).toThrow(
-        expect.objectContaining({ status: 403 }),
-      );
+      await expect(guard.canActivate(ctx)).rejects.toMatchObject({
+        status: 403,
+      });
     }
   });
 
-  it('answers 404 RELEASE.OPERATION.DISABLED for every route while no profile admits it', () => {
+  it('answers 404 RELEASE.OPERATION.DISABLED for every route of a release-restricted runtime', () => {
     const guard = new EmploymentAdmissionGuard(new Reflector());
+    guard.restricted = () => true;
     const ctx = contextFor(
       {
         operation: 'employment.partition.read',

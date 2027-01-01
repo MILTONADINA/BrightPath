@@ -31,9 +31,17 @@ function makeReq(): any {
     tenantId: TENANT,
     tenant_id: TENANT,
     schoolId: SCHOOL,
-    organizationScope: { tenantId: TENANT, actorId: ACTOR, tenantWide: true, organizationIds: [SCHOOL], schoolIds: [SCHOOL] },
+    organizationScope: {
+      tenantId: TENANT,
+      actorId: ACTOR,
+      tenantWide: true,
+      organizationIds: [SCHOOL],
+      schoolIds: [SCHOOL],
+    },
     authorizedRoleRows: [{ role: 'admin', organization_id: null }],
-    capabilityGrants: { 'generated.capability': { tenantWide: false, organizationIds: [SCHOOL] } },
+    capabilityGrants: {
+      'generated.capability': { tenantWide: false, organizationIds: [SCHOOL] },
+    },
     principalActor: { tenantId: TENANT, actorId: ACTOR, principalId: ACTOR },
     headers: { 'idempotency-key': IDEM },
     ip: '127.0.0.1',
@@ -42,13 +50,17 @@ function makeReq(): any {
   };
 }
 
-function makeDep(label: string): Record<string, jest.Mock & { sentinel: object }> {
+function makeDep(
+  label: string,
+): Record<string, jest.Mock & { sentinel: object }> {
   return new Proxy({} as Record<string, jest.Mock & { sentinel: object }>, {
     get(target, key) {
       if (typeof key !== 'string' || key === 'then') return undefined;
       if (!target[key]) {
         const sentinel = { __sentinel: label + '.' + key };
-        const fn = jest.fn().mockReturnValue(sentinel) as jest.Mock & { sentinel: object };
+        const fn = jest.fn().mockReturnValue(sentinel) as jest.Mock & {
+          sentinel: object;
+        };
         fn.sentinel = sentinel;
         target[key] = fn;
       }
@@ -67,8 +79,13 @@ async function thrown(run: () => unknown): Promise<unknown> {
 }
 
 function errorText(error: any): string {
-  const response = typeof error?.getResponse === 'function' ? error.getResponse() : undefined;
-  return JSON.stringify({ message: error?.message, response, code: error?.code });
+  const response =
+    typeof error?.getResponse === 'function' ? error.getResponse() : undefined;
+  return JSON.stringify({
+    message: error?.message,
+    response,
+    code: error?.code,
+  });
 }
 
 describe('EmploymentRelationshipsController (generated delegation)', () => {
@@ -77,7 +94,10 @@ describe('EmploymentRelationshipsController (generated delegation)', () => {
       terms: makeDep('terms'),
       reads: makeDep('reads'),
     };
-    const controller = new EmploymentRelationshipsController(deps.terms as never, deps.reads as never);
+    const controller = new EmploymentRelationshipsController(
+      deps.terms as never,
+      deps.reads as never,
+    );
     return { deps, controller };
   }
 
@@ -89,7 +109,12 @@ describe('EmploymentRelationshipsController (generated delegation)', () => {
     const target = deps.terms.create;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(requireTenantId(req.user?.tenant_id), req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE, dto, requireActorId(req.user?.sub));
+    expect(target).toHaveBeenCalledWith(
+      requireTenantId(req.user?.tenant_id),
+      req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
+      dto,
+      requireActorId(req.user?.sub),
+    );
   });
 
   it('addVersion delegates to terms.addVersion', async () => {
@@ -101,7 +126,13 @@ describe('EmploymentRelationshipsController (generated delegation)', () => {
     const target = deps.terms.addVersion;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(requireTenantId(req.user?.tenant_id), req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE, id, dto, requireActorId(req.user?.sub));
+    expect(target).toHaveBeenCalledWith(
+      requireTenantId(req.user?.tenant_id),
+      req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
+      id,
+      dto,
+      requireActorId(req.user?.sub),
+    );
   });
 
   it('list delegates to reads.list', async () => {
@@ -112,7 +143,12 @@ describe('EmploymentRelationshipsController (generated delegation)', () => {
     const target = deps.reads.list;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(requireTenantId(req.user?.tenant_id), req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE, query, (req.authorizedRoles ?? []) as string[]);
+    expect(target).toHaveBeenCalledWith(
+      requireTenantId(req.user?.tenant_id),
+      req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
+      query,
+      (req.authorizedRoles ?? []) as string[],
+    );
   });
 
   it('findOne delegates to reads.findOne', async () => {
@@ -123,6 +159,11 @@ describe('EmploymentRelationshipsController (generated delegation)', () => {
     const target = deps.reads.findOne;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(requireTenantId(req.user?.tenant_id), req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE, id, (req.authorizedRoles ?? []) as string[]);
+    expect(target).toHaveBeenCalledWith(
+      requireTenantId(req.user?.tenant_id),
+      req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
+      id,
+      (req.authorizedRoles ?? []) as string[],
+    );
   });
 });

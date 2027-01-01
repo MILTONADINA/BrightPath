@@ -11,7 +11,8 @@ extension _AttendanceMarkingSave on _AttendanceMarkingBodyState {
     final digest = [
       roster.session.id,
       roster.session.rosterVersion,
-      for (final e in roster.entries) '${e.learnerId}:${_attendance[e.learnerId]}',
+      for (final e in roster.entries)
+        '${e.learnerId}:${_attendance[e.learnerId]}',
     ].join('|');
     if (_intentDigest != digest || _intentId == null) {
       _intentDigest = digest;

@@ -11,6 +11,7 @@
  * PrismaService against the same guarded tables (gate [73] verifier part 4).
  */
 import type { Pool, PoolClient } from 'pg';
+import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalogue';
 import {
   commitAsReplica,
   describeGuardedHistory,
@@ -30,30 +31,6 @@ import { PROVIDER_CALLBACK_CATALOGUE } from './provider-callback-contract.helper
 import { persistVerifiedCallback } from './provider-callback-receipt-store.helper';
 import { ProviderCallbackReconciliationService } from './provider-callback-reconciliation.service';
 import type { ProviderCallbackVerdict } from './provider-callback-verifier.helper';
-
-// OWNER-GRANT-001 has granted provider.callback.reconcile to no role yet, so the
-// production route answers 403 for everyone. To drive the production
-// reconciliation path against the guarded tables, this file alone grants the
-// capability to `admin`; every query, guard and error mapping stays production.
-jest.mock(
-  '../common/capabilities/api-provider-observability.capabilities',
-  () => {
-    const actual = jest.requireActual<
-      typeof import('../common/capabilities/api-provider-observability.capabilities')
-    >('../common/capabilities/api-provider-observability.capabilities');
-    return {
-      ...actual,
-      apiProviderObservabilityGrantRoles: (
-        capability: Parameters<
-          typeof actual.apiProviderObservabilityGrantRoles
-        >[0],
-      ) =>
-        capability === 'provider.callback.reconcile'
-          ? ['admin']
-          : actual.apiProviderObservabilityGrantRoles(capability),
-    };
-  },
-);
 
 const T = fixtureId(7303, 1);
 const O = fixtureId(7303, 2);
@@ -397,6 +374,8 @@ const PR_SEALED = fixtureId(7316, 12);
 const PREC_OPEN = fixtureId(7316, 21);
 const PREC_SEALED = fixtureId(7316, 22);
 const CONTRACT = PROVIDER_CALLBACK_CATALOGUE[0];
+// The school the route guards admit; the service reads the live grant again.
+const SCOPE = { tenantWide: false, organizationIds: [PO] };
 const ACCOUNT_REF = 'gate73-account';
 
 function productionReceipt(id: string): string {
@@ -428,8 +407,18 @@ const productionCallbackFixtures =
    INSERT INTO public.users (id, email, first_name, last_name) VALUES
      ('${OPERATOR}', 'gate73.operator@example.org', 'Gate73', 'Operator'),
      ('${OTHER_OPERATOR}', 'gate73.other.operator@example.org', 'Gate73', 'Other');
-   INSERT INTO public.user_roles (user_id, tenant_id, organization_id, role)
-     VALUES ('${OPERATOR}', '${PT}', '${PO}', 'admin');
+   INSERT INTO public.schools (tenant_id, organization_id, name)
+     VALUES ('${PT}', '${PO}', 'Callback service school');
+   INSERT INTO public.profiles (id, tenant_id, email, full_name, status)
+     VALUES ('${OPERATOR}', '${PT}', 'gate73.operator@example.org', 'Gate73 Operator', 'active');
+   INSERT INTO public.access_grants
+     (tenant_id, scope_kind, organization_id, principal_id, role, operations, status,
+      effective_from, granted_by, intent_id, request_digest, grant_key)
+     VALUES
+     ('${PT}', 'SCHOOL', '${PO}', '${OPERATOR}', 'teacher', ARRAY['${ROLE_CAPABILITIES.teacher.join("','")}'], 'ACTIVE',
+      now() - interval '1 minute', '${OTHER_OPERATOR}', '${fixtureId(7316, 41)}', '${DIGEST_A}', '${'4'.repeat(64)}'),
+     ('${PT}', 'SCHOOL', '${PO}', '${OPERATOR}', NULL, ARRAY['provider.callback.reconcile'], 'ACTIVE',
+      now() - interval '1 minute', '${OTHER_OPERATOR}', '${fixtureId(7316, 42)}', '${DIGEST_A}', '${'5'.repeat(64)}');
    INSERT INTO public.provider_operation_contracts
      (provider_operation, contract_version, callback_class, algorithm, replay_window_seconds, payload_max_bytes)
      VALUES ('${CONTRACT.providerOperation}', ${CONTRACT.contractVersion}, '${CONTRACT.callbackClass}',
@@ -446,7 +435,9 @@ const removeProductionCallbackRows = `
   DELETE FROM public.provider_callback_receipts WHERE tenant_id = '${PT}';
   DELETE FROM public.provider_operation_contracts
     WHERE provider_operation = '${CONTRACT.providerOperation}' AND contract_version = ${CONTRACT.contractVersion};
-  DELETE FROM public.user_roles WHERE tenant_id = '${PT}';
+  DELETE FROM public.access_grants WHERE tenant_id = '${PT}';
+  DELETE FROM public.profiles WHERE tenant_id = '${PT}';
+  DELETE FROM public.schools WHERE tenant_id = '${PT}';
   DELETE FROM public.organizations WHERE tenant_id = '${PT}';
   DELETE FROM public.tenants WHERE id = '${PT}';
   DELETE FROM public.users WHERE id IN ('${OPERATOR}', '${OTHER_OPERATOR}');`;
@@ -557,12 +548,18 @@ describeGuardedHistory(
     });
 
     it('reconcile() succeeds with the guards installed: receipt RECEIVED -> RECONCILED (version + 1), the open reconciliation names its operator once', async () => {
-      const view = await reconciliation.reconcile(PT, OPERATOR, PR_OPEN, {
-        intent_id: fixtureId(7316, 31),
-        outcome: 'RECONCILED',
-        reason: 'Provider statement checked',
-        base_version: 1,
-      });
+      const view = await reconciliation.reconcile(
+        PT,
+        OPERATOR,
+        PR_OPEN,
+        {
+          intent_id: fixtureId(7316, 31),
+          outcome: 'RECONCILED',
+          reason: 'Provider statement checked',
+          base_version: 1,
+        },
+        SCOPE,
+      );
       expect(view).toMatchObject({
         id: PR_OPEN,
         state: 'RECONCILED',
@@ -578,12 +575,18 @@ describeGuardedHistory(
 
     it('reconcile() over a sealed reconciliation actor is refused by the database and surfaces PROVIDER.CALLBACK.RECEIPT_STALE (409), changing nothing', async () => {
       const error: unknown = await reconciliation
-        .reconcile(PT, OPERATOR, PR_SEALED, {
-          intent_id: fixtureId(7316, 32),
-          outcome: 'RECONCILED',
-          reason: 'Provider statement checked',
-          base_version: 1,
-        })
+        .reconcile(
+          PT,
+          OPERATOR,
+          PR_SEALED,
+          {
+            intent_id: fixtureId(7316, 32),
+            outcome: 'RECONCILED',
+            reason: 'Provider statement checked',
+            base_version: 1,
+          },
+          SCOPE,
+        )
         .then(
           () => new Error('the service accepted the change'),
           (e: unknown) => e,

@@ -7,6 +7,14 @@ import { RecruitmentPoliciesService } from './recruitment-policies.service';
 import { RecruitmentRequisitionReviewService } from './recruitment-requisition-review.service';
 import type { RequisitionActor } from './recruitment-requisition-model.helper';
 
+// The live grant re-read and the second-person rule are proved through the routes
+// in recruitment-second-person.route.http.spec.ts; this file is about the rest.
+jest.mock('./recruitment-live-grant.helper', () => ({
+  assertRecruitmentGrantNow: jest.fn(),
+  refuseOwnRecord: jest.fn(),
+  refuseOwnRequisition: jest.fn(),
+}));
+
 // Spec: features/feature-32-recruitment.md FR-007 (complete, current requisition),
 // FR-008 (one attributable, replay-safe publication), FR-009 (an edit invalidates
 // a stale review). The in-memory store implements only the recruitment policy,

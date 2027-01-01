@@ -25,6 +25,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { requestGrantPrincipalId } from '../common/request-identity';
+import { SkipIdempotency } from '../common/skip-idempotency.decorator';
 import { CancellationTermsService } from './cancellation-terms.service';
 import {
   CancellationTermsDraftDto,
@@ -76,6 +77,7 @@ export class CancellationTermsController {
   }
 
   @Post(':tenantId/versions')
+  @SkipIdempotency()
   @ApiOperation({ summary: 'Draft a new terms version' })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiCreatedResponse({ type: CancellationTermsVersionDto })
@@ -87,10 +89,19 @@ export class CancellationTermsController {
   ) {
     const actor = requestGrantPrincipalId(req);
     await this.authority.assert(actor, 'saas.cancellation_terms.draft', req);
-    return this.terms.draft(actor, tenantId, dto);
+    return this.terms.draft(actor, tenantId, dto, (tx) =>
+      this.authority.assert(
+        actor,
+        'saas.cancellation_terms.draft',
+        req,
+        undefined,
+        tx,
+      ),
+    );
   }
 
   @Post(':tenantId/versions/:versionId/publications')
+  @SkipIdempotency()
   @ApiOperation({ summary: 'Publish a draft another person wrote' })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiParam({ name: 'versionId', format: 'uuid' })
@@ -104,7 +115,20 @@ export class CancellationTermsController {
   ) {
     const actor = requestGrantPrincipalId(req);
     await this.authority.assert(actor, 'saas.cancellation_terms.publish', req);
-    return this.terms.publish(actor, tenantId, versionId, dto.reviewed_version);
+    return this.terms.publish(
+      actor,
+      tenantId,
+      versionId,
+      dto.reviewed_version,
+      (tx) =>
+        this.authority.assert(
+          actor,
+          'saas.cancellation_terms.publish',
+          req,
+          undefined,
+          tx,
+        ),
+    );
   }
 
   /** Reads admit a holder of either duty: the publisher must see the draft. */

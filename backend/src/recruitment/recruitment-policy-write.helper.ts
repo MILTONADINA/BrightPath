@@ -15,6 +15,11 @@ export interface PolicyIntent {
   operation: 'policy.draft' | 'policy.publish';
   policyId: string | null;
   payload: unknown;
+  /** Read again before a stored answer is returned. */
+  beforeReplay?: (
+    tx: Prisma.TransactionClient,
+    row: PolicyRow,
+  ) => Promise<void>;
 }
 
 /** Tenant- and school-scoped reload; out of scope or missing answers 404 without disclosure. */
@@ -43,10 +48,19 @@ async function replayedPolicyId(
 ): Promise<string | null> {
   const row = await db.recruitment_policy_intents.findFirst({
     where: { tenant_id: actor.tenantId, intent_id: intent.intentId },
-    select: { operation: true, digest: true, policy_id: true },
+    select: {
+      operation: true,
+      digest: true,
+      policy_id: true,
+      actor_user_id: true,
+    },
   });
   if (!row) return null;
-  if (row.operation !== intent.operation || row.digest !== digest) {
+  if (
+    row.operation !== intent.operation ||
+    row.digest !== digest ||
+    row.actor_user_id !== actor.userId
+  ) {
     throw new DomainException(
       ErrorCode.RECRUITMENT_INTENT_CONFLICT,
       'This intent was already used for a different request',
@@ -75,7 +89,11 @@ export async function runPolicyIntent(
   try {
     return await prisma.$transaction(async (tx) => {
       const replayId = await replayedPolicyId(tx, actor, intent, digest);
-      if (replayId) return reloadPolicy(tx, actor, replayId);
+      if (replayId) {
+        const stored = await reloadPolicy(tx, actor, replayId);
+        await intent.beforeReplay?.(tx, stored);
+        return stored;
+      }
       const row = await write(tx);
       await tx.recruitment_policy_intents.create({
         data: {

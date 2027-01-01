@@ -22,6 +22,7 @@ const body = (metatype: new () => object) => ({
 function harness() {
   const schools: Record<string, unknown>[] = [];
   const tx = {
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'owner' }]),
     $executeRaw: jest.fn().mockResolvedValue(1),
     organizations: {
       findFirst: jest.fn().mockResolvedValue({

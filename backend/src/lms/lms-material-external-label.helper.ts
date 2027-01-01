@@ -18,7 +18,7 @@ interface LabelRow {
  * nothing is ever fetched and a domain alone is never reported safe.
  */
 export async function externalLabelsFor(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, 'lms_external_resource_registry'>,
   tenantId: string,
   rows: readonly LabelRow[],
 ): Promise<Map<string, ExternalResourceState>> {

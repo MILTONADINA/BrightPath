@@ -8,8 +8,8 @@ import {
 import { Reflector } from '@nestjs/core';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import type { RecruitmentCapability } from '../common/capabilities/recruitment.capabilities';
-import { recruitmentActorOf } from './recruitment-actor.helper';
 import {
+  admitRecruitmentActor,
   RECRUITMENT_CAPABILITY_KEY,
   RecruitmentGrantSource,
 } from './recruitment-capability.guard';
@@ -31,8 +31,7 @@ export const AlsoAdmitRecruitmentCapability = (
 /**
  * Deny-by-default capability check for a read route with one alternative
  * capability. It admits the request only when the grant source lists the
- * route's primary capability or its declared alternative for the actor. With no
- * grant source bound (OWNER-GRANT-001) it refuses every request.
+ * route's primary capability or its declared alternative for the actor.
  */
 @Injectable()
 export class RecruitmentReadCapabilityGuard implements CanActivate {
@@ -53,12 +52,11 @@ export class RecruitmentReadCapabilityGuard implements CanActivate {
       RecruitmentCapability | undefined
     >(RECRUITMENT_ALTERNATE_CAPABILITY_KEY, targets);
     const request = context.switchToHttp().getRequest<RoleScopedRequest>();
-    const granted = await this.grants.capabilitiesOf(
-      recruitmentActorOf(request),
+    const admitted = await admitRecruitmentActor(
+      this.grants,
+      request,
+      alternate === undefined ? [required] : [required, alternate],
     );
-    const admitted =
-      granted.includes(required) ||
-      (alternate !== undefined && granted.includes(alternate));
     if (!admitted) {
       throw new ForbiddenException('Recruitment capability is not granted');
     }

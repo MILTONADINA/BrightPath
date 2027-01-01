@@ -1,3 +1,4 @@
+import { beforeEffect } from './tertiary-authority.helper';
 import type { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -48,23 +49,29 @@ export async function resolveDecisionOutcome(
   if (verdict.ok) return { outcome: dto.outcome, reason: dto.reason };
   if (verdict.code === 'conflict') {
     await auditTertiaryRefusal(audit, ctx, RESOURCE, 'conflict_of_interest');
-    throw new DomainException(
-      ErrorCode.TERTIARY_CONFLICT_OF_INTEREST,
-      'This reviewer is conflicted for this application; it must be reassigned',
+    throw beforeEffect(
+      new DomainException(
+        ErrorCode.TERTIARY_CONFLICT_OF_INTEREST,
+        'This reviewer is conflicted for this application; it must be reassigned',
+      ),
     );
   }
   if (verdict.code === 'score_only') {
     await auditTertiaryRefusal(audit, ctx, RESOURCE, 'score_only');
-    throw new DomainException(
-      ErrorCode.TERTIARY_SCORE_ONLY_REFUSED,
-      'A score alone cannot admit, reject or place an applicant',
+    throw beforeEffect(
+      new DomainException(
+        ErrorCode.TERTIARY_SCORE_ONLY_REFUSED,
+        'A score alone cannot admit, reject or place an applicant',
+      ),
     );
   }
   if (!verdict.convertTo) {
     await auditTertiaryRefusal(audit, ctx, RESOURCE, 'evidence_invalid');
-    throw new DomainException(
-      ErrorCode.TERTIARY_EVIDENCE_INVALID,
-      'The decision must rest on evidence held by this application',
+    throw beforeEffect(
+      new DomainException(
+        ErrorCode.TERTIARY_EVIDENCE_INVALID,
+        'The decision must rest on evidence held by this application',
+      ),
     );
   }
   return {
@@ -74,5 +81,24 @@ export async function resolveDecisionOutcome(
         0,
         2000,
       ),
+  };
+}
+export function decisionView(row: {
+  id: string;
+  case_id: string;
+  base_version: number;
+  outcome: string;
+  notice_ref: string;
+  appeal_until: Date;
+  offer_expires_at: Date | null;
+}) {
+  return {
+    id: row.id,
+    case_id: row.case_id,
+    base_version: row.base_version,
+    outcome: row.outcome,
+    notice_ref: row.notice_ref,
+    appeal_until: row.appeal_until.toISOString(),
+    offer_expires_at: row.offer_expires_at?.toISOString() ?? null,
   };
 }

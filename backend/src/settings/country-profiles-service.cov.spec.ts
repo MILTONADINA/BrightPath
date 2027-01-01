@@ -28,7 +28,10 @@ const mk = (findUnique: unknown = null) => {
       findUnique: jest.fn().mockResolvedValue(findUnique),
     },
   };
-  return { prisma, svc: new CountryProfilesService(prisma as never) };
+  return {
+    prisma,
+    svc: new CountryProfilesService(prisma as never, {} as never),
+  };
 };
 
 beforeEach(() => {
@@ -73,6 +76,8 @@ describe('CountryProfilesService', () => {
   });
 
   it('select checks release, then capability, then writes and returns the selection', async () => {
+    const saved = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
     const { svc } = mk();
     const order: string[] = [];
     (rel.assertCountryProfileOperationReleased as jest.Mock).mockImplementation(
@@ -89,6 +94,7 @@ describe('CountryProfilesService', () => {
       country_code: 'KE',
       version: 1,
     });
+    process.env.NODE_ENV = saved;
     expect(order).toEqual(['release', 'capability', 'write']);
   });
 
@@ -101,7 +107,7 @@ describe('CountryProfilesService', () => {
     expect(await svc.updateLabels(caller, { d: 1 } as never)).toBe('updated');
     expect(h.updateLabelSet).toHaveBeenCalledWith(
       expect.anything(),
-      principal,
+      { ...principal, secondFactorProven: false },
       ['ls'],
       { d: 1 },
     );
@@ -124,6 +130,8 @@ describe('CountryProfilesService', () => {
       'a',
       'KE',
       { v: 1 },
+      // The authority is read again under the version's lock.
+      expect.any(Function),
     );
   });
 });

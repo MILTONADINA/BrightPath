@@ -13,6 +13,47 @@ export interface SchoolCapabilityLabel {
 }
 
 const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  'Duty rules': {
+    'access.duty_conflicts.draft': 'Draft school duty-conflict rules',
+  },
+  'Integrations and retries': {
+    'api.replay.effect.reconcile':
+      'Check an unconfirmed external action with its provider',
+    'api.replay.status.read': 'View requests awaiting confirmation',
+    'provider.callback.receipt.read': 'View provider callback receipts',
+    'provider.callback.reconcile':
+      'Record the outcome of a provider callback receipt',
+  },
+  'Staff employment records': {
+    'hr.employment.create': 'Record staff employment',
+    'hr.employment.version': 'Change staff employment terms',
+    'hr.employment.read': 'View staff employment records',
+    'hr.exit.schedule': 'Schedule and cancel staff exits',
+    'hr.linkage.read': 'Review staff record links and possible duplicates',
+    'hr.partition.contact.read': 'Read staff contact details',
+    'hr.partition.identity.read':
+      'Read staff identity and right-to-work evidence',
+    'hr.partition.safeguarding.read': 'Read staff safeguarding check results',
+    'hr.partition.qualifications.read': 'Read staff qualification records',
+    'hr.partition.health.read': 'Read staff health and accommodation records',
+    'hr.partition.conduct.read': 'Read staff conduct and grievance records',
+    'hr.partition.performance.read': 'Read staff performance records',
+    'hr.partition.compensation.read': 'Read staff compensation terms',
+    'hr.partition.bank_tax.read': 'Read staff bank and tax details',
+    'hr.partition.contact.write': 'Record staff contact details',
+    'hr.partition.identity.write':
+      'Record staff identity and right-to-work records',
+    'hr.partition.safeguarding.write':
+      'Record staff safeguarding check results',
+    'hr.partition.qualifications.write': 'Record staff qualification records',
+    'hr.partition.health.write':
+      'Record staff health and accommodation records',
+    'hr.partition.conduct.write': 'Record staff conduct and grievance records',
+    'hr.partition.performance.write': 'Record staff performance records',
+    'hr.partition.compensation.write': 'Record staff compensation terms',
+    'hr.partition.bank_tax.write': 'Record staff bank and tax details',
+    'hr.linkage.verify': 'Link two staff records of one person',
+  },
   Examinations: {
     EXAM_ACCOMMODATION_DECIDE: 'Decide exam accommodation requests',
     EXAM_ATTENDANCE_RECORD: 'Record attendance at exams',
@@ -31,10 +72,26 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   },
   'Curriculum and certification': {
     CURRICULUM_EDIT: 'Edit and publish the curriculum',
+    'tvet.accreditor_vocabulary.read': 'View accreditor vocabularies',
+    'tvet.accreditor_vocabulary.version':
+      'Draft and publish accreditor vocabularies',
+    'tvet.regulator_authority.read': 'View regulator authority versions',
+    'tvet.regulator_authority.version':
+      'Draft and publish regulator authority versions',
     'tvet.certification_decision.record': 'Record certification decisions',
     'tvet.certification_rule.read': 'View certification rules',
     'tvet.certification_rule.version':
       'Publish new certification rule versions',
+    'academic.structure.manage': 'Manage faculties and departments',
+    'university.course.draft': 'Draft university courses',
+    'university.course.publish': 'Publish and retire university courses',
+    'university.research_supervisor.record':
+      'Record and end supervisor qualifications and record conflicts',
+    'university.research_decision.read': 'View research decisions',
+    'university.research_decision.record': 'Record research decisions',
+    'university.research_policy.read': 'View research policies',
+    'university.research_policy.draft': 'Draft research policies',
+    'university.research_policy.publish': 'Publish research policies',
     'tvet.competency.attempt.read': "View a learner's competency attempts",
     'tvet.competency.award.decision.read':
       "View a learner's competency award decisions",
@@ -42,6 +99,19 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'university.curriculum_rule.read': 'View university curriculum rules',
     'university.curriculum_rule.version':
       'Publish new university curriculum rule versions',
+  },
+  'Institution and country set-up': {
+    'institution_model.operation_access.read':
+      'Check whether an institution operation is available',
+    'institution_model.policy_version.publish':
+      'Publish institution policy versions',
+    'institution_model.policy_version.read': 'View institution policy history',
+    'institution_model.taxonomy_version.append':
+      'Change how the institution is classified',
+    'institution_model.taxonomy_version.read':
+      'View institution classification history',
+    'settings.country_profile.select': "Choose the school's country profile",
+    'settings.labels.manage': 'Set up the form labels and why they are asked',
   },
   'Academic setup': {
     'institution.milestone_definition.version.draft':
@@ -110,10 +180,19 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'aid.policy.publish': 'Publish financial aid policy',
   },
   'Alumni and mentorship': {
+    'alumni.chapters.approve': 'Approve alumni chapters',
     'alumni.chapters.create': 'Create alumni chapters',
+    'alumni.chapters.read': 'View alumni chapters',
+    'alumni.journeys.read': 'View graduate journey evidence',
+    'alumni.outcomes.cohort.freeze': 'Freeze graduate outcome groups',
+    'alumni.outcomes.metric.activate': 'Set up graduate outcome measures',
+    'alumni.outcomes.metric.kill_switch': 'Stop a graduate outcome measure',
+    'alumni.outcomes.metric.read': 'View graduate outcome measures',
+    'alumni.outcomes.metric.withdraw': 'Withdraw graduate outcome claims',
     'alumni.comms.emergency': 'Send emergency alumni messages',
     'alumni.community.link': 'Publish alumni community links',
     'alumni.contribution.accept': 'Accept alumni contributions',
+    'alumni.contribution.link-finance': 'Link alumni contributions to payments',
     'alumni.contribution.schedule': 'Schedule alumni contributions',
     'alumni.contribution.verify': 'Verify alumni contributions',
     'alumni.directory.read': 'View the alumni directory',
@@ -198,12 +277,14 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'facility.workorder.complete': 'Close maintenance work orders',
     'facility.workorder.manage': 'Create and assign maintenance work orders',
     'file.attach': 'Attach files',
+    'file.evidence_hold.manage': 'Manage evidence holds on school files',
   },
   'Staff and employment': {
     'staffing.subject_assignment.version.draft':
       'Draft which staff teach which subjects',
     'employment.assessment.record': 'Record staff assessments',
     'employment.clock.manual': 'Enter staff work times by hand',
+    'employment.exit.read': "View a staff member's current exit or transfer",
     'employment.leave.decide': 'Approve or refuse staff leave',
     'employment.leave.read': 'View staff leave balances',
     'employment.relationship.record':
@@ -239,6 +320,9 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'payroll.recovery': 'Recover payroll after a failed run or payment',
   },
   Finance: {
+    'reports.retained.read': 'Read retained reports',
+    'reports.retention.draft': 'Draft the school retention rule',
+    'reports.retention.publish': 'Publish the school retention rule',
     'finance.correction.append': 'Propose finance corrections',
     'finance.correction.approve': 'Approve finance corrections',
     'finance.export.generate': 'Create finance export files',
@@ -254,6 +338,7 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'finance.governance.provider_policy.draft': 'Draft payment provider policy',
     'finance.governance.provider_policy.publish':
       'Publish payment provider policy',
+    'finance.payment_status.read': 'Check the status of mobile-money payments',
     'finance.plan.agree': 'Agree payment plans',
     'finance.plan.referral.read': 'View payment plan referrals',
     'finance.policy.threshold': 'Set finance approval limits',
@@ -327,6 +412,9 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'lms.offline.preload.authorize':
       'Allow lessons to be saved for offline use',
     'lms.offline.quiz.package': 'Prepare quizzes for offline use',
+    'lms.offline.quiz.proof.draft': 'Draft offline quiz proof receipts',
+    'lms.discussion.hold.draft': 'Draft holds on discussion posts',
+    'lms.discussion.retention_plan.draft': 'Draft discussion retention plans',
     'lms.quiz.attempts_read': 'View quiz attempts',
     'lms.quiz.author': 'Write quizzes',
     'lms.quiz.key.read': 'View quiz answer keys',
@@ -458,6 +546,9 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     TERTIARY_WORKLOAD_VIEW: 'View teaching workload',
     'tertiary.alumni.invite': 'Invite graduates to the alumni community',
     'tertiary.application.review': 'Review tertiary applications',
+    'tertiary.application.submit': 'Submit tertiary applications',
+    'tertiary.offer.respond': 'Record tertiary offer responses',
+    'tertiary.programme.inquiry': 'View published programmes',
     'tertiary.award.classify': 'Classify awards',
     'tertiary.award.record': 'Record awards',
     'tertiary.ceremony.attendance.record': 'Record graduation attendance',
@@ -466,6 +557,8 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'tertiary.clearance.record': 'Record graduation clearance',
     'tertiary.clearance.restrict': 'Restrict graduation clearance',
     'tertiary.deferral.decide': 'Decide study deferrals',
+    'tertiary.academic_period.draft': 'Draft academic periods',
+    'tertiary.academic_period.publish': 'Publish academic periods',
     'tertiary.enrolment.create': 'Enrol tertiary students',
     'tertiary.equivalency.evaluate': 'Evaluate credential equivalency',
     'tertiary.office.appointment.end': 'End academic office appointments',
@@ -504,6 +597,11 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
       'Withdraw a learner from a registered course',
     'tertiary.office.policy.record':
       'Record academic office appointment policy',
+    'tertiary.late_transition_policy.draft': 'Draft late registration rules',
+    'tertiary.late_transition_policy.publish':
+      'Publish late registration rules',
+    'tertiary.registration_policy.draft': 'Draft registration rules',
+    'tertiary.registration_policy.publish': 'Publish registration rules',
     'tertiary.registration.prepare': 'Prepare professional registration cases',
   },
   Clinic: {

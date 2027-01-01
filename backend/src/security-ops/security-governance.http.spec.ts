@@ -85,6 +85,7 @@ describe('feature 33 governed school records over HTTP', () => {
           context.switchToHttp().getRequest<{ user: object }>().user = {
             sub: user,
             tenant_id: TENANT,
+            sessionId: 'session-1',
           };
           return true;
         },

@@ -2,7 +2,7 @@ import { NotFoundException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
 
 export async function assertDepartmentChairInOrganization(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, 'staff'>,
   tenantId: string,
   organizationId: string,
   chairId?: string | null,

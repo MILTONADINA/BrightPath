@@ -5,6 +5,7 @@
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/research_catalogue_activation_dto.dart';
 import 'package:built_collection/built_collection.dart';
+import 'package:brightpath_api/src/model/research_catalogue_choice_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -13,6 +14,7 @@ part 'research_catalogue_activation_page_dto.g.dart';
 /// ResearchCatalogueActivationPageDto
 ///
 /// Properties:
+/// * [choices]
 /// * [items]
 /// * [pagination]
 /// * [limit]
@@ -22,6 +24,9 @@ abstract class ResearchCatalogueActivationPageDto
     implements
         Built<ResearchCatalogueActivationPageDto,
             ResearchCatalogueActivationPageDtoBuilder> {
+  @BuiltValueField(wireName: r'choices')
+  BuiltList<ResearchCatalogueChoiceDto> get choices;
+
   @BuiltValueField(wireName: r'items')
   BuiltList<ResearchCatalogueActivationDto> get items;
 
@@ -65,6 +70,12 @@ class _$ResearchCatalogueActivationPageDtoSerializer
     ResearchCatalogueActivationPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'choices';
+    yield serializers.serialize(
+      object.choices,
+      specifiedType:
+          const FullType(BuiltList, [FullType(ResearchCatalogueChoiceDto)]),
+    );
     yield r'items';
     yield serializers.serialize(
       object.items,
@@ -114,6 +125,14 @@ class _$ResearchCatalogueActivationPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'choices':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+                BuiltList, [FullType(ResearchCatalogueChoiceDto)]),
+          ) as BuiltList<ResearchCatalogueChoiceDto>;
+          result.choices.replace(valueDes);
+          break;
         case r'items':
           final valueDes = serializers.deserialize(
             value,

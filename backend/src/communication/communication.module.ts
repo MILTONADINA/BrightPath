@@ -63,6 +63,8 @@ import { CommModerationController } from './moderation/comm-moderation.controlle
 import { CommModerationDecisionsController } from './moderation/comm-moderation-decisions.controller';
 import { CommModerationCaseListService } from './moderation/comm-moderation-case-list.service';
 import { CommModerationCasesController } from './moderation/comm-moderation-cases.controller';
+import { CommModerationRemedyTargetsController } from './moderation/comm-moderation-remedy-targets.controller';
+import { CommModerationRemedyTargetsService } from './moderation/comm-moderation-remedy-targets.service';
 import { CommEmergencyService } from './emergency/comm-emergency.service';
 import { CommEmergencyController } from './emergency/comm-emergency.controller';
 import {
@@ -140,6 +142,7 @@ import { CommSafetyCapabilitiesService } from './safety-capabilities/comm-safety
     CommPreferenceService,
     CommModerationService,
     CommModerationCaseListService,
+    CommModerationRemedyTargetsService,
     // Feature 30 FR-073: the stored named school grants.
     { provide: COMM_CAPABILITY_GRANTS, useClass: StoredCommCapabilityGrants },
     CommEmergencyService,
@@ -200,6 +203,7 @@ import { CommSafetyCapabilitiesService } from './safety-capabilities/comm-safety
     CommModerationCasesController,
     CommModerationController,
     CommModerationDecisionsController,
+    CommModerationRemedyTargetsController,
     CommEmergencyController,
     CommDispatchStateController,
     CommDispatchAcceptController,

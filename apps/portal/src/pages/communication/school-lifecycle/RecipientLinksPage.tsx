@@ -10,9 +10,19 @@ import {
   type RecipientLinkPurpose,
 } from '@/lib/api/communication/recipient-links';
 import { isReleaseDisabled } from '@/lib/api/communication/school-lifecycle';
+import { useAuth } from '@/contexts/AuthContext';
+import { RecipientLinkList } from './RecipientLinkList';
 import { useSchoolWrite } from './useSchoolWrite';
 
 export default function RecipientLinksPage() {
+  const organizationId = useAuth().getCurrentOrganizationId();
+  if (!organizationId)
+    return <Alert severity="warning">Your account has no school selected.</Alert>;
+  // Keyed by school: no pick, cursor or intent of one school reaches another.
+  return <SchoolLinks key={organizationId} organizationId={organizationId} />;
+}
+
+function SchoolLinks({ organizationId }: { organizationId: string }) {
   const [search, setSearch] = useState('');
   const [learner, setLearner] = useState('');
   const [guardian, setGuardian] = useState('');
@@ -20,8 +30,8 @@ export default function RecipientLinksPage() {
   const [from, setFrom] = useState('');
   const write = useSchoolWrite(['recipient-links']);
   const learners = useQuery({
-    queryKey: ['recipient-link-learners', search],
-    queryFn: () => fetchRecipientLearners(search.trim()),
+    queryKey: ['recipient-link-learners', organizationId, search],
+    queryFn: () => fetchRecipientLearners(organizationId, search.trim()),
     retry: false,
   });
   const guardians = useQuery({
@@ -36,16 +46,17 @@ export default function RecipientLinksPage() {
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!complete) return;
+    const values = {
+      organization_id: organizationId,
+      learner_ref: learner,
+      person_ref: guardian,
+      purpose,
+      effective_from: new Date(from).toISOString(),
+    };
     void write.run(
-      (intentId) =>
-        establishRecipientLink({
-          intent_id: intentId,
-          learner_ref: learner,
-          person_ref: guardian,
-          purpose,
-          effective_from: new Date(from).toISOString(),
-        }),
-      'Recipient link established.'
+      (intentId) => establishRecipientLink({ intent_id: intentId, ...values }),
+      'Recipient link established.',
+      JSON.stringify(values)
     );
   }
 
@@ -123,7 +134,7 @@ export default function RecipientLinksPage() {
           ))}
         </TextField>
         {guardians.data && !guardians.data.length && (
-          <Typography>This learner has no guardian on record.</Typography>
+          <Typography>This learner has no guardian who can be linked.</Typography>
         )}
         <TextField
           select
@@ -177,6 +188,7 @@ export default function RecipientLinksPage() {
           Establish link
         </Button>
       </Stack>
+      <RecipientLinkList organizationId={organizationId} />
     </Container>
   );
 }

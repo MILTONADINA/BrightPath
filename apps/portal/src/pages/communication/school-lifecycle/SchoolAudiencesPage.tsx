@@ -41,7 +41,7 @@ export default function SchoolAudiencesPage() {
           </Alert>
         )}
         <AudienceDraftForm
-          key={replacing?.id ?? 'new'}
+          key={`${organizationId}:${replacing?.id ?? 'new'}`}
           organizationId={organizationId}
           busy={draft.busy}
           onChange={draft.changed}
@@ -62,6 +62,7 @@ export default function SchoolAudiencesPage() {
           }
         />
         <LifecycleList<AudienceVersion>
+          key={`drafts:${organizationId}`}
           title="Drafts"
           empty="No drafts."
           queryKey={[...queryKey, 'drafts']}
@@ -88,6 +89,7 @@ export default function SchoolAudiencesPage() {
           )}
         />
         <LifecycleList<AudienceVersion>
+          key={`published:${organizationId}`}
           title="Published versions"
           empty="Nothing published."
           queryKey={[...queryKey, 'published']}

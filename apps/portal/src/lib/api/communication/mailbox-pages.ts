@@ -43,9 +43,7 @@ function pageOf<T>(payload: unknown): { rows: T[]; meta?: MailboxPageMeta } {
   if (body && Array.isArray(body.data)) {
     return { rows: body.data as T[], meta: body.meta };
   }
-  throw new Error(
-    'GET /communication/messages returned neither a list nor a { data, meta } page',
-  );
+  throw new Error('GET /communication/messages returned neither a list nor a { data, meta } page');
 }
 
 function hasMoreFrom(meta: MailboxPageMeta | undefined): boolean | undefined {
@@ -65,7 +63,7 @@ function hasMoreFrom(meta: MailboxPageMeta | undefined): boolean | undefined {
  */
 export async function fetchMailboxRows<T>(
   folder: MailboxFolder,
-  pageSize: number = MAILBOX_PAGE_SIZE,
+  pageSize: number = MAILBOX_PAGE_SIZE
 ): Promise<T[]> {
   const limit = Math.min(Math.max(Math.trunc(pageSize) || MAILBOX_PAGE_SIZE, 1), MAILBOX_PAGE_SIZE);
   const rows: T[] = [];
@@ -84,18 +82,18 @@ export async function fetchMailboxRows<T>(
       // page might not be, and guessing is the defect this helper exists for.
       if (current.rows.length < limit) return rows;
       throw new Error(
-        'GET /communication/messages returned a full page with no page metadata, so the mailbox cannot be reported as complete',
+        'GET /communication/messages returned a full page with no page metadata, so the mailbox cannot be reported as complete'
       );
     }
     if (!hasMore) return rows;
     if (current.rows.length === 0) {
       throw new Error(
-        'GET /communication/messages claimed more messages but returned an empty page',
+        'GET /communication/messages claimed more messages but returned an empty page'
       );
     }
     if (rows.length >= MAILBOX_MAX_MESSAGES) {
       throw new Error(
-        `This mailbox holds more than ${MAILBOX_MAX_MESSAGES} messages. Narrow it with a search or a date filter — showing the first ${MAILBOX_MAX_MESSAGES} and calling that the total would be wrong.`,
+        `This mailbox holds more than ${MAILBOX_MAX_MESSAGES} messages. Narrow it with a search or a date filter — showing the first ${MAILBOX_MAX_MESSAGES} and calling that the total would be wrong.`
       );
     }
     page += 1;

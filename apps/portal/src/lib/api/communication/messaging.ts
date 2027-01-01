@@ -4,17 +4,13 @@
 
 import { backendApi } from '../backendApi';
 import { fetchMailboxRows } from './mailbox-pages';
-import {
-  toAnnouncementQuery,
-  type AnnouncementQueryParams,
-} from './announcement-query';
+import { toAnnouncementQuery, type AnnouncementQueryParams } from './announcement-query';
 
 export type { AnnouncementQueryParams } from './announcement-query';
 
 // Notifications live in their own module (portal files cap at 300 lines);
 // re-exported so '@/lib/api/communication' keeps one public surface.
 export * from './notifications';
-
 
 // ============================================================================
 // TYPES
@@ -144,9 +140,7 @@ function toInboxMessage(row: BackendMessageRow, currentUserId: string): InboxMes
   // `is_read` is authoritative when the server sends it (it knows which folder
   // was asked for). The legacy fallback still needs the caller's id to find the
   // caller's own delivery row.
-  const myRecipient = row.message_recipients?.find(
-    (r) => r.recipient_id === currentUserId,
-  );
+  const myRecipient = row.message_recipients?.find((r) => r.recipient_id === currentUserId);
   return {
     id: row.id,
     subject: row.subject ?? '',
@@ -177,7 +171,7 @@ export async function fetchSentMessages(userId: string, limit = 50): Promise<Inb
   const foreign = rows.find((r) => r.sender_id != null && r.sender_id !== userId);
   if (foreign) {
     throw new Error(
-      `GET /communication/messages?folder=sent returned message ${foreign.id} sent by another user`,
+      `GET /communication/messages?folder=sent returned message ${foreign.id} sent by another user`
     );
   }
   return rows.map((r) => toInboxMessage(r, userId));

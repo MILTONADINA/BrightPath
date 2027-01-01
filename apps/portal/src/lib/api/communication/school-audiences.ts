@@ -86,3 +86,17 @@ export async function publishAudience(
     { headers: { 'Idempotency-Key': intentId } }
   );
 }
+
+export interface AudienceConversation {
+  id: string;
+  title: string | null;
+  member_count: number;
+}
+
+export async function fetchAudienceConversations(organizationId: string, after?: string) {
+  const { data } = await backendApi.get<SchoolPage<AudienceConversation>>(
+    '/communication/audiences/conversation-candidates',
+    { params: { organization_id: organizationId, limit: 25, ...(after ? { cursor: after } : {}) } }
+  );
+  return data;
+}

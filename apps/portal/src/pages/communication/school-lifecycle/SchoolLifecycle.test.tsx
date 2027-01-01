@@ -9,11 +9,6 @@ vi.mock('@/lib/api/backendApi', () => ({ backendApi: transport }));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ getCurrentOrganizationId: () => 'school-1' }),
 }));
-vi.mock('@/lib/api/conversation-pages', () => ({
-  fetchBackendConversationPage: async () => ({
-    data: [{ id: 'talk-1', title: 'Term notices', createdAt: '2026-12-01' }],
-  }),
-}));
 
 const version = (id: string, n: number, inForce = true) => ({
   id,
@@ -39,6 +34,8 @@ beforeEach(() => {
     ]);
   transport.post.mockResolvedValue({ data: {} });
   transport.get.mockImplementation(async (url: string, config: { params: Params }) => {
+    if (url.endsWith('/conversation-candidates'))
+      return page([{ id: 'conversation-1', title: 'Term notices', member_count: 2 }]);
     if (url.endsWith('/member-candidates')) return candidates(config.params);
     if (url.endsWith('/drafts')) return page([]);
     return published(config.params);
@@ -99,7 +96,7 @@ describe('school audiences', () => {
     fireEvent.click(within(publishedList()).getByRole('button', { name: 'Replace version 2' }));
     expect(screen.getByText(/This draft replaces version 2/)).toBeInTheDocument();
     fireEvent.mouseDown(screen.getByRole('combobox', { name: /Conversation/ }));
-    fireEvent.click(await screen.findByRole('option', { name: 'Term notices' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Term notices (2 members)' }));
     fireEvent.click(await screen.findByLabelText('Guardian One, for Learner One'));
     fireEvent.change(screen.getByRole('textbox', { name: /Reason/ }), {
       target: { value: 'Members changed' },

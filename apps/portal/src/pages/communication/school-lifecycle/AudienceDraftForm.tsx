@@ -15,12 +15,12 @@ import {
 import {
   AUDIENCE_PURPOSES,
   fetchAudienceCandidates,
+  fetchAudienceConversations,
   type AudienceDraftValues,
   type AudiencePurpose,
   type AudienceVersion,
 } from '@/lib/api/communication/school-audiences';
 import { isReleaseDisabled } from '@/lib/api/communication/school-lifecycle';
-import { fetchBackendConversationPage } from '@/lib/api/conversation-pages';
 import { KeysetPager } from './KeysetPager';
 import { useCursorPages } from './useCursorPages';
 
@@ -50,9 +50,10 @@ export function AudienceDraftForm({
   const [reason, setReason] = useState('');
   const [members, setMembers] = useState<string[]>([]);
   const pages = useCursorPages();
+  const conversationPages = useCursorPages();
   const conversations = useQuery({
-    queryKey: ['audience-conversations'],
-    queryFn: () => fetchBackendConversationPage(100),
+    queryKey: ['audience-conversations', organizationId, conversationPages.after ?? 'first'],
+    queryFn: () => fetchAudienceConversations(organizationId, conversationPages.after),
     retry: false,
   });
   const candidates = useQuery({
@@ -145,22 +146,31 @@ export function AudienceDraftForm({
           setConversationId(event.target.value);
         }}
         helperText={
-          conversations.data && !conversations.data.data.length
+          conversations.data && !conversations.data.items.length
             ? 'You are in no conversation yet. Start one in Messages.'
             : undefined
         }
       >
-        {(conversations.data?.data ?? []).map((item) => (
+        {(conversations.data?.items ?? []).map((item) => (
           <MenuItem key={item.id} value={item.id}>
-            {item.title ||
-              item.participants
-                ?.map((p) => p.displayName)
-                .filter(Boolean)
-                .join(', ') ||
-              new Date(item.createdAt).toLocaleString()}
+            {`${item.title || 'Untitled conversation'} (${item.member_count} members)`}
           </MenuItem>
         ))}
       </TextField>
+      <KeysetPager
+        previousLabel="Previous conversations"
+        nextLabel="Next conversations"
+        atStart={conversationPages.atStart}
+        nextCursor={conversations.data?.next_cursor}
+        onPrevious={() => {
+          setConversationId('');
+          conversationPages.previous();
+        }}
+        onNext={(cursor) => {
+          setConversationId('');
+          conversationPages.next(cursor);
+        }}
+      />
       <TextField
         required
         label="Language code"

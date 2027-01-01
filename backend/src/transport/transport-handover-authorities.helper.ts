@@ -2,9 +2,9 @@ import { keepSuspended } from '../identity/guardian-hold-pickup.helper';
 import { auditTransport } from './transport-access.helper';
 import type { Db, TransportContext } from './transport-core.helper';
 import { BadRequestException, ConflictException } from '@nestjs/common';
-import type { Db } from './transport-core.helper';
 import type { transport_handover_authorities } from '@prisma/client';
 import { IssueHandoverAuthorityDto } from './dto/transport-handover-authorities.dto';
+import { PICKUP_REVIEW_SENTENCE } from '../guardians/guardian-review-required';
 
 /** Feature 38 FR-015 (PROVISIONAL) bounds: an authority ends, and is not backdated. */
 const MAX_SPAN_MS = 366 * 86_400_000;
@@ -95,4 +95,21 @@ export async function revokeSuspended(
       { type: 'transport_handover_authority', id },
       { reason },
     );
+}
+
+/** The answer to an issue: one that a pickup review holds says so. */
+export const issuedView = (row: Parameters<typeof authorityView>[0]) =>
+  row.revoked_at
+    ? { ...authorityView(row), suspended_reason: PICKUP_REVIEW_SENTENCE }
+    : authorityView(row);
+
+/** A second revocation records the reason while a pickup review holds the authority. */
+export async function revokedAgain(
+  tx: Db,
+  ctx: TransportContext,
+  row: Parameters<typeof authorityView>[0] & { id: string },
+  reason: string,
+) {
+  await revokeSuspended(tx, ctx, row.id, reason);
+  return authorityView(row);
 }

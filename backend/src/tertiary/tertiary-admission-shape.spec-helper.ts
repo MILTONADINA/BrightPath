@@ -1,3 +1,4 @@
+import { learnerId, seedLearner } from './programme-enrolment.spec-helper';
 import { createHash } from 'node:crypto';
 import { TertiaryAdmissionDecisionService } from './tertiary-admission-decision.service';
 import { TertiaryAdmissionService } from './tertiary-admission.service';
@@ -17,13 +18,14 @@ export function admissionShapeWorld(applicantUserId?: string) {
   const programme = w.seedPolicy('programme');
   w.seedPolicy('qualification');
   const offering = w.seedOffering();
+  seedLearner(w, 1);
   const args = [w.prisma, w.audit as never] as const;
   const admission = new TertiaryAdmissionService(...args);
   const submit = () =>
     admission.submit(w.actor, {
       organization_id: SCHOOL,
       offering_id: offering.id,
-      applicant_ref: 'applicant-1',
+      applicant_ref: learnerId(1),
       applicant_user_id: applicantUserId,
       evidence: [
         {

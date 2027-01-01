@@ -25,10 +25,10 @@ import {
   assertNoOverlap,
   authorityRaced,
   authorityView,
-  revokeSuspended,
+  issuedView,
+  revokedAgain,
   sameAuthority,
 } from './transport-handover-authorities.helper';
-import { PICKUP_REVIEW_SENTENCE } from '../guardians/guardian-review-required';
 
 const page = <T>(data: T[], next_cursor: string | null) => ({
   pagination: 'LIVE_KEYSET' as const,
@@ -113,9 +113,7 @@ export class TransportHandoverAuthoritiesService {
           { verification_ref: dto.verification_ref, reason: dto.reason },
           prepared.schoolId,
         );
-        return row.revoked_at
-          ? { ...authorityView(row), suspended_reason: PICKUP_REVIEW_SENTENCE }
-          : authorityView(row);
+        return issuedView(row);
       },
     );
   }
@@ -140,10 +138,7 @@ export class TransportHandoverAuthoritiesService {
             throw new NotFoundException('Handover authority not found');
           return current;
         });
-        if (row.revoked_at) {
-          await revokeSuspended(tx, ctx, id, dto.reason);
-          return authorityView(row);
-        }
+        if (row.revoked_at) return revokedAgain(tx, ctx, row, dto.reason);
         const schoolId = await beforeWrite(() =>
           auditSchoolId(tx, ctx.tenantId, organization_id),
         );

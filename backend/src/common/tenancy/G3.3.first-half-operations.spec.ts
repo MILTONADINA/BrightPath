@@ -200,6 +200,13 @@ import { proveRecordChoices } from './G3.3.choice-rows.spec-helper';
 import { proveSubjectDesignation } from './G3.3.subject-designation-rows.spec-helper';
 
 import { proveCohortHolderRead } from './G3.3.cohort-holder-rows.spec-helper';
+import {
+  proveClientSecurityEvent,
+  proveLevelByIdLabel,
+  proveLevelCreateDoor,
+  proveLevelHolderRead,
+  proveLevelSchoolsRead,
+} from './G3.3.grade-level-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -225,6 +232,11 @@ const PROVERS = {
   OWN_RESEARCH: proveOwnResearch,
   BODY_SCHOOL_GRANT: proveBodySchoolGrant,
   COHORT_HOLDER_READ: proveCohortHolderRead,
+  LEVEL_HOLDER_READ: proveLevelHolderRead,
+  LEVEL_SCHOOLS_READ: proveLevelSchoolsRead,
+  LEVEL_BY_ID_LABEL: proveLevelByIdLabel,
+  LEVEL_CREATE_DOOR: proveLevelCreateDoor,
+  CLIENT_SECURITY_EVENT: proveClientSecurityEvent,
   STUDENTS_LIST_READ: proveStudentsListRead,
   NAMED_SAFETY_READ: proveNamedSafetyRead,
   RESEARCH_CATALOGUE: proveResearchCatalogue,
@@ -316,6 +328,16 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'transport.handover_authority.learner.list',
   ],
   BODY_SCHOOL_GRANT: ['classes.class.create', 'academic.grade_level.create'],
+  // AS-GL1 to AS-GL4: the screen's own ids.
+  LEVEL_HOLDER_READ: ['academic.grade_level.list'],
+  LEVEL_SCHOOLS_READ: ['academic.grade_level.schools'],
+  LEVEL_CREATE_DOOR: ['academic.grade_level.add'],
+  CLIENT_SECURITY_EVENT: ['security.client_event.record'],
+  LEVEL_BY_ID_LABEL: [
+    'academic.grade_level.read',
+    'academic.grade_level.update',
+    'academic.grade_level.delete',
+  ],
   COLLECTION: [
     'finance.fee_item.create',
     'finance.fee_item.supersede',

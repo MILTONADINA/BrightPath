@@ -23,6 +23,12 @@ export async function approveProgressionPolicy(
     where: { ...where, id: input.draft_id },
   });
   if (!draft) throw membershipResourceNotFound();
+  const newest = await tx.progression_policy_versions.findFirst({
+    where,
+    orderBy: { version: 'desc' },
+    select: { id: true },
+  });
+  if (newest?.id !== draft.id) throw policyNotCurrent();
   if (draft.status !== 'draft' || !draft.notice_ref || !draft.appeal_ref)
     throw policyNotCurrent();
   // The terminal approved interval is the only legal base; future schedules cannot be bypassed.

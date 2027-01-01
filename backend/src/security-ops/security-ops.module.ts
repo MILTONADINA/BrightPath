@@ -13,7 +13,11 @@ import { SecurityRoundObservationsService } from './security-round-observations.
 import { SecurityIncidentEvidenceService } from './security-incident-evidence.service';
 import { SecurityIncidentActorsService } from './security-incident-actors.service';
 import { FacilityWorkOrdersService } from './facility-work-orders.service';
-import { SecurityOperationsCapabilityGuard } from './security-operations-capability.guard';
+import {
+  SECURITY_CAPABILITY_GRANTS,
+  SecurityOperationsCapabilityGuard,
+} from './security-operations-capability.guard';
+import { StoredSecurityCapabilityGrants } from './stored-security-capability-grants';
 import { SecurityOperationsIncidentsController } from './security-operations-incidents.controller';
 import {
   PrivacyIncidentCapabilitySource,
@@ -22,12 +26,17 @@ import {
 } from './security-operations-incidents.helper';
 import { familyControllersInBuild } from '../common/department-family-release.helper';
 import { SecurityGovernedController } from './security-governed.controller';
+import { SecurityWorkOrderTypeDraftsController } from './security-work-order-type-drafts.controller';
+import { SecurityWorkOrderTypeDraftsService } from './security-work-order-type-drafts.service';
 import { SecurityRoundAssignmentsController } from './security-round-assignments.controller';
 import { FacilitySafetyDecisionsController } from './facility-safety-decisions.controller';
 import { SecurityGovernedConfigurationService } from './security-governed-configuration.service';
 import { FacilitySafetyDecisionService } from './facility-safety-decision.service';
 import { SecurityRoundAssignmentLifecycleService } from './security-round-assignment-lifecycle.service';
 import { SECURITY_ROUND_APPROVERS } from './security-round-assignment-lifecycle.helper';
+import { SECURITY_LIFECYCLE_AUTHORITY } from './security-governed-lifecycle.helper';
+import { lifecycleAppointmentsFrom } from './security-lifecycle-appointments.helper';
+import { ApproverNomination } from '../approver-grants/approver-nomination.helper';
 import { roundApproversFrom } from './security-approver-bindings.helper';
 import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
@@ -46,6 +55,7 @@ export const SECURITY_OPS_CONTROLLERS = familyControllersInBuild(
     SecurityIncidentRecordsController,
     FacilityWorkOrdersController,
     SecurityGovernedController,
+    SecurityWorkOrderTypeDraftsController,
     FacilitySafetyDecisionsController,
     SecurityRoundAssignmentsController,
   ],
@@ -54,8 +64,8 @@ export const SECURITY_OPS_CONTROLLERS = familyControllersInBuild(
 /**
  * SecurityOpsController is registered FIRST so its static `rounds/today` route
  * is matched before the `rounds/:roundId` route of the round controller.
- * No SECURITY_CAPABILITY_GRANTS provider is bound (OWNER-GRANT-001), so every
- * capability-gated feature-33 route refuses until a grant source exists.
+ * SECURITY_CAPABILITY_GRANTS is the stored named school grants. It is not
+ * exported, so the offline sync path stays as it was (no source, refused).
  */
 @Module({
   imports: [PrismaModule, ApproverGrantsModule],
@@ -76,18 +86,28 @@ export const SECURITY_OPS_CONTROLLERS = familyControllersInBuild(
     SecurityIncidentActorsService,
     FacilityWorkOrdersService,
     SecurityOperationsCapabilityGuard,
+    {
+      provide: SECURITY_CAPABILITY_GRANTS,
+      useClass: StoredSecurityCapabilityGrants,
+    },
     SecurityOperationsIncidentsHelper,
     PrivacyIncidentCapabilitySource,
     PrivacyIncidentProfileGuard,
     // Feature 33 FR-019: round appointments take the school-named approver.
-    // FR-016: SECURITY_LIFECYCLE_AUTHORITY stays unbound and refuses; a named
-    // approver grant states no delegation ceiling and may have no end date.
+    // FR-016 (PROVISIONAL ruling): so do the type and safety appointments.
+    ApproverNomination,
+    {
+      provide: SECURITY_LIFECYCLE_AUTHORITY,
+      useFactory: lifecycleAppointmentsFrom,
+      inject: [NamedApproverService, ApproverNomination],
+    },
     {
       provide: SECURITY_ROUND_APPROVERS,
       useFactory: roundApproversFrom,
       inject: [NamedApproverService],
     },
     SecurityGovernedConfigurationService,
+    SecurityWorkOrderTypeDraftsService,
     FacilitySafetyDecisionService,
     SecurityRoundAssignmentLifecycleService,
   ],

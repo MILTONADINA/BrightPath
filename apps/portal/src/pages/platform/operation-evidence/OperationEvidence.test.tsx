@@ -112,3 +112,13 @@ describe('US-55.3 US-55.4 OperationEvidence', () => {
     );
   });
 });
+
+describe("AC-J140: publishing evidence", () => {
+  it("says it is not available, names the missing decision and offers no form", () => {
+    render(<OperationEvidence />);
+    expect(screen.getByTestId("evidence-publishing-unavailable")).toHaveTextContent(
+      "Publishing evidence is not available. It is not yet decided who owns the server pipeline",
+    );
+    expect(screen.queryByRole("button", { name: /publish/i })).not.toBeInTheDocument();
+  });
+});

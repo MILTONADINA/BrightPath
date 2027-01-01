@@ -214,7 +214,7 @@ describe('SecurityIncidentsService', () => {
       expect(query.values).toEqual(expect.arrayContaining([0, 25]));
     });
 
-    it('joins reporter organization and filters a school-scoped list', async () => {
+    it('filters a school-scoped list on the school recorded on the incident', async () => {
       prisma.$queryRaw.mockResolvedValue([]);
       await service.list(
         USER,
@@ -225,7 +225,7 @@ describe('SecurityIncidentsService', () => {
         },
       );
       const sql = prisma.$queryRaw.mock.calls[0][0];
-      expect(sql.strings.join('?')).toContain('reporter.organization_id IN');
+      expect(sql.strings.join('?')).toContain('incident.organization_id IN');
       expect(sql.values).toContain('school-A');
     });
   });

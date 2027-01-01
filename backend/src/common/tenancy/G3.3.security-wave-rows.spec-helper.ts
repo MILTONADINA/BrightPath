@@ -28,7 +28,11 @@ import {
   schoolApproversFrom,
 } from '../../security-ops/security-approver-bindings.helper';
 import { SecurityActorService } from '../../security-ops/security-actor.service';
+import { FacilityWorkOrdersController } from '../../security-ops/facility-work-orders.controller';
+import { FacilityWorkOrdersService } from '../../security-ops/facility-work-orders.service';
 import { SecurityEntryProceduresController } from '../../security-ops/security-entry-procedures.controller';
+import { SecurityWorkOrderTypeDraftsController } from '../../security-ops/security-work-order-type-drafts.controller';
+import { SecurityWorkOrderTypeDraftsService } from '../../security-ops/security-work-order-type-drafts.service';
 import { SecurityGovernedController } from '../../security-ops/security-governed.controller';
 import { SecurityRetentionPoliciesController } from '../../security-ops/security-retention-policies.controller';
 import { SecurityRoundAssignmentsController } from '../../security-ops/security-round-assignments.controller';
@@ -311,12 +315,14 @@ function ports(w: World, who: Who, shipped: boolean): Provider[] {
 }
 
 const SERVICES: Provider[] = [
+  SecurityWorkOrderTypeDraftsService,
   SecurityActorService,
   SecurityGovernanceAccess,
   SecurityEntryProceduresService,
   SecurityRetentionPoliciesService,
   SecurityGovernedConfigurationService,
   FacilitySafetyDecisionService,
+  FacilityWorkOrdersService,
   SecurityRoundAssignmentLifecycleService,
   OperationEvidencePublicationService,
   OperationEvidencePublicationReader,
@@ -564,6 +570,64 @@ const CASES: Readonly<Record<string, Case>> = {
     ],
     label: written('facility_work_order_types'),
   },
+  'facility.workorder_type.draft.create': {
+    capable: true,
+    seed: (db) => seedForeignIntent(db, 'facility_work_order_type_drafts'),
+    args: () => [
+      {
+        intent_id: INTENT,
+        expected_version: 0,
+        type_code: 'repair',
+        required_evidence_kinds: ['photo'],
+      },
+    ],
+    label: written('facility_work_order_type_drafts'),
+  },
+  'facility.workorder_type.draft.read': {
+    capable: true,
+    seed: (db) =>
+      seedScoped(db, 'facility_work_order_type_drafts', {
+        type_code: 'repair',
+      }),
+    args: paging,
+    label: listed,
+  },
+  'facility.workorder_type.draft.publish': {
+    capable: true,
+    seed: (db) => {
+      const draft = {
+        base_version: 0,
+        revision: 1,
+        required_evidence_kinds: ['photo'],
+      };
+      seedScoped(db, 'facility_work_order_type_drafts', {
+        ...draft,
+        type_code: 'repair',
+        drafted_by: COLLEAGUE,
+      });
+      db.seed('facility_work_order_type_drafts', {
+        ...draft,
+        id: SELF_ROW,
+        tenant_id: TENANT_A,
+        organization_id: LEAF_A1,
+        type_code: 'own_repair',
+        drafted_by: PRINCIPAL_A1,
+      });
+      // The fresh step-up of each caller's own session.
+      for (const user_id of [PRINCIPAL_A1, SIBLING])
+        db.seed('session_reauth_proofs', {
+          id: `proof-${user_id}`,
+          tenant_id: TENANT_A,
+          user_id,
+          session_id: SESSION_ID,
+          authenticated_at: new Date(),
+          method: 'password',
+        });
+    },
+    args: (target) => [TARGET_ID[target], { intent_id: INTENT }],
+    label: written('facility_work_order_types'),
+    targets: PUBLISH,
+  },
   'facility.workorder_type.read': {
     capable: true,
     seed: (db) =>
@@ -572,6 +636,12 @@ const CASES: Readonly<Record<string, Case>> = {
         version: 1,
         required_evidence_kinds: ['photo'],
       }),
+    args: paging,
+    label: listed,
+  },
+  'facility.workorder.read': {
+    capable: true,
+    seed: workOrders,
     args: paging,
     label: listed,
   },
@@ -719,6 +789,14 @@ const SERVED: Readonly<Record<string, Served>> = {
     publish: 'publishType',
     read: 'listTypes',
   }),
+  ...family(
+    SecurityWorkOrderTypeDraftsController,
+    'facility.workorder_type.draft.',
+    { create: 'draft', read: 'list', publish: 'publish' },
+  ),
+  ...family(FacilityWorkOrdersController, 'facility.workorder.', {
+    read: 'list',
+  }),
   ...family(FacilitySafetyDecisionsController, 'facility.workorder.safety.', {
     record: 'recordSafety',
     read: 'listSafety',
@@ -811,19 +889,20 @@ const around = (
 });
 
 /**
- * A governed draft: the capability drafts. The actor resolution reads `sub`
- * only, so under impersonation it decides for the subject (as the locale rows).
+ * A governed draft: the capability drafts. No security route decides for an
+ * impersonated subject: the capability guard reads no grant for one, and the
+ * actor resolution refuses one.
  */
 const drafted = around(A1, NO_CAPABILITY, {
   shipped: NO_CAPABILITY,
   sibling: A2,
-  impersonated: A1,
+  impersonated: NO_SCHOOL,
 });
 /** A publication: only the named approver, never the drafter, never impersonated. */
 const published = around(A1, '403', {
   shipped: '403',
   sibling: NOT_FOUND,
-  impersonated: '403',
+  impersonated: NO_SCHOOL,
   ownWork: '403',
   ...OTHER_RECORDS,
   ...ELSEWHERE('403'),
@@ -833,19 +912,19 @@ const governedRead = (own: string, sibling: string) =>
   around(own, NO_CAPABILITY, {
     shipped: NO_CAPABILITY,
     sibling,
-    impersonated: NO_CAPABILITY,
+    impersonated: NO_SCHOOL,
     ...ELSEWHERE(NO_CAPABILITY),
   });
 const namedRead = around('ADMIT:own', '403', {
   shipped: '403',
   sibling: 'ADMIT:sibling',
-  impersonated: '403',
+  impersonated: NO_SCHOOL,
   ...ELSEWHERE('403'),
 });
 const namedById = around(A1, '403', {
   shipped: '403',
   sibling: NOT_FOUND,
-  impersonated: '403',
+  impersonated: NO_SCHOOL,
   ...OTHER_RECORDS,
   ...ELSEWHERE('403'),
 });
@@ -867,7 +946,7 @@ const EXPECTED: Record<string, Record<string, string>> = {
   'security.round.assignment.issue': around(A1, '403', {
     shipped: '403',
     sibling: A2,
-    impersonated: '403',
+    impersonated: NO_SCHOOL,
     ...ELSEWHERE('403'),
   }),
   'security.round.assignment.read': namedRead,
@@ -876,32 +955,67 @@ const EXPECTED: Record<string, Record<string, string>> = {
   'audit.operation_evidence.publish': around(A1, '403', {
     shipped: '503',
     sibling: A2,
-    impersonated: '403',
+    impersonated: NO_SCHOOL,
     ownWork: '403',
     siblingRecord: '403',
     foreignRecord: '403',
     ...ELSEWHERE('403'),
   }),
   'audit.operation_evidence.read': namedRead,
-  // The capability guard answers a foreign tenant claim before any actor read.
+  // FR-017: the one-step route writes for nobody; publication is from a draft.
   'facility.workorder_type.publish': {
+    ...around('403', NO_CAPABILITY, {
+      shipped: NO_CAPABILITY,
+      sibling: '403',
+      impersonated: NO_CAPABILITY,
+    }),
+    foreignClaim: NO_CAPABILITY,
+  },
+  'facility.workorder_type.draft.create': {
     ...drafted,
-    // The sibling school already holds version 5 of this type.
-    sibling: '409',
+    foreignClaim: NO_CAPABILITY,
+    impersonated: NO_CAPABILITY,
+  },
+  'facility.workorder_type.draft.read': {
+    ...around('ADMIT:own', NO_CAPABILITY, {
+      shipped: NO_CAPABILITY,
+      sibling: 'ADMIT:sibling',
+      impersonated: NO_CAPABILITY,
+    }),
+    foreignClaim: NO_CAPABILITY,
+  },
+  // The appointment source is faked here; who is named, at which school, is
+  // proven in security-appointments.J132-J133.http.spec.ts.
+  'facility.workorder_type.draft.publish': {
+    ...around(A1, NO_CAPABILITY, {
+      shipped: NO_CAPABILITY,
+      sibling: NOT_FOUND,
+      impersonated: NO_CAPABILITY,
+      ownWork: '403',
+      ...OTHER_RECORDS,
+    }),
     foreignClaim: NO_CAPABILITY,
   },
   'facility.workorder_type.read': {
     ...around('ADMIT:own', NO_CAPABILITY, {
       shipped: NO_CAPABILITY,
       sibling: 'ADMIT:sibling',
-      impersonated: 'ADMIT:own',
+      impersonated: NO_CAPABILITY,
+    }),
+    foreignClaim: NO_CAPABILITY,
+  },
+  'facility.workorder.read': {
+    ...around('ADMIT:own', NO_CAPABILITY, {
+      shipped: NO_CAPABILITY,
+      sibling: 'ADMIT:sibling',
+      impersonated: NO_CAPABILITY,
     }),
     foreignClaim: NO_CAPABILITY,
   },
   'facility.workorder.safety.record': around(A1, '403', {
     shipped: '503',
     sibling: NOT_FOUND,
-    impersonated: A1,
+    impersonated: NO_SCHOOL,
     ownWork: '403',
     ...OTHER_RECORDS,
   }),
@@ -909,7 +1023,7 @@ const EXPECTED: Record<string, Record<string, string>> = {
     ...around('ADMIT:own', NO_CAPABILITY, {
       shipped: NO_CAPABILITY,
       sibling: NOT_FOUND,
-      impersonated: 'ADMIT:own',
+      impersonated: NO_CAPABILITY,
       ...OTHER_RECORDS,
     }),
     foreignClaim: NO_CAPABILITY,

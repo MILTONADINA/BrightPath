@@ -96,9 +96,10 @@ export function lifecycleFixture() {
   );
   const safety = new FacilitySafetyDecisionService(asPrisma(db), authority);
   const orders = new FacilityWorkOrdersService(asPrisma(db));
+  // Raised by another person: nobody certifies work they reported (FR-024).
   const createOrder = () =>
     orders.create(
-      ACTOR,
+      { ...ACTOR, userId: APPOINTER },
       {
         id: ORDER_ID,
         type_code: 'repair',

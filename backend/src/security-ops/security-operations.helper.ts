@@ -1,3 +1,4 @@
+import { isImpersonatedRequest } from '../common/request-identity';
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -9,7 +10,8 @@ import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper
  * (BPA-SECURITY-OPERATIONS). Services never re-implement these.
  *
  * Scope is ALWAYS tenant plus one ADR-006 leaf school, both server-derived from
- * the caller's own profile - never from a client field. A caller with no leaf
+ * the caller's own profile, or (PROVISIONAL) their one security grant school -
+ * never from a client field. A caller with no leaf
  * school (for example a group-root principal with no school row) cannot act on
  * a school-scoped security record: there is no "all schools" default.
  */
@@ -23,20 +25,31 @@ type ProfileReader = Pick<PrismaService, 'profiles'>;
 
 export async function resolveSecurityActor(
   prisma: ProfileReader,
-  user: { sub?: string; tenant_id?: string } | undefined,
+  user:
+    | {
+        sub?: string;
+        tenant_id?: string;
+        actorSub?: string;
+        impersonationSessionId?: string;
+      }
+    | undefined,
+  /** Where the school comes from when the profile names none. */
+  grantSchool?: (tenantId: string, userId: string) => Promise<string | null>,
 ): Promise<SecurityActor> {
   const userId = user?.sub;
-  if (!userId) throw schoolScopeRequired();
+  if (!userId || isImpersonatedRequest({ user })) throw schoolScopeRequired();
   const profile = await prisma.profiles.findFirst({
     where: { id: userId },
     select: { tenant_id: true, organization_id: true },
   });
   const tenantId = profile?.tenant_id ?? null;
-  const schoolId = profile?.organization_id ?? null;
-  if (!tenantId || !schoolId) throw schoolScopeRequired();
+  if (!tenantId) throw schoolScopeRequired();
   if (user?.tenant_id && user.tenant_id !== tenantId) {
     throw schoolScopeRequired();
   }
+  const schoolId =
+    profile?.organization_id ?? (await grantSchool?.(tenantId, userId)) ?? null;
+  if (!schoolId) throw schoolScopeRequired();
   return { userId, tenantId, schoolId };
 }
 
@@ -114,6 +127,7 @@ export type SecurityAuditResource =
   | 'SecurityIncidentActor'
   | 'SecurityIncidentEvidence'
   | 'FacilityWorkOrderType'
+  | 'FacilityWorkOrderTypeDraft'
   | 'FacilitySafetyDecision'
   | 'FacilityWorkOrder';
 

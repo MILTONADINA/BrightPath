@@ -7,9 +7,12 @@
  * completion: no "all clear", no "round complete", no "site safe", no
  * "cleared" (the SecurityManualProcedurePanel copy gate is the check).
  */
+import { isSaveOutcomeUnknown } from '@/lib/domain-persistence/save-outcome';
 
 export const SECURITY_OPS_UI_COPY = Object.freeze({
   denied: 'You do not have access',
+  releaseUnavailable: "This is not available in your school's release.",
+  loadFailed: 'Could not load. Try again.',
   accessEnded: "Your access to this incident's evidence has ended. Nothing from it is shown.",
   offlineBanner:
     'You are offline. This portal queues nothing: no visitor, round, incident or work-order change is saved until you are back online.',
@@ -45,6 +48,11 @@ function envelopeError(error: unknown): Record<string, unknown> | null {
 export function securityOpsCode(error: unknown): string | null {
   const code = envelopeError(error)?.code;
   return typeof code === 'string' ? code : null;
+}
+
+/** The school's release does not offer the operation at all. */
+export function isSecurityOpsReleaseUnavailable(error: unknown): boolean {
+  return securityOpsCode(error) === 'RELEASE.OPERATION.DISABLED';
 }
 
 /** The `fields` (visitor identity) or `missing` (work-order evidence) detail. */
@@ -90,13 +98,32 @@ export function classifySecurityOpsFailure(error: unknown): SecurityOpsFailureKi
 }
 
 const REFUSAL_COPY: Record<string, string> = {
+  SECURITY_LIFECYCLE_APPOINTEE_NOT_NAMED:
+    'No one is appointed to record safety decisions. Ask a school administrator to name a person.',
+  SECURITY_LIFECYCLE_AUTHORITY_REQUIRED: 'Only the appointed safety person can record this.',
+  SECURITY_LIFECYCLE_SELF_DECISION:
+    'You raised, reported or carried out this work, so another appointed person must decide.',
+  SECURITY_LIFECYCLE_SECOND_PERSON_REQUIRED:
+    'You recorded the stop on this work. A second appointed person must release it.',
+  SECURITY_LIFECYCLE_STALE_OR_REUSED: 'A newer decision exists. Check the history and try again.',
+  'SECURITY.VERSION.APPROVER_REQUIRED':
+    'Only a person the school named for this record may publish it. Ask a school administrator to name one.',
+  'SECURITY.VERSION.SELF_APPROVAL':
+    'You drafted this version, so another named person must publish it.',
+  'SECURITY.VERSION.STALE': 'A newer version was published after this draft. Draft it again.',
+  'SECURITY.VERSION.ALREADY_PUBLISHED': 'This draft has already been published.',
+  SECURITY_ROUND_APPROVER_NOT_NAMED:
+    'No one is named for round assignments. Ask a school administrator to name a person.',
+  SECURITY_ROUND_APPROVER_REQUIRED:
+    'Only a person the school named for round assignments can do this.',
   'SECURITY.VISITOR.PROCEDURE_UNCONFIGURED':
     'Your school has no entry procedure configured, so nothing is collected. Ask an administrator to configure it, and follow the manual entry procedure meanwhile.',
   [SECURITY_VISITOR_IDENTITY_REQUIRED]:
     "Your school's entry procedure needs the fields shown below. Fill them in and save again.",
   [SECURITY_VISITOR_FIELD_NOT_PERMITTED]:
     "Your school's entry procedure does not collect some of these fields. They were removed; save again.",
-  'SECURITY.VISITOR.ENTRY_CLOSED': 'This entry is already closed. Reload the register to see its history.',
+  'SECURITY.VISITOR.ENTRY_CLOSED':
+    'This entry is already closed. Reload the register to see its history.',
   'SECURITY.RETENTION.UNCONFIGURED':
     'No lawful retention class is configured, so no evidence is collected. Ask an administrator.',
   'SECURITY.INCIDENT.INFERENCE_FORBIDDEN':
@@ -118,6 +145,18 @@ export function securityOpsRefusalText(error: unknown): string {
   if (code && code in REFUSAL_COPY) return REFUSAL_COPY[code];
   if (classifySecurityOpsFailure(error) === 'denied') return SECURITY_OPS_UI_COPY.denied;
   return SECURITY_OPS_UI_COPY.notSaved;
+}
+
+/**
+ * A failed save (INV-VERIFY-191): a known code is a refusal; no answer, a 408 or
+ * a 5xx says nothing about whether it was saved.
+ */
+export function securityOpsSaveFailureText(error: unknown): string {
+  const code = securityOpsCode(error);
+  if (!(code && code in REFUSAL_COPY) && isSaveOutcomeUnknown(error)) {
+    return 'It is not known whether this was saved. Keep the same details and try again: it is saved only once.';
+  }
+  return securityOpsRefusalText(error);
 }
 
 export function newSecurityOpsIntentId(): string {

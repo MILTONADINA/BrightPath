@@ -197,6 +197,12 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/draft-inventory': 'ops.signal_inventory.draft',
   '/platform-admin/approve-inventory': 'ops.signal_inventory.approve',
   '/platform-admin/cohort-members': 'release.cohort_membership.draft_list',
+  // Feature 33 (PROVISIONAL): the facilities screens, each bound to the stored
+  // school capability its reads need. Appended last: no grant home moves.
+  '/security/work-order-types': 'facility.workorder.manage',
+  '/security/site-safety': 'facility.workorder.manage',
+  '/security/entry-procedures': 'security.visitor.record',
+  '/security/round-appointments': 'security.round.record',
   // P1-3: ClassesManagement reads /classes/form/* and posts /classes, both under
   // the BP-ACADEMIC-COHORT-001 school grant. Appended last: no grant home moves.
   '/admin/classes': 'BP-ACADEMIC-COHORT-001',
@@ -211,6 +217,7 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/admin/core-subjects': ['academic.subject.read', 'academic.subject_catalogue.draft_list'],
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
+  '/security/site-safety': 'facility.workorder.complete',
   // The other drafting grants, and the named approvers (FR-019, SR-010).
   '/records/learners': [
     'activity.participation.record',

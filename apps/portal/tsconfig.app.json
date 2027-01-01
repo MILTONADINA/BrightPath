@@ -41,7 +41,8 @@
     "e2e/sign-in-evidence.ts",
     "e2e/sign-in-readiness.ts",
     "e2e/throttle-pacing.ts",
-    "e2e/totp.ts"
+    "e2e/totp.ts",
+    "../../backend/src/auth/role-grants/school-capability.catalogue.ts"
   ],
   "exclude": [
     "src/tests/webhooks/stripe-webhook.test.ts",

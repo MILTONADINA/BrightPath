@@ -1,9 +1,4 @@
-import {
-  ForbiddenException,
-  Inject,
-  Injectable,
-  Optional,
-} from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import {
@@ -16,6 +11,10 @@ import {
 import type { SecurityOpsCursorQueryDto } from './dto/security-operations.dto';
 import { safetyView } from './security-governed-views.helper';
 import { requireWorkOrder } from './facility-work-orders.helper';
+import {
+  refuseOwnWork,
+  requireSecondReleaser,
+} from './facility-safety-decision-rules.helper';
 import {
   assertLifecycleId,
   invalidLifecycleCommand,
@@ -38,7 +37,7 @@ export interface FacilitySafetyDecisionCommand {
 /** A separately appointed safety holder appends a decision; work-order
  * management/completion never implies safety authority. Corrections append and
  * replay is bound to the complete command through the atomic audit receipt.
- * No route, appointment issuer, module binding or release admission is added.
+ * The appointment is the school's nomination (FR-016); no release admission.
  */
 @Injectable()
 export class FacilitySafetyDecisionService {
@@ -108,10 +107,7 @@ export class FacilitySafetyDecisionService {
           now,
         );
         const order = await requireWorkOrder(tx, actor, command.workOrderId);
-        if ([order.assignee_id, order.completed_by].includes(actor.userId))
-          throw new ForbiddenException({
-            code: 'SECURITY_LIFECYCLE_SELF_DECISION',
-          });
+        await refuseOwnWork(tx, actor, order);
         const scope = lifecycleScope(actor);
         const prior = await tx.facility_work_order_safety_decisions.findFirst({
           where: { ...scope, id: command.id },
@@ -136,6 +132,12 @@ export class FacilitySafetyDecisionService {
           (latest && !(now.getTime() > latest.recorded_at.getTime()))
         )
           lifecycleConflict();
+        await requireSecondReleaser(
+          tx,
+          actor,
+          command.workOrderId,
+          command.decision,
+        );
         const decision = await tx.facility_work_order_safety_decisions.create({
           data: {
             ...scope,

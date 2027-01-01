@@ -47,6 +47,7 @@ import { SecurityGovernedController } from './security-governed.controller';
 import { SECURITY_LIFECYCLE_AUTHORITY } from './security-governed-lifecycle.helper';
 import { SECURITY_CAPABILITY_GRANTS } from './security-operations-capability.guard';
 import { SecurityOpsModule } from './security-ops.module';
+import { StoredSecurityCapabilityGrants } from './stored-security-capability-grants';
 import { SecurityRetentionPoliciesController } from './security-retention-policies.controller';
 import { SecurityRoundAssignmentsController } from './security-round-assignments.controller';
 
@@ -100,6 +101,13 @@ describe('AC2 every wave controller is registered in its feature module', () => 
 });
 
 describe('AC3 a port with no owner stays refusing', () => {
+  it('SecurityOpsModule binds the stored security grant source', async () => {
+    const testing = await compile(SecurityOpsModule);
+    expect(
+      testing.get(SECURITY_CAPABILITY_GRANTS, { strict: false }),
+    ).toBeInstanceOf(StoredSecurityCapabilityGrants);
+  });
+
   it.each([
     ['security profile operator', SecurityProfileLifecycleModule],
     ['redirect allowlist operator', RedirectAllowlistLifecycleModule],
@@ -131,15 +139,22 @@ describe('AC3 a port with no owner stays refusing', () => {
     ).resolves.toMatchObject({ isNamedApprover: expect.any(Function) });
   });
 
-  it.each([
-    [SecurityOpsModule, SECURITY_LIFECYCLE_AUTHORITY],
-    [SecurityOpsModule, SECURITY_CAPABILITY_GRANTS],
-    [SecurityGovernanceModule, SECURITY_CAPABILITY_GRANTS],
-  ])('%p binds no %s', async (module, token) => {
-    const testing = await compile(module);
-    expect(() => testing.get(token, { strict: false })).toThrow(
-      /could not find|does not exist/i,
-    );
+  it('SecurityOpsModule binds the school-named lifecycle appointments', async () => {
+    const testing = await compile(SecurityOpsModule);
+    const contextId = ContextIdFactory.create();
+    testing.registerRequestByContextId({ user: {} }, contextId);
+    await expect(
+      testing.resolve(SECURITY_LIFECYCLE_AUTHORITY, contextId, {
+        strict: false,
+      }),
+    ).resolves.toMatchObject({ resolve: expect.any(Function) });
+  });
+
+  it('SecurityGovernanceModule binds the stored security grant source', async () => {
+    const testing = await compile(SecurityGovernanceModule);
+    expect(
+      testing.get(SECURITY_CAPABILITY_GRANTS, { strict: false }),
+    ).toBeInstanceOf(StoredSecurityCapabilityGrants);
   });
 });
 

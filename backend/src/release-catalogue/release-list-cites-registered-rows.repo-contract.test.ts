@@ -146,6 +146,41 @@ const PENDING_REGISTRATION = [
       'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/remove',
     ledger: 'BM-074',
   },
+  // PENDING REGISTRATION: the work-order type drafts and their publication
+  // (feature 33 FR-017). Ledger BM-242. Reason: no registered id covers a type
+  // draft and a list A id would grow a release list. Review:
+  // merge-receipts/verifier-b0101-facilities.json,
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'facility.workorder_type.draft.create',
+    requirement: 'BP-FACILITY-WORKTYPE-DRAFT-001',
+    binding: 'POST /api/v1/security-ops/work-order-types/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'facility.workorder_type.draft.read',
+    requirement: 'BP-FACILITY-WORKTYPE-DRAFT-001',
+    binding: 'GET /api/v1/security-ops/work-order-types/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'facility.workorder_type.draft.publish',
+    requirement: 'BP-FACILITY-WORKTYPE-DRAFT-001',
+    binding:
+      'POST /api/v1/security-ops/work-order-types/drafts/:draftId/publish',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: the work-order list the site-safety screen picks from
+  // (feature 33 AC-J133-3). Ledger BM-242. Reason: the list had no catalogue
+  // row and a list A id would grow a release list. Review:
+  // merge-receipts/verifier-b0101-facilities.json,
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'facility.workorder.read',
+    requirement: 'BP-FACILITY-WORKORDER-LIST-READ-001',
+    binding: 'GET /api/v1/security-ops/work-orders',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the thesis submission surface (feature 77 FR-032).
   // Ledger BM-242. Reason: no registered id covers these routes; the research
   // blueprint rows are control prerequisites and must not grow a release list.

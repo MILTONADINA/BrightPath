@@ -602,6 +602,24 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/organization/school-institution-types',
   'school.institution_type.pick':
     'POST /api/v1/organization/school-institution-types/:id',
+  // Feature 24 JP-1, LH-1 (ledger BM-242): pinned as new ids.
+  'locale.jurisdiction_profile.draft':
+    'POST /api/v1/platform/jurisdiction-profiles/drafts',
+  'locale.jurisdiction_profile.publish':
+    'POST /api/v1/platform/jurisdiction-profiles/drafts/:id/publish',
+  'locale.jurisdiction_profile.tenant_list':
+    'GET /api/v1/platform/jurisdiction-profiles/tenants',
+  'locale.jurisdiction_profile.draft_list':
+    'GET /api/v1/platform/jurisdiction-profiles/drafts',
+  'locale.jurisdiction_profile.publication_list':
+    'GET /api/v1/platform/jurisdiction-profiles',
+  'privacy.legal_hold.draft': 'POST /api/v1/privacy/legal-holds/drafts',
+  'privacy.legal_hold.publish':
+    'POST /api/v1/privacy/legal-holds/drafts/:id/publish',
+  'privacy.legal_hold.lift': 'POST /api/v1/privacy/legal-holds/:id/lift',
+  'privacy.legal_hold.list': 'GET /api/v1/privacy/legal-holds',
+  'privacy.legal_hold.draft_list': 'GET /api/v1/privacy/legal-holds/drafts',
+  'privacy.legal_hold.people_list': 'GET /api/v1/privacy/legal-holds/people',
   // Feature 24 SV-5 (ledger BM-242): pinned as a new id.
   'locale.schema_variant.in_force_list':
     'GET /api/v1/academic/institution-schema-variants/in-force',

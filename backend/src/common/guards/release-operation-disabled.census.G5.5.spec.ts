@@ -146,6 +146,12 @@ const DENY_ONLY_BINDINGS = [
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/platform/cancellation-terms/organizations',
   'GET /api/v1/platform/commercial-offers',
+  // Feature 24 JP-1, LH-1 (ledger BM-242): unsigned cells.
+  'GET /api/v1/platform/jurisdiction-profiles',
+  // Feature 24 JP-1, LH-1 (ledger BM-242): unsigned cells.
+  'GET /api/v1/platform/jurisdiction-profiles/drafts',
+  // Feature 24 JP-1, LH-1 (ledger BM-242): unsigned cells.
+  'GET /api/v1/platform/jurisdiction-profiles/tenants',
   // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
   // owner confirms before main).
   'GET /api/v1/platform/pricing/versions',
@@ -156,6 +162,12 @@ const DENY_ONLY_BINDINGS = [
   // Feature 36 tenant lifecycle rows (J035/J036/J041-J043): deny-only.
   'GET /api/v1/platform/tenants/:tenantId/lifecycle',
   'GET /api/v1/platform/tenants/:tenantId/slug-claims',
+  // Feature 24 JP-1, LH-1 (ledger BM-242): unsigned cells.
+  'GET /api/v1/privacy/legal-holds',
+  // Feature 24 JP-1, LH-1 (ledger BM-242): unsigned cells.
+  'GET /api/v1/privacy/legal-holds/drafts',
+  // Feature 24 JP-1, LH-1 (ledger BM-242): unsigned cells.
+  'GET /api/v1/privacy/legal-holds/people',
   // Control-plane row without an execution definition: refused in release
   // runtimes (profile.cells.draft_list).
   'GET /api/v1/profile/cells/drafts',
@@ -223,6 +235,10 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/platform/commercial-offers/:offerId/approve',
+  // Feature 24 JP-1, LH-1 (ledger BM-242): unsigned cells.
+  'POST /api/v1/platform/jurisdiction-profiles/drafts',
+  // Feature 24 JP-1, LH-1 (ledger BM-242): unsigned cells.
+  'POST /api/v1/platform/jurisdiction-profiles/drafts/:id/publish',
   // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
   // owner confirms before main).
   'POST /api/v1/platform/pricing/school-offers/:offerId/approve',
@@ -238,6 +254,12 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/platform/tenants/:tenantId/slug-claims',
   'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm',
   'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release',
+  // Feature 24 JP-1, LH-1 (ledger BM-242): unsigned cells.
+  'POST /api/v1/privacy/legal-holds/:id/lift',
+  // Feature 24 JP-1, LH-1 (ledger BM-242): unsigned cells.
+  'POST /api/v1/privacy/legal-holds/drafts',
+  // Feature 24 JP-1, LH-1 (ledger BM-242): unsigned cells.
+  'POST /api/v1/privacy/legal-holds/drafts/:id/publish',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/profile/budgets',

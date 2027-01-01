@@ -132,6 +132,10 @@ import {
 } from './G3.3.grant-door-rows.spec-helper';
 import { proveResearchCatalogue } from './G3.3.research-catalogue-rows.spec-helper';
 import { proveSchoolTypeOwner } from './G3.3.school-type-rows.spec-helper';
+import {
+  proveJurisdictionDuty,
+  proveLegalHoldNamed,
+} from './G3.3.locale-control-rows.spec-helper';
 import { proveSchoolCapabilityRead } from './G3.3.school-capability-read-rows.spec-helper';
 import {
   proveLearnerRecord,
@@ -208,6 +212,8 @@ const PROVERS = {
   ...MODERATION_PROVERS,
   LINKED_OPTION: proveLinkedOption,
   SCHOOL_TYPE_OWNER: proveSchoolTypeOwner,
+  LEGAL_HOLD_NAMED: proveLegalHoldNamed,
+  JURISDICTION_DUTY: proveJurisdictionDuty,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
@@ -306,6 +312,22 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   MODERATION_RESTRICT: ['communication.moderation.decision.restrict'],
   MODERATION_RESTORE: ['communication.moderation.decision.restore'],
   // Feature 24 SV-8: the recorded owner of the tenant, in the handler.
+  // Feature 24 LH-2 and JP-2: no accepted review on file; ledger BM-402.
+  LEGAL_HOLD_NAMED: [
+    'privacy.legal_hold.draft',
+    'privacy.legal_hold.publish',
+    'privacy.legal_hold.lift',
+    'privacy.legal_hold.list',
+    'privacy.legal_hold.draft_list',
+    'privacy.legal_hold.people_list',
+  ],
+  JURISDICTION_DUTY: [
+    'locale.jurisdiction_profile.draft',
+    'locale.jurisdiction_profile.publish',
+    'locale.jurisdiction_profile.tenant_list',
+    'locale.jurisdiction_profile.draft_list',
+    'locale.jurisdiction_profile.publication_list',
+  ],
   SCHOOL_TYPE_OWNER: [
     'school.institution_type.list',
     'school.institution_type.pick',
@@ -844,6 +866,8 @@ const STEP_UP: readonly string[] = [
 
 /** Routes that declare @RequireMfaProof; the global MfaPolicyGuard enforces it. */
 const MFA_PROOF: readonly string[] = [
+  'locale.jurisdiction_profile.draft',
+  'locale.jurisdiction_profile.publish',
   'platform.plan_entitlements.draft',
   'platform.plan_entitlements.publish',
   'platform.tenant.subscription_activate',
@@ -853,6 +877,9 @@ const MFA_PROOF: readonly string[] = [
   'platform.pricing.version.approve',
   'platform.pricing.school_offer.draft',
   'platform.pricing.school_offer.approve',
+  'privacy.legal_hold.draft',
+  'privacy.legal_hold.lift',
+  'privacy.legal_hold.publish',
   'profile.cells.draft',
   'profile.cells.publish',
 ];

@@ -15,6 +15,7 @@ import { SchoolCapabilityGrantsController } from '../../school-capability-grants
 import { FinanceCollectionCapabilityGuard } from '../../finance-collection/finance-collection-capability.guard';
 import { FinanceAdjustmentsAdmissionGuard } from '../../finance-adjustments/finance-adjustments-admission.guard';
 import { LocalePolicyCapabilityGuard } from '../../locale-policy/locale-policy-capability.guard';
+import { LocalePolicyHoldAuthorityGuard } from '../../locale-policy/locale-policy-legal-hold-authority.guard';
 import { TimetableCapabilityGuard } from '../../timetable/timetable-capability.guard';
 import { AcademicPublicationReadsController } from '../../academic-publication/academic-publication-reads.controller';
 import { CommModerationCasesController } from '../../communication/moderation/comm-moderation-cases.controller';
@@ -81,6 +82,9 @@ type Decider =
   | 'FinanceCollectionCapabilityGuard'
   | 'FinanceAdjustmentsAdmissionGuard'
   | 'LocalePolicyCapabilityGuard'
+  // Feature 24 LH-2: the school's stored nomination privacy.legal_hold.
+  // no accepted review on file; ledger BM-402.
+  | 'LocalePolicyHoldAuthorityGuard'
   // Versioned timetable (G2.1 slice B): the per-route grant proofs live in the timetable specs.
   | 'TimetableCapabilityGuard'
   // In-handler current-grant reads (no route-level capability guard):
@@ -218,6 +222,8 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'FinanceAdjustmentsAdmissionGuard';
   if (guards.includes(LocalePolicyCapabilityGuard))
     return 'LocalePolicyCapabilityGuard';
+  if (guards.includes(LocalePolicyHoldAuthorityGuard))
+    return 'LocalePolicyHoldAuthorityGuard';
   if (guards.includes(TimetableCapabilityGuard))
     return 'TimetableCapabilityGuard';
   if (r.controller === RoleGrantsController) return 'RoleGrantsController';

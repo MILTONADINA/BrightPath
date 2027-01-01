@@ -86,6 +86,13 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'communication.moderation.decision.remedy_targets',
       'communication.moderation.decision.restore',
       'communication.moderation.decision.restrict',
+      // Feature 24 JP-1, LH-1 (ledger BM-242): unsigned cells, on no release
+      // list; PROVISIONAL, owner confirms before main.
+      'locale.jurisdiction_profile.draft',
+      'locale.jurisdiction_profile.draft_list',
+      'locale.jurisdiction_profile.publication_list',
+      'locale.jurisdiction_profile.publish',
+      'locale.jurisdiction_profile.tenant_list',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.
@@ -102,6 +109,14 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // never enabled by a restricted runtime.
       'platform.tenant.cancel',
       'platform.tenant.delete',
+      // Feature 24 JP-1, LH-1 (ledger BM-242): unsigned cells, on no release
+      // list; PROVISIONAL, owner confirms before main.
+      'privacy.legal_hold.draft',
+      'privacy.legal_hold.draft_list',
+      'privacy.legal_hold.lift',
+      'privacy.legal_hold.list',
+      'privacy.legal_hold.people_list',
+      'privacy.legal_hold.publish',
       // Ledger BM-242, order O97; no verifier has run.
       'profile.budget.record',
       'profile.cells.draft',

@@ -165,6 +165,19 @@ const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
 
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  // Feature 24 JP-2, LH-1: no accepted review on file; ledger BM-402.
+  {
+    id: 'locale.jurisdiction_profile.publish',
+    proofs: [
+      'src/locale-policy/locale-policy-jurisdiction-fence.repo-contract.test.ts',
+    ],
+  },
+  ...['publish', 'lift'].map((act) => ({
+    id: `privacy.legal_hold.${act}`,
+    proofs: [
+      'src/locale-policy/locale-policy-legal-hold-routes.repo-contract.test.ts',
+    ],
+  })),
   // Feature 09 FR-024.d. no accepted review on file;
   // supervisor ruling 2026-12-23, owner confirms before main.
   {
@@ -526,6 +539,15 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // Feature 24 JP-2, LH-1: no accepted review on file; ledger BM-402.
+  'locale.jurisdiction_profile.draft',
+  'locale.jurisdiction_profile.tenant_list',
+  'locale.jurisdiction_profile.draft_list',
+  'locale.jurisdiction_profile.publication_list',
+  'privacy.legal_hold.draft',
+  'privacy.legal_hold.list',
+  'privacy.legal_hold.draft_list',
+  'privacy.legal_hold.people_list',
   // Feature 09: parties are refused; the text names no second actor.
   // no accepted review on file; supervisor ruling
   // 2026-12-23, owner confirms before main.

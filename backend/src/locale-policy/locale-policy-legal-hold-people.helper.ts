@@ -58,6 +58,7 @@ export async function holdPeople(
         }));
   const shown = rows.slice(0, limit);
   return {
+    pagination: 'LIVE_KEYSET',
     data: shown.map(({ subject_ref, name }) => ({ subject_ref, name })),
     next_cursor: rows.length > limit ? shown[shown.length - 1].id : null,
   };

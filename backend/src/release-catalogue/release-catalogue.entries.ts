@@ -1826,6 +1826,96 @@ const MODERATION_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ),
 ];
 
+// Feature 24 JP-1 and LH-1 (J127, J128), DISABLED: both requirement ids are
+// PENDING REGISTRATION (ledger BM-242, PROVISIONAL, owner confirms before
+// main), on no release list, and every applicability cell is unsigned.
+function localeControlEntries(): CatalogueEntry[] {
+  const row = (
+    id: string,
+    binding: string,
+    purpose: string,
+    control: boolean,
+  ): CatalogueEntry => {
+    const write = binding.startsWith('POST ');
+    return {
+      catalogue_operation_id: id,
+      deny_only: true,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+      binding,
+      client_versions: [],
+      requirement_id: control
+        ? 'BP-JURISDICTION-PROFILE-PUBLISH-001'
+        : 'BP-PRIVACY-LEGAL-HOLD-001',
+      acceptance_ids: [
+        control
+          ? 'BP-JURISDICTION-PROFILE-PUBLISH-AC-001'
+          : 'BP-PRIVACY-LEGAL-HOLD-AC-001',
+      ],
+      scope_kind: control ? 'CONTROL_PLANE' : 'TENANT_SCHOOL_RESOURCE',
+      authentication_class: control ? 'CONTROL_PLANE' : 'USER',
+      dependencies: [],
+      data_class: control ? 'CONTROL_PLANE' : 'TENANT_RECORD',
+      effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: write ? 'INTENT_ID' : 'NONE',
+      gates: [
+        'locale-policy-admission',
+        'supabase-session',
+        control ? 'operator-roster' : 'school-named-approver',
+        'manifest-admission',
+      ],
+      audit_policy: write
+        ? 'append-only-record-and-audit-fact'
+        : 'denial-audited-no-payload',
+      signals: [DENIAL_SIGNAL],
+      recovery_path: write
+        ? 'the same intent returns the first result'
+        : 'stateless read; no effect to replay',
+      purpose,
+      resource_scope: control
+        ? 'jurisdiction profile records of one tenant at a time'
+        : 'legal hold records of one school of the session tenant',
+      duty_separation: /\.(publish|lift)$/.test(id)
+        ? 'never the person who drafted or placed the record'
+        : 'one authorised actor; this operation decides no draft',
+      projection: 'declared response fields only; no request digest or intent',
+      effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  };
+  const profiles = 'api/v1/platform/jurisdiction-profiles';
+  const holds = 'api/v1/privacy/legal-holds';
+  const profile = (id: string, binding: string, purpose: string) =>
+    row(`locale.jurisdiction_profile.${id}`, binding, purpose, true);
+  const hold = (id: string, binding: string, purpose: string) =>
+    row(`privacy.legal_hold.${id}`, binding, purpose, false);
+  return [
+    profile('draft', `POST /${profiles}/drafts`, 'draft one profile'),
+    profile(
+      'publish',
+      `POST /${profiles}/drafts/:id/publish`,
+      'publish the newest draft of another operator',
+    ),
+    profile(
+      'tenant_list',
+      `GET /${profiles}/tenants`,
+      'list the tenants a profile can be drafted for',
+    ),
+    profile('draft_list', `GET /${profiles}/drafts`, 'list profile drafts'),
+    profile('publication_list', `GET /${profiles}`, 'list publications'),
+    hold('draft', `POST /${holds}/drafts`, 'draft one legal hold'),
+    hold(
+      'publish',
+      `POST /${holds}/drafts/:id/publish`,
+      'publish the hold another named person drafted',
+    ),
+    hold('lift', `POST /${holds}/:id/lift`, 'lift a hold another placed'),
+    hold('list', `GET /${holds}`, 'list the holds of the school'),
+    hold('draft_list', `GET /${holds}/drafts`, 'list the hold drafts'),
+    hold('people_list', `GET /${holds}/people`, 'pick the held person'),
+  ];
+}
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...[
     'list',
@@ -1879,6 +1969,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...HANDOVER_AUTHORITY_ENTRIES,
   ...SCHEMA_VARIANT_ENTRIES,
   ...SCHOOL_INSTITUTION_TYPE_ENTRIES,
+  ...localeControlEntries(),
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
     catalogue_operation_id: 'scheduler.jobs.drain',

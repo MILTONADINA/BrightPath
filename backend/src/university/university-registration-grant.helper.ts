@@ -21,7 +21,7 @@ export const REGISTRATION_SUBMIT_CAPABILITY = 'TERTIARY_REGISTRATION_SUBMIT';
 export interface RegistrationActor {
   readonly tenantId: string;
   readonly userId: string;
-  readonly sessionId?: string;
+  readonly sessionId?: string | null;
   readonly impersonated?: boolean;
 }
 

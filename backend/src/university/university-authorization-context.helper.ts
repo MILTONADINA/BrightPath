@@ -17,12 +17,10 @@ export interface UniversityAuthorizationContext {
   readonly userId: string;
   readonly roleRows: readonly ActorRoleRow[];
   readonly organizationScope: ActorOrganizationScope;
-  /** FR-072c: set only from this request's session elevation. */
+  /** The provider session, to re-read its second factor in a write. */
   readonly sessionId?: string | null;
   readonly secondFactorVerified?: boolean;
   readonly impersonated?: boolean;
-  /** The provider session, to re-read its second factor in a write. */
-  readonly sessionId?: string;
 }
 
 /** The elevation of this request's session, from its one snapshot; else no. */

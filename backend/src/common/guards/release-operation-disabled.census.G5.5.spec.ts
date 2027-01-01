@@ -167,7 +167,8 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/profile/operator-choices/profiles',
   'GET /api/v1/profile/operator-choices/schools',
   'GET /api/v1/release-control/receipts',
-  // FR-023.b reads; supervisor ruling 2026-12-23, owner confirms before main.
+  // FR-023.b reads; supervisor ruling 2026-12-23, owner confirms before main;
+  // review merge-receipts/verifier-lead-b0101-release-evidence.json (no verifier has run).
   'GET /api/v1/security/release-evidence',
   'GET /api/v1/security/release-evidence/records',
   'GET /api/v1/security/release-evidence/releases',

@@ -14,6 +14,7 @@ create table public.school_option_intents (
  created_at timestamptz not null default now(),
  primary key (tenant_id, intent_id)
 );
+create index school_option_intents_scope on public.school_option_intents (tenant_id, organization_id);
 alter table public.school_option_intents enable row level security;
 revoke all on public.school_option_intents from public, anon, authenticated;
 create policy backend_only on public.school_option_intents for all to service_role using (true) with check (true);

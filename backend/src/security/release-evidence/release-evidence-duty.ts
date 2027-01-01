@@ -30,7 +30,7 @@ export const RECORD_PROOF_MAX_AGE_MS = 5 * 60 * 1000;
 export interface DutyQuestion {
   /** The writing transaction; the grant and the factor are read through it. */
   tx?: Prisma.TransactionClient;
-  /** A write path, which may record the roster order (feature 30 FR-056). */
+  /** A write path, which records the roster order (feature 30 FR-056). */
   writes?: boolean;
   /** The oldest second-factor proof accepted, below the platform window. */
   maxProofAgeMs?: number;
@@ -66,8 +66,11 @@ export class ReleaseEvidenceDuty {
         capability: duty,
         now: new Date(),
         tx: client,
-        records: writes === true && tx !== undefined,
-        previews: writes === true && tx === undefined,
+        // The mark store raises in its own transaction, so the order is
+        // recorded before the writing one and only read inside it. A read
+        // gets the answer a write would get (FR-094), recording nothing.
+        records: writes === true && tx === undefined,
+        previews: writes !== true,
       },
     );
     if (refusal) return null;

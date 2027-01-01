@@ -35,7 +35,9 @@ export interface HireEmploymentDialogProps {
   organizationId: string;
   online: boolean;
   onHired: (result: HrEmploymentCreateResult) => void;
-  onOpenGrantWorkflow: () => void;
+  onOpenGrantWorkflow?: () => void;
+  /** Shown in place of the school id. */
+  schoolName?: string;
 }
 
 interface HireDraft {
@@ -118,9 +120,11 @@ export function HireEmploymentDialog(props: HireEmploymentDialogProps) {
               tests. Repo convention: <Alert severity="info" role="note">. */}
           <Alert severity="info" role="note" id={noteId} sx={{ mb: 2 }}>
             Recording employment grants no access to BrightPath. Access is granted separately.{' '}
-            <Button size="small" onClick={props.onOpenGrantWorkflow} sx={{ verticalAlign: 'baseline' }}>
-              Open role grants
-            </Button>
+            {props.onOpenGrantWorkflow && (
+              <Button size="small" onClick={props.onOpenGrantWorkflow} sx={{ verticalAlign: 'baseline' }}>
+                Open role grants
+              </Button>
+            )}
           </Alert>
           {hired ? (
             <Alert severity="success" role="status">
@@ -135,7 +139,7 @@ export function HireEmploymentDialog(props: HireEmploymentDialogProps) {
               </Box>
               <Box>
                 <Typography variant="caption" color="text.secondary" component="p">School</Typography>
-                <Typography variant="body2" sx={wrapTextSx}>{organizationId}</Typography>
+                <Typography variant="body2" sx={wrapTextSx}>{props.schoolName ?? organizationId}</Typography>
               </Box>
               <TextField
                 label="Start date (YYYY-MM-DD)" type="date" required value={draft.effective_from}

@@ -18,6 +18,7 @@ import {
   EMPLOYMENT_LINKAGE_SCOPES,
   recordEmploymentLinkage,
   type EmploymentLinkageKind,
+  type EmploymentListedLinkKind,
   type EmploymentLinkageScope,
   type HrDuplicateSignal,
   type HrLinkageListItem,
@@ -51,6 +52,8 @@ export interface LinkageReviewProps {
   linkages?: ReviewSource<HrLinkageListItem>;
   /** Called after a link is recorded so the container can reload the list. */
   onRecorded?: () => void;
+  /** False where the release refuses a link record (it needs a second person). */
+  canRecord?: boolean;
 }
 
 const EMPTY_SOURCE = { status: 'ready', data: [] } as const;
@@ -62,9 +65,10 @@ const MATCH_LABELS: Record<HrMatchClass, string> = {
   national_id: 'national identification number',
 };
 
-const KIND_LABELS: Record<EmploymentLinkageKind, string> = {
+const KIND_LABELS: Record<EmploymentListedLinkKind, string> = {
   person_account: 'Person to application account',
   person_employment: 'Person to employment',
+  same_person: 'Two staff records of one person',
   employment_payee: 'Employment to payee',
 };
 
@@ -110,11 +114,11 @@ function sourceState<T>(source: ReviewSource<T>, what: string, offlineText: stri
 
 function describeSignal(s: HrDuplicateSignal): string {
   const parts = s.matching_classes.map((c) => MATCH_LABELS[c] ?? c).join(', ');
-  return `Staff records ${s.left_staff_id} and ${s.right_staff_id} have the same ${parts}.`;
+  return `Staff records of ${s.left_name ?? 'one person'} and ${s.right_name ?? 'another'} have the same ${parts}.`;
 }
 
 export function LinkageReview(props: LinkageReviewProps) {
-  const { organizationId, online, signals = EMPTY_SOURCE, linkages = EMPTY_SOURCE, onRecorded } = props;
+  const { organizationId, online, signals = EMPTY_SOURCE, linkages = EMPTY_SOURCE, onRecorded, canRecord = true } = props;
   const [draft, setDraft] = useState<LinkDraft>(EMPTY);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<EmploymentError | null>(null);
@@ -175,14 +179,19 @@ export function LinkageReview(props: LinkageReviewProps) {
               {signals.data.map((s) => (
                 <Typography component="li" variant="body2" key={`${s.left_staff_id}:${s.right_staff_id}`} sx={wrapTextSx}>
                   <strong>Pending review.</strong> {describeSignal(s)} Nothing has been linked or merged. If they are
-                  the same person, record a link below with its own proof and a second person to verify it.
+                  the same person, record a link with its own proof; a second person confirms it.
                 </Typography>
               ))}
             </Box>
           ) : null)}
       </Box>
 
-      <Box component="form" noValidate onSubmit={(e) => void submit(e)} aria-label="Record a verified link" sx={{ display: 'grid', gap: 2 }}>
+      {!canRecord && (
+        <Alert severity="info" role="note">
+          Recording a link is not available in your school&apos;s release.
+        </Alert>
+      )}
+      {canRecord && <Box component="form" noValidate onSubmit={(e) => void submit(e)} aria-label="Record a verified link" sx={{ display: 'grid', gap: 2 }}>
         {error && <EmploymentErrorAlert error={error} />}
         <TextField select label="Kind of link" required value={draft.kind} onChange={(e) => set('kind', e.target.value)}>
           {EMPLOYMENT_LINKAGE_KINDS.map((k) => <MenuItem key={k} value={k}>{KIND_LABELS[k]}</MenuItem>)}
@@ -203,7 +212,7 @@ export function LinkageReview(props: LinkageReviewProps) {
         <Box>
           <Button type="submit" variant="contained" disabled={pending || !online}>Record verified link</Button>
         </Box>
-      </Box>
+      </Box>}
 
       {pending && <EmploymentLoading label="Recording link (pending)…" />}
       <Box component="section" aria-labelledby="verified-links-heading">
@@ -217,7 +226,8 @@ export function LinkageReview(props: LinkageReviewProps) {
               <Box component="ul" aria-label="Verified links" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: 1 }}>
                 {all.map((v) => (
                   <Alert component="li" key={v.id} severity="success" sx={wrapTextSx}>
-                    Verified link: {KIND_LABELS[v.kind] ?? v.kind} ({v.left_ref} to {v.right_ref}).
+                    Verified link: {KIND_LABELS[v.kind] ?? v.kind}
+                    {v.left_name && v.right_name ? ` (${v.left_name} and ${v.right_name})` : ''}.
                   </Alert>
                 ))}
               </Box>

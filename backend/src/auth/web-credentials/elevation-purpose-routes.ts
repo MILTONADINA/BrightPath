@@ -72,6 +72,15 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
     issuePlatform: 'PLATFORM_ROLE_GRANT',
     revokePlatform: 'PLATFORM_ROLE_GRANT',
   }),
+  // Feature 17 CAP-EXIT: scheduling an exit ends access at its instant.
+  EmploymentRelationshipsBoundaryController: Object.freeze({
+    scheduleExit: 'ROLE_GRANT',
+    // Cancelling gives that access back, so it needs the same step-up.
+    cancelExit: 'ROLE_GRANT',
+  }),
+  EmploymentLinkageProposalController: Object.freeze({
+    confirm: 'ROLE_GRANT',
+  }),
   // Feature 30 FR-039: naming or withdrawing a school's approver gives or
   // removes approval authority, as a grant does.
   ApproverNominationsController: Object.freeze({

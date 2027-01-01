@@ -71,6 +71,7 @@ function world() {
         },
       ),
     },
+    hr_employment_versions: { findFirst: jest.fn().mockResolvedValue(null) },
     hr_employments: {
       findFirst: jest.fn().mockResolvedValue({
         id: 'emp-1',

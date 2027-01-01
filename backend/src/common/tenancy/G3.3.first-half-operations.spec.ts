@@ -134,6 +134,7 @@ import { proveAssignmentApprover } from './G3.3.assignment-rows.spec-helper';
 import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
 import { proveRecruitmentStoredGrant } from './G3.3.recruitment-rows.spec-helper';
 import { RECRUITMENT_STAFF_CATALOGUE_ENTRIES } from '../../release-catalogue/fragments/recruitment-staff.entries';
+import { proveEmploymentRecord } from './G3.3.employment-rows.spec-helper';
 import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import { proveLinkedOption } from './G3.3.option-rows.spec-helper';
@@ -250,6 +251,7 @@ const PROVERS = {
   RECORD_CHOICES: proveRecordChoices,
   ASSIGNMENT_APPROVER: proveAssignmentApprover,
   HIRE_EXISTING_MEMBER: proveHireExistingMember,
+  EMPLOYMENT_RECORD: proveEmploymentRecord,
   SECTION_LINK: proveSectionLink,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
@@ -772,6 +774,26 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'access.school_capability.grant.read',
     'access.school_capability.grantee.read',
   ],
+  // Feature 17 employment records (G3.3.employment-rows.spec-helper.ts).
+  // Ledger BM-242. Review file: merge-receipts/verifier-b0101-employment.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  EMPLOYMENT_RECORD: [
+    'employment.record.choices_read',
+    'employment.record.create',
+    'employment.record.duplicate_list',
+    'employment.record.exit_cancel',
+    'employment.record.exit_schedule',
+    'employment.record.link_confirm',
+    'employment.record.link_list',
+    'employment.record.link_proposal_list',
+    'employment.record.link_propose',
+    'employment.record.link_record',
+    'employment.record.list',
+    'employment.record.partition_read',
+    'employment.record.partition_write',
+    'employment.record.read',
+    'employment.record.version',
+  ],
   HIRE_EXISTING_MEMBER: [
     'employment.existing_member.candidates.read',
     'employment.existing_member.hire',
@@ -999,6 +1021,9 @@ const STEP_UP: readonly string[] = [
   'access.duty_rules.platform.draft',
   'access.duty_rules.platform.approve',
   'access.duty_rules.platform.publish',
+  'employment.record.exit_schedule',
+  'employment.record.exit_cancel',
+  'employment.record.link_confirm',
   'access.duty_rules.school.draft',
   'access.duty_rules.school.approve',
   'access.duty_rules.school.publish',

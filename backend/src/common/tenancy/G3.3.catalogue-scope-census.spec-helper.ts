@@ -4,6 +4,7 @@ import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catal
 import { RecruitmentCapabilityGuard } from '../../recruitment/recruitment-capability.guard';
 import { RecruitmentReadCapabilityGuard } from '../../recruitment/recruitment-read-capability.guard';
 import { StoredSchoolCapabilityGuard } from '../../auth/role-grants/stored-school-capability.guard';
+import { EmploymentCapabilityGuard } from '../../staff/employment-relationships-capability.guard';
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
 import { StoredSchoolCapabilityGuard } from '../../auth/role-grants/stored-school-capability.guard';
 import { RetainedReportDataGuard } from '../../sync/retained-report-data.guard';
@@ -84,6 +85,8 @@ type Decider =
   | 'StoredSchoolCapabilityGuard'
   | 'RetainedReportDataGuard'
   | 'SchoolCapabilityGuard'
+  // Feature 17: the school's stored grant for the employment record routes.
+  | 'EmploymentCapabilityGuard'
   | 'ModerationCaseSchoolAuthority' // service: stored grant at the case's school (FR-024.b)
   | 'StoredSchoolCapabilityGuard'
   // RolesGuard's grant door, then the stored recruitment grant source.
@@ -248,6 +251,8 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     guards.includes(RecruitmentReadCapabilityGuard)
   )
     return 'RecruitmentCapabilityGuard';
+  if (guards.includes(EmploymentCapabilityGuard))
+    return 'EmploymentCapabilityGuard';
   if (
     guards.includes(RolesGuard) &&
     Reflect.getMetadata(SCHOOL_GRANT_DOOR_KEY, r.handler) &&

@@ -14658,6 +14658,419 @@
         ]
       }
     },
+    "/api/v1/hr/employment-choices": {
+      "get": {
+        "operationId": "EmploymentChoicesController_list",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EmploymentChoicePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability missing"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Staff of the schools you read, with any current employment",
+        "tags": [
+          "HR Employment"
+        ]
+      }
+    },
+    "/api/v1/hr/employments/{id}/partitions/{partition}": {
+      "post": {
+        "operationId": "EmploymentPartitionWriteController_write",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "partition",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "contact",
+                "identity",
+                "safeguarding",
+                "qualifications",
+                "health",
+                "conduct",
+                "performance",
+                "compensation",
+                "bank_tax"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmploymentPartitionWriteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EmploymentPartitionWriteAnswerDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability missing"
+          },
+          "404": {
+            "description": "Unknown, out-of-scope or disabled operation"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record the values of one staff data partition",
+        "tags": [
+          "HR Employment"
+        ]
+      }
+    },
+    "/api/v1/hr/schools/{organizationId}/linkage-proposals": {
+      "get": {
+        "operationId": "EmploymentLinkageProposalController_list",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EmploymentLinkageProposalPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability missing"
+          },
+          "404": {
+            "description": "Unknown, out-of-scope or disabled operation"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Proposed and confirmed links of one school",
+        "tags": [
+          "HR Employment"
+        ]
+      },
+      "post": {
+        "operationId": "EmploymentLinkageProposalController_propose",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmploymentLinkageProposeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EmploymentLinkageProposalAnswerDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability missing"
+          },
+          "404": {
+            "description": "Unknown, out-of-scope or disabled operation"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Propose that two staff records are one person",
+        "tags": [
+          "HR Employment"
+        ]
+      }
+    },
+    "/api/v1/hr/linkage-proposals/{id}/confirm": {
+      "post": {
+        "operationId": "EmploymentLinkageProposalController_confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmploymentLinkageConfirmDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EmploymentLinkageProposalAnswerDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability missing"
+          },
+          "404": {
+            "description": "Unknown, out-of-scope or disabled operation"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Confirm the version of a proposed link that was read",
+        "tags": [
+          "HR Employment"
+        ]
+      }
+    },
     "/api/v1/hr/employments": {
       "post": {
         "operationId": "EmploymentRelationshipsController_create",
@@ -15409,7 +15822,7 @@
     },
     "/api/v1/hr/linkages/possible-duplicates": {
       "get": {
-        "description": "Each signal names two opaque staff ids and the matching attribute classes only, never the values. Nothing is merged or linked.",
+        "description": "Each signal names two staff records of the school, with their display names, and the matching attribute classes. Nothing is merged or linked.",
         "operationId": "EmploymentRelationshipsLinkageController_possibleDuplicates",
         "parameters": [
           {
@@ -251589,6 +252002,427 @@
           "effect"
         ]
       },
+      "EmploymentChoiceExitDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "effected"
+            ]
+          },
+          "effective_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "effective_at"
+        ]
+      },
+      "EmploymentChoiceEmploymentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "current_version": {
+            "type": "number"
+          },
+          "effective_from": {
+            "type": "string",
+            "nullable": true
+          },
+          "effective_to": {
+            "type": "string",
+            "nullable": true
+          },
+          "exit": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EmploymentChoiceExitDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "current_version",
+          "effective_from",
+          "effective_to",
+          "exit"
+        ]
+      },
+      "EmploymentChoiceDto": {
+        "type": "object",
+        "properties": {
+          "staff_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "school_name": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "employment": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EmploymentChoiceEmploymentDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "staff_id",
+          "organization_id",
+          "school_name",
+          "display_name",
+          "employment"
+        ]
+      },
+      "EmploymentChoicePageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmploymentChoiceDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pagination",
+          "data",
+          "next_cursor"
+        ]
+      },
+      "EmploymentPartitionWriteDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "address_line": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "document_type": {
+            "type": "string",
+            "enum": [
+              "national_id",
+              "passport",
+              "work_permit"
+            ]
+          },
+          "document_number": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "expires_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "check_outcome": {
+            "type": "string",
+            "enum": [
+              "clear",
+              "not_clear",
+              "pending"
+            ]
+          },
+          "checked_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "awarded_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "accommodation": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "review_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "record_kind": {
+            "type": "string",
+            "enum": [
+              "commendation",
+              "warning",
+              "grievance"
+            ]
+          },
+          "occurred_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "rating": {
+            "type": "string",
+            "enum": [
+              "below",
+              "meets",
+              "exceeds"
+            ]
+          },
+          "reviewed_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 code",
+            "example": "KES"
+          },
+          "pay_amount_minor": {
+            "type": "number",
+            "description": "Whole minor currency units"
+          },
+          "pay_period": {
+            "type": "string",
+            "enum": [
+              "month",
+              "week",
+              "day",
+              "hour"
+            ]
+          },
+          "bank_name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "account_number": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "tax_number": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "EmploymentPartitionWriteAnswerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "employment_id": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "partition": {
+            "type": "string"
+          },
+          "acted_by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "employment_id",
+          "organization_id",
+          "partition",
+          "acted_by"
+        ]
+      },
+      "EmploymentLinkageProposalItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "left_staff_id": {
+            "type": "string"
+          },
+          "right_staff_id": {
+            "type": "string"
+          },
+          "left_name": {
+            "type": "string"
+          },
+          "right_name": {
+            "type": "string"
+          },
+          "proof_class": {
+            "type": "string",
+            "enum": [
+              "identity_document_seen",
+              "school_records_compared",
+              "person_confirmed"
+            ]
+          },
+          "version": {
+            "type": "number"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "proposed",
+              "confirmed"
+            ]
+          },
+          "can_confirm": {
+            "type": "boolean",
+            "description": "False when the caller may not confirm it"
+          }
+        },
+        "required": [
+          "id",
+          "left_staff_id",
+          "right_staff_id",
+          "left_name",
+          "right_name",
+          "proof_class",
+          "version",
+          "state",
+          "can_confirm"
+        ]
+      },
+      "EmploymentLinkageProposalPageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "data": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmploymentLinkageProposalItemDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pagination",
+          "data",
+          "next_cursor"
+        ]
+      },
+      "EmploymentLinkageProposeDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string"
+          },
+          "left_staff_id": {
+            "type": "string"
+          },
+          "right_staff_id": {
+            "type": "string"
+          },
+          "proof_class": {
+            "type": "string",
+            "enum": [
+              "identity_document_seen",
+              "school_records_compared",
+              "person_confirmed"
+            ]
+          }
+        },
+        "required": [
+          "intent_id",
+          "left_staff_id",
+          "right_staff_id",
+          "proof_class"
+        ]
+      },
+      "EmploymentLinkageProposalAnswerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "proposed",
+              "confirmed"
+            ]
+          },
+          "acted_by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "version",
+          "state",
+          "acted_by"
+        ]
+      },
+      "EmploymentLinkageConfirmDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string"
+          },
+          "expected_version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The version that was read"
+          }
+        },
+        "required": [
+          "intent_id",
+          "expected_version"
+        ]
+      },
       "EmploymentRelationshipsCreateDto": {
         "type": "object",
         "properties": {
@@ -251938,6 +252772,12 @@
       "EmploymentProjectionPageView": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
@@ -251949,6 +252789,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta"
         ]
@@ -252144,12 +252985,18 @@
           "reason": {
             "type": "string",
             "maxLength": 500
+          },
+          "expected_version": {
+            "type": "number",
+            "description": "The employment version that was read; 409 when it changed",
+            "minimum": 1
           }
         },
         "required": [
           "intent_id",
           "effective_at",
-          "reason"
+          "reason",
+          "expected_version"
         ]
       },
       "EmploymentExitTransitionView": {
@@ -252216,6 +253063,10 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "acted_by": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [
@@ -252396,17 +253247,31 @@
                 "nationalId"
               ]
             }
+          },
+          "left_name": {
+            "type": "string"
+          },
+          "right_name": {
+            "type": "string"
           }
         },
         "required": [
           "left_staff_id",
           "right_staff_id",
-          "matching_classes"
+          "matching_classes",
+          "left_name",
+          "right_name"
         ]
       },
       "EmploymentRelationshipsDuplicateSignalPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
@@ -252418,6 +253283,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta"
         ]
@@ -252460,6 +253326,12 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "left_name": {
+            "type": "string"
+          },
+          "right_name": {
+            "type": "string"
           }
         },
         "required": [
@@ -252469,12 +253341,20 @@
           "left_ref",
           "right_ref",
           "state",
-          "created_at"
+          "created_at",
+          "left_name",
+          "right_name"
         ]
       },
       "EmploymentRelationshipsLinkagePageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
@@ -252486,6 +253366,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta"
         ]

@@ -16,6 +16,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // /integrations/callbacks/receipts/:id, @StoredSchoolCapability(
   // 'provider.callback.receipt.read'). Kept after the school access grant home.
   '/admin/integrations/callbacks': 'provider.callback.receipt.read',
+  // Feature 17 CAP-READ: the page lists GET /hr/employment-choices first.
+  '/hr/employment-records': 'hr.employment.read',
   '/admin/progression-policy': 'progression.policy.versions.list',
   // BP-UX-WORKFLOW-SURFACE-001: bound because the page header and the backend
   // handler (@SchoolCapability('BP-ATTENDANCE-POLICY-001'),

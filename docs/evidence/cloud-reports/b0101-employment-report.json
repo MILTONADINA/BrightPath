@@ -1,0 +1,93 @@
+{
+  "verdict": "PARTIAL",
+  "head": "f5ccdd12b6421f21ffa18f66f273c5220b2111f6",
+  "head_note": "Last product commit; this report commit follows it.",
+  "base": "origin/dev 487a994598, newest at start. origin/dev has since moved to dddcf09693; not merged.",
+  "items": [
+    {
+      "item": "1 writer and screen for the partitions; linkage act and paged lists with names",
+      "final": "no",
+      "done": "POST /hr/employments/:id/partitions/:partition with typed columns per partition; propose/confirm under /hr/schools/:organizationId/linkage-proposals and /hr/linkage-proposals/:id/confirm; PartitionWriteForm.tsx; LinkProposals.tsx; names in place of staff ids.",
+      "missing": [
+        "A holder of only a partition write grant or only hr.linkage.verify cannot reach the screen: the menu entry and the employment probe need hr.employment.read (apps/portal/src/components/staff/employment/EmploymentTabsContainer.tsx probe query; hooks/useRoleNavigation/nav-bound-screens.ts).",
+        "The possible-duplicates and recorded-links lists on the linkage tab still load the first page only (EmploymentTabsContainer.tsx signalsQuery, linkagesQuery).",
+        "The 'how it was shown' value and states show as plain words from the code values (LinkProposals.tsx)."
+      ]
+    },
+    {
+      "item": "2 staff-details mount passes held partitions and shows the link form to its holder",
+      "final": "yes",
+      "done": "apps/portal/src/pages/staff/StaffDetails.tsx and EmploymentRecordsPage.tsx pass useEmploymentGrants() (readable, writable, canLink). No new test renders StaffDetails with a held grant."
+    },
+    {
+      "item": "3 one test from an empty school through product routes, by a holder with no role row",
+      "final": "yes",
+      "done": "backend/src/staff/employment-ruled-acts.spec.ts AS-EC-AC4: staff record, grants, employment, partition value through routes.",
+      "limit": "The grant route's browser session and role-grant step-up are stood in with jest spies and a session_elevations row."
+    },
+    {
+      "item": "ruled 1 cancel by another person with fresh step-up",
+      "final": "yes",
+      "done": "employment-exit-cancel.helper.ts; RecentReauthGuard on the boundary controller; AS-EC-AC6."
+    },
+    {
+      "item": "ruled 2 two-person link of the reviewed version, one migration",
+      "final": "yes",
+      "done": "employment-linkage-proposal.helper.ts; supabase/migrations/20270101000000_17_employment_linkage_and_partition_values.sql; AS-EC-AC7."
+    },
+    {
+      "item": "ruled 3 partition values by that partition's grant, typed columns",
+      "final": "yes",
+      "done": "employment-partition-write.service.ts; employment-partition-values.ts; AS-EC-AC4, AC5, AC8."
+    }
+  ],
+  "tests": {
+    "ruled_acts": "Tests: 12 passed, 12 total",
+    "red_first": "None recorded for employment-ruled-acts.spec.ts or the portal ruled-acts.test.tsx: both were written after the code.",
+    "mutation_proof": [
+      "Disabling the fence refusal (employment-write-fence.helper.ts) : 1 failed, 11 passed. Restored.",
+      "Disabling the author-cannot-confirm check (employment-linkage-proposal.helper.ts): 1 failed, 11 passed. Restored, 12 passed."
+    ],
+    "backend_src_staff": "Tests: 2033 passed, 2033 total (with the admission census spec)",
+    "backend_six_folders": "release-catalogue, release-authority, common, auth, school-capability-grants, staff: 52 failed, 24189 passed, 24241 total; every failing name also fails on origin/dev 487a994598 and only a SEC-F18 timing figure differs in text. Run before the column rename and portal commits.",
+    "portal_full": "43 failed, 31051 passed, 31094 total; 41 also fail on origin/dev; the other 2 (US-16.3 staff details) were fixed, then src/pages/employment, src/pages/staff, src/tests/components/staff: 415 passed. Full suite not repeated after that.",
+    "types_and_lint": "backend tsc clean; portal typecheck ratchet PASS, 0 errors; eslint clean on changed files."
+  },
+  "reds_by_name": {
+    "caused_here_and_left": [
+      "check-release-catalogue: 10 STALE_UNMAPPED_BASELINE lines for the hr/employments, hr/linkages and hr/staff partition routes now catalogued; the baseline was not edited.",
+      "check-wire-contract-roundtrip: new unmapped hr_partition_{conduct.occurred_on, health.review_on, identity.expires_on, performance.reviewed_on, qualifications.awarded_on, safeguarding.checked_on}; the partition read answers an untyped payload; baseline not edited.",
+      "Dart clients not regenerated (rules)."
+    ],
+    "on_dev_too": [
+      "Backend: G3.3 every-row, G1.6 separation-of-duty, FR-003, FR-004, FR-006 ratchets and others (52 names in the six folders).",
+      "Portal: FR-010 list A bindings, capability-id census, operations census, g52 receipt census and others (41 names).",
+      "check-wire-contract-roundtrip: platform_school_offers.amount_minor, hr_staff_assignments effective_from/effective_to (inferred from the inventory; the script could not be run cleanly on a dev worktree).",
+      "check-openapi-freshness.mjs does not build on this base (TS2304 jest in common/testing/app-module-routes.spec-helper.ts, per the b1231 report; not re-run on dev). openapi.json was exported with nest build and dist/main."
+    ]
+  },
+  "not_run": [
+    "Canonical backend verification (Docker)",
+    "The migration against a real database",
+    "Semgrep ratchet (semgrep not installed)",
+    "Flutter",
+    "ci-local-gates.sh as a whole"
+  ],
+  "changed_assertions": "Specs carried or older were changed to the ruled behaviour: employment-records-screen.spec.ts, us-17-4-duplicate-applicants.spec.ts, exit service cov and boundary specs, US-16.3 staff-details test (mocks the capability projection).",
+  "provisional": [
+    "Each partition has its own write capability (hr.partition.<p>.write), separate from read.",
+    "Sensitive values are stored encrypted in typed *_ciphertext columns.",
+    "A person-to-person link is kind same_person with a closed list of proof classes, no typed proof reference.",
+    "hr.linkage.verify covers both propose and confirm; neither person on the records may act.",
+    "POST /hr/linkages stays withheld.",
+    "Scheduling an exit needs a fresh step-up too; offboarding's own path (exits.schedule) is unchanged and has no leaver or version check.",
+    "The school of a link is in the path, so no body or query field names it.",
+    "The link picker lists staff through hr.employment.read, filtered to the open record's school.",
+    "The compensation column is pay_amount_minor."
+  ],
+  "hand_written_lines": {
+    "added": 5361,
+    "removed": 502,
+    "method": "git diff --numstat origin/dev...HEAD without packages, openapi, operation catalogue, inventories, fixtures, wire inventory, pins"
+  }
+}

@@ -180,6 +180,15 @@ export class EmploymentRelationshipsExitDto {
   @IsString()
   @Length(1, 500)
   reason!: string;
+
+  @ApiProperty({
+    description: 'The employment version that was read; 409 when it changed',
+    minimum: 1,
+  })
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  expected_version!: number;
 }
 
 /** DELETE /hr/employments/:id/exit */
@@ -326,9 +335,17 @@ export class EmploymentRelationshipsDuplicateSignalDto {
 
   @ApiProperty({ type: 'array', items: EMPLOYMENT_MATCH_CLASS_ITEM_SCHEMA })
   matching_classes!: EmploymentMatchClass[];
+
+  @ApiProperty()
+  left_name!: string;
+
+  @ApiProperty()
+  right_name!: string;
 }
 
 export class EmploymentRelationshipsDuplicateSignalPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [EmploymentRelationshipsDuplicateSignalDto] })
   data!: EmploymentRelationshipsDuplicateSignalDto[];
 
@@ -357,9 +374,17 @@ export class EmploymentRelationshipsLinkageViewDto {
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   created_at!: string | null;
+
+  @ApiProperty()
+  left_name!: string;
+
+  @ApiProperty()
+  right_name!: string;
 }
 
 export class EmploymentRelationshipsLinkagePageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [EmploymentRelationshipsLinkageViewDto] })
   data!: EmploymentRelationshipsLinkageViewDto[];
 

@@ -62,6 +62,10 @@ describe('FR-010 prototype modules stay absent', () => {
       // Feature 55: the receipt read is @StoredSchoolCapability(
       // 'provider.callback.receipt.read'), a named school grant.
       ['/admin/integrations/callbacks', 'provider.callback.receipt.read'],
+      // Feature 17 CAP-READ, P5-40: EmploymentRecordsPage reads GET /hr/employment-choices,
+      // admitted by EmploymentCapabilityGuard on the stored hr.employment.read grant.
+      // Not yet reviewed by a verifier.
+      ['/hr/employment-records', 'hr.employment.read'],
       ['/attendance/policy', 'BP-ATTENDANCE-POLICY-001'],
       // Reviewed #678: roster-batch-access.ts names the operation; the learner-batch
       // controllers are @SchoolCapability('BP-LEARNER-ONBOARD-BATCH-001') (#683).

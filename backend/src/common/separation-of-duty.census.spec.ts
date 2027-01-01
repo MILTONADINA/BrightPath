@@ -248,6 +248,13 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'tvet.certification_rule_draft.end',
     proofs: [AUTHORITY_DRAFT_PROOF],
   },
+  // Feature 17 employment records. Ledger BM-242.
+  // Review file: merge-receipts/verifier-b0101-employment.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  ...['exit_cancel', 'link_propose', 'link_confirm'].map((act) => ({
+    id: `employment.record.${act}`,
+    proofs: ['src/staff/employment-ruled-acts.spec.ts'],
+  })),
   // Feature 09 FR-024.d. no accepted review on file;
   // supervisor ruling 2026-12-23, owner confirms before main.
   {
@@ -1139,6 +1146,21 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'reportcard.delivery.observation.read',
   'offline.boundary.manifest.publish',
   'sync.retained_report.create',
+  // Feature 17 employment records. Ledger BM-242.
+  // Review file: merge-receipts/verifier-b0101-employment.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'employment.record.choices_read',
+  'employment.record.create',
+  'employment.record.duplicate_list',
+  'employment.record.exit_schedule',
+  'employment.record.link_list',
+  'employment.record.link_proposal_list',
+  'employment.record.link_record',
+  'employment.record.list',
+  'employment.record.partition_read',
+  'employment.record.partition_write',
+  'employment.record.read',
+  'employment.record.version',
   // A hire grants nothing and names no second actor (feature 17 D17-HIRE-005).
   // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
   // supervisor ruling 2026-12-23, owner confirms before main

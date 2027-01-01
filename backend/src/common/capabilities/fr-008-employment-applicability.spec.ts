@@ -19,14 +19,14 @@ import { EmploymentRelationshipsLinkageController } from '../../staff/employment
 
 const VOCABULARY = new Set<string>(Object.values(EMPLOYMENT_OPERATIONS));
 
-function guardFor(operation: string | undefined, admitted: string[]) {
+function guardFor(operation: string | undefined) {
   const reflector = {
     get: jest.fn(() =>
       operation ? { operation, capability: 'hr.employment.create' } : undefined,
     ),
   } as unknown as Reflector;
   const guard = new EmploymentAdmissionGuard(reflector);
-  guard.admitted = new Set(admitted);
+  guard.restricted = () => true;
   const context = {
     getHandler: () => () => undefined,
   } as unknown as ExecutionContext;
@@ -147,7 +147,7 @@ describe('FR-008 BP-GLOBAL-AC-013 employment applicability gate', () => {
     ).toBe(true);
   });
 
-  it('an unmapped operation is blocked, and the guard refuses it even when admitted and not otherwise blocked', () => {
+  it('an unmapped operation is blocked, and the guard refuses it in a restricted runtime', () => {
     const tables = {
       entries: allApplies(),
       operationRequirements: EMPLOYMENT_OPERATION_REQUIREMENTS,
@@ -161,19 +161,15 @@ describe('FR-008 BP-GLOBAL-AC-013 employment applicability gate', () => {
       }),
     ).toBe(true);
 
-    const { guard, context } = guardFor('employment.future.operation', [
-      'employment.future.operation',
-    ]);
+    const { guard, context } = guardFor('employment.future.operation');
     expect(refusal(() => guard.canActivate(context))).toEqual({
       status: 404,
       code: 'RELEASE.OPERATION.DISABLED',
     });
   });
 
-  it('admits only when the profile admits it AND the applicability gate is clear', () => {
-    const { guard, context } = guardFor(EMPLOYMENT_OPERATIONS.VERSION, [
-      EMPLOYMENT_OPERATIONS.VERSION,
-    ]);
+  it('a restricted runtime admits only a clear applicability gate, and never a withheld act', () => {
+    const { guard, context } = guardFor(EMPLOYMENT_OPERATIONS.VERSION);
     guard.blocked = (op) =>
       activationBlocked(op, {
         entries: allApplies(),
@@ -181,13 +177,19 @@ describe('FR-008 BP-GLOBAL-AC-013 employment applicability gate', () => {
       });
     expect(guard.canActivate(context)).toBe(true);
 
-    guard.admitted = new Set();
+    const withheld = guardFor(EMPLOYMENT_OPERATIONS.LINKAGE_RECORD);
+    withheld.guard.blocked = () => false;
+    expect(refusal(() => withheld.guard.canActivate(withheld.context))).toEqual(
+      { status: 404, code: 'RELEASE.OPERATION.DISABLED' },
+    );
+
+    guard.blocked = () => true;
     expect(refusal(() => guard.canActivate(context))).toEqual({
       status: 404,
       code: 'RELEASE.OPERATION.DISABLED',
     });
 
-    const unmarked = guardFor(undefined, [EMPLOYMENT_OPERATIONS.VERSION]);
+    const unmarked = guardFor(undefined);
     unmarked.guard.blocked = () => false;
     expect(refusal(() => unmarked.guard.canActivate(unmarked.context))).toEqual(
       { status: 404, code: 'RELEASE.OPERATION.DISABLED' },

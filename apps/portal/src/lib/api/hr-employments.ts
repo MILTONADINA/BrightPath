@@ -1,19 +1,9 @@
 /**
- * feature-17 employment relationships: portal client for the NestJS
- * `hr/*` operations (backend/src/staff/employment-relationships*.controller.ts).
- *
- * - Same-origin backend API only (`backendApi`); no Supabase business calls.
- * - Online-only (FR-006 / BP-GLOBAL-AC-005): nothing here is cached in a
- *   service worker, IndexedDB or localStorage, and no write is queued or
- *   replayed. The shared transport already refuses to auto-retry non-GET
- *   requests; a caller retries a lost response itself, online, with the SAME
- *   intent id so the server returns the first outcome (ZERO_OR_ONE).
- * - Every mutation sends `intent_id` in the body and the same value as the
- *   `Idempotency-Key` header (cross-spec API convention 2).
- *
- * Every operation is disabled in every release profile today; the server
- * answers `404 RELEASE.OPERATION.DISABLED`, which callers treat as a disabled
- * state by code (see components/staff/employment/employmentErrors.ts).
+ * feature-17 portal client for the NestJS `hr/*` operations (same origin,
+ * online only, FR-006: nothing cached, queued or replayed). Every mutation
+ * sends `intent_id` in the body and as `Idempotency-Key`; a caller retries a
+ * lost response with the SAME id. Disabled operations answer
+ * `404 RELEASE.OPERATION.DISABLED` (see employmentErrors.ts).
  */
 import { backendApi } from './backendApi';
 
@@ -40,6 +30,8 @@ export const EMPLOYMENT_LINKAGE_KINDS = [
   'person_employment',
   'employment_payee',
 ] as const;
+/** A recorded link may also join two staff records (two-person route). */
+export type EmploymentListedLinkKind = (typeof EMPLOYMENT_LINKAGE_KINDS)[number] | 'same_person';
 export type EmploymentLinkageKind = (typeof EMPLOYMENT_LINKAGE_KINDS)[number];
 
 export const EMPLOYMENT_LINKAGE_SCOPES = ['LEAF', 'TENANT'] as const;
@@ -72,6 +64,8 @@ export interface HrExitInput {
   /** ISO 8601 instant with offset */
   effective_at: string;
   reason: string;
+  /** The employment version that was read. */
+  expected_version: number;
 }
 
 export interface HrLinkageInput {
@@ -261,15 +255,19 @@ export type HrMatchClass = 'email' | 'name' | 'phone' | 'national_id';
 export interface HrDuplicateSignal {
   left_staff_id: string;
   right_staff_id: string;
+  left_name?: string;
+  right_name?: string;
   matching_classes: HrMatchClass[];
 }
 
 export interface HrLinkageListItem {
   id: string;
-  kind: EmploymentLinkageKind;
+  kind: EmploymentListedLinkKind;
   scope_kind: EmploymentLinkageScope;
   left_ref: string;
   right_ref: string;
+  left_name?: string;
+  right_name?: string;
   state: 'pending' | 'verified';
   created_at: string | null;
 }

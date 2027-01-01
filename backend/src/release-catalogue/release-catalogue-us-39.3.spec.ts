@@ -107,6 +107,22 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // Review file: no accepted review on file
       // supervisor ruling 2026-12-23, owner confirms before main
       'finance.payment_status.read',
+      // Employment records: on no release list, default 19; ledger BM-242.
+      'employment.record.choices_read',
+      'employment.record.create',
+      'employment.record.duplicate_list',
+      'employment.record.exit_cancel',
+      'employment.record.exit_schedule',
+      'employment.record.link_confirm',
+      'employment.record.link_list',
+      'employment.record.link_proposal_list',
+      'employment.record.link_propose',
+      'employment.record.link_record',
+      'employment.record.list',
+      'employment.record.partition_read',
+      'employment.record.partition_write',
+      'employment.record.read',
+      'employment.record.version',
       // Feature 09 moderation rows (ledger BM-242): no release may run them yet
       // (default 19, owner confirms before main).
       'communication.moderation.case.appeal',

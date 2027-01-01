@@ -17,8 +17,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 import {
@@ -46,11 +45,9 @@ import {
 } from './employment-relationships-docs.helper';
 
 /**
- * feature-17 employment relationships (BP-EMPLOYMENT-TERMS-001). Every route is
- * absent from the release profile, so EmploymentAdmissionGuard answers
- * `404 RELEASE.OPERATION.DISABLED` before auth or any domain read. When a
- * profile admits one, the per-operation capability (deny-by-default) still
- * decides; the role label below only resolves the caller's school scope.
+ * feature-17 employment relationships (BP-EMPLOYMENT-TERMS-001). Each route is
+ * admitted by a stored school grant of its capability and reaches only the
+ * schools where it is held.
  */
 @ApiTags('HR Employment')
 @ApiBearerAuth('supabase-jwt')
@@ -60,13 +57,7 @@ import {
   description: 'Unknown, out-of-scope or disabled operation',
 })
 @Controller('hr/employments')
-@UseGuards(
-  EmploymentAdmissionGuard,
-  SupabaseGuard,
-  RolesGuard,
-  EmploymentCapabilityGuard,
-)
-@Roles(UserRole.ADMIN)
+@UseGuards(EmploymentAdmissionGuard, SupabaseGuard, EmploymentCapabilityGuard)
 export class EmploymentRelationshipsController {
   constructor(
     private readonly terms: EmploymentRelationshipsTermsService,

@@ -124,6 +124,8 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/academic/grade-level-schools',
   'GET /api/v1/academic/grade-levels',
   'GET /api/v1/academic/grade-levels/:id',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'DELETE /api/v1/hr/employments/:id/exit',
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft_list).
   'GET /api/v1/access/duty-rules/platform/drafts',
@@ -256,6 +258,20 @@ const DENY_ONLY_BINDINGS = [
   // yet; owner confirms before main.
   // no accepted review on file; supervisor ruling 2026-12-23.
   'GET /api/v1/ops/signals',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'GET /api/v1/hr/employment-choices',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'GET /api/v1/hr/employments',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'GET /api/v1/hr/employments/:id',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'GET /api/v1/hr/linkages',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'GET /api/v1/hr/linkages/possible-duplicates',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'GET /api/v1/hr/schools/:organizationId/linkage-proposals',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'GET /api/v1/hr/staff/:id/partitions/:partition',
   'GET /api/v1/platform/cancellation-terms/:tenantId/versions',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
@@ -410,6 +426,20 @@ const DENY_ONLY_BINDINGS = [
   // yet; owner confirms before main.
   // no accepted review on file; supervisor ruling 2026-12-23.
   'POST /api/v1/integrations/callbacks/receipts/:id/reconcile',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'POST /api/v1/hr/employments',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'POST /api/v1/hr/employments/:id/exit',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'POST /api/v1/hr/employments/:id/partitions/:partition',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'POST /api/v1/hr/employments/:id/versions',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'POST /api/v1/hr/linkage-proposals/:id/confirm',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'POST /api/v1/hr/linkages',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'POST /api/v1/hr/schools/:organizationId/linkage-proposals',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/ops/signal-inventories',

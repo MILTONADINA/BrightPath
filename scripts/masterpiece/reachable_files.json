@@ -1282,6 +1282,7 @@
 "apps/portal/src/components/navigation/capability-projection/grantRouting.ts",
 "apps/portal/src/components/navigation/capability-projection/index.ts",
 "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts",
+"apps/portal/src/components/navigation/capability-projection/navPageBindings.ts",
 "apps/portal/src/components/navigation/capability-projection/projectionKeyContext.ts",
 "apps/portal/src/components/navigation/capability-projection/responseFromError.ts",
 "apps/portal/src/components/navigation/capability-projection/teacherDeclarations.detail.ts",

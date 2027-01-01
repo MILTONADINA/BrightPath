@@ -50,6 +50,7 @@ describe('ProviderCallbackReceiptsController', () => {
         'r1',
         dto,
         scope,
+        null,
       );
     },
   );

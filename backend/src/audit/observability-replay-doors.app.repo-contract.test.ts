@@ -90,6 +90,8 @@ let sibling = '';
 let holder = '';
 let bare = '';
 let elsewhere = '';
+/** Holds both receipt grants under a second-factor condition. */
+let stepper = '';
 /** On the roster, naming the duties, with no platform_operator grant. */
 let ungranted = '';
 /** Live platform_operator grant, rostered for the evidence read only. */
@@ -102,6 +104,7 @@ async function grant(
   person: string,
   organizationId: string,
   capability: string,
+  mfaCondition: 'NONE' | 'REQUIRED' = 'NONE',
 ): Promise<void> {
   await prisma.access_grants.create({
     data: {
@@ -110,6 +113,7 @@ async function grant(
       organization_id: organizationId,
       principal_id: person,
       operations: [capability],
+      mfa_condition: mfaCondition,
       status: 'ACTIVE',
       effective_from: new Date(Date.now() - 60_000),
       granted_by: world.operator,
@@ -141,6 +145,7 @@ beforeAll(async () => {
   holder = await member();
   bare = await member();
   elsewhere = await member();
+  stepper = await member();
   sibling = await prisma.$transaction(async (tx) => {
     const made = await tx.organizations.create({
       data: { tenant_id: tenantId, name: 'Sibling', type: 'school' },
@@ -341,6 +346,28 @@ it('api-provider-observability map, school duty: a named grant holder reads and 
   as(elsewhere, tenantId, sibling);
   expect((await http().get(route)).status).toBe(404);
   expect((await act()).status).toBe(404);
+  // A role label with no grant opens nothing.
+  await prisma.user_roles.create({
+    data: {
+      user_id: bare,
+      tenant_id: tenantId,
+      organization_id: school,
+      role: 'admin',
+    },
+  });
+  as(bare);
+  expect((await http().get(route)).status).toBe(403);
+  expect((await act()).status).toBe(403);
+  // A grant under a second-factor condition, in a session that proved none.
+  await grant(stepper, school, 'provider.callback.receipt.read', 'REQUIRED');
+  await grant(stepper, school, 'provider.callback.reconcile', 'REQUIRED');
+  as(stepper);
+  for (const answer of [await http().get(route), await act()]) {
+    expect([answer.status, JSON.stringify(answer.body)]).toEqual([
+      403,
+      expect.stringContaining('SECURITY.STEP_UP.REQUIRED'),
+    ]);
+  }
   support(holder);
   expect((await http().get(route)).status).toBe(403);
   expect((await act()).status).toBe(403);
@@ -407,6 +434,13 @@ it('receipt list and acting school: paged, own school only, and a revoked grant 
       .send(body);
   expect((await act()).status).toBe(200);
   // The answer is now stored under the key; the live grant is read before it.
+  // (The stored answer itself is not asked for again with a live grant: the
+  // in-process database drops the connection after a duplicate key.)
+  expect(
+    await prisma.idempotency_keys.count({
+      where: { path: { contains: ids[0] }, status_code: 200 },
+    }),
+  ).toBe(1);
   await prisma.access_grants.updateMany({
     where: {
       tenant_id: tenantId,

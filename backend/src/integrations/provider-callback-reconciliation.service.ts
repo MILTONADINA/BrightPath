@@ -62,9 +62,10 @@ export class ProviderCallbackReconciliationService {
     id: string,
     dto: ApiProviderObservabilityReconcileDto,
     scope: ActorOrganizationScope,
+    sessionId: string | null = null,
   ) {
     return this.prisma.$transaction((tx) =>
-      reconcileInTx(tx, { tenantId, actorId, id, dto, scope }),
+      reconcileInTx(tx, { tenantId, actorId, id, dto, scope, sessionId }),
     );
   }
 }

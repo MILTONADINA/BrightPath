@@ -1,12 +1,13 @@
 /**
  * Feature 55 FR-005 - record one reconciliation outcome. The receipt is locked,
- * the live grant is read again in the writing transaction before anything is
- * answered or written, and one intent is bound to one person, receipt, outcome
+ * the live grant and this session's second factor are read again in the writing
+ * transaction before anything is answered or written, and one intent is bound to one person, receipt, outcome
  * and reason. Every refusal before the first write releases the intent.
  * Recording never applies or replays a provider effect.
  */
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { loadSessionElevation } from '../auth/mfa-session-proof.helper';
 import { schoolsHolding } from '../auth/role-grants/school-capability-schools.helper';
 import { beforeWrite } from '../common/errors/before-write.helper';
 import { DomainException } from '../common/errors/domain.exception';
@@ -29,19 +30,24 @@ export interface ReconcileCommand {
   dto: ApiProviderObservabilityReconcileDto;
   /** The acting school the guards admitted. */
   scope: ActorOrganizationScope;
+  /** The provider session; null never proves a second factor. */
+  sessionId: string | null;
 }
 
 /** The schools of the admitted scope where the grant is still live now. */
 async function liveScope(
   tx: Prisma.TransactionClient,
-  { tenantId, actorId, scope }: ReconcileCommand,
+  { tenantId, actorId, scope, sessionId }: ReconcileCommand,
 ): Promise<ActorOrganizationScope> {
+  // Read after the lock: a proof that ran out during the wait refuses.
+  const elevation = await loadSessionElevation(tx, actorId, sessionId);
   const held = await schoolsHolding(
     tenantId,
     actorId,
     'provider.callback.reconcile',
     new Date(),
     tx,
+    elevation !== null,
   );
   const organizationIds = scope.organizationIds.filter((id) =>
     held.includes(id),

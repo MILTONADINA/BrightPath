@@ -3,7 +3,7 @@
   "verdict": "PARTIAL",
   "branch": "feature/cloud-b0101-old-evidence",
   "base": "origin/feature/ready-j188-20261231 (6560bab599)",
-  "head": "db5b3ef0829e61e9ad8a54c1222f85b6afe281bd",
+  "head": "7be39e90dfdc7c867a57c7cfe9799e124877a3b3",
   "head_note": "last code commit; the report is committed after it",
   "items": {
     "J183 discussion policy": {
@@ -26,8 +26,9 @@
     "FR-009.a append-only history and source custody: *_lms_published_source_custody.sql not brought; the published rows have no new trigger here (supabase/migrations/20261231100000_lms_evidence_drafts.sql guards drafts only)",
     "no error-contract rows for the LMS_RECORD_* codes (backend/src/lms/evidence/lms-record.family.ts:81)",
     "whole-way test stubs SupabaseGuard and mounts only LmsEvidenceModule (backend/src/lms/evidence/lms-records.spec-helper.ts, recordsApp): global release admission and idempotency interceptor are not in it; menu entry is proved by portal tests, not in the same run",
-    "portal: no separate test for step-up retry or an undone edit keeping the intent id (apps/portal/src/pages/lms/records/LmsRecords.test.tsx)",
-    "migrations not applied to a real Postgres; SQL checked by the two static scripts only"
+    "migrations not applied to a real Postgres; SQL checked by the two static scripts only",
+    "portal: no test for step-up retry, an undone edit keeping the intent id, or a school switch dropping the other school's page (code: RecordScreen.tsx page state and form key; PickedField.tsx query key)",
+    "AC-D3: guard refusals (step-up, missing grant) never reach an interceptor, so no key is claimed; the thrown-error assertions cover the refusals from the handler (superseded, stale, self-approval, lock-time)"
   ],
   "provisional": [
     "Old lane services and specs not ported: their admission port defaulted to refuse; the three families are rebuilt on the J188 pattern",
@@ -37,7 +38,8 @@
     "Six new capabilities; publish/record need a second factor, draft does not",
     "All operations on no release list, not in enabled-screens; each family cites its own pending id (ledger BM-242)",
     "Record rows are school operations without deny_only (that flag is for unlisted platform operator rows and G5.5 refuses it otherwise)",
-    "components/governed does not exist at this base; screens follow the record-screens form; some strings are inline in the components, the rest in recordsConfig.ts"
+    "components/governed does not exist at this base; screens follow the record-screens form; some strings are inline in the components, the rest in recordsConfig.ts",
+    "The measurement choice list (backend/src/lms/evidence/lms-record-choices.service.ts) reads lms_measurement_evidence with no tenant or school filter: the table is release-wide device evidence, so a school grant holder sees its journey, device model and size labels. The narrower alternative is to show nothing, which leaves no media record possible"
   ],
   "hand_written_lines": "53 files, +3175 -5 against base, excluding openapi, operation catalogue, generated projections, census inventories and pins (includes tests)",
   "tests": {
@@ -54,7 +56,9 @@
     "code-quality-subgates unbounded-queries, god-files": "PASS",
     "check-domain-persistence-contract, check-migration-rls": "red on other tables; no lms_ line",
     "census-pins --check": "PASS compiledBindings=3463 typedCatalogueBindings=432 cataloguedTenantRoutes=241",
-    "gitleaks git --log-opts=origin/dev..HEAD": "no leaks found, exit 0"
+    "gitleaks git --log-opts=origin/dev..HEAD": "no leaks found, exit 0",
+    "jest src/lms/evidence (final)": "Tests: 73 passed, 73 total",
+    "check-wire-contract-roundtrip": "inventory rewritten by its writer; still red on floors and baseline entries that name no lms_ field (the baseline is not edited)"
   },
   "reds_by_name": [
     "G1.6 separation-of-duty census: classifies every catalogue entry exactly once (lms.measurement.*)",
@@ -68,10 +72,21 @@
     "INV-AUTHZ-355 profile writers closed list",
     "FR-001, FR-002, FR-003, FR-004, FR-006 validation ratchets (lists identical to base)",
     "portal-capability-id-census: every ask is read",
-    "FR-010.prototypeModulesAbsent: ships exactly the reviewed list A bindings"
+    "FR-010.prototypeModulesAbsent: ships exactly the reviewed list A bindings",
+    "check-wire-contract-roundtrip: inventoryFloor, mappedFloor, platform_school_offers.amount_minor, hr_staff_assignments.effective_from/to"
   ],
   "not_run": [
     "Dart client regeneration (later step by rule)",
     "full backend or portal suite"
+  ],
+  "exact_list_and_pin_edits": [
+    "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts (PINNED)",
+    "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts (PENDING_REGISTRATION, ledger BM-242)",
+    "backend/src/common/separation-of-duty.census.spec.ts",
+    "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec-helper.ts (decider LmsRecordGuard), G3.3.first-half-operations.spec.ts, G3.3.catalogue-scope-census.pins.json",
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.pins.json (census-pins writer)",
+    "apps/portal/src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts (3 reviewed entries)",
+    "apps/portal/src/tests/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx (NOT_IN_RELEASE_BUILD, 3 hrefs)",
+    "features/feature-67-lms-discussion-unlocking.md and features/feature-69-lms-offline-experience.md (requirement lines the new capabilities cite)"
   ]
 }

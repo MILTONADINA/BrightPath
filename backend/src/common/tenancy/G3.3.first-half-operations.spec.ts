@@ -329,6 +329,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   BODY_SCHOOL_GRANT: ['classes.class.create', 'academic.grade_level.create'],
   // AS-GL1 to AS-GL4: the screen's own ids.
+  // Review file: merge-receipts/verifier-b0101-grade-levels.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
   LEVEL_HOLDER_READ: ['academic.grade_level.list'],
   LEVEL_SCHOOLS_READ: ['academic.grade_level.schools'],
   LEVEL_CREATE_DOOR: ['academic.grade_level.add'],

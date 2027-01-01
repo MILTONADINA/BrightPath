@@ -137,6 +137,21 @@ describe('AS-GL2 and AS-GL3 the holder reads', () => {
     expect(codes((response.body as Row).data)).toEqual(['S1']);
   });
 
+  it('AS-GL3: the acting school narrows both lists for a holder of two', async () => {
+    holding();
+    holding({ organization_id: SIBLING });
+    const classList = await get('/classes/grade-levels').set(
+      'x-school-id',
+      SCHOOL,
+    );
+    const academicList = await get('/academic/grade-levels').set(
+      'x-school-id',
+      SCHOOL,
+    );
+    expect(codes(classList.body)).toEqual(['G1']);
+    expect(codes((academicList.body as Row).data)).toEqual(['G1']);
+  });
+
   it('AS-GL3: a school the holder does not hold is not found', async () => {
     holding();
     expect(

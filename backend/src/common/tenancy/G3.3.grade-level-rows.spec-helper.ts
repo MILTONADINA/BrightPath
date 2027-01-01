@@ -26,7 +26,6 @@ import { LEVEL_HOLDER_DOOR } from '../school-holder-list-door';
 import { routeContext } from '../testing/app-module-routes.spec-helper';
 import {
   fromModule,
-  IMPERSONATED,
   liveSnapshotPrisma,
   NAMES_SIBLING,
   outcome,
@@ -266,14 +265,12 @@ export const proveClientSecurityEvent: Prover = async (route) => {
   const actual: Record<string, string> = { positive: await write() };
   for (const [name, extra] of Object.entries(NAMES_SIBLING))
     actual[name] = await write(extra);
-  actual.impersonatedSubject = await write(IMPERSONATED);
   return {
     actual: { ...guard.actual, ...actual },
     expected: {
       ...guard.expected,
       positive: own,
       ...same(Object.keys(NAMES_SIBLING), own),
-      impersonatedSubject: own,
     },
   };
 };

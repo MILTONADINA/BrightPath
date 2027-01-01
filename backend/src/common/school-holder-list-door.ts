@@ -69,13 +69,21 @@ export async function admitCohortHolder(
     },
     denials,
   );
+  // AS-GL2, AS-GL3: a named acting school narrows a holder of several.
+  const acting =
+    door[0] === LEVEL_HOLDER_DOOR
+      ? request.headers?.['x-school-id']
+      : undefined;
+  const schools = acting
+    ? grantedSchools.filter((id) => id === acting)
+    : grantedSchools;
   request.tenantId = tenantId;
   request.authorizedRoleRows = [];
   request.organizationScope = {
     tenantWide: false,
-    organizationIds: grantedSchools,
+    organizationIds: schools,
   };
-  (request as HeldRequest).heldSchools = grantedSchools;
+  (request as HeldRequest).heldSchools = schools;
   return true;
 }
 

@@ -947,8 +947,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // Feature 30 AS-GL1 to AS-GL4 (brief b0101): one school's grade-level reads
   // and upkeep, and the screen's own client audit event; no text names a second
   // actor (a grade level is not a publication).
-  // merge-receipts/verifier-b0101-grade-levels.json,
-  // supervisor ruling 2026-12-23, owner confirms before main.
+  // Review file: merge-receipts/verifier-b0101-grade-levels.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
   'academic.grade_level.add',
   'academic.grade_level.delete',
   'academic.grade_level.list',

@@ -18,7 +18,11 @@ import {
   type Row,
 } from '../auth/role-grants/named-grant-route.spec-helper';
 import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalogue';
+import type { Request } from 'express';
+import type { PrismaService } from '../prisma/prisma.service';
 import { TimetableModule } from '../timetable/timetable.module';
+import { offeringAct } from './university-offering-act.helper';
+import { offeringDraftReplay } from './university-offering-replay.helper';
 import { UniversityModule } from './university.module';
 
 const id = (n: number) =>
@@ -277,6 +281,58 @@ describe('FR-021 offering and mapping by two people', () => {
     const res = await publish(w, SECOND, draftId);
     expect(res.status).toBe(403);
     expect(offerings(w)).toEqual([]);
+  });
+
+  it('reads the second factor again behind the lock and leaves the request id free', async () => {
+    const w = world();
+    const draftId = await drafted(w);
+    const live = w.db.$queryRaw;
+    w.db.$executeRaw = () => {
+      w.db.$queryRaw = () => Promise.resolve([]);
+      return Promise.resolve(1);
+    };
+    expect((await publish(w, SECOND, draftId)).status).toBe(403);
+    expect(offerings(w)).toEqual([]);
+    w.db.$executeRaw = () => Promise.resolve(1);
+    w.db.$queryRaw = live;
+    expect((await publish(w, SECOND, draftId)).status).toBe(200);
+  });
+
+  it('says a refusal before the first write changed nothing', async () => {
+    const w = world();
+    const work = jest.fn();
+    await expect(
+      offeringAct(
+        w.db as unknown as PrismaService,
+        { tenantId: TENANT, userId: PERSON, sessionId: id(77) },
+        {
+          name: 'draft',
+          duty: 'tertiary.course_offering.draft',
+          organizationId: SCHOOL,
+          intentId: 'none',
+          content: [],
+        },
+        work,
+      ),
+    ).rejects.toMatchObject({ status: 403, provenNoEffect: true });
+    expect(work).not.toHaveBeenCalled();
+  });
+
+  it('answers a stored draft only where the school is still held', async () => {
+    const w = world();
+    const draftId = await drafted(w);
+    const replay = (organizationIds: string[]) =>
+      offeringDraftReplay(
+        w.db as unknown as PrismaService,
+        TENANT,
+        { id: draftId },
+        {
+          user: { sub: PERSON, tenant_id: TENANT },
+          organizationScope: { tenantWide: false, organizationIds },
+        } as unknown as Request,
+      );
+    await expect(replay([SCHOOL])).resolves.toMatchObject({ id: draftId });
+    await expect(replay([SIBLING])).rejects.toMatchObject({ status: 404 });
   });
 
   it('AC1 publishes, maps, confirms and shows the learner the section', async () => {

@@ -6,6 +6,8 @@ import { useCapabilityProjection } from '@/components/navigation/capability-proj
 import { STAFF_DATA_PARTITIONS, type StaffDataPartition } from '@/lib/api/hr-employments';
 
 export interface EmploymentGrants {
+  /** Holds hr.employment.read at some school. */
+  canRead: boolean;
   readable: StaffDataPartition[];
   writable: StaffDataPartition[];
   canLink: boolean;
@@ -38,6 +40,7 @@ export function useEmploymentGrants(): EmploymentGrants {
     bank_tax: admitted.has('hr.partition.bank_tax.write'),
   };
   return {
+    canRead: admitted.has('hr.employment.read'),
     readable: STAFF_DATA_PARTITIONS.filter((p) => reads[p]),
     writable: STAFF_DATA_PARTITIONS.filter((p) => writes[p]),
     canLink: admitted.has('hr.linkage.verify'),

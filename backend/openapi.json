@@ -14663,6 +14663,16 @@
         "operationId": "EmploymentChoicesController_list",
         "parameters": [
           {
+            "name": "staff_id",
+            "required": false,
+            "in": "query",
+            "description": "Only this person",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "cursor",
             "required": false,
             "in": "query",
@@ -14730,7 +14740,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Staff of the schools you read, with any current employment",
+        "summary": "Staff of the schools where you hold an employment record duty",
         "tags": [
           "HR Employment"
         ]
@@ -176813,6 +176823,172 @@
         "summary": "Departments of the schools the caller acts for",
         "tags": [
           "University course catalogue"
+        ]
+      }
+    },
+    "/api/v1/tertiary/registration-rules/{family}": {
+      "get": {
+        "operationId": "RegistrationRulesController_history",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "registration_policy",
+                "late_transition_policy"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RuleHistoryDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Review institution registration rule versions",
+        "tags": [
+          "Tertiary registration rules"
+        ]
+      },
+      "post": {
+        "operationId": "RegistrationRulesController_record",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "registration_policy",
+                "late_transition_policy"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleActDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RuleVersionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft or independently publish registration rules",
+        "tags": [
+          "Tertiary registration rules"
         ]
       }
     },
@@ -365519,6 +365695,163 @@
           "items",
           "next_cursor",
           "pagination"
+        ]
+      },
+      "RuleLimitDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "limit"
+        ]
+      },
+      "RuleVersionDto": {
+        "type": "object",
+        "properties": {
+          "limits": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleLimitDto"
+            }
+          },
+          "authority": {
+            "type": "string"
+          },
+          "transitionKinds": {
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notation": {
+            "type": "string"
+          },
+          "noticeRequired": {
+            "type": "boolean"
+          },
+          "refundRequired": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          },
+          "action": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "ownDraft": {
+            "type": "boolean"
+          },
+          "recordedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "action",
+          "effectiveFrom",
+          "reason",
+          "ownDraft",
+          "recordedAt"
+        ]
+      },
+      "RuleHistoryDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleVersionDto"
+            }
+          },
+          "before": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "pagination",
+          "items"
+        ]
+      },
+      "RuleActDto": {
+        "type": "object",
+        "properties": {
+          "limits": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleLimitDto"
+            }
+          },
+          "authority": {
+            "type": "string"
+          },
+          "transitionKinds": {
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notation": {
+            "type": "string"
+          },
+          "noticeRequired": {
+            "type": "boolean"
+          },
+          "refundRequired": {
+            "type": "boolean"
+          },
+          "schoolId": {
+            "type": "string"
+          },
+          "intentId": {
+            "type": "string"
+          },
+          "baseVersion": {
+            "type": "number"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "publish"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "schoolId",
+          "intentId",
+          "baseVersion",
+          "action",
+          "reason"
         ]
       },
       "ResearchCatalogueChoiceDto": {

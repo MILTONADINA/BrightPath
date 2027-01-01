@@ -171,6 +171,17 @@ Acceptance (PROVISIONAL):
 - **AS-EC-AC7**: The proposer cannot confirm; another holder confirms the version read; an older version answers 409; neither person on the two records can propose or confirm.
 - **AS-EC-AC8**: A grant revoked, or a second factor lost, between the route guard and the write leaves no row.
 
+### Every holder reaches their own act (ruled 2027-01-01, PROVISIONAL; owner confirms before main)
+
+- A holder of only `hr.partition.<partition>.write`, or only `hr.linkage.verify`, reaches the employment records screen from the menu and is offered that act alone. `GET /hr/employment-choices` admits these grants too, at the schools where they are held, with the least each act needs: a partition writer gets names, ids and the id and version of the current employment; a linking holder gets names and ids. Period and exit state stay with `hr.employment.read`, school by school. A partition read grant alone opens no staff list. The other employment reads do not widen.
+- `GET /hr/employment-choices?staff_id=` answers that one person under the same rules, so the staff record can open the employment the server holds.
+
+Acceptance (PROVISIONAL):
+
+- **AS-EC-AC9**: Each holder of one write grant, and the holder of `hr.linkage.verify` alone, goes from the menu to a saved act; no other employment read opens to them.
+- **AS-EC-AC10**: Without a grant, with a role label only, a sibling school's or another tenant's grant, a support session or no second factor, the choices answer nothing. A person who reads at one school and writes at another sees period and exit state only at the first.
+- **AS-EC-AC11**: The staff record shows the partition form on the first visit, and the linked and possible-duplicate lists are read to their last page.
+
 ## Assumptions
 
 - No requirement of this feature is in list A, B or C of FIRST_SCHOOL_PORTAL_V1. The first school is staff-only and collects only name, work email, role grants and school assignment; personal phone, national ID and HR records are explicitly not collected in V1 (profile section 5).

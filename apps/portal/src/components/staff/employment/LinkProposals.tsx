@@ -16,7 +16,7 @@ import { listEmploymentChoices } from '@/lib/api/hr-employment-choices';
 import { withStepUp } from '@/lib/web-session/step-up-broker';
 import { classifyEmploymentError, type EmploymentError } from './employmentErrors';
 import { EmploymentEmpty, EmploymentErrorAlert, EmploymentLoading } from './EmploymentStatePanels';
-import { words } from './partitionFields';
+import { proofSentence, stateSentence } from './linkWords';
 import { useDraftIntent } from './useDraftIntent';
 
 export interface LinkProposalsProps {
@@ -104,7 +104,7 @@ export function LinkProposals({ staffId, organizationId, personName, online }: L
         )}
         <TextField select label="How it was shown" required value={proof} onChange={(e) => setProof(e.target.value as LinkProofClass)}>
           {LINK_PROOF_CLASSES.map((p) => (
-            <MenuItem key={p} value={p}>{words(p)}</MenuItem>
+            <MenuItem key={p} value={p}>{proofSentence(p)}</MenuItem>
           ))}
         </TextField>
         <Box><Button type="submit" variant="contained" disabled={busy || !online || !other || !proof}>Propose link</Button></Box>
@@ -122,7 +122,7 @@ export function LinkProposals({ staffId, organizationId, personName, online }: L
               action={row.can_confirm ? (
                 <Button color="inherit" disabled={busy || !online} onClick={() => confirm(row)}>Confirm</Button>
               ) : undefined}>
-              {row.left_name} and {row.right_name}: {words(row.proof_class)} ({row.state})
+              {row.left_name} and {row.right_name}. {proofSentence(row.proof_class)} {stateSentence(row.state)}
             </Alert>
           ))}
         </Box>

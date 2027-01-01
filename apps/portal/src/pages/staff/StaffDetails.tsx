@@ -14,6 +14,8 @@ import { fetchStaffById, updateStaff, type Staff } from "@/lib/api/staff";
 import { toast } from "sonner";
 import { EmploymentTabsContainer } from "@/components/staff/employment/EmploymentTabsContainer";
 import { useEmploymentGrants } from "@/components/staff/employment/useEmploymentGrants";
+import { recordOf } from "@/components/staff/employment/recordOf";
+import { listEmploymentChoices } from "@/lib/api/hr-employment-choices";
 import { CurrentTransitionField } from "@/pages/employment/components/CurrentTransitionField";
 import { withoutProtectedEmploymentFields } from "@/pages/employment/staffEmploymentFields";
 
@@ -53,6 +55,18 @@ export default function StaffDetails({ initialEdit = false }: { initialEdit?: bo
   });
 
   const staff = staffQuery.data;
+  // The employment the server already holds, for a viewer whose grant lists it.
+  const wanted = grants.canRead || grants.writable.length > 0;
+  const choice = useQuery({
+    queryKey: ["hr-employment-choice", staff?.id],
+    queryFn: () => listEmploymentChoices(undefined, staff!.id),
+    enabled: wanted && !!staff,
+    retry: false,
+    gcTime: 0,
+  });
+  const person = choice.data?.data.find(
+    (p) => p.staff_id === staff?.id && p.organization_id === staff?.organization_id,
+  );
   const fullName =
     staff?.profiles?.full_name ||
     [staff?.users?.first_name, staff?.users?.last_name].filter(Boolean).join(" ") ||
@@ -170,6 +184,7 @@ export default function StaffDetails({ initialEdit = false }: { initialEdit?: bo
         {/* feature-17: renders only a disabled state while the release profile disables hr/* */}
         {!staffQuery.isError && !staffQuery.isLoading && staff && (
           <EmploymentTabsContainer
+            key={staff.id}
             staffId={staff.id}
             userId={staff.user_id}
             organizationId={staff.organization_id}
@@ -177,6 +192,10 @@ export default function StaffDetails({ initialEdit = false }: { initialEdit?: bo
             heldPartitions={grants.readable}
             writablePartitions={grants.writable}
             canLink={grants.canLink}
+            canRead={grants.canRead && (!person?.employment || person.employment.effective_from !== null)}
+            initialRecord={recordOf(person)}
+            recordPending={wanted && choice.isLoading}
+            onChanged={() => void choice.refetch()}
           />
         )}
       </Box>

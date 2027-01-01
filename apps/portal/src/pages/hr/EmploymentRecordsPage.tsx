@@ -14,6 +14,7 @@ import Typography from '@mui/material/Typography';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { EmploymentTabsContainer } from '@/components/staff/employment/EmploymentTabsContainer';
 import { classifyEmploymentError } from '@/components/staff/employment/employmentErrors';
+import { recordOf } from '@/components/staff/employment/recordOf';
 import { useEmploymentGrants } from '@/components/staff/employment/useEmploymentGrants';
 import {
   EmploymentDenied,
@@ -22,23 +23,7 @@ import {
   EmploymentErrorAlert,
   EmploymentLoading,
 } from '@/components/staff/employment/EmploymentStatePanels';
-import { listEmploymentChoices, type HrEmploymentChoice } from '@/lib/api/hr-employment-choices';
-
-function recordOf(choice: HrEmploymentChoice) {
-  const e = choice.employment;
-  if (!e) return null;
-  return {
-    id: e.id,
-    version: {
-      id: `${e.id}:${e.current_version}`,
-      version: e.current_version,
-      effective_from: e.effective_from,
-      effective_to: e.effective_to,
-      reason: null,
-    },
-    exit: e.exit ? { ...e.exit, employment_id: e.id } : null,
-  };
-}
+import { listEmploymentChoices } from '@/lib/api/hr-employment-choices';
 
 export default function EmploymentRecordsPage() {
   const grants = useEmploymentGrants();
@@ -96,6 +81,8 @@ export default function EmploymentRecordsPage() {
                 heldPartitions={grants.readable}
                 writablePartitions={grants.writable}
                 canLink={grants.canLink}
+                // A record without a start date is one this person may not read.
+                canRead={grants.canRead && (!person.employment || person.employment.effective_from !== null)}
                 initialRecord={recordOf(person)}
                 onChanged={() => void choices.refetch()}
               />

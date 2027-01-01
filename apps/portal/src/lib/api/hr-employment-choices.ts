@@ -19,10 +19,11 @@ export interface HrEmploymentChoice {
 
 export async function listEmploymentChoices(
   cursor?: string,
+  staffId?: string,
 ): Promise<{ data: HrEmploymentChoice[]; next_cursor: string | null }> {
   const { data } = await backendApi.get<{ data: HrEmploymentChoice[]; next_cursor: string | null }>(
     '/hr/employment-choices',
-    { params: cursor ? { cursor } : {} },
+    { params: { ...(cursor ? { cursor } : {}), ...(staffId ? { staff_id: staffId } : {}) } },
   );
   return data;
 }

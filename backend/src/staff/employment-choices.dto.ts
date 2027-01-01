@@ -4,6 +4,11 @@ import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
 
 /** GET /hr/employment-choices keyset page (limit 1..100, default 100). */
 export class EmploymentChoicesQueryDto {
+  @ApiPropertyOptional({ format: 'uuid', description: 'Only this person' })
+  @IsOptional()
+  @IsUUID()
+  staff_id?: string;
+
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
   @IsUUID()

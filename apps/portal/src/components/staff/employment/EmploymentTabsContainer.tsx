@@ -19,13 +19,12 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { ManageRolesDialog } from '@/components/staff/ManageRolesDialog';
 import {
   listEmployments,
-  listEmploymentLinkages,
-  listPossibleDuplicates,
   type HrEmploymentCreateResult,
   type HrEmploymentVersionRecord,
   type HrExitRecord,
   type StaffDataPartition,
 } from '@/lib/api/hr-employments';
+import { listEmploymentChoices } from '@/lib/api/hr-employment-choices';
 import { classifyEmploymentError } from './employmentErrors';
 import {
   EmploymentDenied,
@@ -39,7 +38,8 @@ import { HireEmploymentDialog } from './HireEmploymentDialog';
 import { EmploymentTermsTimeline } from './EmploymentTermsTimeline';
 import { ExitScheduler } from './ExitScheduler';
 import { PartitionTabs } from './PartitionTabs';
-import { LinkageReview, type ReviewSource } from './LinkageReview';
+import { LinkageReview } from './LinkageReview';
+import { useLinkageReviewLists } from './useLinkageReviewLists';
 import { LinkProposals } from './LinkProposals';
 
 export interface EmploymentTabsContainerProps {
@@ -57,6 +57,10 @@ export interface EmploymentTabsContainerProps {
   writablePartitions?: readonly StaffDataPartition[];
   /** Holds hr.linkage.verify: shows the propose and confirm screen. */
   canLink?: boolean;
+  /** False for a holder of a write or linking grant alone: only that act is shown. */
+  canRead?: boolean;
+  /** The server's record is still being read; no new record is offered yet. */
+  recordPending?: boolean;
   /** The record the server already holds for this person, to reopen it. */
   initialRecord?: { id: string; version: HrEmploymentVersionRecord; exit: HrExitRecord | null } | null;
   schoolName?: string;
@@ -64,22 +68,15 @@ export interface EmploymentTabsContainerProps {
   onChanged?: () => void;
 }
 
-const TAB_LABELS = ['Employment', 'Staff information', 'Linkage review'] as const;
+type Section = 'employment' | 'information' | 'linkage';
+const TAB_LABELS: Record<Section, string> = {
+  employment: 'Employment',
+  information: 'Staff information',
+  linkage: 'Linkage review',
+};
 
-const employmentProbeKey = (staffId: string) => ['hr-employments-probe', staffId] as const;
-const linkageReviewKey = (organizationId: string, list: 'signals' | 'linkages') =>
-  ['hr-linkage-review', organizationId, list] as const;
-
-/** Map a linkage-review query onto the screen states (online-only, never persisted). */
-function toSource<T>(
-  q: { isError: boolean; error: unknown; isSuccess: boolean; data?: { data: T[] }; fetchStatus: string; refetch: () => unknown },
-  online: boolean,
-): ReviewSource<T> {
-  if (q.isError) return { status: 'error', error: classifyEmploymentError(q.error), onRetry: () => void q.refetch() };
-  if (q.isSuccess && q.data) return { status: 'ready', data: q.data.data };
-  if (!online || q.fetchStatus === 'paused') return { status: 'offline' };
-  return { status: 'loading' };
-}
+const employmentProbeKey = (staffId: string, ownActOnly: boolean) =>
+  ['hr-employments-probe', staffId, ownActOnly] as const;
 
 function initialVersion(result: HrEmploymentCreateResult): HrEmploymentVersionRecord {
   const e = result.employment;
@@ -94,18 +91,40 @@ function initialVersion(result: HrEmploymentCreateResult): HrEmploymentVersionRe
 
 export function EmploymentTabsContainer(props: EmploymentTabsContainerProps) {
   const { staffId, userId, organizationId, personName, heldPartitions = [], initialRecord, onChanged } = props;
-  const { writablePartitions = [], canLink = false } = props;
+  const { writablePartitions = [], canLink = false, canRead = true, recordPending = false } = props;
   const online = useOnlineStatus();
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState<Section | null>(null);
   const [hireOpen, setHireOpen] = useState(false);
   const [rolesOpen, setRolesOpen] = useState(false);
   const [employmentId, setEmploymentId] = useState<string | null>(initialRecord?.id ?? null);
   const [versions, setVersions] = useState<HrEmploymentVersionRecord[]>(initialRecord ? [initialRecord.version] : []);
   const [exit, setExit] = useState<HrExitRecord | null>(initialRecord?.exit ?? null);
+  // A record that arrives after the first render still opens.
+  const [seeded, setSeeded] = useState(initialRecord?.id ?? null);
+  if (initialRecord && seeded !== initialRecord.id) {
+    setSeeded(initialRecord.id);
+    setEmploymentId(initialRecord.id);
+    setVersions([initialRecord.version]);
+    setExit(initialRecord.exit);
+  }
+
+  const ownActOnly = !canRead && (writablePartitions.length > 0 || canLink);
+  const sections: Section[] = ownActOnly
+    ? [
+        ...(writablePartitions.length > 0 ? (['information'] as const) : []),
+        ...(canLink ? (['linkage'] as const) : []),
+      ]
+    : ['employment', 'information', 'linkage'];
+  const section = tab && sections.includes(tab) ? tab : sections[0];
 
   const probe = useQuery({
-    queryKey: employmentProbeKey(staffId),
-    queryFn: () => listEmployments({ limit: 1 }),
+    queryKey: employmentProbeKey(staffId, ownActOnly),
+    // Each probe is a read that the viewer's own grants admit.
+    queryFn: async () => {
+      if (ownActOnly) await listEmploymentChoices(undefined, staffId);
+      else await listEmployments({ limit: 1 });
+      return true;
+    },
     retry: false,
     gcTime: 0,
     staleTime: 0,
@@ -114,19 +133,12 @@ export function EmploymentTabsContainer(props: EmploymentTabsContainerProps) {
 
   const probeError = probe.isError ? classifyEmploymentError(probe.error) : null;
 
-  // Linkage review reads load only while that tab is open (first page each).
-  const reviewOpen = tab === 2 && probe.isSuccess;
-  const reviewQuery = { retry: false, gcTime: 0, staleTime: 0, refetchOnWindowFocus: false, enabled: reviewOpen } as const;
-  const signalsQuery = useQuery({
-    queryKey: linkageReviewKey(organizationId, 'signals'),
-    queryFn: () => listPossibleDuplicates({ organizationId }),
-    ...reviewQuery,
-  });
-  const linkagesQuery = useQuery({
-    queryKey: linkageReviewKey(organizationId, 'linkages'),
-    queryFn: () => listEmploymentLinkages({ organizationId, state: 'verified' }),
-    ...reviewQuery,
-  });
+  // Linkage review reads load only while that tab is open.
+  const review = useLinkageReviewLists(
+    organizationId,
+    section === 'linkage' && !ownActOnly && probe.isSuccess,
+    online,
+  );
 
   let body: ReactNode;
   if (probeError?.kind === 'disabled') {
@@ -142,14 +154,17 @@ export function EmploymentTabsContainer(props: EmploymentTabsContainerProps) {
   } else {
     body = (
       <>
-        <Tabs value={tab} onChange={(_, v: number) => setTab(v)} aria-label="Employment sections" variant="scrollable" scrollButtons="auto">
-          {TAB_LABELS.map((label, i) => (
-            <Tab key={label} label={label} id={`employment-tab-${i}`} aria-controls={`employment-panel-${i}`} sx={{ textTransform: 'none' }} />
+        <Tabs value={section} onChange={(_, v: Section) => setTab(v)} aria-label="Employment sections" variant="scrollable" scrollButtons="auto">
+          {sections.map((each) => (
+            <Tab key={each} value={each} label={TAB_LABELS[each]} id={`employment-tab-${each}`}
+              aria-controls={`employment-panel-${each}`} sx={{ textTransform: 'none' }} />
           ))}
         </Tabs>
-        <Box role="tabpanel" id={`employment-panel-${tab}`} aria-labelledby={`employment-tab-${tab}`} sx={{ pt: 2 }}>
-          {tab === 0 && (
-            employmentId ? (
+        <Box role="tabpanel" id={`employment-panel-${section}`} aria-labelledby={`employment-tab-${section}`} sx={{ pt: 2 }}>
+          {section === 'employment' && (
+            recordPending && !employmentId ? (
+              <EmploymentLoading label="Loading employment records…" />
+            ) : employmentId ? (
               <Box sx={{ display: 'grid', gap: 4 }}>
                 <EmploymentTermsTimeline employmentId={employmentId} versions={versions} online={online}
                   onVersionAdded={(v) => { setVersions((list) => [...list, v]); onChanged?.(); }} />
@@ -165,16 +180,19 @@ export function EmploymentTabsContainer(props: EmploymentTabsContainerProps) {
               </Box>
             )
           )}
-          {tab === 1 && (
+          {section === 'information' && ownActOnly && !employmentId && !recordPending && (
+            <EmploymentEmpty>This person has no employment record to write against yet.</EmploymentEmpty>
+          )}
+          {section === 'information' && !(ownActOnly && !employmentId) && (
             <PartitionTabs staffId={staffId} heldPartitions={heldPartitions} writablePartitions={writablePartitions}
               employmentId={employmentId} online={online} />
           )}
-          {tab === 2 && (
+          {section === 'linkage' && !ownActOnly && (
             <LinkageReview organizationId={organizationId} online={online}
-              signals={toSource(signalsQuery, online)} linkages={toSource(linkagesQuery, online)}
-              canRecord={false} onRecorded={() => void linkagesQuery.refetch()} />
+              signals={review.signals} linkages={review.linkages}
+              canRecord={false} onRecorded={review.reloadLinkages} />
           )}
-          {tab === 2 && canLink && (
+          {section === 'linkage' && canLink && (
             <LinkProposals key={`${organizationId}:${staffId}`} staffId={staffId} organizationId={organizationId}
               personName={personName} online={online} />
           )}

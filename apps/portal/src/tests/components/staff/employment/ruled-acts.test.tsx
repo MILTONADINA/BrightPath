@@ -85,7 +85,7 @@ describe('link proposals', () => {
     fireEvent.mouseDown(screen.getByRole('combobox', { name: /other record of ada/i }));
     fireEvent.click(within(screen.getByRole('listbox')).getByText('Ben'));
     fireEvent.mouseDown(screen.getByRole('combobox', { name: /how it was shown/i }));
-    fireEvent.click(within(screen.getByRole('listbox')).getByText('school records compared'));
+    fireEvent.click(within(screen.getByRole('listbox')).getByText('The school’s records were compared.'));
     fireEvent.click(screen.getByRole('button', { name: 'Propose link' }));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
     expect(api.post.mock.calls[0][0]).toBe('/hr/schools/o1/linkage-proposals');

@@ -491,3 +491,186 @@ describe('AS-EC-AC7 linking two staff records of one person', () => {
     expect(world.rows('hr_linkages')).toHaveLength(1);
   });
 });
+
+/** One complete value set per partition, as its write route accepts it. */
+const VALUES: Record<string, Record<string, string | number>> = {
+  contact: { phone: '+254700000001' },
+  identity: { document_type: 'passport', document_number: 'A1' },
+  safeguarding: { check_outcome: 'clear', checked_on: '2026-01-05' },
+  qualifications: { title: 'Diploma' },
+  health: { accommodation: 'None needed' },
+  conduct: { record_kind: 'grievance', occurred_on: '2026-01-05' },
+  performance: { rating: 'meets', reviewed_on: '2026-01-05' },
+  compensation: {
+    currency: 'KES',
+    pay_amount_minor: 100,
+    pay_period: 'month',
+  },
+  bank_tax: { bank_name: 'Any', account_number: '1' },
+};
+
+const noOtherRead = async () => {
+  await get('/hr/employments').expect(403);
+};
+
+describe('AS-EC-AC9 the holder of one write grant reaches that act', () => {
+  it.each(Object.keys(VALUES))(
+    '%s: picks the person and saves, and reads nothing else',
+    async (partition) => {
+      const { staffId, id } = await employed();
+      named(PERSON, `hr.partition.${partition}.write`);
+      const listed = await get('/hr/employment-choices').expect(200);
+      expect(listed.body.data).toEqual([
+        {
+          staff_id: staffId,
+          organization_id: SCHOOL,
+          school_name: expect.any(String),
+          display_name: 'Musa',
+          employment: {
+            id,
+            current_version: 1,
+            effective_from: null,
+            effective_to: null,
+            exit: null,
+          },
+        },
+      ]);
+      await post(`/hr/employments/${id}/partitions/${partition}`, {
+        intent_id: randomUUID(),
+        ...VALUES[partition],
+      }).expect(201);
+      expect(world.rows(`hr_partition_${partition}`)).toHaveLength(1);
+      await noOtherRead();
+    },
+  );
+
+  it('hr.linkage.verify alone: picks the other record and proposes', async () => {
+    const left = await hired(MEMBER);
+    const right = await hired(OTHER_MEMBER);
+    named(PERSON, 'hr.linkage.verify');
+    const listed = await get('/hr/employment-choices').expect(200);
+    expect(
+      listed.body.data.map((row: { employment: unknown }) => row.employment),
+    ).toEqual([null, null]);
+    await post(`/hr/schools/${SCHOOL}/linkage-proposals`, {
+      intent_id: randomUUID(),
+      left_staff_id: left,
+      right_staff_id: right,
+      proof_class: 'person_confirmed',
+    }).expect(201);
+    expect(world.rows('hr_linkage_proposals')).toHaveLength(1);
+    await noOtherRead();
+  });
+
+  it('staff_id answers that one person only', async () => {
+    const { staffId } = await employed();
+    await hired(OTHER_MEMBER);
+    named(PERSON, 'hr.partition.contact.write');
+    const one = await get(`/hr/employment-choices?staff_id=${staffId}`).expect(
+      200,
+    );
+    expect(
+      one.body.data.map((row: { staff_id: string }) => row.staff_id),
+    ).toEqual([staffId]);
+    const none = await get(
+      `/hr/employment-choices?staff_id=${randomUUID()}`,
+    ).expect(200);
+    expect(none.body.data).toEqual([]);
+    await get('/hr/employment-choices?staff_id=x').expect(400);
+  });
+});
+
+describe('AS-EC-AC10 who the staff choices answer', () => {
+  const write = 'hr.partition.contact.write';
+
+  it.each<[string, () => void]>([
+    ['no grant', () => undefined],
+    [
+      'a partition read grant alone',
+      () => named(PERSON, 'hr.partition.contact.read'),
+    ],
+    [
+      'a role label only',
+      () => world.grant({ principal_id: PERSON, role: 'teacher' }),
+    ],
+    [
+      'another tenant',
+      () =>
+        world.named(write, {
+          tenant_id: '10000000-0000-4000-8000-000000000002',
+        }),
+    ],
+  ])('%s is refused', async (_name, arrange) => {
+    await employed();
+    arrange();
+    await get('/hr/employment-choices').expect(403);
+  });
+
+  it('a sibling school grant shows nobody of this school', async () => {
+    const { staffId } = await employed();
+    world.grant({
+      principal_id: PERSON,
+      role: 'teacher',
+      organization_id: SIBLING,
+    });
+    world.named(write, { organization_id: SIBLING });
+    const all = await get('/hr/employment-choices').expect(200);
+    expect(all.body.data).toEqual([]);
+    const one = await get(`/hr/employment-choices?staff_id=${staffId}`).expect(
+      200,
+    );
+    expect(one.body.data).toEqual([]);
+  });
+
+  it('a support session and a missing second factor are refused', async () => {
+    await employed();
+    named(PERSON, write);
+    await get('/hr/employment-choices')
+      .set('x-impersonator', ADMIN)
+      .expect(403);
+    factorLive = false;
+    const refused = await get('/hr/employment-choices').expect(403);
+    expect(refused.body.code).toBe('SECURITY.STEP_UP.REQUIRED');
+  });
+
+  it('reading at one school shows no period or exit at another', async () => {
+    const { id } = await employed();
+    const other = randomUUID();
+    world.rows('staff').push({
+      id: other,
+      tenant_id: TENANT,
+      organization_id: SIBLING,
+      user_id: OTHER_MEMBER,
+      deleted_at: null,
+      profiles: { tenant_id: TENANT },
+      users: { tenant_id: TENANT, first_name: 'Moraa', last_name: '' },
+    });
+    world.rows('hr_employments').push({
+      id: randomUUID(),
+      tenant_id: TENANT,
+      organization_id: SIBLING,
+      staff_id: other,
+      status: 'active',
+      current_version: 2,
+      effective_from: new Date('2025-01-01T00:00:00Z'),
+      effective_to: null,
+    });
+    named(PERSON, 'hr.employment.read');
+    world.grant({
+      principal_id: PERSON,
+      role: 'teacher',
+      organization_id: SIBLING,
+    });
+    world.named(write, { organization_id: SIBLING });
+    const listed = await get('/hr/employment-choices').expect(200);
+    const at = (school: string) =>
+      listed.body.data.find(
+        (row: { organization_id: string }) => row.organization_id === school,
+      ).employment;
+    expect(at(SCHOOL)).toMatchObject({ id, effective_from: '2026-01-05' });
+    expect(at(SIBLING)).toMatchObject({
+      current_version: 2,
+      effective_from: null,
+    });
+  });
+});

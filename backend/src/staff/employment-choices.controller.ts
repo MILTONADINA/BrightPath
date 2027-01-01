@@ -10,12 +10,11 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requireTenantId } from '../common/require-tenant-id';
 import { ProjectedResponse } from '../common/validation/response-projection';
-import {
-  EMPLOYMENT_CAPABILITIES,
-  EMPLOYMENT_OPERATIONS,
-} from '../common/capabilities/employment-relationships.capabilities';
+import { EMPLOYMENT_OPERATIONS } from '../common/capabilities/employment-relationships.capabilities';
 import { NO_STAFF_ORGANIZATION_SCOPE } from './staff-organization-scope.helper';
 import {
+  CHOICES_CAPABILITY,
+  type EmploymentChoicesRequest,
   EmploymentAdmissionGuard,
   EmploymentCapabilityGuard,
   EmploymentOperation,
@@ -37,22 +36,20 @@ export class EmploymentChoicesController {
   constructor(private readonly choices: EmploymentChoicesService) {}
 
   @Get()
-  @EmploymentOperation(
-    EMPLOYMENT_OPERATIONS.LIST,
-    EMPLOYMENT_CAPABILITIES.EMPLOYMENT_READ,
-  )
+  @EmploymentOperation(EMPLOYMENT_OPERATIONS.LIST, CHOICES_CAPABILITY)
   @ApiOperation({
-    summary: 'Staff of the schools you read, with any current employment',
+    summary: 'Staff of the schools where you hold an employment record duty',
   })
   @ProjectedResponse(EmploymentChoicePageDto)
   list(
     @Query() query: EmploymentChoicesQueryDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: RoleScopedRequest & EmploymentChoicesRequest,
   ) {
     return this.choices.list(
       requireTenantId(req.user?.tenant_id),
       req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
       query,
+      req.employmentChoiceSchools ?? { read: [], write: [], link: [] },
     );
   }
 }

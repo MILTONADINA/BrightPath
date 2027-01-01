@@ -12,6 +12,7 @@ import { requireRequestSnapshot } from '../auth/request-authorization-snapshot.h
 import type { SchoolCapabilityRequest } from '../auth/role-grants/school-capability.guard';
 import { schoolsHolding } from '../auth/role-grants/school-capability-schools.helper';
 import {
+  EMPLOYMENT_CAPABILITIES,
   EMPLOYMENT_WITHHELD_OPERATIONS,
   type EmploymentCapability,
   partitionReadCapability,
@@ -20,6 +21,7 @@ import {
   type StaffDataPartition,
 } from '../common/capabilities/employment-relationships.capabilities';
 import { activationBlocked } from '../common/capabilities/employment-relationships-applicability';
+import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 import { requestGrantPrincipalId } from '../common/request-identity';
@@ -31,13 +33,27 @@ export const EMPLOYMENT_OPERATION_KEY = 'employmentRelationshipsOperation';
 /** Marker for a per-partition capability resolved from the `:partition` param. */
 export const PARTITION_CAPABILITY = 'partition' as const;
 export const PARTITION_WRITE_CAPABILITY = 'partition-write' as const;
+/** Marker for the staff picker: reading, writing a partition or linking. */
+export const CHOICES_CAPABILITY = 'choices' as const;
+
+/** Where each kind of the picker's grants is held (feature 17 AS-EC-AC10). */
+export interface EmploymentChoiceSchools {
+  read: string[];
+  write: string[];
+  link: string[];
+}
+
+export type EmploymentChoicesRequest = SchoolCapabilityRequest & {
+  employmentChoiceSchools?: EmploymentChoiceSchools;
+};
 
 export interface EmploymentOperationMeta {
   operation: string;
   capability:
     | EmploymentCapability
     | typeof PARTITION_CAPABILITY
-    | typeof PARTITION_WRITE_CAPABILITY;
+    | typeof PARTITION_WRITE_CAPABILITY
+    | typeof CHOICES_CAPABILITY;
 }
 
 export const EmploymentOperation = (
@@ -108,6 +124,7 @@ function secondFactorProven(request: SchoolCapabilityRequest): boolean {
 
 /**
  * Runs LAST. Admits only a live stored school grant of the declared capability
+ * (for the staff picker, of any capability it serves)
  * (feature 30 FR-072) and narrows the request to the schools where it is held;
  * a role label admits nobody and impersonation is refused. The step-up refusal
  * is raised here, before any pipe, replay reservation or write. Denials are
@@ -126,13 +143,19 @@ export class EmploymentCapabilityGuard implements CanActivate {
     const meta = metaFor(this.reflector, context);
     const request = context
       .switchToHttp()
-      .getRequest<SchoolCapabilityRequest>();
+      .getRequest<EmploymentChoicesRequest>();
     const actorId = requestGrantPrincipalId(request);
     const tenantId = requireTenantId(request.user?.tenant_id);
-    const capability = meta ? this.resolveCapability(meta, request) : null;
-    const schools = capability
-      ? await this.schools(tenantId, actorId, capability, request)
-      : [];
+    let schools: string[] = [];
+    if (meta?.capability === CHOICES_CAPABILITY) {
+      const held = await this.choiceSchools(tenantId, actorId, request);
+      request.employmentChoiceSchools = held;
+      schools = [...new Set([...held.read, ...held.write, ...held.link])];
+    } else if (meta) {
+      const capability = this.resolveCapability(meta.capability, request);
+      if (capability)
+        schools = await this.schools(tenantId, actorId, capability, request);
+    }
     if (schools.length === 0) {
       this.logger.warn(
         `employment capability denied: ${meta?.operation ?? 'unmarked'}`,
@@ -168,20 +191,62 @@ export class EmploymentCapabilityGuard implements CanActivate {
     );
   }
 
+  /**
+   * Every grant the staff picker serves, kept apart so that a write or linking
+   * grant never shows what only reading shows. The step-up refusal is raised
+   * only when no grant at all admits without the second factor.
+   */
+  private async choiceSchools(
+    tenantId: string,
+    actorId: string,
+    request: SchoolCapabilityRequest,
+  ): Promise<EmploymentChoiceSchools> {
+    let stepUp: DomainException | undefined;
+    const held = async (capabilities: EmploymentCapability[]) => {
+      const schools: string[] = [];
+      for (const capability of capabilities) {
+        try {
+          schools.push(
+            ...(await this.schools(tenantId, actorId, capability, request)),
+          );
+        } catch (error) {
+          if (
+            !(error instanceof DomainException) ||
+            error.code !== ErrorCode.SECURITY_STEP_UP_REQUIRED
+          )
+            throw error;
+          stepUp = error;
+        }
+      }
+      return [...new Set(schools)];
+    };
+    const result = {
+      read: await held([EMPLOYMENT_CAPABILITIES.EMPLOYMENT_READ]),
+      write: await held(STAFF_DATA_PARTITIONS.map(partitionWriteCapability)),
+      link: await held([EMPLOYMENT_CAPABILITIES.LINKAGE_VERIFY]),
+    };
+    const none = !result.read.length && !result.write.length;
+    if (none && !result.link.length && stepUp) throw stepUp;
+    return result;
+  }
+
   private resolveCapability(
-    meta: EmploymentOperationMeta,
+    declared: Exclude<
+      EmploymentOperationMeta['capability'],
+      typeof CHOICES_CAPABILITY
+    >,
     request: SchoolCapabilityRequest,
   ): EmploymentCapability | null {
     if (
-      meta.capability !== PARTITION_CAPABILITY &&
-      meta.capability !== PARTITION_WRITE_CAPABILITY
+      declared !== PARTITION_CAPABILITY &&
+      declared !== PARTITION_WRITE_CAPABILITY
     )
-      return meta.capability;
+      return declared;
     const partition = request.params?.partition;
     if (!STAFF_DATA_PARTITIONS.includes(partition as StaffDataPartition)) {
       return null;
     }
-    return meta.capability === PARTITION_WRITE_CAPABILITY
+    return declared === PARTITION_WRITE_CAPABILITY
       ? partitionWriteCapability(partition as StaffDataPartition)
       : partitionReadCapability(partition as StaffDataPartition);
   }

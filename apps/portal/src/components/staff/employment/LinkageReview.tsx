@@ -33,6 +33,7 @@ import {
   EmploymentLoading,
 } from './EmploymentStatePanels';
 import { wrapTextSx } from './EmploymentStatePanels.helpers';
+import { LinkageMore } from './LinkageMore';
 import { useDraftIntent } from './useDraftIntent';
 import { isUuid, type FieldErrors } from './employmentForm';
 
@@ -40,7 +41,15 @@ import { isUuid, type FieldErrors } from './employmentForm';
 export type ReviewSource<T> =
   | { status: 'loading' }
   | { status: 'offline' }
-  | { status: 'ready'; data: readonly T[] }
+  | {
+      status: 'ready';
+      data: readonly T[];
+      truncated?: boolean;
+      /** Reads the next page; absent on the last one. */
+      onMore?: () => void;
+      loadingMore?: boolean;
+      moreError?: EmploymentError;
+    }
   | { status: 'error'; error: EmploymentError; onRetry?: () => void };
 
 export interface LinkageReviewProps {
@@ -184,6 +193,7 @@ export function LinkageReview(props: LinkageReviewProps) {
               ))}
             </Box>
           ) : null)}
+        <LinkageMore source={signals} what="possible duplicates" />
       </Box>
 
       {!canRecord && (
@@ -233,6 +243,7 @@ export function LinkageReview(props: LinkageReviewProps) {
               </Box>
             );
           })()}
+        <LinkageMore source={linkages} what="recorded links" />
       </Box>
     </Box>
   );

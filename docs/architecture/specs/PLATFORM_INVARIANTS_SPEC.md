@@ -21086,8 +21086,8 @@ MUST admit nobody. The writing transaction MUST take that school's grant lock,
 read the live grant again, and store one intent carrying person, school, act and
 content beside the row. A repeat MUST answer the stored result only after that
 same read; the same intent with another person, school or content MUST be refused
-and write nothing, with or without an `Idempotency-Key`. A refusal before the
-first write MUST carry `provenNoEffect: true`.
+and write nothing, with or without an `Idempotency-Key`. A refusal by the
+writing transaction before its first write MUST carry `provenNoEffect: true`.
 
 **Enforced by:** `backend/src/academic/grade-level-create-grant.INV-AUTHZ-615.spec.ts`.
 

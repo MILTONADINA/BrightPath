@@ -22,6 +22,7 @@ import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalog
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { PrismaService } from '../prisma/prisma.service';
+import { createGradeLevelOnGrant } from './grade-level-create-intent.helper';
 
 const HOLDER = '30000000-0000-4000-8000-000000000009';
 const COLLEAGUE = '30000000-0000-4000-8000-00000000000a';
@@ -192,6 +193,21 @@ describe('INV-AUTHZ-615 POST /academic/grade-levels', () => {
     actor = { sub: COLLEAGUE, sessionId: 'colleague' };
     expect((await post(sent)).status).toBe(409);
     expect(world.rows('grade_levels')).toHaveLength(1);
+  });
+
+  it('marks a refusal of the writing transaction as proven no effect', async () => {
+    const write = (actorId: string, dto: Row) =>
+      createGradeLevelOnGrant(prisma, actorId, TENANT, dto as never);
+    const sent = body();
+    await expect(write(HOLDER, sent)).rejects.toMatchObject({
+      status: 403,
+      provenNoEffect: true,
+    });
+    holding();
+    await write(HOLDER, sent);
+    await expect(
+      write(HOLDER, { ...sent, name: 'Grade 2' }),
+    ).rejects.toMatchObject({ status: 409, provenNoEffect: true });
   });
 
   // SEC-025: a create can never name no school, so it is never tenant-wide.

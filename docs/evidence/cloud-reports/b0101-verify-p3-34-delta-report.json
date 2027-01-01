@@ -1,7 +1,6 @@
 {
  "brief": "lead-b0101-verify-p3-34-delta",
  "verdict": "FIX",
- "verdict_line": "FIX: at 6df85bb49d a school A administrator can still attach school B's guardian (held, ended or legacy-only at B) to an A learner.",
  "head_judged": "6df85bb49d5ed4145d18105eb28eb4ef6c09470b",
  "compared_from": "cdc33ecadd",
  "dev_at_check": "b04cc7ec91239a39b48c8936c3aaabfb863dfbaf",
@@ -37,13 +36,19 @@
    "smallest_repair": "Add the restore notes and the (tenant_id, organization_id) index at landing."
   },
   {
+   "severity": "MEDIUM",
+   "file_line": "backend/src/identity/guardian-review.service.ts:137-140,165",
+   "failing_scenario": "Hold a link, then soft-delete the learner: the case is still listed (1) and a second reviewer's lift answers 409 GUARDIAN_REVIEW_CONFLICT. The delta added deleted_at IS NULL here; the list has no such filter. The held person stays barred while the learner stays deleted.",
+   "smallest_repair": "Let a decision on an existing case pass for a soft-deleted learner of that school, or stop listing it and say how the bar ends."
+  },
+  {
    "severity": "LOW",
    "file_line": "backend/src/common/api-replay/api-replay-effect-boundary.helper.ts:30-46",
    "failing_scenario": "Code reading only: every boundary email with a payload is checked with learner null, and one held address in to/cc/bcc suppresses the whole envelope, co-recipients included.",
    "smallest_repair": "Confirm that is intended; otherwise drop the held address or limit the check to learner mail."
   },
   {
-   "severity": "LOW (PROVISIONAL classification)",
+   "severity": "HIGH by the brief's letter, not counted (PROVISIONAL), listed as LOW",
    "file_line": "supabase/migrations/20261110124059_boarding_handover.sql:20 and 20261110124421_21_identity_relationships_invitations.sql:32",
    "failing_scenario": "Two migrations dev already has are still edited (comment lines in restore notes only, no SQL). Not counted as the brief's HIGH: with dev's bytes the restore-note check fails rule R1 and the declarations check reports both files as differing, and dev makes the same edit at landing (7b342e5d07). The owner may rule otherwise.",
    "smallest_repair": "None without changing a gate."
@@ -67,17 +72,17 @@
   "LOW portal release button": "Server now lists only releasable boarding pickups in an ended case."
  },
  "acceptance": {
-  "AC1": "PASS for review routes (real guard chain and IdempotencyInterceptor, session stubbed): label only, no grant, support = 403 on GET and POST; other school, other tenant, missing and old step-up = 403 on GET; other tenant and step-up also 403 on POST replay. Link route refusals: guardian-review.spec.ts 'M2 only a stored administrator can create the link' (passes).",
+  "AC1": "PASS for review routes (real guard chain and IdempotencyInterceptor, session stubbed). True label only (school_administrator in the snapshot roleRows, no access_grants row) GET and POST 403. A stored school_administrator grant without the reviewer nomination, no grant at all, and a support session: 403 on GET and POST. Other school, other tenant, missing and old step-up: 403 on GET; other tenant and step-up also 403 on POST replay. Link route refusals: guardian-review.spec.ts 'M2 only a stored administrator can create the link' (passes).",
   "AC2": "FAIL on the link route (HIGH). Holder cannot lift (403 twice), holder cannot release the new pickup (403). A second session of the same person has the same stored sub; the session is stubbed, so no separate real session was run.",
   "AC3": "PASS for the probed cases: pre-write refusals release the key; two concurrent same-key posts 200/409, retry 200, 1 event; stale and denied refusals repeat unchanged. One post-write rolled-back refusal blocks its key (MEDIUM).",
   "AC4": "P3-34 FINAL: NO. Missing: the HIGH repair at guardian-link-admin.guard.ts:34-42. Reviewer menu item (shown only when the reviewers' list admits the person), route and portal tests are present and unchanged by the delta; release admission not counted.",
   "AC5": "See answers.",
-  "AC6": "No head-only red in the backend folders run: 28 failing tests on head, the same 28 names on origin/dev, and the census failure lists match."
+  "AC6": "No head-only red in the backend folders run: 28 failing tests on head, the same 28 names on origin/dev. The G1.6 and G3.3 enumeration failure blocks differ only in source line numbers; neither names guardian or ReviewDecisionGuard."
  },
  "answers": {
   "1": "See earlier_findings. All closed except HIGH 2; HIGH 5 reclassified.",
-  "2": "Yes, MEDIUM only: card release with no effect, new cards refused after an ending, whole-envelope email suppression (LOW). No holder of the review grant was refused wrongly in the replay probes; no repeated or lost write seen. A key stays blocked after the companion refusal (raised after a write that rolls back). No new cross-school hole found beyond what the HIGH repair left open.",
-  "3": "No removed or weakened test or refusal found in c9a090ee34 (removed spec lines are reformatting, imports and expanded expectations). Orchestrator entries in the chore commits, by name: release-operation-disabled.census.G5.5.pins compiledBindings 3475, typedCatalogueBindings 444: safe (census-pins --check PASS). G3.3.catalogue-scope-census.pins cataloguedTenantRoutes 246, LocalePolicyCapabilityGuard 13: safe (dev's joined routes). preflight-g3-4 helper and runner operations 451, tables 500: counts only, not run (needs PostgreSQL). migration-review-declarations renumbering: safe. operation catalogue: --check passes.",
+  "2": "Yes, MEDIUM or lower only: card release with no effect, new cards refused after an ending, no decision on a soft-deleted learner's case, whole-envelope email suppression (LOW). No holder of the review grant was refused wrongly in the replay probes; no repeated or lost write seen. A key stays blocked after the companion refusal (raised after a write that rolls back). No new cross-school hole found beyond what the HIGH repair left open.",
+  "3": "No removed or weakened test or refusal found in c9a090ee34 (removed spec lines are reformatting, imports and expanded expectations). The delta itself adds no pending-registration, duty-census or decider entry; ReviewDecisionGuard is new, appears in the operation catalogue and is not registered as a decider (GuardianReviewAuthority is still derived from ApproverPathSchoolGuard). The branch's earlier entries guardian.review.decide (duty proof), guardian.review.list, guardian.access.paused.list and GuardianReviewAuthority/SelfRead: safe. Chore commits by name: release-operation-disabled.census.G5.5.pins.json (3475/444) safe, census-pins --check PASS; G3.3.catalogue-scope-census.pins.json (246, LocalePolicyCapabilityGuard 13) safe; preflight-g3-4.helper.mjs and run-preflight-g3-4-postgres.mjs (operations 451, tables 500) counts only, not run; production-mode-admission-census .json and .md, both copies identical: three guardian operations added (BFF admitted, bearer refused, first_release false), no existing row flips, safe; PROFILE-R2-PER-ID-TRACEABILITY.md: new hash equals sha256 of release-catalogue.entries.ts (a receipt file changed by its writer); crypto-inventory.json: counts and line numbers, safe; portal-release-calls.json and .md and wire-contract-inventory.json: regenerated output, not re-run by me; operation-catalogue.json --check passes; migration-review-declarations.json renumbering, safe.",
   "5": {
    "P3-34": "FINAL: NO. Exactly missing: POST /guardians/link must refuse another school's guardian that has no live link (held, ended, legacy relationship), with tests."
   }
@@ -149,6 +154,18 @@
   {
    "command": "node scripts/check-migration-review.mjs",
    "last_line": "exit 1 (head and origin/dev; guardian lines are head only)"
+  },
+  {
+   "command": "node scripts/add-migration-review-declarations.mjs --check (scratch copy with dev's bytes for the two migrations)",
+   "last_line": "FAIL: migration review declarations - 293 files, 2 differ from scripts/migration-review-declarations.json"
+  },
+  {
+   "command": "node scripts/check-restore-note-dependencies.mjs --check (scratch copy, dev bytes, merge-base declarations)",
+   "last_line": "R1 on 20261110124059 and 20261110124421: revert first 20261230031150_guardian_review_proposals and 20261230031152_guardian_person_bar (four lines); FAIL: 292 notes, 4 problems"
+  },
+  {
+   "command": "node scripts/check-restore-note-dependencies.mjs --check (head)",
+   "last_line": "PASS: restore-note dependencies - 292 notes, 0 problems"
   }
  ],
  "reds_by_name": {
@@ -167,10 +184,33 @@
   "Real two-connection concurrency: PGlite is one connection. The advisory lock order was read, not raced.",
   "Replay probes delay the Prisma idempotency_keys.findFirst by 120 ms; without it this fixture answers 503 on a same-key replay (seen by the earlier verifier too).",
   "Queue probe stubs the job gate and tenant-archive admission; reminder sweep uses mocked tables and local spies.",
-  "PostgreSQL preflight G3.4, the Edge guardian-hold test, a browser walk of the screens, a live provider, the whole suite, the portal suites outside identity and role-grants."
+  "PostgreSQL preflight G3.4, the Edge guardian-hold test, a browser walk of the screens, a live provider, the whole suite, the portal suites outside identity and role-grants.",
+  "Restoring a soft-deleted learner and lifting afterwards."
  ],
  "provisional": [
   "Comment-only edits of two dev migrations are LOW, not HIGH."
  ],
- "hand_written_lines": "this report only; no product file, test or check changed"
+ "hand_written_lines": "this report only; no product file, test or check changed",
+ "summary": "FIX: at 6df85bb49d a school A administrator can still attach school B's guardian (held, ended or legacy-only at B) to an A learner.",
+ "probe_lines": [
+  "first 200:held replay 200:held events 1",
+  "replay-after nomination 403:APPROVER_NOT_NAMED nokey 403:APPROVER_NOT_NAMED | restored 200:held",
+  "replay-after staff 403:APPROVER_NOT_NAMED | restored 200:held",
+  "replay-after transfer 409:GUARDIAN_REVIEW_CONFLICT | restored 200:held",
+  "replay-after support 403 | noproof 403:SECURITY.STEP_UP.REQUIRED | expired 403:SECURITY.STEP_UP.REQUIRED | othertenant 403:APPROVER_NOT_NAMED | each restored 200:held | events 1",
+  "prewrite nomination 403:APPROVER_NOT_NAMED 200:held 200:held events 1",
+  "prewrite staff 403:APPROVER_NOT_NAMED 200:held 200:held events 1",
+  "race same key 200 409 retry 200:held events 1",
+  "M5 old by THIRD 409 new by holder 403 new by THIRD 200 again 409",
+  "sms k=1 sends=0 sentWhileHeld=0 | k=2 sends=0 sentWhileHeld=0 | k=3 sends=1 sentWhileHeld=1 | k=4 sends=2 sentWhileHeld=2 | k=5..8 sends=2 sentWhileHeld=0",
+  "email k=1,2 sends=0 | k=3 sends=1 sentWhileHeld=1 | k=4..8 sentWhileHeld=0 (whatsapp the same)",
+  "sms k=3 looks like the earlier failing line: the hold lands after address 1's check returned and while address 2 is checked. Checks now run per address in parallel, each followed by its own relay call with no database step of its own between; address 2 is then withheld. Counted as the provider-call window.",
+  "email holdMidway true failed lost sent 0 GUARDIAN_ACCESS_PAUSED audit 1",
+  "sms holdMidway true failed lost sent 0 GUARDIAN_ACCESS_PAUSED audit 1",
+  "mutation (tenant_id dropped): Tests:       1 failed, 35 passed, 36 total",
+  "true label-only (snapshot roleRows, no access_grants) GET 403 POST 403 events 0",
+  "soft-deleted learner: listed 1 lift 409 GUARDIAN_REVIEW_CONFLICT",
+  "same contact account: bp_guardian_barred true; issue refused, code 23514 GUARDIAN_LINK_HELD",
+  "earlier M3: the keyed replay is now in the committed spec ('AC1 rechecks %s on both replay paths')"
+ ]
 }

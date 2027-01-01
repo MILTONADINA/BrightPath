@@ -96,6 +96,8 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/academic/selections',
   '/platform-admin/cohort-members',
   '/platform-admin/cancellation-terms',
+  // J085: a screen of the school-named approver; no release list names its operations.
+  '/tvet/governed-records',
 ];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */

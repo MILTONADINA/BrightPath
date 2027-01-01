@@ -112,7 +112,7 @@
     ]
   },
   "landing_moves": [
-    "migration 20270101000000_alumni_evidence_receipts.sql is provisional",
+    "migration 20261230031252_alumni_evidence_receipts.sql is provisional",
     "census pins",
     "generated files to be rewritten from dev's"
   ],

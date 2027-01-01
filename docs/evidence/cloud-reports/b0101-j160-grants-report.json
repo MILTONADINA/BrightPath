@@ -34,7 +34,7 @@
       "item": "Ruling 2: certification rule versions, same two-person writer and screen, one migration",
       "final": true,
       "where": [
-        "supabase/migrations/20261230031208_tvet_rule_version_drafts.sql",
+        "supabase/migrations/20261230031230_tvet_rule_version_drafts.sql",
         "apps/portal/src/pages/tvet/authority-rules/CertificationSection.tsx",
         "apps/portal/src/pages/tvet/authority-rules/CertificationDraftForm.tsx"
       ]
@@ -76,11 +76,11 @@
     "how_attributed": "Judged by the files and ids each failure names. Dev itself was not run for comparison.",
     "moves_at_landing": [
       "census pins compiledBindings 3472->3485, typedCatalogueBindings 441->458, cataloguedTenantRoutes 243->254, InstitutionRulesCapabilityGuard 3->14 (census-pins --check: 0 REFUSED); this also reds G5.5",
-      "migration number of 20261230031208"
+      "migration number of 20261230031230"
     ],
     "ours_not_fixable_under_the_rules": [
       "check-release-catalogue STALE_UNMAPPED_BASELINE for the 4 version list routes now catalogued (baseline edit forbidden)",
-      "check-restore-note-dependencies R1: 20261110124526_62_institution_model_records.sql needs 'revert first 20261230031208_tvet_rule_version_drafts' (dev migration edit forbidden)"
+      "check-restore-note-dependencies R1: 20261110124526_62_institution_model_records.sql needs 'revert first 20261230031230_tvet_rule_version_drafts' (dev migration edit forbidden)"
     ],
     "not_ours": [
       "platform-authority-sites.INV-AUTHZ-355",

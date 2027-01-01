@@ -26,7 +26,7 @@
 --   supervisor_conflict_declarations, staff_research_qualifications, supervisor_assignments,
 --   supervision_rules.
 --   Revert first the later migrations that mention these objects
---   (20261230031156_research_policy_publication_events, 20261126235000_scoped_access_path_indexes,
+--   (20261230031226_research_policy_publication_events, 20261126235000_scoped_access_path_indexes,
 --   20261118200000_align_bounded_text_columns_to_prisma).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.

@@ -161,6 +161,121 @@ describe('subscription Stripe provider boundary', () => {
     },
   );
 
+  const outcome = async (run: Promise<unknown>) =>
+    run.then(
+      (value) => value,
+      (error: object) => error.constructor.name,
+    );
+
+  it.each([
+    [12550, 12550],
+    [12550, 12551],
+    [12550, '12550'],
+    [1, 1],
+    [50, 5],
+    [99999999, 99999999],
+    [999999999999999, 999999999999999],
+  ])(
+    'gives the same request and verdict for terms %s as text and as a number (provider amount %j)',
+    async (amountMinor, provided) => {
+      mockedAxios.post.mockResolvedValue({
+        data: intent({ amount: provided }),
+      });
+      mockedAxios.get.mockResolvedValue({ data: intent({ amount: provided }) });
+      const seen = [];
+      for (const amount of [amountMinor, String(amountMinor)]) {
+        mockedAxios.post.mockClear();
+        const terms = { ...TERMS, amountMinor: amount };
+        const created = await outcome(
+          createStripeSubscriptionIntent(terms, 'reservation-key'),
+        );
+        const recovered = await outcome(
+          recoverStripeSubscriptionIntent(terms, 'pi_exact'),
+        );
+        seen.push({
+          created,
+          recovered,
+          body: mockedAxios.post.mock.calls[0][1],
+        });
+      }
+      expect(seen[1]).toEqual(seen[0]);
+      expect(seen[0].body).toContain(`amount=${amountMinor}&`);
+      expect(seen[0].created).toEqual(
+        provided === amountMinor
+          ? expect.objectContaining({ id: 'pi_exact' })
+          : 'UnknownStripeSubscriptionOutcome',
+      );
+    },
+  );
+
+  it.each([
+    '',
+    ' 12550',
+    '12550 ',
+    '12550\n',
+    '012550',
+    '-12550',
+    '+12550',
+    '125.50',
+    '1255e1',
+    '0x3106',
+    '1000000000000000',
+  ])(
+    'refuses the amount text %j before any request is sent',
+    async (amountMinor) => {
+      const terms = { ...TERMS, amountMinor };
+      await expect(
+        createStripeSubscriptionIntent(terms, 'reservation-key'),
+      ).rejects.toBeInstanceOf(DefinitiveStripeSubscriptionRejection);
+      await expect(
+        recoverStripeSubscriptionIntent(terms, 'pi_exact'),
+      ).rejects.toBeInstanceOf(UnknownStripeSubscriptionOutcome);
+      expect(mockedAxios.post).not.toHaveBeenCalled();
+      expect(mockedAxios.get).not.toHaveBeenCalled();
+    },
+  );
+
+  describe('INV-MONEY-271 the helper cannot be given another client', () => {
+    /** It answers well, so only the call count can tell it was used. */
+    const other = () => ({
+      post: jest.fn().mockResolvedValue({ data: intent() }),
+      get: jest.fn().mockResolvedValue({ data: intent() }),
+    });
+
+    it('creates through the wrapped client when a caller passes one', async () => {
+      mockedAxios.post.mockResolvedValue({ data: intent() });
+      const planted = other();
+      await Reflect.apply(createStripeSubscriptionIntent, undefined, [
+        TERMS,
+        'reservation-key',
+        planted,
+      ]);
+      expect(planted.post).not.toHaveBeenCalled();
+      expect(mockedAxios.post).toHaveBeenCalledTimes(1);
+    });
+
+    it('recovers through the wrapped client when a caller passes one', async () => {
+      mockedAxios.get.mockResolvedValue({ data: intent() });
+      const planted = other();
+      await Reflect.apply(recoverStripeSubscriptionIntent, undefined, [
+        TERMS,
+        'pi_exact',
+        planted,
+      ]);
+      expect(planted.get).not.toHaveBeenCalled();
+      expect(mockedAxios.get).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks the wrapped client to follow no redirect', async () => {
+      mockedAxios.post.mockResolvedValue({ data: intent() });
+      mockedAxios.get.mockResolvedValue({ data: intent() });
+      await createStripeSubscriptionIntent(TERMS, 'reservation-key');
+      await recoverStripeSubscriptionIntent(TERMS, 'pi_exact');
+      expect(mockedAxios.post.mock.calls[0][2]?.maxRedirects).toBe(0);
+      expect(mockedAxios.get.mock.calls[0][1]?.maxRedirects).toBe(0);
+    });
+  });
+
   it('recovers only the exact provider object for this reservation', async () => {
     mockedAxios.get.mockResolvedValue({ data: intent() });
     await expect(

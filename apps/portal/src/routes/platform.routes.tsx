@@ -58,6 +58,7 @@ const SecurityAuditLog = lazyWithRetry(() => import("@/pages/platform/SecurityAu
 const CustomReportBuilder = lazyWithRetry(() => import("@/pages/platform/CustomReportBuilder"), "CustomReportBuilder");
 const TenantNotesCRM = lazyWithRetry(() => import("@/pages/platform/TenantNotesCRM"), "TenantNotesCRM");
 const InvoiceManagement = lazyWithRetry(() => import("@/pages/platform/InvoiceManagement"), "InvoiceManagement");
+const PlatformPaymentReviewPage = lazyWithRetry(() => import("@/pages/platform/payments/PlatformPaymentReviewPage"), "PlatformPaymentReviewPage");
 const AuditLogs = lazyWithRetry(() => import("@/pages/platform/PlatformAuditLogs"), "AuditLogs");
 // Feature 37 FR-002 / US-37.1: operator audit search, control-plane facts only.
 const OperatorControlPlaneAuditSearch = lazyWithRetry(() => import("@/pages/platform/OperatorControlPlaneAuditSearch"), "OperatorControlPlaneAuditSearch");
@@ -114,6 +115,7 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/cancellation-terms", CancellationTerms),
   rbacRoute("/platform-admin/subscriptions", Subscriptions),
   rbacRoute("/platform-admin/transfers", Transfers),
+  rbacRoute("/platform-admin/payments", PlatformPaymentReviewPage),
   rbacRoute("/platform-admin/presets", Presets),
   rbacRoute("/platform-admin/feature-flags", FeatureFlags),
   rbacRoute("/platform-admin/institution-levels", InstitutionLevelManager),

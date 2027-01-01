@@ -125,6 +125,26 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/staff/schools/:schoolId/hr-assignments/decisions',
   'staff.hr_assignments.history':
     'GET /api/v1/staff/schools/:schoolId/hr-assignments',
+  // Feature 93 R-1..R-8: platform payment routes, listed DISABLED.
+  'platform.payment.bill_list': 'GET /api/v1/platform-payment-bills',
+  'platform.payment.quote_publish':
+    'POST /api/v1/platform-payment-bills/:invoiceId/schools/:schoolId/quote',
+  'platform.payment.held_draft':
+    'POST /api/v1/platform/payments/:paymentId/held-exits',
+  'platform.payment.held_approve':
+    'POST /api/v1/platform/payments/held-exits/:exitId/approval',
+  'platform.payment.held_return':
+    'POST /api/v1/platform/payments/held-exits/:exitId/return',
+  'platform.payment.school_start':
+    'POST /api/v1/platform-payments/:paymentId/start',
+  'platform.payment.school_status': 'GET /api/v1/platform-payments/:paymentId',
+  'platform.payment.card_checkout':
+    'GET /api/v1/platform-payments/:paymentId/card-checkout',
+  'platform.payment.mpesa_callback':
+    'POST /api/v1/platform-payments/callbacks/mpesa',
+  'platform.payment.stripe_callback':
+    'POST /api/v1/platform-payments/callbacks/stripe',
+  'platform.payment.review_list': 'GET /api/v1/platform/payments/review',
   'platform.tenant.subscription_activate':
     'POST /api/v1/platform/tenants/:tenantId/subscriptions',
   'platform.pricing.version.list': 'GET /api/v1/platform/pricing/versions',

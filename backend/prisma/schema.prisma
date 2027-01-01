@@ -30896,6 +30896,85 @@ model hr_staff_assignment_endings {
   @@schema("public")
 }
 
+/// Tenant SaaS quote snapshots; append-only guards and scoped FKs live in SQL.
+model platform_payment_quotes {
+  payment_id   String   @id @db.Uuid
+  tenant_id    String   @db.Uuid
+  school_id    String   @db.Uuid
+  invoice_id   String   @db.Uuid
+  quote_id     String
+  country      String
+  currency     String
+  amount_minor Decimal  @db.Decimal(64, 0)
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([payment_id, tenant_id, school_id])
+  @@index([tenant_id], map: "platform_payment_quotes_tenant")
+  @@schema("public")
+}
+
+/// Append-only SaaS payment and audit facts; never the school fee ledger.
+model platform_payment_journal {
+  payment_id          String   @db.Uuid
+  tenant_id           String   @db.Uuid
+  school_id           String   @db.Uuid
+  sequence            Int
+  provider            String
+  merchant            String
+  kind                String
+  actor               String
+  occurred_at         DateTime @db.Timestamptz(6)
+  callback_digest     String?
+  provider_ref        String?
+  merchant_request_id String?
+  observation_status  String?
+  event_id            String?
+  fingerprint         String?
+  reported_status     String?
+  mismatch            String?
+  mpesa_reason        String?
+  mpesa_receipt       String?
+  mpesa_provenance    String?
+  release_reason      String?
+  operator_actor_id   String?
+  operator_evidence   String?
+  recorded_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([payment_id, sequence])
+  @@index([tenant_id, school_id, payment_id], map: "platform_payment_scope")
+  @@schema("public")
+}
+
+/// Correlated M-Pesa intake audit; scope derives from dispatch.
+model platform_payment_callback_receipts {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  school_id          String   @db.Uuid
+  payment_id         String   @db.Uuid
+  merchant           String
+  correlation_digest String
+  body_digest        String
+  disposition        String
+  observed_at        DateTime @db.Timestamptz(6)
+  recorded_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, school_id, payment_id], map: "platform_payment_callback_receipt_scope")
+  @@schema("public")
+}
+
+/// CONTROL_PLANE intake audit of a delivery no dispatch names.
+model platform_payment_callback_unmatched {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  merchant           String
+  correlation_digest String
+  body_digest        String
+  disposition        String
+  observed_at        DateTime @db.Timestamptz(6)
+  recorded_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
 /// Feature 30 FR-062: control plane, append-only; who drafted what a platform
 /// approval takes.
 model platform_operator_drafts {
@@ -31439,5 +31518,25 @@ model provider_operation_decision_drafts {
 
   @@unique([tenant_id, intent_id], map: "provider_operation_decision_drafts_intent_key")
   @@index([tenant_id, organization_id, id], map: "idx_provider_operation_decision_drafts_scope")
+  @@schema("public")
+}
+
+/// Append-only draft, decision and return facts of a held platform payment (feature 93 H-5).
+model platform_payment_held_exits {
+  seq                 BigInt   @id @default(autoincrement())
+  exit_id             String   @db.Uuid
+  tenant_id           String   @db.Uuid
+  school_id           String   @db.Uuid
+  payment_id          String   @db.Uuid
+  kind                String
+  exit                String
+  invoice_id          String?  @db.Uuid
+  actor_id            String   @db.Uuid
+  reason              String?
+  provider_return_ref String?
+  recorded_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([exit_id, kind])
+  @@index([tenant_id, school_id, payment_id, seq], map: "platform_payment_held_exit_scope")
   @@schema("public")
 }

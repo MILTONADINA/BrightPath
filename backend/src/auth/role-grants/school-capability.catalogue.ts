@@ -473,6 +473,8 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'placement.result.appeal.resolve': { spec: '92:28', mfa: 'REQUIRED' },
   'placement.result.publish': { spec: '92:68', mfa: 'REQUIRED' },
   'placement.supervisor.assign': { spec: '92:18', mfa: 'NONE' },
+  // PROVISIONAL (ledger BM-242): paying the platform for this school.
+  'platform.payment.school_start': { spec: '93:FR-015', mfa: 'REQUIRED' },
   'progression.appeal.review': { spec: '22:196', mfa: 'REQUIRED' },
   'progression.batch.apply': { spec: '22:195', mfa: 'REQUIRED' },
   'progression.correct': { spec: '22:196', mfa: 'REQUIRED' },

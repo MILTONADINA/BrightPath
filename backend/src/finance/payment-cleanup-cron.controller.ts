@@ -1,10 +1,11 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { Controller, Get, Logger, Optional, UseGuards } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { CronSecretGuard } from '../common/guards/cron-secret.guard';
 import {
   CronOperation,
   CronOperationAdmissionGuard,
 } from '../common/guards/cron-operation-admission.guard';
+import { PlatformPaymentRedrive } from '../platform-payment-api/platform-payment-redrive';
 import { PaymentCleanupCoreService } from './payment-cleanup-core.service';
 
 /**
@@ -19,13 +20,25 @@ import { PaymentCleanupCoreService } from './payment-cleanup-core.service';
 @Controller('internal/cron')
 @UseGuards(CronSecretGuard, CronOperationAdmissionGuard)
 export class PaymentCleanupCronController {
-  constructor(private readonly cleanup: PaymentCleanupCoreService) {}
+  private readonly logger = new Logger(PaymentCleanupCronController.name);
+
+  constructor(
+    private readonly cleanup: PaymentCleanupCoreService,
+    @Optional() private readonly platform?: PlatformPaymentRedrive,
+  ) {}
 
   @Get('payment-cleanup')
   // Feature 95 FR-006: denied unless the active profile admits it.
   @CronOperation('payment-cleanup')
   async run(): Promise<{ ok: true }> {
     await this.cleanup.handleStalePendingPayments();
+    // Feature 93 R-12. Its failure never fails the fee cleanup already done.
+    try {
+      await this.platform?.run();
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'unknown';
+      this.logger.error(`platform payment re-drive failed: ${reason}`);
+    }
     return { ok: true };
   }
 }

@@ -183,15 +183,16 @@ function currency(value: string | null): string {
   return normalized;
 }
 
+function financeKeyLivemode(): boolean | null {
+  const secret = process.env.STRIPE_SECRET_KEY?.trim() ?? '';
+  if (secret.startsWith('sk_live_')) return true;
+  return secret.startsWith('sk_test_') ? false : null;
+}
+
 function assertPlatformStripeSubscriptionProvenance(
   dto: ReconcileStripeSubscriptionDto,
+  expectedLivemode: boolean | null,
 ): void {
-  const secret = process.env.STRIPE_SECRET_KEY?.trim() ?? '';
-  const expectedLivemode = secret.startsWith('sk_live_')
-    ? true
-    : secret.startsWith('sk_test_')
-      ? false
-      : null;
   if (
     dto.provider_source !== 'platform' ||
     typeof dto.provider_livemode !== 'boolean' ||
@@ -906,12 +907,17 @@ export async function reserveStripeSubscriptionInTransaction(
   return reserveSubscriptionCollectionInTransaction(tx, dto, 'stripe');
 }
 
-/** Claim a Stripe subscription transition and derive invoice coverage atomically. */
+/**
+ * Claim a Stripe subscription transition and derive invoice coverage atomically.
+ * `custodyLivemode` is for a server-side caller that holds its own Stripe
+ * custody; it is never a request field. Without it the finance key decides.
+ */
 export async function reconcileStripeSubscriptionInTransaction(
   tx: Tx,
   dto: ReconcileStripeSubscriptionDto,
+  custodyLivemode: boolean | null = financeKeyLivemode(),
 ) {
-  assertPlatformStripeSubscriptionProvenance(dto);
+  assertPlatformStripeSubscriptionProvenance(dto, custodyLivemode);
   const candidates = await tx.$queryRaw<ReconcileCandidate[]>(Prisma.sql`
     WITH writer_lock AS MATERIALIZED (
       SELECT pg_advisory_xact_lock(
@@ -1317,10 +1323,13 @@ async function lockedFinancialContext(
   ) {
     return fail('Stripe subscription payment provenance was not exact');
   }
-  assertPlatformStripeSubscriptionProvenance({
-    provider_source: 'platform',
-    provider_livemode: dto.provider_livemode,
-  } as ReconcileStripeSubscriptionDto);
+  assertPlatformStripeSubscriptionProvenance(
+    {
+      provider_source: 'platform',
+      provider_livemode: dto.provider_livemode,
+    } as ReconcileStripeSubscriptionDto,
+    financeKeyLivemode(),
+  );
   if (
     !['completed', 'refunded', 'refund_required', 'disputed'].includes(
       row.status,

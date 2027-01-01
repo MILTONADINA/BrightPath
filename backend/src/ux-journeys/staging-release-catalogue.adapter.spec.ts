@@ -130,6 +130,9 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
         'ops.signal_inventory.draft',
         'ops.signal_inventory.approve',
         'release.cohort_membership.draft_list',
+        // Reason: feature 93 R-7, the payment review page's entry. Ledger BM-242.
+        // supervisor ruling 2026-12-23, owner confirms before main
+        'platform.payment.review_list',
       ].map((operationId) => ({ operationId, surfaces: ['portal'] })),
     );
   });

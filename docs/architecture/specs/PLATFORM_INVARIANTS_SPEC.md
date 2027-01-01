@@ -1988,6 +1988,185 @@ is `node scripts/run-pg-effect-fences.mjs --ledger-regression`; its complete
 result check rejects a missing database case or skipped tests. These are
 component proofs, not canonical backend receipts or release approval.
 
+### INV-MONEY-271 — A school payment to the platform MUST count as verified only on the server's own authenticated provider query for its own stored reference
+
+**Applies to:** the platform-payment writers in `backend/src/platform-payments/**` and their journal
+
+**Normative:** A school's payment to the platform MUST count as verified only when
+the server's own authenticated query to the provider, under the merchant that
+initiated it, reports success for the reference in the server's own initiation
+record; the verified amount MUST be the server's own stored initiation amount. A
+callback or a redirect MUST NOT be authority: a callback only triggers the query.
+A reference learned only from a callback MUST be held until the server's own
+initiation reply confirms the same reference. An unclear result (an amount
+mismatch or missing amount, a duplicated callback metadata key, an unknown
+result code, a contradiction between callback and query) is held as
+indeterminate with a reconciliation record, and MUST NOT be shown paid or failed; a
+callback receipt number is reference data, recorded as provider-reported and
+unverified. A replayed callback or a callback with no prior initiation MUST
+create no payment and no journal line. Money already verified is not undone by a later
+unsigned hint. A path without sandbox custody, or in a release runtime, refuses
+with a stable code before any I/O.
+The shared subscription provider request helpers and the platform HTTP
+transport MUST call their own provider client (`providerAxios` or `fetch`) and
+MUST NOT accept an HTTP client from their caller, so that no caller can replace
+it and the INV-SEC-098 census sees each call site. Those requests MUST NOT
+follow a redirect.
+An anomaly visible in the callback alone, including metadata that is not an
+object, MUST be journalled before any provider query once the callback's
+references match the stored binding (or as soon as they are bound), so a query
+that fails cannot lose the hold. A newly found review reason MUST always be
+appended; an identical replay MUST NOT append it again.
+Recovery of a lost initiation reply MUST compare the stored quote with the
+journalled expected fields field by field, never by their serialised form,
+because the store does not keep key order.
+A settling event id already used by a payment of another school or tenant MUST
+be refused with `PLATFORM_PAYMENT_REPLAY_CONFLICT` and journalled as a
+contradiction on the caller's own payment only, once per identical delivery;
+nothing of the other scope is read, changed or returned.
+A provider outcome received while a payment is held MUST be kept as the
+provider's reported outcome on the unclear record; it MUST NOT make the payment
+read as paid or failed.
+A provider's reported amount MUST match only as an exact safe integer equal to
+the stored minor units, and the card callback age limit MUST be measured in
+whole milliseconds. Each platform payment table MUST carry row-level security
+policies that let only the service role read and append and that restrict every
+client role, whatever it is later granted. The journal's SQL pool MUST surface
+the driver's `code` and `constraint` on a rejected query.
+The platform writers MUST hand an amount to a shared provider request helper as
+exact decimal text, never as a plain number. Text that is not a canonical
+non-negative integer of at most 15 digits MUST be refused before any request
+leaves the process, and accepted text MUST produce the same provider request
+and the same verdict as the equal number. The quote table MUST carry an index
+that leads with `tenant_id`.
+One reservation MUST be prompted at most once across the platform path and the
+subscription collection path in `backend/src/finance`. The platform path MUST
+quote, load and claim only a reservation it made itself
+(`platform-reservation:`); every other pending reservation belongs to the school
+finance path, which may have a request in flight that the platform cannot see,
+and the refusal is `PLATFORM_PAYMENT_ALREADY_PROMPTED`, before anything is
+consumed. In the same transaction that journals a dispatch, the reservation row
+MUST stop reading as unprompted, and a binding MUST NOT put the provider
+reference on that row, so that no school-finance reader or cleanup can retire a
+platform intent that is still payable, create a second intent or send a second
+prompt for it.
+The amount outstanding MUST be checked inside the transaction that records the
+claim and the dispatch, under the finance writers' tenant lock: a quote whose
+amount exceeds the invoice total less its completed payments is refused with
+`PLATFORM_PAYMENT_QUOTE_STALE` and sends nothing; it records no dispatch and no
+provider outcome, and a claim already committed is released.
+The platform MUST NOT reserve an amount its provider cannot take (a fraction of
+a shilling or more than 10,000,000 KES on M-Pesa, more than 999,999.99 USD on a
+card), or for an invoice with a completed payment in another currency: both are
+refused with `PLATFORM_PAYMENT_NOT_PAYABLE` or, at claim and dispatch, with
+`PLATFORM_PAYMENT_QUOTE_STALE`, before anything is sent. A platform reservation
+never claimed MUST be cancellable by a recorded decision with actor and
+evidence; a claimed one is never cancelled.
+A card intent MUST NOT be created, by recovery either, and its secret MUST NOT
+be served, once less is due than the reservation. A success reported when less
+is due than its amount MUST be held as indeterminate with a reconciliation
+record naming it; it MUST NOT read as plain paid.
+A school MUST NOT be left charged, or with its claim used up, without a payment
+going out. A refusal decided before the claim consumes nothing. A failure after
+the claim where nothing was sent, and a definitive provider rejection, MUST
+release the attempt and retire its reservation in the transaction that records
+it, so that the invoice can be reserved and paid again. An outcome that is truly
+unknown MUST keep the claim. A Daraja answer of HTTP 429 or any 5xx to a
+prompt request is unknown whatever its body says, because the prompt may
+already be queued. A dispatched attempt with no reference after 24
+hours MUST be answered `PLATFORM_PAYMENT_OPERATOR_ACTION_REQUIRED`, and is
+retired only by a recorded operator decision, never by age alone. An M-Pesa
+prompt accepted but neither confirmed paid nor cancelled after 24 hours is
+answered and retired the same way, never once any money was reported for it. An
+operator retire of a bound request MUST ask the provider first and journal what
+it answers; a query that fails refuses the retire. A
+provider's terminal failure MUST retire the reservation.
+An attempt MUST NOT be released as not sent from an earlier read: whether it was
+ever dispatched, bound or observed is decided in the same journal transaction
+that appends the release, and the database refuses that release after a
+dispatch. A reconcile MUST NOT release a claim younger than one minute,
+which may belong to a request still on its way to send. A success the provider reports after any release MUST be quarantined
+with its record, never applied and never dropped. That includes a
+provider-signed success naming a given-up attempt whose reference was never
+bound: it MUST NOT be answered as not found.
+A provider reference already held by another reservation row of the same invoice
+MUST be refused with `PLATFORM_PAYMENT_REFERENCE_HELD` and binds nothing.
+A school's fee collection from parents and what the school pays the platform MUST
+stay separate: a platform collection writes no school fee table and a school fee
+settlement writes no platform payment table, the platform sends under its own
+merchant account, a provider reference used by one side does not collide with
+the other, no file under `backend/src/platform-payments` imports or reaches a
+school fee writer, and no file outside it that writes a school fee table imports
+the platform path.
+A provider reference already bound to another payment MUST be refused with
+`PLATFORM_PAYMENT_REFERENCE_IN_USE`, never a raw database error, and the refused
+collection MUST be held as indeterminate.
+An amount or currency that the provider reports and that differs from the stored
+quote, including a part capture, MUST be held as indeterminate with a
+reconciliation record naming the mismatch; it MUST NOT be only refused, and MUST
+NOT become paid. The country is not a field the providers report: it is fixed by
+the quote against the school's country when the quote is published.
+
+**Falsified by:** a caller-supplied HTTP client receiving a provider helper's or
+the platform transport's request; a Stripe or Daraja request that follows a
+redirect; a reconcile releasing a claim younger than one minute; a signed success for a given-up unbound attempt answered as not found; a platform writer passing a number to a provider request
+helper; a padded, signed, fractional or exponent amount text reaching a
+provider; a request or verdict that differs between an amount text and the equal
+number; a quote table with no index that leads with `tenant_id`; a callback or redirect alone making a payment paid; a payment
+paid for a reference the server did not receive in its own initiation reply; an
+unclear result shown as paid or failed; a replayed or uncorrelated callback
+adding a journal line; a lost-reply recovery refused because the journal returned
+the same fields in another order; a reused settling event id surfacing as a raw
+database error or leaving no journal fact; a held provider success lost; a
+string, fraction or unsafe integer matching the stored amount; a card callback
+older or newer than the limit by one millisecond being accepted; a client role
+reading or writing a platform payment table; a pool without the driver's `code`
+or `constraint` still passing the reused-settlement check; a second prompt or
+intent for one reservation from either path; a quote collected after the invoice
+was paid elsewhere; a mistyped phone number that leaves the payment unable to be
+collected; a reused provider reference surfacing as a database error; a part
+capture leaving no journal record; a school-finance reservation taken by the
+platform path; a claim still held after a failure where nothing was sent or a
+definitive rejection; a claim released, or an attempt read as rejected, on an
+HTTP 429 or 5xx Daraja prompt answer; an attempt released from an earlier read, or as never sent
+after a dispatch; a claim released by age alone; a stuck attempt retired after
+money was reported for it, or without asking the provider about its bound
+request; a success after a release read as anything but
+quarantined; a reference held by another reservation row being bound; a
+platform collection writing a school fee table, or either side importing the
+other's writer; a reservation made for an amount its provider cannot take, or
+while another currency has completed money on the invoice; a claimed attempt
+cancelled, or a cancel without actor and evidence; a create or a served client
+secret after the amount due fell below the reservation; a success over what is
+due read as paid.
+
+**Why:** the Daraja callback is unsigned and its status query carries no amount,
+so trusting the delivery would let anyone who holds the callback URL open a
+school.
+
+**Enforced by:** `backend/src/platform-payments/mpesa-platform-settlement.spec.ts`,
+`backend/src/platform-payments/mpesa-platform-callback.spec.ts`,
+`backend/src/platform-payments/platform-payment-adapters.spec.ts`,
+`backend/src/platform-payments/platform-payment-verification.spec.ts`,
+`backend/src/platform-payments/stripe-platform-recovery.spec.ts`,
+`backend/src/platform-payments/platform-payment-minor-units.spec.ts`,
+`backend/src/platform-payments/platform-payment-postgres.spec.ts`,
+`backend/src/platform-payments/platform-payment.service.spec.ts` (the held part
+capture, the unconsumed claim and the guarded binding),
+`backend/src/finance/subscription-mpesa-provider.helper.spec.ts`,
+`backend/src/finance/subscription-stripe-provider.helper.spec.ts` (the amount
+text), `backend/src/platform-payments/platform-payment-money.repo-contract.test.ts`
+(releases, reservation ownership, the finance cleanup, quarantine and the
+separate ledgers, on the replayed chain),
+`backend/src/platform-payments/platform-payment-separation.spec.ts` (the import
+census) and `backend/src/platform-payments/platform-payment-rls.repo-contract.test.ts`
+(row-level security and the tenant index, on the replayed chain) and
+`backend/src/platform-payments/platform-payment-triggers.repo-contract.test.ts`
+(the database behaviour: the tenant and school predicates of the conflict loop,
+one contradiction fact per payment, one settlement per event id, the paid
+refusals under review and mismatch, one prompt per reservation, the outstanding
+check at collection and the reused-reference refusal).
+
 ### INV-MONEY-371 — A settlement MUST record as custody holder only a current staff member of its own tenant and school
 
 **Applies to:** manual cash and bank settlement recording (BP-FIN-MANUAL-SETTLEMENT-001, US-18.1): the

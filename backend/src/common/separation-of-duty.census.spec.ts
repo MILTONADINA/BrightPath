@@ -198,6 +198,19 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'platform.plan_entitlements.publish',
     proofs: ['src/platform/plan-entitlement.service.spec.ts'],
   },
+  // Feature 93 H-5, PPR-AC13: one operator drafts a held exit, another approves.
+  {
+    id: 'platform.payment.held_draft',
+    proofs: [
+      'src/platform-payment-api/platform-payment-api.repo-contract.test.ts',
+    ],
+  },
+  {
+    id: 'platform.payment.held_approve',
+    proofs: [
+      'src/platform-payment-api/platform-payment-api.repo-contract.test.ts',
+    ],
+  },
   { id: 'finance.settlement.record_manual', proofs: [FR_011, REVERSAL_PROOF] },
   { id: 'finance.correction.prepare', proofs: [FR_011] },
   { id: 'finance.correction.approve', proofs: [FR_011] },
@@ -959,6 +972,19 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'tenant.domain.verify',
   'tenant.domain.rotate',
   'tenant.domain.remove',
+  // Feature 93 R-1..R-7: a school pays its own quote, a provider calls back and
+  // an operator reads; no route names an approving second actor.
+  'platform.payment.school_start',
+  'platform.payment.school_status',
+  'platform.payment.card_checkout',
+  'platform.payment.mpesa_callback',
+  'platform.payment.stripe_callback',
+  'platform.payment.review_list',
+  // Feature 93 R-11, H-7: a bill read, a quote publication, and the record of a
+  // return that two operators had already decided.
+  'platform.payment.bill_list',
+  'platform.payment.quote_publish',
+  'platform.payment.held_return',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

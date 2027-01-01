@@ -1,0 +1,25 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false
+  },
+  "files": [
+    "platform-payment-contract.ts",
+    "platform-payment-helper.ts",
+    "platform-payment-ledger.ts",
+    "platform-payment.service.ts",
+    "stripe-platform-payment.adapter.ts",
+    "mpesa-platform-payment.adapter.ts",
+    "platform-payment-postgres.ts",
+    "platform-payment-quotes.ts",
+    "platform-payment-transport.ts",
+    "platform-payment-dispatch.ts",
+    "stripe-sandbox-subscription.ts",
+    "mpesa-sandbox-subscription.ts",
+    "platform-payment-custody.ts",
+    "mpesa-platform-callback.ts",
+    "mpesa-platform-callback-postgres.ts"
+  ],
+  "include": []
+}

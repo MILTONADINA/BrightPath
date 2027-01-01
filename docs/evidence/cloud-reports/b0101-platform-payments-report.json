@@ -1,0 +1,6 @@
+{
+  "verdict": "PARTIAL",
+  "brief": "lead-b0101-platform-payments",
+  "base": "origin/dev dddcf09693",
+  "state": "carry-over only; fixes not yet started"
+}

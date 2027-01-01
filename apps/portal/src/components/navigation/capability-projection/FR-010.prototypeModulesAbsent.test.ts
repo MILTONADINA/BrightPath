@@ -223,6 +223,14 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
       ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
       ['/platform-admin/cohort-members', 'release.cohort_membership.draft_list'],
+      // Feature 93 platform payments (the school's bill to BrightPath, not fee
+      // collection). PlatformPaymentsPage calls only the platform-payment(-bill)
+      // routes, the school grant platform.payment.school_start;
+      // PlatformPaymentReviewPage the /platform/payments routes. Both ids are on
+      // no release list. Ledger BM-242, supervisor ruling 2026-12-23, owner
+      // confirms before main; independent review still owed.
+      ['/finance/platform-payments', 'platform.payment.school_start'],
+      ['/platform-admin/payments', 'platform.payment.review_list'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

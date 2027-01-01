@@ -202,6 +202,12 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // P1-3: ClassesManagement reads /classes/form/* and posts /classes, both under
   // the BP-ACADEMIC-COHORT-001 school grant. Appended last: no grant home moves.
   '/admin/classes': 'BP-ACADEMIC-COHORT-001',
+  // Feature 93 R-11: PlatformPaymentsPage calls only the bill, quote and
+  // platform-payment routes, @AdmitsSchoolGrant('platform.payment.school_start').
+  '/finance/platform-payments': 'platform.payment.school_start',
+  // Feature 93 H-1: the operator's own route operation, published only to a
+  // live platform grant; the page calls the review and held-exit routes.
+  '/platform-admin/payments': 'platform.payment.review_list',
 });
 
 /**

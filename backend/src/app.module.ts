@@ -222,6 +222,7 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
 import { EnrolmentPrerequisiteReadsWiringModule } from './wiring/enrolment-prerequisite-reads.wiring.module';
 import { WaveBWiringModule } from './wiring/wave-b.wiring.module';
 import { PlatformPricingModule } from './platform-pricing/platform-pricing.module';
+import { PlatformPaymentApiModule } from './platform-payment-api/platform-payment-api.module';
 
 @Module({
   imports: [
@@ -455,6 +456,9 @@ import { PlatformPricingModule } from './platform-pricing/platform-pricing.modul
     WaveBWiringModule,
     PlatformPricingModule,
     WaveDWiringModule,
+    // Platform payment routes (feature 93 R-1..R-8): catalogued DISABLED and
+    // no provider is bound, so every provider path refuses.
+    PlatformPaymentApiModule,
   ],
   controllers: [AppController],
   providers: [

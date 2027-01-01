@@ -1722,6 +1722,46 @@
   ],
   "native_step_up_unavailable": [
     {
+      "handler": "SchoolCreateController.create",
+      "purpose": "TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "SchoolGroupController.createGroup",
+      "purpose": "TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "SchoolRenameController.rename",
+      "purpose": "TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "SchoolMoveController.topology",
+      "purpose": "TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "SchoolMoveController.move",
+      "purpose": "TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "SchoolArchiveController.archive",
+      "purpose": "TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "StaffTransferController.candidates",
+      "purpose": "TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "StaffTransferController.transfer",
+      "purpose": "TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
       "handler": "RoleGrantsController.issue",
       "purpose": "ROLE_GRANT",
       "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"

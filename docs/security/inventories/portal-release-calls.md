@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=104 UNCATALOGUED=4028 NOT-ENABLED=797; unsuppressed failures=4825. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=104 UNCATALOGUED=4029 NOT-ENABLED=798; unsuppressed failures=4827. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -1379,16 +1379,18 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | SchoolSettings / /admin/school-settings | AcademicTermsController_updateTerm | PATCH /api/v1/academic/terms/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useAcademicData/terms.ts:77 |
 | SchoolSettings / /admin/school-settings | AcademicCalendarYearChoicesController_list | GET /api/v1/academic/calendar-years | academic.year.choices_read | no | NOT-ENABLED | apps/portal/src/lib/api/academic-choices.ts:26 |
 | SchoolSettings / /admin/school-settings | AcademicController_findAllYears | GET /api/v1/academic/years | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
-| SchoolSettings / /admin/school-settings | CommunicationSettingsController_saveSettings | POST /api/v1/communication/settings | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/school-settings.ts:120 |
-| SchoolSettings / /admin/school-settings | OrganizationConfigController_getTenantConfig | GET /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/school-settings.ts:130 |
-| SchoolSettings / /admin/school-settings | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/school-settings.ts:141 |
-| SchoolSettings / /admin/school-settings | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/admin/school-settings.ts:141 |
-| SchoolSettings / /admin/school-settings | OrganizationController_getSchoolBasic | GET /api/v1/organization/schools/:id/basic | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/school-settings.ts:71 |
-| SchoolSettings / /admin/school-settings | OrganizationSchoolController_updateSchool | PATCH /api/v1/organization/schools/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/school-settings.ts:79 |
+| SchoolSettings / /admin/school-settings | CommunicationSettingsController_saveSettings | POST /api/v1/communication/settings | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/school-settings.ts:121 |
+| SchoolSettings / /admin/school-settings | OrganizationConfigController_getTenantConfig | GET /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/school-settings.ts:131 |
+| SchoolSettings / /admin/school-settings | OrganizationConfigController_saveTenantConfig | POST /api/v1/organization/:tenantId/config | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/school-settings.ts:142 |
+| SchoolSettings / /admin/school-settings | SchoolInstitutionTypeController_pick | POST /api/v1/organization/school-institution-types/:id | school.institution_type.pick | no | NOT-ENABLED | apps/portal/src/lib/api/admin/school-settings.ts:142 |
+| SchoolSettings / /admin/school-settings | OrganizationController_getSchoolBasic | GET /api/v1/organization/schools/:id/basic | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/school-settings.ts:72 |
 | SchoolSettings / /admin/school-settings | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | SchoolSettings / /admin/school-settings | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | SchoolSettings / /admin/school-settings | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |
 | SchoolSettings / /admin/school-settings | CommunicationSettingsController_getSettings | GET /api/v1/communication/settings | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/tenant-wide-refusal.ts:35 |
+| SchoolSettings / /admin/school-settings | OrganizationController_getSchoolBasic | GET /api/v1/organization/schools/:id/basic | — | no | UNCATALOGUED | apps/portal/src/lib/api/school-lifecycle.ts:14 |
+| SchoolSettings / /admin/school-settings | OrganizationSchoolController_updateSchool | PATCH /api/v1/organization/schools/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/school-lifecycle.ts:23 |
+| SchoolSettings / /admin/school-settings | SchoolRenameController_rename | POST /api/v1/organization/schools/:id/name-versions | organization.school.rename | no | NOT-ENABLED | apps/portal/src/lib/api/school-lifecycle.ts:7 |
 | SchoolSettings / /admin/school-settings | SecurityEventsController_logEvent | POST /api/v1/security/events | — | no | UNCATALOGUED | apps/portal/src/lib/audit/auditLogger.ts:60 |
 | SchoolSettings / /admin/school-settings | AuthController_checkPermission | POST /api/v1/auth/permissions/check | — | no | UNCATALOGUED | apps/portal/src/lib/authorization/checkPermissions.ts:24 |
 | SchoolSettings / /admin/school-settings | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
@@ -1433,7 +1435,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | UsersRoles / /admin/users-roles | UserRolesController_updateAccount | PUT /api/v1/user-roles/:id/account | — | no | UNCATALOGUED | apps/portal/src/components/admin/EditUserRoleDialog.tsx:73 |
 | UsersRoles / /admin/users-roles | UserRolesController_listAssignableRoles | GET /api/v1/user-roles/all | — | no | UNCATALOGUED | apps/portal/src/components/admin/useEditUserRoleTicks.ts:25 |
 | UsersRoles / /admin/users-roles | UserRolesController_listRoles | GET /api/v1/user-roles/:id | — | no | UNCATALOGUED | apps/portal/src/components/admin/useEditUserRoleTicks.ts:25 |
-| UsersRoles / /admin/users-roles | UsersProfilePagesController_list | GET /api/v1/users/profiles-with-roles/page | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/dashboard.ts:129 |
+| UsersRoles / /admin/users-roles | UsersProfilePagesController_list | GET /api/v1/users/profiles-with-roles/page | — | no | UNCATALOGUED | apps/portal/src/lib/api/admin/dashboard.ts:130 |
 | UsersRoles / /admin/users-roles | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | UsersRoles / /admin/users-roles | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | UsersRoles / /admin/users-roles | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/backend-api-client.ts:207 |

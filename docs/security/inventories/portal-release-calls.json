@@ -14,10 +14,10 @@
   "catalogue_entry_count": 448,
   "counts": {
     "OK": 104,
-    "UNCATALOGUED": 4028,
-    "NOT-ENABLED": 797
+    "UNCATALOGUED": 4029,
+    "NOT-ENABLED": 798
   },
-  "failures": 4825,
+  "failures": 4827,
   "screens": [
     {
       "route": "/teacher/home",
@@ -533,7 +533,7 @@
         "BP-ACADEMIC-COHORT-001"
       ],
       "reason": "List A rows 15-18: school academic setup and existing aliases.",
-      "call_sites": 31
+      "call_sites": 33
     },
     {
       "route": "/curriculum/subjects",
@@ -32866,7 +32866,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/admin/school-settings.ts:120",
+      "location": "apps/portal/src/lib/api/admin/school-settings.ts:121",
       "column": 11,
       "source_path": "/communication/settings",
       "expression": "backendApi.post('/communication/settings', { ...settings })",
@@ -32876,7 +32876,7 @@
         "apps/portal/src/pages/admin/hooks/useSchoolSettings.ts:23",
         "apps/portal/src/pages/admin/hooks/useSchoolSettingsConfig.ts:38",
         "apps/portal/src/hooks/useAdmin.ts:71",
-        "apps/portal/src/lib/api/admin/school-settings.ts:116"
+        "apps/portal/src/lib/api/admin/school-settings.ts:117"
       ],
       "allowlist_reason": null
     },
@@ -32889,7 +32889,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/admin/school-settings.ts:130",
+      "location": "apps/portal/src/lib/api/admin/school-settings.ts:131",
       "column": 32,
       "source_path": "/organization/{*}/config",
       "expression": "backendApi.get(`/organization/${tenantId}/config`)",
@@ -32899,7 +32899,7 @@
         "apps/portal/src/pages/admin/hooks/useSchoolSettings.ts:23",
         "apps/portal/src/pages/admin/hooks/useSchoolSettingsConfig.ts:38",
         "apps/portal/src/hooks/useAdmin.ts:83",
-        "apps/portal/src/lib/api/admin/school-settings.ts:126"
+        "apps/portal/src/lib/api/admin/school-settings.ts:127"
       ],
       "allowlist_reason": null
     },
@@ -32912,7 +32912,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/admin/school-settings.ts:141",
+      "location": "apps/portal/src/lib/api/admin/school-settings.ts:142",
       "column": 11,
       "source_path": "/organization/{*}/config",
       "expression": "backendApi.post(`/organization/${tenantId}/config`, { config })",
@@ -32922,7 +32922,7 @@
         "apps/portal/src/pages/admin/hooks/useSchoolSettings.ts:23",
         "apps/portal/src/pages/admin/hooks/useSchoolSettingsConfig.ts:38",
         "apps/portal/src/hooks/useAdmin.ts:91",
-        "apps/portal/src/lib/api/admin/school-settings.ts:140"
+        "apps/portal/src/lib/api/admin/school-settings.ts:141"
       ],
       "allowlist_reason": null
     },
@@ -32935,7 +32935,7 @@
       "requirement_id": "BP-SCHOOL-TYPE-PICK-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/admin/school-settings.ts:141",
+      "location": "apps/portal/src/lib/api/admin/school-settings.ts:142",
       "column": 11,
       "source_path": "/organization/{*}/config",
       "expression": "backendApi.post(`/organization/${tenantId}/config`, { config })",
@@ -32945,7 +32945,7 @@
         "apps/portal/src/pages/admin/hooks/useSchoolSettings.ts:23",
         "apps/portal/src/pages/admin/hooks/useSchoolSettingsConfig.ts:38",
         "apps/portal/src/hooks/useAdmin.ts:91",
-        "apps/portal/src/lib/api/admin/school-settings.ts:140"
+        "apps/portal/src/lib/api/admin/school-settings.ts:141"
       ],
       "allowlist_reason": null
     },
@@ -32958,7 +32958,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/admin/school-settings.ts:71",
+      "location": "apps/portal/src/lib/api/admin/school-settings.ts:72",
       "column": 28,
       "source_path": "/organization/schools/{*}/basic",
       "expression": "backendApi.get(`/organization/schools/${schoolId}/basic`)",
@@ -32968,30 +32968,7 @@
         "apps/portal/src/pages/admin/hooks/useSchoolSettings.ts:23",
         "apps/portal/src/pages/admin/hooks/useSchoolSettingsProfile.ts:14",
         "apps/portal/src/hooks/useAdmin.ts:42",
-        "apps/portal/src/lib/api/admin/school-settings.ts:69"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "SchoolSettings",
-      "route": "/admin/school-settings",
-      "operation": "OrganizationSchoolController_updateSchool",
-      "binding": "PATCH /api/v1/organization/schools/:id",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/admin/school-settings.ts:79",
-      "column": 11,
-      "source_path": "/organization/schools/{*}",
-      "expression": "backendApi.patch(`/organization/schools/${schoolId}`, profile)",
-      "import_chain": [
-        "apps/portal/src/routes/admin.routes.tsx:37",
-        "apps/portal/src/pages/admin/SchoolSettings.tsx:26",
-        "apps/portal/src/pages/admin/hooks/useSchoolSettings.ts:23",
-        "apps/portal/src/pages/admin/hooks/useSchoolSettingsProfile.ts:14",
-        "apps/portal/src/hooks/useAdmin.ts:50",
-        "apps/portal/src/lib/api/admin/school-settings.ts:78"
+        "apps/portal/src/lib/api/admin/school-settings.ts:70"
       ],
       "allowlist_reason": null
     },
@@ -33086,8 +33063,83 @@
         "apps/portal/src/pages/admin/hooks/useSchoolSettings.ts:23",
         "apps/portal/src/pages/admin/hooks/useSchoolSettingsConfig.ts:38",
         "apps/portal/src/hooks/useAdmin.ts:63",
-        "apps/portal/src/lib/api/admin/school-settings.ts:103",
+        "apps/portal/src/lib/api/admin/school-settings.ts:104",
         "apps/portal/src/lib/api/communication/tenant-wide-refusal.ts:31"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "SchoolSettings",
+      "route": "/admin/school-settings",
+      "operation": "OrganizationController_getSchoolBasic",
+      "binding": "GET /api/v1/organization/schools/:id/basic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/school-lifecycle.ts:14",
+      "column": 26,
+      "source_path": "/organization/schools/{*}/basic",
+      "expression": "backendApi.get<{ name: string }>(`/organization/schools/${id}/basic`)",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:37",
+        "apps/portal/src/pages/admin/SchoolSettings.tsx:26",
+        "apps/portal/src/pages/admin/hooks/useSchoolSettings.ts:23",
+        "apps/portal/src/pages/admin/hooks/useSchoolSettingsProfile.ts:14",
+        "apps/portal/src/hooks/useAdmin.ts:50",
+        "apps/portal/src/lib/api/admin/school-settings.ts:79",
+        "apps/portal/src/lib/api/school-lifecycle.ts:20",
+        "apps/portal/src/lib/api/school-lifecycle.ts:13"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "SchoolSettings",
+      "route": "/admin/school-settings",
+      "operation": "OrganizationSchoolController_updateSchool",
+      "binding": "PATCH /api/v1/organization/schools/:id",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/school-lifecycle.ts:23",
+      "column": 39,
+      "source_path": "/organization/schools/{*}",
+      "expression": "backendApi.patch(`/organization/schools/${id}`, rest)",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:37",
+        "apps/portal/src/pages/admin/SchoolSettings.tsx:26",
+        "apps/portal/src/pages/admin/hooks/useSchoolSettings.ts:23",
+        "apps/portal/src/pages/admin/hooks/useSchoolSettingsProfile.ts:14",
+        "apps/portal/src/hooks/useAdmin.ts:50",
+        "apps/portal/src/lib/api/admin/school-settings.ts:79",
+        "apps/portal/src/lib/api/school-lifecycle.ts:20"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "SchoolSettings",
+      "route": "/admin/school-settings",
+      "operation": "SchoolRenameController_rename",
+      "binding": "POST /api/v1/organization/schools/:id/name-versions",
+      "catalogue_id": "organization.school.rename",
+      "requirement_id": "organization.school.rename",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/lib/api/school-lifecycle.ts:7",
+      "column": 63,
+      "source_path": "/organization/schools/{*}/name-versions",
+      "expression": "backendApi.post<T>(path, request, options)",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:37",
+        "apps/portal/src/pages/admin/SchoolSettings.tsx:26",
+        "apps/portal/src/pages/admin/hooks/useSchoolSettings.ts:23",
+        "apps/portal/src/pages/admin/hooks/useSchoolSettingsProfile.ts:14",
+        "apps/portal/src/hooks/useAdmin.ts:50",
+        "apps/portal/src/lib/api/admin/school-settings.ts:79",
+        "apps/portal/src/lib/api/school-lifecycle.ts:20",
+        "apps/portal/src/lib/api/school-lifecycle.ts:13",
+        "apps/portal/src/lib/api/school-lifecycle.ts:4"
       ],
       "allowlist_reason": null
     },
@@ -34132,7 +34184,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/admin/dashboard.ts:129",
+      "location": "apps/portal/src/lib/api/admin/dashboard.ts:130",
       "column": 30,
       "source_path": "/users/profiles-with-roles/page",
       "expression": "backendApi.get<UserProfilePage>(",
@@ -34140,7 +34192,7 @@
         "apps/portal/src/routes/admin.routes.tsx:36",
         "apps/portal/src/pages/admin/UsersRoles.tsx:41",
         "apps/portal/src/hooks/useAdmin.ts:123",
-        "apps/portal/src/lib/api/admin/dashboard.ts:123"
+        "apps/portal/src/lib/api/admin/dashboard.ts:124"
       ],
       "allowlist_reason": null
     },

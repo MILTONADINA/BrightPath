@@ -170,6 +170,7 @@ try {
     {
       load: async (t, s, ref) =>
         t === tenant && s === school ? (sources.get(ref) ?? null) : null,
+      assertApprovable: async () => {},
       isCurrent: async (t, s, ref) =>
         t === tenant && s === school && sources.has(ref),
     },

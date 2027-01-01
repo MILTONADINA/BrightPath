@@ -10,6 +10,7 @@ CREATE TABLE public.lms_policy_drafts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id uuid NOT NULL,
   organization_id uuid NOT NULL,
+  version_no integer NOT NULL DEFAULT 1 CHECK (version_no = 1),
   family text NOT NULL CHECK (family IN ('lms_external_resource_registry', 'lms_transfer_limits')),
   draft_no integer NOT NULL CHECK (draft_no > 0),
   base_version integer NOT NULL CHECK (base_version >= 0),
@@ -32,6 +33,8 @@ CREATE TABLE public.lms_policy_drafts (
 CREATE TABLE public.lms_policy_draft_entries (
   tenant_id uuid NOT NULL,
   organization_id uuid NOT NULL,
+  version_no integer NOT NULL DEFAULT 1 CHECK (version_no = 1),
+  operation_id text NOT NULL DEFAULT 'lms.policy.draft.entry' CHECK (btrim(operation_id) <> ''),
   draft_id uuid NOT NULL,
   position integer NOT NULL CHECK (position BETWEEN 0 AND 49),
   host text,
@@ -60,6 +63,7 @@ CREATE TABLE public.lms_policy_draft_entries (
 CREATE TABLE public.lms_policy_draft_returns (
   tenant_id uuid NOT NULL,
   organization_id uuid NOT NULL,
+  version_no integer NOT NULL DEFAULT 1 CHECK (version_no = 1),
   draft_id uuid NOT NULL,
   returned_by uuid NOT NULL,
   reason text NOT NULL CHECK (btrim(reason) <> ''),

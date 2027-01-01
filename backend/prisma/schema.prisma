@@ -31685,11 +31685,12 @@ model lms_governed_record_items {
   @@schema("public")
 }
 
-// Feature 66 FR-009.d: mirrors supabase/migrations/20261231010000_lms_policy_drafts.sql.
+// Feature 66 FR-009.d: mirrors supabase/migrations/20261230040500_lms_policy_drafts.sql.
 model lms_policy_drafts {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid
   organization_id String   @db.Uuid
+  version_no      Int @default(1)
   family          String
   draft_no        Int
   base_version    Int
@@ -31712,6 +31713,8 @@ model lms_policy_drafts {
 model lms_policy_draft_entries {
   tenant_id               String    @db.Uuid
   organization_id         String    @db.Uuid
+  version_no              Int @default(1)
+  operation_id            String @default("lms.policy.draft.entry")
   draft_id                String    @db.Uuid
   position                Int
   host                    String?
@@ -31737,6 +31740,7 @@ model lms_policy_draft_entries {
 model lms_policy_draft_returns {
   tenant_id       String   @db.Uuid
   organization_id String   @db.Uuid
+  version_no      Int @default(1)
   draft_id        String   @db.Uuid
   returned_by     String   @db.Uuid
   reason          String

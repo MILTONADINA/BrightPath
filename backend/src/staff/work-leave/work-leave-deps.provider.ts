@@ -1,6 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Request } from 'express';
 import { AuditService } from '../../audit/audit.service';
+import { readSnapshot } from '../../auth-ceremonies/authorization-snapshot.helper';
+import { isImpersonatedRequest } from '../../common/request-identity';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   WORK_LEAVE_GRANTS,
@@ -38,5 +40,7 @@ export function actorOf(req: Request): WorkLeaveActor {
   return {
     tenantId: requireTenantId(req.user?.tenant_id),
     actorUserId: requireActorId(req.user?.sub),
+    ...(isImpersonatedRequest(req) ? { impersonated: true } : {}),
+    actingSchoolId: readSnapshot(req)?.leafSchoolId ?? null,
   };
 }

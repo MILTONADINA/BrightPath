@@ -7,6 +7,7 @@ import { requiredOrganizationRecordScopeWhere } from '../../common/organization-
 import {
   assertRecordInScope,
   assertSameDigest,
+  assertStillGranted,
   findSelfStaff,
   notFound,
   pageSize,
@@ -63,6 +64,8 @@ export async function createLeaveRequest(
   });
   if (prior) {
     assertSameDigest(prior.request_digest, digest);
+    // The intent is the requester's own: another person's is not answered.
+    assertSameDigest(prior.requester_user_id, actor.actorUserId);
     return projectLeaveRequest(prior, 'SELF');
   }
   if (
@@ -274,6 +277,14 @@ export async function cancelLeaveRequest(
       request.staff_id,
       request.leave_type_code,
     );
+    if (request.requester_user_id !== actor.actorUserId)
+      await assertStillGranted(
+        deps,
+        actor,
+        CAP.LEAVE_DECIDE,
+        request.organization_id,
+        tx,
+      );
     const cas = await tx.leave_requests.updateMany({
       where: {
         id: request.id,

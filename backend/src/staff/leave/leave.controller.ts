@@ -45,6 +45,12 @@ import {
   WorkLeaveLeaveListQueryDto,
   WorkLeaveVersionedIntentDto,
 } from '../work-leave/dto/work-leave-leave.dto';
+import { refusalWroteNothing } from '../work-leave/work-leave-no-effect.helper';
+import {
+  decisionReplayView,
+  ownRequestReplayView,
+} from '../work-leave/work-leave-replay.helper';
+import { ReplayedThrough } from '../../common/interceptors/idempotency.interceptor';
 import * as Docs from './leave.controller.swagger';
 
 /**
@@ -76,11 +82,15 @@ export class LeaveController {
   @ApiOperation(Docs.CREATE_REQUEST_OPERATION)
   @ApiCreatedResponse(Docs.CREATE_REQUEST_CREATED)
   @ApiConflictResponse(Docs.CREATE_REQUEST_CONFLICT)
+  @ReplayedThrough(ownRequestReplayView)
   createRequest(
     @Body() body: WorkLeaveCreateLeaveRequestDto,
     @Req() req: Request,
   ) {
-    return createLeaveRequest(this.ctx.deps, actorOf(req), body);
+    const actor = actorOf(req);
+    return refusalWroteNothing(() =>
+      createLeaveRequest(this.ctx.deps, actor, body),
+    );
   }
 
   @Get('requests')
@@ -97,12 +107,16 @@ export class LeaveController {
   @ApiOperation(Docs.DECIDE_OPERATION)
   @ApiCreatedResponse(Docs.DECIDE_CREATED)
   @ApiConflictResponse(Docs.DECIDE_CONFLICT)
+  @ReplayedThrough(decisionReplayView)
   decide(
     @Param('id', ParseUUIDPipe) requestId: string,
     @Body() body: WorkLeaveDecisionDto,
     @Req() req: Request,
   ) {
-    return decideLeave(this.ctx.deps, actorOf(req), requestId, body);
+    const actor = actorOf(req);
+    return refusalWroteNothing(() =>
+      decideLeave(this.ctx.deps, actor, requestId, body),
+    );
   }
 
   @Post('requests/:id/cancel')
@@ -116,7 +130,10 @@ export class LeaveController {
     @Body() body: WorkLeaveVersionedIntentDto,
     @Req() req: Request,
   ) {
-    return cancelLeaveRequest(this.ctx.deps, actorOf(req), requestId, body);
+    const actor = actorOf(req);
+    return refusalWroteNothing(() =>
+      cancelLeaveRequest(this.ctx.deps, actor, requestId, body),
+    );
   }
 
   @Get('balance/:staffId')

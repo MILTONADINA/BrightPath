@@ -4,10 +4,15 @@ import { createLeaveRequest } from './work-leave-leave-request.helper';
 import { decideLeave } from './work-leave-leave-decision.helper';
 import { publishLeavePolicy } from './work-leave-leave-policy.helper';
 import { WorkLeaveCreateLeaveRequestDto } from './dto/work-leave-leave.dto';
-import { actor, fakeDeps, ORG, uuid } from './work-leave-fixture.spec-helper';
+import {
+  actingRequest,
+  actor,
+  fakeDeps,
+  ORG,
+  uuid,
+} from './work-leave-fixture.spec-helper';
 import { LeaveController } from '../leave/leave.controller';
 import type { WorkLeaveDepsProvider } from './work-leave-deps.provider';
-import type { Request } from 'express';
 
 const policyRow = {
   id: uuid(50),
@@ -108,9 +113,11 @@ describe('FR-011 leave rules come only from the effective policy version', () =>
   });
 
   describe('re-pointed legacy routes (POST /staff/leave/requests, /decisions)', () => {
-    const req = {
-      user: { tenant_id: actor.tenantId, sub: actor.actorUserId },
-    } as unknown as Request;
+    // One request object per call: a guard takes one snapshot per request.
+    const req = actingRequest({
+      tenant_id: actor.tenantId,
+      sub: actor.actorUserId,
+    });
 
     it('POST /staff/leave/requests with no signed policy refuses: no leave type, accrual or balance exists', async () => {
       const f = fakeDeps();

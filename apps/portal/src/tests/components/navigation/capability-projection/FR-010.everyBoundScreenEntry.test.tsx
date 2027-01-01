@@ -132,6 +132,8 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   // Feature 09 FR-024.a: the communication screens are on no release list.
   '/communication/moderation',
   '/communication/emergency',
+  // J085: a screen of the school-named approver; no release list names its operations.
+  '/tvet/governed-records',
 ];
 
 /**

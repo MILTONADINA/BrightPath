@@ -1,0 +1,162 @@
+{
+ "brief": "lead-b0101-old-screens",
+ "verdict": "PARTIAL",
+ "base": "origin/feature/base-old-screens-20261231 at c0051bc2c9, then origin/dev dddcf09693 merged once, first (3822ee6840).",
+ "branch": "feature/cloud-b0101-old-screens",
+ "head": "711a19a7677ebeedd91c540b027f2b690bff8d1d (last code commit; report commits follow it)",
+ "items": [
+  {
+   "item": "J085 TVET placement record screen",
+   "final": "no",
+   "built": "/tvet/governed-records for the school's named approver, reached from the menu; list and review; publish only when the one current draft of a fully loaded list is shown; one intent id per content.",
+   "missing": [
+    "backend/src/tvet/tvet-placement-record.controller.ts:59,71,80 still admit by @Roles role labels, so a person holding only the nomination is refused; no whole-way test is possible and no route refusal test was added",
+    "no id the server emits admits drafting, so apps/portal/src/pages/tvet/governed/TvetGovernedPage.tsx passes mayDraft={false} and no draft is offered",
+    "backend/src/tvet/tvet-attachments-crud.helper.ts:33-53 attachment list has no school filter and no paging (take 100); partners are the first 100 only",
+    "evidence_ref and reason are typed, because the DTO takes strings",
+    "the request view carries no draft time, so the newest of two drafts cannot be known; publish is withheld when two or more drafts exist",
+    "apps/portal/src/components/governed/FieldsDialog.tsx is a save unit with no entry in apps/portal/src/tests/receipts/receipt-census.json (a held census file, not edited) and no G5.2 receipt suite",
+    "/tvet/governed-records is not in the reviewed list of FR-010.prototypeModulesAbsent.test.ts (held list, not edited)",
+    "QualificationTab was not brought; the page stands without it"
+   ]
+  },
+  {
+   "item": "J097 staff leave by stored grant",
+   "final": "no",
+   "built": "WORK_LEAVE_GRANTS reads stored named school grants for employment.leave.decide and employment.leave.read only; narrowed to the acting school; read again under the balance lock; nobody decides their own leave; stored answers pass the same read; typed refusals release the request key. Payroll untouched.",
+   "missing": [
+    "backend/src/staff/hr-prototype-containment.catalogue.ts:73 admits nothing, so every /staff/leave route answers 404; the whole-way test mocks that containment and the conflict port",
+    "backend/src/staff/work-leave/work-leave-ports.ts:54 no conflict adapter, so every decision is refused CONFLICT_OF_INTEREST",
+    "no catalogue operation lets a school publish a leave policy (employment.leave.policy.publish is absent), so a request is refused POLICY_NOT_CONFIGURED",
+    "apps/portal/src/lib/api/work-leave/leave.ts:105 LEAVE_POLICY_READ_ROUTE is null, so the request form stays disabled; no portal work was done for this item",
+    "backend/src/staff/work-leave/work-leave-leave-request.helper.ts:231,348 cancel and appeal store no intent with person and act; a replay is inferred from state and ledger"
+   ]
+  },
+  {
+   "item": "P8-72 school-fee and platform-payment separation census",
+   "final": "no",
+   "built": "platform-payment-separation.spec.ts with its scan helper, adapted to dev's files. No product file changed.",
+   "missing": [
+    "REAL MIXTURE, reported and left alone: backend/src/finance/mobile-money-settlement.queries.ts:212 writes public.payments and :629 writes subscription_payments; backend/src/finance/stripe-settlement.queries.ts:873 and :1057 do the same",
+    "further import edges between the two sides run from the payment cleanup, settlement and subscription payment helpers; the failing test lists 25 crossings"
+   ],
+   "narrowed_against_the_source": [
+    "the ambient process.env / ConfigService credential pattern was removed from the platform-side table assertion",
+    "the AC6 settlement binding test was dropped (dev has no counterpart)",
+    "clause id INV-MONEY-271 is not in dev's invariants spec and was removed from the test names",
+    "planted cases assert only the crossings they add, because real ones exist"
+   ]
+  }
+ ],
+ "tests": {
+  "backend_src_staff_principal_capabilities_validation_rebinding_ux_release_tvet": "branch 20 failed, 5795 passed; origin/dev 20 failed, 5767 passed; same failing names (run before the last two fix commits)",
+  "backend_after_the_fixes": "work-leave: Tests: 356 passed, 356 total. work-leave, leave, fr-012, separation census, rebinding, platform-payments: Tests: 6 failed, 437 passed, 443 total (3 rebinding and 1 census also red on dev; 2 P8-72 by design)",
+  "backend_typecheck_lint_pins": "tsc 0 errors; eslint clean on touched folders; census-pins --check PASS, no REFUSED",
+  "portal_full_suite": "Test Files  15 failed | 3514 passed (3529); Tests  42 failed | 31072 passed (31114) (before the last fix commit)",
+  "portal_red_files_rerun": "branch 42 failed, 116 passed; origin/dev 41 failed, 117 passed. The one branch-only red (release-navigation.G5.5) is fixed in 04483b72a3",
+  "portal_after_the_fix": "tvet, capability ids, G5.5, navigation, receipts: Tests  5 failed | 457 passed (462), all named below; the three capability id failures now have the same content as on dev",
+  "portal_typecheck": "0 errors",
+  "backend_at_head_release_catalogue_validation_errors_and_marker_specs": "Test Suites: 6 failed, 120 passed, 126 total; Tests: 8 failed, 2888 passed, 2896 total; all 8 names also red on origin/dev",
+  "portal_tvet_at_head": "Tests 155 passed in src/pages/tvet, then the menu test moved its imports and passed again"
+ },
+ "provisional": [
+  "dev has no apps/portal/src/components/governed, so the four files of the base were kept",
+  "placement_records added to the named approver publication list; only the approver is shown the menu entry",
+  "only the two leave ids are opened; an acting school narrows every read and decision; no policy snapshot means refused",
+  "no offer to draft until the server emits an id that admits it",
+  "the separation census stays red rather than being weakened",
+  "held specs edited, for the owner to rule on: backend/src/auth/role-grants/role-grant-rebinding.spec.ts:81 (DENY_ALL_WORK_LEAVE_GRANTS added to NAMED_GRANT_BOUND)",
+  "held spec edited: backend/src/staff/fr-012-hr-payroll-separation.spec.ts:326 (work-leave pin is now StoredWorkLeaveGrantSource; payroll stays deny-all)",
+  "held spec edited: backend/src/ux-journeys/record-screen-publication.approvers.spec.ts:189 (placement_records row)",
+  "held spec edited: apps/portal/src/tests/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx:100 (NOT_IN_RELEASE_BUILD, as the rules direct)",
+  "J097: both leave capabilities are catalogued with no second factor, so there is no step-up, no second-factor re-read under the lock and no missing-step-up test",
+  "J097: cancel and appeal have no @ReplayedThrough, so their stored answers pass no live read",
+  "J097: work-leave-no-effect.helper.ts is a new wrapper, wider than dev's beforeWrite: it marks typed refusals from the whole writer because each rolls back in one transaction; a failed audit commit is left unmarked",
+  "J085: the /tvet/governed-records binding was moved to the end of NAV_OPERATION_BINDINGS because G5.5 takes the first binding and expects an admin, academic or support menu entry"
+ ],
+ "hand_written_lines": "1648 added, 40 removed in 39 files against origin/dev, generated files left out; more than half are tests",
+ "reds_by_name": {
+  "from_this_branch_by_design": [
+   "P8-72 neither side writes the other side tables or loads its files",
+   "P8-72 names no fee table or fee gateway store on the platform side"
+  ],
+  "held_lists_this_branch_adds_to_also_red_on_dev": [
+   "FR-010 prototype modules stay absent: ships exactly the reviewed list A bindings",
+   "INV-VERIFY-217 receipt census: lists every effectful save unit"
+  ],
+  "also_red_on_dev_backend": [
+   "OWNER-GRANT-001 DenyAll grant-source rebinding › enumerates every DenyAll* source definition (a new or removed one fails here)",
+   "OWNER-GRANT-001 DenyAll grant-source rebinding › DenyAllCommCapabilityGrants gives way to the stored named grants in exactly its bound modules",
+   "OWNER-GRANT-001 DenyAll grant-source rebinding › BP-GRANT-REBIND-RATCHET: label-gated list A controllers only shrink",
+   "FR-002 no source file replaces or weakens the global pipe (R-3) › BP-BLUEPRINT-0387-001 FR-002 finds no local ValidationPipe, @UsePipes or whitelist switch in production source",
+   "FR-003 every collection, string and integer is bounded › BP-BLUEPRINT-0387-001 FR-003 introduces no new unbounded collection, string or integer",
+   "FR-004 DTOs do not declare caller-supplied authority fields › BP-BLUEPRINT-0387-001 FR-004 introduces no new DTO that accepts an authority field as input",
+   "FR-001 every route binds a request DTO and a response schema › BP-BLUEPRINT-0387-001 FR-001 SC-004 introduces no new route without a request DTO or explicit response schema",
+   "G3.6 release catalogue route census › rejects a hostile nested shape in every validated field of every such DTO, naming that field",
+   "FR-015 DTO bounds (modules i..z) › has no unbounded string, array, nested object or page size",
+   "FR-006 route-wide projection ratchet › BP-BLUEPRINT-0387-001 FR-006 the unprojected route count never exceeds its shrink-only ceiling",
+   "PrincipalGradeReleaseService › currentTerm › returns the flagged current term when present",
+   "FR-009e every published id is one a catalogue row cites › FR-009e: every published id is cited by a catalogue row or named in the file",
+   "FR-009e the approve duty of a named approver › FR-009e: the person the school named is answered it at that school",
+   "FR-009e the approve duty of a named approver › FR-009e: they are not answered it at the other school, where nobody named them",
+   "FR-009e the approve duty of a named approver › FR-009e: they are not answered it once the nomination has ended",
+   "FR-009e the approve duty of a named approver › FR-009e: they are not answered it once the nomination is withdrawn",
+   "FR-009e the approve duty of a named approver › FR-009e: they are not answered it before the nomination begins",
+   "FR-009e the approve duty of a named approver › FR-009e: they are not answered it while they hold a duty the school forbids beside it",
+   "FR-009e the approve duty of a named approver › FR-009e: the drafter the school did not name is not answered it",
+   "FR-009e the approve duty of a named approver › FR-009e: the school administrator is not answered it",
+   "PREFLIGHT G1.6 separation-of-duty census › classifies every catalogue entry exactly once",
+   "BP-ERROR-CONTRACT-001 FR-002: every registry entry binds status, namespaced code, key, details, retryability, reconciliation, transition and disclosure",
+   "BP-ERROR-CONTRACT-001 US-25.1: every registered class decodes in the client, and out-of-scope and missing ids are indistinguishable"
+  ],
+  "portal_red_on_branch": [
+   "src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts > FR-010 prototype modules stay absent > ships exactly the reviewed list A bindings, so no unbound portal entry is admitted",
+   "src/pages/assessments/AssessmentsManagement.quiz-journey.test.tsx > BPB-LMS-QUIZ-JOURNEY D4 joined journey > BP-BLUEPRINT-0657-AC-001: Publish an inaccessible question or an unapproved timing policy",
+   "src/pages/assessments/AssessmentsManagement.test.tsx > BPB-LMS-QUIZ-MODEL D4 joined journey > BP-BLUEPRINT-0643-AC-001: Omit scoring, publication, timing or attempt rules from a quiz",
+   "src/pages/assessments/AssessmentsManagement.test.tsx > BPB-LMS-QUIZ-MODEL D4 joined journey > BP-BLUEPRINT-0647-AC-001: Reorder questions after publishing a quiz version",
+   "src/tests/bindings-1/operations-census.test.ts > PB-15 no call to a path the backend does not publish > PB-15 allows the generated-operation request form in the flag reader only",
+   "src/tests/bindings-1/operations-census.test.ts > PB-15 no call to a path the backend does not publish > PB-15 invokes every export far enough to see what it sends",
+   "src/tests/bindings-1/screen-states.test.tsx > PB-10 release control flag screen states > PB-10 lists the served flag",
+   "src/tests/bindings-1/screen-states.test.tsx > PB-10 release control flag screen states > PB-10 says empty only when the server answered with no flags",
+   "src/tests/bindings-1/screens-a11y.test.tsx > affected screens: real MUI, axe and keyboard > J075 refused flags are not an empty inventory and retry is keyboard operable",
+   "src/tests/capability-ids/portal-capability-id-census.test.ts > capability ids the portal asks the projection for > feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every ask is read, and every passed-in id is accounted for",
+   "src/tests/capability-ids/portal-capability-id-census.test.ts > capability ids the portal asks the projection for > feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every id asked for is one the server can emit",
+   "src/tests/capability-ids/portal-capability-id-census.test.ts > capability ids the portal asks the projection for > feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every id asked for is published on a non-restricted stack to a role that uses the screen",
+   "src/tests/portal-navigation/teacherEntries.declarations.test.ts > P1-56 teacher entry declarations > /grades/class-entry declares no operation its screen does not call, and every one it does",
+   "src/tests/portal-navigation/teacherEntries.declarations.test.ts > P1-56 teacher entry declarations > /grades/manager declares no operation its screen does not call, and every one it does",
+   "src/tests/portal-navigation/teacherEntries.declarations.test.ts > P1-56 teacher entry declarations > /students declares no operation its screen does not call, and every one it does",
+   "src/tests/portal-navigation/teacherEntries.declarations.test.ts > P1-56 teacher entry declarations > /teacher/attendance/configured declares no operation its screen does not call, and every one it does",
+   "src/tests/portal-navigation/teacherEntries.declarations.test.ts > P1-56 teacher entry declarations > records for each declared operation the requirement the release catalogue gives it",
+   "src/tests/receipts/g52-receipt-census.test.ts > INV-VERIFY-217 named debt: intent-less portal writers > names every writer that sends a mutating call without minting an intent, and nothing else",
+   "src/tests/receipts/g52-receipt-census.test.ts > INV-VERIFY-217 receipt census of effectful portal saves > lists every effectful save unit and nothing else",
+   "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > advanced-analytics retains its original build override and precedence",
+   "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > analytics_kpis retains its original build override and precedence",
+   "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > bulk-sms retains its original build override and precedence",
+   "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > cohort-exports retains its original build override and precedence",
+   "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > consents_enforcement retains its original build override and precedence",
+   "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > entitlements_v1 retains its original build override and precedence",
+   "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > mobile-money-payments retains its original build override and precedence",
+   "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > multilingual_packs retains its original build override and precedence",
+   "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > networks_flow retains its original build override and precedence",
+   "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > offline_packs retains its original build override and precedence",
+   "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > otp_signup retains its original build override and precedence",
+   "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > parent-portal retains its original build override and precedence",
+   "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > payments_skeleton retains its original build override and precedence",
+   "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > payments_webhooks retains its original build override and precedence",
+   "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > per_schema_isolation retains its original build override and precedence",
+   "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > platform_console retains its original build override and precedence",
+   "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > realtime-messaging retains its original build override and precedence",
+   "src/tests/security/no-api-service-worker-cache.test.ts > INV-SEC-047 portal service workers never cache /api/ > every application source file (any name or extension, tests excluded only under src/tests/) passes the positive global-object grammar",
+   "src/tests/security/portal-csv-guard.test.ts > SEC-013 static guard and hostile canaries reject raw CSV joins across portal source",
+   "src/tests/version-actions/portal-version-actions.test.tsx > J049 > freezes indeterminate entries and retries the identical intent and payload",
+   "src/tests/version-actions/portal-version-actions.test.tsx > J049 > sends the DTO shape; stale refusal keeps the draft, success shows new and original versions",
+   "src/tests/wave-e/attendance-wrappers.openapi.test.ts > attendance wrappers against the published contract > covers every backend-calling export of the two wrapper modules"
+  ]
+ },
+ "not_run": [
+  "the whole backend suite",
+  "openapi freshness (no DTO or route shape change)",
+  "Playwright",
+  "Flutter"
+ ]
+}

@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../organization-scope.helper';
 
 /**
@@ -7,10 +8,10 @@ import type { ActorOrganizationScope } from '../organization-scope.helper';
  * names exactly one capability below and asks the grant port for the schools
  * in which the caller holds it.
  *
- * Grants are deny-by-default. The grant source (OWNER-GRANT-001) is undecided,
- * so the only provider shipped in this build is {@link DENY_ALL_WORK_LEAVE_GRANTS}:
- * every capability-gated operation is refused until an approved grant source
- * replaces it. Self-service operations (own leave request, own notice
+ * Grants are deny-by-default. The shipped provider reads the stored named
+ * school grants of the two leave capabilities (J097) and answers null for every
+ * other one; {@link DENY_ALL_WORK_LEAVE_GRANTS} is the constructor default of
+ * readers that were given no source. Self-service operations (own leave request, own notice
  * acknowledgement, own assessment response) need no grant: the caller's staff
  * id is derived from the authenticated principal, never from the request.
  */
@@ -50,13 +51,15 @@ export interface WorkLeaveGrantPort {
     tenantId: string,
     actorUserId: string,
     capability: WorkLeaveCapability,
+    /** The writing transaction, to read the grant again under its lock. */
+    tx?: Prisma.TransactionClient,
   ): Promise<ActorOrganizationScope | null>;
 }
 
 /** Injection token for the grant port. */
 export const WORK_LEAVE_GRANTS = Symbol('WORK_LEAVE_GRANTS');
 
-/** Deny-by-default: no grant source is approved (OWNER-GRANT-001). */
+/** Grants nothing. */
 export const DENY_ALL_WORK_LEAVE_GRANTS: WorkLeaveGrantPort = {
   scopeFor: () => Promise.resolve(null),
 };

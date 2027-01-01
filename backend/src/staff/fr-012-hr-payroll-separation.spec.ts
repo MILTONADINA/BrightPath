@@ -18,6 +18,7 @@ import {
   DENY_ALL_WORK_LEAVE_GRANTS,
   WORK_LEAVE_GRANTS,
 } from '../common/capabilities/work-and-leave.capabilities';
+import { StoredWorkLeaveGrantSource } from './work-leave/work-leave-stored-grants';
 
 /**
  * FR-012 (BP-BLUEPRINT-0216-001 / BP-BLUEPRINT-0216-AC-001), Test Coverage Map
@@ -313,7 +314,7 @@ describe('FR-012 BP-BLUEPRINT-0216-001 HR and payroll remain separate families',
 });
 
 describe('GBFIX-F7 payroll ships disabled: deny-all grants and class-level capability guard', () => {
-  it('GBFIX-F7-deny-all-providers: the only production grant providers are DenyAllPayrollGrantSource and DENY_ALL_WORK_LEAVE_GRANTS', async () => {
+  it('GBFIX-F7-deny-all-providers: payroll stays deny-all; work leave is the stored leave grants (J097)', async () => {
     const providers = reachableProviders(AppModule as Ctor);
     expect(providers.length).toBeGreaterThan(20);
     const payroll = bindingsOf(providers, PAYROLL_GRANT_SOURCE);
@@ -322,9 +323,9 @@ describe('GBFIX-F7 payroll ships disabled: deny-all grants and class-level capab
     ]);
     const workLeave = bindingsOf(providers, WORK_LEAVE_GRANTS);
     expect(workLeave).toEqual([
-      { provide: WORK_LEAVE_GRANTS, useValue: DENY_ALL_WORK_LEAVE_GRANTS },
+      { provide: WORK_LEAVE_GRANTS, useClass: StoredWorkLeaveGrantSource },
     ]);
-    // And they grant nothing.
+    // And the deny-all sources grant nothing.
     await expect(
       new DenyAllPayrollGrantSource().schoolsHolding(),
     ).resolves.toEqual([]);

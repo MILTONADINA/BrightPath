@@ -276,6 +276,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // opens for any emergency duty (NAV_ALSO_ADMITS). Appended last.
   '/communication/moderation': 'communication.moderation.triage',
   '/communication/emergency': 'communication.emergency.initiate',
+  '/tvet/governed-records': 'tvet.placement_record_request.list',
 });
 
 // J111: keep the staging-only grant out of the release vocabulary. Both the

@@ -31,6 +31,10 @@ import { refusalFact } from '../../common/graph-work-and-leave-policy-helper';
 export interface WorkLeaveActor {
   tenantId: string;
   actorUserId: string;
+  /** A support session is lent no grant. */
+  impersonated?: boolean;
+  /** The school the session acts in (null: none); grants narrow to it. */
+  actingSchoolId?: string | null;
 }
 
 export interface WorkLeaveDeps {
@@ -90,18 +94,42 @@ export async function refuse(
   throw workLeaveError(code);
 }
 
+/** The live grant, narrowed to the acting school; null when there is none. */
+export async function liveGrantScope(
+  deps: Pick<WorkLeaveDeps, 'grants'>,
+  actor: WorkLeaveActor,
+  capability: WorkLeaveCapability,
+  tx?: Prisma.TransactionClient,
+): Promise<ActorOrganizationScope | null> {
+  if (actor.impersonated) return null;
+  const scope = await deps.grants.scopeFor(
+    actor.tenantId,
+    actor.actorUserId,
+    capability,
+    ...(tx ? ([tx] as const) : []),
+  );
+  if (!scope) return null;
+  const acting = actor.actingSchoolId;
+  const organizationIds =
+    acting === undefined
+      ? scope.organizationIds
+      : acting !== null && scopeCoversOrganization(scope, acting)
+        ? [acting]
+        : [];
+  const tenantWide = scope.tenantWide && acting === undefined;
+  return tenantWide || organizationIds.length
+    ? { tenantWide, organizationIds }
+    : null;
+}
+
 /** Resolve the schools in which the caller holds `capability`, or refuse 403. */
 export async function requireGrant(
   deps: WorkLeaveDeps,
   actor: WorkLeaveActor,
   capability: WorkLeaveCapability,
 ): Promise<ActorOrganizationScope> {
-  const scope = await deps.grants.scopeFor(
-    actor.tenantId,
-    actor.actorUserId,
-    capability,
-  );
-  if (!scope || (!scope.tenantWide && scope.organizationIds.length === 0)) {
+  const scope = await liveGrantScope(deps, actor, capability);
+  if (!scope) {
     return refuse(
       deps,
       actor,
@@ -110,6 +138,19 @@ export async function requireGrant(
     );
   }
   return scope;
+}
+
+/** Under the writing lock: the grant must still cover the record's school. */
+export async function assertStillGranted(
+  deps: Pick<WorkLeaveDeps, 'grants'>,
+  actor: WorkLeaveActor,
+  capability: WorkLeaveCapability,
+  organizationId: string,
+  tx: Prisma.TransactionClient,
+): Promise<void> {
+  const scope = await liveGrantScope(deps, actor, capability, tx);
+  if (!scope || !scopeCoversOrganization(scope, organizationId))
+    throw workLeaveError(ErrorCode.WORK_LEAVE_CAPABILITY_NOT_GRANTED);
 }
 
 /** Throw 404 unless the scope covers the record's leaf school. */

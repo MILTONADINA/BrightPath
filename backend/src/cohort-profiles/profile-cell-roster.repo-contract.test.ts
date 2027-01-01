@@ -109,6 +109,22 @@ async function person(grant: 'live' | 'none' | 'revoked'): Promise<string> {
   return id;
 }
 
+const providerSession = (id: string) => `provider-${id}`;
+
+/** The provider-verified second factor of this person's session. */
+async function secondFactor(id: string) {
+  await db.prisma.$executeRawUnsafe(
+    `INSERT INTO public.bff_session_principals (user_id, epoch) VALUES ('${id}', 0) ON CONFLICT (user_id) DO NOTHING`,
+  );
+  await db.prisma.$executeRawUnsafe(
+    `DELETE FROM public.auth_mfa_elevations WHERE subject_user_id = '${id}'`,
+  );
+  await db.prisma.$executeRawUnsafe(
+    `INSERT INTO public.auth_mfa_elevations (subject_user_id, provider_session_id, factor_id, principal_epoch)
+     VALUES ('${id}', '${providerSession(id)}', 'factor-1', 0)`,
+  );
+}
+
 @Module({})
 class MembershipRuntime {}
 
@@ -167,7 +183,10 @@ beforeAll(async () => {
         revoked: false,
       })),
   }).current();
-  for (const id of Object.values(ids)) await elevate(id);
+  for (const id of Object.values(ids)) {
+    await elevate(id);
+    await secondFactor(id);
+  }
   const runtime = {
     context: {
       policy,
@@ -258,6 +277,10 @@ beforeAll(async () => {
               },
               data: { revoked_at: new Date() },
             });
+          if (loss === 'factor')
+            await tx.$executeRawUnsafe(
+              `UPDATE public.auth_mfa_elevations SET revoked_at = now() WHERE subject_user_id = '${userId}' AND revoked_at IS NULL`,
+            );
           if (loss === 'grant')
             await tx.access_grants.updateMany({
               where: { principal_id: userId, scope_kind: 'PLATFORM' },
@@ -274,6 +297,7 @@ beforeAll(async () => {
       authenticate: jest.fn().mockImplementation(async () => ({
         sub: userId,
         userId,
+        sessionId: providerSession(userId),
         ...(userId === ids.label ? { role: 'platform_operator' } : {}),
         ...(support ? { actorSub: ids.unnamed } : {}),
         tenant_id: null,
@@ -482,11 +506,12 @@ describe('FR-010 profile cells on the roster and the stored grant', () => {
       const send = () =>
         call(who, path, body).set('Idempotency-Key', body.intent_id);
       try {
-        for (loss of ['withdrawn', 'grant', 'roster', 'elevation']) {
+        for (loss of ['withdrawn', 'grant', 'roster', 'elevation', 'factor']) {
           await send().expect(403);
           expect(await count()).toBe(before);
           await grant(who, 'ACTIVE');
           await elevate(ids[who]);
+          await secondFactor(ids[who]);
         }
         loss = '';
         // The refused attempts left the key free.

@@ -7,6 +7,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import type { DutyRuleActor } from '../auth/duty-conflicts/duty-rules.types';
+import { loadSessionElevation } from '../auth/mfa-session-proof.helper';
 import { holdsLivePlatformOperator } from '../auth/role-grants/role-grant.resolver';
 import { PrismaService } from '../prisma/prisma.service';
 import type { DutyStepUp } from './cohort-membership-step-up.helper';
@@ -28,17 +29,27 @@ export class SessionProfileCellOperatorAuthority implements ProfileCellOperatorA
     return holdsLivePlatformOperator(tx ?? this.prisma, personId, new Date());
   }
 
-  /** Both cell duties take the one platform purpose. */
-  hasFreshStepUp(
+  /**
+   * Both cell duties take the one platform purpose. In the writing
+   * transaction the session's second factor is read again as well, so a proof
+   * that ran out while the key's lock was held against it refuses.
+   */
+  async hasFreshStepUp(
     actor: DutyRuleActor,
     request?: Request,
     tx?: Prisma.TransactionClient,
   ): Promise<boolean> {
-    return this.stepUp.hasFreshElevation(
+    const elevated = await this.stepUp.hasFreshElevation(
       actor.principalId,
       PROFILE_CELL_DRAFT_DUTY,
       request,
       tx,
     );
+    if (!elevated || !tx) return elevated;
+    return !!(await loadSessionElevation(
+      tx,
+      actor.principalId,
+      actor.sessionId,
+    ));
   }
 }

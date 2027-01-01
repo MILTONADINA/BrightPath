@@ -84,6 +84,150 @@
 **Owned requirements:** BP-ACCOUNT-AGE-TRANSITION-001  
 **Acceptance scenarios:** see US-21.7 under Acceptance Criteria
 
+#### P3-34 PROVISIONAL guardian transition table (US-21.5, US-21.7, FR-013, FR-016)
+
+CTO ruling 2026-12-31, PROVISIONAL (owner confirms before main). Guardian
+authority of one person over one learner in one school; never the account, another
+learner or another person's link. Pending registration, no release admission.
+"Reviewer" is a current staff member holding the school's stored `guardian_review`
+grant who is neither the guardian nor the learner of that link.
+
+PROVISIONAL clarification: that nomination, staff membership and the learner's
+current school apply equally to stored answers, with or without a request key.
+A refusal proven to precede the first write frees the key. The administrator
+linking a guardian must find a link to a current learner at that school or,
+separately, establish that the guardian has no links at all.
+
+| Case | Action | Who | Result |
+| --- | --- | --- | --- |
+| none or proposed | hold, with reason and evidence | one reviewer | held: access stops on the next request |
+| none or held | propose ending | one reviewer | waiting for a second person; a proposal alone takes nothing away |
+| proposal open | withdraw | its author | proposal gone; hold stays |
+| proposal open | reject | another reviewer | proposal gone; hold stays |
+| proposal open | confirm ending | a reviewer who neither held nor proposed | ended, for good |
+| held | lift | a reviewer who neither held nor proposed | access as before, never wider |
+
+A hold moves the link (`student_guardians`, the account link and the open
+relationship records of the pair) out of every place that grants access into an
+append-only copy, and the database refuses to create it again while held or ended.
+It never expires and never restores by itself; after 7 days without a decision the
+list marks it overdue. Legacy links are held, ended and lifted like the others. A
+party that cannot be identified (no name or no record) can be held, never lifted.
+Ending, narrowing pickup or custody, or deleting a linked guardian by one person is
+refused with a sentence that names Guardian reviews. The held guardian is told only
+that access is paused. No inferred age, global suspension or automatic
+restoration; adult conversion stays unavailable until LB-08.
+A hold also revokes the pair's live pickup (handover) authorities; because a
+revocation cannot be undone, a lift issues them again with the same end date.
+The person is recognised when the check runs, by the party of the case and the
+account it has then or had at the hold, or by a verified e-mail or phone of that
+account on a new record. While held or ended: the guardian record cannot be
+deleted, no link, account link, relationship or pickup authority can be created or
+reopened for the pair, and another held or ended case of the same person and
+learner blocks a lift. A new person added to the learner after the hold, whom the
+system cannot recognise, is flagged on the case. Decisions and writers lock the
+learner first.
+
+Sending: from the hold on, nothing about that learner is sent to the held
+person. A queued message is suppressed at its send step with reason
+`GUARDIAN_ACCESS_PAUSED`; an address typed free on the learner that is theirs is
+struck from fee reminders and report cards; a queued announcement naming no
+learner is dropped, with an audit row, for a held person left with no other linked
+learner. A write the database fence refuses answers 409 with the sentence that
+points to Guardian reviews.
+
+Check the actual recipients after the last database step before provider
+delivery and audit late suppression. A queued dispatch claim and the final
+hold check are ordered together against holds; only a live claimant can
+record withholding, in the same transaction as the failure.
+
+Pickup (CTO ruling on the 20ae7ef394 findings, PROVISIONAL): a hold also
+suspends the person's boarding pickup authorisations, and the handover itself
+refuses a held person at the moment of the handover. Pickup authorities of the
+learner that name no account (a name only, a card number, a phone reference) are
+suspended with the hold although they may belong to someone else; the case lists
+them; a lift gives back exactly those the hold suspended, and none that another
+held or ended case of the learner also records. After a confirmed ending they stay
+suspended and the school issues new ones. A free-text address that equals
+(e-mail without case or spaces; phone by its last nine digits) a contact of a
+held or ended person is dropped, and the drop is written to the audit log.
+
+A lift restores only what the hold itself suspended and nobody decided about
+since: a revocation or dispute made during the hold is kept beside the held row
+with its audit row, and an authority whose end date passed stays ended. While a
+held or ended case exists for the learner, a new or reactivated pickup authority
+that names no account starts suspended, staff see why without any person being
+named, the handover refuses it, and a guardian reviewer other than the holder
+releases it. Records held together are lifted only with every one of them at the
+version the reviewer saw and without its own open proposal; otherwise the lift is
+refused and names it.
+
+Same person, second record: guardian records linked to the learner with the same
+phone or e-mail are offered to the person who holds, ticked, and held in the same
+act unless unticked. Each has its own case; lifting one of the group lifts the
+group. An unticked record stays linked and is named on the case.
+
+Clause (table decisions): every table that names a person and a learner is
+reached by the hold or listed with the reason it is not, in
+`backend/src/identity/guardian-hold-tables.ts`; a repo-contract test holds that
+list against the migrated schema, so a new table without a decision fails.
+
+Data already on a phone cannot be recalled. The app keeps no guardian's learner
+in its offline store (the sync pull omits the learner roster for guardians) and
+reads the linked learners live, so the learner is gone at the next refresh.
+
+Boundaries (PROVISIONAL): data already synced or delivered cannot be recalled.
+Pending effects, however old, are checked at dispatch. A school message with
+ambiguous learner scope is suppressed rather than risking disclosure.
+
+P3-34 reviewer safeguards (PROVISIONAL): require current session proof before
+reading, deciding or replaying. Responsibility follows the learner; transfer
+lapses proposals, never holds. Prior holders and proposers remain disqualified
+from restoring access even after withdrawal. A shared suspension cannot be
+released through just one case. An ending permanently retires prior cards.
+
+| Door | Acceptance test in guardian-review.spec.ts |
+| --- | --- |
+| Reviewer list, hold, replay, lift | H4 requires session proof before review and replay |
+| Transfer and former-school decisions | H1 responsibility follows the learner |
+| Withdrawal and lift | H4 withdrawal preserves proposer history |
+| Shared pickup release and restoration | H2 grouped cards require all cases |
+| Boarding and custody | H1 the handover itself refuses a held person |
+| Concurrent hold and pickup | review 2: every decision locks the learner before the case |
+| Transport collection | H3 locked transport rejects an unbound UUID and a held person |
+| Authority periods | M1 restores distinct unexpired pickup periods |
+| Link creation and import | H5 refuses a second account with a local phone spelling |
+| Account link | review 3: an account linked after the hold is held too |
+| Contact change and reminder addresses | H5 contact edits cannot reopen access or erase held addresses |
+| Message, history, search, preview and count | H7 blocks the compatibility conversation route after hold |
+| Administrator link writer | M2 only a stored administrator can create the link |
+| Direct database writers | guardian-hold-tables.repo-contract.spec.ts: AC2 every writer crosses an enabled database trigger calling the person bar |
+| Email and SMS | job-drain.cov.spec.ts: H6 permanently refuses a barred recipient before dispatch |
+| In-app and push | push-channel-admission.NOT_PROVEN.spec.ts: H6 a held recipient gets neither in-app content nor push |
+
+1. AC1: From the menu a reviewer picks a pair by name and holds it at once; a held
+   guardian reads nothing about that learner on the next request. No typed ids.
+2. AC2: Reject absent or foreign school or tenant grants, support sessions, stale
+   versions, parties of the link, and unlisted edges. Replaying an intent appends
+   nothing.
+3. AC3: The holder cannot lift or confirm; the proposer cannot confirm or reject.
+4. AC4: Lifting restores exactly the held rows; ending restores nothing, and no
+   writer can re-create a held or ended link.
+5. AC5: Legacy links can be held, ended and lifted.
+6. AC6: No route ends or narrows a guardian link by one person.
+7. AC7: The held guardian sees "access paused" without reason or evidence.
+8. AC8: A guardian named by a case or held copy cannot be deleted; a later account,
+   a second record, a verified contact or a pickup authority does not get the
+   person back in; a stranger added afterwards is flagged.
+9. AC9: No sender delivers about the learner to the held person, and a fenced
+   write is a 409 pointing to Guardian reviews.
+10. AC10: After a hold the person cannot collect the learner: no boarding or
+    transport authority of theirs is live or can be created, and binding their
+    account to another record does not bring them back.
+11. AC11: A legacy account link alone can be picked, held and lifted.
+12. AC12: Same-contact records are held together unless unticked.
+13. AC13: Every table naming a person and a learner has a stated decision.
+
 ### US-21.8: Establish, narrow, dispute and end guardian relationships per learner and purpose
 **As a** school administrator  
 **I want to** establish a guardian relationship for a learner and a purpose after identity, consent, custody and dispute checks  

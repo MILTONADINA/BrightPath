@@ -121,6 +121,7 @@ export class InstitutionRulesCurriculumService {
     return {
       items: page.items.map((row) => toCurriculumResponse(row)),
       next_cursor: page.next_cursor,
+      pagination: 'LIVE_KEYSET',
     };
   }
 }

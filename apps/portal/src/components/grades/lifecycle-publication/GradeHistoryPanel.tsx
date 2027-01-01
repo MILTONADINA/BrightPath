@@ -27,12 +27,13 @@ import { GradeStateChip, LifecycleErrorAlert } from './LifecycleAlerts';
 import { formatGradeValue } from './LifecycleAlerts.helpers';
 import { PublishGradeDialog } from './PublishGradeDialog';
 import { CorrectGradeDialog } from './CorrectGradeDialog';
+import { gradeScopeKey, useGradeScope } from './PublishedGradesTable.helpers';
 import { WithdrawGradeDialog } from './WithdrawGradeDialog';
 
 export const HISTORY_PAGE_SIZE = 25;
 
-const gradeHistoryKey = (assessmentId: string, learnerId: string) =>
-  ['academic-publication', 'history', assessmentId, learnerId] as const;
+const gradeHistoryKey = (scope: string, assessmentId: string, learnerId: string) =>
+  [...gradeScopeKey(scope), 'history', assessmentId, learnerId] as const;
 
 interface Props {
   assessmentId: string;
@@ -73,7 +74,8 @@ export function GradeHistoryPanel({ assessmentId, learnerId, onAppeal, onLifecyc
   const mayCorrect = useIsOperationAdmitted('BP-GRADE-CORRECT-001');
   const mayWithdraw = useIsOperationAdmitted('BP-GRADE-WITHDRAW-001');
   const query = useInfiniteQuery({
-    queryKey: gradeHistoryKey(assessmentId, learnerId),
+    queryKey: gradeHistoryKey(useGradeScope(), assessmentId, learnerId),
+    refetchOnMount: 'always',
     initialPageParam: null as number | null,
     queryFn: ({ pageParam }) =>
       fetchGradeHistory({
@@ -92,12 +94,15 @@ export function GradeHistoryPanel({ assessmentId, learnerId, onAppeal, onLifecyc
     onLifecycleChange?.();
   }, [refetch, onLifecycleChange]);
 
-  if (query.isLoading) {
+  if (query.isLoading || query.isRefetching) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}>
         <CircularProgress size={24} />
       </Box>
     );
+  }
+  if (query.isPaused) {
+    return <Button onClick={() => void refetch()}>Could not load. Try again.</Button>;
   }
   if (query.error) {
     return <LifecycleErrorAlert error={describeLifecycleError(query.error)} />;

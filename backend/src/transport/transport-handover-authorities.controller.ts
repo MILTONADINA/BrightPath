@@ -27,6 +27,11 @@ import { Throttle } from '@nestjs/throttler';
 import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import {
+  handoverActor,
+  handoverReplay,
+} from './transport-handover-lock.helper';
 import {
   HandoverAuthorityDto,
   HandoverAuthorityPageDto,
@@ -76,6 +81,7 @@ export class TransportHandoverAuthoritiesController {
   }
 
   @Post()
+  @ReplayedThrough(handoverReplay)
   @AdmitsSchoolGrant(CAPABILITY)
   @Throttle({ long: { limit: 30, ttl: 60_000 } })
   @ApiOperation({ summary: 'Issue a dated handover authority (by intent_id)' })
@@ -83,10 +89,11 @@ export class TransportHandoverAuthoritiesController {
   @ApiNotFoundResponse({ type: TransportErrorResponseDto })
   @ApiConflictResponse({ type: TransportErrorResponseDto })
   issue(@Req() req: RoleScopedRequest, @Body() dto: IssueHandoverAuthorityDto) {
-    return this.service.issue(transportActorOf(req), schoolsOf(req), dto);
+    return this.service.issue(handoverActor(req), schoolsOf(req), dto);
   }
 
   @Post(':id/revocation')
+  @ReplayedThrough(handoverReplay)
   @HttpCode(200)
   @AdmitsSchoolGrant(CAPABILITY)
   @Throttle({ long: { limit: 30, ttl: 60_000 } })
@@ -100,7 +107,7 @@ export class TransportHandoverAuthoritiesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: RevokeHandoverAuthorityDto,
   ) {
-    return this.service.revoke(transportActorOf(req), schoolsOf(req), id, dto);
+    return this.service.revoke(handoverActor(req), schoolsOf(req), id, dto);
   }
 
   @Get()

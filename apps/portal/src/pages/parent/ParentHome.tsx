@@ -4,6 +4,7 @@
  * Matches specification: Child selector (if multiple), fee summary, academic performance, attendance, communications, events
  */
 
+import { GuardianAccessPausedNotice } from "@/components/identity/GuardianAccessPausedNotice";
 import { useState } from "react";
 import PersonIcon from "@mui/icons-material/Person";
 import { useQuery } from "@tanstack/react-query";
@@ -178,6 +179,7 @@ export default function ParentHome() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Parent Dashboard" description="Track your child's progress" />
+      <GuardianAccessPausedNotice />
 
       {criticalError && (
         <ErrorState

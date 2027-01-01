@@ -1,3 +1,8 @@
+import {
+  learnerId,
+  seedLearner,
+  seedProgramme,
+} from './programme-enrolment.spec-helper';
 import { createHash } from 'node:crypto';
 import { ErrorCode } from '../common/errors/error-codes';
 import { TertiaryAdmissionDecisionService } from './tertiary-admission-decision.service';
@@ -56,10 +61,11 @@ async function admissionSetup(
   const decisions = new TertiaryAdmissionDecisionService(...args);
   const offers = new TertiaryOfferResponseService(...args);
   const equivalency = new TertiaryEquivalencyService(...args);
+  seedLearner(w, 1);
   const submitted = await admission.submit(w.actor, {
     organization_id: SCHOOL,
     offering_id: offering.id,
-    applicant_ref: 'applicant-1',
+    applicant_ref: learnerId(1),
     ...caseOver,
     evidence: [
       {
@@ -113,7 +119,7 @@ async function admissionSetup(
 function enrolmentSetup(policies: TertiaryPolicyKind[]) {
   const w = makeWorld();
   w.seedPolicies(policies);
-  const offering = w.seedOffering();
+  const offering = seedProgramme(w);
   const identifiers = new TertiaryIdentifierService(w.prisma, w.audit as never);
   const enrolments = new TertiaryEnrolmentService(
     w.prisma,
@@ -125,7 +131,7 @@ function enrolmentSetup(policies: TertiaryPolicyKind[]) {
       tenant_id: TENANT,
       organization_id: SCHOOL,
       offering_id: offering.id,
-      applicant_ref: `applicant-${n}`,
+      applicant_ref: seedLearner(w, n),
       applicant_user_id: null,
       declared_conflict_user_ids: [],
       status,
@@ -146,7 +152,7 @@ function enrolmentSetup(policies: TertiaryPolicyKind[]) {
     enrolments.enrol(w.actor, {
       organization_id: SCHOOL,
       case_id: caseId,
-      learner_ref: `learner-${n}`,
+      learner_ref: learnerId(n),
       intent_id: `intent-enrol-${n}`,
     });
   return { w, identifiers, enrolments, seedCase, enrol };
@@ -275,7 +281,7 @@ describe('Feature 84 admission rows', () => {
         organization_id: SCHOOL,
         response: 'ACCEPT',
         offer_version: 1,
-        applicant_ref: 'applicant-1',
+        applicant_ref: learnerId(1),
         intent_id: 'intent-offer-accept-1',
         ...over,
       } as never);
@@ -302,7 +308,7 @@ describe('Feature 84 admission rows', () => {
         organization_id: SCHOOL,
         response: 'DECLINE',
         offer_version: 1,
-        applicant_ref: 'applicant-1',
+        applicant_ref: learnerId(1),
         intent_id: 'intent-offer-decline-1',
       } as never,
     );
@@ -320,7 +326,7 @@ describe('Feature 84 admission rows', () => {
         organization_id: SCHOOL,
         response: 'REQUEST_CORRECTION',
         offer_version: 1,
-        applicant_ref: 'applicant-1',
+        applicant_ref: learnerId(1),
         intent_id: 'intent-offer-correct-1',
       } as never,
     );
@@ -581,7 +587,7 @@ describe('Feature 84 admission rows', () => {
     const first = await s.enrolments.enrol(s.w.actor, {
       organization_id: SCHOOL,
       case_id: caseId,
-      learner_ref: 'learner-1',
+      learner_ref: learnerId(1),
       intent_id: 'intent-enrol-1',
       admission_number: 'HACK/0000/999999',
     } as never);

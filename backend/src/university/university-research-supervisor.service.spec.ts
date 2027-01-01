@@ -1,3 +1,4 @@
+import { academicProgramme } from './academic-programme.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
@@ -31,6 +32,7 @@ const project = {
   id: PROJECT,
   supervisor_id: 'staff-old',
   proposal_version: 2,
+  academic_programs: academicProgramme(PROGRAMME, TENANT, ORG),
   student_program_enrollments: {
     student_id: STUDENT,
     program_id: PROGRAMME,
@@ -66,6 +68,7 @@ describe('FR-004 / FR-018 / US-77.2 supervisor assignment (UniversityResearchSup
   let service: UniversityResearchSupervisorService;
 
   const mockTx = {
+    research_policy_events: { findFirst: jest.fn(), count: jest.fn() },
     $queryRaw: jest.fn(),
     staff: { findFirst: jest.fn() },
     supervision_rules: { findFirst: jest.fn() },
@@ -79,6 +82,7 @@ describe('FR-004 / FR-018 / US-77.2 supervisor assignment (UniversityResearchSup
 
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
+    research_governance_decisions: { findFirst: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     supervisor_assignments: { findFirst: jest.fn() },
     ...auditFactsFake(),
@@ -88,6 +92,11 @@ describe('FR-004 / FR-018 / US-77.2 supervisor assignment (UniversityResearchSup
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockTx.research_policy_events.findFirst.mockResolvedValue({
+      id: 'publication',
+      transition: 'publish',
+      valid_to: null,
+    });
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UniversityResearchSupervisorService,
@@ -107,9 +116,16 @@ describe('FR-004 / FR-018 / US-77.2 supervisor assignment (UniversityResearchSup
     ]);
     mockPrisma.supervisor_assignments.findFirst.mockResolvedValue(null);
     mockPrisma.$transaction.mockImplementation(
-      async (fn: (tx: unknown) => unknown) => fn(mockTx),
+      async (fn: (tx: unknown) => unknown) => fn({ ...mockPrisma, ...mockTx }),
     );
-    mockTx.$queryRaw.mockResolvedValue([{ id: SUPERVISOR }]);
+    mockTx.$queryRaw.mockResolvedValue([
+      {
+        id: SUPERVISOR,
+        proposal_version: 2,
+        academic_program_id: PROGRAMME,
+        student_id: STUDENT,
+      },
+    ]);
     mockTx.staff.findFirst.mockResolvedValue({
       id: SUPERVISOR,
       user_id: 'user-supervisor',

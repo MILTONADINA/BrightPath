@@ -145,7 +145,9 @@ const MyConcernsPage = lazyWithRetry(() => import("@/pages/employment/MyConcerns
 const CaseWorkspacePage = lazyWithRetry(() => import("@/pages/employment/CaseWorkspacePage"), "CaseWorkspacePage");
 const ExitChecklistPage = lazyWithRetry(() => import("@/pages/employment/ExitChecklistPage"), "ExitChecklistPage");
 
+const DutyRulesPage = lazyWithRetry(() => import("@/pages/duty-rules/DutyRulesPage"), "DutyRulesPage");
 export const adminRoutes: RouteObject[] = [
+  rbacRoute("/admin/duty-rules", DutyRulesPage),
   // Admin Routes
   rbacRoute("/admin/dashboard", AdminDashboard),
   rbacRoute("/analytics/advanced", AdvancedAnalytics),

@@ -1,5 +1,4 @@
 import { NotFoundException } from '@nestjs/common';
-import { lockLiveStudent } from '../common/lock-live-student.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { GuardianRelationship } from './dto/link-guardian.dto';
 import { bumpGuardianRelationshipEnd } from './guardian-authority-bump.helper';
@@ -44,21 +43,14 @@ function fakePrisma(outerLink: unknown, innerLink: unknown) {
 describe('unlinkGuardianStudentLink', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('deletes the link under the student lock and bumps the guardian relationship', async () => {
+  it('P3-34 refuses to remove a real link by one person', async () => {
     const { prisma, inner } = fakePrisma(LINK, { id: 'link-1' });
 
     await expect(
       unlinkGuardianStudentLink(prisma, 's1', 'g1', TENANT, scope),
-    ).resolves.toEqual({ count: 1 });
-    expect(lockLiveStudent).toHaveBeenCalledWith(inner, 's1', TENANT);
-    expect(inner.student_guardians.deleteMany).toHaveBeenCalledWith({
-      where: { id: 'link-1', tenant_id: TENANT },
-    });
-    expect(bumpGuardianRelationshipEnd).toHaveBeenCalledWith(
-      inner,
-      TENANT,
-      'g1',
-    );
+    ).rejects.toThrow('no longer ended or narrowed by one person');
+    expect(inner.student_guardians.deleteMany).not.toHaveBeenCalled();
+    expect(bumpGuardianRelationshipEnd).not.toHaveBeenCalled();
   });
 
   it('refuses a link that does not exist before opening a transaction', async () => {
@@ -69,33 +61,18 @@ describe('unlinkGuardianStudentLink', () => {
     ).rejects.toThrow(NotFoundException);
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
-
-  it('refuses when the link is gone by the time the transaction re-reads it', async () => {
-    const { prisma, inner } = fakePrisma(LINK, null);
-
-    await expect(
-      unlinkGuardianStudentLink(prisma, 's1', 'g1', TENANT, scope),
-    ).rejects.toThrow('Link between student and guardian not found');
-    expect(inner.student_guardians.deleteMany).not.toHaveBeenCalled();
-    expect(bumpGuardianRelationshipEnd).not.toHaveBeenCalled();
-  });
 });
 
 describe('deleteGuardianStudentLink', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('removes the link and bumps the relationship of its guardian', async () => {
+  it('P3-34 refuses to delete a real link by one person', async () => {
     const { prisma, inner } = fakePrisma(LINK, { id: 'link-1' });
 
     await expect(
       deleteGuardianStudentLink(prisma, 'link-1', TENANT, scope),
-    ).resolves.toEqual({ count: 1 });
-    expect(lockLiveStudent).toHaveBeenCalledWith(inner, 's1', TENANT);
-    expect(bumpGuardianRelationshipEnd).toHaveBeenCalledWith(
-      inner,
-      TENANT,
-      'g1',
-    );
+    ).rejects.toThrow('no longer ended or narrowed by one person');
+    expect(inner.student_guardians.deleteMany).not.toHaveBeenCalled();
   });
 
   it('refuses an unknown link id', async () => {
@@ -106,20 +83,25 @@ describe('deleteGuardianStudentLink', () => {
     ).rejects.toThrow('Guardian-student link not found');
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
-
-  it('refuses a link removed concurrently inside the transaction', async () => {
-    const { prisma, inner } = fakePrisma(LINK, null);
-
-    await expect(
-      deleteGuardianStudentLink(prisma, 'link-1', TENANT, scope),
-    ).rejects.toThrow(NotFoundException);
-    expect(inner.student_guardians.deleteMany).not.toHaveBeenCalled();
-    expect(bumpGuardianRelationshipEnd).not.toHaveBeenCalled();
-  });
 });
 
 describe('updateGuardianStudentLink', () => {
   beforeEach(() => jest.clearAllMocks());
+
+  it.each([{ can_pickup: false }, { custody_rights: 'none' }])(
+    'P3-34 refuses to narrow %p by one person',
+    async (change) => {
+      const { prisma, inner } = fakePrisma(LINK, {
+        ...LINK,
+        can_pickup: true,
+        custody_rights: null,
+      });
+      await expect(
+        updateGuardianStudentLink(prisma, 'link-1', TENANT, change, scope),
+      ).rejects.toThrow('no longer ended or narrowed by one person');
+      expect(inner.student_guardians.update).not.toHaveBeenCalled();
+    },
+  );
 
   it('moves primary contact off the sibling links before writing the update', async () => {
     const { prisma, inner } = fakePrisma(LINK, LINK);

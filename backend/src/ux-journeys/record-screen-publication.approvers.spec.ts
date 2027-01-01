@@ -222,6 +222,9 @@ const TABLE = Object.entries({
   'lms.guardian_access': 'lms.access.list',
   'lms.accommodations': 'lms.access.list',
   'progression.policy': 'progression.policy.versions.list',
+  'university.research_catalogue':
+    'university.research_catalogue.activation_list',
+  'access.duty_conflicts': 'access.duty_rules.school.draft_list',
   'academic.subject_catalogue': 'academic.subject_catalogue.draft_list',
 });
 

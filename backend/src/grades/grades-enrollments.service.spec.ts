@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 
 const U = 'user-1';
 const T = 'tenant-1';
+const SEM = '5e000000-0000-4000-8000-000000000001';
 
 // Test fixture only (never a runtime default): a tenant scale for the fixture letters.
 const TEST_SCALE_FIXTURE = [
@@ -27,6 +28,8 @@ describe('GradesEnrollmentsService', () => {
     students: { findFirst: jest.Mock; findMany: jest.Mock };
     courses: { findFirst: jest.Mock };
     semesters: { findFirst: jest.Mock };
+    tertiary_semester_links: { findFirst: jest.Mock };
+    tertiary_academic_period_versions: { findFirst: jest.Mock };
     grading_systems: { findFirst: jest.Mock };
     user_roles: { findMany: jest.Mock };
   };
@@ -57,6 +60,13 @@ describe('GradesEnrollmentsService', () => {
       },
       courses: { findFirst: jest.fn().mockResolvedValue({ id: 'c1' }) },
       semesters: { findFirst: jest.fn().mockResolvedValue(null) },
+      // The learner's school publishes the semester the tests name.
+      tertiary_semester_links: {
+        findFirst: jest.fn().mockResolvedValue({ semester_id: 'sem-1' }),
+      },
+      tertiary_academic_period_versions: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       grading_systems: withGradingSystemsFindMany({
         findFirst: jest
           .fn()
@@ -85,10 +95,11 @@ describe('GradesEnrollmentsService', () => {
   });
 
   it('listEnrollments tenant-scopes and filters by term', async () => {
-    await service.listEnrollments(U, 'stu-1', 'sem-1');
+    prisma.semesters.findFirst.mockResolvedValueOnce({ id: SEM });
+    await service.listEnrollments(U, 'stu-1', SEM);
     expect(prisma.student_course_enrollments.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: T, student_id: 'stu-1', semester_id: 'sem-1' },
+        where: { tenant_id: T, student_id: 'stu-1', semester_id: SEM },
         take: 101,
       }),
     );

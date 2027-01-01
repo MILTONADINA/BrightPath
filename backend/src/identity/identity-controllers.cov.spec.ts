@@ -134,7 +134,7 @@ describe('IdentityInvitationsController', () => {
 describe('LearnerRelationshipsController', () => {
   const svc = {
     establish: jest.fn().mockResolvedValue('est'),
-    read: jest.fn().mockResolvedValue({ purpose: 'guardian' }),
+    read: jest.fn().mockResolvedValue({ purpose: 'payer' }),
     transition: jest.fn().mockResolvedValue('tr'),
     list: jest.fn().mockResolvedValue('lst'),
   };
@@ -179,6 +179,14 @@ describe('LearnerRelationshipsController', () => {
       'rel-1',
       { transition: 'narrow' },
     );
+  });
+
+  it('refuses a single-actor guardian revocation even for a capable actor', async () => {
+    svc.read.mockResolvedValueOnce({ purpose: 'guardian' });
+    await expect(
+      c.revoke('rel-2', { expected_version: 1, intent_id: 'intent' }, r()),
+    ).rejects.toThrow('no longer ended or narrowed by one person');
+    expect(svc.transition).not.toHaveBeenCalled();
   });
 
   it('revoke forces the revoke transition', async () => {

@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import type { AuditService } from '../audit/audit.service';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -109,7 +110,76 @@ export function actorFor(
     tenantId: TENANT,
     actorId: ACTOR,
     scope: { tenantWide, organizationIds },
+    secondFactorVerified: true,
+    sessionId: 'session-1',
   };
+}
+
+/** Supply school grant tables on the transaction client, not only the outer client. */
+function grantStore(prisma: PrismaService) {
+  return new Proxy(prisma, {
+    get(target, name): unknown {
+      if (name !== '$transaction') return Reflect.get(target, name);
+      return (work: (tx: Prisma.TransactionClient) => Promise<unknown>) =>
+        target.$transaction((tx) =>
+          work(
+            new Proxy(tx, {
+              get(client, field): unknown {
+                if (field === '$queryRaw')
+                  return (query: { sql: string }) =>
+                    query.sql.includes('auth.mfa_factors')
+                      ? [
+                          {
+                            factor_id: 'factor',
+                            elevated_at: new Date(),
+                            principal_epoch: 1,
+                          },
+                        ]
+                      : [{ now: new Date() }];
+                if (field === '$executeRaw') return () => Promise.resolve(1);
+                if (field === 'profiles')
+                  return {
+                    findFirst: () => ({ status: 'active', archived_at: null }),
+                  };
+                if (field === 'organizations')
+                  return {
+                    findFirst: ({
+                      where,
+                    }: {
+                      where: Prisma.organizationsWhereInput;
+                    }) =>
+                      where.AND
+                        ? { id: SCHOOL }
+                        : client.organizations.findFirst({ where }),
+                  };
+                if (field === 'access_grants')
+                  return {
+                    findMany: ({
+                      where,
+                    }: {
+                      where: Prisma.access_grantsWhereInput;
+                    }) =>
+                      where.tenant_id === TENANT &&
+                      (where.organization_id === SCHOOL ||
+                        where.organization_id === SIBLING_SCHOOL)
+                        ? [
+                            {
+                              id: 'grant',
+                              organization_id: where.organization_id,
+                              mfa_condition: 'NONE',
+                            },
+                          ]
+                        : [],
+                  };
+                if (field === 'access_grant_revocations')
+                  return { findMany: () => [] };
+                return Reflect.get(client, field);
+              },
+            }),
+          ),
+        );
+    },
+  });
 }
 
 export function makeWorld(): TertiaryWorld {
@@ -140,7 +210,7 @@ export function makeWorld(): TertiaryWorld {
     }) as { id: string };
   return {
     db,
-    prisma: db.prisma(),
+    prisma: grantStore(db.prisma()),
     audit: db.audit() as never,
     ctx,
     actor: actorFor(),

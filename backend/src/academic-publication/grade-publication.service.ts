@@ -1,3 +1,4 @@
+import { beforeWrite } from '../common/errors/before-write.helper';
 import { Injectable } from '@nestjs/common';
 import { DomainException, ErrorCode } from '../common/errors';
 import { refuseOnHistoryGuard } from '../common/history-guard-refusal.helper';
@@ -9,6 +10,7 @@ import {
   requiredText,
 } from './academic-publication-policy.helper';
 import { advanceGradeProjection } from './grade-projection.helper';
+import { assertNotPreparer } from './grade-review.helper';
 import {
   GRADE_VERSION_SOURCES,
   GRADE_VERSION_STATES,
@@ -16,7 +18,6 @@ import {
 import {
   appendVersion,
   assertLatest,
-  loadPreparers,
   loadScopedVersion,
   notCurrentPublication,
   versionScope,
@@ -43,33 +44,27 @@ export class GradePublicationService {
     versionId: string,
     dto: AcademicPublicationPublishGradeDto,
   ) {
-    await loadSignedAcademicPolicy(this.prisma, actor);
-    const version = await loadScopedVersion(this.prisma, actor, versionId);
-    if (version.state !== GRADE_VERSION_STATES.APPROVED) {
-      throw new DomainException(
-        ErrorCode.GRADE_NOT_APPROVED,
-        'Only an approved grade version can be published',
-      );
-    }
-    const preparers = await loadPreparers(
-      this.prisma,
-      actor,
-      version.assessment_id,
-      version.learner_id,
-    );
-    if (preparers.has(actor.actorId)) {
-      throw new DomainException(
-        ErrorCode.GRADE_SELF_APPROVAL_FORBIDDEN,
-        'The preparer of a grade cannot publish it',
-      );
-    }
+    const version = await beforeWrite(async () => {
+      await loadSignedAcademicPolicy(this.prisma, actor);
+      const version = await loadScopedVersion(this.prisma, actor, versionId);
+      if (version.state !== GRADE_VERSION_STATES.APPROVED) {
+        throw new DomainException(
+          ErrorCode.GRADE_NOT_APPROVED,
+          'Only an approved grade version can be published',
+        );
+      }
+      return version;
+    });
     return runAcademicIntentOnce(
       this.prisma,
       actor,
       dto.intent_id,
       { versionId, audience: dto.audience },
       async (tx) => {
-        await assertLatest(tx, actor, version);
+        await beforeWrite(async () => {
+          await assertLatest(tx, actor, version);
+          await assertNotPreparer(tx, actor, version, 'PUBLICATION');
+        });
         const published = await appendVersion(
           tx,
           actor,
@@ -139,7 +134,7 @@ export class GradePublicationService {
       { versionId, reason, notice },
       async (tx) => {
         // A pending correction must be decided first: one current state only.
-        await assertLatest(tx, actor, version);
+        await beforeWrite(() => assertLatest(tx, actor, version));
         const publication = await tx.grade_publications.findFirst({
           where: {
             ...versionScope(actor),

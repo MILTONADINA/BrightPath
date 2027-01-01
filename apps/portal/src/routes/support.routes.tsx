@@ -65,6 +65,7 @@ const DVCDashboard = lazyWithRetry(() => import("@/pages/university/dvc/Dashboar
 const ResearchSupervisionPage = lazyWithRetry(() => import("@/pages/university/research-supervision/ResearchSupervisionPage"), "ResearchSupervisionPage");
 const CourseCataloguePage = lazyWithRetry(() => import("@/pages/university/course-catalogue/CourseCataloguePage"), "CourseCataloguePage");
 const AcademicStructurePage = lazyWithRetry(() => import("@/pages/university/AcademicStructurePage"), "AcademicStructurePage");
+const ResearchCatalogue = lazyWithRetry(() => import("@/pages/university/research-catalogue/ResearchCatalogue"), "ResearchCatalogue");
 const ResearchExaminationPage = lazyWithRetry(() => import("@/pages/university/research-examination/ExaminationPage"), "ResearchExaminationPage");
 const StructureVersionsPage = lazyWithRetry(() => import("@/pages/university/structure-versions/StructureVersionsPage"), "StructureVersionsPage");
 const ProfessionalRegistrationPage = lazyWithRetry(() => import("@/pages/university/professional-registration/ProfessionalRegistrationPage"), "ProfessionalRegistrationPage");
@@ -119,7 +120,12 @@ const AlumniInternationalTransfers = lazyWithRetry(() => import("@/pages/alumni/
 
 export { nurseRoutes, counselorRoutes };
 
+const ProgrammeEnrolmentsPage = lazyWithRetry(() => import("@/pages/tertiary/ProgrammeEnrolmentsPage"), "ProgrammeEnrolmentsPage");
+const AcademicPeriodsPage = lazyWithRetry(() => import("@/pages/tertiary/academic-periods/AcademicPeriodsPage"), "AcademicPeriodsPage");
+
 export const supportRoutes: RouteObject[] = [
+  rbacRoute("/tertiary/academic-periods", AcademicPeriodsPage),
+  rbacRoute("/tertiary/enrolments", ProgrammeEnrolmentsPage),
   // TVET Routes
   rbacRoute("/tvet/dashboard", TVETDashboard),
   rbacRoute("/tvet/units", CompetencyUnits),
@@ -169,6 +175,7 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/university/course-catalogue", CourseCataloguePage),
   rbacRoute("/university/academic-structure", AcademicStructurePage),
   rbacRoute("/university/research/supervision", ResearchSupervisionPage),
+  rbacRoute("/university/research-catalogue", ResearchCatalogue),
   rbacRoute("/university/research/examination", ResearchExaminationPage),
   rbacRoute("/university/structure-versions", StructureVersionsPage),
   rbacRoute("/university/professional-registration", ProfessionalRegistrationPage),

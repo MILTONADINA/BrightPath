@@ -137,6 +137,7 @@ export class InstitutionRulesCertificationService {
     return {
       items: page.items.map((row) => toCertificationResponse(row)),
       next_cursor: page.next_cursor,
+      pagination: 'LIVE_KEYSET',
     };
   }
 }

@@ -1,17 +1,18 @@
+import { checkDraft } from './research-catalogue-drafts.helper';
 import type { Prisma } from '@prisma/client';
-import { DomainException } from '../../common/errors/domain.exception';
-import { ErrorCode } from '../../common/errors/error-codes';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { isUniqueViolation } from '../university-research-review.helper';
 import type { ResearchCatalogueApproverPort } from './research-catalogue-approver.port';
 import {
   WITH_REVOCATION,
+  activationNotFound,
   activationView,
   auditCatalogueChange,
   catalogueConflict,
   catalogueIntentConflict,
   catalogueNow,
   lockSchoolCatalogue,
+  requireLiveFactor,
   requireCatalogueApprover,
   type CatalogueScope,
 } from './research-catalogue.helper';
@@ -27,10 +28,10 @@ interface Deps {
 
 /**
  * One catalogue change: approver check (which takes the nomination lock), then
- * the school catalogue lock, in one transaction. A replay is answered only
+ * the school catalogue lock, then the live second factor, in one transaction. A replay is answered only
  * after the caller is checked again.
  */
-async function change<T>(
+export async function change<T>(
   deps: Deps,
   scope: CatalogueScope,
   work: (tx: Prisma.TransactionClient) => Promise<T>,
@@ -39,6 +40,7 @@ async function change<T>(
     return await deps.prisma.$transaction(async (tx) => {
       await requireCatalogueApprover(deps.approver, scope, tx);
       await lockSchoolCatalogue(tx, scope);
+      await requireLiveFactor(tx, scope);
       return work(tx);
     });
   } catch (error) {
@@ -59,7 +61,7 @@ export function activateFamily(
   const intentId = dto.intent_id.toLowerCase();
   return change(deps, scope, async (tx) => {
     const replayed = await tx.research_family_activations.findFirst({
-      where: { tenant_id: tenantId, intent_id: intentId },
+      where: { ...school, intent_id: intentId },
       include: WITH_REVOCATION,
     });
     if (replayed) {
@@ -96,6 +98,7 @@ export function activateFamily(
     if (live) {
       throw catalogueConflict('The family is already active; revoke it first');
     }
+    await checkDraft(tx, scope, dto, deps.approver);
     const created = await tx.research_family_activations.create({
       data: {
         ...school,
@@ -125,7 +128,7 @@ export function revokeActivation(
   const intentId = dto.intent_id.toLowerCase();
   return change(deps, scope, async (tx) => {
     const replayed = await tx.research_family_activation_revocations.findFirst({
-      where: { tenant_id: tenantId, intent_id: intentId },
+      where: { ...school, intent_id: intentId },
     });
     if (
       replayed &&
@@ -143,10 +146,7 @@ export function revokeActivation(
       include: WITH_REVOCATION,
     });
     if (!activation) {
-      throw new DomainException(
-        ErrorCode.RESOURCE_NOT_FOUND,
-        'Research family activation not found',
-      );
+      throw activationNotFound();
     }
     if (replayed) return activationView(activation);
     const now = await catalogueNow(tx);

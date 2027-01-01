@@ -183,6 +183,22 @@ const DENY_ONLY_BINDINGS = [
   // supervisor ruling 2026-12-23, owner confirms before main
   'GET /api/v1/sync/retained-reports',
   'GET /api/v1/sync/retained-reports/:reportId',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'GET /api/v1/tvet/accreditor-vocabulary-drafts',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'GET /api/v1/tvet/accreditor-vocabulary-versions',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'GET /api/v1/tvet/certification-rule-drafts',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'GET /api/v1/tvet/certification-rule-programmes',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'GET /api/v1/tvet/programmes/:id/certification-rule-versions',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'GET /api/v1/tvet/regulator-authority-drafts',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'GET /api/v1/tvet/regulator-authority-versions',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'GET /api/v1/university/programmes/:id/curriculum-rule-versions',
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft).
   'POST /api/v1/access/duty-rules/platform/drafts',
@@ -297,6 +313,24 @@ const DENY_ONLY_BINDINGS = [
   // Control-plane row without an execution definition: refused in release
   // runtimes (security.release_evidence.record).
   'POST /api/v1/security/release-evidence',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'POST /api/v1/tvet/accreditor-vocabulary-drafts/:draftId/endings',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'POST /api/v1/tvet/accreditor-vocabulary-drafts/:draftId/publications',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'POST /api/v1/tvet/accreditors/:id/vocabulary-drafts',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'POST /api/v1/tvet/certification-rule-drafts/:draftId/endings',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'POST /api/v1/tvet/certification-rule-drafts/:draftId/publications',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'POST /api/v1/tvet/programmes/:id/certification-rule-drafts',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'POST /api/v1/tvet/regulator-authority-drafts/:draftId/endings',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'POST /api/v1/tvet/regulator-authority-drafts/:draftId/publications',
+  // Authority rules screen (J160), pending registration, ledger BM-242.
+  'POST /api/v1/tvet/regulators/:id/authority-drafts',
 ];
 const PROBE_BINDINGS = 2;
 /** Bindings the emergency disable exempts (probes, release control, reconciliation). */

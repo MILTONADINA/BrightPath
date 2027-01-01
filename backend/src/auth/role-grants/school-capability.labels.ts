@@ -13,6 +13,9 @@ export interface SchoolCapabilityLabel {
 }
 
 const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  'Duty rules': {
+    'access.duty_conflicts.draft': 'Draft school duty-conflict rules',
+  },
   Examinations: {
     EXAM_ACCOMMODATION_DECIDE: 'Decide exam accommodation requests',
     EXAM_ATTENDANCE_RECORD: 'Record attendance at exams',
@@ -31,6 +34,12 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   },
   'Curriculum and certification': {
     CURRICULUM_EDIT: 'Edit and publish the curriculum',
+    'tvet.accreditor_vocabulary.read': 'View accreditor vocabularies',
+    'tvet.accreditor_vocabulary.version':
+      'Draft and publish accreditor vocabularies',
+    'tvet.regulator_authority.read': 'View regulator authority versions',
+    'tvet.regulator_authority.version':
+      'Draft and publish regulator authority versions',
     'tvet.certification_decision.record': 'Record certification decisions',
     'tvet.certification_rule.read': 'View certification rules',
     'tvet.certification_rule.version':
@@ -38,6 +47,13 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'academic.structure.manage': 'Manage faculties and departments',
     'university.course.draft': 'Draft university courses',
     'university.course.publish': 'Publish and retire university courses',
+    'university.research_supervisor.record':
+      'Record and end supervisor qualifications and record conflicts',
+    'university.research_decision.read': 'View research decisions',
+    'university.research_decision.record': 'Record research decisions',
+    'university.research_policy.read': 'View research policies',
+    'university.research_policy.draft': 'Draft research policies',
+    'university.research_policy.publish': 'Publish research policies',
     'tvet.competency.attempt.read': "View a learner's competency attempts",
     'tvet.competency.award.decision.read':
       "View a learner's competency award decisions",
@@ -465,6 +481,9 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     TERTIARY_WORKLOAD_VIEW: 'View teaching workload',
     'tertiary.alumni.invite': 'Invite graduates to the alumni community',
     'tertiary.application.review': 'Review tertiary applications',
+    'tertiary.application.submit': 'Submit tertiary applications',
+    'tertiary.offer.respond': 'Record tertiary offer responses',
+    'tertiary.programme.inquiry': 'View published programmes',
     'tertiary.award.classify': 'Classify awards',
     'tertiary.award.record': 'Record awards',
     'tertiary.ceremony.attendance.record': 'Record graduation attendance',
@@ -473,6 +492,8 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'tertiary.clearance.record': 'Record graduation clearance',
     'tertiary.clearance.restrict': 'Restrict graduation clearance',
     'tertiary.deferral.decide': 'Decide study deferrals',
+    'tertiary.academic_period.draft': 'Draft academic periods',
+    'tertiary.academic_period.publish': 'Publish academic periods',
     'tertiary.enrolment.create': 'Enrol tertiary students',
     'tertiary.equivalency.evaluate': 'Evaluate credential equivalency',
     'tertiary.office.appointment.end': 'End academic office appointments',

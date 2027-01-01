@@ -18,6 +18,7 @@ import {
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
+import { GuardianThreadGuard } from './guardian-thread.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
@@ -80,6 +81,7 @@ export class RealTimeMessagesController {
   }
 
   @Get()
+  @UseGuards(GuardianThreadGuard)
   @Throttle({ long: { limit: 500, ttl: 3600000 } }) // 500 reads/hour/user
   @ApiOperation({
     summary: 'List messages for a conversation',

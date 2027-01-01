@@ -4,6 +4,9 @@ import {
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
+import { AcademicDutyGuard } from '../auth/role-grants/academic-duty.guard';
+import { admitAcademicOperation } from '../academic-publication/academic-publication-actor.helper';
+import { ACADEMIC_PUBLICATION_OPERATIONS as OPS } from '../common/capabilities/academic-publication.capabilities';
 import { Reflector } from '@nestjs/core';
 import { SchoolCapabilityGuard } from '../auth/role-grants/school-capability.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
@@ -34,7 +37,10 @@ export class AssessmentListReadGuard implements CanActivate {
   private readonly roles: RolesGuard;
   private readonly grants: SchoolCapabilityGuard;
 
-  constructor(reflector: Reflector, prisma: PrismaService) {
+  constructor(
+    reflector: Reflector,
+    private readonly prisma: PrismaService,
+  ) {
     this.roles = new RolesGuard(reflector, prisma);
     this.grants = new SchoolCapabilityGuard(reflector, prisma);
   }
@@ -43,6 +49,21 @@ export class AssessmentListReadGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<AssessmentListReadRequest>();
     if (isImpersonatedRequest(req)) {
       return this.grants.canActivate(context);
+    }
+    // PROVISIONAL J006: this view never falls through to the legacy audience.
+    const publication = req.query?.publication;
+    if (publication !== undefined) {
+      if (publication !== 'approve' && publication !== 'publish')
+        throw new ForbiddenException();
+      await this.grants.canActivate(context);
+      new AcademicDutyGuard().canActivate(context);
+      const actor = await admitAcademicOperation(
+        this.prisma,
+        req,
+        publication === 'approve' ? OPS.GRADE_DECIDE : OPS.GRADE_PUBLISH,
+      );
+      req.assessmentsListGrantSchools = [actor.organizationId];
+      return true;
     }
     try {
       if (await this.roles.canActivate(context)) return true;

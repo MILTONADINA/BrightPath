@@ -92,6 +92,9 @@ export async function enqueueChannelJobs(
           subject: n.title,
           template: 'notification',
           context: { title: n.title, message: n.message, type: n.type },
+          // The person, not only the address: a hold placed while the job
+          // waits is found even when the address has changed since.
+          recipientId: n.userId,
           tenantId: n.tenantId,
         },
         tx,
@@ -110,6 +113,7 @@ export async function enqueueChannelJobs(
         {
           to: contacts.phone,
           message: `${n.title}: ${n.message}`,
+          recipientId: n.userId,
           tenantId: n.tenantId,
           governance: smsGovernance(n),
         },

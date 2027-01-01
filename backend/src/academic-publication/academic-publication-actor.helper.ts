@@ -1,3 +1,7 @@
+import {
+  type AcademicWriteAuthority,
+  academicWriteAuthority,
+} from './academic-write-authority.helper';
 import { ForbiddenException } from '@nestjs/common';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { resolveAttendanceScope } from '../attendance/attendance-organization-scope.helper';
@@ -25,7 +29,7 @@ import { PrismaService } from '../prisma/prisma.service';
  * route. Every query of this feature carries `tenantId` AND `organizationId`
  * from this object; nothing is re-read from the body.
  */
-export interface AcademicActor {
+export interface AcademicActor extends AcademicWriteAuthority {
   readonly actorId: string;
   readonly tenantId: string;
   readonly organizationId: string;
@@ -89,6 +93,11 @@ export async function admitAcademicOperation(
     organizationId: scope.organizationId,
     roles,
     operation,
+    requireWriteGrant: academicWriteAuthority(
+      { actorId, tenantId, organizationId: scope.organizationId },
+      capabilities,
+      req.user.sessionId ?? null,
+    ),
   });
 }
 

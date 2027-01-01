@@ -30,6 +30,24 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/lms/governance/:family/versions',
   'lms.governance.record.publish':
     'POST /api/v1/lms/governance/:family/versions',
+  // BM-348: pin the disabled calendar and programme enrolment bindings.
+  // merge-receipts/verifier-semesters-enrolment-2d39d6529b.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'tertiary.academic_period.draft':
+    'POST /api/v1/tertiary/academic-periods/drafts',
+  'tertiary.academic_period.drafts':
+    'GET /api/v1/tertiary/academic-periods/drafts',
+  'tertiary.academic_period.effective':
+    'GET /api/v1/tertiary/academic-periods/:periodKey/effective',
+  'tertiary.academic_period.publish':
+    'POST /api/v1/tertiary/academic-periods/versions',
+  'tertiary.academic_period.versions':
+    'GET /api/v1/tertiary/academic-periods/:periodKey/versions',
+  'tertiary.enrolment.allocate':
+    'POST /api/v1/tertiary/enrolments/:id/admission-identifier',
+  'tertiary.enrolment.create': 'POST /api/v1/tertiary/enrolments',
+  'tertiary.enrolment.list': 'GET /api/v1/tertiary/enrolments',
+  'tertiary.enrolment.offers': 'GET /api/v1/tertiary/enrolments/offers',
   'platform.plan_entitlements.list': 'GET /api/v1/platform/plan-entitlements',
   'platform.plan_entitlements.choices':
     'GET /api/v1/platform/plan-entitlements/choices',
@@ -380,6 +398,11 @@ const PINNED: Record<string, string> = {
   // Invitations and role grants (FIRST_SCHOOL_PORTAL_V1 rows 10, 12, 13, 14).
   'identity.invitation.issue': 'POST /api/v1/identity/invitations',
   'identity.invitation.revoke': 'POST /api/v1/identity/invitations/:id/revoke',
+  'guardian.access.paused.list': 'GET /api/v1/identity/me/guardian-access',
+  'guardian.review.decide':
+    'POST /api/v1/identity/schools/:organizationId/guardian-reviews',
+  'guardian.review.list':
+    'GET /api/v1/identity/schools/:organizationId/guardian-reviews',
   'identity.invitation.reissue':
     'POST /api/v1/identity/invitations/:id/reissue',
   'identity.recovery_link.issue':
@@ -563,6 +586,8 @@ const PINNED: Record<string, string> = {
   'enrolment.prerequisite.list': 'GET /api/v1/enrolment-prerequisites',
   'university.research_catalogue.activation_list':
     'GET /api/v1/university/research-catalogue/:organizationId/activations',
+  'university.research_catalogue.draft':
+    'POST /api/v1/university/research-catalogue/:organizationId/activations/drafts',
   'university.research_catalogue.activate':
     'POST /api/v1/university/research-catalogue/:organizationId/activations',
   'university.research_catalogue.revoke':
@@ -816,6 +841,61 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/schools/:organizationId/staff-candidates',
   'employment.existing_member.hire':
     'POST /api/v1/schools/:organizationId/staff-records',
+  // BM-242: pin school research routes pending registration, not release.
+  // merge-receipts/verifier-research-supervisors-4003f66ebe.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'university.research_policy.draft':
+    'POST /api/v1/university/governance/research-policies/:family/drafts',
+  'university.research_policy.publish':
+    'POST /api/v1/university/governance/research-policies/:family/publications',
+  'university.research_policy.withdraw':
+    'POST /api/v1/university/governance/research-policies/:family/withdrawals',
+  'university.research_policy.read':
+    'GET /api/v1/university/governance/research-policies/programmes',
+  'university.research_policy.list_drafts':
+    'GET /api/v1/university/governance/research-policies/:family/drafts',
+  'university.research_policy.current':
+    'GET /api/v1/university/governance/research-policies/:family/current',
+  'university.research_policy.version':
+    'GET /api/v1/university/governance/research-policies/:family/versions/:id',
+  'university.research_decision.record':
+    'POST /api/v1/university/governance/research-decisions/appointments',
+  'university.research_decision.end':
+    'POST /api/v1/university/governance/research-decisions/endings',
+  'university.research_decision.issue':
+    'POST /api/v1/university/governance/research-decisions/capability-issues',
+  'university.research_decision.revoke':
+    'POST /api/v1/university/governance/research-decisions/capability-revocations',
+  'university.research_decision.read':
+    'GET /api/v1/university/governance/research-decisions/current',
+  'university.research_decision.version':
+    'GET /api/v1/university/governance/research-decisions/versions/:id',
+  'university.research_decision.list':
+    'GET /api/v1/university/governance/research-decisions',
+  'university.research_decision.list_choices':
+    'GET /api/v1/university/governance/research-decisions/choices',
+  'university.research_qualifications.approve':
+    'POST /api/v1/university/research/staff/:staffId/qualifications/:qualificationId/approve',
+  'university.research_supervisor.projects':
+    'GET /api/v1/university/research/supervisor-projects',
+  'university.research_supervisor.assignments':
+    'GET /api/v1/university/research/supervisor-projects/:id/assignments',
+  'university.research_supervisor.assign':
+    'POST /api/v1/university/research/supervisor-projects/:id/assignments',
+  'university.research_supervisor.end':
+    'POST /api/v1/university/research/supervisor-projects/:id/assignments/:assignmentId/end',
+  'university.research_qualifications.record':
+    'POST /api/v1/university/research/staff/:staffId/qualifications',
+  'university.research_qualifications.end':
+    'POST /api/v1/university/research/staff/:staffId/qualifications/:qualificationId/end',
+  'university.research_qualifications.list':
+    'GET /api/v1/university/research/staff/:staffId/qualifications',
+  'university.research_conflicts.record':
+    'POST /api/v1/university/research/staff/:staffId/conflicts',
+  'university.research_supervisor.choices':
+    'GET /api/v1/university/research/supervisor-choices',
+  'university.research_conflicts.list':
+    'GET /api/v1/university/research/staff/:staffId/conflicts',
   // Lanes 4 join: feature 82 duty rules, release evidence, feature 08 lifecycles, communications.
   'access.duty_rules.platform.draft_list':
     'GET /api/v1/access/duty-rules/platform/drafts',
@@ -863,6 +943,41 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/communication/quiet-hours-policies/drafts',
   'communication.quiet_hours.list':
     'GET /api/v1/communication/quiet-hours-policies',
+  // J160-AUTHORITY-DATA (pending registration, on no release list).
+  'tvet.regulator_authority_draft.create':
+    'POST /api/v1/tvet/regulators/:id/authority-drafts',
+  'tvet.accreditor_vocabulary_draft.create':
+    'POST /api/v1/tvet/accreditors/:id/vocabulary-drafts',
+  'tvet.certification_rule_draft.create':
+    'POST /api/v1/tvet/programmes/:id/certification-rule-drafts',
+  'tvet.regulator_authority_draft.publish':
+    'POST /api/v1/tvet/regulator-authority-drafts/:draftId/publications',
+  'tvet.regulator_authority_draft.end':
+    'POST /api/v1/tvet/regulator-authority-drafts/:draftId/endings',
+  'tvet.accreditor_vocabulary_draft.publish':
+    'POST /api/v1/tvet/accreditor-vocabulary-drafts/:draftId/publications',
+  'tvet.accreditor_vocabulary_draft.end':
+    'POST /api/v1/tvet/accreditor-vocabulary-drafts/:draftId/endings',
+  'tvet.certification_rule_draft.publish':
+    'POST /api/v1/tvet/certification-rule-drafts/:draftId/publications',
+  'tvet.certification_rule_draft.end':
+    'POST /api/v1/tvet/certification-rule-drafts/:draftId/endings',
+  'tvet.regulator_authority_draft.list':
+    'GET /api/v1/tvet/regulator-authority-drafts',
+  'tvet.accreditor_vocabulary_draft.list':
+    'GET /api/v1/tvet/accreditor-vocabulary-drafts',
+  'tvet.certification_rule_draft.list':
+    'GET /api/v1/tvet/certification-rule-drafts',
+  'tvet.certification_rule_programme.list':
+    'GET /api/v1/tvet/certification-rule-programmes',
+  'tvet.regulator_authority_version.list':
+    'GET /api/v1/tvet/regulator-authority-versions',
+  'tvet.accreditor_vocabulary_version.list':
+    'GET /api/v1/tvet/accreditor-vocabulary-versions',
+  'tvet.certification_rule_version.list':
+    'GET /api/v1/tvet/programmes/:id/certification-rule-versions',
+  'university.curriculum_rule_version.list':
+    'GET /api/v1/university/programmes/:id/curriculum-rule-versions',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {
@@ -887,6 +1002,7 @@ describe('FR-007 closed, versioned operation catalogue', () => {
       ]),
     );
     expect(actual).toEqual(PINNED);
+    expect(Object.keys(actual)).toHaveLength(RELEASE_CATALOGUE_ENTRIES.length);
     expect(new Set(RELEASE_CATALOGUE_ENTRIES.map((e) => e.binding)).size).toBe(
       RELEASE_CATALOGUE_ENTRIES.length,
     );

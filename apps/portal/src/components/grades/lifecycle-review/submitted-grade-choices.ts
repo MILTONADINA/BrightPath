@@ -39,7 +39,7 @@ export function useSubmittedGradeChoices() {
     enabled: Boolean(organizationId) && periodId !== '',
     queryFn: () => fetchDefinitions(organizationId as string, periodId),
   });
-  const records = useQuery({ queryKey: ['assessments', 'review-choice'], queryFn: () => fetchAssessments() });
+  const records = useQuery({ queryKey: ['assessments', 'review-choice', organizationId], queryFn: () => fetchAssessments(undefined, 'approve') });
 
   const choices = [
     ...(definitions.data ?? []).map((row) => {

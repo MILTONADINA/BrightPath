@@ -22,6 +22,7 @@ import {
   SchoolCapability,
   SchoolCapabilityGuard,
 } from '../auth/role-grants/school-capability.guard';
+import { AcademicReplay } from './academic-replay.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ACADEMIC_PUBLICATION_OPERATIONS as OPS } from '../common/capabilities/academic-publication.capabilities';
 import { ProjectedResponse } from '../common/validation/response-projection';
@@ -80,6 +81,7 @@ export class AcademicPublicationGradesController {
   }
 
   @Put('drafts/:assessmentId/:learnerId')
+  @AcademicReplay(OPS.GRADE_DRAFT_SAVE)
   @SchoolCapability('BP-GRADE-DRAFT-001')
   @Throttle(ACADEMIC_PUBLICATION_THROTTLES.draft)
   @ApiOperation({
@@ -111,6 +113,7 @@ export class AcademicPublicationGradesController {
   }
 
   @Post('submissions')
+  @AcademicReplay(OPS.GRADE_SUBMIT)
   @SchoolCapability('BP-GRADE-SUBMIT-001')
   @Throttle(ACADEMIC_PUBLICATION_THROTTLES.lifecycle)
   @ApiOperation({

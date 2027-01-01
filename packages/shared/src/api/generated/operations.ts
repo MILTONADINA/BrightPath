@@ -7245,10 +7245,25 @@ export const API_OPERATIONS = {
     path: '/api/v1/grades/scale-versions/current',
     tags: ['Grades'],
   },
+  GuardianAccessPausedController_paused: {
+    method: 'GET',
+    path: '/api/v1/identity/me/guardian-access',
+    tags: ['Identity'],
+  },
   GuardianImportController_importLink: {
     method: 'POST',
     path: '/api/v1/guardians/import-link',
     tags: ['Guardians'],
+  },
+  GuardianReviewController_decide: {
+    method: 'POST',
+    path: '/api/v1/identity/schools/{organizationId}/guardian-reviews',
+    tags: ['Identity'],
+  },
+  GuardianReviewController_list: {
+    method: 'GET',
+    path: '/api/v1/identity/schools/{organizationId}/guardian-reviews',
+    tags: ['Identity'],
   },
   GuardiansController_create: {
     method: 'POST',
@@ -7958,6 +7973,71 @@ export const API_OPERATIONS = {
   InstitutionRulesAccreditorsController_listVocabulary: {
     method: 'GET',
     path: '/api/v1/tvet/accreditors/{id}/vocabulary-versions',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesDraftEndingsController_endCertification: {
+    method: 'POST',
+    path: '/api/v1/tvet/certification-rule-drafts/{draftId}/endings',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesDraftEndingsController_endRegulator: {
+    method: 'POST',
+    path: '/api/v1/tvet/regulator-authority-drafts/{draftId}/endings',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesDraftEndingsController_endVocabulary: {
+    method: 'POST',
+    path: '/api/v1/tvet/accreditor-vocabulary-drafts/{draftId}/endings',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesDraftListsController_certificationDrafts: {
+    method: 'GET',
+    path: '/api/v1/tvet/certification-rule-drafts',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesDraftListsController_programmes: {
+    method: 'GET',
+    path: '/api/v1/tvet/certification-rule-programmes',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesDraftListsController_regulatorDrafts: {
+    method: 'GET',
+    path: '/api/v1/tvet/regulator-authority-drafts',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesDraftListsController_vocabularyDrafts: {
+    method: 'GET',
+    path: '/api/v1/tvet/accreditor-vocabulary-drafts',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesDraftPublicationsController_publishCertification: {
+    method: 'POST',
+    path: '/api/v1/tvet/certification-rule-drafts/{draftId}/publications',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesDraftPublicationsController_publishRegulator: {
+    method: 'POST',
+    path: '/api/v1/tvet/regulator-authority-drafts/{draftId}/publications',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesDraftPublicationsController_publishVocabulary: {
+    method: 'POST',
+    path: '/api/v1/tvet/accreditor-vocabulary-drafts/{draftId}/publications',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesDraftsController_draftCertification: {
+    method: 'POST',
+    path: '/api/v1/tvet/programmes/{id}/certification-rule-drafts',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesDraftsController_draftRegulator: {
+    method: 'POST',
+    path: '/api/v1/tvet/regulators/{id}/authority-drafts',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesDraftsController_draftVocabulary: {
+    method: 'POST',
+    path: '/api/v1/tvet/accreditors/{id}/vocabulary-drafts',
     tags: ['Institution rules (TVET authorities)'],
   },
   InstitutionRulesProgrammesController_appendCertification: {
@@ -12160,6 +12240,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic/program-pages',
     tags: ['Academic'],
   },
+  ProgrammeEnrolmentReadController_list: {
+    method: 'GET',
+    path: '/api/v1/tertiary/enrolments',
+    tags: ['Tertiary'],
+  },
+  ProgrammeEnrolmentReadController_offers: {
+    method: 'GET',
+    path: '/api/v1/tertiary/enrolments/offers',
+    tags: ['Tertiary'],
+  },
   ProgressionBatchesController_create: {
     method: 'POST',
     path: '/api/v1/progression/batches',
@@ -13065,6 +13155,11 @@ export const API_OPERATIONS = {
   ResearchCatalogueController_activate: {
     method: 'POST',
     path: '/api/v1/university/research-catalogue/{organizationId}/activations',
+    tags: ['University'],
+  },
+  ResearchCatalogueController_draft: {
+    method: 'POST',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations/drafts',
     tags: ['University'],
   },
   ResearchCatalogueController_list: {
@@ -14542,6 +14637,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/subscription-policies',
     tags: ['Subscription Policies'],
   },
+  SupervisorProjectsController_assign: {
+    method: 'POST',
+    path: '/api/v1/university/research/supervisor-projects/{id}/assignments',
+    tags: ['University'],
+  },
+  SupervisorProjectsController_end: {
+    method: 'POST',
+    path: '/api/v1/university/research/supervisor-projects/{id}/assignments/{assignmentId}/end',
+    tags: ['University'],
+  },
+  SupervisorProjectsController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research/supervisor-projects/{id}/assignments',
+    tags: ['University'],
+  },
+  SupervisorProjectsController_projects: {
+    method: 'GET',
+    path: '/api/v1/university/research/supervisor-projects',
+    tags: ['University'],
+  },
   SupportCuesController_generateFromValue: {
     method: 'POST',
     path: '/api/v1/analytics/support-cues/indicator-values/{valueId}/cues',
@@ -15009,6 +15124,16 @@ export const API_OPERATIONS = {
   TertiaryAcademicPeriodController_createVersion: {
     method: 'POST',
     path: '/api/v1/tertiary/academic-periods/versions',
+    tags: ['Tertiary Academic Periods'],
+  },
+  TertiaryAcademicPeriodController_draft: {
+    method: 'POST',
+    path: '/api/v1/tertiary/academic-periods/drafts',
+    tags: ['Tertiary Academic Periods'],
+  },
+  TertiaryAcademicPeriodController_drafts: {
+    method: 'GET',
+    path: '/api/v1/tertiary/academic-periods/drafts',
     tags: ['Tertiary Academic Periods'],
   },
   TertiaryAcademicPeriodController_effectiveOn: {
@@ -17361,10 +17486,60 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/research/{id}/capstone',
     tags: ['University'],
   },
+  UniversityResearchConflictsController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research/staff/{staffId}/conflicts',
+    tags: ['University'],
+  },
+  UniversityResearchConflictsController_record: {
+    method: 'POST',
+    path: '/api/v1/university/research/staff/{staffId}/conflicts',
+    tags: ['University'],
+  },
   UniversityResearchCorrectionController_resubmit: {
     method: 'POST',
     path: '/api/v1/university/research/{id}/corrections',
     tags: ['University'],
+  },
+  UniversityResearchDecisionListsController_choices: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-decisions/choices',
+    tags: ['University research panel and capability decisions'],
+  },
+  UniversityResearchDecisionListsController_list: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-decisions',
+    tags: ['University research panel and capability decisions'],
+  },
+  UniversityResearchDecisionsController_appoint: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-decisions/appointments',
+    tags: ['University research panel and capability decisions'],
+  },
+  UniversityResearchDecisionsController_current: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-decisions/current',
+    tags: ['University research panel and capability decisions'],
+  },
+  UniversityResearchDecisionsController_end: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-decisions/endings',
+    tags: ['University research panel and capability decisions'],
+  },
+  UniversityResearchDecisionsController_issue: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-decisions/capability-issues',
+    tags: ['University research panel and capability decisions'],
+  },
+  UniversityResearchDecisionsController_revoke: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-decisions/capability-revocations',
+    tags: ['University research panel and capability decisions'],
+  },
+  UniversityResearchDecisionsController_version: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-decisions/versions/{id}',
+    tags: ['University research panel and capability decisions'],
   },
   UniversityResearchDefenceController_issueDecision: {
     method: 'POST',
@@ -17426,6 +17601,41 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/research/own/projects',
     tags: ['University'],
   },
+  UniversityResearchPoliciesController_draft: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-policies/{family}/drafts',
+    tags: ['University research policy lifecycles'],
+  },
+  UniversityResearchPoliciesController_publish: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-policies/{family}/publications',
+    tags: ['University research policy lifecycles'],
+  },
+  UniversityResearchPoliciesController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-policies/{family}/withdrawals',
+    tags: ['University research policy lifecycles'],
+  },
+  UniversityResearchPolicyReadsController_current: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-policies/{family}/current',
+    tags: ['University research policy lifecycles'],
+  },
+  UniversityResearchPolicyReadsController_drafts: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-policies/{family}/drafts',
+    tags: ['University research policy lifecycles'],
+  },
+  UniversityResearchPolicyReadsController_programmes: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-policies/programmes',
+    tags: ['University research policy lifecycles'],
+  },
+  UniversityResearchPolicyReadsController_version: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-policies/{family}/versions/{id}',
+    tags: ['University research policy lifecycles'],
+  },
   UniversityResearchProgressController_createCheckIn: {
     method: 'POST',
     path: '/api/v1/university/research/{id}/progress',
@@ -17454,6 +17664,31 @@ export const API_OPERATIONS = {
   UniversityResearchPublicationController_createPublication: {
     method: 'POST',
     path: '/api/v1/university/research/{id}/publications',
+    tags: ['University'],
+  },
+  UniversityResearchQualificationsController_approve: {
+    method: 'POST',
+    path: '/api/v1/university/research/staff/{staffId}/qualifications/{qualificationId}/approve',
+    tags: ['University'],
+  },
+  UniversityResearchQualificationsController_choices: {
+    method: 'GET',
+    path: '/api/v1/university/research/supervisor-choices',
+    tags: ['University'],
+  },
+  UniversityResearchQualificationsController_end: {
+    method: 'POST',
+    path: '/api/v1/university/research/staff/{staffId}/qualifications/{qualificationId}/end',
+    tags: ['University'],
+  },
+  UniversityResearchQualificationsController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research/staff/{staffId}/qualifications',
+    tags: ['University'],
+  },
+  UniversityResearchQualificationsController_record: {
+    method: 'POST',
+    path: '/api/v1/university/research/staff/{staffId}/qualifications',
     tags: ['University'],
   },
   UniversityResearchReminderController_createRule: {

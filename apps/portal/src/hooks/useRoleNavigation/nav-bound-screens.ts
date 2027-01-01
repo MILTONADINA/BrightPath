@@ -16,6 +16,7 @@ import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import EditNoteIcon from "@mui/icons-material/EditNote";
 import EventAvailableIcon from "@mui/icons-material/EventAvailable";
 import FactCheckIcon from "@mui/icons-material/FactCheck";
+import GavelIcon from "@mui/icons-material/Gavel";
 import ForwardToInboxIcon from "@mui/icons-material/ForwardToInbox";
 import GradingIcon from "@mui/icons-material/Grading";
 import GroupsIcon from "@mui/icons-material/Groups";
@@ -72,15 +73,21 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Learning access", href: "/records/learning-access", icon: AssignmentTurnedInIcon },
   { label: "Online learning reviews", href: "/records/lms-governance", icon: AssignmentTurnedInIcon },
   { label: "File evidence holds", href: "/records/evidence-holds", icon: AssignmentTurnedInIcon },
+  { label: "Research catalogue", href: "/university/research-catalogue", icon: FactCheckIcon },
   { label: "Staff Records", href: "/records/staff", icon: GroupsIcon },
   { label: "Participation Indicators", href: "/records/participation-indicators", icon: AssessmentIcon },
   { label: "Tenant Provisioning", href: "/platform-admin/tenants/provisioning", icon: AddBusinessIcon },
   { label: "Plan features", href: "/platform-admin/plan-features", icon: ListAltIcon },
+  { label: "Duty rules", href: "/platform-admin/duty-rules", icon: RuleIcon },
+  { label: "Duty rules", href: "/admin/duty-rules", icon: RuleIcon },
   { label: "Administrator Invitations", href: "/platform-admin/administrator-invitations", icon: ForwardToInboxIcon },
   { label: "Operator Signals", href: "/platform-admin/signals", icon: MonitorHeartIcon },
   // Feature 38 FR-015.b: the named handover-authority grant.
   { label: "Handover Authorities", href: "/transport/handover-authorities", icon: EscalatorWarningIcon },
   { label: "Incident Review", href: "/security/incidents", icon: FactCheckIcon },
+  { label: "Research Policies", href: "/university/governance/research", icon: GavelIcon },
+  { label: "Research Decisions", href: "/university/governance/research-decisions", icon: GavelIcon },
+  { label: "Research Supervisors", href: "/university/governance/research-supervisors", icon: GavelIcon },
   // operator claims and signals
   { label: "Tenant claims", href: "/platform-admin/tenant-claims", icon: ManageSearchIcon },
   { label: "Check claims", href: "/platform-admin/check-claims", icon: FactCheckIcon },
@@ -102,6 +109,10 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Custom domain", href: "/owner/settings/custom-domain", icon: DomainIcon },
   { label: "Service history", href: "/owner/settings/lifecycle", icon: ListAltIcon },
   { label: "Cancel service", href: "/owner/settings/cancellation", icon: UndoIcon },
+  { label: "Academic periods", href: "/tertiary/academic-periods", icon: CalendarMonthIcon },
+  { label: "Programme enrolments", href: "/tertiary/enrolments", icon: AssignmentIndIcon },
+  // J160: shown only to a person holding one of the authority rule capabilities.
+  { label: "Authority rules", href: "/tvet/authority-rules", icon: RuleIcon },
 ];
 
 export function addBoundScreenNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {

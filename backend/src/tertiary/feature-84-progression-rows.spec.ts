@@ -6,6 +6,7 @@ import { tertiaryClock } from './tertiary-db.helper';
 import { TertiaryDeferralReadService } from './tertiary-deferral-read.service';
 import { TertiaryDeferralService } from './tertiary-deferral.service';
 import { TertiaryProgressionService } from './tertiary-progression.service';
+import { seedLearner } from './programme-enrolment.spec-helper';
 import {
   ACTOR,
   POLICY_BODIES,
@@ -33,6 +34,8 @@ function progressionSetup(
     .rows('tertiary_policy_versions')
     .find((p) => p.policy_kind === 'standing');
   const service = new TertiaryProgressionService(w.prisma, w.audit as never);
+  const learner = seedLearner(w, 1);
+  w.db.rows('students')[0].profile_id = 'linked-student';
   const decide = (
     over: Record<string, unknown> = {},
     kinds: readonly string[] = ['STANDING', 'PROBATION'],
@@ -41,7 +44,7 @@ function progressionSetup(
       w.actor,
       {
         organization_id: SCHOOL,
-        learner_ref: 'learner-1',
+        learner_ref: learner,
         kind: 'PROBATION',
         outcome_code: 'SUPPORT_INTERVAL',
         rule_version_id: (rule?.id as string) ?? 'no-rule',

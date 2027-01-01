@@ -58,6 +58,7 @@ function harness(admitted = false, configured = true) {
     revoked_at: null,
   };
   const prisma = {
+    $queryRaw: jest.fn().mockResolvedValue([{ guardian_hold: false }]),
     organizations: {
       findFirst: jest
         .fn()
@@ -139,6 +140,14 @@ describe('NOT_PROVEN: feature 09 FR-022 push channel admission (no registered ro
       .mockResolvedValue({ successCount: 1, failureCount: 0, responses: [{}] });
   });
   afterEach(() => jest.restoreAllMocks());
+
+  it('H6 a held recipient gets neither in-app content nor push', async () => {
+    const { prisma, delivery } = harness(true);
+    prisma.$queryRaw.mockResolvedValue([{ guardian_hold: true }]);
+    await expect(delivery.sendNotification(note)).resolves.toBe('suppressed');
+    expect(prisma.notifications.create).not.toHaveBeenCalled();
+    expect(sendEach).not.toHaveBeenCalled();
+  });
 
   // INV-VERIFY-024: census every production source for push initiation,
   // so adding a caller outside the shared delivery boundary changes this pin.

@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import {
   createGuardianStudentLink as createLink,
   deleteGuardianStudentLink as deleteLink,
@@ -129,26 +125,15 @@ describe('delete/update link races', () => {
   beforeEach(() => jest.clearAllMocks());
   const link = { id: 'l1', student_id: 's1' };
 
-  it('delete: refuses when the link was removed between the pre-check and the lock', async () => {
-    const f = fake({
-      outer: { student_guardians: link },
-      inner: { student_guardians: null },
-    });
-    await expect(
-      deleteGuardianStudentLink(f.prisma, 'l1', 't1'),
-    ).rejects.toThrow(NotFoundException);
-    expect(f.inner.student_guardians.deleteMany).not.toHaveBeenCalled();
-  });
-
-  it('delete: removes only the re-read link, tenant-pinned', async () => {
+  it('delete: P3-34 removes no link, whoever asks', async () => {
     const f = fake({
       outer: { student_guardians: link },
       inner: { student_guardians: { id: 'l1' } },
     });
-    await deleteGuardianStudentLink(f.prisma, 'l1', 't1');
-    expect(f.inner.student_guardians.deleteMany).toHaveBeenCalledWith({
-      where: { id: 'l1', tenant_id: 't1' },
-    });
+    await expect(
+      deleteGuardianStudentLink(f.prisma, 'l1', 't1'),
+    ).rejects.toThrow('no longer ended or narrowed by one person');
+    expect(f.inner.student_guardians.deleteMany).not.toHaveBeenCalled();
   });
 
   it('update: refuses when the link vanished under the lock', async () => {

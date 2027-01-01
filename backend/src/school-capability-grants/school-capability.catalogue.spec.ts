@@ -20,7 +20,8 @@ describe('FR-080 the closed school capability catalogue', () => {
   it('lists no grant-management, approver or role operation', () => {
     const forbidden = ids.filter(
       (id) =>
-        id.startsWith('access.') ||
+        // Drafting a duty rule grants nothing (feature 82 FR-015, J168).
+        (id.startsWith('access.') && id !== 'access.duty_conflicts.draft') ||
         id.startsWith('school.named_approver.') ||
         rolesHolding(id).length > 0,
     );

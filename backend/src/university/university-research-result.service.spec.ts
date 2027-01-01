@@ -1,3 +1,4 @@
+import { academicProgramme } from './academic-programme.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
@@ -31,6 +32,11 @@ const project = {
   id: PROJECT,
   supervisor_id: 'staff-old',
   proposal_version: 2,
+  academic_programs: academicProgramme(
+    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    TENANT,
+    ORG,
+  ),
   student_program_enrollments: {
     student_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     program_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
@@ -67,6 +73,7 @@ describe('FR-016 / US-77.9 research result (UniversityResearchResultService)', (
   let service: UniversityResearchResultService;
 
   const mockTx = {
+    research_policy_events: { findFirst: jest.fn(), count: jest.fn() },
     $queryRaw: jest.fn(),
     research_results: { findFirst: jest.fn(), create: jest.fn() },
     research_proposal_versions: { findFirst: jest.fn(), count: jest.fn() },
@@ -81,6 +88,7 @@ describe('FR-016 / US-77.9 research result (UniversityResearchResultService)', (
 
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
+    research_governance_decisions: { findFirst: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     research_results: { findFirst: jest.fn() },
     ...auditFactsFake(),
@@ -90,6 +98,11 @@ describe('FR-016 / US-77.9 research result (UniversityResearchResultService)', (
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockTx.research_policy_events.findFirst.mockResolvedValue({
+      id: 'publication',
+      transition: 'publish',
+      valid_to: null,
+    });
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UniversityResearchResultService,

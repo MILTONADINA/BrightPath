@@ -313,6 +313,9 @@ class World {
       $queryRaw: async (query: { strings?: string[]; values?: unknown[] }) => {
         const text = (query.strings ?? []).join('?');
         if (text.includes('to_regclass')) return [{ present: true }];
+        // Every authorised person of this world is a linked guardian and no
+        // guardian hold exists; whether an authority is current is judged above.
+        if (text.includes('bp_guardian_barred')) return [{ ok: true }];
         if (
           text.includes('transport_trip_assignments') &&
           text.includes('FOR UPDATE')

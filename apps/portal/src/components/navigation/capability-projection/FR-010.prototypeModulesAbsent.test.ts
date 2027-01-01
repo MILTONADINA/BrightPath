@@ -122,6 +122,10 @@ describe('FR-010 prototype modules stay absent', () => {
       // Feature 36 J091: pages/platform/PlanFeatures.tsx; every route it calls is
       // behind PlatformOperatorGrantGuard (a live platform grant).
       ['/platform-admin/plan-features', 'platform.plan_entitlements.list'],
+      // J168: guarded list reads. merge-receipts/verifier-duty-rules-7e919396be.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/platform-admin/duty-rules', 'access.duty_rules.platform.draft_list'],
+      ['/admin/duty-rules', 'access.duty_rules.school.draft_list'],
       ['/platform-admin/tenants/:id/restriction', 'BP-TENANT-RESTRICT-001'],
       ['/platform-admin/tenants/:id/lifecycle', 'BP-SAAS-ACTIVATE-001'],
       ['/platform-admin/signals', 'BP-OPS-SIGNAL-001'],
@@ -201,6 +205,18 @@ describe('FR-010 prototype modules stay absent', () => {
       // Reviewed (feature 33 AC-MENU-IR): SecurityIncidentReview lists through
       // GET /security-ops/incidents, @RequireSecurityCapability('security.incident.review').
       ['/security/incidents', 'security.incident.review'],
+      // BM-242: pin school research routes pending registration, not release.
+      // merge-receipts/verifier-research-supervisors-4003f66ebe.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      // Reviewed (feature 77 FR-030): ResearchPoliciesPage reads
+      // GET /university/governance/research-policies/*, admitted by the stored
+      // school grant the three read controllers declare.
+      ['/university/governance/research', 'university.research_policy.read'],
+      // Reviewed (feature 77 FR-035): ResearchDecisionsPage reads
+      // GET /university/governance/research-decisions under the same-named
+      // school grant (@AdmitsSchoolGrant).
+      ['/university/governance/research-decisions', 'university.research_decision.read'],
+      ['/university/governance/research-supervisors', 'university.research_supervisor.record'],
       // Reviewed J041-J043 (tenant owner menu). DomainPage calls only the
       // /platform/tenants/:tenantId/domain-claims routes, which assert the
       // tenant.domain.claim grant (domain-claim.controller.ts).
@@ -233,6 +249,11 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
       ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
       ['/platform-admin/cohort-members', 'release.cohort_membership.draft_list'],
+      // Reason: J160-AUTHORITY-DATA, the authority rules screen. The id is the
+      // school capability its reads are guarded by. Ledger BM-242.
+      // Review: docs/evidence/cloud-reports/b0101-j160-grants-report.json.
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/tvet/authority-rules', 'tvet.regulator_authority.read'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

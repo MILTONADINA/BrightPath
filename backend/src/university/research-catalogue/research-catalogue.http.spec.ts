@@ -6,6 +6,7 @@
 import { ExecutionContext, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
+import { academicSession } from '../../academic-publication/academic-factor.spec-helper';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import type { RoleScopedRequest } from '../../auth/roles.guard';
 import { ResponseInterceptor } from '../../common/interceptors/response.interceptor';
@@ -42,7 +43,13 @@ let impersonator: string | undefined;
 const signedIn = {
   canActivate(context: ExecutionContext) {
     const req = context.switchToHttp().getRequest<RoleScopedRequest>();
-    req.user = { sub: APPROVER, tenant_id: TENANT, actorSub: impersonator };
+    academicSession(req, APPROVER, TENANT);
+    req.user = {
+      sub: APPROVER,
+      tenant_id: TENANT,
+      sessionId: 'session',
+      actorSub: impersonator,
+    };
     return true;
   },
 };
@@ -77,10 +84,15 @@ describe('feature 77 research catalogue over HTTP', () => {
     decision = jest.fn().mockResolvedValue('NAMED_APPROVER');
   });
   afterEach(async () => {
+    jest.restoreAllMocks();
     await app?.close();
   });
 
   it('the shipped module answers the release refusal: no profile admits BP-TERTIARY', async () => {
+    jest.replaceProperty(process, 'env', {
+      ...process.env,
+      NODE_ENV: 'production',
+    });
     const module = await Test.createTestingModule({
       imports: [ResearchCatalogueModule],
     })
@@ -93,6 +105,7 @@ describe('feature 77 research catalogue over HTTP', () => {
     await app.init();
     for (const res of [
       await http().get(BASE),
+      await http().post(`${BASE}/drafts`).send(BODY),
       await http().post(BASE).send(BODY),
       await http()
         .post(`${BASE}/${intent(5)}/revoke`)
@@ -107,6 +120,7 @@ describe('feature 77 research catalogue over HTTP', () => {
     await start(new UnboundResearchCatalogueApprover());
     for (const res of [
       await http().get(BASE),
+      await http().post(`${BASE}/drafts`).send(BODY),
       await http().post(BASE).send(BODY),
       await http()
         .post(`${BASE}/${intent(5)}/revoke`)
@@ -119,7 +133,17 @@ describe('feature 77 research catalogue over HTTP', () => {
   });
 
   it('the named approver activates, reads and revokes, and no stored column leaks', async () => {
-    await start({ decision });
+    await start({
+      decision,
+      requireNamedApproverForWork: jest.fn().mockResolvedValue(undefined),
+    });
+    db.drafts.push({
+      ...BODY,
+      id: intent(8),
+      drafted_by: intent(9),
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+    });
     const created = await http().post(BASE).send(BODY);
     expect(created.status).toBe(201);
     const id = (created.body.data as { id: string }).id;
@@ -174,6 +198,7 @@ describe('feature 77 research catalogue over HTTP', () => {
     impersonator = intent(8);
     for (const res of [
       await http().get(BASE),
+      await http().post(`${BASE}/drafts`).send(BODY),
       await http().post(BASE).send(BODY),
     ]) {
       expect(res.status).toBe(403);

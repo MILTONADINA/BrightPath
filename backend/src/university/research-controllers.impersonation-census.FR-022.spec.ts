@@ -61,6 +61,35 @@ const REFUSING = [
   'POST :id/grants/:grantId/revoke',
   'GET :id/participant-data/access',
   'GET :id/drafts/:draftId/capability',
+  // FR-029..FR-031: governed policy and decision routes.
+  'POST :family/drafts',
+  'POST :family/publications',
+  'POST :family/withdrawals',
+  'GET programmes',
+  'GET :family/drafts',
+  'GET :family/current',
+  'GET :family/versions/:id',
+  'POST appointments',
+  'POST endings',
+  'POST capability-issues',
+  'POST capability-revocations',
+  'GET current',
+  'GET versions/:id',
+  // FR-035: the decision screen's lists.
+  'GET /',
+  'GET choices',
+  // feature 77 FR-033 / FR-034 supervisor records
+  'GET supervisor-choices',
+  'POST staff/:staffId/qualifications/:qualificationId/approve',
+  'GET supervisor-projects',
+  'GET supervisor-projects/:id/assignments',
+  'POST supervisor-projects/:id/assignments',
+  'POST supervisor-projects/:id/assignments/:assignmentId/end',
+  'POST staff/:staffId/qualifications',
+  'POST staff/:staffId/qualifications/:qualificationId/end',
+  'GET staff/:staffId/qualifications',
+  'POST staff/:staffId/conflicts',
+  'GET staff/:staffId/conflicts',
 ].sort();
 
 const RANK_3_OPEN = [

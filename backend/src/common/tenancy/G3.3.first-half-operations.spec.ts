@@ -118,6 +118,10 @@ import {
   proveTimetable,
 } from './G3.3.school-rows.spec-helper';
 import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
+import {
+  proveGuardianReview,
+  provePausedAccess,
+} from './G3.3.guardian-review-rows.spec-helper';
 import { proveProgressionPolicy } from './G3.3.progression-rows.spec-helper';
 import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper';
 import { proveOperatorChoices } from './G3.3.operator-choices-rows.spec-helper';
@@ -136,6 +140,7 @@ import { proveSchoolTypeOwner } from './G3.3.school-type-rows.spec-helper';
 import { proveSchoolCapabilityRead } from './G3.3.school-capability-read-rows.spec-helper';
 import { proveRetainedReport } from './G3.3.retained-report-rows.spec-helper';
 import { proveRetentionRules } from './G3.3.retention-rule-rows.spec-helper';
+import { proveTertiarySchool } from './G3.3.tertiary-rows.spec-helper';
 import {
   proveLearnerRecord,
   proveSchoolRecord,
@@ -207,6 +212,7 @@ import { proveCohortHolderRead } from './G3.3.cohort-holder-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
+  TERTIARY_SCHOOL: proveTertiarySchool,
   LINKED_OPTION: proveLinkedOption,
   SCHOOL_TYPE_OWNER: proveSchoolTypeOwner,
   SCHOOL: proveSchoolCapability,
@@ -216,6 +222,8 @@ const PROVERS = {
   DRAFTER_READ: proveDrafterRead,
   ROLE_GRANT: proveRoleGrant,
   APPROVER_NOMINATION: proveApproverNomination,
+  GUARDIAN_REVIEW: proveGuardianReview,
+  GUARDIAN_PAUSED: provePausedAccess,
   PROGRESSION_POLICY: proveProgressionPolicy,
   SUBJECT_DESIGNATION: proveSubjectDesignation,
   SCHOOL_RECORD: proveSchoolRecord,
@@ -306,6 +314,20 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'sync.retention_rule.publish',
     'sync.retention_rule.terminate',
   ],
+  // J094 / BM-348: the stored school grant decides calendar and enrolment access.
+  // Review: merge-receipts/verifier-semesters-2da59d60eb.json;
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  TERTIARY_SCHOOL: [
+    'tertiary.enrolment.offers',
+    'tertiary.enrolment.list',
+    'tertiary.enrolment.create',
+    'tertiary.enrolment.allocate',
+    'tertiary.academic_period.draft',
+    'tertiary.academic_period.drafts',
+    'tertiary.academic_period.publish',
+    'tertiary.academic_period.versions',
+    'tertiary.academic_period.effective',
+  ],
   // Feature 24 SV-8: the recorded owner of the tenant, in the handler.
   SCHOOL_TYPE_OWNER: [
     'school.institution_type.list',
@@ -316,6 +338,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   // Feature 77 FR-025 to FR-028: the school-named approver, in the service.
   RESEARCH_CATALOGUE: [
     'university.research_catalogue.activation_list',
+    // J022 FR-029: the draft is proven by the same driven row.
+    // Review file: merge-receipts/verifier-j022-land.json.
+    // supervisor ruling 2026-12-23, owner confirms before main
+    'university.research_catalogue.draft',
     'university.research_catalogue.activate',
     'university.research_catalogue.revoke',
   ],
@@ -605,6 +631,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'enrolment.cohort_section_link.publish',
     'enrolment.cohort_section_link.list',
   ],
+  GUARDIAN_REVIEW: ['guardian.review.list', 'guardian.review.decide'],
+  GUARDIAN_PAUSED: ['guardian.access.paused.list'],
   APPROVER_NOMINATION: [
     'access.named_approver.read',
     'access.named_approver.issue',
@@ -861,6 +889,9 @@ const STEP_UP: readonly string[] = [
   'access.named_approver.withdraw',
   'access.school_capability.issue',
   'access.school_capability.withdraw',
+  'access.duty_rules.platform.draft',
+  'access.duty_rules.platform.approve',
+  'access.duty_rules.platform.publish',
   'access.duty_rules.school.draft',
   'access.duty_rules.school.approve',
   'access.duty_rules.school.publish',

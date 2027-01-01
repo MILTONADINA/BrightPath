@@ -30,6 +30,13 @@ function toKeywordArray(value: unknown): string[] | undefined {
 }
 
 export class CreateResearchProjectDto {
+  @ApiProperty({
+    description: 'Academic programme in the enrolment school',
+    format: 'uuid',
+  })
+  @IsUUID()
+  academic_program_id!: string;
+
   @ApiProperty({ description: 'Project title' })
   @IsString()
   @MaxLength(500)

@@ -1,4 +1,6 @@
+import { closeMembership } from './programme-membership.helper';
 import { Injectable } from '@nestjs/common';
+import { requireProgressionDuty } from './progression-authority.helper';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -14,7 +16,10 @@ import {
   stateConflict,
   tertiaryClock,
 } from './tertiary-db.helper';
-import { progressionView } from './tertiary-progression-view.helper';
+import {
+  progressionSelect as SELECT,
+  progressionView,
+} from './tertiary-progression-view.helper';
 import {
   isStandingPolicyBody,
   policyUnusable,
@@ -35,27 +40,7 @@ import {
   type TertiaryCtx,
 } from './tertiary-scope.helper';
 
-const SELECT = {
-  id: true,
-  learner_ref: true,
-  kind: true,
-  outcome_code: true,
-  version_no: true,
-  notice_ref: true,
-  appeal_until: true,
-  support_start: true,
-  support_end: true,
-  supersedes_id: true,
-  reason: true,
-} as const;
-
-/**
- * Standing, probation and discontinuation (FR-008, US-84.7): reasoned,
- * appealable decisions under an approved rule version. Nothing is derived from
- * a GPA: with no approved rule nothing is created, and the refusal names the
- * policy. Discontinuation is reachable only through its own route and grant
- * (`allowedKinds`) and is always an explicit human decision, never a side effect.
- */
+/** FR-008: a human decision under a published rule; discontinuation has its own duty. */
 @Injectable()
 export class TertiaryProgressionService {
   constructor(
@@ -92,6 +77,10 @@ export class TertiaryProgressionService {
           select: SELECT,
         }),
       expected: {
+        decided_by: ctx.actorId,
+        rule_version_id: dto.rule_version_id,
+        evidence: dto.evidence,
+        supersedes_id: dto.supersedes_id ?? null,
         learner_ref: dto.learner_ref,
         kind: dto.kind,
         outcome_code: dto.outcome_code,
@@ -99,6 +88,10 @@ export class TertiaryProgressionService {
       },
       create: () => this.append(ctx, dto),
     });
+    if (replayed)
+      await this.prisma.$transaction((tx) =>
+        requireProgressionDuty(tx, ctx, dto, this.audit),
+      );
     return progressionView(row, replayed);
   }
 
@@ -137,6 +130,7 @@ export class TertiaryProgressionService {
       await resolveTenantTimezone(this.prisma, ctx.tenantId),
     );
     return this.prisma.$transaction(async (tx) => {
+      await requireProgressionDuty(tx, ctx, dto, this.audit);
       const latest = await tx.tertiary_progression_decisions.findFirst({
         where: {
           learner_ref: dto.learner_ref,
@@ -174,6 +168,9 @@ export class TertiaryProgressionService {
         },
         select: SELECT,
       });
+      if (dto.kind === 'DISCONTINUATION') {
+        await closeMembership(tx, ctx, dto.learner_ref, dateOnly(today));
+      }
       await auditTertiary(
         this.audit,
         ctx,

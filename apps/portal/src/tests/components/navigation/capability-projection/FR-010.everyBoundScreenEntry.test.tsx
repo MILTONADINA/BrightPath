@@ -68,10 +68,16 @@ const NO_ENTRY: Record<string, string> = {
  * Plan features (feature 36 J091) is the same: its operation is not registered.
  */
 const NOT_IN_RELEASE_BUILD: readonly string[] = [
+  // J168: disabled duty-rule operations. merge-receipts/verifier-duty-rules-7e919396be.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  '/platform-admin/duty-rules',
+  '/admin/duty-rules',
   // J115/J165: pending school publication operations, not release screens.
   '/admin/core-subjects',
   '/admin/progression-policy',
   '/owner/billing',
+  // J160: the authority rule capabilities' routes are on no release list (BM-242).
+  '/tvet/authority-rules',
   '/owner/schools/topology',
   '/owner/settings/cancellation',
   '/university/course-catalogue',

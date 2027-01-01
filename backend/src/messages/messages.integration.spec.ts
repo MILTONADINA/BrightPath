@@ -16,6 +16,7 @@
  *   - Each test explicitly wires up the mock service return values
  */
 
+import { PrismaService } from '../prisma/prisma.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   INestApplication,
@@ -108,6 +109,12 @@ describe('Messages contract integration', () => {
         MessagesConversationsController,
       ],
       providers: [
+        {
+          provide: PrismaService,
+          useValue: {
+            $queryRaw: jest.fn().mockResolvedValue([{ guardian_hold: false }]),
+          },
+        },
         { provide: MessagesService, useValue: mockService },
         { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
         { provide: APP_FILTER, useClass: HttpExceptionFilter },

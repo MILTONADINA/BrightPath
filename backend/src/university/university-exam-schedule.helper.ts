@@ -1,3 +1,4 @@
+import { findSemester, institutionCalendar } from './school-semester.helper';
 /**
  * FR-007 exam schedule provenance. A tertiary slot is scheduled against its
  * exact course offering, inside its exam period, with an authoritative
@@ -68,9 +69,8 @@ async function assertOfferingInPeriodScope(
 ): Promise<void> {
   if (!period.semester_id) return;
   const [semester, offering] = await Promise.all([
-    prisma.semesters.findFirst({
-      where: { id: period.semester_id, tenant_id: tenantId },
-      select: { academic_year_id: true, semester_number: true },
+    findSemester(prisma, tenantId, institutionCalendar, {
+      id: period.semester_id,
     }),
     prisma.course_offerings.findFirst({
       where: { id: offeringId, tenant_id: tenantId },

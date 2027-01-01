@@ -20,8 +20,9 @@ export class GuardiansLinksService {
   async linkToStudent(
     linkDto: LinkGuardianToStudentDto,
     scope?: ActorOrganizationScope,
+    actor?: string,
   ) {
-    return createGuardianStudentLink(this.prisma, linkDto, scope);
+    return createGuardianStudentLink(this.prisma, linkDto, scope, actor);
   }
 
   async unlinkFromStudent(

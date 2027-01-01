@@ -1,3 +1,4 @@
+import { PrismaService } from '../prisma/prisma.service';
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConversationsCrudController } from './conversations-crud.controller';
@@ -20,7 +21,15 @@ describe('ConversationsCrudController', () => {
     };
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ConversationsCrudController],
-      providers: [{ provide: ConversationsCrudService, useValue: crud }],
+      providers: [
+        {
+          provide: PrismaService,
+          useValue: {
+            $queryRaw: jest.fn().mockResolvedValue([{ guardian_hold: false }]),
+          },
+        },
+        { provide: ConversationsCrudService, useValue: crud },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })

@@ -108,6 +108,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/tenants/provisioning': 'BP-TENANT-PROVISION-001',
   // Platform route operations bind the exact catalogue id, not a requirement or role.
   '/platform-admin/plan-features': 'platform.plan_entitlements.list',
+  '/platform-admin/duty-rules': 'access.duty_rules.platform.draft_list',
+  '/admin/duty-rules': 'access.duty_rules.school.draft_list',
   '/platform-admin/tenants/:id/restriction': 'BP-TENANT-RESTRICT-001',
   '/platform-admin/tenants/:id/lifecycle': 'BP-SAAS-ACTIVATE-001',
   '/platform-admin/signals': 'BP-OPS-SIGNAL-001',
@@ -187,6 +189,11 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Feature 33 AC-MENU-IR: SecurityIncidentReview lists incidents through
   // GET /security-ops/incidents, @RequireSecurityCapability('security.incident.review').
   '/security/incidents': 'security.incident.review',
+  // Feature 77 FR-030: the policies screen reads only under the stored read grant.
+  '/university/governance/research': 'university.research_policy.read',
+  // Feature 77 FR-035: the decision list is read under the stored read grant.
+  '/university/governance/research-decisions': 'university.research_decision.read',
+  '/university/governance/research-supervisors': 'university.research_supervisor.record',
   '/owner/settings/custom-domain': TENANT_OWNER_OPERATIONS['tenant.domain.claim'],
   '/owner/settings/lifecycle': TENANT_OWNER_OPERATIONS['tenant.lifecycle.read'],
   '/owner/settings/cancellation': TENANT_OWNER_OPERATIONS['tenant.cancel'],
@@ -210,6 +217,11 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // P1-3: ClassesManagement reads /classes/form/* and posts /classes, both under
   // the BP-ACADEMIC-COHORT-001 school grant. Appended last: no grant home moves.
   '/admin/classes': 'BP-ACADEMIC-COHORT-001',
+  '/university/research-catalogue': 'university.research_catalogue.activation_list',
+  '/tertiary/academic-periods': 'tertiary.academic_period.draft',
+  '/tertiary/enrolments': 'tertiary.enrolment.create',
+  // J160-AUTHORITY-DATA: AuthorityRulesPage, for the people the school gave it.
+  '/tvet/authority-rules': 'tvet.regulator_authority.read',
 });
 
 /**
@@ -222,6 +234,7 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]
     'lms.governance.lms_external_resource_registry.manage',
     'lms.governance.lms_transfer_limits.manage',
   ],
+  '/tertiary/academic-periods': 'tertiary.academic_period.publish',
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/admin/core-subjects': ['academic.subject.read', 'academic.subject_catalogue.draft_list'],
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
@@ -238,6 +251,14 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]
     'staffing.department_membership.version.list',
     'staffing.subject_assignment.version.list',
     'institution.milestone_definition.version.list',
+  ],
+  // Every other capability whose records the authority rules screen shows.
+  '/tvet/authority-rules': [
+    'tvet.regulator_authority.version',
+    'tvet.accreditor_vocabulary.read',
+    'tvet.accreditor_vocabulary.version',
+    'tvet.certification_rule.read',
+    'university.curriculum_rule.read',
   ],
 });
 

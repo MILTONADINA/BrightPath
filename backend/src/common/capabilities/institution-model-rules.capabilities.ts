@@ -51,6 +51,8 @@ export interface InstitutionRulesCapabilityGrantSource {
     tenantId: string,
     actorUserId: string,
     request?: InstitutionRulesGrantRequest,
+    /** The one capability the route needs. */
+    required?: InstitutionRulesCapability,
   ): Promise<readonly InstitutionRulesCapabilityGrant[]>;
 }
 

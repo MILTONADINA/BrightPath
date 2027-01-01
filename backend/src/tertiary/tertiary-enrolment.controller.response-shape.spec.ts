@@ -1,3 +1,8 @@
+import {
+  learnerId,
+  seedLearner,
+  seedProgramme,
+} from './programme-enrolment.spec-helper';
 import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
 import { tertiaryClock } from './tertiary-db.helper';
 import { TertiaryEnrolmentController } from './tertiary-enrolment.controller';
@@ -19,7 +24,7 @@ const WITH_FORMAT: TertiaryPolicyKind[] = [
 function enrolmentWorld(policies: TertiaryPolicyKind[] = WITH_FORMAT) {
   const w = shapeWorld();
   w.seedPolicies(policies);
-  const offering = w.seedOffering();
+  const offering = seedProgramme(w);
   const identifiers = new TertiaryIdentifierService(w.prisma, w.audit as never);
   const enrolments = new TertiaryEnrolmentService(
     w.prisma,
@@ -30,7 +35,7 @@ function enrolmentWorld(policies: TertiaryPolicyKind[] = WITH_FORMAT) {
     tenant_id: TENANT,
     organization_id: SCHOOL,
     offering_id: offering.id,
-    applicant_ref: 'applicant-1',
+    applicant_ref: seedLearner(w, 1),
     applicant_user_id: null,
     declared_conflict_user_ids: [],
     status: 'OFFER_ACCEPTED',
@@ -44,7 +49,7 @@ function enrolmentWorld(policies: TertiaryPolicyKind[] = WITH_FORMAT) {
     enrolments.enrol(w.actor, {
       organization_id: SCHOOL,
       case_id: caseId,
-      learner_ref: 'learner-1',
+      learner_ref: learnerId(1),
       intent_id: 'intent-enrol-1',
     });
   const allocate = (enrolmentId: string) =>

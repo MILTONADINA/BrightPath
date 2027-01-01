@@ -10,6 +10,10 @@ import {
 import { Request, Response } from 'express';
 import { DomainException } from '../errors/domain.exception';
 import { SentryService } from '../monitoring/sentry.service';
+import {
+  guardianHeld,
+  isGuardianFence,
+} from '../../guardians/guardian-review-required';
 import { mapPrismaError } from './prisma-error.mapper';
 import {
   poolSaturationException,
@@ -63,7 +67,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
   constructor(@Optional() private readonly sentryService?: SentryService) {}
 
-  catch(raw: unknown, host: ArgumentsHost) {
+  catch(thrown: unknown, host: ArgumentsHost) {
+    // Feature 21 P3-34: the hold fence answers a sentence, never a raw error.
+    const raw = isGuardianFence(thrown) ? guardianHeld() : thrown;
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();

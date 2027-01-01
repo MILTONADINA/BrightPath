@@ -324,6 +324,7 @@ const notificationDelivery: StorePath = async (message) => {
     job_queue: { findFirst: jest.fn(), create: jest.fn() },
   };
   const db = {
+    $queryRaw: jest.fn().mockResolvedValue([{ guardian_hold: false }]),
     notification_channel_opt_outs: {
       findMany: jest.fn().mockResolvedValue([]),
     },

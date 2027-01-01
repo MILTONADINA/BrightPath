@@ -8,6 +8,15 @@ const transport = vi.hoisted(() => ({ post: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: transport }));
 beforeEach(() => transport.post.mockReset());
 
+it('AC2 caps and counts approval reasons at 500 characters', () => {
+  mountGuarded(<ApprovalDecisionForm item={reviewItem} onRecorded={vi.fn()} />);
+  const input = screen.getByLabelText(/Reason \(required/);
+  fireEvent.change(input, { target: { value: 'x'.repeat(501) } });
+  expect(input).toHaveValue('x'.repeat(500));
+  expect(input).toHaveAttribute('maxlength', '500');
+  expect(screen.getByText(/500\/500/)).toBeInTheDocument();
+});
+
 const families = [
   { name: 'moderation', Form: ModerationForm, field: /Reviewer note/, submit: 'Record moderation outcome' },
   { name: 'approval', Form: ApprovalDecisionForm, field: /Reason \(required/, submit: 'Approve (does not publish)' },

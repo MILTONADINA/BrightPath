@@ -34,6 +34,7 @@ import {
   InstitutionRulesVocabularyPageDto,
   InstitutionRulesVocabularyVersionResponseDto,
 } from './dto/institution-rules-responses.dto';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   InstitutionRulesCapabilityGuard,
   RequireInstitutionRulesCapability,
@@ -44,6 +45,7 @@ import {
   rulesContextOf,
 } from './institution-rules-scope.helper';
 import { InstitutionRulesVocabularyService } from './institution-rules-vocabulary.service';
+import { SingleWriterVersionRefusedGuard } from './institution-rules-single-writer.guard';
 import * as docs from './institution-rules-accreditors.swagger';
 import * as routes from './institution-rules-accreditors-routes.helper';
 
@@ -62,6 +64,7 @@ export class InstitutionRulesAccreditorsController {
 
   @Post('accreditors/:id/vocabulary-versions')
   @RequireInstitutionRulesCapability('tvet.accreditor_vocabulary.version')
+  @UseGuards(SingleWriterVersionRefusedGuard)
   @ApiOperation(docs.APPEND_VOCABULARY_OP)
   @ApiParam(docs.APPEND_VOCABULARY_PARAM)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
@@ -96,7 +99,7 @@ export class InstitutionRulesAccreditorsController {
   @Get('accreditor-vocabulary-versions')
   @RequireInstitutionRulesCapability('tvet.accreditor_vocabulary.read')
   @ApiOperation(docs.LIST_ALL_VOCABULARY_OP)
-  @ApiOkResponse(docs.LIST_ALL_VOCABULARY_OK)
+  @ProjectedResponse(InstitutionRulesVocabularyPageDto)
   listAllVocabulary(
     @Req() req: InstitutionRulesRequest,
     @Query() query: InstitutionRulesListQueryDto,
@@ -109,6 +112,7 @@ export class InstitutionRulesAccreditorsController {
 
   @Post('regulators/:id/authority-versions')
   @RequireInstitutionRulesCapability('tvet.regulator_authority.version')
+  @UseGuards(SingleWriterVersionRefusedGuard)
   @ApiOperation(docs.APPEND_REGULATOR_OP)
   @ApiParam(docs.APPEND_REGULATOR_PARAM)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
@@ -125,7 +129,7 @@ export class InstitutionRulesAccreditorsController {
   @Get('regulator-authority-versions')
   @RequireInstitutionRulesCapability('tvet.regulator_authority.read')
   @ApiOperation(docs.LIST_REGULATORS_OP)
-  @ApiOkResponse(docs.LIST_REGULATORS_OK)
+  @ProjectedResponse(InstitutionRulesRegulatorPageDto)
   listRegulators(
     @Req() req: InstitutionRulesRequest,
     @Query() query: InstitutionRulesListQueryDto,

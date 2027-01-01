@@ -27,16 +27,22 @@ export async function dispatchExternalDeliveryOnce(
   job: ExternalEffectJob & { payload: unknown; lease_token: string },
   dispatch: () => Promise<unknown>,
   reportUncertain: (stage: 'dispatch' | 'completion') => void,
+  checkClaim?: Parameters<typeof fencedJobUpdate>[3],
 ): Promise<'done' | 'failed'> {
   await refuseUnmodelledExecution(dispatchExternalDeliveryOnce, job);
   // FR-011: an archived tenant starts no new outbound provider effect; the
   // denial precedes the marker, so nothing is left `dispatching`.
   await admitTenantProviderEffect(prisma, job);
-  await fencedJobUpdate(prisma, job, {
-    status: 'dispatching',
-    effect_state: 'dispatched',
-    last_error: null,
-  });
+  await fencedJobUpdate(
+    prisma,
+    job,
+    {
+      status: 'dispatching',
+      effect_state: 'dispatched',
+      last_error: null,
+    },
+    checkClaim,
+  );
 
   let result: unknown;
   try {

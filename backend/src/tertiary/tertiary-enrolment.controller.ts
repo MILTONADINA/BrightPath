@@ -1,3 +1,4 @@
+import { replayDuty } from './tertiary-replay.helper';
 import {
   Body,
   Controller,
@@ -20,10 +21,12 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { Roles } from '../auth/roles.decorator';
-import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import {
+  StoredSchoolCapability,
+  StoredSchoolCapabilityGuard,
+} from '../auth/role-grants/stored-school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { rolesForTertiaryCapability } from '../common/capabilities/tertiary-admission-progression.capabilities';
 import {
   TertiaryAllocateIdentifierDto,
   TertiaryEnrolDto,
@@ -43,7 +46,7 @@ import {
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('tertiary')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, StoredSchoolCapabilityGuard)
 export class TertiaryEnrolmentController {
   constructor(
     private readonly enrolments: TertiaryEnrolmentService,
@@ -52,7 +55,8 @@ export class TertiaryEnrolmentController {
 
   @Post('enrolments')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...rolesForTertiaryCapability('tertiary.enrolment.create'))
+  @StoredSchoolCapability('tertiary.enrolment.create')
+  @replayDuty('tertiary.enrolment.create')
   @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({
     summary:
@@ -68,7 +72,8 @@ export class TertiaryEnrolmentController {
 
   @Post('enrolments/:id/admission-identifier')
   @HttpCode(HttpStatus.OK)
-  @Roles(...rolesForTertiaryCapability('tertiary.enrolment.create'))
+  @StoredSchoolCapability('tertiary.enrolment.create')
+  @replayDuty('tertiary.enrolment.create')
   @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({
     summary:

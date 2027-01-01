@@ -107,6 +107,9 @@ function readTable(rows: () => Row[]) {
 
 function buildPrisma(state: State) {
   const tx = {
+    tertiary_semester_links: readTable(() => [
+      { tenant_id: TENANT, organization_id: SCHOOL, semester_id: 'sem' },
+    ]),
     semesters: {
       findFirst: ({ where }: { where: Row }) =>
         state.semesters.find((s) => matches(s, where)) ?? null,
@@ -246,6 +249,7 @@ function freshState(semesterOverrides: Row = {}): State {
     ],
     semesters: [
       {
+        id: 'sem',
         tenant_id: TENANT,
         academic_year_id: YEAR,
         semester_number: 1,

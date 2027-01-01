@@ -22,11 +22,12 @@ export async function createAssessment(
   return data;
 }
 
-export async function fetchAssessments(termId?: string): Promise<Assessment[]> {
+export async function fetchAssessments(termId?: string, publication?: 'approve' | 'publish'): Promise<Assessment[]> {
   return fetchAllRows<Assessment>(
     (after) => backendApi.get('/assessments', {
       params: {
         ...(termId ? { termId } : {}),
+        ...(publication ? { publication } : {}),
         limit: 100,
         ...(after ? { after } : {}),
       },

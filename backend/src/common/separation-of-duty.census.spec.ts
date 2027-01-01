@@ -71,6 +71,10 @@ const ROLE_GRANT_PROOFS = [
   'src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts',
 ] as const;
 const APPROVER_PROOF = 'src/approver-grants/approver-grants.spec.ts';
+const RESEARCH_POLICY_PROOF =
+  'src/university/examination-policies/policy-separation.http.spec.ts';
+const RESEARCH_DECISION_PROOF =
+  'src/university/university-research-decisions.http.spec.ts';
 const SECTION_LINK_PROOF =
   'src/enrolment-read/cohort-section-link.service.spec.ts';
 // AS-BA-AC9 and AS-HA-AC9: the assignee, a named approver too, through the route.
@@ -163,6 +167,13 @@ const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   },
 ];
 
+/**
+ * J160 authority data: drafted by one person, published or rejected by another.
+ * merge-receipts/verifier-b0101-j160-grants.json; supervisor ruling 2026-12-23,
+ * owner confirms before main.
+ */
+const AUTHORITY_DRAFT_PROOF =
+  'src/institution-rules/institution-rules-drafts.repo-contract.test.ts';
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   // J203: another person than the drafter publishes the retention rule.
@@ -171,6 +182,51 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   {
     id: 'sync.retention_rule.publish',
     proofs: ['src/sync/retained-reports.route.repo-contract.test.ts'],
+  },
+  // J022 FR-029: another named approver than the drafter activates.
+  // Review file: merge-receipts/verifier-j022-land.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'university.research_catalogue.activate',
+    proofs: [
+      'src/university/research-catalogue/research-catalogue.named.http.spec.ts',
+    ],
+  },
+  {
+    id: 'tvet.regulator_authority_draft.create',
+    proofs: [AUTHORITY_DRAFT_PROOF],
+  },
+  {
+    id: 'tvet.regulator_authority_draft.publish',
+    proofs: [AUTHORITY_DRAFT_PROOF],
+  },
+  {
+    id: 'tvet.regulator_authority_draft.end',
+    proofs: [AUTHORITY_DRAFT_PROOF],
+  },
+  {
+    id: 'tvet.accreditor_vocabulary_draft.create',
+    proofs: [AUTHORITY_DRAFT_PROOF],
+  },
+  {
+    id: 'tvet.accreditor_vocabulary_draft.publish',
+    proofs: [AUTHORITY_DRAFT_PROOF],
+  },
+  {
+    id: 'tvet.accreditor_vocabulary_draft.end',
+    proofs: [AUTHORITY_DRAFT_PROOF],
+  },
+  {
+    id: 'tvet.certification_rule_draft.create',
+    proofs: [AUTHORITY_DRAFT_PROOF],
+  },
+  {
+    id: 'tvet.certification_rule_draft.publish',
+    proofs: [AUTHORITY_DRAFT_PROOF],
+  },
+  {
+    id: 'tvet.certification_rule_draft.end',
+    proofs: [AUTHORITY_DRAFT_PROOF],
   },
   ...['draft', 'publish', 'propose', 'confirm', 'select', 'withdraw'].map(
     (act) => ({
@@ -237,6 +293,10 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'finance.waiver.request', proofs: [WAIVER_PROOF] },
   { id: 'finance.waiver.decide', proofs: [WAIVER_PROOF] },
   {
+    id: 'guardian.review.decide',
+    proofs: ['src/identity/guardian-review.spec.ts'],
+  },
+  {
     id: 'finance.reversal.record',
     proofs: [REVERSAL_PROOF, REVERSAL_BRANCHES],
   },
@@ -285,6 +345,68 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
       'src/university/university-course-writer.FR-025.repo-contract.test.ts',
     ],
   })),
+  // BM-242: pin school research routes pending registration, not release.
+  // merge-receipts/verifier-research-supervisors-4003f66ebe.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  // Feature 77 FR-029 / FR-031: nobody decides their own draft or appointment.
+  {
+    id: 'university.research_policy.publish',
+    proofs: [RESEARCH_POLICY_PROOF],
+  },
+  {
+    id: 'university.research_policy.withdraw',
+    proofs: [RESEARCH_POLICY_PROOF],
+  },
+  {
+    id: 'university.research_decision.record',
+    proofs: [RESEARCH_DECISION_PROOF],
+  },
+  {
+    id: 'university.research_decision.end',
+    proofs: [RESEARCH_DECISION_PROOF],
+  },
+  {
+    id: 'university.research_decision.issue',
+    proofs: [RESEARCH_DECISION_PROOF],
+  },
+  {
+    id: 'university.research_decision.revoke',
+    proofs: [RESEARCH_DECISION_PROOF],
+  },
+  // BM-242: supervisor decisions await registration; no release admission.
+  // merge-receipts/verifier-research-supervisors-4003f66ebe.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'university.research_qualifications.approve',
+    proofs: [
+      'src/university/university-research-supervisor-records.http.spec.ts',
+    ],
+  },
+  {
+    id: 'university.research_supervisor.assign',
+    proofs: [
+      'src/university/university-research-supervisor-records.http.spec.ts',
+    ],
+  },
+  {
+    id: 'university.research_supervisor.end',
+    proofs: [
+      'src/university/university-research-supervisor-records.http.spec.ts',
+    ],
+  },
+  {
+    id: 'university.research_qualifications.end',
+    proofs: [
+      'src/university/university-research-supervisor-records.http.spec.ts',
+    ],
+  },
+  // Feature 77 FR-033: nobody records their own supervisor qualification.
+  {
+    id: 'university.research_qualifications.record',
+    proofs: [
+      'src/university/university-research-supervisor-records.http.spec.ts',
+    ],
+  },
   // Wiring wave b: each named rule is refused in the listed specs.
   {
     id: 'security.entry_procedure.draft.create',
@@ -545,6 +667,15 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // J160 authority data reads.
+  'tvet.regulator_authority_draft.list',
+  'tvet.accreditor_vocabulary_draft.list',
+  'tvet.certification_rule_draft.list',
+  'tvet.regulator_authority_version.list',
+  'tvet.accreditor_vocabulary_version.list',
+  'tvet.certification_rule_version.list',
+  'tvet.certification_rule_programme.list',
+  'university.curriculum_rule_version.list',
   // Feature 91 reads: they record and decide nothing.
   'tvet.competency.rule_version.read',
   'tvet.competency.attempt.list',
@@ -588,9 +719,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'attendance.register.mark.correct',
   'attendance.register.reopen',
   // Feature 77 FR-025 to FR-028: the school-named research catalogue approver
-  // alone lists, activates and revokes; the text names no second actor.
+  // alone lists, drafts and revokes; activation takes a second person (FR-029).
   'university.research_catalogue.activation_list',
-  'university.research_catalogue.activate',
+  'university.research_catalogue.draft',
   'university.research_catalogue.revoke',
   // Wave c1 reads and the cost revocation: the text names no second person.
   'tvet.assessor_qualification_request.list',
@@ -731,6 +862,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'release.control.list_receipts',
   'sync.reconciliation.conflict_read',
   'finance.settlement.get',
+  // Feature 21 P3-34: two reads, no second actor.
+  'guardian.review.list',
+  'guardian.access.paused.list',
   'finance.correction.list',
   'finance.reversal.list',
   'finance.correction.get',
@@ -936,6 +1070,26 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // supervisor ruling 2026-12-23, owner confirms before main
   'employment.existing_member.candidates.read',
   'employment.existing_member.hire',
+  // BM-242: pin school research routes pending registration, not release.
+  // merge-receipts/verifier-research-supervisors-4003f66ebe.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  // Feature 77 FR-029..FR-031: drafting and reading name no second actor.
+  'university.research_policy.draft',
+  'university.research_policy.read',
+  'university.research_policy.list_drafts',
+  'university.research_policy.current',
+  'university.research_policy.version',
+  'university.research_decision.read',
+  'university.research_decision.version',
+  'university.research_decision.list',
+  'university.research_decision.list_choices',
+  // Feature 77 FR-033 / FR-034: declaring and reading name no second actor.
+  'university.research_supervisor.projects',
+  'university.research_supervisor.assignments',
+  'university.research_qualifications.list',
+  'university.research_conflicts.record',
+  'university.research_conflicts.list',
+  'university.research_supervisor.choices',
   // Platform pricing: one operator drafts or reads; the approvals are above.
   'platform.pricing.version.list',
   'platform.pricing.version.in_force_read',

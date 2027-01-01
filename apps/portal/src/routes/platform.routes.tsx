@@ -8,6 +8,7 @@ import { rbacRoute, createRBACRoute, RoleBasedLayout } from "./route-helpers";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
 // Platform Admin lazy imports
+const DutyRulesPage = lazyWithRetry(() => import("@/pages/duty-rules/DutyRulesPage"), "DutyRulesPage");
 const ReleaseActivationPage = lazyWithRetry(() => import("@/pages/platform/release-activation/ReleaseActivationPage"), "ReleaseActivationPage");
 const PlatformAdminDashboard = lazyWithRetry(() => import("@/pages/platform/PlatformDashboard"), "PlatformAdminDashboard");
 const Tenants = lazyWithRetry(() => import("@/pages/platform/TenantsManager"), "Tenants");
@@ -156,6 +157,7 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/invoices", InvoiceManagement),
   rbacRoute("/platform-admin/plans", SubscriptionPlans),
   rbacRoute("/platform-admin/plan-features", PlanFeatures),
+  rbacRoute("/platform-admin/duty-rules", DutyRulesPage),
   rbacRoute("/platform-admin/profile-claims", ProfileClaimsPanel),
   rbacRoute("/platform-admin/signals", SignalDashboard),
   rbacRoute("/platform-admin/platform-grants", PlatformGrantsPage),

@@ -1,3 +1,4 @@
+import { secondFactorProven } from '../auth/role-grants/session-second-factor';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -13,6 +14,8 @@ import type { PrismaService } from '../prisma/prisma.service';
 
 /** Tenant, school leaf and actor every tertiary query and write is predicated on. */
 export interface TertiaryCtx {
+  sessionId?: string | null;
+  secondFactorVerified?: boolean;
   tenantId: string;
   organizationId: string;
   actorId: string;
@@ -20,13 +23,19 @@ export interface TertiaryCtx {
 
 /** Who is calling, before any school is chosen. Server-derived, never client-supplied. */
 export interface TertiaryActor {
+  sessionId?: string | null;
+  secondFactorVerified?: boolean;
   tenantId: string;
   actorId: string;
   scope: ActorOrganizationScope;
 }
 
 type ScopedRequest = {
-  user?: { sub?: string | null; tenant_id?: string | null };
+  user?: {
+    sub?: string | null;
+    tenant_id?: string | null;
+    sessionId?: string | null;
+  };
   organizationScope?: ActorOrganizationScope;
 };
 
@@ -35,6 +44,8 @@ export function tertiaryActor(req: ScopedRequest): TertiaryActor {
   return {
     tenantId: requestTenantId(req),
     actorId: requestActorId(req),
+    sessionId: req.user?.sessionId,
+    secondFactorVerified: secondFactorProven(req),
     scope: requestRoleScope(req),
   };
 }
@@ -66,6 +77,8 @@ export async function resolveTertiaryCtx(
     tenantId: actor.tenantId,
     organizationId,
     actorId: actor.actorId,
+    sessionId: actor.sessionId,
+    secondFactorVerified: actor.secondFactorVerified,
   };
 }
 

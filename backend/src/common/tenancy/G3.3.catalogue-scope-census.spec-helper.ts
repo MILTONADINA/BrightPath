@@ -4,12 +4,17 @@ import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catal
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
 import { StoredSchoolCapabilityGuard } from '../../auth/role-grants/stored-school-capability.guard';
 import { RetainedReportDataGuard } from '../../sync/retained-report-data.guard';
+import { StoredSchoolCapabilityGuard } from '../../auth/role-grants/stored-school-capability.guard';
 import { SCHOOL_GRANT_DOOR_KEY } from '../../auth/role-grants/school-grant-door.helper';
 import { ROLES_KEY } from '../../auth/roles.decorator';
 import { RolesGuard } from '../../auth/roles.guard';
 import { RoleGrantsController } from '../../auth/role-grants/role-grants.controller';
 import { ApproverNominationsController } from '../../approver-grants/approver-nominations.controller';
 import { SchoolCapabilityReadsController } from '../../school-capability-grants/school-capability-reads.controller';
+import {
+  GuardianAccessPausedController,
+  GuardianReviewController,
+} from '../../identity/guardian-review.controller';
 import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
 import { HiringAdministratorGuard } from '../../staff/hire/hire-existing-member.authority';
 import { CohortSectionLinkController } from '../../enrolment-read/cohort-section-link.controller';
@@ -70,6 +75,7 @@ export interface CatalogueScopeCensus {
 type Decider =
   | 'StoredSchoolCapabilityGuard'
   | 'RetainedReportDataGuard'
+  | 'StoredSchoolCapabilityGuard'
   | 'SchoolCapabilityGuard'
   // RolesGuard with no role declared: only its school-grant door admits.
   | 'SchoolGrantDoor'
@@ -114,6 +120,8 @@ type Decider =
   // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
   // supervisor ruling 2026-12-23, owner confirms before main
   | 'HiringAdministratorGuard'
+  | 'GuardianReviewAuthority'
+  | 'SelfRead'
   | 'SectionLinkServiceAuthority'
   // Path school guard, then the live school_administrator grant at that school
   // re-read inside the grant transaction (capabilityIssuer).
@@ -209,6 +217,8 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'StoredSchoolCapabilityGuard';
   }
   if (guards.includes(SchoolCapabilityGuard)) return 'SchoolCapabilityGuard';
+  if (guards.includes(StoredSchoolCapabilityGuard))
+    return 'StoredSchoolCapabilityGuard';
   if (
     guards.includes(RolesGuard) &&
     Reflect.getMetadata(SCHOOL_GRANT_DOOR_KEY, r.handler) &&
@@ -234,6 +244,14 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     guards.includes(ApproverPathSchoolGuard)
   )
     return 'NominationIssuerAuthority';
+  // Feature 21 P3-34: the service asks the named guardian reviewer and the
+  // stored staff membership; the paused read is the caller's own.
+  if (
+    r.controller === GuardianReviewController &&
+    guards.includes(ApproverPathSchoolGuard)
+  )
+    return 'GuardianReviewAuthority';
+  if (r.controller === GuardianAccessPausedController) return 'SelfRead';
   // FR-013: the service asks the named approver (publish) or the current
   // grant (list) for the path school.
   if (

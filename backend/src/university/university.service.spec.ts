@@ -56,6 +56,7 @@ describe('UniversityService', () => {
     announcements: { findMany: jest.fn() },
     course_sections: { findMany: jest.fn(), count: jest.fn() },
     academic_years: { findFirst: jest.fn() },
+    tertiary_semester_links: { findMany: jest.fn() },
     semesters: { findFirst: jest.fn() },
     course_enrollments: { count: jest.fn() },
     timetable_entries: { count: jest.fn() },
@@ -1150,6 +1151,39 @@ describe('UniversityService', () => {
             academic_year_id: 'ay-current',
             semester: { in: ['Semester 2', '2'] },
             status: { in: ['open', 'active'] },
+          }),
+        }),
+      );
+    });
+
+    it('does not expose a sibling calendar to a school-scoped leader', async () => {
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'year',
+      });
+      mockPrismaService.faculties.findMany.mockResolvedValue([
+        { id: 'faculty' },
+      ]);
+      mockPrismaService.academic_departments.findMany.mockResolvedValue([
+        { id: 'department' },
+      ]);
+      mockPrismaService.tertiary_semester_links.findMany.mockResolvedValue([]);
+      mockPrismaService.semesters.findFirst.mockResolvedValue({
+        id: 'a',
+        semester_name: 'private',
+        semester_number: 1,
+      });
+      mockPrismaService.course_sections.findMany.mockResolvedValue([]);
+      const result = await service.getDeanCourseSections(TENANT, 'leader', [
+        { role: 'admin', organization_id: 'B' },
+      ]);
+      expect(result.period).toBeNull();
+      expect(
+        mockPrismaService.tertiary_semester_links.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: TENANT,
+            organization_id: 'B',
           }),
         }),
       );

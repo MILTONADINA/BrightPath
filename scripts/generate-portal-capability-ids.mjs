@@ -228,7 +228,11 @@ export function holderIdsFrom(read) {
   const only = (ids) => [...new Set(ids)].filter((id) => !declaredElsewhere.has(id)).sort();
   return {
     school_grant_holder: only(schoolCapabilityIdsFrom(read(SCHOOL_CATALOGUE))),
-    school_named_approver: only(approverListIdsFrom(read(RECORD_APPROVERS))),
+    school_named_approver: only([
+      ...approverListIdsFrom(read(RECORD_APPROVERS)),
+      // Screens of a named holder who is no approver (a head of department).
+      ...literals(declared(RECORD_APPROVERS, read(RECORD_APPROVERS), 'NAMED_HOLDER_SCREENS'), 'NAMED_HOLDER_SCREENS'),
+    ]),
   };
 }
 
@@ -247,6 +251,7 @@ export function capabilityIdsFrom(catalogueText, routesText, admissionsText, own
   ids.push(...ownerOperationIdsFrom(ownerText));
   ids.push(...Object.values(admissions.approver_duties));
   ids.push(...schoolCapabilityIdsFrom(schoolText), ...approverListIdsFrom(approversText));
+  ids.push(...literals(declared(RECORD_APPROVERS, approversText, 'NAMED_HOLDER_SCREENS'), 'NAMED_HOLDER_SCREENS'));
   if (ids.length === 0) throw new Error('no capability id found');
   return [...new Set(ids)].sort();
 }

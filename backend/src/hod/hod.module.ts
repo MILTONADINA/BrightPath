@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { HodController } from './hod.controller';
+import { DepartmentMeansController } from './means/department-means.controller';
+import { DepartmentMeansService } from './means/department-means.service';
 import { HodDelegationsController } from './hod-delegations.controller';
 import { HodAnalyticsController } from './hod-analytics.controller';
 import { HodService } from './hod.service';
@@ -19,12 +21,14 @@ import { StoredCommCapabilityGrants } from '../communication/outbox/comm-stored-
     HodDelegationsController,
     HodAnalyticsController,
     HodAnnouncementsController,
+    DepartmentMeansController,
   ],
   providers: [
     HodService,
     HodGradesService,
     HodAnalyticsService,
     HodDepartmentStaffService,
+    DepartmentMeansService,
     CommSendPermissionGuard,
     // FR-024 / feature 30 FR-073: the stored named school grants.
     { provide: COMM_CAPABILITY_GRANTS, useClass: StoredCommCapabilityGrants },

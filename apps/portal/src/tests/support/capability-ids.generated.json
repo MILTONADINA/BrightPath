@@ -110,6 +110,7 @@
     "academic.assessment_policy.list",
     "academic.assessment_policy.publish",
     "academic.assessment_policy.supersede",
+    "academic.department_means.departments",
     "academic.level.read",
     "academic.level.write",
     "academic.subject.read",
@@ -1019,6 +1020,7 @@
       "webhook.verify"
     ],
     "school_named_approver": [
+      "academic.department_means.departments",
       "academic.subject_catalogue.draft_list",
       "analytics.participation_definition.version_list",
       "institution.milestone_definition.version.list",
@@ -1531,6 +1533,7 @@
       "webhook.verify"
     ],
     "school_named_approver": [
+      "academic.department_means.departments",
       "academic.subject_catalogue.draft_list",
       "analytics.participation_definition.version_list",
       "institution.milestone_definition.version.list",

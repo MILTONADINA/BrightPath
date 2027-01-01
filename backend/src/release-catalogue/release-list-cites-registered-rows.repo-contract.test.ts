@@ -343,6 +343,19 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/progression/policy-versions/:id',
     ledger: 'BM-111',
   },
+  // PENDING REGISTRATION: department means (J066), one requirement. Ledger BM-260.
+  {
+    operation: 'academic.department_means.departments',
+    requirement: 'BP-DEPARTMENT-MEANS-001',
+    binding: 'GET /api/v1/hod/headed-departments',
+    ledger: 'BM-260',
+  },
+  {
+    operation: 'academic.department_means.read',
+    requirement: 'BP-DEPARTMENT-MEANS-001',
+    binding: 'GET /api/v1/hod/headed-departments/:departmentId/mean-scores',
+    ledger: 'BM-260',
+  },
   {
     operation: 'progression.policy.reference.add',
     requirement: 'BP-PROGRESSION-POLICY-001',

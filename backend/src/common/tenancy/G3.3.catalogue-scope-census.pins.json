@@ -1,5 +1,5 @@
 {
-  "cataloguedTenantRoutes": 246,
+  "cataloguedTenantRoutes": 248,
   "deciderCounts": {
     "AcademicHandlerAdmission": 2,
     "AdmissionsNamedApproverHandler": 12,
@@ -9,6 +9,7 @@
     "AssignmentNamedApprover": 6,
     "CapabilityIssuerAuthority": 5,
     "CommDispatchCapabilityGuard": 1,
+    "DepartmentHeadHandler": 2,
     "FinanceAdjustmentsAdmissionGuard": 29,
     "FinanceCollectionCapabilityGuard": 20,
     "GuardianLinkHandler": 3,

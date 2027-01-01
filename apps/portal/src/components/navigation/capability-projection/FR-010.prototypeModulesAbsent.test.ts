@@ -57,6 +57,9 @@ describe('FR-010 prototype modules stay absent', () => {
     // Adding a route here without that review fails this exact snapshot.
     expect(Object.entries(NAV_OPERATION_BINDINGS)).toEqual([
       ['/admin/role-grants', 'BP-GRANT-REVOKE-001'],
+      // J066: the page reads only /hod/headed-departments, whose live headship
+      // check decides; published to the live head alone (feature 01 FR-026).
+      ['/hod/mean-scores', 'academic.department_means.departments'],
       ['/attendance/policy', 'BP-ATTENDANCE-POLICY-001'],
       // Reviewed #678: roster-batch-access.ts names the operation; the learner-batch
       // controllers are @SchoolCapability('BP-LEARNER-ONBOARD-BATCH-001') (#683).

@@ -12,6 +12,10 @@ import {
 import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { linkedLearner } from '../billing/option-learner.guard';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
+import {
+  headedDepartmentWhere,
+  headStaffId,
+} from '../hod/means/headship.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import { POLICY_APPROVE } from '../learner-membership/progression-policy-contract';
 import { requirePolicyGrant } from '../learner-membership/progression-policy-grants.helper';
@@ -41,12 +45,20 @@ export const RECORD_SCREEN_APPROVER_LISTS: Readonly<
 
 const restricted = () => isReleaseRestrictedRuntime(process.env);
 const MINE = 'academic.options.mine';
+/** Screens of a named holder who is no approver; read by the id generator. */
+export const NAMED_HOLDER_SCREENS = [
+  'academic.department_means.departments',
+] as const;
 
 /** The ids this table can publish; none in a release-restricted runtime. */
 export function recordScreenVocabulary(): string[] {
   return restricted()
     ? []
-    : [MINE, ...new Set(Object.values(RECORD_SCREEN_APPROVER_LISTS))];
+    : [
+        MINE,
+        ...NAMED_HOLDER_SCREENS,
+        ...new Set(Object.values(RECORD_SCREEN_APPROVER_LISTS)),
+      ];
 }
 
 /** Development/test only. The same live link as the own-record route. */
@@ -63,6 +75,28 @@ export async function ownOptionScreen(
       select: { id: true },
     });
     return learner ? [MINE] : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Development/test only. The same live headship as the FR-026 reads. */
+export async function headedDepartmentScreen(
+  prisma: PrismaService,
+  tenant: string,
+  school: string | null,
+  actor: string,
+): Promise<string[]> {
+  if (restricted() || !tenant || !school || !actor) return [];
+  try {
+    const staffId = await headStaffId(prisma, tenant, school, actor);
+    const headed =
+      staffId &&
+      (await prisma.departments.findFirst({
+        where: headedDepartmentWhere(tenant, school, staffId),
+        select: { id: true },
+      }));
+    return headed ? [...NAMED_HOLDER_SCREENS] : [];
   } catch {
     return [];
   }

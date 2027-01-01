@@ -71,6 +71,7 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   // J115/J165: pending school publication operations, not release screens.
   '/admin/core-subjects',
   '/admin/progression-policy',
+  '/hod/mean-scores',
   '/owner/billing',
   '/owner/schools/topology',
   '/owner/settings/cancellation',

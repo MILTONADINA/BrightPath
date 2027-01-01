@@ -4745,6 +4745,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/tenants/{tenantId}/deletion-plans/{planId}',
     tags: ['Tenancy Lifecycle'],
   },
+  DepartmentMeansController_list: {
+    method: 'GET',
+    path: '/api/v1/hod/headed-departments',
+    tags: ['HOD'],
+  },
+  DepartmentMeansController_means: {
+    method: 'GET',
+    path: '/api/v1/hod/headed-departments/{departmentId}/mean-scores',
+    tags: ['HOD'],
+  },
   DepartmentMembershipController_draft: {
     method: 'POST',
     path: '/api/v1/staffing/schools/{organizationId}/department-memberships/versions',

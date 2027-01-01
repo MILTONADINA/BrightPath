@@ -8783,6 +8783,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:students.picker.list',
   },
   ...progressionPolicyEntries(),
+  ...departmentMeansEntries(),
   // Feature 91 portal reads (J057, J058, J060): listed, never admitted.
   {
     catalogue_operation_id: 'tvet.competency.rule_version.read',
@@ -11303,6 +11304,58 @@ function researchCatalogueEntry(spec: ResearchCatalogueSpec): CatalogueEntry {
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: `sem.v1:${spec.id}`,
   };
+}
+
+/** J066 (feature 01 FR-026), DISABLED. PENDING REGISTRATION (ledger BM-260). */
+function departmentMeansEntries(): CatalogueEntry[] {
+  const read = (id: string, path: string, purpose: string) => ({
+    catalogue_operation_id: id,
+    binding: `GET /api/v1/hod/headed-departments${path}`,
+    operation_class: 'BUSINESS_HTTP' as const,
+    artifact_member: 'backend' as const,
+    client_versions: [],
+    requirement_id: 'BP-DEPARTMENT-MEANS-001',
+    acceptance_ids: ['BP-DEPARTMENT-MEANS-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE' as const,
+    authentication_class: 'USER' as const,
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD' as const,
+    signals: ['operation_gate_denied_total'],
+    effect_time_revalidation: [
+      'ENTITLEMENT' as const,
+      'RELATIONSHIP' as const,
+      'PROFILE' as const,
+    ],
+    resource_scope: 'departments the session person heads at the leaf school',
+    effect_class: 'NONE' as const,
+    idempotency: 'NONE' as const,
+    gates: [
+      'supabase-session',
+      'second-factor',
+      'named-department-head',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    recovery_path: 'stateless read; no effect to replay',
+    purpose,
+    duty_separation: 'a read; no second actor',
+    projection: 'subject and class aggregates of five or more learners',
+    semantic_digest: `sem.v1:${id}`,
+  });
+  return [
+    read(
+      'academic.department_means.departments',
+      '',
+      'list the departments the person heads',
+    ),
+    read(
+      'academic.department_means.read',
+      '/:departmentId/mean-scores',
+      'read published mean per subject and class of a headed department',
+    ),
+  ];
 }
 
 function waveBEntries(): CatalogueEntry[] {

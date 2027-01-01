@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:db500c7b53c95d449900db686ab59e3b1cd8f6757585c92204201047fd4ba67e",
-  "count": 3562,
+  "digest": "sha256:3f601034444277a0f0836021cdd2be1a9c91c9900a264ccb58cdd538b2544b31",
+  "count": 3564,
   "unclassified_count": 67,
   "operations": [
     {
@@ -11784,6 +11784,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/hod/hod.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/hod/headed-departments",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/hod/headed-departments",
+      "owning_module": "hod",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolDutyFactorGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/hod/means/department-means.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/hod/headed-departments/:departmentId/mean-scores",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/hod/headed-departments/:departmentId/mean-scores",
+      "owning_module": "hod",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolDutyFactorGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/hod/means/department-means.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/hr/employments",

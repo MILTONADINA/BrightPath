@@ -36,6 +36,7 @@ import { AlumniDirectoryDisclosurePolicyController } from '../../alumni/governed
 import { AlumniCostApprovalController } from '../../alumni/governed-policies/cost-approval.controller';
 import { AlumniWirePrerequisitesController } from '../../alumni-outcomes/alumni-wire-prerequisites.controller';
 import { ProgressionPoliciesController } from '../../learner-membership/progression-policies.controller';
+import { DepartmentMeansController } from '../../hod/means/department-means.controller';
 import { ProgressionPolicyReferencesController } from '../../learner-membership/progression-policy-references.controller';
 import { BoardingPlacementAssignmentsController } from '../../boarding/boarding-placement-assignments.controller';
 import { BoardingWelfareAssignmentsController } from '../../boarding/boarding-welfare-assignments.controller';
@@ -113,6 +114,11 @@ type Decider =
   | 'ParticipationDefinitionApprover' // lifecycle service assertApprover in all four methods
   | 'ProgressionPolicyHandlerAdmission'
   | 'SchoolRecordPortAuthority' // in-handler drafting source or school-named approver (wave a1 records)
+  // J066 department means (feature 01 FR-026, PENDING REGISTRATION BM-260):
+  // no grant; the service admits only the live head of the department.
+  // Review file: merge-receipts/verifier-b0101-unavailable-grades.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  | 'DepartmentHeadHandler'
   // J081 own-record option routes (ledger BM-242): no grant; the service
   // admits only the learner record linked to the caller's own profile.
   | 'LinkedLearnerHandler'
@@ -177,6 +183,8 @@ const NAMED_APPROVER_HANDLERS: ReadonlyArray<
     'publish',
     'WirePrerequisiteNamedApprover',
   ],
+  [DepartmentMeansController, 'list', 'DepartmentHeadHandler'],
+  [DepartmentMeansController, 'means', 'DepartmentHeadHandler'],
   [OptionsController, 'mine', 'LinkedLearnerHandler'],
   [OptionsController, 'propose', 'LinkedLearnerHandler'],
 ];

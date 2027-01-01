@@ -118,6 +118,7 @@ import {
 } from './G3.3.school-rows.spec-helper';
 import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
 import { proveProgressionPolicy } from './G3.3.progression-rows.spec-helper';
+import { proveDepartmentMeans } from './G3.3.department-means-rows.spec-helper';
 import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper';
 import { proveOperatorChoices } from './G3.3.operator-choices-rows.spec-helper';
 import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
@@ -214,6 +215,7 @@ const PROVERS = {
   ROLE_GRANT: proveRoleGrant,
   APPROVER_NOMINATION: proveApproverNomination,
   PROGRESSION_POLICY: proveProgressionPolicy,
+  DEPARTMENT_HEAD: proveDepartmentMeans,
   SUBJECT_DESIGNATION: proveSubjectDesignation,
   SCHOOL_RECORD: proveSchoolRecord,
   LEARNER_RECORD: proveLearnerRecord,
@@ -555,6 +557,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'academic.subject_catalogue.draft',
     'academic.subject_catalogue.draft_list',
     'academic.subject_catalogue.publish',
+  ],
+  DEPARTMENT_HEAD: [
+    'academic.department_means.departments',
+    'academic.department_means.read',
   ],
   PROGRESSION_POLICY: [
     'progression.policy.version.draft',

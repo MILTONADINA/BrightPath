@@ -78,12 +78,18 @@ const TVETHODDashboard = lazyWithRetry(() => import("@/pages/tvetadmin/hod/Dashb
 const WorkshopSupervisorDashboard = lazyWithRetry(() => import("@/pages/tvetadmin/workshop/Dashboard"), "WorkshopSupervisorDashboard");
 
 // Support Staff Dashboards
+const SecurityEntryProcedures = lazyWithRetry(() => import("@/pages/support/security-ops/SecurityEntryProcedures"), "SecurityEntryProcedures");
+const SecurityRoundAppointments = lazyWithRetry(() => import("@/pages/support/security-ops/SecurityRoundAppointments"), "SecurityRoundAppointments");
+const SecurityRecordRound = lazyWithRetry(() => import("@/pages/support/security-ops/SecurityRecordRound"), "SecurityRecordRound");
+const SecurityRetentionPolicies = lazyWithRetry(() => import("@/pages/support/security-ops/SecurityRetentionPolicies"), "SecurityRetentionPolicies");
 const SecurityDashboard = lazyWithRetry(() => import("@/pages/support/security/Dashboard"), "SecurityDashboard");
 // Feature 33 security operations (US-33.1, US-33.3..US-33.5; FR-008, FR-009)
 const SecurityVisitorRegister = lazyWithRetry(() => import("@/pages/support/security-ops/SecurityVisitorRegister"), "SecurityVisitorRegister");
 const SecurityRoundsOverview = lazyWithRetry(() => import("@/pages/support/security-ops/SecurityRoundsOverview"), "SecurityRoundsOverview");
 const SecurityIncidentReview = lazyWithRetry(() => import("@/pages/support/security-ops/SecurityIncidentReview"), "SecurityIncidentReview");
 const SecurityWorkOrders = lazyWithRetry(() => import("@/pages/support/security-ops/SecurityWorkOrders"), "SecurityWorkOrders");
+const SecurityWorkOrderTypes = lazyWithRetry(() => import("@/pages/support/security-ops/SecurityWorkOrderTypes"), "SecurityWorkOrderTypes");
+const SecuritySiteSafety = lazyWithRetry(() => import("@/pages/support/security-ops/SecuritySiteSafety"), "SecuritySiteSafety");
 const MatronDashboard = lazyWithRetry(() => import("@/pages/support/matron/Dashboard"), "MatronDashboard");
 const WardenDashboard = lazyWithRetry(() => import("@/pages/support/warden/Dashboard"), "WardenDashboard");
 const LibrarianDashboard = lazyWithRetry(() => import("@/pages/support/librarian/Dashboard"), "LibrarianDashboard");
@@ -195,6 +201,12 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/security/rounds", SecurityRoundsOverview),
   rbacRoute("/security/incidents", SecurityIncidentReview),
   rbacRoute("/security/work-orders", SecurityWorkOrders),
+  rbacRoute("/security/work-order-types", SecurityWorkOrderTypes),
+  rbacRoute("/security/site-safety", SecuritySiteSafety),
+  rbacRoute("/security/entry-procedures", SecurityEntryProcedures),
+  rbacRoute("/security/round-appointments", SecurityRoundAppointments),
+  rbacRoute("/security/record-round", SecurityRecordRound),
+  rbacRoute("/security/retention-policies", SecurityRetentionPolicies),
   rbacRoute("/matron/dashboard", MatronDashboard),
   rbacRoute("/warden/dashboard", WardenDashboard),
   rbacRoute("/librarian/dashboard", LibrarianDashboard),

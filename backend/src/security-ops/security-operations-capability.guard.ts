@@ -9,9 +9,12 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
+import { requireRequestSnapshot } from '../auth/request-authorization-snapshot.helper';
 import type { SecurityOperationsCapability } from '../common/capabilities/security-operations.capabilities';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { isImpersonatedRequest } from '../common/request-identity';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 export const SECURITY_CAPABILITY_KEY = 'security-ops:capability';
 export const SECURITY_CAPABILITY_GRANTS = 'SECURITY_CAPABILITY_GRANTS';
@@ -28,19 +31,24 @@ export const RequireSecurityCapability = (
 ) => SetMetadata(SECURITY_CAPABILITY_KEY, capabilities);
 
 /**
- * Where granted capabilities come from (OWNER-GRANT-001). No grant source
- * exists yet, so the module binds none and every gated operation refuses.
+ * Where granted capabilities come from (OWNER-GRANT-001): the stored named
+ * school grants. A module that binds no source refuses every gated operation.
  */
 export interface SecurityCapabilityGrantSource {
   grantedCapabilities(
     tenantId: string,
     actorUserId: string,
+    secondFactorVerified?: boolean,
   ): Promise<readonly SecurityOperationsCapability[]>;
+  /** The one school those capabilities are held at, when the source has one. */
+  grantSchool?(tenantId: string, actorUserId: string): Promise<string | null>;
 }
 
 /** Request shape after the guard: the granted set, for per-record checks. */
 export type SecurityCapabilityRequest = Request & {
   securityCapabilities?: readonly SecurityOperationsCapability[];
+  /** Set by RolesGuard where it runs; this guard only ever narrows it. */
+  organizationScope?: ActorOrganizationScope;
 };
 
 /**
@@ -70,11 +78,46 @@ export class SecurityOperationsCapabilityGuard implements CanActivate {
     request.securityCapabilities = await assertSecurityCapabilityGranted(
       this.grants,
       request.user?.tenant_id,
-      request.user?.sub,
+      // Grants are never read for an impersonated subject.
+      isImpersonatedRequest(request) ? undefined : request.user?.sub,
       required,
       this.logger,
+      secondFactorProven(request),
     );
+    await this.narrowToGrantSchool(request);
     return true;
+  }
+
+  /** A grant at one school never reaches the records of another. */
+  private async narrowToGrantSchool(
+    request: SecurityCapabilityRequest,
+  ): Promise<void> {
+    const scope = request.organizationScope;
+    const { tenant_id: tenantId, sub } = request.user ?? {};
+    if (!scope || !this.grants?.grantSchool || !tenantId || !sub) return;
+    const school = await this.grants.grantSchool(tenantId, sub);
+    request.organizationScope = {
+      tenantWide: false,
+      organizationIds:
+        school && (scope.tenantWide || scope.organizationIds.includes(school))
+          ? [school]
+          : [],
+    };
+  }
+}
+
+/** True only when this session's one snapshot proved a second factor. */
+export function secondFactorProven(
+  request: SecurityCapabilityRequest,
+): boolean {
+  try {
+    const snapshot = requireRequestSnapshot(request);
+    return (
+      snapshot.subjectId === request.user?.sub &&
+      snapshot.mfa.sessionProven === true
+    );
+  } catch {
+    return false;
   }
 }
 
@@ -93,10 +136,15 @@ export async function assertSecurityCapabilityGranted(
   logger: Pick<Logger, 'warn'> = new Logger(
     SecurityOperationsCapabilityGuard.name,
   ),
+  secondFactorVerified = false,
 ): Promise<readonly SecurityOperationsCapability[]> {
   const granted =
     grants && tenantId && actorId
-      ? await grants.grantedCapabilities(tenantId, actorId)
+      ? await grants.grantedCapabilities(
+          tenantId,
+          actorId,
+          secondFactorVerified,
+        )
       : [];
   if (required.some((capability) => granted.includes(capability))) {
     return granted;

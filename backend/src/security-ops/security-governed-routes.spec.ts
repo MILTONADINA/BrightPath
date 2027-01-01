@@ -46,6 +46,7 @@ import {
   actorOf,
   seedProfile,
 } from './security-ops-fake-db.spec-helper';
+import { typeView } from './security-governed-views.helper';
 
 const OFFICER = '10000000-0000-4000-8000-000000000007';
 const OTHER_OFFICER = '10000000-0000-4000-8000-000000000008';
@@ -64,6 +65,15 @@ const typeBody = {
   type_code: 'repair',
   required_evidence_kinds: ['photo'],
 };
+/** The route writes no type without a draft (FR-017); seed by the writer. */
+const publishType = (f: ReturnType<typeof lifecycleFixture>, body = typeBody) =>
+  f.configuration.publishWorkOrderType(ACTOR, {
+    id: body.id,
+    expectedVersion: body.expected_version,
+    typeCode: body.type_code,
+    requiredEvidenceKinds: body.required_evidence_kinds,
+  });
+
 const assignmentBody = {
   id: NEXT_ID,
   round_id: ROUND,
@@ -116,14 +126,13 @@ function fixture() {
 }
 
 describe('FR-025 governed lifecycle routes', () => {
-  it('publishes a type and lists only the caller school, without digests or foreign rows', async () => {
+  it('writes no type without a draft, and lists only the caller school, without digests or foreign rows', async () => {
     const f = fixture();
-    const published = await f.governed.publishType(typeBody, request());
-    expect(published.publication).toMatchObject({
-      id: TYPE_ID,
-      type_code: 'repair',
-      version: 1,
-    });
+    await expect(
+      f.governed.publishType(typeBody, request()),
+    ).rejects.toMatchObject(code('SECURITY_LIFECYCLE_DRAFT_REQUIRED'));
+    expect(f.db.rows('facility_work_order_types')).toEqual([]);
+    await publishType(f);
     f.db.seed('facility_work_order_types', {
       tenant_id: ACTOR.tenantId,
       organization_id: SCHOOL_B,
@@ -139,10 +148,7 @@ describe('FR-025 governed lifecycle routes', () => {
   it('pages types with a cursor and never past the requested limit', async () => {
     const f = fixture();
     for (const [index, id] of [TYPE_ID, NEXT_ID, DECISION_ID].entries())
-      await f.governed.publishType(
-        { ...typeBody, id, expected_version: index },
-        request(),
-      );
+      await publishType(f, { ...typeBody, id, expected_version: index });
     const first = await f.governed.listTypes({ limit: 2 }, request());
     expect(first.data).toHaveLength(2);
     expect(first.has_more).toBe(true);
@@ -158,7 +164,7 @@ describe('FR-025 governed lifecycle routes', () => {
 
   it('records a safety decision and lists the order history of this school only', async () => {
     const f = fixture();
-    await f.governed.publishType(typeBody, request());
+    await publishType(f);
     await f.createOrder();
     await f.decisions.recordSafety(
       ORDER_ID,
@@ -231,11 +237,12 @@ describe('FR-025 governed lifecycle routes', () => {
       dto: Parameters<typeof undeclaredResponseKeys>[0],
       v: unknown,
     ) => undeclaredResponseKeys(dto, v);
+    const { publication } = await publishType(f);
     expect(
-      extra(
-        WorkOrderTypePublished,
-        await f.governed.publishType(typeBody, request()),
-      ),
+      extra(WorkOrderTypePublished, {
+        publication: typeView(publication),
+        replayed: false,
+      }),
     ).toEqual([]);
     expect(
       extra(WorkOrderTypePage, await f.governed.listTypes({}, request())),
@@ -474,17 +481,16 @@ describe('FR-025 governed lifecycle routes', () => {
 
   it('takes the actor from the token and ignores a school the caller is not in', async () => {
     const f = fixture();
-    const published = await f.governed.publishType(typeBody, request());
-    expect(published.publication).toEqual({
-      id: TYPE_ID,
-      type_code: 'repair',
-      version: 1,
-      required_evidence_kinds: ['photo'],
-      created_at: expect.any(Date),
-    });
-    expect(f.db.rows('facility_work_order_types')[0]).toMatchObject({
+    await publishType(f);
+    await f.createOrder();
+    await f.decisions.recordSafety(
+      ORDER_ID,
+      { id: DECISION_ID, decision: 'site_safe' },
+      request(),
+    );
+    expect(f.db.rows('facility_work_order_safety_decisions')[0]).toMatchObject({
       organization_id: actorOf(ACTOR.userId).schoolId,
-      created_by: ACTOR.userId,
+      decided_by: ACTOR.userId,
     });
     expect(NOW).toBeInstanceOf(Date);
   });

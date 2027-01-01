@@ -123,6 +123,10 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'employment.record.partition_write',
       'employment.record.read',
       'employment.record.version',
+      // Work-order type drafts (feature 33 FR-017): on no release list yet.
+      'facility.workorder_type.draft.create',
+      'facility.workorder_type.draft.publish',
+      'facility.workorder_type.draft.read',
       // Feature 09 moderation rows (ledger BM-242): no release may run them yet
       // (default 19, owner confirms before main).
       'communication.moderation.case.appeal',
@@ -278,6 +282,11 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // supervisor ruling 2026-12-23, owner confirms before main
       'sync.retained_report.list',
       'sync.retained_report.read',
+      // Guard rounds and issue pickers (feature 33): on no release list.
+      'security.round.assignment.officer_choices',
+      'security.round.assignment.round_choices',
+      'security.round.school.read',
+      'security.round.school.record',
       // J035/J041/J042: owner actions pending registration, not release-enabled.
       // merge-receipts/verifier-owner-claims-ee215018e4.json
       // supervisor ruling 2026-12-23, owner confirms before main

@@ -38,6 +38,12 @@ import { semanticDigest } from './sync-operation-digest.helper';
 import { SyncOperationService } from './sync-operation.service';
 import { SyncUpsertService } from './sync-upsert.service';
 
+// The round's school is the officer's grant; proven over the real reader in
+// security-ops/security-facilities-b0101.http.spec.ts.
+jest.mock('../security-ops/security-round-school.helper', () => ({
+  resolveRoundSchool: jest.fn().mockResolvedValue('school-1'),
+}));
+
 jest.mock('../grades/grades-write-authority.helper', () => ({
   ...jest.requireActual('../grades/grades-write-authority.helper'),
   assertGradeDraftsAuthorable: jest.fn(() => Promise.resolve()),

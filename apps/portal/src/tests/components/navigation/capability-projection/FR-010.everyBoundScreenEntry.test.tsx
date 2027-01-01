@@ -117,6 +117,9 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/platform-admin/performance',
   // J082 (ledger BM-242): its operations are on pending requirements, on no release list.
   '/employment/current-transition',
+  // Feature 33 (b0101): new security screens, on no release list.
+  '/security/record-round',
+  '/security/retention-policies',
   // Feature 09 FR-024.a: the communication screens are on no release list.
   '/communication/moderation',
   '/communication/emergency',

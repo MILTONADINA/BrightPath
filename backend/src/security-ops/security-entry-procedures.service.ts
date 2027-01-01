@@ -12,6 +12,7 @@ import {
   type PageQuery,
 } from './security-governance.helper';
 import { SecurityGovernanceAccess } from './security-governance-access.service';
+import { requireFreshFactor } from './security-step-up.helper';
 import type { SecurityActor } from './security-operations.helper';
 import {
   latestEntryProcedureVersion,
@@ -61,6 +62,7 @@ export class SecurityEntryProceduresService {
       collided: securityIntentConflict,
       effect: () =>
         this.prisma.$transaction(async (tx) => {
+          await this.access.requireCapability(actor, CAPABILITY);
           const draft = await tx.security_entry_procedure_drafts.create({
             data: {
               ...scope,
@@ -89,6 +91,7 @@ export class SecurityEntryProceduresService {
     draftId: string,
     body: { intent_id: string; reason: string },
   ) {
+    await requireFreshFactor(this.prisma, actor.userId, actor.sessionId);
     await this.access.requirePublisher(actor, FAMILY);
     return publishEntryProcedure(
       this.prisma,
@@ -96,7 +99,10 @@ export class SecurityEntryProceduresService {
       draftId,
       body,
       new Date(),
-      (tx) => this.access.requirePublisher(actor, FAMILY, tx),
+      async (tx) => {
+        await requireFreshFactor(tx, actor.userId, actor.sessionId);
+        await this.access.requirePublisher(actor, FAMILY, tx);
+      },
     );
   }
 

@@ -6,6 +6,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { assertRoundOwnership } from '../security-ops/security-round-ownership.guard';
 import { assertSecurityPrincipalInScope } from '../security-ops/security-record-scope.helper';
+import { resolveRoundSchool } from '../security-ops/security-round-school.helper';
 import { SyncPushSecurityRoundDto } from './dto/sync-push-security-round.dto';
 import { throwSyncConflict } from './sync-upsert.helpers';
 import { SyncUpsertResult } from './sync-upsert.runners';
@@ -108,11 +109,13 @@ export async function upsertSecurityRound(
     };
   }
 
+  const school = await resolveRoundSchool(prisma, tenantId, userId);
   await admitted();
   const c = await prisma.security_rounds.create({
     data: {
       id: dto.id,
       tenant_id: tenantId,
+      organization_id: school,
       checkpoint: dto.checkpoint,
       status: dto.status ?? 'clear',
       notes: dto.notes ?? null,

@@ -191,8 +191,9 @@ export async function readConflictSchool(
   if (table === 'security_rounds') {
     const round = await db.security_rounds.findFirst({
       where: { id: recordId, tenant_id: tenantId },
-      select: { officer_id: true },
+      select: { officer_id: true, organization_id: true },
     });
+    if (round?.organization_id) return round.organization_id;
     const officer = await db.profiles.findFirst({
       where: { id: round?.officer_id ?? userId, tenant_id: tenantId },
       select: { organization_id: true },

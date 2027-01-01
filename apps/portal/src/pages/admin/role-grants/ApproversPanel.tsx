@@ -151,6 +151,7 @@ export function ApproversPanel({ school, canWithdraw }: { school: string; canWit
         {naming && (
           <ApproverNameDialog
             school={school}
+            family={naming}
             familyName={familyLabel(naming)}
             self={profile?.id ?? ''}
             onClose={() => setNaming(null)}

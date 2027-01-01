@@ -128,6 +128,12 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Programme enrolments", href: "/tertiary/enrolments", icon: AssignmentIndIcon },
   // J160: shown only to a person holding one of the authority rule capabilities.
   { label: "Authority rules", href: "/tvet/authority-rules", icon: RuleIcon },
+  { label: "Work-Order Types", href: "/security/work-order-types", icon: ListAltIcon },
+  { label: "Site Safety", href: "/security/site-safety", icon: FactCheckIcon },
+  { label: "Entry Procedures", href: "/security/entry-procedures", icon: ListAltIcon },
+  { label: "Round Assignments", href: "/security/round-appointments", icon: ListAltIcon },
+  { label: "Record a Round", href: "/security/record-round", icon: FactCheckIcon },
+  { label: "Retention Policies", href: "/security/retention-policies", icon: ListAltIcon },
   { label: "Moderation", href: "/communication/moderation", icon: GavelIcon },
   { label: "Emergency Console", href: "/communication/emergency", icon: WarningAmberIcon },
   { label: "Recruitment Policy", href: "/portal/staff/recruitment/policies", icon: ListAltIcon },

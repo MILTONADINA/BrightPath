@@ -892,6 +892,14 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/security-ops/retention-policies/in-force',
   'facility.workorder_type.publish':
     'POST /api/v1/security-ops/work-order-types',
+  // J133 picker (PENDING REGISTRATION, ledger BM-242): listed, not admitted.
+  'facility.workorder.read': 'GET /api/v1/security-ops/work-orders',
+  'facility.workorder_type.draft.create':
+    'POST /api/v1/security-ops/work-order-types/drafts',
+  'facility.workorder_type.draft.read':
+    'GET /api/v1/security-ops/work-order-types/drafts',
+  'facility.workorder_type.draft.publish':
+    'POST /api/v1/security-ops/work-order-types/drafts/:draftId/publish',
   'facility.workorder_type.read': 'GET /api/v1/security-ops/work-order-types',
   'facility.workorder.safety.record':
     'POST /api/v1/security-ops/work-orders/:id/safety-decisions',
@@ -905,6 +913,14 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/security-ops/round-appointments/:id/revoke',
   'security.round.assignment.reassign':
     'POST /api/v1/security-ops/round-appointments/:id/reassign',
+  // Feature 33, b0101 (PENDING REGISTRATION): listed, on no release list.
+  'security.round.school.read': 'GET /api/v1/security-ops/guard-rounds/schools',
+  'security.round.school.record':
+    'POST /api/v1/security-ops/guard-rounds/schools/:schoolId',
+  'security.round.assignment.round_choices':
+    'GET /api/v1/security-ops/round-appointments/rounds',
+  'security.round.assignment.officer_choices':
+    'GET /api/v1/security-ops/round-appointments/officers',
   'audit.operation_evidence.publish':
     'POST /api/v1/audit/operation-evidence/publications',
   'audit.operation_evidence.read':

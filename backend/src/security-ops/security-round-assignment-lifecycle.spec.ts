@@ -50,6 +50,12 @@ function fixture() {
   const db = new LifecycleDb();
   for (const userId of [ACTOR.userId, OFFICER, REPLACEMENT])
     seedProfile(db, userId);
+  for (const roundId of [issue.roundId, id(11)])
+    db.seed('security_rounds', {
+      id: roundId,
+      tenant_id: ACTOR.tenantId,
+      organization_id: ACTOR.schoolId,
+    });
   const source = { isNamedApprover: jest.fn().mockResolvedValue(true) };
   return {
     db,
@@ -447,6 +453,7 @@ describe('J130 refusals, isolation, locking and denial log', () => {
       new Set([
         'profiles',
         'security_round_assignments',
+        'security_rounds',
         'security_round_assignment_revocations',
         'audit_logs',
       ]),

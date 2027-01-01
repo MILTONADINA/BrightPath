@@ -42,6 +42,7 @@ const SESSION = 'session-fresh';
 const ROUNDS = '/security-ops/round-appointments';
 const ROUND = '80000000-0000-4000-8000-000000000001';
 const ROUND_TABLES = new Set<string | symbol>([
+  'security_rounds',
   'security_round_assignments',
   'security_round_assignment_revocations',
   'audit_facts',
@@ -85,6 +86,12 @@ afterAll(() => jest.restoreAllMocks());
 beforeEach(async () => {
   w = world();
   records = new GovernedFakeDb();
+  records.rows('security_rounds').push({
+    id: ROUND,
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+    created_at: new Date(),
+  });
   seedPeople();
   const prisma: object = new Proxy(w.db, {
     get(target, property) {
@@ -201,6 +208,22 @@ const codeOf = (body: unknown) =>
   (body as { error: { code: string } }).error.code;
 
 describe('J130 round assignment admitted by a stored nomination', () => {
+  it('admits a holder of stored grants only: no role label anywhere', async () => {
+    (w.db.user_roles.rows as unknown[]).length = 0;
+    for (const person of [PERSON, OTHER])
+      w.seed({
+        principal_id: person,
+        organization_id: SCHOOL,
+        role: 'teacher',
+      });
+    await nameApprover(PERSON);
+    const made = await issue(PERSON).expect(201);
+    await revoke(PERSON, (made.body as { id: string }).id).expect(200);
+    expect(assignments()).toHaveLength(1);
+    expect(revocations()).toHaveLength(1);
+    expect(w.db.user_roles.rows).toEqual([]);
+  });
+
   it('assigns and revokes once the school named the person', async () => {
     await issue(PERSON).expect(403);
     expect(assignments()).toEqual([]);

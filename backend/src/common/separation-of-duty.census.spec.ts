@@ -1154,7 +1154,18 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'security.retention_policy.version.read',
   'security.retention_policy.in_force.read',
   'facility.workorder_type.publish',
+  // FR-017: two-person rule of the draft publication is the service's own
+  // author refusal, proven in security-appointments.J132-J133.http.spec.ts.
+  'facility.workorder_type.draft.create',
+  'facility.workorder_type.draft.publish',
+  'facility.workorder_type.draft.read',
   'facility.workorder_type.read',
+  // Ledger BM-242: a list read, no second actor.
+  'facility.workorder.read',
+  'security.round.assignment.officer_choices',
+  'security.round.assignment.round_choices',
+  'security.round.school.read',
+  'security.round.school.record',
   'facility.workorder.safety.read',
   'security.round.assignment.read',
   'audit.operation_evidence.read',

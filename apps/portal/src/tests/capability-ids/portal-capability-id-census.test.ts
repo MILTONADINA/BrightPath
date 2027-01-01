@@ -81,6 +81,8 @@ describe('capability ids the portal asks the projection for', () => {
 
   it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every id asked for is published on a non-restricted stack to a role that uses the screen', () => {
     const unpublished = [...new Set(found.ids.map(({ id }) => id))]
+      // FR-009a: a named grant is published to its holder, and to no role.
+      .filter((id) => !NAMED_ONLY_CAPABILITY_IDS.has(id))
       .filter((id) => !usersOf(id).some((role) => stagingFor(role).has(id)))
       .map((id) => `${id} ${usersOf(id).join('+')}`)
       .sort();

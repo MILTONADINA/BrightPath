@@ -27,6 +27,8 @@ import {
 import { SecurityActorService } from './security-actor.service';
 import { SecurityIncidentEvidenceService } from './security-incident-evidence.service';
 
+import { refuseSchoolScopedRoundRead } from './security-round-read.helper';
+
 /**
  * Security operations — the security officer's patrol rounds + incident log
  * (native app primary workflow). tenant_id + officer_id/reported_by come from
@@ -50,6 +52,7 @@ export class SecurityOpsController {
   @Roles(UserRole.SECURITY, UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: "Today's patrol rounds" })
   async roundsToday(@Request() req: RoleScopedRequest) {
+    refuseSchoolScopedRoundRead(req.organizationScope);
     const result = await this.roundsService.today(
       req.user.sub,
       req.organizationScope,
@@ -68,6 +71,7 @@ export class SecurityOpsController {
     // F-043 envelope hoist: bare array + envelope-level meta so the global
     // ResponseInterceptor doesn't double-nest {data,meta}; the native security
     // app's single-level _parseList unwrap else yields an empty patrol history.
+    refuseSchoolScopedRoundRead(req.organizationScope);
     const result = await this.roundsService.list(
       req.user.sub,
       query,

@@ -82,9 +82,25 @@ describe('SecurityOpsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
+  // A round records no school, so a school-held caller reads no round list.
+  const wide = {
+    ...req,
+    organizationScope: { tenantWide: true, organizationIds: [] },
+  };
+
+  it('refuses both round lists to a caller held to one school', async () => {
+    const refused = { response: { code: 'SECURITY_ROUND_SCHOOL_UNDECIDED' } };
+    await expect(controller.roundsToday(req)).rejects.toMatchObject(refused);
+    await expect(
+      controller.listRounds({ page: 1, limit: 25 }, req),
+    ).rejects.toMatchObject(refused);
+    expect(rounds.today).not.toHaveBeenCalled();
+    expect(rounds.list).not.toHaveBeenCalled();
+  });
+
   it('roundsToday hoists the authoritative total beside the preview', async () => {
-    const result = await controller.roundsToday(req);
-    expect(rounds.today).toHaveBeenCalledWith('user-1', req.organizationScope);
+    const result = await controller.roundsToday(wide);
+    expect(rounds.today).toHaveBeenCalledWith('user-1', wide.organizationScope);
     expect(result).toEqual({
       success: true,
       data: [{ id: 'today-W012' }],
@@ -92,13 +108,13 @@ describe('SecurityOpsController', () => {
     });
   });
 
-  it('listRounds delegates query + caller sub', () => {
+  it('listRounds delegates query + caller sub', async () => {
     const q = { page: 1, limit: 25 };
-    controller.listRounds(q, req);
+    await controller.listRounds(q, wide);
     expect(rounds.list).toHaveBeenCalledWith(
       'user-1',
       q,
-      req.organizationScope,
+      wide.organizationScope,
     );
   });
 

@@ -336,6 +336,14 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/staff/:id/employment-transitions/current',
   'PATCH /api/v1/academic/grade-levels/:id',
   'POST /api/v1/academic/grade-levels',
+  // Guard rounds with a school and the issue pickers (feature 33, b0101): on
+  // no release list yet; supervisor ruling 2026-12-23, owner confirms before
+  // main; merge-receipts/verifier-b0101-facilities.json.
+  'GET /api/v1/security-ops/guard-rounds/schools',
+  'GET /api/v1/security-ops/round-appointments/officers',
+  'GET /api/v1/security-ops/round-appointments/rounds',
+  // Work-order type drafts (feature 33 FR-017): on no release list yet.
+  'GET /api/v1/security-ops/work-order-types/drafts',
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft).
   'POST /api/v1/access/duty-rules/platform/drafts',
@@ -493,6 +501,12 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/release-control/admissions',
   'POST /api/v1/release-control/emergency-disable',
   'POST /api/v1/release-control/rollbacks',
+  // Guard round with a school (feature 33, b0101): on no release list.
+  'POST /api/v1/security-ops/guard-rounds/schools/:schoolId',
+  // Work-order type drafts (feature 33 FR-017): on no release list yet.
+  'POST /api/v1/security-ops/work-order-types/drafts',
+  // Work-order type drafts (feature 33 FR-017): on no release list yet.
+  'POST /api/v1/security-ops/work-order-types/drafts/:draftId/publish',
   // Control-plane row without an execution definition: refused in release
   // runtimes (security.release_evidence.record).
   'POST /api/v1/security/events',

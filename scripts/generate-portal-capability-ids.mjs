@@ -92,14 +92,6 @@ function roleRuledIds(helperText, read) {
   }).map((property) => property.name.text);
 }
 
-// Staging-only operator reads never belong to the release route vocabulary.
-function stagingOperatorIds(text) {
-  return [
-    ...literals(declared(PLATFORM_ROUTES, text, 'PLATFORM_ROUTE_OPERATION_IDS'), 'PLATFORM_ROUTE_OPERATION_IDS'),
-    literal(declared(PLATFORM_ROUTES, text, 'FEATURE_CATALOGUE_READ'), 'FEATURE_CATALOGUE_READ'),
-  ];
-}
-
 /** What a non-restricted stack publishes to each role, from the source texts `read` returns. */
 export function stagingIdsFrom(read) {
   const catalogueText = read(ROLE_CATALOGUE);
@@ -111,7 +103,10 @@ export function stagingIdsFrom(read) {
     ...literals(unrouted.arguments[0], 'NO_PLATFORM_ROUTE'),
     ...roleRuledIds(helperText, read),
   ]);
-  const routes = stagingOperatorIds(read(PLATFORM_ROUTES));
+  const routes = literals(
+    declared(PLATFORM_ROUTES, read(PLATFORM_ROUTES), 'PLATFORM_ROUTE_OPERATION_IDS'),
+    'PLATFORM_ROUTE_OPERATION_IDS',
+  );
   // A duty id is published only while the helper publishes the closed approval list.
   const duties = new Set(read(APPROVE_DUTIES).includes('FINANCE_APPROVAL_CAPABILITIES')
     ? literals(declared(ROLE_CATALOGUE, catalogueText, 'FINANCE_APPROVAL_CAPABILITIES'), 'FINANCE_APPROVAL_CAPABILITIES')
@@ -222,7 +217,10 @@ export function holderIdsFrom(read) {
   const admissions = admissionsFrom(read(ADMISSIONS));
   const declaredElsewhere = new Set([
     ...Object.values(roleIdsFrom(read(ROLE_CATALOGUE))).flat(),
-    ...stagingOperatorIds(read(PLATFORM_ROUTES)),
+    ...literals(
+      declared(PLATFORM_ROUTES, read(PLATFORM_ROUTES), 'PLATFORM_ROUTE_OPERATION_IDS'),
+      'PLATFORM_ROUTE_OPERATION_IDS',
+    ),
     ...Object.values(admissions.pending_admissions).map((row) => row.id),
     ...Object.values(admissions.approver_duties),
     ...ownerOperationIdsFrom(read(OWNER_OPERATIONS)),
@@ -242,7 +240,8 @@ export function capabilityIdsFrom(catalogueText, routesText, admissionsText, own
     if (!ts.isPropertyAssignment(property)) throw new Error('ROLE_CAPABILITIES: expected plain role entries');
     return literals(unwrap(property.initializer), `ROLE_CAPABILITIES.${property.name.getText()}`);
   });
-  ids.push(...stagingOperatorIds(routesText));
+  const routes = declared(PLATFORM_ROUTES, routesText, 'PLATFORM_ROUTE_OPERATION_IDS');
+  ids.push(...literals(routes, 'PLATFORM_ROUTE_OPERATION_IDS'));
   const admissions = admissionsFrom(admissionsText);
   ids.push(...Object.values(admissions.pending_admissions).map((row) => row.id));
   ids.push(...ownerOperationIdsFrom(ownerText));
@@ -254,6 +253,7 @@ export function capabilityIdsFrom(catalogueText, routesText, admissionsText, own
 
 function main(mode) {
   const read = (file) => readFileSync(path.join(ROOT, file), 'utf8');
+  const sources = [ROLE_CATALOGUE, PLATFORM_ROUTES, ADMISSIONS];
   const text = `${JSON.stringify(
     {
       generated_by: 'scripts/generate-portal-capability-ids.mjs',

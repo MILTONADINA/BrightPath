@@ -6,7 +6,7 @@
     "mappedFields": 45,
     "mappings": 50,
     "unmapped": 448,
-    "handlersWithResponseDto": 1059
+    "handlersWithResponseDto": 1063
   },
   "mapped": [
     {
@@ -132,7 +132,7 @@
       "dtoFile": "backend/src/tenancy-lifecycle/dto/activation-offers.dto.ts",
       "projected": true,
       "handler": "backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts:72",
-      "decimalScale": 2
+      "decimalScale": 3
     },
     {
       "model": "commercial_offers",
@@ -2590,7 +2590,7 @@
       "table": "plan_addon_catalog",
       "field": "price",
       "kind": "Decimal",
-      "serializer": "backend/src/billing/billing-catalog.service.ts:56"
+      "serializer": "backend/src/billing/billing-catalog.service.ts:45"
     },
     {
       "model": "plan_definitions",
@@ -2611,7 +2611,7 @@
       "table": "plan_feature_catalog",
       "field": "base_price",
       "kind": "Decimal",
-      "serializer": "backend/src/billing/billing-catalog.service.ts:18"
+      "serializer": "backend/src/billing/billing-catalog.service.ts:17"
     },
     {
       "model": "plan_instances",

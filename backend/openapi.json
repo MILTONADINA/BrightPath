@@ -231707,6 +231707,10 @@
           "pricing": {
             "type": "object",
             "description": "Pricing configuration"
+          },
+          "currency": {
+            "type": "string",
+            "description": "Currency of the amounts. With features it is theirs; a plan priced by seats alone must name it."
           }
         },
         "required": [
@@ -231744,6 +231748,10 @@
           "pricing": {
             "type": "object",
             "description": "Pricing configuration"
+          },
+          "currency": {
+            "type": "string",
+            "description": "Only with a new amount, and only for a plan with no feature"
           }
         }
       },
@@ -236084,6 +236092,11 @@
             "type": "object",
             "additionalProperties": true
           },
+          "feature_versions": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Feature key to the published feature version it names"
+          },
           "trial_days": {
             "type": "integer",
             "nullable": true
@@ -236150,6 +236163,7 @@
           "tax_code",
           "tax_rate",
           "entitlements",
+          "feature_versions",
           "trial_days",
           "trial_conversion",
           "terms_ref",
@@ -236327,7 +236341,7 @@
           "kind": {
             "type": "string"
           },
-          "base_price": {
+          "price_minor": {
             "type": "string",
             "nullable": true
           },
@@ -236368,7 +236382,7 @@
           "name",
           "description",
           "kind",
-          "base_price",
+          "price_minor",
           "currency",
           "latest",
           "reason",
@@ -236441,9 +236455,10 @@
             "type": "string",
             "maxLength": 50
           },
-          "base_price": {
+          "price_minor": {
             "type": "string",
-            "example": "0.00"
+            "example": "150000",
+            "description": "Integer in the currency's own smallest unit"
           },
           "currency": {
             "type": "string",
@@ -236753,6 +236768,11 @@
           "entitlements": {
             "type": "object"
           },
+          "feature_versions": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Feature key to the published feature version it names"
+          },
           "trial_days": {
             "type": "number",
             "nullable": true
@@ -236815,6 +236835,7 @@
           "tax_code",
           "tax_rate",
           "entitlements",
+          "feature_versions",
           "trial_days",
           "trial_conversion",
           "terms_ref",
@@ -236955,6 +236976,16 @@
             "type": "string",
             "format": "date-time"
           },
+          "held_reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "A payment is held for reconciliation"
+          },
+          "paid_evidence_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
           "subscription": {
             "nullable": true,
             "type": "object",
@@ -236978,6 +237009,8 @@
           "activated_by",
           "activated_at",
           "created_at",
+          "held_reason",
+          "paid_evidence_at",
           "subscription"
         ]
       },
@@ -336417,6 +336450,9 @@
           "published_at": {
             "type": "string",
             "nullable": true
+          },
+          "superseded": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -336432,7 +336468,8 @@
           "drafted_at",
           "version",
           "published_by",
-          "published_at"
+          "published_at",
+          "superseded"
         ]
       },
       "PlanEntitlementPageDto": {

@@ -11699,8 +11699,6 @@ function tenantOwnerLifecycleEntries(): CatalogueEntry[] {
 function institutionCountrySetupEntries(): CatalogueEntry[] {
   // PENDING REGISTRATION (ledger BM-242): no register row covers these screens.
   // Described, never run: deny_only, and no release list names them.
-  // The three list reads of these screens have no row yet: their responses
-  // state no paging mode (INV-VERIFY-202).
   type Holder = {
     requirement: string;
     acceptance: string;
@@ -11826,12 +11824,36 @@ function institutionCountrySetupEntries(): CatalogueEntry[] {
       'the created school pair and taxonomy version',
     ),
     row(
-      'institution.taxonomy_version.append',
-      'POST /api/v1/organization/institutions/:id/taxonomy-versions',
+      'institution.taxonomy_draft.save',
+      'POST /api/v1/organization/institutions/:id/taxonomy-drafts',
       school,
-      'append a classification version of a school',
+      'save a classification draft of a school',
+      leaf,
+      'the draft',
+    ),
+    row(
+      'institution.taxonomy_draft.read',
+      'GET /api/v1/organization/institutions/:id/taxonomy-draft',
+      school,
+      'read the newest classification draft',
+      leaf,
+      'the draft and current version number',
+    ),
+    row(
+      'institution.taxonomy_version.publish',
+      'POST /api/v1/organization/institutions/:id/taxonomy-publications',
+      school,
+      'publish the classification draft of another person',
       leaf,
       'the taxonomy version',
+    ),
+    row(
+      'institution.taxonomy_version.list',
+      'GET /api/v1/organization/institutions/:id/taxonomy-versions',
+      school,
+      'list the classification versions of a school',
+      leaf,
+      'one page of versions',
     ),
     row(
       'institution.operation_access.read',
@@ -11842,12 +11864,44 @@ function institutionCountrySetupEntries(): CatalogueEntry[] {
       'the verdict and its blockers',
     ),
     row(
-      'institution.policy_version.publish',
-      'PUT /api/v1/organization/institutions/:id/policy',
+      'institution.policy_draft.save',
+      'POST /api/v1/organization/institutions/:id/policy/drafts',
       school,
-      'publish an effective-dated institution policy',
+      'save a policy draft of a school',
+      leaf,
+      'the draft',
+    ),
+    row(
+      'institution.policy_draft.read',
+      'GET /api/v1/organization/institutions/:id/policy/draft',
+      school,
+      'read the newest policy draft',
+      leaf,
+      'the draft and current version number',
+    ),
+    row(
+      'institution.policy_version.publish',
+      'POST /api/v1/organization/institutions/:id/policy/publications',
+      school,
+      'publish the policy draft of another person',
       leaf,
       'the policy version',
+    ),
+    row(
+      'institution.policy_version.list',
+      'GET /api/v1/organization/institutions/:id/policy/history',
+      school,
+      'list the policy versions of a school',
+      leaf,
+      'one page of versions',
+    ),
+    row(
+      'settings.country_profile.list',
+      'GET /api/v1/settings/country-profiles',
+      catalogue,
+      'list country-profile versions',
+      platform,
+      'one page of versions',
     ),
     row(
       'settings.country_profile.version_read',

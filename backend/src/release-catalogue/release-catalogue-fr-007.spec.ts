@@ -52,12 +52,25 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/university/dvc/pending/thesis',
   // P5-44 institution set-up and country profile rows, ledger BM-242.
   'institution.setup.create': 'POST /api/v1/organization/institutions',
-  'institution.taxonomy_version.append':
-    'POST /api/v1/organization/institutions/:id/taxonomy-versions',
+  'institution.taxonomy_draft.save':
+    'POST /api/v1/organization/institutions/:id/taxonomy-drafts',
+  'institution.taxonomy_draft.read':
+    'GET /api/v1/organization/institutions/:id/taxonomy-draft',
+  'institution.taxonomy_version.publish':
+    'POST /api/v1/organization/institutions/:id/taxonomy-publications',
+  'institution.taxonomy_version.list':
+    'GET /api/v1/organization/institutions/:id/taxonomy-versions',
   'institution.operation_access.read':
     'GET /api/v1/organization/institutions/:id/operations/:operation/access',
+  'institution.policy_draft.save':
+    'POST /api/v1/organization/institutions/:id/policy/drafts',
+  'institution.policy_draft.read':
+    'GET /api/v1/organization/institutions/:id/policy/draft',
   'institution.policy_version.publish':
-    'PUT /api/v1/organization/institutions/:id/policy',
+    'POST /api/v1/organization/institutions/:id/policy/publications',
+  'institution.policy_version.list':
+    'GET /api/v1/organization/institutions/:id/policy/history',
+  'settings.country_profile.list': 'GET /api/v1/settings/country-profiles',
   'settings.country_profile.version_read':
     'GET /api/v1/settings/country-profiles/:code/versions/:version',
   'settings.country_profile.selection_read':

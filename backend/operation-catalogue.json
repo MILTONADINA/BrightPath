@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:5d6bf519e79fdc1dc35c3b119e62d7421ce6bc258c6a1093a8f2ee7e283cf148",
-  "count": 3557,
+  "digest": "sha256:6743907a99a7d3fc785f8e5e06bbf994103e16fa5a65b363bc0b1908cffb4f70",
+  "count": 3561,
   "unclassified_count": 67,
   "operations": [
     {
@@ -14804,11 +14804,25 @@
       "owning_module": "organization",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
       "source": "backend/src/organization/organization-institutions.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/organization/institutions/:id/policy/draft",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/organization/institutions/:id/policy/draft",
+      "owning_module": "organization",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/organization/organization-institution-policy-drafts.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/organization/institutions/:id/policy/history",
@@ -14818,11 +14832,25 @@
       "owning_module": "organization",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
       "source": "backend/src/organization/organization-institution-policy.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/organization/institutions/:id/taxonomy-draft",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/organization/institutions/:id/taxonomy-draft",
+      "owning_module": "organization",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/organization/organization-institution-taxonomy-drafts.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/organization/institutions/:id/taxonomy-versions",
@@ -14832,7 +14860,7 @@
       "owning_module": "organization",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -39532,25 +39560,67 @@
       "owning_module": "organization",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "InstitutionCreateGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
       "source": "backend/src/organization/organization-institutions.controller.ts"
     },
     {
-      "id": "backend:POST /api/v1/organization/institutions/:id/taxonomy-versions",
+      "id": "backend:POST /api/v1/organization/institutions/:id/policy/drafts",
       "surface": "backend-http",
       "method": "POST",
-      "path": "/api/v1/organization/institutions/:id/taxonomy-versions",
+      "path": "/api/v1/organization/institutions/:id/policy/drafts",
       "owning_module": "organization",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/organization/organization-institutions.controller.ts"
+      "source": "backend/src/organization/organization-institution-policy-drafts.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/organization/institutions/:id/policy/publications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/organization/institutions/:id/policy/publications",
+      "owning_module": "organization",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/organization/organization-institution-policy-drafts.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/organization/institutions/:id/taxonomy-drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/organization/institutions/:id/taxonomy-drafts",
+      "owning_module": "organization",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/organization/organization-institution-taxonomy-drafts.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/organization/institutions/:id/taxonomy-publications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/organization/institutions/:id/taxonomy-publications",
+      "owning_module": "organization",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/organization/organization-institution-taxonomy-drafts.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/organization/merchant-bindings",
@@ -48645,20 +48715,6 @@
       "source": "backend/src/organization/institution-level.controller.ts"
     },
     {
-      "id": "backend:PUT /api/v1/organization/institutions/:id/policy",
-      "surface": "backend-http",
-      "method": "PUT",
-      "path": "/api/v1/organization/institutions/:id/policy",
-      "owning_module": "organization",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/organization/organization-institution-policy.controller.ts"
-    },
-    {
       "id": "backend:PUT /api/v1/organization/schools/:id",
       "surface": "backend-http",
       "method": "PUT",
@@ -48680,6 +48736,7 @@
       "owning_module": "settings",
       "auth_class": "supabase-session",
       "guards": [
+        "CountryProfilePublishGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],

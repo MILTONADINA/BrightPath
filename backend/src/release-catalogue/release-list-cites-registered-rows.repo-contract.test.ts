@@ -186,7 +186,7 @@ const PENDING_REGISTRATION = [
   // (P5-44). Reason: no register row covers these screens; rows are deny_only
   // and on no release list. Ledger BM-242. Review: verifier report to be named
   // at the join (this cloud build:
-  // docs/evidence/cloud-reports/b1231-map-institution-setup-report.json)
+  // docs/evidence/cloud-reports/b0101-institution-setup-report.json)
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     operation: 'institution.setup.create',
@@ -195,9 +195,27 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-242',
   },
   {
-    operation: 'institution.taxonomy_version.append',
+    operation: 'institution.taxonomy_draft.save',
     requirement: 'BP-INSTITUTION-SETUP-001',
-    binding: 'POST /api/v1/organization/institutions/:id/taxonomy-versions',
+    binding: 'POST /api/v1/organization/institutions/:id/taxonomy-drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'institution.taxonomy_draft.read',
+    requirement: 'BP-INSTITUTION-SETUP-001',
+    binding: 'GET /api/v1/organization/institutions/:id/taxonomy-draft',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'institution.taxonomy_version.publish',
+    requirement: 'BP-INSTITUTION-SETUP-001',
+    binding: 'POST /api/v1/organization/institutions/:id/taxonomy-publications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'institution.taxonomy_version.list',
+    requirement: 'BP-INSTITUTION-SETUP-001',
+    binding: 'GET /api/v1/organization/institutions/:id/taxonomy-versions',
     ledger: 'BM-242',
   },
   {
@@ -208,9 +226,33 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-242',
   },
   {
+    operation: 'institution.policy_draft.save',
+    requirement: 'BP-INSTITUTION-SETUP-001',
+    binding: 'POST /api/v1/organization/institutions/:id/policy/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'institution.policy_draft.read',
+    requirement: 'BP-INSTITUTION-SETUP-001',
+    binding: 'GET /api/v1/organization/institutions/:id/policy/draft',
+    ledger: 'BM-242',
+  },
+  {
     operation: 'institution.policy_version.publish',
     requirement: 'BP-INSTITUTION-SETUP-001',
-    binding: 'PUT /api/v1/organization/institutions/:id/policy',
+    binding: 'POST /api/v1/organization/institutions/:id/policy/publications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'institution.policy_version.list',
+    requirement: 'BP-INSTITUTION-SETUP-001',
+    binding: 'GET /api/v1/organization/institutions/:id/policy/history',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'settings.country_profile.list',
+    requirement: 'BP-COUNTRY-PROFILE-SCREEN-001',
+    binding: 'GET /api/v1/settings/country-profiles',
     ledger: 'BM-242',
   },
   {

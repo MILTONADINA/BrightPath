@@ -1,3 +1,4 @@
+import type { PipeTransform } from '@nestjs/common';
 import { applyDecorators, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -27,3 +28,8 @@ export const SchoolWrite = (capability: string) =>
     StoredSchoolCapability(capability),
     Throttle(WRITE_LIMIT),
   );
+
+/** The `:code` path segment, refused at the boundary. */
+export const COUNTRY_CODE_PIPE: PipeTransform<string, string> = {
+  transform: countryCode,
+};

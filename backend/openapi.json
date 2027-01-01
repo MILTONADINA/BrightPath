@@ -146523,97 +146523,6 @@
       }
     },
     "/api/v1/organization/institutions/{id}/taxonomy-versions": {
-      "post": {
-        "operationId": "OrganizationInstitutionsController_appendTaxonomy",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "description": "Leaf organization id",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "idempotency-key",
-            "required": true,
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "x-idempotency-key",
-            "required": true,
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "description": "Bound to intent_id; a reused key with a different body answers 409.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/InstitutionModelAppendTaxonomyDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/InstitutionModelTaxonomyVersionResponseDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "summary": "Append a taxonomy version (classification only; enables no operation)",
-        "tags": [
-          "Organization institutions"
-        ]
-      },
       "get": {
         "operationId": "OrganizationInstitutionsController_listTaxonomy",
         "parameters": [
@@ -146758,102 +146667,6 @@
         ]
       }
     },
-    "/api/v1/organization/institutions/{id}/policy": {
-      "put": {
-        "operationId": "OrganizationInstitutionPolicyController_publish",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "description": "Leaf organization id",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "idempotency-key",
-            "required": true,
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "x-idempotency-key",
-            "required": true,
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "description": "Bound to intent_id; a reused key with a different body answers 409.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/InstitutionModelPublishPolicyDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/InstitutionModelPolicyVersionResponseDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "POLICY_INCOMPLETE with details.missing listing each missing element or field"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "summary": "Publish a new immutable policy version (age, guardian, calendar, grading, attendance); 422 POLICY_INCOMPLETE names the missing element",
-        "tags": [
-          "Organization institutions"
-        ]
-      }
-    },
     "/api/v1/organization/institutions/{id}/policy/history": {
       "get": {
         "operationId": "OrganizationInstitutionPolicyController_history",
@@ -146928,6 +146741,494 @@
           }
         },
         "summary": "Policy version history (keyset, limit <= 100)",
+        "tags": [
+          "Organization institutions"
+        ]
+      }
+    },
+    "/api/v1/organization/institutions/{id}/policy/drafts": {
+      "post": {
+        "operationId": "OrganizationInstitutionPolicyDraftsController_draftPolicy",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Leaf organization id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to intent_id; a reused key with a different body answers 409.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstitutionModelDraftPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/InstitutionModelPolicyDraftResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Save a policy draft for another person to publish",
+        "tags": [
+          "Organization institutions"
+        ]
+      }
+    },
+    "/api/v1/organization/institutions/{id}/policy/draft": {
+      "get": {
+        "operationId": "OrganizationInstitutionPolicyDraftsController_policyDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Leaf organization id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/InstitutionModelLatestPolicyDraftDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "The newest unpublished policy draft, or none",
+        "tags": [
+          "Organization institutions"
+        ]
+      }
+    },
+    "/api/v1/organization/institutions/{id}/policy/publications": {
+      "post": {
+        "operationId": "OrganizationInstitutionPolicyDraftsController_publishPolicy",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Leaf organization id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to intent_id; a reused key with a different body answers 409.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstitutionModelPublicationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/InstitutionModelPublishedPolicyDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Publish the reviewed draft of another person",
+        "tags": [
+          "Organization institutions"
+        ]
+      }
+    },
+    "/api/v1/organization/institutions/{id}/taxonomy-drafts": {
+      "post": {
+        "operationId": "OrganizationInstitutionTaxonomyDraftsController_draftTaxonomy",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Leaf organization id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to intent_id; a reused key with a different body answers 409.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstitutionModelDraftTaxonomyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/InstitutionModelTaxonomyDraftResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Save a classification draft for another person to publish",
+        "tags": [
+          "Organization institutions"
+        ]
+      }
+    },
+    "/api/v1/organization/institutions/{id}/taxonomy-draft": {
+      "get": {
+        "operationId": "OrganizationInstitutionTaxonomyDraftsController_taxonomyDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Leaf organization id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/InstitutionModelLatestTaxonomyDraftDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "The newest unpublished classification draft, or none",
+        "tags": [
+          "Organization institutions"
+        ]
+      }
+    },
+    "/api/v1/organization/institutions/{id}/taxonomy-publications": {
+      "post": {
+        "operationId": "OrganizationInstitutionTaxonomyDraftsController_publishTaxonomy",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Leaf organization id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to intent_id; a reused key with a different body answers 409.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstitutionModelPublicationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/InstitutionModelPublishedTaxonomyDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Publish the reviewed classification draft of another person",
         "tags": [
           "Organization institutions"
         ]
@@ -334858,43 +335159,6 @@
           "enabled_operations"
         ]
       },
-      "InstitutionModelAppendTaxonomyDto": {
-        "type": "object",
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "base_version_no": {
-            "type": "number",
-            "maximum": 2147483647,
-            "description": "Version this change was based on (optimistic).",
-            "minimum": 1
-          },
-          "institution_type": {
-            "type": "string",
-            "enum": [
-              "PRE_PRIMARY",
-              "PRIMARY",
-              "SECONDARY",
-              "COLLEGE",
-              "POLYTECHNIC",
-              "TVET",
-              "UNIVERSITY"
-            ]
-          },
-          "local_label": {
-            "type": "string",
-            "maxLength": 120,
-            "nullable": true
-          }
-        },
-        "required": [
-          "intent_id",
-          "base_version_no",
-          "institution_type"
-        ]
-      },
       "InstitutionModelTaxonomyPageDto": {
         "type": "object",
         "properties": {
@@ -334907,11 +335171,18 @@
           "next_before_version_no": {
             "type": "number",
             "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "items",
-          "next_before_version_no"
+          "next_before_version_no",
+          "pagination"
         ]
       },
       "InstitutionModelOperationAccessResponseDto": {
@@ -334945,119 +335216,6 @@
           "allowed",
           "refusal",
           "blockers"
-        ]
-      },
-      "InstitutionModelAgePolicyDto": {
-        "type": "object",
-        "properties": {
-          "age_of_majority_years": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 40,
-            "description": "No default: the institution supplies it."
-          }
-        }
-      },
-      "InstitutionModelGuardianPolicyDto": {
-        "type": "object",
-        "properties": {
-          "minor_requires_guardian": {
-            "type": "boolean",
-            "description": "Whether a minor subject needs an active guardian relationship."
-          },
-          "adult_guardian_access": {
-            "type": "string",
-            "enum": [
-              "explicit_grant_only",
-              "none"
-            ],
-            "description": "Guardian access to an adult subject: only with that adult’s explicit grant, or never."
-          }
-        }
-      },
-      "InstitutionModelCalendarPolicyDto": {
-        "type": "object",
-        "properties": {
-          "calendar_ref": {
-            "type": "string",
-            "maxLength": 120,
-            "description": "Reference to the institution calendar definition."
-          },
-          "timezone": {
-            "type": "string",
-            "maxLength": 64,
-            "description": "IANA time zone, e.g. Africa/Lagos."
-          }
-        }
-      },
-      "InstitutionModelGradingPolicyDto": {
-        "type": "object",
-        "properties": {
-          "grading_scheme_ref": {
-            "type": "string",
-            "maxLength": 120,
-            "description": "Reference to the selected grading scheme version."
-          }
-        }
-      },
-      "InstitutionModelAttendancePolicyDto": {
-        "type": "object",
-        "properties": {
-          "attendance_mode": {
-            "type": "string",
-            "enum": [
-              "daily",
-              "per_session"
-            ]
-          },
-          "notify_guardian_of_minor_absence": {
-            "type": "boolean",
-            "description": "Notify the guardian of a minor subject’s absence."
-          }
-        }
-      },
-      "InstitutionModelPublishPolicyDto": {
-        "type": "object",
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "base_version_no": {
-            "type": "number",
-            "maximum": 2147483647,
-            "nullable": true,
-            "description": "Current version_no, or null for the first version."
-          },
-          "effective_from": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "effective_to": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "age": {
-            "$ref": "#/components/schemas/InstitutionModelAgePolicyDto"
-          },
-          "guardian": {
-            "$ref": "#/components/schemas/InstitutionModelGuardianPolicyDto"
-          },
-          "calendar": {
-            "$ref": "#/components/schemas/InstitutionModelCalendarPolicyDto"
-          },
-          "grading": {
-            "$ref": "#/components/schemas/InstitutionModelGradingPolicyDto"
-          },
-          "attendance": {
-            "$ref": "#/components/schemas/InstitutionModelAttendancePolicyDto"
-          }
-        },
-        "required": [
-          "intent_id",
-          "base_version_no",
-          "effective_from"
         ]
       },
       "InstitutionModelPolicyVersionResponseDto": {
@@ -335129,11 +335287,478 @@
           "next_before_version_no": {
             "type": "number",
             "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "items",
-          "next_before_version_no"
+          "next_before_version_no",
+          "pagination"
+        ]
+      },
+      "InstitutionModelAgePolicyDto": {
+        "type": "object",
+        "properties": {
+          "age_of_majority_years": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 40,
+            "description": "No default: the institution supplies it."
+          }
+        }
+      },
+      "InstitutionModelGuardianPolicyDto": {
+        "type": "object",
+        "properties": {
+          "minor_requires_guardian": {
+            "type": "boolean",
+            "description": "Whether a minor subject needs an active guardian relationship."
+          },
+          "adult_guardian_access": {
+            "type": "string",
+            "enum": [
+              "explicit_grant_only",
+              "none"
+            ],
+            "description": "Guardian access to an adult subject: only with that adult’s explicit grant, or never."
+          }
+        }
+      },
+      "InstitutionModelCalendarPolicyDto": {
+        "type": "object",
+        "properties": {
+          "calendar_ref": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Reference to the institution calendar definition."
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "IANA time zone, e.g. Africa/Lagos."
+          }
+        }
+      },
+      "InstitutionModelGradingPolicyDto": {
+        "type": "object",
+        "properties": {
+          "grading_scheme_ref": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Reference to the selected grading scheme version."
+          }
+        }
+      },
+      "InstitutionModelAttendancePolicyDto": {
+        "type": "object",
+        "properties": {
+          "attendance_mode": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "per_session"
+            ]
+          },
+          "notify_guardian_of_minor_absence": {
+            "type": "boolean",
+            "description": "Notify the guardian of a minor subject’s absence."
+          }
+        }
+      },
+      "InstitutionModelDraftPolicyDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "age": {
+            "$ref": "#/components/schemas/InstitutionModelAgePolicyDto"
+          },
+          "guardian": {
+            "$ref": "#/components/schemas/InstitutionModelGuardianPolicyDto"
+          },
+          "calendar": {
+            "$ref": "#/components/schemas/InstitutionModelCalendarPolicyDto"
+          },
+          "grading": {
+            "$ref": "#/components/schemas/InstitutionModelGradingPolicyDto"
+          },
+          "attendance": {
+            "$ref": "#/components/schemas/InstitutionModelAttendancePolicyDto"
+          },
+          "base_version_no": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "description": "Current version_no; 0 only while no version exists."
+          }
+        },
+        "required": [
+          "intent_id",
+          "effective_from",
+          "base_version_no"
+        ]
+      },
+      "InstitutionModelPolicyDraftResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draft_no": {
+            "type": "number"
+          },
+          "base_version_no": {
+            "type": "number"
+          },
+          "drafted_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "age_of_majority_years": {
+            "type": "number"
+          },
+          "minor_requires_guardian": {
+            "type": "boolean"
+          },
+          "adult_guardian_access": {
+            "type": "string"
+          },
+          "calendar_ref": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "grading_scheme_ref": {
+            "type": "string"
+          },
+          "attendance_mode": {
+            "type": "string"
+          },
+          "notify_guardian_of_minor_absence": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "draft_no",
+          "base_version_no",
+          "drafted_by",
+          "created_at",
+          "effective_from",
+          "effective_to",
+          "age_of_majority_years",
+          "minor_requires_guardian",
+          "adult_guardian_access",
+          "calendar_ref",
+          "timezone",
+          "grading_scheme_ref",
+          "attendance_mode",
+          "notify_guardian_of_minor_absence"
+        ]
+      },
+      "InstitutionModelLatestPolicyDraftDto": {
+        "type": "object",
+        "properties": {
+          "draft": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InstitutionModelPolicyDraftResponseDto"
+              }
+            ]
+          },
+          "current_version_no": {
+            "type": "number",
+            "description": "The base a new draft states; 0 when none."
+          }
+        },
+        "required": [
+          "draft",
+          "current_version_no"
+        ]
+      },
+      "InstitutionModelPublicationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draft_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draft_no": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "The draft number the publisher read."
+          }
+        },
+        "required": [
+          "intent_id",
+          "draft_id",
+          "draft_no"
+        ]
+      },
+      "InstitutionModelPublishedPolicyDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version_no": {
+            "type": "number"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "age_policy": {
+            "type": "object"
+          },
+          "guardian_policy": {
+            "type": "object"
+          },
+          "calendar_policy": {
+            "type": "object"
+          },
+          "grading_policy": {
+            "type": "object"
+          },
+          "attendance_policy": {
+            "type": "object"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "published_by": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "version_no",
+          "effective_from",
+          "effective_to",
+          "age_policy",
+          "guardian_policy",
+          "calendar_policy",
+          "grading_policy",
+          "attendance_policy",
+          "created_at",
+          "published_by"
+        ]
+      },
+      "InstitutionModelDraftTaxonomyDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "institution_type": {
+            "type": "string",
+            "enum": [
+              "PRE_PRIMARY",
+              "PRIMARY",
+              "SECONDARY",
+              "COLLEGE",
+              "POLYTECHNIC",
+              "TVET",
+              "UNIVERSITY"
+            ]
+          },
+          "local_label": {
+            "type": "string",
+            "maxLength": 120,
+            "nullable": true
+          },
+          "base_version_no": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "description": "Current version_no; 0 only while no version exists."
+          }
+        },
+        "required": [
+          "intent_id",
+          "institution_type",
+          "base_version_no"
+        ]
+      },
+      "InstitutionModelTaxonomyDraftResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draft_no": {
+            "type": "number"
+          },
+          "base_version_no": {
+            "type": "number"
+          },
+          "drafted_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "institution_type": {
+            "type": "string",
+            "enum": [
+              "PRE_PRIMARY",
+              "PRIMARY",
+              "SECONDARY",
+              "COLLEGE",
+              "POLYTECHNIC",
+              "TVET",
+              "UNIVERSITY"
+            ]
+          },
+          "local_label": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "draft_no",
+          "base_version_no",
+          "drafted_by",
+          "created_at",
+          "institution_type",
+          "local_label"
+        ]
+      },
+      "InstitutionModelLatestTaxonomyDraftDto": {
+        "type": "object",
+        "properties": {
+          "draft": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InstitutionModelTaxonomyDraftResponseDto"
+              }
+            ]
+          },
+          "current_version_no": {
+            "type": "number",
+            "description": "The base a new draft states; 0 when none."
+          }
+        },
+        "required": [
+          "draft",
+          "current_version_no"
+        ]
+      },
+      "InstitutionModelPublishedTaxonomyDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version_no": {
+            "type": "number"
+          },
+          "institution_type": {
+            "type": "string",
+            "enum": [
+              "PRE_PRIMARY",
+              "PRIMARY",
+              "SECONDARY",
+              "COLLEGE",
+              "POLYTECHNIC",
+              "TVET",
+              "UNIVERSITY"
+            ]
+          },
+          "local_label": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "published_by": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "version_no",
+          "institution_type",
+          "local_label",
+          "created_at",
+          "published_by"
         ]
       },
       "InstitutionModelCurrencyLineDto": {
@@ -353037,6 +353662,12 @@
               "$ref": "#/components/schemas/CountryProfileSummaryDto"
             }
           },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "next_cursor": {
             "type": "string",
             "nullable": true
@@ -353044,6 +353675,7 @@
         },
         "required": [
           "items",
+          "pagination",
           "next_cursor"
         ]
       },

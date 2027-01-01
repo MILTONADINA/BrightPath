@@ -10860,14 +10860,34 @@ export const API_OPERATIONS = {
     path: '/api/v1/organization/institutions/{id}/policy/history',
     tags: ['Organization institutions'],
   },
-  OrganizationInstitutionPolicyController_publish: {
-    method: 'PUT',
-    path: '/api/v1/organization/institutions/{id}/policy',
+  OrganizationInstitutionPolicyDraftsController_draftPolicy: {
+    method: 'POST',
+    path: '/api/v1/organization/institutions/{id}/policy/drafts',
     tags: ['Organization institutions'],
   },
-  OrganizationInstitutionsController_appendTaxonomy: {
+  OrganizationInstitutionPolicyDraftsController_policyDraft: {
+    method: 'GET',
+    path: '/api/v1/organization/institutions/{id}/policy/draft',
+    tags: ['Organization institutions'],
+  },
+  OrganizationInstitutionPolicyDraftsController_publishPolicy: {
     method: 'POST',
-    path: '/api/v1/organization/institutions/{id}/taxonomy-versions',
+    path: '/api/v1/organization/institutions/{id}/policy/publications',
+    tags: ['Organization institutions'],
+  },
+  OrganizationInstitutionTaxonomyDraftsController_draftTaxonomy: {
+    method: 'POST',
+    path: '/api/v1/organization/institutions/{id}/taxonomy-drafts',
+    tags: ['Organization institutions'],
+  },
+  OrganizationInstitutionTaxonomyDraftsController_publishTaxonomy: {
+    method: 'POST',
+    path: '/api/v1/organization/institutions/{id}/taxonomy-publications',
+    tags: ['Organization institutions'],
+  },
+  OrganizationInstitutionTaxonomyDraftsController_taxonomyDraft: {
+    method: 'GET',
+    path: '/api/v1/organization/institutions/{id}/taxonomy-draft',
     tags: ['Organization institutions'],
   },
   OrganizationInstitutionsController_create: {

@@ -200,11 +200,13 @@ import { proveRecordChoices } from './G3.3.choice-rows.spec-helper';
 import { proveSubjectDesignation } from './G3.3.subject-designation-rows.spec-helper';
 
 import { proveCohortHolderRead } from './G3.3.cohort-holder-rows.spec-helper';
+import { proveStoredSchoolCapability } from './G3.3.stored-school-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
   LINKED_OPTION: proveLinkedOption,
   SCHOOL_TYPE_OWNER: proveSchoolTypeOwner,
+  STORED_SCHOOL: proveStoredSchoolCapability,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
@@ -287,6 +289,22 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  // P5-44, feature 62 IS-AC1..7 and feature 11: the stored school capability.
+  // merge-receipts/verifier-b0101-institution-setup.json; supervisor ruling
+  // 2026-12-23, owner confirms before main.
+  STORED_SCHOOL: [
+    'institution.operation_access.read',
+    'institution.policy_draft.read',
+    'institution.policy_draft.save',
+    'institution.policy_version.list',
+    'institution.policy_version.publish',
+    'institution.taxonomy_draft.read',
+    'institution.taxonomy_draft.save',
+    'institution.taxonomy_version.list',
+    'institution.taxonomy_version.publish',
+    'settings.country_profile.select',
+    'settings.labels.manage',
+  ],
   // Feature 24 SV-8: the recorded owner of the tenant, in the handler.
   SCHOOL_TYPE_OWNER: [
     'school.institution_type.list',

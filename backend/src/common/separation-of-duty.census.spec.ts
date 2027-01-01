@@ -364,6 +364,27 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'staffing.subject_assignment.version.publish',
     proofs: ['src/hod/subject-assignments/subject-assignment.spec.ts'],
   },
+  // P5-44: publisher and drafter are two people.
+  // merge-receipts/verifier-b0101-institution-setup.json; supervisor ruling
+  // 2026-12-23, owner confirms before main.
+  {
+    id: 'institution.policy_version.publish',
+    proofs: [
+      'src/organization/P5-44.institution-country-setup.repo-contract.test.ts',
+    ],
+  },
+  {
+    id: 'institution.taxonomy_version.publish',
+    proofs: [
+      'src/organization/P5-44.institution-country-setup.repo-contract.test.ts',
+    ],
+  },
+  {
+    id: 'platform.country_profile.publish',
+    proofs: [
+      'src/organization/P5-44.institution-country-setup.repo-contract.test.ts',
+    ],
+  },
   {
     id: 'institution.milestone_definition.version.publish',
     proofs: [
@@ -855,6 +876,22 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'staffing.department_membership.version.list',
   'staffing.subject_assignment.version.draft',
   'staffing.subject_assignment.version.list',
+  // P5-44 set-up and country profile rows: one actor (same receipt).
+  'institution.operation_access.read',
+  'institution.policy_draft.read',
+  'institution.policy_draft.save',
+  'institution.policy_version.list',
+  'institution.setup.create',
+  'institution.taxonomy_draft.read',
+  'institution.taxonomy_draft.save',
+  'institution.taxonomy_version.list',
+  'settings.country_profile.list',
+  'settings.country_profile.select',
+  'settings.country_profile.selection_read',
+  'settings.country_profile.version_read',
+  'settings.labels.manage',
+  'settings.locale.contact_check',
+  'settings.locale.name_check',
   'institution.milestone_definition.version.draft',
   'institution.milestone_definition.version.list',
   'learner.achievement_record.version.draft',

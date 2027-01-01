@@ -32,7 +32,7 @@ import {
 } from './dto/country-profiles.dto';
 import * as docs from './country-profiles.controller.docs';
 import {
-  countryCode,
+  COUNTRY_CODE_PIPE,
   SchoolWrite,
   VALIDATE_LIMIT,
   WRITE_LIMIT,
@@ -62,14 +62,10 @@ export class CountryProfilesController {
   @docs.ApiGetVersionOk()
   getVersion(
     @Req() req: Request,
-    @Param('code') code: string,
+    @Param('code', COUNTRY_CODE_PIPE) code: string,
     @Param('version', ParseIntPipe) version: number,
   ) {
-    return this.service.getVersion(
-      requestActorId(req),
-      countryCode(code),
-      version,
-    );
+    return this.service.getVersion(requestActorId(req), code, version);
   }
 
   @Get('settings/country-profile')
@@ -133,12 +129,12 @@ export class CountryProfilesController {
   @docs.ApiUpsertOk()
   upsert(
     @Req() req: Request,
-    @Param('code') code: string,
+    @Param('code', COUNTRY_CODE_PIPE) code: string,
     @Body() dto: CountryProfileUpsertDto,
   ) {
     return this.service.upsertCatalogue(
       requestActorId(req),
-      countryCode(code),
+      code,
       dto,
       (req as Request & { user?: { sessionId?: string | null } }).user
         ?.sessionId ?? null,

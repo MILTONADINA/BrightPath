@@ -6,6 +6,7 @@ import {
   HttpCode,
   Param,
   ParseUUIDPipe,
+  type PipeTransform,
   Post,
   Query,
   Req,
@@ -49,6 +50,11 @@ const IDEMPOTENCY_HEADER = {
 };
 
 /** Feature 62 FR-003 / FR-004: institution creation and taxonomy versions. */
+/** No catalogue operation id is longer. */
+const OPERATION_ID_PIPE: PipeTransform<string, string> = {
+  transform: (value) => value.slice(0, 200),
+};
+
 @ApiTags('Organization institutions')
 @Controller('organization/institutions')
 @UseGuards(SupabaseGuard)
@@ -107,12 +113,8 @@ export class OrganizationInstitutionsController {
   operationAccess(
     @Req() req: AuthenticatedRequest,
     @Param('id', new ParseUUIDPipe()) id: string,
-    @Param('operation') operation: string,
+    @Param('operation', OPERATION_ID_PIPE) operation: string,
   ) {
-    return this.taxonomy.operationAccess(
-      setupActorOf(req),
-      id,
-      operation.slice(0, 200),
-    );
+    return this.taxonomy.operationAccess(setupActorOf(req), id, operation);
   }
 }

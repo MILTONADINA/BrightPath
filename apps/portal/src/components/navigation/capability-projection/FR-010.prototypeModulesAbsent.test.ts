@@ -223,10 +223,6 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
       ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
       ['/platform-admin/cohort-members', 'release.cohort_membership.draft_list'],
-      // Reviewed (feature 49 FR-019): EnterReceiptPage and VerifyReceiptPage call only
-      // /alumni/outcomes routes, each asking the alumni.outcomes.metric.activate grant.
-      ['/alumni/outcomes/receipts/enter', 'alumni.outcomes.metric.activate'],
-      ['/alumni/outcomes/receipts/verify', 'alumni.outcomes.metric.activate'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

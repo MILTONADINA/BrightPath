@@ -96,6 +96,12 @@ export function AlumniOutcomeTilesSection() {
           <Link component={RouterLink} to="/alumni/outcomes/geography" sx={{ minHeight: 24, display: 'inline-flex', alignItems: 'center' }}>
             Alumni geography
           </Link>
+          <Link component={RouterLink} to="/alumni/outcomes/receipts/enter" sx={{ minHeight: 24, display: 'inline-flex', alignItems: 'center' }}>
+            Enter outcome receipts
+          </Link>
+          <Link component={RouterLink} to="/alumni/outcomes/receipts/verify" sx={{ minHeight: 24, display: 'inline-flex', alignItems: 'center' }}>
+            Verify outcome receipts
+          </Link>
         </Box>
       </Box>
       <Typography variant="body2" color="text.secondary">

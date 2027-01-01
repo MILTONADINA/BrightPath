@@ -70,9 +70,6 @@ const NO_ENTRY: Record<string, string> = {
 const NOT_IN_RELEASE_BUILD: readonly string[] = [
   // J115/J165: pending school publication operations, not release screens.
   '/admin/core-subjects',
-  // Feature 49 FR-019: pending receipt operations, on no release list.
-  '/alumni/outcomes/receipts/enter',
-  '/alumni/outcomes/receipts/verify',
   '/admin/progression-policy',
   '/owner/billing',
   '/owner/schools/topology',

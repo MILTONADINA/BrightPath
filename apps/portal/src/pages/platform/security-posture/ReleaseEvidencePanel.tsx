@@ -22,6 +22,7 @@ import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useQuery } from '@tanstack/react-query';
+import { EvidenceStepUp } from './EvidenceStepUp';
 import {
   CODES,
   SURFACES,
@@ -125,6 +126,7 @@ export function ReleaseEvidencePanel() {
   let body;
   if (query.isPending) body = <PanelSkeleton label={COPY.loadingEvidence} />;
   else if (error?.code === CODES.evidenceMissing) body = <EvidenceMissing />;
+  else if (error?.code === CODES.stepUpRequired) body = <EvidenceStepUp onConfirmed={() => void query.refetch()} />;
   else if (error?.code === CODES.capabilityDenied) body = <Alert severity="warning">{COPY.deniedBody}</Alert>;
   else if (query.isError) body = <PostureErrorAlert error={query.error} onRetry={() => void query.refetch()} />;
   else body = <EvidenceSummary evidence={query.data} />;

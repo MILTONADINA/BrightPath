@@ -19,11 +19,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { fetchKeyVersions, isDenied } from './security-posture-api';
 import { COPY } from './security-posture-model';
+import { EvidenceOnlyPosture } from './EvidenceOnlyPosture';
+import { EvidenceWorkbench } from './EvidenceWorkbench';
 import { KeyRotationPanel } from './KeyRotationPanel';
 import { KeyVersionsPanel } from './KeyVersionsPanel';
 import { ReleaseEvidencePanel } from './ReleaseEvidencePanel';
 import { SecretInventoryPanel } from './SecretInventoryPanel';
-import { DeniedPage, OfflineBanner, PanelSkeleton, PostureErrorAlert } from './SecurityPostureParts';
+import { OfflineBanner, PanelSkeleton, PostureErrorAlert } from './SecurityPostureParts';
 
 const KEY_VERSIONS_QUERY_KEY = ['security-posture', 'key-versions'] as const;
 
@@ -38,7 +40,7 @@ export default function PlatformSecurityPosture() {
     refetchOnWindowFocus: false,
   });
 
-  if (keys.isError && isDenied(keys.error)) return <DeniedPage />;
+  if (keys.isError && isDenied(keys.error)) return <EvidenceOnlyPosture online={online} />;
 
   const refreshKeys = () => void queryClient.invalidateQueries({ queryKey: KEY_VERSIONS_QUERY_KEY });
 
@@ -61,6 +63,8 @@ export default function PlatformSecurityPosture() {
         <KeyRotationPanel online={online} onSettled={refreshKeys} />
         <SecretInventoryPanel rows={null} />
         <ReleaseEvidencePanel />
+        {/* After the keys answer: a denial swaps the page, which must not drop a half-filled form. */}
+        {keys.isSuccess && <EvidenceWorkbench online={online} />}
       </Stack>
     </Box>
   );

@@ -46,6 +46,7 @@ let evidenceResponse: () => Promise<unknown>;
 function routeGets() {
   mockGet.mockImplementation((url: string) => {
     if (url === '/security/keys') return Promise.resolve({ data: { items: [], next_cursor: null } });
+    if (url.startsWith('/security/release-evidence/')) return Promise.resolve({ data: { items: [], next_cursor: null } });
     if (url === '/security/release-evidence') return evidenceResponse();
     return Promise.reject(new Error(`unexpected ${url}`));
   });

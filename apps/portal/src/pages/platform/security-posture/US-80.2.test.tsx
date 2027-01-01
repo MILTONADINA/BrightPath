@@ -22,6 +22,11 @@ vi.mock('@/lib/api/backend-api-client', () => ({
 const online = { value: true };
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => online.value }));
 
+// The denied page is for a caller the projection answers no evidence duty.
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useCapabilityProjection: () => ({ status: 'ready', admitted: new Set<string>() }),
+}));
+
 import PlatformSecurityPosture from './PlatformSecurityPosture';
 import { SecretInventoryPanel } from './SecretInventoryPanel';
 import { toInventoryRow } from './SecretInventoryPanel.helpers';
@@ -59,6 +64,7 @@ let keysResponse: () => Promise<unknown>;
 function renderPage() {
   mockGet.mockImplementation((url: string) => {
     if (url === '/security/keys') return keysResponse();
+    if (url.startsWith('/security/release-evidence/')) return Promise.resolve({ data: { items: [], next_cursor: null } });
     if (url === '/security/release-evidence') return Promise.reject(apiError(503, 'SECURITY.EVIDENCE.MISSING'));
     return Promise.reject(new Error(`unexpected ${url}`));
   });

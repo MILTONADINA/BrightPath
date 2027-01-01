@@ -198,6 +198,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/draft-inventory': 'ops.signal_inventory.draft',
   '/platform-admin/approve-inventory': 'ops.signal_inventory.approve',
   '/platform-admin/cohort-members': 'release.cohort_membership.draft_list',
+  // Feature 80 FR-023.c: answered to a holder of either release evidence duty.
+  '/platform/security-posture': 'security.release_evidence.read',
   // P1-3: ClassesManagement reads /classes/form/* and posts /classes, both under
   // the BP-ACADEMIC-COHORT-001 school grant. Appended last: no grant home moves.
   '/admin/classes': 'BP-ACADEMIC-COHORT-001',

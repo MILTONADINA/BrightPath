@@ -139,7 +139,7 @@ function toPostureError(error: unknown, requestId: string): PostureRequestError 
 }
 
 /** Runs one call with a fresh correlation id that the error alert can show. */
-async function withCorrelation<T>(run: (headers: Record<string, string>) => Promise<T>): Promise<T> {
+export async function withCorrelation<T>(run: (headers: Record<string, string>) => Promise<T>): Promise<T> {
   const requestId = crypto.randomUUID();
   try {
     return await run({ 'X-Request-Id': requestId });
@@ -163,6 +163,7 @@ export function fetchReleaseEvidence(surface: Surface): Promise<ReleaseEvidence>
     const response = await backendApi.get<ReleaseEvidence>('/security/release-evidence', {
       headers,
       params: { surface },
+      ownSecondFactorStep: true,
     });
     return response.data;
   });

@@ -130,6 +130,7 @@ export class LmsGovernedRecordsReads {
       if (latest?.id === row.id) waiting.push(row);
     }
     return {
+      pagination: 'LIVE_KEYSET' as const,
       items: await governedViews(this.prisma, actor, waiting),
       nextAfter: rows.length > limit ? rows[limit - 1].id : null,
     };

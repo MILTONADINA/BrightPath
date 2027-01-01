@@ -8,6 +8,7 @@ import { LmsCompletionReadsController } from '../../lms/evidence/lms-completion-
 import { LmsDiscussionReadsController } from '../../lms/evidence/lms-discussion-reads.controller';
 import { LmsEvidenceController } from '../../lms/evidence/lms-evidence.controller';
 import { LmsMediaReadsController } from '../../lms/evidence/lms-media-reads.controller';
+import { LmsGovernanceDraftsController } from '../../lms/governance/drafts/lms-governance-drafts.controller';
 import { LmsGovernanceController } from '../../lms/governance/lms-governance.controller';
 import { LmsGovernedRecordsController } from '../../lms/governed-records/lms-governed-records.controller';
 import { LmsGovernedRecordsReadsController } from '../../lms/governed-records/lms-governed-records-reads.controller';
@@ -114,6 +115,10 @@ type Decider =
   // LMS; positive and negative proofs are the rows in G3.3.lms-rows.spec-helper.
   | 'LmsGovernedHandlerAdmission' // staff draft; the school-named approver publishes and reads
   | 'LmsClosedHandlerAdmission' // the shipped admission binding refuses every caller
+  // FR-009.d: staff grant drafts; the school-named approver reads and returns.
+  // merge-receipts/verifier-b0101-p5-42-part2.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  | 'LmsGovernanceDraftsAdmission'
   | 'InstitutionRulesCapabilityGuard' // live capability grant; leaf checked by rulesContextOf
   | 'NamedApproverOnWrite' // publish asks the school-named approver on its own transaction
   | 'ParticipationDefinitionApprover' // lifecycle service assertApprover in all four methods
@@ -307,6 +312,8 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'ReportCardDeliveryRolesGuard';
   if (LMS_GOVERNED.includes(r.controller)) return 'LmsGovernedHandlerAdmission';
   if (LMS_CLOSED.includes(r.controller)) return 'LmsClosedHandlerAdmission';
+  if (r.controller === LmsGovernanceDraftsController)
+    return 'LmsGovernanceDraftsAdmission';
   if (r.handler === OwnerContractController.prototype.read)
     return 'OwnerContractAuthorityResolver';
   return namedApproverDeciderOf(r) ?? 'NONE';

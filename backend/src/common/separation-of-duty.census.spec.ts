@@ -519,6 +519,12 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'lms.governance.record.publish',
     proofs: ['src/lms/lms-lifecycle-grant-holder-families.route.spec.ts'],
   },
+  // FR-009.d: merge-receipts/verifier-b0101-p5-42-part2.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'lms.governance.drafts.return',
+    proofs: ['src/lms/governance/drafts/lms-governance-journey.route.spec.ts'],
+  },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
@@ -998,6 +1004,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'lms.media.representation.read',
   'lms.media.representation.history.read',
   'lms.media.representation.version.read',
+  // FR-009.d list and draft decide nothing; the approval is record.publish.
+  'lms.governance.drafts.list',
+  'lms.governance.drafts.create',
   'lms.governance.record.read',
   'lms.governance.record.history.read',
   'lms.governance.record.version.read',

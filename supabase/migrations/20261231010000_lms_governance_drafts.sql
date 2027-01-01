@@ -72,17 +72,31 @@ CREATE TABLE public.lms_governance_draft_returns (
   FOREIGN KEY (tenant_id, organization_id, draft_id)
     REFERENCES public.lms_governance_drafts (tenant_id, organization_id, id) ON DELETE CASCADE
 );
-DO $$
-DECLARE t text;
-BEGIN
-  FOREACH t IN ARRAY ARRAY['lms_governance_drafts', 'lms_governance_draft_entries', 'lms_governance_draft_returns'] LOOP
-    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
-    EXECUTE format('CREATE POLICY %I ON public.%I FOR ALL TO anon, authenticated USING (false) WITH CHECK (false)', t || '_deny_direct', t);
-    EXECUTE format('REVOKE ALL ON TABLE public.%I FROM anon, authenticated, service_role', t);
-    EXECUTE format('GRANT SELECT, INSERT ON TABLE public.%I TO service_role', t);
-    EXECUTE format('CREATE TRIGGER %I BEFORE UPDATE OR DELETE ON public.%I FOR EACH ROW EXECUTE FUNCTION public.bp_lms_record_custody()', t || '_append_only', t);
-    EXECUTE format('CREATE TRIGGER %I BEFORE TRUNCATE ON public.%I FOR EACH STATEMENT EXECUTE FUNCTION public.bp_lms_append_only_guard()', t || '_no_truncate', t);
-  END LOOP;
-END;
-$$;
+ALTER TABLE public.lms_governance_drafts ENABLE ROW LEVEL SECURITY;
+CREATE POLICY lms_governance_drafts_deny_direct ON public.lms_governance_drafts
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+REVOKE ALL ON TABLE public.lms_governance_drafts FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT, INSERT ON TABLE public.lms_governance_drafts TO service_role;
+CREATE TRIGGER lms_governance_drafts_append_only BEFORE UPDATE OR DELETE ON public.lms_governance_drafts
+  FOR EACH ROW EXECUTE FUNCTION public.bp_lms_record_custody();
+CREATE TRIGGER lms_governance_drafts_no_truncate BEFORE TRUNCATE ON public.lms_governance_drafts
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_lms_append_only_guard();
+ALTER TABLE public.lms_governance_draft_entries ENABLE ROW LEVEL SECURITY;
+CREATE POLICY lms_governance_draft_entries_deny_direct ON public.lms_governance_draft_entries
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+REVOKE ALL ON TABLE public.lms_governance_draft_entries FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT, INSERT ON TABLE public.lms_governance_draft_entries TO service_role;
+CREATE TRIGGER lms_governance_draft_entries_append_only BEFORE UPDATE OR DELETE ON public.lms_governance_draft_entries
+  FOR EACH ROW EXECUTE FUNCTION public.bp_lms_record_custody();
+CREATE TRIGGER lms_governance_draft_entries_no_truncate BEFORE TRUNCATE ON public.lms_governance_draft_entries
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_lms_append_only_guard();
+ALTER TABLE public.lms_governance_draft_returns ENABLE ROW LEVEL SECURITY;
+CREATE POLICY lms_governance_draft_returns_deny_direct ON public.lms_governance_draft_returns
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+REVOKE ALL ON TABLE public.lms_governance_draft_returns FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT, INSERT ON TABLE public.lms_governance_draft_returns TO service_role;
+CREATE TRIGGER lms_governance_draft_returns_append_only BEFORE UPDATE OR DELETE ON public.lms_governance_draft_returns
+  FOR EACH ROW EXECUTE FUNCTION public.bp_lms_record_custody();
+CREATE TRIGGER lms_governance_draft_returns_no_truncate BEFORE TRUNCATE ON public.lms_governance_draft_returns
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_lms_append_only_guard();
 COMMIT;

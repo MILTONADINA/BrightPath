@@ -180,8 +180,9 @@ export class LmsGovernanceDraftViewDto {
 }
 
 export class LmsGovernanceDraftPageDto {
-  @ApiProperty({ type: [LmsGovernanceDraftViewDto] })
+  @ApiProperty({ type: [LmsGovernanceDraftViewDto], maxItems: 20 })
   items!: LmsGovernanceDraftViewDto[];
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: Number, nullable: true }) nextBefore!: number | null;
   /** The version a new draft is written against. */
   @ApiProperty() publishedVersion!: number;

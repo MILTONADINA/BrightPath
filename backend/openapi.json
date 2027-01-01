@@ -372870,10 +372870,17 @@
         "type": "object",
         "properties": {
           "items": {
+            "maxItems": 20,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/LmsGovernanceDraftViewDto"
             }
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           },
           "nextBefore": {
             "type": "number",
@@ -372885,6 +372892,7 @@
         },
         "required": [
           "items",
+          "pagination",
           "nextBefore",
           "publishedVersion"
         ]
@@ -374168,6 +374176,12 @@
               "$ref": "#/components/schemas/LmsGovernedRecordViewDto"
             }
           },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "nextAfter": {
             "type": "string",
             "format": "uuid",
@@ -374176,6 +374190,7 @@
         },
         "required": [
           "items",
+          "pagination",
           "nextAfter"
         ]
       },

@@ -138,6 +138,7 @@ import {
   proveSchoolRecord,
 } from './G3.3.record-rows.spec-helper';
 import { proveLmsGoverned, proveLmsRefusal } from './G3.3.lms-rows.spec-helper';
+import { proveLmsDrafts } from './G3.3.lms-draft-rows.spec-helper';
 import {
   proveOpsSignal,
   provePlatformInvitation,
@@ -232,6 +233,7 @@ const PROVERS = {
   SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
   LMS_REFUSED: proveLmsRefusal,
   LMS_GOVERNED: proveLmsGoverned,
+  LMS_DRAFTS: proveLmsDrafts,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
@@ -573,12 +575,20 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'lms.discussion.retention_plan.draft',
     'lms.offline.quiz.proof.draft',
     'lms.governed.record.publish',
+    'lms.governed.offline_quiz_proofs.pending',
     'lms.governed.record.draft.read',
     'lms.governed.record.read',
     'lms.governed.record.history.read',
     'lms.governed.record.version.read',
   ],
   // Refused by the shipped LMS admission bindings, whoever calls.
+  // FR-009.d: merge-receipts/verifier-b0101-p5-42-part2.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  LMS_DRAFTS: [
+    'lms.governance.drafts.list',
+    'lms.governance.drafts.create',
+    'lms.governance.drafts.return',
+  ],
   LMS_REFUSED: [
     'lms.discussion.policy.publish',
     'lms.discussion.policy.read',
@@ -848,6 +858,7 @@ const STEP_UP: readonly string[] = [
   'identity.invitation.revoke',
   'identity.invitation.reissue',
   'identity.recovery_link.issue',
+  'lms.governed.record.publish',
   'access.role_grant.issue',
   'access.role_grant.revoke',
   'access.named_approver.issue',

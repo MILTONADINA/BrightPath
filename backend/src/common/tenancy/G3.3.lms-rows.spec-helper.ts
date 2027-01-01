@@ -8,6 +8,7 @@ import { ContextIdFactory, Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Test } from '@nestjs/testing';
 import { approverOperation } from '../../approver-grants/approver-families';
+import { LMS_APPROVER_FAMILIES } from '../../lms/lms-approver-families';
 import {
   ADMIN,
   FOREIGN,
@@ -62,7 +63,7 @@ const STUDENT = '40000000-0000-4000-8000-000000000001';
 const POST = '40000000-0000-4000-8000-000000000002';
 const STRANGER = '40000000-0000-4000-8000-000000000003';
 
-interface Caller {
+export interface Caller {
   person?: string;
   tenant?: string;
   school?: string;
@@ -70,7 +71,7 @@ interface Caller {
 }
 
 /** ADMIN drafts and is staff; PERSON is staff and named for every family. */
-function school() {
+export function school() {
   const approvers = world();
   const records = governedWorld();
   records.tables.schools.rows.push({
@@ -79,10 +80,16 @@ function school() {
   });
   for (const row of approvers.db.user_roles.rows)
     Object.assign(row, { role: 'teacher' });
-  for (const family of Object.values(GOVERNED))
+  // Staff is a stored teacher grant (OWNER-GRANT-001), never a role label.
+  for (const principal_id of [ADMIN, PERSON, OTHER])
+    approvers.seed({ principal_id, role: 'teacher', operations: [] });
+  for (const family of [
+    ...Object.values(GOVERNED).map((governed) => governed.approver),
+    LMS_APPROVER_FAMILIES.lms_transfer_limits,
+  ])
     approvers.nominated({
       principal_id: PERSON,
-      operations: [approverOperation(family.approver)],
+      operations: [approverOperation(family)],
       effective_to: null,
     });
   const queryRaw = (
@@ -132,7 +139,7 @@ function school() {
   return { approvers, records, prisma: asPrisma(client) };
 }
 
-async function controllerOf<T>(
+export async function controllerOf<T>(
   module: Type<unknown>,
   controller: Type<T>,
   prisma: object,
@@ -151,7 +158,7 @@ async function controllerOf<T>(
   return moduleRef.resolve(controller, context, { strict: false });
 }
 
-const requestOf = <T>(caller: Caller): T =>
+export const requestOf = <T>(caller: Caller): T =>
   new ExecutionContextHost([
     {
       user: {
@@ -198,7 +205,7 @@ const completion = {
 const media = { materialId: POST, profileId: 'profile-1' };
 
 /** '<status>[ <code>]' of a refusal; anything else fails the test. */
-async function answer(run: () => Promise<unknown>): Promise<string> {
+export async function answer(run: () => Promise<unknown>): Promise<string> {
   try {
     await run();
     return 'ADMIT';
@@ -430,11 +437,6 @@ const CALLERS: Record<string, Caller> = {
   impersonated: { impersonated: true },
 };
 
-/** The governance reads declare roles; every other LMS route skips them. */
-const rolesDecide = (route: CompiledRoute) =>
-  route.controller === LmsGovernanceController &&
-  route.handler.name !== 'publish';
-
 export const proveLmsRefusal: Prover = async (route) => {
   requireGuard(route, SupabaseGuard);
   const call = refusedCall(route);
@@ -442,6 +444,22 @@ export const proveLmsRefusal: Prover = async (route) => {
   for (const [name, caller] of Object.entries(CALLERS))
     actual[name] = await answer(() => call(school().prisma, caller));
   const area = route.controller.name;
+  // The governance reads are bound: only the family's named approver passes
+  // the school scope; with nothing published, one version is a plain 404.
+  if (
+    route.controller === LmsGovernanceController &&
+    route.handler.name !== 'publish'
+  )
+    return {
+      actual,
+      expected: {
+        positive: '404',
+        namedPerson: route.handler.name === 'history' ? 'ADMIT' : '404',
+        siblingSchool: '404',
+        foreignTenant: '404',
+        impersonated: '403',
+      },
+    };
   const closed = area.startsWith('LmsAccess')
     ? '409 LMS.ACCESS.OPERATION_NOT_AVAILABLE'
     : area.startsWith('LmsGovernance')
@@ -453,8 +471,7 @@ export const proveLmsRefusal: Prover = async (route) => {
       positive: closed,
       namedPerson: closed,
       siblingSchool: '404',
-      // RolesGuard, where it decides, refuses a foreign principal first.
-      foreignTenant: rolesDecide(route) ? '403 OPERATION.NOT_PERMITTED' : '404',
+      foreignTenant: '404',
       impersonated: '403',
     },
   };
@@ -504,13 +521,13 @@ async function governedCall(
   const drafting = method.startsWith('draft') && method !== 'draft';
   if (!drafting && method !== 'publish')
     await publish({ person: PERSON }, SCHOOL);
-  if (change === 'revoked') {
-    if (drafting) data.approvers.db.user_roles.rows.splice(0);
-    else data.approvers.db.access_grants.rows.splice(0);
-  }
+  // Teacher grants and nominations are both rows of the one grant store.
+  if (change === 'revoked') data.approvers.db.access_grants.rows.splice(0);
   const req = as(caller);
   const query = { schoolId };
   const calls: Record<string, () => Promise<unknown>> = {
+    pending: () =>
+      reads.pending(req, 'offline-quiz-proofs', { ...query, limit: 20 }),
     draftHold: () => writes.draftHold(req, hold(schoolId)),
     draftPlan: () =>
       writes.draftPlan(req, {
@@ -559,8 +576,10 @@ export const proveLmsGoverned: Prover = async (route) => {
   actual.afterRevocation = await governedCall(route, allowed, 'revoked');
   if (method === 'publish')
     actual.ownDraft = await governedCall(route, allowed, 'ownDraft');
-  const unnamed = '403 APPROVER_NOT_NAMED';
-  const gone = drafting ? '404' : '403 APPROVER_NOT_NAMED_YET';
+  // The queue hides itself from anyone not named, as the school scope does.
+  const hidden = method === 'pending';
+  const unnamed = hidden ? '404' : '403 APPROVER_NOT_NAMED';
+  const gone = drafting || hidden ? '404' : '403 APPROVER_NOT_NAMED_YET';
   return {
     actual,
     expected: {

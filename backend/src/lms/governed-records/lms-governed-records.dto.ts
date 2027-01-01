@@ -131,6 +131,7 @@ export class LmsPendingQueryDto extends LmsSchoolQueryDto {
 export class LmsPendingPageDto {
   @ApiProperty({ type: [LmsGovernedRecordViewDto], maxItems: 20 })
   items!: LmsGovernedRecordViewDto[];
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   nextAfter!: string | null;
 }

@@ -36,6 +36,7 @@ export async function myDrafts(
   const items = [];
   for (const row of page) items.push(await draftView(prisma, row));
   return {
+    pagination: 'LIVE_KEYSET' as const,
     items,
     nextBefore: rows.length > PAGE ? page[PAGE - 1].draft_no : null,
     publishedVersion: await publishedVersion(prisma, actor, family),
@@ -65,6 +66,7 @@ export async function waitingDraft(
       select: { id: true },
     }));
   return {
+    pagination: 'LIVE_KEYSET' as const,
     items: view && view.status === 'waiting' && !own ? [view] : [],
     nextBefore: null,
     publishedVersion: await publishedVersion(prisma, actor, family),

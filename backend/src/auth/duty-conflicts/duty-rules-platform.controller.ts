@@ -17,6 +17,7 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { type AuthenticatedRequest } from '../authenticated-request.interface';
+import { RecentReauthGuard } from '../recent-reauth.guard';
 import { SupabaseGuard } from '../supabase.guard';
 import { PlatformOperatorGrantGuard } from '../../platform/platform-operator-grant.guard';
 import { ProjectedResponse } from '../../common/validation/response-projection';
@@ -53,6 +54,7 @@ export class PlatformDutyRulesController {
   }
 
   @Post('drafts')
+  @UseGuards(RecentReauthGuard)
   @ProjectedResponse(Out.DutyRuleDraftResponseDto, { created: true })
   @Throttle(DUTY_RULE_WRITE_LIMIT)
   @ApiOperation({ summary: 'Draft a platform duty-rule version' })
@@ -66,6 +68,7 @@ export class PlatformDutyRulesController {
   }
 
   @Post('drafts/:id/approvals')
+  @UseGuards(RecentReauthGuard)
   @ProjectedResponse(Out.DutyRuleApprovalResponseDto, { created: true })
   @Throttle(DUTY_RULE_WRITE_LIMIT)
   @ApiOperation({ summary: 'Approve a draft written by someone else' })
@@ -80,6 +83,7 @@ export class PlatformDutyRulesController {
   }
 
   @Post('drafts/:id/publications')
+  @UseGuards(RecentReauthGuard)
   @ProjectedResponse(Out.DutyRulePublicationResponseDto, { created: true })
   @Throttle(DUTY_RULE_WRITE_LIMIT)
   @ApiOperation({ summary: 'Publish an approved draft as the next version' })

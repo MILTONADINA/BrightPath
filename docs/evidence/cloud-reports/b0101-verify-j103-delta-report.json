@@ -1,0 +1,132 @@
+{
+ "verdict": "ACCEPT",
+ "head": "bac091bdaa70e96f84d4125f64a5bbafdff6b5e5",
+ "base": "origin/dev 487a9945984df6a7a52b5b3b8aa426e5036eac67 (merge base of the head)",
+ "item": "J103",
+ "judged": "4468a193e7..bac091bdaa without what dev brought: fix bd635a2d7d, the hand resolutions of merge 4eb4533cb5 (both sides kept; generated files rewritten afterwards), and the migration renumber, generated and pin commits",
+ "summary": "No HIGH found. The four HIGH of the earlier verdict are closed. Four MEDIUM remain listed; none stops the merge under the brief.",
+ "findings": [
+  {
+   "severity": "MEDIUM",
+   "title": "Second factor is not read again after the lock",
+   "where": [
+    "backend/src/institution-rules/institution-rule-duty.helper.ts:17-31",
+    "backend/src/university/university-structure-write.helper.ts:55-97",
+    "backend/src/auth/role-grants/school-capability-holding.helper.ts (secondFactorVerified defaults to the request snapshot)"
+   ],
+   "scenario": "Probe: the session's auth_mfa_elevations row was revoked after admission and before the writing transaction. Programme draft, curriculum rule, certification rule and certification decision each answered 201 and stored one row; a structure department create answered 201 and a course publication 200.",
+   "against": "Addendum 2027-01-01 00:25 of b0101-RULES: a proof that ran out during the wait refuses, with no row and a free key. No test covers it.",
+   "why_not_high": "PROVISIONAL judgement. The person proved the factor when the request was admitted and still holds the grant, which is read again; the window is one request. A search of origin/dev for loadSessionElevation and loadSessionAssurance found no domain writer that reads it again. If the lead holds the addendum as a merge bar, this verdict becomes FIX.",
+   "smallest_repair": "Inside requireLiveRuleDuty and structureWrite, after the lock, call loadSessionElevation(tx, actor, providerSessionId) and refuse with SECURITY.STEP_UP.REQUIRED marked provenNoEffect; add one test for each writer family."
+  },
+  {
+   "severity": "MEDIUM",
+   "title": "One programme draft blocks deletion of its department for good",
+   "where": [
+    "backend/src/university/university-department-delete.helper.ts:76-81",
+    "supabase/migrations/20261223225300_academic_programme_versions.sql:80-95"
+   ],
+   "scenario": "A draft is made by mistake and never published. DELETE of the department answers 409 'This department has programme drafts.'; deleting the draft row is refused by the append-only trigger, and no discard or withdraw route exists. Probe confirmed both.",
+   "smallest_repair": "An append-only draft withdrawal record that the count leaves out, or at least a message that says the department can no longer be removed. A refusal, no data loss."
+  },
+  {
+   "severity": "MEDIUM",
+   "title": "An open version draft of a moved department is stranded",
+   "where": [
+    "backend/src/university/university-course-writer.helper.ts:52-64",
+    "backend/src/university/university-course-publication.helper.ts (retireCourse, COURSE_FOREIGN_DRAFT)"
+   ],
+   "scenario": "Course published at A, version 2 drafted, department's faculty moved to B (set directly in the fixture). Draft list of A and of B: empty. Discard by A: 409 COURSE_DRAFT_NOT_NEW. New draft by B: 409 COURSE_DRAFT_EXISTS. Retire: 409 COURSE_FOREIGN_DRAFT. Publish: 409 COURSE_DEPARTMENT_MOVED. Only moving the department back frees it.",
+   "note": "A department update accepts faculty_id, so a move to another school's faculty may be possible through the product; not tried through HTTP.",
+   "smallest_repair": "Let the current school's publisher retire or remove the foreign draft, with an audit row."
+  },
+  {
+   "severity": "MEDIUM",
+   "title": "Course form offers only the first 100 departments",
+   "where": [
+    "apps/portal/src/pages/university/course-catalogue/CourseCataloguePage.tsx:80",
+    "apps/portal/src/pages/university/course-catalogue/CourseForm.tsx (Department select)"
+   ],
+   "scenario": "A school with more than 100 departments: the rest cannot be chosen; there is no Load more departments button.",
+   "smallest_repair": "Add the button that calls departments.fetchNextPage, as drafts and courses have."
+  },
+  {
+   "severity": "LOW",
+   "title": "The course page keeps one intent only",
+   "where": [
+    "apps/portal/src/pages/university/course-catalogue/useCourseCatalogue.ts"
+   ],
+   "scenario": "Send content A, lose the answer, send B, send A again: A gets a new intent id. By reading the code the server refuses the duplicate by course code, so no second write. Not run.",
+   "smallest_repair": "Keep a map of content to intent, as structureWriter does."
+  },
+  {
+   "severity": "LOW",
+   "title": "The narrowed replay scope in the guard has no test of its own",
+   "where": [
+    "backend/src/institution-rules/institution-rules-capability.guard.ts (request.organizationScope)"
+   ],
+   "scenario": "Mutation: removing the assignment left all 8 J103 tests green, because the ReplayedThrough check also refuses."
+  },
+  {
+   "severity": "LOW",
+   "title": "Two list files changed in earlier J103 commits",
+   "where": [
+    "apps/portal/src/tests/receipts/intentless-writers.json (+1: lib/api/university/course-catalogue.ts)",
+    "backend/src/common/validation/controller-contract-baseline.json (-2, tighter)"
+   ],
+   "scenario": "Both are outside the fix delta. The added entry is an API module whose caller mints the intent; the owner may want to see it."
+  }
+ ],
+ "ac": {
+  "AC1": "PASS. Own probe over AppModule HTTP routes. Four rule writes: no grant 403, administrator label 403, other school 404, other tenant 404, support session 403, no factor 403 STEP_UP, 20-minute-old factor 403 STEP_UP, no row in any case. Eight structure and course writes: none, label, support, no factor, old factor 403 on all eight; sibling and foreign holders 404 on seven and 409 COURSE_DRAFT_NOT_OPEN on discard. The factor-after-admission case is the first MEDIUM.",
+  "AC2": "PASS. Drafter holding both duties refused publication twice, second session included (403 COURSE_PUBLISHER_IS_DRAFTER). Programme self-publication refused in academic-programme.service.ts publish() (unchanged). Tenant and school predicates read in the changed queries. Department child counts are keyed on department_id alone on purpose, and can only refuse more.",
+  "AC3": "PASS. Builder tests 'J103 AC1 ... withdrawal frees the key' and 'J103 AC2 draft first ... moved department refusal frees the key' pass. Probe: two concurrent programme drafts with one key answered 201 and 409, then replay 201, one row for that key. A second key is a second intent and makes a second draft.",
+  "AC4": "J103 FINAL yes (see items).",
+  "AC5": "See answers.",
+  "AC6": "No red found that origin/dev lacks (see reds)."
+ },
+ "answers": {
+  "1": "Yes. HIGH 1 (writes after withdrawal) closed: requireLiveRuleDuty under lockSchoolGrants in institution-rules-scope.helper.ts appendVersion, academic-programme.service.ts draft and tvet-certification-decision.service.ts record; mutation makes 4 tests fail. HIGH 2 (cross-school replay) closed by ReplayedThrough in the guard; mutation makes 4 fail. HIGH 3 (orphan draft) closed; mutation makes 2 fail. HIGH 4 (moved-course replay) closed by currentVersionScope and the intent-lookup check; mutation makes 1 fail. MEDIUM: department deletion takes the structure lock (structureTransaction); moved-department programme refusal frees the key; the three duties have requirement mappings and a contract test; the seven structure operations are classified and the census equality is unchanged.",
+  "2": "No. lockDepartmentSchool takes SELECT FOR UPDATE on the department before the counts, so every insert with a foreign key to it (academic_programs, university_courses ON DELETE CASCADE; university_course_versions RESTRICT) either commits before the count or waits and fails. The one child with no such key, academic_programme_drafts, has one writer (academic-programme.service.ts draft), which holds the structure lock. The writer that does not take the lock is the programme publication (academic-programme-publish.helper.ts academic_programs.create); the foreign key covers it. A grep of backend, edge functions and portal found no other insert.",
+  "3": "No. academic_programme_drafts has no foreign key on department_id (migration 20261223225300), so nothing cascades, and an append-only trigger refuses deletion. A draft of a drifted tenant would stay as a dangling row, not be lost. The service writes only drafts whose department was checked in the tenant, so drift needs a direct database change.",
+  "4": "Yes. The guard's grant source (schoolsHolding) and the new recheck both end in holdsCapability, so the same holders pass. All four write routes carry organization_id in the body; the programme draft route declares university.curriculum_rule.version, the duty the service rereads. Rule reads and TVET reads do not call the recheck. All four writes answered 201 for a holder in the builder tests. The named approver paths are unchanged.",
+  "5": "J103 FINAL: yes."
+ },
+ "items": [
+  {
+   "item": "J103",
+   "final": "yes",
+   "detail": "Menu entries /university/academic-structure and /university/course-catalogue (nav-bound-screens.ts:68-69), no typed identifiers, school, faculty, department and course lists come from product routes, admitted by stored grants and refused without. Release admission not counted. Listed limits: the four MEDIUM."
+  }
+ ],
+ "reds": {
+  "backend_unit": "13 suites, 18 tests red out of 8684; the same 18 names on origin/dev, run here: G3.3 enumeration, G3.3 analytics.participation_definition.publish and students.picker.list, G3.3 wave a2, DTO and projection censuses (FR-001/002/003/004/006/015, G3.6), INV-AUTHZ-355, four OWNER-GRANT-001 ratchets, research catalogue release refusal, separation-of-duty census. Separation census: head misses only transport.handover_authority.learner.list; dev misses that and school.record_choices.read. G3.3 enumeration list has no line on one side only.",
+  "backend_repo_contract": "3 tests red, same names on origin/dev: AS-R3-AC2 durable roster mark (2), FR-003 quiz list (1)",
+  "portal": "FR-010 prototypeModulesAbsent 'ships exactly the reviewed list A bindings' (also red on dev); g52-receipt-census 2 tests (dev red with identical added lines)"
+ },
+ "commands": [
+  "jest -c jest.repo-contract.config.js university-course-chain.FR-025 -> Tests: 16 passed, 16 total",
+  "same file plus temporary probes, -t PROBE -> Tests: 16 skipped, 7 passed, 23 total (probe file removed)",
+  "mutations with -t J103: H1 4 failed; H2 scope line 0 failed; H2 replay check 4 failed; H3 2 failed; H4 1 failed; appendVersion recheck 2 failed (files restored)",
+  "jest on institution-rules tvet university release-catalogue separation-of-duty G3.3 idempotency role-grants validation graph-institution-model -> Tests: 18 failed, 8666 passed, 8684 total",
+  "jest -c jest.repo-contract.config.js on institution-rules tvet university release-catalogue G3.3 role-grants -> Tests: 3 failed, 348 passed, 351 total",
+  "vitest feature-88, feature-41, navigation -> Tests 1 failed | 295 passed (296)",
+  "vitest src/tests/receipts -> Tests 2 failed | 49 passed (51)",
+  "backend tsc --noEmit -> 0 errors; portal typecheck -> PASS; eslint --max-warnings=0 on changed backend and portal files -> exit 0",
+  "node scripts/census-pins.mjs --check -> PASS, no REFUSED line",
+  "node scripts/shared-ts-projection.mjs --check -> PASS; generate-operation-catalogue.mjs left no change",
+  "git diff --name-status origin/dev...bac091bdaa -- supabase/migrations -> two added migrations, one test helper pin edit; no existing migration changed",
+  "detached checkout before leaving it: git status --porcelain printed nothing"
+ ],
+ "not_checked": [
+  "Lock races between two real PostgreSQL transactions: the fixture is PGlite with one application query at a time.",
+  "backend/openapi.json freshness: scripts/check-openapi-freshness.mjs fails to build on origin/dev and on the head (jest not found in common/testing/app-module-routes.spec-helper.ts).",
+  "The new preflight-g3-4 pins (463 operations, 501 tables) were not measured on PostgreSQL.",
+  "The Dart clients (not regenerated by rule), Playwright, and the whole backend and portal suites.",
+  "Earlier LOW: a named programme publisher's stored answer after the nomination is withdrawn was not run again."
+ ],
+ "provisional": [
+  "The factor-after-lock finding is rated MEDIUM, not HIGH (reason in the finding)."
+ ],
+ "hand_written_lines": 0
+}

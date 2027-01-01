@@ -83,6 +83,7 @@ const EN: Record<string, string> = {
   'appeal.open_note': 'While an appeal is open, the decision it targets stays under appeal; it never silently becomes ineligible.',
 
   'engagement.title': 'Support suggestions',
+  'engagement.not_measured': 'Not measured',
   'engagement.not_available': 'Support suggestions are not available. They appear only under an approved, explainable model and purpose.',
   'engagement.note': 'These suggestions only prompt a human conversation. They never decide anything about a learner’s studies.',
   'engagement.model': 'Model {version}, purpose: {purpose}',

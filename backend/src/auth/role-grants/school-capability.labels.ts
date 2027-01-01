@@ -147,6 +147,7 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   Activities: {
     'learner.certificate_record.version.draft':
       'Draft learner certificate records',
+    'activities.sports_team.manage': 'Create and manage sports teams',
     'activity.event.schedule': 'Schedule activity events',
     'activity.media.publish': 'Publish activity photos and media',
     'activity.media.withdraw': 'Withdraw published activity media',

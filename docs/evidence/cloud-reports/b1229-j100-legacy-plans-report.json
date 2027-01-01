@@ -1,0 +1,56 @@
+{
+  "verdict": "DONE",
+  "head": "dc6da5eed8",
+  "base": "origin/dev a562202298",
+  "built": [
+    "feature-19 FR-034 rows PLAN-TABLE-1..3 (PROVISIONAL) in features/feature-19-finance-collection.md, written before the code.",
+    "GET /finance/subscription-plans reads plan_catalog with plan_definitions (backend/src/finance/finance-subscription-plans.helper.ts). Route, roles and field names unchanged. openapi.json not touched.",
+    "DELETE /finance/subscription-plans/:planId keeps its platform-admin gate and refuses with OPERATION.NOT_PERMITTED; no read, no write.",
+    "No runtime file under backend/src reads or writes subscription_plans (census: finance-legacy-plan-table.spec.ts). No migration, no row moved or dropped, no price rule changed."
+  ],
+  "spec_tests": [
+    "src/finance/finance-legacy-plan-table: Tests: 4 passed, 4 total",
+    "src/finance: base Tests: 1 failed, 6825 passed; head Tests: 1 failed, 6829 passed (same red: FR-001 scan, obligations/finance-obligation-capture.helper.ts:200)",
+    "src/release-catalogue + production-mode-admission-census: base and head Tests: 2 failed, 609 passed (same two names)",
+    "src/common src/auth/platform-operator src/platform src/entitlements: base and head Tests: 24 failed, 11686 passed (same names)",
+    "jest.repo-contract.config.js: base and head Tests: 39 failed, 1326 passed (same names)",
+    "tsc --noEmit: exit 0; eslint on the changed files: exit 0"
+  ],
+  "red_before_code": [
+    "census, list route, list service and delete service cases failed before the code: Tests: 11 failed, 35 passed",
+    "operator delete through the real RolesGuard, against dev's service: Expected: 403 Received: 200",
+    "widened census with a temporary relation-read line in a runtime file: Tests: 1 failed; line removed: passes"
+  ],
+  "checks": [
+    "unbounded-queries: PASS: 8822 backend files, 1846 findMany calls, zero unbounded",
+    "god-files: PASS: 8405 source files scanned with four per-tree floors",
+    "gates [36] [43] [44]: PASS",
+    "check-domain-persistence-contract / check-migration-rls: red on platform_pricing tables that are on origin/dev; this branch adds no table",
+    "check-release-catalogue: failures=17 unmapped_new=17; this branch adds no route",
+    "check-openapi-freshness: could not run: nest build fails on the untouched src/common/testing/app-module-routes.spec-helper.ts (Cannot find name 'jest')",
+    "semgrep ratchet (gate 8): not run, semgrep is not installed here; the tenant rule at brightpath-invariants.yml:571 matches findFirst/findUnique by id, and the new reads are findMany"
+  ],
+  "changed_assertions": [
+    "finance-subscription-catalog.service.spec.ts: list read subscription_plans -> reads plan_catalog + plan_definitions",
+    "same file: null prices listed as '0.00' -> a catalogue row with no definition is not listed",
+    "same file: malformed money still rejects, now from the definition's yearly price",
+    "finance-platform-writes.service.spec.ts: delete deletes + audits, 404 when absent, fails when the audit fails, global delete without audit row -> delete refuses and writes nothing",
+    "finance-adjudication-writes.spec.ts: delete waits for its audit row -> delete refuses, no write, no audit row"
+  ],
+  "missing": [
+    "Grant-only admitting case: waits for staff admission on dev. The route cases here are role-label cases.",
+    "Join step: PLATFORM_INVARIANTS_SPEC.md, the sentence starting 'The subscription-plan delete writes its audit row' is now stale (not edited: invariant spec).",
+    "Join step: finance-platform-audit.helper.ts has no runtime caller; its removal needs backend/mutation-allowlist.json, backend/.mutation-score-baseline.json, scripts/masterpiece/reachable_files.json and two specs.",
+    "Portal not changed. The delete controls now always refuse (apps/portal/src/lib/api/financial/subscription-management.ts:106, apps/portal/src/lib/api/platform/revenue.ts:253).",
+    "Portal: pages/platform/SubscriptionPlansManager.tsx reads is_active, which this route never returned, so every listed plan shows Inactive (visible now that the list can have rows).",
+    "The subscription_plans table, its Prisma model and the plan_features (cascade) and tenant_plans (no action) foreign keys remain; no row is changed, so none is orphaned by this branch."
+  ],
+  "questions": [
+    "PROVISIONAL source: 'current price list' taken as plan_catalog + plan_definitions (CTO 12-22, bld-finance-legacy-plans-r4), not platform_price_list_versions, whose module is not mounted. Confirm.",
+    "PROVISIONAL delete: should removing a plan set plan_catalog.is_active = false (the 12-22 brief's AC3), or stay refused?",
+    "PROVISIONAL list: a catalogue row with no plan_definitions row is hidden (deploy/selfhost/seed/synthetic-seed.sql:103 inserts one). Show it with no annual price instead?",
+    "The monthly price comes from plan_catalog.monthly_price_cents (as GET /platform/subscription-plans does); invoice generation reads plan_definitions.monthly_price. Should one be canonical?",
+    "Dropping subscription_plans needs a migration and a decision on the two foreign keys. Do you want it?"
+  ],
+  "six_points": "1 holds (real routes, only the session stubbed). 2 role-label holders only. 4 not proved. 3, 5, 6 not applicable: no new screen, capability or record."
+}

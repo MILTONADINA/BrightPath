@@ -449,7 +449,7 @@ Anchor files (all new test names; an existing test is never reused as an anchor)
 
 **Naming and consistency.** Files are kebab-case with role suffixes (`*.controller.ts`, `*.service.ts`, `*-helper.ts`, `*.dto.ts`, `*.spec.ts`); DTO class names end in `Dto`; operation vocabulary is `catalogue_operation_id`, `intent_id`, `request_id`, `idempotency_key`, `effect_id` (never a bare `operation_id`); dates are school-calendar days resolved once from the tenant timezone; money (where present) is exact minor units. Web code uses MUI `sx`/`styled()` only (gate [49]); the portal uses `@brightpath/shared/api` and never calls Supabase for business data. Generated code (`backend/openapi.json`, `packages/*` generated files, `apps/portal/src/integrations/supabase/*`, `supabase/config.toml`) is never hand-edited.
 
-- House points, leaderboards and sports team code stay untouched by this feature (legacy behaviour), except that team membership has the learner-record lifecycle of FR-011 to FR-017.
+- House points, leaderboards and sports team code stay untouched by this feature (legacy behaviour), except that team membership has the learner-record lifecycle of FR-011 to FR-017 and a team is created from the New team entry under FR-024 of the 2026-12-31 addendum.
 
 ---
 
@@ -789,3 +789,17 @@ Acceptance:
 - **LR-AC-8**: The choices answer no row of another school and no field beyond id, display name and position; a support session and a person without authority are refused.
 - **LR-AC-9**: With more learners at the school than one page, a name search and the next page each reach a learner the first page does not hold; no search, cursor or id answers a learner of another school.
 - **LR-AC-10**: A revocation sent from the screen carries its reason and the route accepts it; a draft is listed with its drafter and the version in force and the screen shows every field of both.
+
+## Addendum 2026-12-31: creating a sports team (J095)
+
+PROVISIONAL (a narrower choice was taken; the owner decides before main). A season is a new nullable column on the team, typed, and distinct from the age category; the duplicate identity is the name, the sport and the season within one tenant, matched exactly, without case folding; the coach is optional and must be a live staff member of the acting school; a repeated intent id answers the team the earlier send already created only for the same content and is refused for other content; creators of one tenant take turns, and the live grant is read again inside that turn; the refusal of a duplicate is audited after the turn ends and before the answer. No clause here has a requirement-register row and none enables an operation in a release runtime.
+
+- **FR-024** (create): A holder of the stored school capability `activities.sports_team.manage` ("Create and manage sports teams") at the school the session acts in creates a team from the New team entry on the Team membership tab of Learner records, which that grant alone opens from the menu: a name, a sport, an optional season, and a coach picked by name from the staff of the acting school. The team stays a record of the tenant (FR-020 above); it is not made a record of one school. The acting school is written into the audit fact, not into the team. The same request sent twice makes one team. A second team of the same name, sport and season in one tenant is refused with a sentence before any write. A role label alone admits nothing, and a grant held at another school admits nothing. No second factor is asked, as for the other activity drafting duties (a grant may still ask for one).
+- **FR-025** (the list and the pickers): The team list answers a holder of the same grant beside the activity staff who read it already, and the coach picker on the New team form answers the staff of the acting school only. The team picker of FR-020 answers the same holder, so a created team is reachable from the membership screen.
+
+Acceptance:
+
+- **ST-AC-1**: A holder of the grant creates a team over the real route; the team answers the tenant and the audit fact carries the acting school.
+- **ST-AC-2**: The same request sent twice makes one team; a second team of the same name, sport and season is refused with a sentence, and the refusal is audited before any write.
+- **ST-AC-3**: A person without the grant, and a holder whose grant is at another school, are refused before a write.
+- **ST-AC-4**: The team list answers a holder of the same grant; the coach picker answers the acting school's staff only.

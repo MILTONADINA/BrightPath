@@ -234,11 +234,18 @@ describe('features/feature-03 FR-009 behaviour: no activity write handler binds 
     await expect(
       sports.createSportsTeam(
         teamDto as never,
-        { ...req, organizationScope: { tenantWide: true } } as never,
+        {
+          ...req,
+          tenantId: SCOPE.tenantId,
+          organizationScope: {
+            tenantWide: false,
+            organizationIds: [SCOPE.organizationId],
+          },
+        } as never,
       ),
     ).resolves.toEqual({ id: 't-1' });
     expect(facade.createSportsTeam).toHaveBeenCalledWith(
-      SCOPE.tenantId,
+      { tenantId: SCOPE.tenantId, userId: ACTOR },
       teamDto,
     );
   });

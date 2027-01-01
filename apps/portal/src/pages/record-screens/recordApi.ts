@@ -29,6 +29,7 @@ const RECORD_OPERATIONS = {
   WebhookRetentionController_list: API_OPERATIONS.WebhookRetentionController_list,
   WebhookRetentionController_publish: API_OPERATIONS.WebhookRetentionController_publish,
   WebhookRetentionController_withdraw: API_OPERATIONS.WebhookRetentionController_withdraw,
+  ActivitiesSportsController_createSportsTeam: API_OPERATIONS.ActivitiesSportsController_createSportsTeam,
   DepartmentMembershipController_draft: API_OPERATIONS.DepartmentMembershipController_draft,
   DepartmentMembershipController_list: API_OPERATIONS.DepartmentMembershipController_list,
   DepartmentMembershipController_publish: API_OPERATIONS.DepartmentMembershipController_publish,

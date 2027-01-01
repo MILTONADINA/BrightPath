@@ -86,9 +86,8 @@ describe('SubscriptionPlansManager', () => {
     expect(within(basicRow).getByText('$ 29.5')).toBeInTheDocument();
     expect(within(basicRow).getByText('$ 1,290')).toBeInTheDocument();
     expect(within(basicRow).getByText('50')).toBeInTheDocument();
-    expect(within(legacyRow).getByText('-')).toBeInTheDocument();
     expect(within(legacyRow).getAllByText('$ 0')).toHaveLength(2);
-    expect(within(legacyRow).queryByText('∞')).toBeNull();
+    expect(within(legacyRow).getAllByRole('cell')[4]).toHaveTextContent(/^-$/);
   });
 
   // GET /finance/subscription-plans lists only active plans and returns no is_active.

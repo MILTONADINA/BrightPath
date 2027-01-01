@@ -1,5 +1,4 @@
 import { Injectable, Optional } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
 import {
   AuthoritySourceResolver,
   type ResearchAct,
@@ -48,9 +47,8 @@ export class UniversityResearchCapabilityService {
     if (!(RESEARCH_CAPABILITY_IDS as readonly string[]).includes(capability)) {
       return false;
     }
-    const grants = await (
-      tx ?? this.prisma
-    ).research_capability_grants.findMany({
+    const db = tx ?? this.prisma;
+    const grants = await db.research_capability_grants.findMany({
       where: {
         tenant_id: tenantId,
         user_id: userId,

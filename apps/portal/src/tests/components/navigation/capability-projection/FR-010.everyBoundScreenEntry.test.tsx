@@ -70,6 +70,8 @@ const NO_ENTRY: Record<string, string> = {
 const NOT_IN_RELEASE_BUILD: readonly string[] = [
   // J175: funds are not in the first-school profile.
   '/finance/funds',
+  // J175: the contribution link is not in the first-school profile.
+  '/finance/contribution-links',
   // J115: pending school publication operations, not release screens.
   '/admin/core-subjects',
   '/owner/billing',

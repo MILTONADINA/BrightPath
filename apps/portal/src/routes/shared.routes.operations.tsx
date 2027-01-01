@@ -8,7 +8,8 @@ import {
   TransportDashboard, TransportFleet, TransportRouteManagement, TransportCustodyOversight, TransportHandoverAuthorities,
   MedicalRecordsPage, ClinicVisitsPage,
   ReportTemplatesManager,
-  AlumniDonations, AlumniFunds, AlumniManager,
+  AlumniDonations, AlumniFunds,
+  ContributionLinks, AlumniManager,
   EventAttendeesPage,
   DormitoryManagement, BoardingDashboard, BOARDING_CUSTODY_ROUTES,
   SubjectCatalogManager, CourseMaterialsPage,
@@ -65,6 +66,7 @@ export const sharedRoutesOperations: RouteObject[] = [
   ...routesInBuild([
     rbacRoute("/alumni/donations", AlumniDonations),
     rbacRoute("/finance/funds", AlumniFunds),
+    rbacRoute("/finance/contribution-links", ContributionLinks),
     rbacRoute("/alumni", AlumniManager),
   ]),
 

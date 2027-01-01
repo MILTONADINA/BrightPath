@@ -165,6 +165,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // the milestone definitions; the other families are in NAV_ALSO_ADMITS.
   '/records/staff': 'department.manage',
   '/finance/funds': 'finance.fund.allocate',
+  // J175: ContributionLinks calls only /alumni/contributions/finance-links, each
+  // @AdmitsSchoolGrant of this named grant.
+  '/finance/contribution-links': 'alumni.contribution.link-finance',
   // Feature 63 ParticipationDefinitionsPage calls
   // /analytics/participation/definition-drafts and definition-versions. The
   // catalogue operation; who publishes is the school-named approver.

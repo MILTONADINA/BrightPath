@@ -24,13 +24,13 @@ export type AlumniOnboardingCapabilitySet = ReadonlySet<AlumniOnboardingCapabili
 /** Deny-by-default: only what the server's capability answer names. */
 export function useAlumniOnboardingCapabilities(): AlumniOnboardingCapabilitySet {
   const projection = useCapabilityProjection();
-  return useMemo(
-    () =>
-      new Set(
-        ALUMNI_ONBOARDING_CAPABILITIES.filter(
-          (id) => projection.status === 'ready' && projection.admitted.has(id),
-        ),
-      ),
-    [projection],
-  );
+  return useMemo(() => {
+    const held = new Set<AlumniOnboardingCapability>();
+    if (projection.status !== 'ready') return held;
+    // Each id is asked by name so the capability id census can read it.
+    if (projection.admitted.has('alumni.invite')) held.add('alumni.invite');
+    if (projection.admitted.has('finance.fund.allocate')) held.add('finance.fund.allocate');
+    if (projection.admitted.has('finance.fund.correct')) held.add('finance.fund.correct');
+    return held;
+  }, [projection]);
 }

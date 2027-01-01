@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreatePlanTemplateDto } from './dto/create-plan-template.dto';
 import { UpdatePlanTemplateDto } from './dto/update-plan-template.dto';
 import { callerCursorArgs } from '../common/keyset-pagination.helper';
+import { releaseOnRefusal } from '../common/errors/rolled-back-refusal.helper';
 
 /**
  * Plan Templates data service.
@@ -46,20 +47,21 @@ export class PlanTemplatesService {
   }
 
   async create(data: CreatePlanTemplateDto) {
-    // Let prisma errors propagate — the global HttpExceptionFilter +
-    // prisma-error.mapper turn them into the correct HTTP status. Swallowing
-    // here would emit a false 201 with no row written.
-    return this.prisma.plan_templates.create({
-      data: {
-        name: data.name,
-        version: data.version || 1,
-        status: data.status || 'draft',
-        features: (data.features || {}) as Prisma.InputJsonValue,
-        parameters: (data.parameters || {}) as Prisma.InputJsonValue,
-        pricing: (data.pricing || {}) as Prisma.InputJsonValue,
-        currency: data.currency,
-      },
-    });
+    // Errors are never swallowed: a false 201 with no row would be the result.
+    // A database rule's refusal answers 409 with its name.
+    return this.write(
+      this.prisma.plan_templates.create({
+        data: {
+          name: data.name,
+          version: data.version || 1,
+          status: data.status || 'draft',
+          features: (data.features || {}) as Prisma.InputJsonValue,
+          parameters: (data.parameters || {}) as Prisma.InputJsonValue,
+          pricing: (data.pricing || {}) as Prisma.InputJsonValue,
+          currency: data.currency,
+        },
+      }),
+    );
   }
 
   async update(id: string, data: UpdatePlanTemplateDto) {
@@ -80,7 +82,9 @@ export class PlanTemplatesService {
       patch.pricing = data.pricing as Prisma.InputJsonValue;
     if (data.currency !== undefined) patch.currency = data.currency;
 
-    return this.prisma.plan_templates.update({ where: { id }, data: patch });
+    return this.write(
+      this.prisma.plan_templates.update({ where: { id }, data: patch }),
+    );
   }
 
   async duplicate(id: string) {
@@ -89,17 +93,23 @@ export class PlanTemplatesService {
     });
     if (!source) throw new NotFoundException('Plan template not found');
 
-    return this.prisma.plan_templates.create({
-      data: {
-        name: `${source.name} (Copy)`,
-        version: 1,
-        status: 'draft',
-        features: source.features ?? {},
-        parameters: source.parameters ?? {},
-        pricing: source.pricing ?? {},
-        currency: source.currency,
-        metadata: source.metadata ?? {},
-      },
-    });
+    return this.write(
+      this.prisma.plan_templates.create({
+        data: {
+          name: `${source.name} (Copy)`,
+          version: 1,
+          status: 'draft',
+          features: source.features ?? {},
+          parameters: source.parameters ?? {},
+          pricing: source.pricing ?? {},
+          currency: source.currency,
+          metadata: source.metadata ?? {},
+        },
+      }),
+    );
+  }
+
+  private write<T>(row: Promise<T>): Promise<T> {
+    return releaseOnRefusal(row, 'SAAS.TEMPLATE.CONFLICT');
   }
 }

@@ -1105,9 +1105,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         feature_versions: { 'meaning.one': first },
       };
       // Status alone: it cannot go back into use, and keeps its meaning.
-      await api
-        .update(id, { status: 'active' })
-        .expect((res) => expect(res.status).toBeGreaterThanOrEqual(400));
+      await api.update(id, { status: 'active' }).expect(409);
       await api.update(id, { status: 'draft' }).expect(200);
       expect(await template(id)).toMatchObject(kept);
       // Each column alone, by direct SQL.
@@ -1131,11 +1129,9 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       // Features changed with the old amount: refused, the amount is KES.
       await api
         .update(id, { features: { 'meaning.one': true, 'usd.maps': true } })
-        .expect((res) => expect(res.status).toBeGreaterThanOrEqual(400));
+        .expect(409);
       // A copy keeps the source's amount, so it cannot silently become USD.
-      await api
-        .duplicate(id)
-        .expect((res) => expect(res.status).toBeGreaterThanOrEqual(400));
+      await api.duplicate(id).expect(409);
       expect(await template(id)).toMatchObject(kept);
     });
 
@@ -1146,16 +1142,12 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         parameters: { max_seats: 500 },
         pricing: { base_monthly_minor: '50000', base_annual_minor: '600000' },
       };
-      await api
-        .create(body)
-        .expect((res) => expect(res.status).toBeGreaterThanOrEqual(400));
+      await api.create(body).expect(409);
       const made = await api.create({ ...body, currency: 'UGX' }).expect(201);
       const id = (made.body as { id: string }).id;
       expect((await template(id)).currency).toBe('UGX');
       // The currency never changes alone.
-      await api
-        .update(id, { currency: 'KES' })
-        .expect((res) => expect(res.status).toBeGreaterThanOrEqual(400));
+      await api.update(id, { currency: 'KES' }).expect(409);
       expect((await template(id)).currency).toBe('UGX');
     });
 
@@ -1181,7 +1173,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         { price_minor: '100', currency: 'JPY' },
       ])
         await post({ ...feature(), key: 'tnd.bad', ...bad }).expect((res) =>
-          expect(res.status).toBeGreaterThanOrEqual(400),
+          expect([400, 409, 422]).toContain(res.status),
         );
       const offers = new CommercialOfferService(prisma);
       const dinar = await seedTenant(prisma);
@@ -1458,7 +1450,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         key: 'ugx.half',
         price_minor: '10.50',
         currency: 'UGX',
-      }).expect((res) => expect(res.status).toBeGreaterThanOrEqual(400));
+      }).expect((res) => expect([400, 409, 422]).toContain(res.status));
     });
 
     it('frees the request of a refusal that wrote nothing, and refuses a replay once the price is gone', async () => {
@@ -1735,7 +1727,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       ])
         await api
           .create({ name: 'Bad money', currency: 'KES', pricing })
-          .expect((res) => expect(res.status).toBeGreaterThanOrEqual(400));
+          .expect(400);
       await expect(
         prisma.$executeRaw(Prisma.sql`INSERT INTO public.plan_templates(name, pricing)
           VALUES ('Bad money', '{"base_monthly": 10.5}'::jsonb)`),

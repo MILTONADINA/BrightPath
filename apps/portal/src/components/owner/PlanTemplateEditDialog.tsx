@@ -60,7 +60,7 @@ export function PlanTemplateEditDialog({
     const input: UpdatePlanTemplateInput = { name: name.trim(), status };
     // Only a changed price is sent: a rename never rewrites stored money.
     if (currency && typedMinor !== null && monthly !== (stored.amount ?? "")) {
-      const { base_monthly: _old, ...kept } = template.pricing ?? {};
+      const { base_monthly: _old, base_annual: _year, base_yearly: _yearly, ...kept } = template.pricing ?? {};
       input.currency = currency;
       input.pricing = { ...kept, base_monthly_minor: typedMinor.toString() };
     }

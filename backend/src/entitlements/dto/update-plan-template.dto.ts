@@ -9,6 +9,7 @@ import {
   Min,
   IsIn,
 } from 'class-validator';
+import { IsMinorUnitPricing } from './plan-pricing.validator';
 
 export class UpdatePlanTemplateDto {
   @ApiPropertyOptional({ description: 'Plan template name' })
@@ -45,6 +46,7 @@ export class UpdatePlanTemplateDto {
   @ApiPropertyOptional({ description: 'Pricing configuration' })
   @IsOptional()
   @IsObject()
+  @IsMinorUnitPricing()
   pricing?: Record<string, unknown>;
 
   @ApiPropertyOptional({

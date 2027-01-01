@@ -1,6 +1,9 @@
 {
   "_comment": "INV-VERIFY-217 census of effectful portal save units (see src/tests/receipts/receipt-census-scan.ts). Every unit is covered by named G5.2 receipt suites, unreachable from main.tsx, a reviewed exception, or ratcheted residue.",
   "units": {
+    "pages/platform/operator-duties/operator-duties-api.ts": {
+      "suites": ["tests/receipts/operator-evaluation.g52.test.tsx"]
+    },
     "pages/tvet/authority-rules/authorityDraftsApi.ts": {
       "suites": ["tests/receipts/j160-authority-drafts.g52.test.ts"]
     },

@@ -2,7 +2,7 @@
  * Feature 94: evaluate a published transition for one picked school and read the
  * recorded evaluations. A verdict is specification only and enables nothing.
  */
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -14,10 +14,8 @@ import { SchoolPicker } from "./SchoolPicker";
 import { evaluateSubject, failureText, fetchEvaluations, fetchSubjects } from "./operator-duties-api";
 import { useKeysetList } from "./useKeysetList";
 
-type IntentFor = (school: string, subject: string) => string;
-
 /** Keyed by school, so one school's rows never show under another. */
-function SchoolEvaluations({ school, intentFor }: { school: string; intentFor: IntentFor }) {
+function SchoolEvaluations({ school }: { school: string }) {
   const subjects = useKeysetList(fetchSubjects);
   const fetch = useCallback((cursor: string | null) => fetchEvaluations(school, cursor), [school]);
   const list = useKeysetList(fetch);
@@ -29,7 +27,7 @@ function SchoolEvaluations({ school, intentFor }: { school: string; intentFor: I
     setSending(true);
     setFailure(null);
     try {
-      await evaluateSubject(school, subject, intentFor(school, subject));
+      await evaluateSubject(school, subject);
       await list.reload();
     } catch (error) {
       setFailure(failureText(error));
@@ -73,14 +71,6 @@ function SchoolEvaluations({ school, intentFor }: { school: string; intentFor: I
 
 export default function WorkflowEvaluation() {
   const [school, setSchool] = useState("");
-  // One intent per school and transition, kept through a retry or an undone pick.
-  const intents = useRef(new Map<string, string>());
-  const intentFor = useCallback<IntentFor>((at, subject) => {
-    const key = `${at}|${subject}`;
-    const held = intents.current.get(key) ?? crypto.randomUUID();
-    intents.current.set(key, held);
-    return held;
-  }, []);
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
       <Typography variant="h5" component="h1">
@@ -90,7 +80,7 @@ export default function WorkflowEvaluation() {
         An evaluation is a specification verdict. It enables nothing in any release.
       </Typography>
       <SchoolPicker value={school} onPick={setSchool} />
-      {school && <SchoolEvaluations key={school} school={school} intentFor={intentFor} />}
+      {school && <SchoolEvaluations key={school} school={school} />}
     </Box>
   );
 }

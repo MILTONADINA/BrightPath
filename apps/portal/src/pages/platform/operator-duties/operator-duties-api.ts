@@ -55,12 +55,27 @@ export const fetchEvaluations = (school: string, cursor: string | null) =>
 export const fetchRecords = (school: string, cursor: string | null) =>
   paged<TransitionRecord>("/workflow-contract/transition-records", cursor, { organization_id: school });
 
-export async function evaluateSubject(school: string, subject: string, intentId: string): Promise<void> {
+/**
+ * One intent per school and transition, held until the server answers success:
+ * a lost answer, a refusal or an undone pick sends the same one again.
+ */
+const intents = new Map<string, string>();
+
+function intentFor(school: string, subject: string): string {
+  const key = `${school}|${subject}`;
+  const held = intents.get(key) ?? crypto.randomUUID();
+  intents.set(key, held);
+  return held;
+}
+
+export async function evaluateSubject(school: string, subject: string): Promise<void> {
+  const intentId = intentFor(school, subject);
   await backendApi.post(
     "/workflow-contract/admissions/entries",
     { intent_id: intentId, organization_id: school, subject_transition_id: subject },
     { headers: { "Idempotency-Key": intentId } },
   );
+  intents.delete(`${school}|${subject}`);
 }
 
 export function failureText(error: unknown): string {

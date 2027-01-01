@@ -17,7 +17,6 @@ import {
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   RegistrationTransitionDto,
   TertiaryRegistrationLateTransitionDto,
@@ -25,13 +24,12 @@ import {
 } from './dto/tertiary-registration-transition.dto';
 import { UniversityRegistrationTransitionService } from './university-registration-transition.service';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
-
-const SEAT_ROLES = [
-  UserRole.ADMIN,
-  UserRole.VICE_CHANCELLOR,
-  UserRole.DEPUTY_VICE_CHANCELLOR,
-  UserRole.REGISTRAR,
-] as const;
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import {
+  REGISTRATION_TRANSITION_CAPABILITY as CAPABILITY,
+  registrationTransitionReplayView,
+} from './university-registration-grant.helper';
 
 /**
  * TertiaryRegistrationSeatController — FR-010 / FR-013, BP-BLUEPRINT-0508-*.
@@ -48,7 +46,8 @@ export class TertiaryRegistrationSeatController {
   ) {}
 
   @Post('registrations/add')
-  @Roles(...SEAT_ROLES)
+  @AdmitsSchoolGrant(CAPABILITY.add)
+  @ReplayedThrough(registrationTransitionReplayView)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:
@@ -79,7 +78,8 @@ export class TertiaryRegistrationSeatController {
   }
 
   @Post('registrations/swap')
-  @Roles(...SEAT_ROLES)
+  @AdmitsSchoolGrant(CAPABILITY.swap)
+  @ReplayedThrough(registrationTransitionReplayView)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:

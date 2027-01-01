@@ -120,7 +120,10 @@ async function setup(
       // J071: the grant gate has its own route spec (submit.grant.http).
       {
         provide: UniversityRegistrationGrantGate,
-        useValue: { require: () => Promise.resolve() },
+        useValue: {
+          require: () => Promise.resolve(),
+          admit: () => Promise.resolve(),
+        },
       },
       { provide: PrismaService, useValue: prisma },
       { provide: TertiaryRegistrationFeePolicy, useValue: fees },

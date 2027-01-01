@@ -160,6 +160,7 @@ export async function replayPriorTransition(
   });
   if (prior) {
     if (
+      prior.actor_id !== context.userId ||
       !scopeCoversOrganization(
         context.organizationScope,
         prior.organization_id,

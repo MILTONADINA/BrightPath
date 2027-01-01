@@ -17,7 +17,6 @@ import { Throttle } from '@nestjs/throttler';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   CommitTertiaryRegistrationDto,
   TertiaryRegistrationCommitResponseDto,
@@ -30,13 +29,6 @@ import {
 } from './university-registration-grant.helper';
 import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
-
-const REGISTRATION_ROLES = [
-  UserRole.ADMIN,
-  UserRole.VICE_CHANCELLOR,
-  UserRole.DEPUTY_VICE_CHANCELLOR,
-  UserRole.REGISTRAR,
-] as const;
 
 /**
  * TertiaryRegistrationController — FR-007 / BP-BLUEPRINT-0507-001.
@@ -55,7 +47,6 @@ export class TertiaryRegistrationController {
   @Post('registrations')
   @AdmitsSchoolGrant(REGISTRATION_SUBMIT_CAPABILITY)
   @ReplayedThrough(tertiaryRegistrationReplayView)
-  @Roles(...REGISTRATION_ROLES)
   @HttpCode(HttpStatus.OK)
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
   @ApiOperation({

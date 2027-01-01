@@ -17,7 +17,6 @@ import {
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   RegistrationTransitionDto,
   TertiaryRegistrationLateTransitionDto,
@@ -25,18 +24,17 @@ import {
 } from './dto/tertiary-registration-transition.dto';
 import { UniversityRegistrationTransitionService } from './university-registration-transition.service';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
-
-const TRANSITION_ROLES = [
-  UserRole.ADMIN,
-  UserRole.VICE_CHANCELLOR,
-  UserRole.DEPUTY_VICE_CHANCELLOR,
-  UserRole.REGISTRAR,
-] as const;
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import {
+  REGISTRATION_TRANSITION_CAPABILITY as CAPABILITY,
+  registrationTransitionReplayView,
+} from './university-registration-grant.helper';
 
 /**
  * TertiaryRegistrationTransitionController — FR-009 / BP-BLUEPRINT-0508-001.
  * Each transition is its own route and its own idempotent, versioned intent.
- * Learner-facing transitions are out of scope (LB-08).
+ * A learner's own withdrawal has its own controller (FR-027).
  */
 @ApiTags('Tertiary Registration')
 @ApiBearerAuth('supabase-jwt')
@@ -48,7 +46,8 @@ export class TertiaryRegistrationTransitionController {
   ) {}
 
   @Post('registrations/drop')
-  @Roles(...TRANSITION_ROLES)
+  @AdmitsSchoolGrant(CAPABILITY.drop)
+  @ReplayedThrough(registrationTransitionReplayView)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:
@@ -80,7 +79,8 @@ export class TertiaryRegistrationTransitionController {
   }
 
   @Post('registrations/withdraw')
-  @Roles(...TRANSITION_ROLES)
+  @AdmitsSchoolGrant(CAPABILITY.withdraw)
+  @ReplayedThrough(registrationTransitionReplayView)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:
@@ -111,7 +111,8 @@ export class TertiaryRegistrationTransitionController {
   }
 
   @Post('registrations/correct')
-  @Roles(...TRANSITION_ROLES)
+  @AdmitsSchoolGrant(CAPABILITY.correct)
+  @ReplayedThrough(registrationTransitionReplayView)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:

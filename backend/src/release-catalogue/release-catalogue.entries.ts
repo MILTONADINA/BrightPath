@@ -11129,6 +11129,65 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       semantic_digest: `sem.v1:${id}`,
     };
   }),
+  // J071 (feature 88 FR-026/FR-027). BM-402 pending, no release admission,
+  // no accepted review on file; owner confirms before main.
+  ...(
+    [
+      'commit',
+      'submit',
+      'evaluate',
+      'add',
+      'drop',
+      'swap',
+      'withdraw',
+      'correct',
+      'own_evaluate',
+      'own_submit',
+      'own_withdraw',
+    ] as const
+  ).map((action): CatalogueEntry => {
+    const write = action !== 'evaluate' && action !== 'own_evaluate';
+    const id = `tertiary.registration.${action}`;
+    const own = action.startsWith('own_');
+    const path = own
+      ? `tertiary/my-registrations/${action.slice('own_'.length)}`
+      : action === 'commit'
+        ? 'tertiary/registrations'
+        : `tertiary/registrations/${action}`;
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+      binding: `POST /api/v1/${path}`,
+      client_versions: [],
+      requirement_id: id,
+      acceptance_ids: [id],
+      scope_kind: 'TENANT_SCHOOL_RESOURCE',
+      authentication_class: 'USER',
+      dependencies: [],
+      data_class: 'TENANT_LEARNER_RECORD',
+      effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: write ? 'INTENT_ID' : 'NONE',
+      gates: [
+        'supabase-session',
+        'tenant-school-predicate',
+        own ? 'own-record-relationship' : 'school-capability',
+        'manifest-admission',
+        ...(write ? ['intent-idempotency'] : []),
+      ],
+      audit_policy: write
+        ? 'atomic-record-version-and-audit'
+        : 'denial-audited-no-payload',
+      signals: [DENIAL_SIGNAL],
+      recovery_path: write ? 'repeat the same intent' : 'repeat the read',
+      purpose: `${action} a course registration`,
+      resource_scope: 'one learner term at the offering school',
+      duty_separation: 'nobody with the grant acts on their own record',
+      projection: write ? 'the registration outcome' : 'the predicate verdicts',
+      effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  }),
   // J143/J144/J190: school review only, pending registration, no release list.
   ...(['sources', 'history', 'publish'] as const).map(
     (action): CatalogueEntry => {

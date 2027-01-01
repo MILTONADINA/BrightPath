@@ -648,6 +648,58 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
       'src/university/registration-rules/registration-rules.route.spec.ts',
     ],
   },
+  // J071: nobody with the grant acts on their own learner record. No accepted
+  // review on file; ledger BM-402.
+  {
+    id: 'tertiary.registration.commit',
+    proofs: ['src/university/tertiary-registration-submit.grant.http.spec.ts'],
+  },
+  // J071: nobody with the grant acts on their own learner record. No accepted
+  // review on file; ledger BM-402.
+  {
+    id: 'tertiary.registration.submit',
+    proofs: ['src/university/tertiary-registration-submit.grant.http.spec.ts'],
+  },
+  // J071: nobody with the grant acts on their own learner record. No accepted
+  // review on file; ledger BM-402.
+  {
+    id: 'tertiary.registration.add',
+    proofs: [
+      'src/university/tertiary-registration-transition.grant.http.spec.ts',
+    ],
+  },
+  // J071: nobody with the grant acts on their own learner record. No accepted
+  // review on file; ledger BM-402.
+  {
+    id: 'tertiary.registration.drop',
+    proofs: [
+      'src/university/tertiary-registration-transition.grant.http.spec.ts',
+    ],
+  },
+  // J071: nobody with the grant acts on their own learner record. No accepted
+  // review on file; ledger BM-402.
+  {
+    id: 'tertiary.registration.swap',
+    proofs: [
+      'src/university/tertiary-registration-transition.grant.http.spec.ts',
+    ],
+  },
+  // J071: nobody with the grant acts on their own learner record. No accepted
+  // review on file; ledger BM-402.
+  {
+    id: 'tertiary.registration.withdraw',
+    proofs: [
+      'src/university/tertiary-registration-transition.grant.http.spec.ts',
+    ],
+  },
+  // J071: nobody with the grant acts on their own learner record. No accepted
+  // review on file; ledger BM-402.
+  {
+    id: 'tertiary.registration.correct',
+    proofs: [
+      'src/university/tertiary-registration-transition.grant.http.spec.ts',
+    ],
+  },
   // J143/J144/J190: only another holder publishes or withdraws the draft.
   // Review file: merge-receipts/verifier-codex-old-governance-land.json.
   // supervisor ruling 2026-12-23, owner confirms before main
@@ -1242,6 +1294,12 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // J158/J159 read only: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'tertiary.registration_rules.history',
+  // J071: reads, and a learner's writes on their own record only. No accepted
+  // review on file; ledger BM-402.
+  'tertiary.registration.evaluate',
+  'tertiary.registration.own_evaluate',
+  'tertiary.registration.own_submit',
+  'tertiary.registration.own_withdraw',
   // Wave c2 assignment history: reads by the school-named approver.
   'boarding.welfare_assignments.history',
   'boarding.placement_assignments.history',

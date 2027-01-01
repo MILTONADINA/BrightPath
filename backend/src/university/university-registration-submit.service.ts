@@ -14,7 +14,8 @@ import {
 } from './university-registration-snapshot.helper';
 import { consumeAccommodations } from './university-registration-accommodation.helper';
 import {
-  refuseOwnRegistration,
+  type RegistrationPath,
+  REGISTRATION_SUBMIT_CAPABILITY,
   UniversityRegistrationGrantGate,
 } from './university-registration-grant.helper';
 import { beforeWrite } from '../common/errors/before-write.helper';
@@ -43,11 +44,12 @@ export class UniversityRegistrationSubmitService {
   async submit(
     context: UniversityAuthorizationContext,
     dto: SubmitTertiaryRegistrationDto,
+    path: RegistrationPath = 'staff',
   ): Promise<RegistrationCommitResult> {
     try {
       return await this.prisma.$transaction(
         // Every throw inside rolls the transaction back: nothing was written.
-        (tx) => beforeWrite(() => this.submitIn(tx, context, dto)),
+        (tx) => beforeWrite(() => this.submitIn(tx, context, dto, path)),
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
     } catch (error) {
@@ -68,6 +70,7 @@ export class UniversityRegistrationSubmitService {
     tx: Prisma.TransactionClient,
     context: UniversityAuthorizationContext,
     dto: SubmitTertiaryRegistrationDto,
+    path: RegistrationPath,
   ): Promise<RegistrationCommitResult> {
     const tenantId = context.tenantId;
     const requested = [...dto.offering_ids].sort();
@@ -75,8 +78,17 @@ export class UniversityRegistrationSubmitService {
       where: { tenant_id: tenantId, intent_id: dto.intent_id },
       select: { id: true, organization_id: true, created_by: true },
     });
+    const admission = {
+      path,
+      studentId: dto.student_id,
+      capability: REGISTRATION_SUBMIT_CAPABILITY,
+      offeringIds: requested,
+    };
     if (prior) {
-      await this.grants.require(tx, context, prior.organization_id);
+      await this.grants.admit(tx, context, {
+        ...admission,
+        organizationId: prior.organization_id,
+      });
       if (prior.created_by !== context.userId) {
         throw new ConflictException({
           code: 'REGISTRATION_INTENT_REUSED',
@@ -94,8 +106,10 @@ export class UniversityRegistrationSubmitService {
     });
     const { leaf, live, offerings } = prepared;
     // After the lock, before any verdict: the live grant and second factor.
-    await this.grants.require(tx, context, leaf.organization_id);
-    await refuseOwnRegistration(tx, context, dto.student_id);
+    await this.grants.admit(tx, context, {
+      ...admission,
+      organizationId: leaf.organization_id,
+    });
     const heldCount = await tx.tertiary_course_reservations.groupBy({
       by: ['offering_id'],
       where: { ...leaf, offering_id: { in: requested }, outcome: 'reserved' },

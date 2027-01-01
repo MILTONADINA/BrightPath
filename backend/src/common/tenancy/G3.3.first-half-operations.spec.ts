@@ -147,6 +147,7 @@ import { proveSchoolTypeOwner } from './G3.3.school-type-rows.spec-helper';
 import { proveSchoolCapabilityRead } from './G3.3.school-capability-read-rows.spec-helper';
 import { proveRetainedReport } from './G3.3.retained-report-rows.spec-helper';
 import { proveRetentionRules } from './G3.3.retention-rule-rows.spec-helper';
+import { proveRegistrationLearner } from './G3.3.registration-learner-rows.spec-helper';
 import { proveTertiarySchool } from './G3.3.tertiary-rows.spec-helper';
 import {
   proveLearnerRecord,
@@ -246,6 +247,7 @@ const PROVERS = {
   RESTRICTED_FUND: proveRestrictedFund,
   CONTRIBUTION_LINK: proveContributionLink,
   LINKED_OPTION: proveLinkedOption,
+  REGISTRATION_LEARNER: proveRegistrationLearner,
   SCHOOL_TYPE_OWNER: proveSchoolTypeOwner,
   STORED_SCHOOL: proveStoredSchoolCapability,
   INSTITUTION_CREATE: proveInstitutionCreate,
@@ -496,6 +498,15 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'alumni.evidence_receipt.verify',
   ],
   SCHOOL_GRANT_DOOR: [
+    // J071 staff registration routes. No accepted review on file; ledger BM-402.
+    'tertiary.registration.commit',
+    'tertiary.registration.submit',
+    'tertiary.registration.evaluate',
+    'tertiary.registration.add',
+    'tertiary.registration.drop',
+    'tertiary.registration.swap',
+    'tertiary.registration.withdraw',
+    'tertiary.registration.correct',
     'university.research_thesis.dvc_list',
     'university.research_thesis.dvc_stats',
     'university.research_thesis.dvc_pending_list',
@@ -630,6 +641,12 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   PROVISION: ['platform.tenant.provision'],
   TEACHER_GRANT_READ: ['assessments.assessment.read'],
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
+  // J071 FR-027. No accepted review on file; ledger BM-402.
+  REGISTRATION_LEARNER: [
+    'tertiary.registration.own_evaluate',
+    'tertiary.registration.own_submit',
+    'tertiary.registration.own_withdraw',
+  ],
   LINKED_OPTION: ['academic.options.mine', 'academic.options.propose'],
   SCHOOL: [
     // J109/J110: school grant routes; BM-242.

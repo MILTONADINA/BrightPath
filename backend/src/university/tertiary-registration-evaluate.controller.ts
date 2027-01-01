@@ -16,7 +16,6 @@ import {
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   EvaluateTertiaryRegistrationDto,
   TertiaryRegistrationEvaluateResponseDto,
@@ -25,13 +24,6 @@ import { UniversityRegistrationEvaluateService } from './university-registration
 import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { REGISTRATION_SUBMIT_CAPABILITY } from './university-registration-grant.helper';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
-
-const REGISTRATION_ROLES = [
-  UserRole.ADMIN,
-  UserRole.VICE_CHANCELLOR,
-  UserRole.DEPUTY_VICE_CHANCELLOR,
-  UserRole.REGISTRAR,
-] as const;
 
 /**
  * TertiaryRegistrationEvaluateController — FR-003 / FR-004 / US-88.3.
@@ -50,7 +42,6 @@ export class TertiaryRegistrationEvaluateController {
 
   @Post('registrations/evaluate')
   @AdmitsSchoolGrant(REGISTRATION_SUBMIT_CAPABILITY)
-  @Roles(...REGISTRATION_ROLES)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:

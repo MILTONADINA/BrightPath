@@ -4,6 +4,7 @@ import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import type { PrismaService } from '../prisma/prisma.service';
 import { TertiaryRegistrationLateTransitionDto } from './dto/tertiary-registration-transition.dto';
+import { UniversityRegistrationGrantGate } from './university-registration-grant.helper';
 import { UniversityRegistrationTransitionService } from './university-registration-transition.service';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 import { universityTestRequest } from './university-test-context.spec-helper';
@@ -351,6 +352,12 @@ function enrolledIn(state: State, offeringId: string): number {
   ).length;
 }
 
+/** Admission is proved by the grant HTTP spec; these specs decide the seats. */
+const permissiveGate = {
+  require: () => Promise.resolve(),
+  admit: () => Promise.resolve(),
+} as unknown as UniversityRegistrationGrantGate;
+
 describe('FR-009 / BP-BLUEPRINT-0508-AC-001 Late swap with stale capacity and an approved accommodation applies the exact policy atomically', () => {
   let state: State;
   let service: UniversityRegistrationTransitionService;
@@ -361,6 +368,7 @@ describe('FR-009 / BP-BLUEPRINT-0508-AC-001 Late swap with stale capacity and an
     state = lateState();
     service = new UniversityRegistrationTransitionService(
       buildPrisma(state) as unknown as PrismaService,
+      permissiveGate,
     );
   });
 
@@ -536,6 +544,7 @@ describe('FR-009 / BP-BLUEPRINT-0508-AC-001 Late swap with stale capacity and an
       });
       service = new UniversityRegistrationTransitionService(
         buildPrisma(state) as unknown as PrismaService,
+        permissiveGate,
       );
       const req = (over: Row = {}) =>
         swapBody({

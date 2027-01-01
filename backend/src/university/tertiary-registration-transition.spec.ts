@@ -13,6 +13,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { RegistrationTransitionDto } from './dto/tertiary-registration-transition.dto';
 import { TertiaryRegistrationTransitionController } from './tertiary-registration-transition.controller';
 import { TertiaryRegistrationSeatController } from './tertiary-registration-seat.controller';
+import { UniversityRegistrationGrantGate } from './university-registration-grant.helper';
 import { UniversityRegistrationTransitionService } from './university-registration-transition.service';
 import { universityTestRequest } from './university-test-context.spec-helper';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
@@ -325,6 +326,12 @@ const body = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+/** Admission is proved by the grant HTTP spec; these specs decide the seats. */
+const permissiveGate = {
+  require: () => Promise.resolve(),
+  admit: () => Promise.resolve(),
+} as unknown as UniversityRegistrationGrantGate;
+
 describe('FR-011 correct transition (BP-BLUEPRINT-0508-CORRECT-001)', () => {
   let controller: TertiaryRegistrationTransitionController;
   let state: State;
@@ -335,6 +342,7 @@ describe('FR-011 correct transition (BP-BLUEPRINT-0508-CORRECT-001)', () => {
       controllers: [TertiaryRegistrationTransitionController],
       providers: [
         UniversityRegistrationTransitionService,
+        { provide: UniversityRegistrationGrantGate, useValue: permissiveGate },
         { provide: PrismaService, useValue: buildPrisma(state) },
       ],
     })
@@ -522,6 +530,7 @@ describe('FR-012 drop transition (BP-BLUEPRINT-0508-DROP-001)', () => {
       controllers: [TertiaryRegistrationTransitionController],
       providers: [
         UniversityRegistrationTransitionService,
+        { provide: UniversityRegistrationGrantGate, useValue: permissiveGate },
         { provide: PrismaService, useValue: buildPrisma(state) },
       ],
     })
@@ -667,6 +676,7 @@ describe('FR-014 withdraw transition (BP-BLUEPRINT-0508-WITHDRAW-001)', () => {
       controllers: [TertiaryRegistrationTransitionController],
       providers: [
         UniversityRegistrationTransitionService,
+        { provide: UniversityRegistrationGrantGate, useValue: permissiveGate },
         { provide: PrismaService, useValue: buildPrisma(state) },
       ],
     })
@@ -815,6 +825,7 @@ describe('FR-010 add transition (BP-BLUEPRINT-0508-ADD-001)', () => {
       controllers: [TertiaryRegistrationSeatController],
       providers: [
         UniversityRegistrationTransitionService,
+        { provide: UniversityRegistrationGrantGate, useValue: permissiveGate },
         { provide: PrismaService, useValue: buildPrisma(state) },
       ],
     })
@@ -976,6 +987,7 @@ describe('FR-013 swap transition (BP-BLUEPRINT-0508-SWAP-001)', () => {
       controllers: [TertiaryRegistrationSeatController],
       providers: [
         UniversityRegistrationTransitionService,
+        { provide: UniversityRegistrationGrantGate, useValue: permissiveGate },
         { provide: PrismaService, useValue: buildPrisma(state) },
       ],
     })
@@ -1156,6 +1168,7 @@ describe('FR-009 FR-010 FR-011 FR-012 FR-013 FR-014 US-88.6 transitions revalida
     state = freshState();
     service = new UniversityRegistrationTransitionService(
       buildPrisma(state) as unknown as PrismaService,
+      permissiveGate,
     );
   });
 
@@ -1354,6 +1367,7 @@ describe('FR-009 FR-010 FR-011 FR-012 FR-013 FR-014 US-88.6 transitions revalida
     (addState.courseVersions[1] as Row).load_units = { credit: 3 };
     const addService = new UniversityRegistrationTransitionService(
       buildPrisma(addState) as unknown as PrismaService,
+      permissiveGate,
     );
     await expect(
       addService.transition('add', context(), bodyFor('add') as never),
@@ -1426,6 +1440,7 @@ describe('FR-009 FR-010 FR-011 FR-012 FR-013 FR-014 US-88.6 transitions revalida
       state = freshState();
       service = new UniversityRegistrationTransitionService(
         buildPrisma(state) as unknown as PrismaService,
+        permissiveGate,
       );
       const applied = await run(kind);
       expect(applied).toMatchObject({
@@ -1455,6 +1470,7 @@ describe('FR-009 FR-010 FR-011 FR-012 FR-013 FR-014 US-88.6 transitions revalida
     state = freshState();
     service = new UniversityRegistrationTransitionService(
       buildPrisma(state) as unknown as PrismaService,
+      permissiveGate,
     );
     version('CS102').prerequisites = ['MA100'];
     const before = JSON.stringify(state);

@@ -17,7 +17,6 @@ import { Throttle } from '@nestjs/throttler';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
 import { SubmitTertiaryRegistrationDto } from './dto/tertiary-registration-submit.dto';
 import { TertiaryRegistrationCommitResponseDto } from './dto/tertiary-registration-commit.dto';
 import { UniversityRegistrationSubmitService } from './university-registration-submit.service';
@@ -29,18 +28,11 @@ import {
 import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 
-const SUBMIT_ROLES = [
-  UserRole.ADMIN,
-  UserRole.VICE_CHANCELLOR,
-  UserRole.DEPUTY_VICE_CHANCELLOR,
-  UserRole.REGISTRAR,
-] as const;
-
 /**
  * TertiaryRegistrationSubmitController — FR-003 / FR-005 / BP-BLUEPRINT-0505-001.
  * The validated registration: every predicate and the validated versions are
  * checked against one consistent snapshot before the aggregate commits.
- * Learner-facing submits are out of scope (LB-08).
+ * A learner's own submit has its own controller (FR-027).
  */
 @ApiTags('Tertiary Registration')
 @ApiBearerAuth('supabase-jwt')
@@ -52,7 +44,6 @@ export class TertiaryRegistrationSubmitController {
   @Post('submit')
   @AdmitsSchoolGrant(REGISTRATION_SUBMIT_CAPABILITY)
   @ReplayedThrough(tertiaryRegistrationReplayView)
-  @Roles(...SUBMIT_ROLES)
   @HttpCode(HttpStatus.OK)
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
   @ApiOperation({

@@ -8,7 +8,11 @@ import {
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import type { EvaluateTertiaryRegistrationDto } from './dto/tertiary-registration-evaluate.dto';
 import { prepareRegistration } from './university-registration-snapshot.helper';
-import { UniversityRegistrationGrantGate } from './university-registration-grant.helper';
+import {
+  type RegistrationPath,
+  REGISTRATION_SUBMIT_CAPABILITY,
+  UniversityRegistrationGrantGate,
+} from './university-registration-grant.helper';
 
 export interface RegistrationEvaluateResult {
   status: 'evaluated';
@@ -52,9 +56,10 @@ export class UniversityRegistrationEvaluateService {
   evaluate(
     context: UniversityAuthorizationContext,
     dto: EvaluateTertiaryRegistrationDto,
+    path: RegistrationPath = 'staff',
   ): Promise<RegistrationEvaluateResult> {
     return this.prisma.$transaction(
-      (tx) => this.evaluateInTransaction(tx, context, dto),
+      (tx) => this.evaluateInTransaction(tx, context, dto, path),
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
   }
@@ -63,11 +68,18 @@ export class UniversityRegistrationEvaluateService {
     tx: Prisma.TransactionClient,
     context: UniversityAuthorizationContext,
     dto: EvaluateTertiaryRegistrationDto,
+    path: RegistrationPath,
   ): Promise<RegistrationEvaluateResult> {
     const prepared = await prepareRegistration(tx, context, dto, {
       now: new Date(),
     });
-    await this.grants.require(tx, context, prepared.leaf.organization_id);
+    await this.grants.admit(tx, context, {
+      path,
+      studentId: dto.student_id,
+      organizationId: prepared.leaf.organization_id,
+      capability: REGISTRATION_SUBMIT_CAPABILITY,
+      offeringIds: dto.offering_ids,
+    });
     const rows = prepared.snapshots.map(({ offeringId, snapshot }) => ({
       offering_id: offeringId,
       failing: evaluateRegistrationPredicates(snapshot),

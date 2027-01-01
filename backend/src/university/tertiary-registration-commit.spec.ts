@@ -231,7 +231,10 @@ describe('FR-007 registration aggregate commit (BP-BLUEPRINT-0507-001)', () => {
         // J071: the grant gate has its own route spec (submit.grant.http).
         {
           provide: UniversityRegistrationGrantGate,
-          useValue: { require: () => Promise.resolve() },
+          useValue: {
+            require: () => Promise.resolve(),
+            admit: () => Promise.resolve(),
+          },
         },
         { provide: PrismaService, useValue: buildPrisma(state) },
       ],

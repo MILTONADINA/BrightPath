@@ -3,6 +3,7 @@ import { LmsGovernedRecordsController } from '../../lms/governed-records/lms-gov
 import { SecurityGuardRoundsController } from '../../security-ops/security-guard-rounds.controller';
 import { SecurityRoundPickersController } from '../../security-ops/security-round-pickers.controller';
 import { TvetCompetencyReadGuard } from '../../tvet/competency/tvet-competency-read.guard';
+import { TertiaryRegistrationLearnerController } from '../../university/tertiary-registration-learner.controller';
 import { OptionsController } from '../../billing/options.controller';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
 import { RecruitmentCapabilityGuard } from '../../recruitment/recruitment-capability.guard';
@@ -250,6 +251,10 @@ const NAMED_APPROVER_HANDLERS: ReadonlyArray<
     'publish',
     'WirePrerequisiteNamedApprover',
   ],
+  // J071 FR-027: no accepted review on file; ledger BM-402.
+  [TertiaryRegistrationLearnerController, 'evaluate', 'LinkedLearnerHandler'],
+  [TertiaryRegistrationLearnerController, 'submit', 'LinkedLearnerHandler'],
+  [TertiaryRegistrationLearnerController, 'withdraw', 'LinkedLearnerHandler'],
   [OptionsController, 'mine', 'LinkedLearnerHandler'],
   [OptionsController, 'propose', 'LinkedLearnerHandler'],
 ];

@@ -23,6 +23,12 @@ import {
   resolveTransitionWindow,
 } from './university-registration-late-override.helper';
 import { revalidateTransitionConsequences } from './university-registration-transition-checks.helper';
+import { beforeWrite } from '../common/errors/before-write.helper';
+import {
+  type RegistrationPath,
+  REGISTRATION_TRANSITION_CAPABILITY,
+  UniversityRegistrationGrantGate,
+} from './university-registration-grant.helper';
 
 export type { WiredTransitionKind } from './university-registration-transition-write.helper';
 export type { RegistrationTransitionResult } from './university-registration-transition.helper';
@@ -42,16 +48,20 @@ export type { RegistrationTransitionResult } from './university-registration-tra
  */
 @Injectable()
 export class UniversityRegistrationTransitionService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly grants: UniversityRegistrationGrantGate,
+  ) {}
 
   async transition(
     kind: WiredTransitionKind,
     context: UniversityAuthorizationContext,
     dto: TertiaryRegistrationLateTransitionDto,
+    path: RegistrationPath = 'staff',
   ): Promise<RegistrationTransitionResult> {
     try {
       return await this.prisma.$transaction(
-        (tx) => this.transitionInTransaction(tx, kind, context, dto),
+        (tx) => this.transitionInTransaction(tx, kind, context, dto, path),
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
     } catch (error) {
@@ -68,12 +78,14 @@ export class UniversityRegistrationTransitionService {
     }
   }
 
-  private async transitionInTransaction(
+  /** Admission and every check, in the order they are decided. */
+  private async planTransition(
     tx: Prisma.TransactionClient,
     kind: WiredTransitionKind,
     context: UniversityAuthorizationContext,
     dto: TertiaryRegistrationLateTransitionDto,
-  ): Promise<RegistrationTransitionResult> {
+    path: RegistrationPath,
+  ) {
     const tenantId = context.tenantId;
     const targetId =
       kind === 'correct' || kind === 'swap'
@@ -89,6 +101,19 @@ export class UniversityRegistrationTransitionService {
       ...new Set([dto.offering_id, targetId ?? dto.offering_id]),
     ];
 
+    const capability = REGISTRATION_TRANSITION_CAPABILITY[kind];
+    const prior = await tx.tertiary_registration_transitions.findFirst({
+      where: { tenant_id: tenantId, intent_id: dto.intent_id },
+      select: { organization_id: true },
+    });
+    const admission = { path, studentId: dto.student_id, capability };
+    if (prior) {
+      await this.grants.admit(tx, context, {
+        ...admission,
+        organizationId: prior.organization_id,
+        offeringIds,
+      });
+    }
     const replay = await replayPriorTransition(
       tx,
       context,
@@ -96,12 +121,18 @@ export class UniversityRegistrationTransitionService {
       dto,
       targetId ?? null,
     );
-    if (replay) return replay;
+    if (replay) return { replay };
 
     const state = await loadTransitionState(tx, context, {
       studentId: dto.student_id,
       academicYearId: dto.academic_year_id,
       semester: dto.semester,
+      offeringIds,
+    });
+    // After the offering lock, before any verdict.
+    await this.grants.admit(tx, context, {
+      ...admission,
+      organizationId: state.organizationId,
       offeringIds,
     });
     const version = await membershipVersion(
@@ -145,7 +176,23 @@ export class UniversityRegistrationTransitionService {
       membershipVersion: version,
       now,
     });
+    return { state, version, window, outcome, checks, targetId };
+  }
 
+  private async transitionInTransaction(
+    tx: Prisma.TransactionClient,
+    kind: WiredTransitionKind,
+    context: UniversityAuthorizationContext,
+    dto: TertiaryRegistrationLateTransitionDto,
+    path: RegistrationPath,
+  ): Promise<RegistrationTransitionResult> {
+    // Everything planned here runs before the first write.
+    const plan = await beforeWrite(() =>
+      this.planTransition(tx, kind, context, dto, path),
+    );
+    if (plan.replay !== undefined) return plan.replay;
+    const { state, version, window, outcome, checks, targetId } = plan;
+    const tenantId = context.tenantId;
     await writeTransitionEffects(tx, {
       tenantId,
       organizationId: state.organizationId,

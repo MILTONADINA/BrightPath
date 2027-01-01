@@ -1,5 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { REQUEST } from '@nestjs/core';
+import { loadSessionElevation } from '../mfa-session-proof.helper';
 import { findRecentSessionReauthProof } from '../session-reauth-proof.helper';
 import { deriveCredentialChannel } from '../web-credentials/credential-channel';
 import { elevationPurposeFor } from '../web-credentials/elevation-purpose-routes';
@@ -52,6 +53,11 @@ export class NamedApproverDutyRuleAuthority implements DutyRuleAuthority {
     const tenantId = this.request.user?.tenant_id ?? null;
     if (tenantId && deriveCredentialChannel(this.request) === 'BEARER') {
       if (!actor.sessionId) return false;
+      if (
+        !(await loadSessionElevation(tx, actor.principalId, actor.sessionId))
+      ) {
+        return false;
+      }
       return Boolean(
         await findRecentSessionReauthProof(tx, {
           tenantId,

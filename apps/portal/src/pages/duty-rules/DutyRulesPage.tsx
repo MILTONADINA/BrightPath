@@ -97,6 +97,7 @@ function Workspace({ actor, school, mayDraft }: { actor: string; school: string 
     }
   }
 
+  const displayDuties = [...(page?.duties ?? []), ...(page?.historical_duties ?? [])];
   const picker = (label: string, value: string, set: (v: string) => void) =>
     <Autocomplete disabled={busy} options={page?.duties ?? []} groupBy={d => d.group} getOptionLabel={d => d.label}
       getOptionKey={d => d.id} isOptionEqualToValue={(a, b) => a.id === b.id} value={page?.duties.find(d => d.id === value) ?? null}
@@ -110,7 +111,7 @@ function Workspace({ actor, school, mayDraft }: { actor: string; school: string 
     <Button disabled={busy} onClick={() => { setPublished([]); navigate([]); }}>Refresh newest</Button>
     {page && <>
       <Typography variant="h6" component="h2">In force</Typography>
-      {current ? <><Typography>Version {current.publication?.version_no}</Typography><Pairs pairs={current.pairs} duties={page.duties} /></>
+      {current ? <><Typography>Version {current.publication?.version_no}</Typography><Pairs pairs={current.pairs} duties={displayDuties} /></>
         : <Typography>{page.current_version ? 'No effective version found on loaded pages. Check older drafts.' : 'Nothing published yet.'}</Typography>}
       {mayDraft && !history.length && <>
         <Typography variant="h6" component="h2">Draft an additional pair</Typography>
@@ -126,7 +127,7 @@ function Workspace({ actor, school, mayDraft }: { actor: string; school: string 
         const independent = row.approval && !school ? row.approval.approved_by !== actor : row.drafted_by !== actor;
         return <Card key={row.id} variant="outlined"><CardContent>
           <Typography>{row.reason} · {new Date(row.drafted_at).toLocaleString()}</Typography>
-          <Pairs pairs={row.pairs} duties={page.duties} />
+          <Pairs pairs={row.pairs} duties={displayDuties} />
           <Typography>{row.publication ? `Published version ${row.publication.version_no}` : row.approval ? 'Approved' : 'Draft'}</Typography>
           {newest && independent && <Button disabled={busy} onClick={() => void submit(`/${encodeURIComponent(row.id)}/${row.approval ? 'publications' : 'approvals'}`)}>{row.approval ? 'Publish' : 'Approve'}</Button>}
         </CardContent></Card>;

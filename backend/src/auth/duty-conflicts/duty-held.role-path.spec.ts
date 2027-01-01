@@ -14,6 +14,9 @@ import {
   type Database,
   database,
   schoolGrant,
+  tenantGrant,
+  RULE,
+  SCHOOL_OP,
 } from './duty-held.spec-helper';
 import { injectedPrisma } from './injected-double.spec-helper';
 
@@ -37,6 +40,22 @@ async function roleCheck(data: Database, requested: SchoolRole = 'teacher') {
 
 describe('J168 r2 AC3 the check the role path must call (FR-019)', () => {
   pinClockToNow();
+  it('FR-019 refuses a duplicate school side extended tenant-wide beside the tenant counterpart', async () => {
+    const data = database({
+      held: [schoolGrant(), tenantGrant()],
+      schools: { [SCHOOL_A]: [RULE] },
+    });
+    const store = createPrismaGrantStore(await injectedPrisma(data.db));
+    await expect(
+      assertGrantKeepsDutiesApart(store, {
+        tenantId: T1,
+        principalId: TEACHER,
+        organizationId: null,
+        operations: [SCHOOL_OP],
+        at: new Date(),
+      }),
+    ).rejects.toMatchObject(CONFLICT);
+  });
   const held = () => [
     schoolGrant({ operations: [...ROLE_CAPABILITIES.school_administrator] }),
   ];

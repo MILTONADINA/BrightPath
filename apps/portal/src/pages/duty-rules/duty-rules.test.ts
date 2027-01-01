@@ -18,7 +18,7 @@ describe('J168 duty rules', () => {
     expect(prepare(' Separate ')).toEqual(first);
     expect(backendApi.post).toHaveBeenCalledWith('/access/duty-rules/school/drafts', {
       organization_id: 'school-a', intent_id: first.body.intent_id, reason: 'Separate', base_version: 0,
-      pairs: [{ operation_a: 'payroll.prepare', operation_b: 'payroll.approve' }],
+      pairs: [{ operation_a: 'payroll.approve', operation_b: 'payroll.prepare' }],
     }, { headers: { 'Idempotency-Key': first.body.intent_id } });
   });
 

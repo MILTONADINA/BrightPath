@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsIn,
   IsISO8601,
   IsInt,
   IsNotEmpty,
@@ -15,16 +16,20 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { SCHOOL_CAPABILITIES } from '../../role-grants/school-capability.catalogue';
 
 const OPERATION_ID = /^[A-Za-z0-9_.:-]{1,100}$/;
+const duties = Object.keys(SCHOOL_CAPABILITIES);
 
 export class DutyPairDto {
   @ApiProperty({ maxLength: 100 })
   @Matches(OPERATION_ID)
+  @IsIn(duties, { message: 'Choose a current school duty' })
   operation_a!: string;
 
   @ApiProperty({ maxLength: 100 })
   @Matches(OPERATION_ID)
+  @IsIn(duties, { message: 'Choose a current school duty' })
   operation_b!: string;
 }
 

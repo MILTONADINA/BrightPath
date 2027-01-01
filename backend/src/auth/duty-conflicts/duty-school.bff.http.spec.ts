@@ -13,6 +13,12 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { BffHttpPolicy } from '../bff-http-policy.helper';
 import { BffRequestIntakeGuard } from '../bff-request-intake.guard';
 import { SCHOOL_CAPABILITY_LABELS } from '../role-grants/school-capability.labels';
+import {
+  RETIRED_SCHOOL_CAPABILITIES,
+  SCHOOL_CAPABILITIES,
+} from '../role-grants/school-capability.catalogue';
+import { validate } from 'class-validator';
+import { DutyPairDto } from './dto/duty-rules.dto';
 import { SupabaseGuard } from '../supabase.guard';
 import { MfaBindingStore } from '../web-ceremonies/mfa-binding.store';
 import { WEB_CEREMONIES_RUNTIME } from '../web-ceremonies/web-ceremonies.runtime';
@@ -20,7 +26,10 @@ import { PurposeElevationVerifier } from '../web-credentials/purpose-elevation.h
 import { SessionElevationStore } from '../web-credentials/session-elevation.store';
 import { DutyConflictsModule } from './duty-conflicts.module';
 import { DutyRulesService } from './duty-rules.service';
-import { MemoryDutyRuleRepository } from './duty-rules.spec-helper';
+import {
+  dutySnapshot,
+  MemoryDutyRuleRepository,
+} from './duty-rules.spec-helper';
 
 const path = '/access/duty-rules/school/drafts';
 const body = {
@@ -103,20 +112,10 @@ describe('J168 school duty rules from the portal session', () => {
         canActivate: (context: {
           switchToHttp(): { getRequest(): object };
         }) => {
-          attachSnapshot(context.switchToHttp().getRequest(), {
-            kind: 'request',
-            subjectId: ADMIN,
-            tenantId: TENANT,
-            leafSchoolId: SCHOOL,
-            userActive: true,
-            tenantActive: true,
-            subscriptionActive: true,
-            assurance: 'aal2',
-            revoked: false,
-            capabilities: new Set<string>(),
-            takenAt: new Date().toISOString(),
-            mfa: { sessionProven: factor },
-          });
+          attachSnapshot(
+            context.switchToHttp().getRequest(),
+            dutySnapshot(ADMIN, 'session', TENANT, SCHOOL, factor),
+          );
           return true;
         },
       })
@@ -161,14 +160,52 @@ describe('J168 school duty rules from the portal session', () => {
     expect(repo.drafts).toHaveLength(0);
   });
 
+  it('AC2 another key and reversed pairs return the same school draft', async () => {
+    const first = await draft().expect(201);
+    const retry = await request(app.getHttpServer())
+      .post(path)
+      .send({
+        ...body,
+        intent_id: randomUUID(),
+        pairs: [
+          body.pairs[0],
+          { operation_a: 'payroll.approve', operation_b: 'payroll.prepare' },
+        ],
+      })
+      .expect(201);
+    expect(retry.body).toMatchObject({ id: first.body.id, replayed: true });
+    expect(repo.drafts).toHaveLength(1);
+  });
+
+  it('AC3 retired duties are refused on either side', async () => {
+    for (const id of RETIRED_SCHOOL_CAPABILITIES) {
+      for (const side of ['operation_a', 'operation_b']) {
+        const pair = Object.assign(new DutyPairDto(), body.pairs[0], {
+          [side]: id,
+        });
+        expect(await validate(pair)).toMatchObject([{ property: side }]);
+      }
+    }
+  });
+
   it('AC2 the list offers every duty of the school catalogue by name', async () => {
     const { body: page } = await request(app.getHttpServer())
       .get(path)
       .query({ organization_id: SCHOOL })
       .expect(200);
     expect(page.duties.map((duty: { id: string }) => duty.id)).toEqual(
-      Object.keys(SCHOOL_CAPABILITY_LABELS),
+      Object.keys(SCHOOL_CAPABILITIES),
     );
+    expect(page.duties).toEqual(
+      Object.keys(SCHOOL_CAPABILITIES).map((id) => ({
+        id,
+        ...SCHOOL_CAPABILITY_LABELS[id],
+      })),
+    );
+    expect(page.historical_duties).toContainEqual({
+      id: RETIRED_SCHOOL_CAPABILITIES[0],
+      ...SCHOOL_CAPABILITY_LABELS[RETIRED_SCHOOL_CAPABILITIES[0]],
+    });
     expect(page.duties[0]).toEqual({
       id: expect.any(String),
       label: expect.any(String),

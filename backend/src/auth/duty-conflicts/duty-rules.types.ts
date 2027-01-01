@@ -66,7 +66,10 @@ export interface DutyRuleRepository {
   /** The school is a school of this tenant; always true for the platform. */
   scopeExists(): Promise<boolean>;
   findDraft(id: string): Promise<DraftRecord | null>;
-  findDraftByIntent(intentId: string): Promise<DraftRecord | null>;
+  findDraftByIntent(
+    intentId: string,
+    equivalent?: { author: string; digest: string },
+  ): Promise<DraftRecord | null>;
   findApproval(draftId: string): Promise<ApprovalRecord | null>;
   findApprovalByIntent(intentId: string): Promise<ApprovalRecord | null>;
   findPublication(draftId: string): Promise<PublicationRecord | null>;

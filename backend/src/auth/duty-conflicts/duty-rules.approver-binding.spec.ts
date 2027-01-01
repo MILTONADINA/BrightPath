@@ -31,7 +31,12 @@ import {
  */
 async function registered(tenantId = TENANT) {
   const data = world();
+  const query = data.db.$queryRaw;
   Object.assign(data.db, {
+    $queryRaw: (sql: Parameters<typeof query>[0]) =>
+      sql?.text?.includes('auth_mfa_elevations')
+        ? [{ factor_id: 'factor', elevated_at: new Date(), principal_epoch: 1 }]
+        : query(sql),
     session_reauth_proofs: {
       findFirst: () => ({ authenticated_at: new Date() }),
     },

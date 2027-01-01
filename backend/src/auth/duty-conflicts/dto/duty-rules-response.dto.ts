@@ -89,6 +89,12 @@ export class DutyRuleDraftPageDto {
   })
   duties!: DutyChoiceDto[];
 
+  @ApiProperty({
+    type: () => [DutyChoiceDto],
+    description: 'Display only: labels for retired duties in prior versions',
+  })
+  historical_duties!: DutyChoiceDto[];
+
   @ApiProperty({ description: 'The newest published version of this scope' })
   current_version!: number;
 

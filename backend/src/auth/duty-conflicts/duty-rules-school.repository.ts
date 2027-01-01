@@ -47,13 +47,19 @@ export function createSchoolDutyRuleRepository(
              AND id = ${id}::uuid`,
       );
     },
-    async findDraftByIntent(intentId) {
+    async findDraftByIntent(intentId, equivalent) {
+      // The school grant lock serializes drafts. Prefer an exact intent so
+      // a reused key with different content still fails the digest check.
       return first(
         await db.$queryRaw<DraftRecord[]>`
           SELECT d.*, ${PAIRS} FROM public.access_duty_school_rule_drafts d
            WHERE tenant_id = ${tenantId}::uuid
              AND organization_id = ${organizationId}::uuid
-             AND intent_id = ${intentId}::uuid`,
+             AND (intent_id = ${intentId}::uuid OR
+                  (drafted_by = ${equivalent?.author ?? null}::uuid
+                   AND request_digest = ${equivalent?.digest ?? null}::text))
+           ORDER BY (intent_id = ${intentId}::uuid) DESC, drafted_at, id
+           LIMIT 1`,
       );
     },
     async findApproval(draftId) {

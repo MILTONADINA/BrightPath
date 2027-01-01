@@ -23,6 +23,7 @@ import {
   RESPONSE_DTO_KEY,
 } from '../../common/validation/response-projection';
 import { PrismaService } from '../../prisma/prisma.service';
+import { attachSnapshot } from '../../auth-ceremonies/authorization-snapshot.helper';
 import { RecentReauthGuard } from '../recent-reauth.guard';
 import { SupabaseGuard } from '../supabase.guard';
 import { DUTY_RULE_AUTHORITY } from './duty-rule-authority.port';
@@ -33,6 +34,7 @@ import { SchoolDutyRuleStandingGuard } from './duty-rules-standing.guard';
 import { DutyRulesService } from './duty-rules.service';
 import {
   DRAFTER,
+  dutySnapshot,
   PLATFORM_SCOPE,
   SCHOOL,
   TENANT,
@@ -126,7 +128,9 @@ describe('J168 AC2 duty-rule HTTP handoff', () => {
     impersonated: false,
   };
   const school = { kind: 'SCHOOL', tenantId: TENANT, organizationId: SCHOOL };
-  const pairs = [{ operation_a: 'a.prepare', operation_b: 'a.approve' }];
+  const pairs = [
+    { operation_a: 'payroll.prepare', operation_b: 'payroll.approve' },
+  ];
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -151,6 +155,10 @@ describe('J168 AC2 duty-rule HTTP handoff', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({
         canActivate: (context: ExecutionContext) => {
+          attachSnapshot(
+            context.switchToHttp().getRequest(),
+            dutySnapshot(DRAFTER, 'session-1'),
+          );
           context.switchToHttp().getRequest().user = {
             sub: DRAFTER,
             sessionId: 'session-1',

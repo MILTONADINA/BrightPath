@@ -1,4 +1,5 @@
-import { Global, Module } from '@nestjs/common';
+import { Global, type INestApplication, Module } from '@nestjs/common';
+import type { Server } from 'node:http';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
@@ -99,7 +100,7 @@ export async function issueConflictingGrant(
     .overrideGuard(SupabaseGuard)
     .useValue({ canActivate: () => true })
     .compile();
-  const app = moduleRef.createNestApplication();
+  const app = moduleRef.createNestApplication<INestApplication<Server>>();
   app.useGlobalGuards(
     new BffRequestIntakeGuard(moduleRef.get(BffHttpPolicy), {
       authenticate: jest

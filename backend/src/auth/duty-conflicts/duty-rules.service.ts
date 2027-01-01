@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { SCHOOL_CAPABILITY_LABELS } from '../role-grants/school-capability.labels';
+import { DUTIES, HISTORICAL_DUTIES } from './duty-choices.helper';
 import { trackDutyWrite } from './duty-write.helper';
 import { type Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -31,11 +31,6 @@ import {
 } from './duty-rules.types';
 
 const PAGE_MAX = 100;
-
-/** The closed school-capability catalogue, by the names schools see. */
-const DUTIES = Object.entries(SCHOOL_CAPABILITY_LABELS).map(
-  ([id, { label, group }]) => ({ id, label, group }),
-);
 
 /**
  * Draft, approve and publish duty-conflict rule versions (feature 82 FR-015,
@@ -83,7 +78,11 @@ export class DutyRulesService {
           reason: input.reason,
         };
         const digest = digestOf([actor.principalId, content]);
-        const prior = await repo.findDraftByIntent(input.intent_id);
+        const equivalent =
+          scope.kind === 'SCHOOL'
+            ? { author: actor.principalId, digest }
+            : undefined;
+        const prior = await repo.findDraftByIntent(input.intent_id, equivalent);
         if (prior) return replay(prior, digest);
         if (input.base_version !== (await repo.latestVersionNo())) {
           stale('BASE_VERSION');
@@ -146,6 +145,7 @@ export class DutyRulesService {
     );
     return {
       duties: DUTIES,
+      historical_duties: HISTORICAL_DUTIES,
       current_version: await repo.latestVersionNo(),
       items,
       next_cursor: rows.length > take ? page[page.length - 1].id : null,

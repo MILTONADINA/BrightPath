@@ -22,6 +22,18 @@ const duties = [
 const page = { data: { duties, current_version: 0, items: [row, { ...row, id: 'two', reason: 'Older draft' }], next_cursor: 'two' } };
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.clearAllMocks(); });
 
+it('AC3 shows a retired duty by name only in history', async () => {
+  const retired = { id: 'privacy.case.read', label: 'Historical case duty', group: 'Privacy' };
+  api.get.mockResolvedValue({ data: { ...page.data, historical_duties: [retired], items: [{ ...row,
+    pairs: [{ operation_a: retired.id, operation_b: duties[0].id }],
+  }] } });
+  render(<MemoryRouter initialEntries={['/admin/duty-rules']}><DutyRulesPage /></MemoryRouter>);
+  await screen.findByText(/Historical case duty/);
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'First duty' }));
+  await screen.findByRole('option', { name: duties[0].label });
+  expect(screen.queryByRole('option', { name: retired.label })).toBeNull();
+});
+
 it('AC1 newest only, AC-D double press and real step-up broker retry exactly once', async () => {
   vi.stubEnv('VITE_PORTAL_SESSION_MODE', 'bff');
   const handler = vi.fn().mockResolvedValue(true);
@@ -76,7 +88,7 @@ it('AC2 a school drafter picks two named duties; the school step-up sends the sa
     expect(api.post).toHaveBeenCalledTimes(2);
     expect(api.post.mock.calls[0]).toEqual(api.post.mock.calls[1]);
     expect(api.post.mock.calls[0].slice(0, 2)).toEqual(['/access/duty-rules/school/drafts', expect.objectContaining({
-      organization_id: 'school-a', pairs: [{ operation_a: 'payroll.prepare', operation_b: 'payroll.approve' }],
+      organization_id: 'school-a', pairs: [{ operation_a: 'payroll.approve', operation_b: 'payroll.prepare' }],
     })]);
   } finally { remove(); }
 });

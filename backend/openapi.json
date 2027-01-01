@@ -387158,6 +387158,13 @@
               "$ref": "#/components/schemas/DutyChoiceDto"
             }
           },
+          "historical_duties": {
+            "description": "Display only: labels for retired duties in prior versions",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DutyChoiceDto"
+            }
+          },
           "current_version": {
             "type": "number",
             "description": "The newest published version of this scope"
@@ -387182,6 +387189,7 @@
         },
         "required": [
           "duties",
+          "historical_duties",
           "current_version",
           "items",
           "next_cursor",

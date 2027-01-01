@@ -1,13 +1,13 @@
 import { ErrorCode } from '../../common/errors/error-codes';
 import { assertNoDutyConflict, refuse } from '../principal-capabilities.helper';
-import { type GrantRecord, type GrantStore } from '../principal-grant.store';
+import { type HeldDuty, type GrantStore } from '../principal-grant.store';
 import { type HeldGrantQuery } from './duty-held-grants.helper';
 
 export type DutyCheckStore = Pick<
   GrantStore,
   'findHeldGrants' | 'dutyConflicts'
 > &
-  Partial<Pick<GrantStore, 'findLiveGrantSet'>>;
+  Partial<Pick<GrantStore, 'findLiveGrantSet' | 'findHeldDuties'>>;
 
 export interface DutyCheck extends HeldGrantQuery {
   /** The duties the grant being issued or reinstated would give. */
@@ -27,9 +27,17 @@ export async function assertGrantKeepsDutiesApart(
 ): Promise<void> {
   const held = await heldBy(store, query);
   const { tenantId, organizationId } = query;
+  const tenantWide = operationsOf(held.filter((g) => !g.organization_id));
   assertNoDutyConflict(
     await store.dutyConflicts(tenantId, organizationId),
-    operationsOf(held.filter((g) => organizationId || !g.organization_id)),
+    organizationId
+      ? [
+          ...tenantWide,
+          ...operationsOf(
+            held.filter((g) => g.organization_id === organizationId),
+          ),
+        ]
+      : tenantWide,
     operations,
   );
   if (organizationId) return;
@@ -46,7 +54,7 @@ export async function assertGrantKeepsDutiesApart(
       rules.filter(
         (r) => atSchool.has(r.operation_a) || atSchool.has(r.operation_b),
       ),
-      [...atSchool],
+      [...tenantWide, ...atSchool],
       operations,
     );
   }
@@ -79,15 +87,21 @@ export async function assertReinstatementKeepsDutiesApart(
   });
 }
 
-const operationsOf = (grants: readonly GrantRecord[]) =>
+const operationsOf = (grants: readonly HeldDuty[]) =>
   grants.flatMap((g) => g.operations);
 
 /** Only a partial test double lacks `findHeldGrants`; the Prisma store has it. */
 async function heldBy(
   store: DutyCheckStore,
   query: HeldGrantQuery,
-): Promise<GrantRecord[]> {
-  if (store.findHeldGrants) return store.findHeldGrants(query);
+): Promise<HeldDuty[]> {
+  // Keep the all-school ceiling (FR-038) and the locked scoped read
+  // (FR-019). Evaluate their union once, never two different policies.
+  const duties = await store.findHeldDuties?.(query);
+  if (store.findHeldGrants) {
+    return [...(duties ?? []), ...(await store.findHeldGrants(query))];
+  }
+  if (duties) return duties;
   const live = await store.findLiveGrantSet?.(query);
   // A store that can prove no full set refuses: an unread duty is not absent.
   if (!live?.complete) {

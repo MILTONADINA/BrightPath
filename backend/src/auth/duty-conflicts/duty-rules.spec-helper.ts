@@ -29,6 +29,34 @@ export const SCHOOL_SCOPE: DutyRuleScope = {
   organizationId: SCHOOL,
 };
 
+export function dutySnapshot(
+  subjectId: string,
+  sessionId: string,
+  tenantId = TENANT,
+  leafSchoolId = SCHOOL,
+  sessionProven = true,
+  verifiedAtMs = Date.now(),
+) {
+  return {
+    kind: 'request',
+    subjectId,
+    sessionId,
+    tenantId,
+    leafSchoolId,
+    userActive: true,
+    tenantActive: true,
+    subscriptionActive: true,
+    assurance: sessionProven ? ('aal2' as const) : ('aal1' as const),
+    revoked: false,
+    capabilities: new Set<string>(),
+    takenAt: new Date().toISOString(),
+    mfa: {
+      sessionProven,
+      factor: sessionProven ? { id: 'factor', version: 1, verifiedAtMs } : null,
+    },
+  };
+}
+
 export function ruleActor(
   principalId: string,
   overrides: Partial<DutyRuleActor> = {},
@@ -78,9 +106,18 @@ export class MemoryDutyRuleRepository implements DutyRuleRepository {
   findDraft(id: string) {
     return Promise.resolve(this.drafts.find((d) => d.id === id) ?? null);
   }
-  findDraftByIntent(intentId: string) {
+  findDraftByIntent(
+    intentId: string,
+    equivalent?: { author: string; digest: string },
+  ) {
     return Promise.resolve(
-      this.drafts.find((d) => d.intent_id === intentId) ?? null,
+      this.drafts.find((d) => d.intent_id === intentId) ??
+        this.drafts.find(
+          (d) =>
+            d.drafted_by === equivalent?.author &&
+            d.request_digest === equivalent.digest,
+        ) ??
+        null,
     );
   }
   findApproval(draftId: string) {

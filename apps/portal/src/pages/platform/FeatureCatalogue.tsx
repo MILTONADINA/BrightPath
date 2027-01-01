@@ -31,13 +31,14 @@ function Workspace({ actor }: { actor: string }) {
     if (inFlight.current || !mine || list.isFetching || list.isError) return false;
     inFlight.current = true;
     const key = typeof change === 'string' ? change : JSON.stringify(change);
-    const intent = intents.current.get(key) ?? crypto.randomUUID();
-    intents.current.set(key, intent);
+    // Kept until the server confirms: an unknown outcome is retried as itself.
+    const intentId = intents.current.get(key) ?? crypto.randomUUID();
+    intents.current.set(key, intentId);
     setError('');
     setReceipt(undefined);
     setBusy(true);
     try {
-      const saved = await runWithStepUp('PLATFORM_TENANT_LIFECYCLE', () => saveCatalogue(change, intent));
+      const saved = await runWithStepUp('PLATFORM_TENANT_LIFECYCLE', () => saveCatalogue(change, intentId));
       intents.current.delete(key);
       setReceipt(saved);
       await list.refetch();

@@ -1,18 +1,8 @@
 import { backendApi } from '@/lib/api/backend-api-client';
 import { newIntentId } from '@/lib/domain-persistence/intent-id';
 
-// Display vocabulary from the school capability catalogue, not default conflicts.
-export const duties: Readonly<Record<string, string>> = {
-  'employment.timesheet.approve': 'Approve staff timesheets',
-  'employment.timesheet.prepare': 'Prepare staff timesheets',
-  'payroll.approve': 'Approve payroll runs prepared by someone else',
-  'payroll.prepare': 'Prepare payroll runs',
-  'finance.correction.append': 'Propose finance corrections',
-  'finance.correction.approve': 'Approve finance corrections',
-  'assignment.grade': 'Grade and return assignments',
-  'assignment.publish': 'Publish assignments',
-  'access.duty_conflicts.draft': 'Draft school duty-conflict rules',
-};
+/** A duty the server offers, by the name a school sees. */
+export interface Duty { id: string; label: string; group: string }
 export interface Pair { operation_a: string; operation_b: string }
 interface Draft { base_version: number; reason: string; pairs: Pair[] }
 export interface Rule extends Draft {
@@ -22,7 +12,7 @@ export interface Rule extends Draft {
   approval: { approved_by: string } | null;
   publication: { version_no: number; effective_from: string } | null;
 }
-export interface DraftPage { current_version: number; next_cursor: string | null; items: Rule[] }
+export interface DraftPage { duties: Duty[]; current_version: number; next_cursor: string | null; items: Rule[] }
 
 const path = (school: string | null) => `/access/duty-rules/${school ? 'school' : 'platform'}/drafts`;
 const scope = (school: string | null) => school ? { organization_id: school } : {};

@@ -51,9 +51,19 @@ export async function assertNoHeldDutyConflict(
     ? [grant.organizationId]
     : [null, ...new Set(held.flatMap((duty) => duty.organization_id ?? []))];
   for (const school of schools) {
+    const rules = await s.dutyConflicts(grant.tenantId, school);
+    const here = dutiesAt(school);
     assertNoDutyConflict(
-      await s.dutyConflicts(grant.tenantId, school),
-      school === null ? tenantWide : [...tenantWide, ...dutiesAt(school)],
+      // A tenant-wide grant meets a school's own rule only through a duty held
+      // at that school (feature 82 FR-019).
+      grant.organizationId || school === null
+        ? rules
+        : rules.filter(
+            (rule) =>
+              here.includes(rule.operation_a) ||
+              here.includes(rule.operation_b),
+          ),
+      school === null ? tenantWide : [...tenantWide, ...here],
       grant.operations,
     );
   }

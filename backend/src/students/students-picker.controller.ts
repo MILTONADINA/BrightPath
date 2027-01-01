@@ -1,9 +1,5 @@
 import { Controller, Get, Query, Request, UseGuards } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { requestSchoolScope } from '../common/guards/school-scoped-resource.guards';
 import { requireTenantId } from '../common/require-tenant-id';
@@ -12,7 +8,11 @@ import {
   StudentPickerPageDto,
   StudentPickerQueryDto,
 } from './dto/students-picker.dto';
-import { StudentListRead } from './students-list-read.decorator';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+} from '../auth/role-grants/school-capability.guard';
+import { STUDENT_LIST_READ_CAPABILITY } from './students-list-read.decorator';
 import type { StudentsListReadRequest } from './students-list-read.guard';
 import { StudentsPickerService } from './students-picker.service';
 
@@ -25,7 +25,8 @@ export class StudentsPickerController {
   constructor(private readonly picker: StudentsPickerService) {}
 
   @Get()
-  @StudentListRead()
+  @UseGuards(SchoolCapabilityGuard)
+  @SchoolCapability(STUDENT_LIST_READ_CAPABILITY)
   @ApiOperation({ summary: 'Learners matching a name, keyset paged' })
   @ProjectedResponse(StudentPickerPageDto)
   list(
@@ -37,8 +38,7 @@ export class StudentsPickerController {
         userId: req.user.sub,
         tenantId: requireTenantId(req.user?.tenant_id),
         organizationScope: requestSchoolScope(req),
-        authorizedRoleRows: req.authorizedRoleRows,
-        grantedSchoolIds: req.studentsListGrantSchools,
+        grantedSchoolIds: req.organizationScope?.organizationIds,
       },
       query,
     );

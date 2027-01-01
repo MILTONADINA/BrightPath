@@ -60,15 +60,11 @@ export class NamedApproverDutyRuleAuthority implements DutyRuleAuthority {
         }),
       );
     }
-    const purpose = tenantId
-      ? elevationPurposeFor('SchoolDutyRulesController', 'draft')
-      : 'PLATFORM_ROLE_GRANT';
-    if (
-      !this.runtime ||
-      !purpose ||
-      (tenantId && String(purpose) !== 'SCHOOL_DUTY')
-    )
-      return false;
+    const purpose = elevationPurposeFor(
+      tenantId ? 'SchoolDutyRulesController' : 'PlatformDutyRulesController',
+      'draft',
+    );
+    if (!this.runtime || !purpose) return false;
     const ctx = await resolveCeremonyContext(
       this.runtime.context,
       this.request,

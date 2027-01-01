@@ -1,8 +1,6 @@
+import { overrideInstitutionAuthorityForTest as f62OverrideAuthority } from './organization-authority.spec-fixture';
 import { NotFoundException as F62NotFound } from '@nestjs/common';
-import {
-  INSTITUTION_AUTHORITY_OPERATIONS as F62OPS,
-  overrideInstitutionAuthorityForTest as f62OverrideAuthority,
-} from '../common/capabilities/institution-model-authority.capabilities';
+import { INSTITUTION_AUTHORITY_OPERATIONS as F62OPS } from '../common/capabilities/institution-model-authority.capabilities';
 import { OrganizationNetworkReportsService as F62NetworkReportsService } from './organization-network-reports.service';
 import * as F62A from './organization-authority.spec-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -457,7 +455,11 @@ it('BP-BLUEPRINT-0501-001 BP-BLUEPRINT-0501-AC-001: A group-root admin without a
     F62A.grantRole(authority, ADMIN, F62A.GROUP_ROOT, 'org_admin');
     F62A.grantRole(authority, ADMIN, null, 'org_admin');
     const reports = new F62NetworkReportsService(authority);
-    const actor = { tenantId: F62A.TENANT, userId: ADMIN };
+    const actor = {
+      tenantId: F62A.TENANT,
+      userId: ADMIN,
+      secondFactorVerified: true,
+    };
 
     const none = await reports.report(actor, {});
     expect(none.data).toEqual([]);

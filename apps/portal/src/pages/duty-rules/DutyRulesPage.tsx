@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Alert, Button, Card, CardContent, LinearProgress, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Autocomplete, Button, Card, CardContent, LinearProgress, Stack, TextField, Typography } from '@mui/material';
 import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import { useStepUp } from '@/components/web-session/useStepUp';
 import { useAuth } from '@/contexts/AuthContext';
-import { BFF_ELEVATION_PURPOSES } from '@/lib/web-session/bff-elevation';
 import { projectionAdmits } from '@/pages/admin/role-grants/grant-access';
-import { duties, dutyIntent, loadDrafts, sendDuty, type DraftPage, type Pair, type Rule } from './duty-api';
+import { dutyIntent, loadDrafts, sendDuty, type DraftPage, type Duty, type Pair, type Rule } from './duty-api';
 
 export default function DutyRulesPage() {
   const { profile, getCurrentOrganizationId } = useAuth();
@@ -22,14 +21,15 @@ export default function DutyRulesPage() {
     school={school ?? null} mayDraft={platform || projectionAdmits(projection, 'access.duty_conflicts.draft')} />;
 }
 
-function Pairs({ pairs }: { pairs: Pair[] }) {
+function Pairs({ pairs, duties }: { pairs: Pair[]; duties: Duty[] }) {
+  const name = (id: string) => duties.find(d => d.id === id)?.label ?? `A duty that is no longer offered (${id})`;
   return <ul>{pairs.map(({ operation_a: a, operation_b: b }) =>
-    <li key={`${a}:${b}`}>{duties[a] ?? a} + {duties[b] ?? b}</li>)}</ul>;
+    <li key={`${a}:${b}`}>{name(a)} + {name(b)}</li>)}</ul>;
 }
 
 function Workspace({ actor, school, mayDraft }: { actor: string; school: string | null; mayDraft: boolean }) {
   const { runWithStepUp } = useStepUp();
-  const purpose = school ? BFF_ELEVATION_PURPOSES.find(p => String(p) === 'SCHOOL_DUTY') : 'PLATFORM_ROLE_GRANT';
+  const purpose = school ? 'SCHOOL_DUTY' : 'PLATFORM_ROLE_GRANT';
   const [page, setPage] = useState<DraftPage>();
   const [published, setPublished] = useState<Rule[]>([]);
   const [history, setHistory] = useState<string[]>([]);
@@ -50,7 +50,7 @@ function Workspace({ actor, school, mayDraft }: { actor: string; school: string 
   useEffect(() => {
     active.current = true;
     let cancelled = false;
-    loadDrafts(school, history.at(-1)).then(result => {
+    loadDrafts(school, history[history.length - 1]).then(result => {
       if (cancelled) return;
       setPublished(previous => {
         const versions = new Map(previous.map(row => [row.id, row]));
@@ -69,7 +69,7 @@ function Workspace({ actor, school, mayDraft }: { actor: string; school: string 
   }
 
   async function submit(suffix: string) {
-    if (!page || !purpose || sending.current) return;
+    if (!page || sending.current) return;
     sending.current = true;
     setBusy(true);
     setNotice('');
@@ -98,27 +98,26 @@ function Workspace({ actor, school, mayDraft }: { actor: string; school: string 
   }
 
   const picker = (label: string, value: string, set: (v: string) => void) =>
-    <TextField select disabled={busy} label={label} value={value} onChange={e => set(e.target.value)}>
-      {Object.entries(duties).map(([id, name]) => <MenuItem key={id} value={id}>{name}</MenuItem>)}
-    </TextField>;
+    <Autocomplete disabled={busy} options={page?.duties ?? []} groupBy={d => d.group} getOptionLabel={d => d.label}
+      getOptionKey={d => d.id} isOptionEqualToValue={(a, b) => a.id === b.id} value={page?.duties.find(d => d.id === value) ?? null}
+      onChange={(_event, duty) => set(duty?.id ?? '')} renderInput={params => <TextField {...params} label={label} />} />;
   const duplicate = latest?.pairs.some(p => [p.operation_a, p.operation_b].includes(first) && [p.operation_a, p.operation_b].includes(second));
   return <Stack spacing={2} sx={{ maxWidth: 760, mx: 'auto', p: 2 }}>
     <Typography variant="h4" component="h1">Duty rules · {school ? 'School' : 'Platform'}</Typography>
     <Typography>A person cannot hold both duties in a pair. School rules add to platform rules.</Typography>
-    {!purpose && <Alert severity="warning">School writes are unavailable until school verification is enabled.</Alert>}
     {notice && <Alert severity={notice === 'Saved.' ? 'success' : 'warning'}>{notice}</Alert>}
     {failure ? <Alert severity="error">Cannot read duty rules. Check your access.</Alert> : !page && <LinearProgress aria-label="Loading duty rules" />}
     <Button disabled={busy} onClick={() => { setPublished([]); navigate([]); }}>Refresh newest</Button>
     {page && <>
       <Typography variant="h6" component="h2">In force</Typography>
-      {current ? <><Typography>Version {current.publication?.version_no}</Typography><Pairs pairs={current.pairs} /></>
+      {current ? <><Typography>Version {current.publication?.version_no}</Typography><Pairs pairs={current.pairs} duties={page.duties} /></>
         : <Typography>{page.current_version ? 'No effective version found on loaded pages. Check older drafts.' : 'Nothing published yet.'}</Typography>}
       {mayDraft && !history.length && <>
         <Typography variant="h6" component="h2">Draft an additional pair</Typography>
         {page.current_version > 0 && !latest && <Alert severity="info">Load older pages to see the latest publication before drafting.</Alert>}
         {picker('First duty', first, setFirst)}{picker('Second duty', second, setSecond)}
         <TextField label="Reason" disabled={busy} value={reason} onChange={e => setReason(e.target.value)} />
-        <Button variant="contained" disabled={!purpose || busy || !first || !second || first === second || duplicate || !reason.trim() || reason.length > 500 || (page.current_version > 0 && !latest)} onClick={() => void submit('')}>Save draft</Button>
+        <Button variant="contained" disabled={busy || !first || !second || first === second || duplicate || !reason.trim() || reason.length > 500 || (page.current_version > 0 && !latest)} onClick={() => void submit('')}>Save draft</Button>
       </>}
       <Typography variant="h6" component="h2">Drafts</Typography>
       {!page.items.length && <Typography>No drafts yet.</Typography>}
@@ -127,9 +126,9 @@ function Workspace({ actor, school, mayDraft }: { actor: string; school: string 
         const independent = row.approval && !school ? row.approval.approved_by !== actor : row.drafted_by !== actor;
         return <Card key={row.id} variant="outlined"><CardContent>
           <Typography>{row.reason} · {new Date(row.drafted_at).toLocaleString()}</Typography>
-          <Pairs pairs={row.pairs} />
+          <Pairs pairs={row.pairs} duties={page.duties} />
           <Typography>{row.publication ? `Published version ${row.publication.version_no}` : row.approval ? 'Approved' : 'Draft'}</Typography>
-          {newest && independent && <Button disabled={busy || !purpose} onClick={() => void submit(`/${encodeURIComponent(row.id)}/${row.approval ? 'publications' : 'approvals'}`)}>{row.approval ? 'Publish' : 'Approve'}</Button>}
+          {newest && independent && <Button disabled={busy} onClick={() => void submit(`/${encodeURIComponent(row.id)}/${row.approval ? 'publications' : 'approvals'}`)}>{row.approval ? 'Publish' : 'Approve'}</Button>}
         </CardContent></Card>;
       })}
       <Stack direction="row">

@@ -72,13 +72,10 @@ export class MfaBindingStore {
     }
   }
 
-  active(
-    userId: string,
-    db: Pick<Tx, 'mfa_factor_bindings'> = this.db,
-  ): Promise<FactorBindingRow[]> {
+  active(userId: string, tx?: Tx): Promise<FactorBindingRow[]> {
     return this.run(async () =>
       (
-        await db.mfa_factor_bindings.findMany({
+        await (tx ?? this.db).mfa_factor_bindings.findMany({
           where: { user_id: userId, status: 'ACTIVE' },
           orderBy: { activated_at: 'asc' },
           take: 2,

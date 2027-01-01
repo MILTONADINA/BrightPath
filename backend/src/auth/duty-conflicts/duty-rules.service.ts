@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { SCHOOL_CAPABILITY_LABELS } from '../role-grants/school-capability.labels';
 import { trackDutyWrite } from './duty-write.helper';
 import { type Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -30,6 +31,11 @@ import {
 } from './duty-rules.types';
 
 const PAGE_MAX = 100;
+
+/** The closed school-capability catalogue, by the names schools see. */
+const DUTIES = Object.entries(SCHOOL_CAPABILITY_LABELS).map(
+  ([id, { label, group }]) => ({ id, label, group }),
+);
 
 /**
  * Draft, approve and publish duty-conflict rule versions (feature 82 FR-015,
@@ -139,6 +145,7 @@ export class DutyRulesService {
       })),
     );
     return {
+      duties: DUTIES,
       current_version: await repo.latestVersionNo(),
       items,
       next_cursor: rows.length > take ? page[page.length - 1].id : null,

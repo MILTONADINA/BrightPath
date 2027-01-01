@@ -71,7 +71,24 @@ export class DutyRuleDraftItemDto extends DutyRuleDraftResponseDto {
   publication!: DutyRulePublicationResponseDto | null;
 }
 
+export class DutyChoiceDto {
+  @ApiProperty({ description: 'The duty (operation id) a pair names' })
+  id!: string;
+
+  @ApiProperty()
+  label!: string;
+
+  @ApiProperty()
+  group!: string;
+}
+
 export class DutyRuleDraftPageDto {
+  @ApiProperty({
+    type: () => [DutyChoiceDto],
+    description: 'Every duty a school can grant by name, for the picker',
+  })
+  duties!: DutyChoiceDto[];
+
   @ApiProperty({ description: 'The newest published version of this scope' })
   current_version!: number;
 

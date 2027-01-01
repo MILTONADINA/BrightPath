@@ -138,6 +138,11 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/settings/locale-policy/level-structures', 'BP-ACADEMIC-LEVEL-001'],
       ['/settings/locale-policy/subjects', 'BP-ACADEMIC-SUBJECT-001'],
       ['/academic/cohort-versions', 'BP-ACADEMIC-COHORT-001'],
+      // J081: OptionsController draft and registration grants, off release.
+      // Review: merge-receipts/verifier-j081-a5fcca4fb2.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/academic/options', 'BP-ACADEMIC-SUBJECT-001'],
+      ['/academic/selections', 'BP-ENROLMENT-CREATE-001'],
       ['/academic/staff-assignments', 'BP-ACADEMIC-ASSIGNMENT-001'],
       // Reviewed A3: ConfiguredSessionMark opens POST /attendance/configured-sessions,
       // attendance-configured-session.controller.ts:57 @SchoolCapability('BP-ATTENDANCE-SESSION-001').
@@ -188,6 +193,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // decide again on the server.
       ['/settings/billing/standing', 'tenant.lifecycle.read'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // Reviewed (feature 38 FR-015.b): TransportHandoverAuthorities calls only
+      // /transport/handover-authorities routes, each @AdmitsSchoolGrant of this named grant.
+      ['/transport/handover-authorities', 'transport.handover_authority.manage'],
       // Reviewed (feature 33 AC-MENU-IR): SecurityIncidentReview lists through
       // GET /security-ops/incidents, @RequireSecurityCapability('security.incident.review').
       ['/security/incidents', 'security.incident.review'],
@@ -210,6 +218,7 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/admit-locale', 'profile.locale.admit'],
       ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
       ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
+      ['/platform-admin/cohort-members', 'release.cohort_membership.draft_list'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

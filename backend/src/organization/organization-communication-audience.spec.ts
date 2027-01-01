@@ -9,10 +9,8 @@
  * production (OWNER-GRANT-001); the test seam widens them inside jest only.
  * Written per the owner order of 2026-11-10; not yet run.
  */
-import {
-  INSTITUTION_AUTHORITY_OPERATIONS as OPS,
-  overrideInstitutionAuthorityForTest,
-} from '../common/capabilities/institution-model-authority.capabilities';
+import { overrideInstitutionAuthorityForTest } from './organization-authority.spec-fixture';
+import { INSTITUTION_AUTHORITY_OPERATIONS as OPS } from '../common/capabilities/institution-model-authority.capabilities';
 import * as IM from '../institution-model/institution-model.spec-fixture';
 import { OrganizationCommunicationCompositionsService } from './organization-communication-compositions.service';
 import {
@@ -34,8 +32,12 @@ const S4 = '90000000-0000-4000-8000-000000000014';
 const R1 = '90000000-0000-4000-8000-000000000021';
 const R2 = '90000000-0000-4000-8000-000000000022';
 const R_OTHER = '90000000-0000-4000-8000-000000000023';
-const author = { tenantId: TENANT, userId: AUTHOR };
-const dispatcher = { tenantId: TENANT, userId: DISPATCHER };
+const author = { tenantId: TENANT, userId: AUTHOR, secondFactorVerified: true };
+const dispatcher = {
+  tenantId: TENANT,
+  userId: DISPATCHER,
+  secondFactorVerified: true,
+};
 
 function consent(
   prisma: any,

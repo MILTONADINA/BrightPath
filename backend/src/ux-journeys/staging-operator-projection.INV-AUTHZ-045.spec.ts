@@ -28,6 +28,7 @@ import { CohortProfilesAccessService } from '../cohort-profiles/cohort-profiles-
 import { TenantProvisioningOperatorGuard } from '../domain-persistence/tenant-provisioning-operator.guard';
 import { immutableSet } from '../identity/identity-requirement-gate';
 import { PlatformInvitationGate } from '../identity/platform-administrator-invitations.controller';
+import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
 import { ReleaseAuthorityProfileReader } from '../release-authority/release-authority-profile-read.service';
@@ -55,6 +56,8 @@ import {
   OPERATOR_ROSTER_SOURCE,
 } from '../auth/role-grants/authority-source.ports';
 import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
+import { RosterCohortProfileLifecycleAuthority } from '../cohort-profiles/cohort-membership-roster.authority';
+import { requireReader } from '../cohort-profiles/cohort-profile-lifecycle.helper';
 import { OPERATOR_SCREEN_CAPABILITIES } from './operator-screen-admission';
 const TENANT = '10000000-0000-4000-8000-000000000001';
 const SCHOOL = '20000000-0000-4000-8000-000000000001';
@@ -100,6 +103,8 @@ const BOOTSTRAP_OPERATOR = [
   'BP-OPS-SIGNAL-001',
   'BP-SAAS-ACTIVATE-001',
   'BP-TENANT-PROVISION-001',
+  // J168: the operator's own duty rules.
+  'access.duty_rules.platform.draft_list',
   INVITE,
   // operator claims and signals: J023–J027, rostered operator with a live grant.
   'ops.signal_inventory.approve',
@@ -109,6 +114,7 @@ const BOOTSTRAP_OPERATOR = [
   'profile.claims.tenant_read',
   'profile.locale.admit',
   'profile.locale.evidence_submit',
+  'release.cohort_membership.draft_list',
 ];
 
 type Row = Record<string, unknown>;
@@ -350,7 +356,12 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
     marks = memoryRosterMark();
     try {
       await expect(answered(operator)).resolves.toEqual(
-        BOOTSTRAP_OPERATOR.filter((id) => id !== 'profile.claims.tenant_read'),
+        BOOTSTRAP_OPERATOR.filter(
+          (id) =>
+            id !== 'profile.claims.tenant_read' &&
+            // Its duties admit only the recorded roster, like the read screen.
+            id !== 'release.cohort_membership.draft_list',
+        ),
       );
       await expect(marks.read({} as never)).resolves.toBeNull();
     } finally {
@@ -503,6 +514,30 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
         screen(capability as CohortProfileCapability),
       ]),
     ),
+    // FR-011: this screen's own check, the roster drafter or approver.
+    'release.cohort_membership.draft_list': (who, world) =>
+      admits(() =>
+        requireReader(
+          new RosterCohortProfileLifecycleAuthority(
+            new AuthoritySourceResolver(
+              prisma(world),
+              undefined,
+              undefined,
+              undefined,
+              { current: () => Promise.resolve(roster) },
+              marks,
+            ),
+            prisma(world),
+            {} as never,
+          ),
+          'release.cohort_membership',
+          who.sub,
+        ),
+      ),
+    'access.duty_rules.platform.draft_list': (who, world) =>
+      admits(() =>
+        new PlatformOperatorGrantGuard(prisma(world)).canActivate(context(who)),
+      ),
     'BP-TENANT-PROVISION-001': (who, world) =>
       admits(() =>
         new TenantProvisioningOperatorGuard(prisma(world)).canActivate(

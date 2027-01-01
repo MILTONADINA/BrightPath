@@ -119,11 +119,13 @@ import {
 import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
 import { proveProgressionPolicy } from './G3.3.progression-rows.spec-helper';
 import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper';
+import { proveOperatorChoices } from './G3.3.operator-choices-rows.spec-helper';
 import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
 import { proveAssignmentApprover } from './G3.3.assignment-rows.spec-helper';
 import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
 import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
+import { proveLinkedOption } from './G3.3.option-rows.spec-helper';
 import {
   proveBodySchoolGrant,
   proveSchoolGrantDoor,
@@ -176,6 +178,7 @@ import {
   proveTvetRequest,
   proveTvetReview,
 } from './G3.3.tvet-rows.spec-helper';
+import { proveTvetCompetencyRead } from './G3.3.tvet-competency-read-rows.spec-helper';
 import { proveTenantOwnerLifecycle } from './G3.3.tenant-owner-rows.spec-helper';
 import { proveOwnerContractRead } from './G3.3.owner-contract-rows.spec-helper';
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
@@ -194,8 +197,11 @@ import {
 } from './G3.3.delivery-wave-rows.spec-helper';
 import { proveRecordChoices } from './G3.3.choice-rows.spec-helper';
 
+import { proveCohortHolderRead } from './G3.3.cohort-holder-rows.spec-helper';
+
 const reflector = new Reflector();
 const PROVERS = {
+  LINKED_OPTION: proveLinkedOption,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
@@ -214,6 +220,7 @@ const PROVERS = {
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
   OWN_RESEARCH: proveOwnResearch,
   BODY_SCHOOL_GRANT: proveBodySchoolGrant,
+  COHORT_HOLDER_READ: proveCohortHolderRead,
   STUDENTS_LIST_READ: proveStudentsListRead,
   NAMED_SAFETY_READ: proveNamedSafetyRead,
   RESEARCH_CATALOGUE: proveResearchCatalogue,
@@ -225,6 +232,7 @@ const PROVERS = {
   OPS_SIGNAL: proveOpsSignal,
   OPERATOR_DRAFT: proveOperatorDraft,
   OPERATOR_CLAIMS_READ: proveOperatorClaimsRead,
+  OPERATOR_CHOICES: proveOperatorChoices,
   PLATFORM_PRICING: provePlatformPricing,
   OFFLINE_RECOVERY: proveOfflineRecovery,
   ASSET_ALERTS: proveAssetAlerts,
@@ -244,6 +252,7 @@ const PROVERS = {
   PARTICIPATION_DEFINITION: proveWaveDefinition,
   TVET_REQUEST_LABEL_GATED: proveTvetRequest,
   TVET_REVIEW_LABEL_GATED: proveTvetReview,
+  TVET_COMPETENCY_READ: proveTvetCompetencyRead,
   ALUMNI_POLICY: proveAlumniPolicy,
   WIRE_PREREQUISITE_ADMITS_NOBODY: proveWirePrerequisite,
   GUARDIAN_DIET_LIMIT: proveDietLimit,
@@ -282,6 +291,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'university.research_catalogue.activate',
     'university.research_catalogue.revoke',
   ],
+  COHORT_HOLDER_READ: ['classes.class.read'],
   // Feature 77 FR-032: the student's own thesis routes.
   OWN_RESEARCH: [
     'university.research_thesis.submit',
@@ -294,6 +304,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'transport.handover_authority.issue',
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',
+    'transport.handover_authority.learner.list',
   ],
   BODY_SCHOOL_GRANT: ['classes.class.create', 'academic.grade_level.create'],
   COLLECTION: [
@@ -383,11 +394,22 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'release.authority.lookup',
   ],
   PROVISION: ['platform.tenant.provision'],
-  TEACHER_GRANT_READ: [
-    'assessments.assessment.read',
-  ],
+  TEACHER_GRANT_READ: ['assessments.assessment.read'],
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
+  LINKED_OPTION: ['academic.options.mine', 'academic.options.propose'],
   SCHOOL: [
+    'academic.options.list',
+    'academic.options.draft',
+    'academic.options.publish',
+    'academic.options.select',
+    'academic.options.confirm',
+    'academic.options.withdraw',
+    'academic.cohort.list',
+    'publication.policy.template.read',
+    'publication.policy.draft.read',
+    'publication.policy.draft.create',
+    'publication.policy.sign',
+    'identity.session.principal.revoke_all',
     'academic.assessment_assignment.list_mine',
     'academic.assessment_assignment.list_school',
     'academic.assessment_definition.list',
@@ -431,7 +453,6 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'academic.assignment.staff_choices',
     'academic.calendar.list',
     'academic.calendar.validation',
-    'academic.cohort.list',
     'academic.assignment.list',
     'academic.class_teacher.list',
     'academic.class_teacher.assign',
@@ -610,6 +631,12 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   OPS_SIGNAL: ['operations.signal.journey.read'],
   OPERATOR_DRAFT: ['profile.locale.evidence_submit', 'release.manifest.draft'],
   OPERATOR_CLAIMS_READ: ['profile.claims.tenant_read'],
+  OPERATOR_CHOICES: [
+    'profile.operator_choices.schools',
+    'profile.operator_choices.profiles',
+    'profile.operator_choices.cohorts',
+    'release.cohort_membership.signed_change_list',
+  ],
   PLATFORM_PRICING: [
     'platform.pricing.version.list',
     'platform.pricing.version.in_force_read',
@@ -673,6 +700,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   TVET_REVIEW_LABEL_GATED: [
     'tvet.assessor_qualification_request.review',
     'tvet.placement_record_request.review',
+  ],
+  TVET_COMPETENCY_READ: [
+    'tvet.competency.rule_version.read',
+    'tvet.competency.attempt.list',
+    'tvet.competency.award.decision.list',
   ],
   ALUMNI_POLICY: [
     'alumni.directory_disclosure_policy.draft',
@@ -762,6 +794,9 @@ const STEP_UP: readonly string[] = [
   'access.named_approver.withdraw',
   'access.school_capability.issue',
   'access.school_capability.withdraw',
+  'access.duty_rules.platform.draft',
+  'access.duty_rules.platform.approve',
+  'access.duty_rules.platform.publish',
   'access.duty_rules.school.draft',
   'access.duty_rules.school.approve',
   'access.duty_rules.school.publish',

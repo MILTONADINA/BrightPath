@@ -111,6 +111,7 @@ export async function issueConflictingGrant(
   try {
     const response = await request(app.getHttpServer())
       .post(`/access/schools/${SCHOOL}/capabilities`)
+      .set('Idempotency-Key', randomUUID())
       .send({
         capability: 'assignment.grade',
         person_id: OTHER,

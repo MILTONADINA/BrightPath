@@ -87,9 +87,11 @@ describe('INV-AUTHZ-343 operator page grant admission', () => {
     // operator claims and signals: J023–J027 exact publication vocabulary.
     expect(routeOperations()).toEqual([INVITE_OPERATION,
       'platform.plan_entitlements.list', // feature 36 J091
+      'access.duty_rules.platform.draft_list', // feature 82 J168
       'profile.claims.tenant_read', 'profile.claims.check', 'profile.budget.record',
       'profile.locale.evidence_submit', 'profile.locale.admit',
       'ops.signal_inventory.draft', 'ops.signal_inventory.approve',
+      'release.cohort_membership.draft_list',
     ]);
     expect(NAV_OPERATION_BINDINGS[INVITE_PAGE]).toBe(INVITE_OPERATION);
   });

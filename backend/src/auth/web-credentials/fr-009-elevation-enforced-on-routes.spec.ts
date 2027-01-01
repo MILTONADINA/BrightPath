@@ -21,7 +21,12 @@ import {
 import { PurposeElevationGuard } from './purpose-elevation.guard';
 import { PurposeElevationVerifier } from './purpose-elevation.helper';
 import { SessionElevationStore } from './session-elevation.store';
-import type { ElevationPurpose } from './session-elevation.policy';
+import {
+  ELEVATION_WINDOW_MS,
+  elevationWindowMs,
+  PLATFORM_ELEVATION_PURPOSES,
+  type ElevationPurpose,
+} from './session-elevation.policy';
 
 jest.mock('../bff-request-intake.guard', () => ({
   hasValidatedBffPrincipal: (req: { __bff?: boolean }) => req.__bff === true,
@@ -116,7 +121,7 @@ function runtime(now: number, tenantId: string | null = 't1') {
       'PASSWORD_TOTP',
       T0,
     );
-  return { runtimeSlice: runtimeSlice as never, grant };
+  return { runtimeSlice: runtimeSlice as never, grant, store };
 }
 
 function http(
@@ -226,6 +231,68 @@ describe('FR-009 purpose-bound elevation is enforced on role-grant and tenant-li
         guard.canActivate(http(UserRolesController, 'setRoles', bffRequest())),
       ),
     ).resolves.toBe('ALLOWED');
+  });
+
+  it('a live SCHOOL_DUTY elevation satisfies no route of another purpose (INV-AUTHZ-610)', async () => {
+    const { runtimeSlice, grant } = runtime(T0 + 1000);
+    await grant('SCHOOL_DUTY');
+    const guard = new RecentReauthGuard({} as never, runtimeSlice);
+    const routes = Object.entries(ELEVATION_PURPOSE_ROUTES).flatMap(
+      ([name, handlers]) =>
+        Object.keys(handlers).map((handler) => ({ name, handler })),
+    );
+    const own = routes.filter(
+      ({ name, handler }) =>
+        elevationPurposeFor(name, handler) === 'SCHOOL_DUTY',
+    );
+    // A closed list: a school's own duty rules (feature 82 FR-015).
+    expect(own).toEqual(
+      ['draft', 'approve', 'publish'].map((handler) => ({
+        name: 'SchoolDutyRulesController',
+        handler,
+      })),
+    );
+    for (const { name, handler } of own) {
+      await expect(
+        codeOf(guard.canActivate(http({ name }, handler, bffRequest()))),
+      ).resolves.toBe('ALLOWED');
+    }
+    // Role grants, tenant acts and every other mapped route.
+    const others = routes.filter((route) => !own.includes(route));
+    expect(others.length).toBeGreaterThan(10);
+    for (const { name, handler } of others) {
+      await expect(
+        codeOf(guard.canActivate(http({ name }, handler, bffRequest()))),
+      ).resolves.not.toBe('ALLOWED');
+    }
+  });
+
+  it('SCHOOL_DUTY is its own power, lives as long as the others and ends as they do (INV-AUTHZ-610)', async () => {
+    const { grant, store } = runtime(T0 + 1000);
+    const scope = { ...SCOPE, tenantId: 't1' };
+    const decide = (purpose: ElevationPurpose, at = T0 + 1000) =>
+      store.decide(
+        { ...scope, purpose, currentFactor: { id: 'f1', version: 1 } },
+        at,
+      );
+    await grant('SCHOOL_DUTY');
+    await expect(decide('SCHOOL_DUTY')).resolves.toEqual({ elevated: true });
+    for (const other of [
+      'ROLE_GRANT',
+      'FACTOR_CHANGE',
+      'TENANT_LIFECYCLE',
+    ] as const)
+      await expect(decide(other)).resolves.toMatchObject({ elevated: false });
+    expect(PLATFORM_ELEVATION_PURPOSES).not.toContain('SCHOOL_DUTY');
+    expect(elevationWindowMs('SCHOOL_DUTY')).toBe(ELEVATION_WINDOW_MS);
+    await expect(
+      decide('SCHOOL_DUTY', T0 + ELEVATION_WINDOW_MS),
+    ).resolves.toMatchObject({ elevated: false });
+    // A role or school change rotates or ends the session: purpose-free.
+    await store.endForSessionRotation(scope, T0 + 2000);
+    await expect(decide('SCHOOL_DUTY', T0 + 3000)).resolves.toMatchObject({
+      elevated: false,
+    });
   });
 
   it('an unmapped step-up route on the BFF channel is denied even with every purpose elevated', async () => {

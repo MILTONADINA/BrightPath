@@ -26,7 +26,7 @@ export async function schoolsHolding(
   capability: string,
   now: Date,
   tx: CapabilityHoldingClient,
-  secondFactorVerified = false,
+  secondFactorVerified?: boolean,
 ): Promise<string[]> {
   if (!tenantId || !principalId || !isSchoolCapability(capability)) return [];
   const candidates = await tx.access_grants.findMany({

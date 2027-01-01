@@ -26,6 +26,12 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
     approve: 'PLATFORM_ROLE_GRANT',
     publish: 'PLATFORM_ROLE_GRANT',
   }),
+  // Feature 82 FR-015: a school's own duty rules, by people of that school.
+  SchoolDutyRulesController: Object.freeze({
+    draft: 'SCHOOL_DUTY',
+    approve: 'SCHOOL_DUTY',
+    publish: 'SCHOOL_DUTY',
+  }),
   RoleGrantsController: Object.freeze({
     issue: 'ROLE_GRANT',
     revoke: 'ROLE_GRANT',
@@ -80,6 +86,10 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
     createTenant: 'PLATFORM_TENANT_LIFECYCLE',
     updateTenant: 'PLATFORM_TENANT_LIFECYCLE',
     deleteTenant: 'PLATFORM_TENANT_LIFECYCLE',
+  }),
+  CohortMembershipsController: Object.freeze({
+    draft: 'PLATFORM_TENANT_LIFECYCLE',
+    publish: 'PLATFORM_TENANT_LIFECYCLE',
   }),
   TenantPlatformLifecycleController: Object.freeze({
     // The global guard delegates ONLY this handler to TenantProvisioningStepUpGuard:

@@ -19,7 +19,9 @@ import type {
 } from './registration-rules.dto';
 
 export const ruleReplay: ReplayView = async (db, _tenant, _cached, context) => {
-  const req = context.switchToHttp().getRequest<RuleRequest>();
+  const req = context?.switchToHttp().getRequest<RuleRequest>();
+  // No request to judge the right by: the stored answer is not given.
+  if (!req) throw conflict();
   return new RegistrationRulesService(db).record(
     req,
     req.params.family,

@@ -16,6 +16,14 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  // J143/J144/J190 BM-242: pending registration, no release admission.
+  // merge-receipts/verifier-codex-old-governance-a9a6d453e8.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'lms.governance.record.sources': 'GET /api/v1/lms/governance/:family/sources',
+  'lms.governance.record.history':
+    'GET /api/v1/lms/governance/:family/versions',
+  'lms.governance.record.publish':
+    'POST /api/v1/lms/governance/:family/versions',
   'platform.plan_entitlements.list': 'GET /api/v1/platform/plan-entitlements',
   'platform.plan_entitlements.choices':
     'GET /api/v1/platform/plan-entitlements/choices',

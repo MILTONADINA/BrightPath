@@ -2020,7 +2020,7 @@
       "lines": [
         "Restore path: additive in effect. Every table and function in this file is new. Its request for the extension btree_gist is a no-op on this chain because 20261110124353_timetable_versions_tables already created it.",
         "Reversal is a new migration that removes, in this order, the tables diagnostics_profiles, export_snapshots, exchange_receipts, exchange_submissions, external_recipients, identifier_mappings, exchange_schema_versions, exchange_connections, then the function bp_provider_exchange_append_only_guard(). The extension stays.",
-        "Revert first the later migrations that mention these objects (20261230031034_governed_catalogue_sources, 20261230031033_governed_catalogue_publications, 20261126235000_scoped_access_path_indexes, 20261118160000_op_rls_close_classification).",
+        "Revert first the later migrations that mention these objects (20261230031059_governed_catalogue_sources, 20261230031058_governed_catalogue_publications, 20261126235000_scoped_access_path_indexes, 20261118160000_op_rls_close_classification).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ],
       "summary": "requests extension btree_gist (a no-op after 20261110124353); otherwise new objects only"
@@ -2136,7 +2136,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables operation_evidence_links, abuse_budget_counters, provider_callback_reconciliations, provider_callback_receipts, provider_callback_accounts, provider_operation_contracts.",
-        "Revert first the later migrations that mention these objects (20261230031034_governed_catalogue_sources, 20261230031033_governed_catalogue_publications, 20261229224800_published_evidence_links_append_only, 20261229224600_security_audit_append_only_lifecycles, 20261127010100_gate73_guarded_history_payouts_provider_callbacks, 20261126235000_scoped_access_path_indexes, 20261118160000_op_rls_close_classification).",
+        "Revert first the later migrations that mention these objects (20261230031059_governed_catalogue_sources, 20261230031058_governed_catalogue_publications, 20261229224800_published_evidence_links_append_only, 20261229224600_security_audit_append_only_lifecycles, 20261127010100_gate73_guarded_history_payouts_provider_callbacks, 20261126235000_scoped_access_path_indexes, 20261118160000_op_rls_close_classification).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2163,7 +2163,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables payouts, mandates, payment_methods_tokens, operation_effect_transitions, operation_effects, operation_intents, provider_operation_decisions, then the function operation_effect_transitions_append_only().",
-        "Revert first the later migrations that mention these objects (20261230031035_provider_decision_revocation_reason, 20261230003400_policy_and_provider_decision_drafts, 20261127010100_gate73_guarded_history_payouts_provider_callbacks, 20261126235000_scoped_access_path_indexes, 20261110124557_75_provider_operation_reservations).",
+        "Revert first the later migrations that mention these objects (20261230031100_provider_decision_revocation_reason, 20261230003400_policy_and_provider_decision_drafts, 20261127010100_gate73_guarded_history_payouts_provider_callbacks, 20261126235000_scoped_access_path_indexes, 20261110124557_75_provider_operation_reservations).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2301,7 +2301,7 @@
       "lines": [
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
         "The header line saying no existing table is changed predates the legacy set-aside: this file renames the baseline table webhook_deliveries to webhook_deliveries_legacy (with its three indexes), removes its two cascading foreign keys and its policy webhook_deliveries_tenant_iso, revokes client access, adds the deny policy webhook_deliveries_legacy_deny_direct and freezes it with two triggers. It then creates a new table under the name webhook_deliveries.",
-        "Revert first the later migrations that mention these objects (20261118160000_op_rls_close_classification, 20261123120000_76_webhook_secret_contract, 20261126235000_scoped_access_path_indexes, 20261127010000_history_append_only_guards, 20261127010200_gate73_guarded_history_webhook_outbox, 20261127020000_gate73_history_no_truncate_guards, 20261230031033_governed_catalogue_publications, 20261230031034_governed_catalogue_sources, 20261230031036_webhook_withdrawal).",
+        "Revert first the later migrations that mention these objects (20261118160000_op_rls_close_classification, 20261123120000_76_webhook_secret_contract, 20261126235000_scoped_access_path_indexes, 20261127010000_history_append_only_guards, 20261127010200_gate73_guarded_history_webhook_outbox, 20261127020000_gate73_history_no_truncate_guards, 20261230031058_governed_catalogue_publications, 20261230031059_governed_catalogue_sources, 20261230031101_webhook_withdrawal).",
         "Re-adding webhook_deliveries_tenant_id_fkey and webhook_deliveries_endpoint_id_fkey fails on legacy rows whose tenant or webhook endpoint was deleted after apply, because this file removed the cascade. Find those orphaned rows after the freeze triggers are removed and before the re-add, then export and remove them, or re-add the two foreign keys NOT VALID and validate them after the cleanup.",
         "Reversal is a new migration that works in dependency order (an object goes only after everything that depends on it). It removes the new tables provider_sandbox_case_records, webhook_deliveries, webhook_mutation_intents, webhook_outbox, webhook_signing_keys, webhook_verification_challenges, webhook_subscriptions, webhook_retention_policies, webhook_event_types.",
         "It then undoes the set-aside: remove the triggers webhook_deliveries_legacy_frozen and webhook_deliveries_legacy_frozen_truncate and the function webhook_deliveries_legacy_frozen(), remove the policy webhook_deliveries_legacy_deny_direct, rename webhook_deliveries_legacy and its indexes back to their baseline names, re-add webhook_deliveries_tenant_id_fkey and webhook_deliveries_endpoint_id_fkey as defined in 20260117000000_baseline, and re-create the policy webhook_deliveries_tenant_iso from 20260420120000_add_tenant_iso_policies_to_178_tables.",
@@ -2336,7 +2336,7 @@
       "classification": "non-additive",
       "lines": [
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
-        "Revert first, newest first, the later migrations that depend on these objects (20261230031032_split_platform_default_subscription_policy_drafts, 20261230030900_subscription_plan_instances, 20261230003400_policy_and_provider_decision_drafts).",
+        "Revert first, newest first, the later migrations that depend on these objects (20261230031057_split_platform_default_subscription_policy_drafts, 20261230030900_subscription_plan_instances, 20261230003400_policy_and_provider_decision_drafts).",
         "Reversal is a new migration that runs these steps in this order, so that each object goes only after everything that depends on it.",
         "First it undoes the changes to earlier objects: remove column tenant_subscription.version (its values are lost).",
         "Then it removes the tables subscription_transitions, subscription_reactivations, subscription_cancellations, subscription_policies, collection_intents, subscription_terms, then the function bp_subscription_append_only_guard().",
@@ -2665,7 +2665,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables lms_video_callback_holds, lms_recordings, lms_recording_authorizations, lms_participation_evidence, lms_join_grants, lms_provider_sessions, lms_lessons, lms_video_provider_profiles.",
-        "Revert first the later migrations that mention these objects (20261230031034_governed_catalogue_sources, 20261230031033_governed_catalogue_publications, 20261118180090_lms_provenance_72_lms_video_provider).",
+        "Revert first the later migrations that mention these objects (20261230031059_governed_catalogue_sources, 20261230031058_governed_catalogue_publications, 20261118180090_lms_provenance_72_lms_video_provider).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2687,7 +2687,7 @@
       "classification": "non-additive",
       "lines": [
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
-        "Revert first the later migrations that mention these objects (20261230031033_governed_catalogue_publications, 20261230013104_36_cancellation_terms_two_person, 20261209042939_bff_session_authority_snapshot, 20261118160000_op_rls_close_classification).",
+        "Revert first the later migrations that mention these objects (20261230031058_governed_catalogue_publications, 20261230013104_36_cancellation_terms_two_person, 20261209042939_bff_session_authority_snapshot, 20261118160000_op_rls_close_classification).",
         "Reversal is a new migration that runs these steps in this order, so that each object goes only after everything that depends on it.",
         "First it undoes the changes to earlier objects: remove index idx_tenant_restriction_events_timeline.",
         "Then it removes the tables tenant_deletion_tombstones, tenant_deletion_plan_runs, tenant_deletion_plan_items, tenant_deletion_plans, tenant_claim_events, tenant_domain_claims, tenant_slug_claims, staff_school_assignments, staff_school_transfers, school_moves, lifecycle_indeterminate_effects, tenant_cancellation_events, tenant_cancellations, tenant_cancellation_policies, entitlement_suspension_events, entitlement_suspensions, entitlement_operation_maps, authority_generations, then the functions authority_generations_monotonic_guard(), tenancy_lifecycle_no_delete_guard(), staff_school_assignments_close_only_guard(), tenant_deletion_plan_items_guard().",

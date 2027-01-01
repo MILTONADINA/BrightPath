@@ -25,8 +25,8 @@
 --   20261126235000_scoped_access_path_indexes, 20261127010000_history_append_only_guards,
 --   20261127010200_gate73_guarded_history_webhook_outbox,
 --   20261127020000_gate73_history_no_truncate_guards,
---   20261230031033_governed_catalogue_publications, 20261230031034_governed_catalogue_sources,
---   20261230031036_webhook_withdrawal).
+--   20261230031058_governed_catalogue_publications, 20261230031059_governed_catalogue_sources,
+--   20261230031101_webhook_withdrawal).
 --   Re-adding webhook_deliveries_tenant_id_fkey and webhook_deliveries_endpoint_id_fkey fails on
 --   legacy rows whose tenant or webhook endpoint was deleted after apply, because this file removed
 --   the cascade. Find those orphaned rows after the freeze triggers are removed and before the

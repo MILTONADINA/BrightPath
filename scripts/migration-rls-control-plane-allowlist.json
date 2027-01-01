@@ -713,7 +713,7 @@
     {
       "table": "platform_default_subscription_policy_drafts",
       "class": "PLATFORM_CONTROL_PLANE",
-      "reason": "Feature 93 FR-015/FR-016 drafts of the platform default subscription policy (20261230031032); no tenant_id and no tenant reference by design; written and read only by the backend subscription policy service for a rostered platform operator with a live grant; drafter differs from publisher (code and CHECK); no DELETE or TRUNCATE, one publication only; deny-direct, PUBLIC/anon/authenticated revoked; backend service_role. Review: merge-receipts/table-review-platform-default-policy-drafts.json. PROVISIONAL, owner confirms before main."
+      "reason": "Feature 93 FR-015/FR-016 drafts of the platform default subscription policy (20261230031057); no tenant_id and no tenant reference by design; written and read only by the backend subscription policy service for a rostered platform operator with a live grant; drafter differs from publisher (code and CHECK); no DELETE or TRUNCATE, one publication only; deny-direct, PUBLIC/anon/authenticated revoked; backend service_role. Review: merge-receipts/table-review-platform-default-policy-drafts.json. PROVISIONAL, owner confirms before main."
     },
     {
       "table": "governed_catalogue_publications",

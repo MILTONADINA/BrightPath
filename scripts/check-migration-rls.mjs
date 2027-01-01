@@ -91,10 +91,10 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // Join of the two sides (wave b +4 on one, +7 on the other, no entry new or changed at the join): 128+4+7 -> 139.
 // Join with the plan screens (+1, plan_entitlement_drafts, feature 36 J091; review
 // merge-receipts/review-platform-tables-1231.md, provisional until the owner confirms): 139+1 -> 140.
-// 2026-12-31 J201: +1 PLATFORM_CONTROL_PLANE platform_default_subscription_policy_drafts (20261230031032);
+// 2026-12-31 J201: +1 PLATFORM_CONTROL_PLANE platform_default_subscription_policy_drafts (20261230031057);
 // review merge-receipts/table-review-platform-default-policy-drafts.json.
 // 2026-12-31 J197: +3 PLATFORM_CONTROL_PLANE governed_catalogue_publications, _sources and _source_decisions
-// (20261230031033, 013600); review merge-receipts/review-governed-catalogue-shape.json. PROVISIONAL, 140 + 4 -> 144.
+// (20261230031058, 013600); review merge-receipts/review-governed-catalogue-shape.json. PROVISIONAL, 140 + 4 -> 144.
 export const ALLOWLIST_SIZE = 144;
 export const ALLOWLIST_SHA256 = 'f16dbcb8d29361cf5d624980cfd119b5215caad114bc8af6f9f47bdd7a8e3dbe';
 const MIN_MIGRATIONS = 150;

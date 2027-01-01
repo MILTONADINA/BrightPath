@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 /**
  * Response shapes of the university research draft, data-grant, ethics,
@@ -120,6 +120,9 @@ export class UniversityResearchPublicationView {
 
 /** `supervisorAssignmentView` (research-supervisor.helper.ts). */
 export class UniversityResearchSupervisorAssignmentView {
+  @ApiPropertyOptional({ type: String, format: 'uuid' })
+  organization_id?: string;
+  @ApiPropertyOptional({ type: String, format: 'uuid' }) acted_by?: string;
   @ApiProperty({ type: String, format: 'uuid' }) id!: string;
   @ApiProperty({ type: String, format: 'uuid' }) project_id!: string;
   @ApiProperty({ type: String, format: 'uuid' }) supervisor_id!: string;

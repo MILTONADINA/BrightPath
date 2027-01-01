@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 /**
  * Response shapes of the university research proposal, review, examination,
@@ -111,6 +111,9 @@ export class UniversityResearchMinimisedExaminerView {
 
 /** `examinerAppointmentView` (university-research-examiner.helper.ts). */
 export class UniversityResearchExaminerAppointmentView {
+  @ApiPropertyOptional({ type: String, format: 'uuid' })
+  organization_id?: string;
+  @ApiPropertyOptional({ type: String, format: 'uuid' }) acted_by?: string;
   @ApiProperty({ type: String, format: 'uuid' }) id!: string;
   @ApiProperty({ type: String, format: 'uuid' }) project_id!: string;
   @ApiProperty({ type: UniversityResearchMinimisedExaminerView })
@@ -148,6 +151,9 @@ export class UniversityResearchResultReasonView {
 
 /** `resultView` (university-research-result.helper.ts). */
 export class UniversityResearchResultView {
+  @ApiPropertyOptional({ type: String, format: 'uuid' })
+  organization_id?: string;
+  @ApiPropertyOptional({ type: String, format: 'uuid' }) acted_by?: string;
   @ApiProperty({ type: String, format: 'uuid' }) id!: string;
   @ApiProperty({ type: String, format: 'uuid' }) project_id!: string;
   @ApiProperty({ type: 'integer' }) version!: number;

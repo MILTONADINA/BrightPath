@@ -1,7 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import type { ResearchActorContext } from './research-actor-context.helper';
+import {
+  isLearner,
+  lower,
+  projectParties,
+  staffAccounts,
+} from './research-own-project.helper';
 import {
   loadProjectForCaller,
   type ResearchProjectInScope,
@@ -55,7 +61,7 @@ export class UniversityResearchExaminerService {
   ) {}
 
   async appoint(
-    context: UniversityAuthorizationContext,
+    context: ResearchActorContext,
     projectId: string,
     dto: AppointExaminerDto,
   ) {
@@ -67,19 +73,16 @@ export class UniversityResearchExaminerService {
       project.organizationId,
     );
     const digest = examinerDigest(project.id, dto);
-    const committed = await this.prisma.examiner_appointments.findFirst({
-      where: { tenant_id: tenantId, intent_id: dto.intent_id },
-    });
-    if (committed) {
-      if (committed.intent_digest !== digest) throw intentConflict();
-      return examinerAppointmentView(committed);
-    }
     try {
       const decision = await this.prisma.$transaction((tx: Db) =>
         this.decide(tx, context, project, dto, digest),
       );
       if (decision.kind === 'denied') throw examinerDenial(decision.code);
-      return examinerAppointmentView(decision.row);
+      return {
+        ...examinerAppointmentView(decision.row),
+        organization_id: project.organizationId,
+        acted_by: context.userId,
+      };
     } catch (error) {
       if (isUniqueViolation(error)) throw intentConflict();
       throw error;
@@ -88,14 +91,33 @@ export class UniversityResearchExaminerService {
 
   private async decide(
     tx: Db,
-    context: UniversityAuthorizationContext,
+    context: ResearchActorContext,
     project: ResearchProjectInScope,
     dto: AppointExaminerDto,
     digest: string,
   ): Promise<Decision> {
     const { tenantId, userId } = context;
-    const now = new Date();
+    await this.capability.fence(
+      tx,
+      context,
+      RESEARCH_CAPABILITY.EXAMINER_APPOINT,
+      project.organizationId,
+    );
     await tx.$queryRaw`SELECT id FROM research_projects WHERE id = ${project.id}::uuid AND tenant_id = ${tenantId}::uuid FOR UPDATE`;
+    const prior = await tx.examiner_appointments.findFirst({
+      where: {
+        tenant_id: tenantId,
+        organization_id: project.organizationId,
+        project_id: project.id,
+        appointed_by: userId,
+        intent_id: dto.intent_id,
+      },
+    });
+    if (prior) {
+      if (prior.intent_digest !== digest) throw intentConflict();
+      return { kind: 'written', row: prior };
+    }
+    const now = new Date();
     const ruleRow: ExaminerRuleRow | null = await tx.examiner_rules.findFirst({
       where: {
         id: await inForceRowId(tx, project, 'examiner_rules', now),
@@ -125,13 +147,17 @@ export class UniversityResearchExaminerService {
     // staff read names no school on purpose: the appointer's row at another
     // school is still the appointer (FR-069).
     const examinerId = dto.examiner_id.toLowerCase();
-    const account = userId.toLowerCase();
-    const appointee = await tx.staff.findFirst({
-      where: { id: examinerId, tenant_id: tenantId },
-      select: { user_id: true },
-    });
+    const account = lower(userId);
+    const accounts = await staffAccounts(tx, tenantId, examinerId);
+    const parties = await projectParties(tx, project);
+    // FR-039: never the appointer, the learner or a supervisor of the project.
     const self =
-      examinerId === account || appointee?.user_id.toLowerCase() === account;
+      examinerId === account ||
+      accounts.includes(account) ||
+      isLearner(parties, account) ||
+      accounts.some((each) => isLearner(parties, each)) ||
+      parties.supervisorStaff.has(examinerId) ||
+      accounts.some((each) => parties.supervisorAccounts.has(each));
     const verdict = self
       ? { ok: false as const, code: 'SELF_APPOINTMENT' }
       : evaluateExaminerAppointment(

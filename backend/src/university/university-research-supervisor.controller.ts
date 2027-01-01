@@ -22,6 +22,10 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { AssignSupervisorDto } from './dto/university-research-supervisor.dto';
 import { researchAuthorityContext } from './research-impersonation.helper';
 import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { actingResearchContext } from './research-actor-context.helper';
+import { researchHeldReplayView } from './research-act-replay.helper';
+import { RESEARCH_CAPABILITY } from './research-capability.helper';
 import { UniversityResearchSupervisorAssignmentView } from './dto/university-research-data-response.dto';
 
 /**
@@ -40,6 +44,9 @@ export class UniversityResearchSupervisorController {
   @Post(':id/supervisors')
   @SkipRoles()
   @UseGuards(ResearchSchoolScopeGuard)
+  @ReplayedThrough(
+    researchHeldReplayView(RESEARCH_CAPABILITY.SUPERVISOR_ASSIGN),
+  )
   @ApiOperation({
     summary:
       'Assign a supervisor with conflict, qualification and capacity checks',
@@ -63,6 +70,10 @@ export class UniversityResearchSupervisorController {
     @Body() dto: AssignSupervisorDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.assign(researchAuthorityContext(req), id, dto);
+    return this.service.assign(
+      actingResearchContext(researchAuthorityContext(req), req),
+      id,
+      dto,
+    );
   }
 }

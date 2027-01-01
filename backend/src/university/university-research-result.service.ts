@@ -1,7 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import type { ResearchActorContext } from './research-actor-context.helper';
+import {
+  isLearner,
+  lower,
+  ownProjectRefusal,
+  projectParties,
+} from './research-own-project.helper';
 import {
   loadProjectForCaller,
   type ResearchProjectInScope,
@@ -45,20 +51,13 @@ export class UniversityResearchResultService {
   ) {}
 
   async issue(
-    context: UniversityAuthorizationContext,
+    context: ResearchActorContext,
     projectId: string,
     dto: IssueResearchResultDto,
   ) {
     const { tenantId } = context;
     const project = await loadProjectForCaller(this.prisma, context, projectId);
     const digest = resultDigest(project.id, dto);
-    const committed = await this.prisma.research_results.findFirst({
-      where: { tenant_id: tenantId, intent_id: dto.intent_id },
-    });
-    if (committed) {
-      if (committed.intent_digest !== digest) throw intentConflict();
-      return resultView(committed);
-    }
     const holds = await this.capability.holdsCapability(
       context,
       RESEARCH_CAPABILITY.RESULT_ISSUE,
@@ -69,7 +68,11 @@ export class UniversityResearchResultService {
         this.decide(tx, context, project, dto, digest, holds),
       );
       if (decision.kind === 'denied') throw resultDenial(decision.code);
-      return resultView(decision.row);
+      return {
+        ...resultView(decision.row),
+        organization_id: project.organizationId,
+        acted_by: context.userId,
+      };
     } catch (error) {
       if (isUniqueViolation(error)) throw intentConflict();
       throw error;
@@ -78,7 +81,7 @@ export class UniversityResearchResultService {
 
   private async decide(
     tx: Db,
-    context: UniversityAuthorizationContext,
+    context: ResearchActorContext,
     project: ResearchProjectInScope,
     dto: IssueResearchResultDto,
     digest: string,
@@ -88,6 +91,11 @@ export class UniversityResearchResultService {
     | { kind: 'denied'; code: string }
   > {
     const { tenantId, userId } = context;
+    // Without the capability no stored row is read and the refusal is audited.
+    if (holds) {
+      const prior = await this.admitted(tx, context, project, dto, digest);
+      if (prior) return { kind: 'written', row: prior };
+    }
     await tx.$queryRaw`SELECT id FROM research_projects WHERE id = ${project.id}::uuid AND tenant_id = ${tenantId}::uuid FOR UPDATE`;
     const latest = await tx.research_results.findFirst({
       where: { tenant_id: tenantId, project_id: project.id },
@@ -186,5 +194,49 @@ export class UniversityResearchResultService {
       },
     });
     return { kind: 'written', row };
+  }
+
+  /**
+   * FR-038 / FR-039, after the lock: the live grant and factor, this person's
+   * stored intent, then never the learner, a supervisor or an examiner.
+   */
+  private async admitted(
+    tx: Db,
+    context: ResearchActorContext,
+    project: ResearchProjectInScope,
+    dto: IssueResearchResultDto,
+    digest: string,
+  ): Promise<ResearchResultRow | null> {
+    const { tenantId, userId } = context;
+    await this.capability.fence(
+      tx,
+      context,
+      RESEARCH_CAPABILITY.RESULT_ISSUE,
+      project.organizationId,
+    );
+    await tx.$queryRaw`SELECT id FROM research_projects WHERE id = ${project.id}::uuid AND tenant_id = ${tenantId}::uuid FOR UPDATE`;
+    const prior = await tx.research_results.findFirst({
+      where: {
+        tenant_id: tenantId,
+        organization_id: project.organizationId,
+        project_id: project.id,
+        issued_by: userId,
+        intent_id: dto.intent_id,
+      },
+    });
+    if (prior) {
+      if (prior.intent_digest !== digest) throw intentConflict();
+      return prior;
+    }
+    // FR-039: the learner, a supervisor or an examiner never issues it.
+    const parties = await projectParties(tx, project);
+    const account = lower(userId);
+    if (
+      isLearner(parties, account) ||
+      parties.supervisorAccounts.has(account) ||
+      parties.examinerAccounts.has(account)
+    )
+      throw ownProjectRefusal();
+    return null;
   }
 }

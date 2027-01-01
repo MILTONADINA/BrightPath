@@ -20,6 +20,11 @@ import { resultDigest } from './university-research-result.helper';
  * a new version recorded only once a decision exists; a refusal writes no row;
  * approval alone leaves the award pending.
  */
+// FR-038: the session's live second factor, proven for these unit cases.
+jest.mock('../auth/mfa-session-proof.helper', () => ({
+  loadSessionAssurance: jest.fn(() => Promise.resolve({ elevation: {} })),
+}));
+
 const TENANT = 'tenant-1';
 const USER = 'user-1';
 const ORG = 'org-a';
@@ -80,7 +85,11 @@ describe('FR-016 / US-77.9 research result (UniversityResearchResultService)', (
     ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     capstone_rules: { findFirst: jest.fn() },
-    supervisor_assignments: { count: jest.fn() },
+    supervisor_assignments: { count: jest.fn(), findMany: jest.fn() },
+    examiner_appointments: { findMany: jest.fn() },
+    students: { findFirst: jest.fn() },
+    staff: { findMany: jest.fn() },
+    $executeRaw: jest.fn(),
     research_progress_records: { count: jest.fn() },
     research_thesis_submissions: { count: jest.fn() },
     research_defence_records: { count: jest.fn() },
@@ -115,8 +124,26 @@ describe('FR-016 / US-77.9 research result (UniversityResearchResultService)', (
     mockPrisma.research_capability_grants.findMany.mockResolvedValue([grant()]);
     mockPrisma.research_results.findFirst.mockResolvedValue(null);
     mockPrisma.$transaction.mockImplementation(
-      async (fn: (tx: unknown) => unknown) => fn(mockTx),
+      async (fn: (tx: unknown) => unknown) =>
+        fn({
+          research_capability_grants: mockPrisma.research_capability_grants,
+          research_governance_decisions:
+            mockPrisma.research_governance_decisions,
+          ...mockTx,
+          // The stored intent is read by its key; the latest version is not.
+          research_results: {
+            ...mockTx.research_results,
+            findFirst: (query: { where: { intent_id?: string } }) =>
+              query.where.intent_id
+                ? mockPrisma.research_results.findFirst(query)
+                : mockTx.research_results.findFirst(query),
+          },
+        }),
     );
+    mockTx.supervisor_assignments.findMany.mockResolvedValue([]);
+    mockTx.examiner_appointments.findMany.mockResolvedValue([]);
+    mockTx.students.findFirst.mockResolvedValue(null);
+    mockTx.staff.findMany.mockResolvedValue([]);
     mockTx.$queryRaw.mockResolvedValue([{ id: PROJECT }]);
     mockTx.research_results.findFirst.mockResolvedValue(null);
     mockTx.capstone_rules.findFirst.mockResolvedValue(null);
@@ -280,7 +307,8 @@ describe('FR-016 / US-77.9 research result (UniversityResearchResultService)', (
     await expect(service.issue(CONTEXT, PROJECT, dto())).resolves.toMatchObject(
       { version: 1 },
     );
-    expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    // The stored row is read under the lock; nothing is written again.
+    expect(mockTx.research_results.create).not.toHaveBeenCalled();
 
     await expect(
       service.issue(

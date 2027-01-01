@@ -29,9 +29,17 @@ function makeReq(): any {
     tenantId: TENANT,
     tenant_id: TENANT,
     schoolId: SCHOOL,
-    organizationScope: { tenantId: TENANT, actorId: ACTOR, tenantWide: true, organizationIds: [SCHOOL], schoolIds: [SCHOOL] },
+    organizationScope: {
+      tenantId: TENANT,
+      actorId: ACTOR,
+      tenantWide: true,
+      organizationIds: [SCHOOL],
+      schoolIds: [SCHOOL],
+    },
     authorizedRoleRows: [{ role: 'admin', organization_id: null }],
-    capabilityGrants: { 'generated.capability': { tenantWide: false, organizationIds: [SCHOOL] } },
+    capabilityGrants: {
+      'generated.capability': { tenantWide: false, organizationIds: [SCHOOL] },
+    },
     principalActor: { tenantId: TENANT, actorId: ACTOR, principalId: ACTOR },
     headers: { 'idempotency-key': IDEM },
     ip: '127.0.0.1',
@@ -40,13 +48,17 @@ function makeReq(): any {
   };
 }
 
-function makeDep(label: string): Record<string, jest.Mock & { sentinel: object }> {
+function makeDep(
+  label: string,
+): Record<string, jest.Mock & { sentinel: object }> {
   return new Proxy({} as Record<string, jest.Mock & { sentinel: object }>, {
     get(target, key) {
       if (typeof key !== 'string' || key === 'then') return undefined;
       if (!target[key]) {
         const sentinel = { __sentinel: label + '.' + key };
-        const fn = jest.fn().mockReturnValue(sentinel) as jest.Mock & { sentinel: object };
+        const fn = jest.fn().mockReturnValue(sentinel) as jest.Mock & {
+          sentinel: object;
+        };
         fn.sentinel = sentinel;
         target[key] = fn;
       }
@@ -65,8 +77,13 @@ async function thrown(run: () => unknown): Promise<unknown> {
 }
 
 function errorText(error: any): string {
-  const response = typeof error?.getResponse === 'function' ? error.getResponse() : undefined;
-  return JSON.stringify({ message: error?.message, response, code: error?.code });
+  const response =
+    typeof error?.getResponse === 'function' ? error.getResponse() : undefined;
+  return JSON.stringify({
+    message: error?.message,
+    response,
+    code: error?.code,
+  });
 }
 
 describe('UniversityResearchProposalVersionController (generated delegation)', () => {
@@ -74,7 +91,9 @@ describe('UniversityResearchProposalVersionController (generated delegation)', (
     const deps = {
       service: makeDep('service'),
     };
-    const controller = new UniversityResearchProposalVersionController(deps.service as never);
+    const controller = new UniversityResearchProposalVersionController(
+      deps.service as never,
+    );
     return { deps, controller };
   }
 
@@ -87,7 +106,11 @@ describe('UniversityResearchProposalVersionController (generated delegation)', (
     const target = deps.service.appendVersion;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(universityAuthorizationContext(req), id, dto);
+    expect(target).toHaveBeenCalledWith(
+      universityAuthorizationContext(req),
+      id,
+      dto,
+    );
   });
 
   it('listVersions delegates to service.listVersions', async () => {
@@ -99,7 +122,11 @@ describe('UniversityResearchProposalVersionController (generated delegation)', (
     const target = deps.service.listVersions;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(universityAuthorizationContext(req), id, query);
+    expect(target).toHaveBeenCalledWith(
+      universityAuthorizationContext(req),
+      id,
+      query,
+    );
   });
 
   it('getVersion delegates to service.getVersion', async () => {
@@ -111,6 +138,10 @@ describe('UniversityResearchProposalVersionController (generated delegation)', (
     const target = deps.service.getVersion;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(universityAuthorizationContext(req), id, version);
+    expect(target).toHaveBeenCalledWith(
+      universityAuthorizationContext(req),
+      id,
+      version,
+    );
   });
 });

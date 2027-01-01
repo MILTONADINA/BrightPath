@@ -16,6 +16,11 @@ import { examinerDigest } from './university-research-examiner.helper';
  * is the EXAMINER_APPOINT capability; the rule has no default; the supervisor and a
  * declared conflict cannot be appointed; a refusal writes no row; the view is minimised.
  */
+// FR-038: the session's live second factor, proven for these unit cases.
+jest.mock('../auth/mfa-session-proof.helper', () => ({
+  loadSessionAssurance: jest.fn(() => Promise.resolve({ elevation: {} })),
+}));
+
 const TENANT = 'tenant-1';
 const USER = 'user-1';
 const ORG = 'org-a';
@@ -64,10 +69,17 @@ describe('FR-012 / FR-013 examiner appointment (UniversityResearchExaminerServic
   const mockTx = {
     research_policy_events: { findFirst: jest.fn(), count: jest.fn() },
     $queryRaw: jest.fn(),
-    staff: { findFirst: jest.fn() },
+    staff: { findFirst: jest.fn(), findMany: jest.fn() },
     examiner_rules: { findFirst: jest.fn() },
     supervisor_conflict_declarations: { findMany: jest.fn() },
-    examiner_appointments: { create: jest.fn() },
+    examiner_appointments: {
+      create: jest.fn(),
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+    },
+    supervisor_assignments: { findMany: jest.fn() },
+    students: { findFirst: jest.fn() },
+    $executeRaw: jest.fn(),
     ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
@@ -108,8 +120,21 @@ describe('FR-012 / FR-013 examiner appointment (UniversityResearchExaminerServic
     ]);
     mockPrisma.examiner_appointments.findFirst.mockResolvedValue(null);
     mockPrisma.$transaction.mockImplementation(
-      async (fn: (tx: unknown) => unknown) => fn(mockTx),
+      async (fn: (tx: unknown) => unknown) =>
+        fn({
+          research_capability_grants: mockPrisma.research_capability_grants,
+          research_governance_decisions:
+            mockPrisma.research_governance_decisions,
+          ...mockTx,
+        }),
     );
+    mockTx.examiner_appointments.findFirst.mockImplementation((query) =>
+      mockPrisma.examiner_appointments.findFirst(query),
+    );
+    mockTx.examiner_appointments.findMany.mockResolvedValue([]);
+    mockTx.supervisor_assignments.findMany.mockResolvedValue([]);
+    mockTx.students.findFirst.mockResolvedValue(null);
+    mockTx.staff.findMany.mockResolvedValue([]);
     mockTx.$queryRaw.mockResolvedValue([{ id: PROJECT }]);
     // No staff row of the appointee: an external examiner has none.
     mockTx.staff.findFirst.mockResolvedValue(null);
@@ -226,7 +251,7 @@ describe('FR-012 / FR-013 examiner appointment (UniversityResearchExaminerServic
       await appoint(EXAMINER);
       expect(mockTx.staff.findFirst).toHaveBeenCalledWith({
         where: { id: EXAMINER, tenant_id: TENANT },
-        select: { user_id: true },
+        select: { user_id: true, profile_id: true },
       });
       expect(mockTx.examiner_appointments.create).toHaveBeenCalledTimes(1);
     });
@@ -286,7 +311,8 @@ describe('FR-012 / FR-013 examiner appointment (UniversityResearchExaminerServic
     await expect(
       service.appoint(CONTEXT, PROJECT, dto()),
     ).resolves.toMatchObject({ rule_version: 4 });
-    expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    // The stored row is read under the lock; nothing is written again.
+    expect(mockTx.examiner_appointments.create).not.toHaveBeenCalled();
 
     await expect(
       service.appoint(

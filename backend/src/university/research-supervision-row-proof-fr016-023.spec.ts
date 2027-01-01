@@ -52,6 +52,11 @@ import {
   evaluateSchoolInterval,
 } from './research-school-time.helper';
 
+// FR-038: the session's live second factor, proven for these unit cases.
+jest.mock('../auth/mfa-session-proof.helper', () => ({
+  loadSessionAssurance: jest.fn(() => Promise.resolve({ elevation: {} })),
+}));
+
 const TENANT = 'tenant-1';
 const ORG = 'org-a';
 const reasons = [{ text: 'Meets the examined standard', sourceRef: 'rpt-1' }];
@@ -292,6 +297,7 @@ describe('research supervision row proof FR-016..FR-023', () => {
           findFirst: jest
             .fn()
             .mockResolvedValue({ id: SUPERVISOR, user_id: 'user-supervisor' }),
+          findMany: jest.fn().mockResolvedValue([]),
         },
         research_policy_events: {
           findFirst: jest.fn().mockResolvedValue({
@@ -325,6 +331,8 @@ describe('research supervision row proof FR-016..FR-023', () => {
         },
         supervisor_assignments: {
           count: jest.fn(async () => assignments.length),
+          findFirst: jest.fn().mockResolvedValue(null),
+          findMany: jest.fn().mockResolvedValue([]),
           create: jest.fn(
             async ({ data }: { data: Record<string, unknown> }) => {
               const row = {
@@ -340,6 +348,9 @@ describe('research supervision row proof FR-016..FR-023', () => {
         research_proposal_versions: {
           findFirst: jest.fn().mockResolvedValue(null),
         },
+        examiner_appointments: { findMany: jest.fn().mockResolvedValue([]) },
+        students: { findFirst: jest.fn().mockResolvedValue(null) },
+        $executeRaw: jest.fn(),
         ...auditFactsFake(),
         audit_logs: { create: jest.fn() },
       };

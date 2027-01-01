@@ -10,6 +10,8 @@ import { assertScopeCoversOrganization } from '../common/organization-scope.help
 import { PrismaService } from '../prisma/prisma.service';
 import type { SupervisorChoicesQuery } from './dto/university-research-supervisor-records.dto';
 import type { AssignSupervisorDto } from './dto/university-research-supervisor.dto';
+import { lockAndProveFactor } from './research-act-fence.helper';
+import type { ResearchActorContext } from './research-actor-context.helper';
 import { RESEARCH_CAPABILITY } from './research-capability.helper';
 import {
   linkedStaff,
@@ -62,7 +64,7 @@ export class SupervisorProjectsService {
       next_cursor: rows.length > PAGE ? rows[PAGE - 1].id : null,
     };
   }
-  assign(actor: Actor, id: string, body: AssignSupervisorDto) {
+  assign(actor: ResearchActorContext, id: string, body: AssignSupervisorDto) {
     return this.writer.assign(actor, id, body, 'school');
   }
   private async scope(actor: Actor, id: string) {
@@ -96,7 +98,12 @@ export class SupervisorProjectsService {
       throw new ConflictException('Too many active assignments');
     return { items };
   }
-  async end(actor: Actor, projectId: string, id: string, reason: string) {
+  async end(
+    actor: ResearchActorContext,
+    projectId: string,
+    id: string,
+    reason: string,
+  ) {
     if (!reason.trim()) throw new BadRequestException('Reason required');
     const scope = await this.scope(actor, projectId);
     const where = { ...scope, id };
@@ -106,6 +113,7 @@ export class SupervisorProjectsService {
         select: { supervisor_id: true },
       });
       if (!ref) throw new NotFoundException('Assignment not found');
+      await lockAndProveFactor(tx, actor, scope.organization_id);
       const staff = await lockGrantedStaff(tx, actor, ref.supervisor_id);
       if (staff.organization_id !== scope.organization_id)
         throw new NotFoundException('Assignment not found');
@@ -134,10 +142,15 @@ export class SupervisorProjectsService {
         throw new ForbiddenException(
           'A different holder must end the assignment',
         );
-      const now = new Date();
-      if (row.valid_to && row.valid_to <= now) return row;
-      if (now <= row.valid_from)
+      // Already ended: the stored row, once.
+      if (row.valid_to) return row;
+      const clock = new Date();
+      if (clock < row.valid_from)
         throw new ConflictException('Assignment has not started');
+      // The stored window must be non-empty, also within its first millisecond.
+      const now = new Date(
+        Math.max(clock.getTime(), row.valid_from.getTime() + 1),
+      );
       const ended = await tx.supervisor_assignments.update({
         where,
         data: { valid_to: now },

@@ -118,6 +118,7 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
     jest.clearAllMocks();
     Object.assign(mockTx, {
       research_capability_grants: mockPrisma.research_capability_grants,
+      research_governance_decisions: mockPrisma.research_governance_decisions,
     });
     const module: TestingModule = await Test.createTestingModule({
       providers: [

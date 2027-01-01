@@ -30,9 +30,17 @@ function makeReq(): any {
     tenantId: TENANT,
     tenant_id: TENANT,
     schoolId: SCHOOL,
-    organizationScope: { tenantId: TENANT, actorId: ACTOR, tenantWide: true, organizationIds: [SCHOOL], schoolIds: [SCHOOL] },
+    organizationScope: {
+      tenantId: TENANT,
+      actorId: ACTOR,
+      tenantWide: true,
+      organizationIds: [SCHOOL],
+      schoolIds: [SCHOOL],
+    },
     authorizedRoleRows: [{ role: 'admin', organization_id: null }],
-    capabilityGrants: { 'generated.capability': { tenantWide: false, organizationIds: [SCHOOL] } },
+    capabilityGrants: {
+      'generated.capability': { tenantWide: false, organizationIds: [SCHOOL] },
+    },
     principalActor: { tenantId: TENANT, actorId: ACTOR, principalId: ACTOR },
     headers: { 'idempotency-key': IDEM },
     ip: '127.0.0.1',
@@ -41,13 +49,17 @@ function makeReq(): any {
   };
 }
 
-function makeDep(label: string): Record<string, jest.Mock & { sentinel: object }> {
+function makeDep(
+  label: string,
+): Record<string, jest.Mock & { sentinel: object }> {
   return new Proxy({} as Record<string, jest.Mock & { sentinel: object }>, {
     get(target, key) {
       if (typeof key !== 'string' || key === 'then') return undefined;
       if (!target[key]) {
         const sentinel = { __sentinel: label + '.' + key };
-        const fn = jest.fn().mockReturnValue(sentinel) as jest.Mock & { sentinel: object };
+        const fn = jest.fn().mockReturnValue(sentinel) as jest.Mock & {
+          sentinel: object;
+        };
         fn.sentinel = sentinel;
         target[key] = fn;
       }
@@ -66,8 +78,13 @@ async function thrown(run: () => unknown): Promise<unknown> {
 }
 
 function errorText(error: any): string {
-  const response = typeof error?.getResponse === 'function' ? error.getResponse() : undefined;
-  return JSON.stringify({ message: error?.message, response, code: error?.code });
+  const response =
+    typeof error?.getResponse === 'function' ? error.getResponse() : undefined;
+  return JSON.stringify({
+    message: error?.message,
+    response,
+    code: error?.code,
+  });
 }
 
 describe('UniversityResearchEthicsController (generated delegation)', () => {
@@ -75,7 +92,9 @@ describe('UniversityResearchEthicsController (generated delegation)', () => {
     const deps = {
       service: makeDep('service'),
     };
-    const controller = new UniversityResearchEthicsController(deps.service as never);
+    const controller = new UniversityResearchEthicsController(
+      deps.service as never,
+    );
     return { deps, controller };
   }
 
@@ -88,7 +107,11 @@ describe('UniversityResearchEthicsController (generated delegation)', () => {
     const target = deps.service.recordApproval;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(actingResearchContext(researchAuthorityContext(req), req), id, dto);
+    expect(target).toHaveBeenCalledWith(
+      actingResearchContext(researchAuthorityContext(req), req),
+      id,
+      dto,
+    );
   });
 
   it('revokeApproval delegates to service.revokeApproval', async () => {
@@ -97,10 +120,20 @@ describe('UniversityResearchEthicsController (generated delegation)', () => {
     const approvalId: any = '00000000-0000-4000-8000-000000000002';
     const dto: any = { __arg: 'revokeApproval.dto' };
     const req: any = makeReq();
-    const result = await (controller as any).revokeApproval(id, approvalId, dto, req);
+    const result = await (controller as any).revokeApproval(
+      id,
+      approvalId,
+      dto,
+      req,
+    );
     const target = deps.service.revokeApproval;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(actingResearchContext(researchAuthorityContext(req), req), id, approvalId, dto);
+    expect(target).toHaveBeenCalledWith(
+      actingResearchContext(researchAuthorityContext(req), req),
+      id,
+      approvalId,
+      dto,
+    );
   });
 });

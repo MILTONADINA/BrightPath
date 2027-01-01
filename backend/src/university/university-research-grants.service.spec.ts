@@ -61,6 +61,7 @@ describe('FR-010 UniversityResearchGrantsService.createGrant', () => {
     jest.clearAllMocks();
     Object.assign(tx, {
       research_capability_grants: prisma.research_capability_grants,
+      research_governance_decisions: prisma.research_governance_decisions,
     });
     const module = await Test.createTestingModule({
       providers: [

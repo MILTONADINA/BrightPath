@@ -59,6 +59,11 @@ import {
 } from './research-examination.helper';
 import { examinerAppointmentView } from './university-research-examiner.helper';
 
+// FR-038: the session's live second factor, proven for these unit cases.
+jest.mock('../auth/mfa-session-proof.helper', () => ({
+  loadSessionAssurance: jest.fn(() => Promise.resolve({ elevation: {} })),
+}));
+
 const NOW = Date.parse('2026-11-20T09:00:00Z');
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PROJECT = 'project-1';

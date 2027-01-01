@@ -22,6 +22,10 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { IssueResearchResultDto } from './dto/university-research-result.dto';
 import { researchAuthorityContext } from './research-impersonation.helper';
 import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { actingResearchContext } from './research-actor-context.helper';
+import { researchHeldReplayView } from './research-act-replay.helper';
+import { RESEARCH_CAPABILITY } from './research-capability.helper';
 import { UniversityResearchResultView } from './dto/university-research-examination-response.dto';
 
 /**
@@ -40,6 +44,7 @@ export class UniversityResearchResultController {
   @Post(':id/results')
   @SkipRoles()
   @UseGuards(ResearchSchoolScopeGuard)
+  @ReplayedThrough(researchHeldReplayView(RESEARCH_CAPABILITY.RESULT_ISSUE))
   @ApiOperation({
     summary:
       'Issue an immutable, source-bound research result (graduate board)',
@@ -67,6 +72,10 @@ export class UniversityResearchResultController {
     @Body() dto: IssueResearchResultDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.issue(researchAuthorityContext(req), id, dto);
+    return this.service.issue(
+      actingResearchContext(researchAuthorityContext(req), req),
+      id,
+      dto,
+    );
   }
 }

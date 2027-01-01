@@ -22,6 +22,10 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { AppointExaminerDto } from './dto/university-research-examiner.dto';
 import { researchAuthorityContext } from './research-impersonation.helper';
 import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { actingResearchContext } from './research-actor-context.helper';
+import { researchHeldReplayView } from './research-act-replay.helper';
+import { RESEARCH_CAPABILITY } from './research-capability.helper';
 import { UniversityResearchExaminerAppointmentView } from './dto/university-research-examination-response.dto';
 
 /**
@@ -40,6 +44,7 @@ export class UniversityResearchExaminerController {
   @Post(':id/examiners')
   @SkipRoles()
   @UseGuards(ResearchSchoolScopeGuard)
+  @ReplayedThrough(researchHeldReplayView(RESEARCH_CAPABILITY.EXAMINER_APPOINT))
   @ApiOperation({
     summary:
       'Appoint a conflict-checked examiner under the programme rule (registrar)',
@@ -63,6 +68,10 @@ export class UniversityResearchExaminerController {
     @Body() dto: AppointExaminerDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.appoint(researchAuthorityContext(req), id, dto);
+    return this.service.appoint(
+      actingResearchContext(researchAuthorityContext(req), req),
+      id,
+      dto,
+    );
   }
 }

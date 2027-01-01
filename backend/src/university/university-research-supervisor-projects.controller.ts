@@ -26,6 +26,10 @@ import {
 import { AssignSupervisorDto } from './dto/university-research-supervisor.dto';
 import { UniversityResearchSupervisorAssignmentView } from './dto/university-research-data-response.dto';
 import { researchAuthorityContext } from './research-impersonation.helper';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { actingResearchContext } from './research-actor-context.helper';
+import { researchHeldReplayView } from './research-act-replay.helper';
+import { RESEARCH_CAPABILITY } from './research-capability.helper';
 import { SUPERVISOR_QUALIFICATION_MANAGE } from './research-staff-records.capabilities';
 import { ResearchSupervisorStepUpGuard } from './research-supervisor-step-up.guard';
 import { SupervisorProjectsService } from './university-research-supervisor-projects.service';
@@ -73,6 +77,9 @@ export class SupervisorProjectsController {
   @Post('supervisor-projects/:id/assignments')
   @AdmitsSchoolGrant(SUPERVISOR_QUALIFICATION_MANAGE)
   @UseGuards(ResearchSupervisorStepUpGuard)
+  @ReplayedThrough(
+    researchHeldReplayView(RESEARCH_CAPABILITY.SUPERVISOR_ASSIGN),
+  )
   @ApiOperation({ summary: 'Assign under the current supervision rule' })
   @ProjectedResponse(UniversityResearchSupervisorAssignmentView, {
     created: true,
@@ -83,7 +90,11 @@ export class SupervisorProjectsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: AssignSupervisorDto,
   ) {
-    return this.service.assign(researchAuthorityContext(req), id, body);
+    return this.service.assign(
+      actingResearchContext(researchAuthorityContext(req), req),
+      id,
+      body,
+    );
   }
 
   @Post('supervisor-projects/:id/assignments/:assignmentId/end')
@@ -99,7 +110,7 @@ export class SupervisorProjectsController {
     @Body() body: EndSupervisionDto,
   ) {
     return this.service.end(
-      researchAuthorityContext(req),
+      actingResearchContext(researchAuthorityContext(req), req),
       id,
       assignmentId,
       body.reason,

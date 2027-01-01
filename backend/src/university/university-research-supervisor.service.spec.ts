@@ -17,6 +17,11 @@ import { supervisorDigest } from './research-supervisor.helper';
  * capability; the rule, qualifications, conflicts and capacity are read in the
  * same transaction that writes the assignment, and a refusal writes no row.
  */
+// FR-038: the session's live second factor, proven for these unit cases.
+jest.mock('../auth/mfa-session-proof.helper', () => ({
+  loadSessionAssurance: jest.fn(() => Promise.resolve({ elevation: {} })),
+}));
+
 const TENANT = 'tenant-1';
 const USER = 'user-1';
 const ORG = 'org-a';
@@ -70,11 +75,19 @@ describe('FR-004 / FR-018 / US-77.2 supervisor assignment (UniversityResearchSup
   const mockTx = {
     research_policy_events: { findFirst: jest.fn(), count: jest.fn() },
     $queryRaw: jest.fn(),
-    staff: { findFirst: jest.fn() },
+    staff: { findFirst: jest.fn(), findMany: jest.fn() },
     supervision_rules: { findFirst: jest.fn() },
     staff_research_qualifications: { findMany: jest.fn() },
     supervisor_conflict_declarations: { findMany: jest.fn() },
-    supervisor_assignments: { count: jest.fn(), create: jest.fn() },
+    supervisor_assignments: {
+      count: jest.fn(),
+      create: jest.fn(),
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+    },
+    examiner_appointments: { findMany: jest.fn() },
+    students: { findFirst: jest.fn() },
+    $executeRaw: jest.fn(),
     research_proposal_versions: { findFirst: jest.fn() },
     ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
@@ -115,6 +128,13 @@ describe('FR-004 / FR-018 / US-77.2 supervisor assignment (UniversityResearchSup
       },
     ]);
     mockPrisma.supervisor_assignments.findFirst.mockResolvedValue(null);
+    mockTx.supervisor_assignments.findFirst.mockImplementation((query) =>
+      mockPrisma.supervisor_assignments.findFirst(query),
+    );
+    mockTx.supervisor_assignments.findMany.mockResolvedValue([]);
+    mockTx.examiner_appointments.findMany.mockResolvedValue([]);
+    mockTx.students.findFirst.mockResolvedValue(null);
+    mockTx.staff.findMany.mockResolvedValue([]);
     mockPrisma.$transaction.mockImplementation(
       async (fn: (tx: unknown) => unknown) => fn({ ...mockPrisma, ...mockTx }),
     );
@@ -375,7 +395,8 @@ describe('FR-004 / FR-018 / US-77.2 supervisor assignment (UniversityResearchSup
     });
     const view = await service.assign(CONTEXT, PROJECT, dto());
     expect(view.id).toBe('66666666-6666-4666-8666-666666666666');
-    expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    // The stored row is read under the lock; nothing is written again.
+    expect(mockTx.supervisor_assignments.create).not.toHaveBeenCalled();
   });
 
   it('US-77.2 the same intent with a different body is an intent conflict', async () => {

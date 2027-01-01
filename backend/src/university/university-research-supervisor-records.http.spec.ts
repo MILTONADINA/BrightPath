@@ -26,6 +26,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { AssignSupervisorDto } from './dto/university-research-supervisor.dto';
 import { supervisionVerdict } from './research-supervisor-facts.helper';
 import { UniversityModule } from './university.module';
+// FR-038: the writing transaction's factor read; the step-up cases here drive
+// the guard's proof, and the staff-lock race below stays the first raw query.
+jest.mock('../auth/mfa-session-proof.helper', () => ({
+  loadSessionAssurance: jest.fn(() => Promise.resolve({ elevation: {} })),
+}));
 
 type Row = Record<string, unknown>;
 

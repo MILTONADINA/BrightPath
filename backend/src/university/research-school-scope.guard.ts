@@ -25,6 +25,7 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { scopeFromRoleRows } from '../common/organization-scope.helper';
 import { isImpersonatedRequest } from '../common/request-identity';
 import { PrismaService } from '../prisma/prisma.service';
+import { refuseResearchImpersonation } from './research-impersonation.helper';
 
 const EXAMINATION_SCOPE = Symbol('examination-scope');
 export const ExaminationGrantScope = () => SetMetadata(EXAMINATION_SCOPE, true);
@@ -40,7 +41,12 @@ export class ResearchSchoolScopeGuard implements CanActivate {
     // (impersonation with its own code, feature 77 FR-022).
     const examination =
       Reflect.getMetadata(EXAMINATION_SCOPE, context.getClass()) === true;
-    if (!userId || isImpersonatedRequest(request)) return !examination;
+    if (!userId) return !examination;
+    if (isImpersonatedRequest(request)) {
+      // Refused here with the research-wide code where no handler would.
+      if (examination) refuseResearchImpersonation(request, 'research_route');
+      return true;
+    }
     const snapshot = await this.snapshotFor(request);
     if (
       snapshot?.subjectId !== userId ||

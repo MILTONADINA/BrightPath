@@ -316,8 +316,19 @@ export function campus() {
   const stored = world();
   const research = researchTables();
   const raw = stored.db.$queryRaw;
+  /** This session's live second factor (feature 77 FR-038); tests drop it. */
+  const factor = { live: true };
+  const elevation = {
+    factor_id: 'factor-1',
+    elevated_at: NOW,
+    principal_epoch: 1,
+    has_verified_factor: true,
+  };
   Object.assign(stored.db, {
     $queryRaw: (sql: Parameters<typeof raw>[0], ...args: string[]) => {
+      const text = (sql as { sql?: string } | undefined)?.sql;
+      if (text?.includes('auth_mfa_elevations'))
+        return Promise.resolve(factor.live ? [elevation] : []);
       if (
         Array.isArray(sql) &&
         sql.join('').includes('FOR UPDATE OF s,r,e,p,a,d,f')
@@ -346,21 +357,6 @@ export function campus() {
   Object.assign(stored.db.profiles, {
     findUnique: stored.db.profiles.findFirst,
   });
-  /** This session's live second factor (feature 77 FR-038); tests drop it. */
-  const factor = { live: true };
-  const base = stored.db.$queryRaw.getMockImplementation();
-  const elevation = {
-    factor_id: 'factor-1',
-    elevated_at: NOW,
-    principal_epoch: 1,
-    has_verified_factor: true,
-  };
-  stored.db.$queryRaw.mockImplementation(((query?: { sql?: string }) =>
-    query?.sql?.includes('auth_mfa_elevations')
-      ? Promise.resolve(factor.live ? [elevation] : [])
-      : (base as (q?: unknown) => Promise<unknown>)(query)) as NonNullable<
-    typeof base
-  >);
   stored.db.user_roles.rows.forEach((row) => {
     row.role = 'registrar';
   });

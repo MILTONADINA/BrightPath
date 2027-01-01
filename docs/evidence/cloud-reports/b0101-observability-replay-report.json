@@ -3,17 +3,17 @@
   "item": "b0101 observability-replay: operation signals, callback receipts, replay, P5-47 and the observability family",
   "branch": "feature/cloud-b0101-observability-replay",
   "base": "origin/dev 487a994598",
-  "head": "e0b6075c3a4874fdbc0ef57e405e030c948abcbd (code head; this report is one commit on top)",
+  "head": "f6c48a73bdae64d761ced6f30a74c01f5a783de2 (code head; this report is one commit on top)",
   "items": [
     {
       "item": "build 1: paged receipt list and picker, no receipt id typed",
       "final": "yes",
-      "missing": "The stored answer is not asked for again while the grant is live: the in-process database drops the next query after any duplicate-key error (checked on idempotency_keys with no product code), so IdempotencyInterceptor answers 503 there. The test proves the answer is stored and that the same key is refused 403 once the grant ends (backend/src/audit/observability-replay-doors.app.repo-contract.test.ts)."
+      "missing": "Second factor under the lock: read with loadSessionElevation at backend/src/integrations/provider-callback-reconcile.helper.ts:62, session id from the request snapshot (:32); proven admitting and refusing in provider-callback-history.repo-contract.test.ts. The stored answer is not asked for again while the grant is live: the in-process database drops the next query after any duplicate-key error (checked on idempotency_keys with no product code), so IdempotencyInterceptor answers 503 there. backend/src/audit/observability-replay-doors.app.repo-contract.test.ts:383 proves the answer is stored and the same key is refused 403 once the grant ends."
     },
     {
       "item": "build 2a: catalogue row for GET /api/v1/api-replay/effects/indeterminate",
       "final": "yes",
-      "missing": "deny_only and disabled; the requirement id is pending registration."
+      "missing": "deny_only and disabled (backend/src/release-catalogue/release-catalogue.entries.ts, observabilityReplayEntries); the requirement id is pending registration."
     },
     {
       "item": "build 2b: menu entries published only to a rostered holder (feature 30 FR-094)",
@@ -23,7 +23,7 @@
     {
       "item": "build 3: callback history test on the in-process database",
       "final": "yes",
-      "missing": "The PostgreSQL spec that gate [73] names stays. Its fixtures now seed the grant the service reads; it was NOT run (no PostgreSQL chain here): backend/src/integrations/provider-callback-history-guard.postgres.integration.spec.ts. Its trigger-by-trigger cases are not copied to the in-process test."
+      "missing": "The PostgreSQL spec that gate [73] names stays; its fixtures now seed the grant the service reads (backend/src/integrations/provider-callback-history-guard.postgres.integration.spec.ts): 51 of 51 passed on a local PostgreSQL 16 carrying the whole migration chain (the gate runs 17). Its trigger-by-trigger cases are not copied to the in-process test."
     },
     {
       "item": "ruling 1: workflow-contract capabilities as platform duties",
@@ -44,34 +44,38 @@
   "tests": [
     {
       "run": "jest -c jest.repo-contract.config.js provider-callback-history.repo observability-replay-doors",
-      "last": "Tests: 9 passed, 9 total"
+      "last": "Tests: 11 passed, 11 total"
+    },
+    {
+      "run": "provider-callback-history-guard.postgres.integration.spec.ts on local PostgreSQL 16, whole chain",
+      "last": "Tests: 51 passed, 51 total"
     },
     {
       "run": "jest src/integrations",
       "last": "Tests: 643 passed, 643 total"
     },
     {
-      "run": "jest src/common/guards/release-operation-disabled.census.G5.5 src/common/separation-of-duty src/release-catalogue",
-      "last": "Tests: 1 failed, 701 passed, 702 total (the failure is dev's unclassified ids)"
-    },
-    {
-      "run": "jest src/release-catalogue src/common src/audit src/integrations src/auth/role-grants admission-census (before the follow-up commits)",
-      "last": "15108 passed of 15150; base 15094 of 15135; the one new red (admission census) was fixed and re-run 3/3"
-    },
-    {
-      "run": "jest -c jest.repo-contract.config.js, same folders",
-      "last": "361 passed of 370; base 349 of 357"
+      "run": "jest src/release-catalogue src/common src/audit src/integrations src/auth/role-grants admission-census (at 68130c5251; one spec expectation fixed after, re-run in src/integrations)",
+      "last": "Tests: 42 failed, 15112 passed, 15154 total: the 41 of origin/dev and that one expectation"
     },
     {
       "run": "jest G3.3 first-half and catalogue-scope census",
-      "last": "Tests: 3 failed, 412 passed, 415 total (base's 3)"
+      "last": "Tests: 3 failed, 412 passed, 415 total (dev's 3)"
     },
     {
-      "run": "whole portal vitest",
+      "run": "jest admission-census; census-pins --check; operation catalogue and shared projection writers",
+      "last": "3 passed; PASS; git status clean"
+    },
+    {
+      "run": "jest -c jest.repo-contract.config.js, same folders as the unit run (before the follow-up commits)",
+      "last": "361 passed of 370; origin/dev 349 of 357"
+    },
+    {
+      "run": "whole portal vitest (no portal source changed since)",
       "last": "31091 tests, 41 failed; the same 41 names fail on origin/dev 487a994598"
     },
     {
-      "run": "backend tsc, eslint on changed backend files, portal typecheck, portal eslint on changed files",
+      "run": "backend tsc and eslint on changed files; portal typecheck and eslint on changed files",
       "last": "0 errors"
     }
   ],
@@ -81,19 +85,21 @@
     "A person holding the grant at two schools names the acting school (x-school-id or x-organization-id); the header only narrows.",
     "The catalogue rows are deny_only with pending ids the owner must register: BP-OPS-SIGNALS-SNAPSHOT-001, BP-CALLBACK-RECEIPT-LIST/READ/RECONCILE-001, BP-REPLAY-INTENT-READ-001, BP-REPLAY-EFFECT-LIST/RECONCILE-001.",
     "No @ReplayedThrough added: the capability and acting-school guards run before the stored answer on every request.",
-    "The census entries name merge-receipts/verifier-b0101-observability-replay.json and the supervisor ruling 2026-12-23; no verifier has run."
+    "The census entries name merge-receipts/verifier-b0101-observability-replay.json and the supervisor ruling 2026-12-23; no verifier has run.",
+    "ActingSchoolNarrowGuard only narrows what StoredSchoolCapabilityGuard admitted, so it has its own spec and no decider row of its own; the census rows name the stored-grant guard.",
+    "An intent used at another school of the tenant is refused 409 as reuse."
   ],
   "pins_moved": "compiledBindings 3472 to 3473, typedCatalogueBindings 441 to 448, cataloguedTenantRoutes 243 to 249, deciderCounts.StoredSchoolCapabilityGuard 0 to 6; census-pins --check PASS",
   "generated": "openapi.json exported with the freshness script's placeholder environment; catalogue, shared projection, capability ids, admission census and its vendored copy, portal release calls rewritten by their writers. Dart clients not regenerated.",
   "not_run": [
     "canonical backend verification",
     "ci-local-gates.sh and semgrep ratchet",
-    "PostgreSQL gate [73] spec"
+    "openapi.json re-export after the follow-up commits (no decorator or DTO changed)"
   ],
   "hand_written_lines": {
-    "added": 2361,
-    "removed": 683,
-    "excludes": "generated files, inventories, pins; includes specs"
+    "added": 2507,
+    "removed": 687,
+    "excludes": "generated files, inventories, pins, this report; includes specs"
   },
   "reds_by_name": {
     "note": "All also fail on origin/dev, compared by name.",
@@ -198,5 +204,8 @@
       "src/tests/version-actions/portal-version-actions.test.tsx: J049 sends the DTO shape; stale refusal keeps the draft, success shows new and original versions",
       "src/tests/wave-e/attendance-wrappers.openapi.test.ts: attendance wrappers against the published contract covers every backend-calling export of the two wrapper modules"
     ]
-  }
+  },
+  "hand_edits_to_reviewed_lists": [
+    "apps/portal/src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts: one pair added to the reviewed navigation bindings for the existing receipts page (route already on dev). No release list, enabled-screens.ts or release profile edited; no page added. FR-010 still fails by the same three entries as origin/dev."
+  ]
 }

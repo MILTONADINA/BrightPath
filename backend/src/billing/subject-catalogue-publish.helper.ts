@@ -1,6 +1,6 @@
 import type { Prisma, subject_catalogue_drafts } from '@prisma/client';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
-import { refusals } from './subject-catalogue.helper';
+import { beforeAppend, refusals } from './subject-catalogue.helper';
 
 /** STRUCT-SUBJ-002: replay, compare-and-set on the base version, then append. */
 export async function publishInTransaction(
@@ -15,20 +15,25 @@ export async function publishInTransaction(
   });
   if (replay) {
     if (replay.draft_id !== draft.id || replay.published_by !== userId) {
-      throw refusals.keyReused();
+      beforeAppend(refusals.keyReused());
     }
     return versionOf(replay);
   }
   const published = await tx.subject_catalogue_versions.findFirst({
     where: { ...scope, draft_id: draft.id },
   });
-  if (published) throw refusals.alreadyPublished();
+  if (published) beforeAppend(refusals.alreadyPublished());
+  const newest = await tx.subject_catalogue_drafts.findFirst({
+    where: { ...scope, subject_code: draft.subject_code },
+    orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+  });
+  if (newest?.id !== draft.id) beforeAppend(refusals.staleBase());
   const latest = await tx.subject_catalogue_versions.findFirst({
     where: { ...scope, subject_code: draft.subject_code },
     orderBy: { version_no: 'desc' },
   });
   if ((latest?.version_no ?? 0) !== draft.base_version) {
-    throw refusals.staleBase();
+    beforeAppend(refusals.staleBase());
   }
   const row = await tx.subject_catalogue_versions.create({
     data: {

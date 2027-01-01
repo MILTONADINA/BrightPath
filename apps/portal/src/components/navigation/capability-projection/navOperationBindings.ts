@@ -11,6 +11,8 @@ export { TEACHER_NAV_DECLARATIONS } from './teacherEntries';
 
 export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.freeze({
   '/admin/role-grants': 'BP-GRANT-REVOKE-001',
+  '/admin/core-subjects': 'academic.subject.write',
+  '/admin/progression-policy': 'progression.policy.versions.list',
   // BP-UX-WORKFLOW-SURFACE-001: bound because the page header and the backend
   // handler (@SchoolCapability('BP-ATTENDANCE-POLICY-001'),
   // attendance-policy controller) name the same school-catalogue operation.
@@ -109,6 +111,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/tenants/:id/restriction': 'BP-TENANT-RESTRICT-001',
   '/platform-admin/tenants/:id/lifecycle': 'BP-SAAS-ACTIVATE-001',
   '/platform-admin/signals': 'BP-OPS-SIGNAL-001',
+  // SV-4: the acting school's named grant, not a role label.
+  '/settings/locale-policy/schema-variants': 'academic.level.read',
   // FR-018b: shown to the operator who holds tenant activation; the server
   // decides the drafting and publishing duties.
   '/platform-admin/cancellation-terms': 'BP-SAAS-ACTIVATE-001',
@@ -158,6 +162,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Feature 03 LearnerRecordsPage calls /learner-records; drafting is the
   // activity result, participation or certificate grant (FR-018).
   '/records/learners': 'activity.result.record',
+  '/records/lms-governance': 'lms.governance.lms_capability_profile.manage',
   // Feature 62 StaffRecordsPage calls /staffing/schools/:organizationId/... and
   // the milestone definitions; the other families are in NAV_ALSO_ADMITS.
   '/records/staff': 'department.manage',
@@ -172,12 +177,17 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Feature 36 J108: the owner's way to the cancel control.
   '/settings/billing/standing': TENANT_OWNER_OPERATIONS['tenant.lifecycle.read'],
   '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
+  // Feature 38 FR-015.b: the page calls only /transport/handover-authorities
+  // routes, each @AdmitsSchoolGrant of this named grant. Appended last.
+  '/transport/handover-authorities': 'transport.handover_authority.manage',
   // Feature 33 AC-MENU-IR: SecurityIncidentReview lists incidents through
   // GET /security-ops/incidents, @RequireSecurityCapability('security.incident.review').
   '/security/incidents': 'security.incident.review',
   '/owner/settings/custom-domain': TENANT_OWNER_OPERATIONS['tenant.domain.claim'],
   '/owner/settings/lifecycle': TENANT_OWNER_OPERATIONS['tenant.lifecycle.read'],
   '/owner/settings/cancellation': TENANT_OWNER_OPERATIONS['tenant.cancel'],
+  // Feature 24 SV-8: the routes ask the owner's school-record authority.
+  '/owner/schools/institution-type': TENANT_OWNER_OPERATIONS['school.rename'],
   // Feature 77 FR-025-AC-THESIS-SCREEN: the stored school grant.
   '/university/dvc/dashboard': 'university.research.thesis.read',
   // operator claims and signals
@@ -192,6 +202,11 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // P1-3: ClassesManagement reads /classes/form/* and posts /classes, both under
   // the BP-ACADEMIC-COHORT-001 school grant. Appended last: no grant home moves.
   '/admin/classes': 'BP-ACADEMIC-COHORT-001',
+  // Feature 09 FR-024.a: named school grants. The moderation case list is opened
+  // by triage (a view-only holder is in NAV_OPENS_BY_LINK); EmergencyConsolePage
+  // opens for any emergency duty (NAV_ALSO_ADMITS). Appended last.
+  '/communication/moderation': 'communication.moderation.triage',
+  '/communication/emergency': 'communication.emergency.initiate',
 });
 
 // J111: keep the staging-only grant out of the release vocabulary. Both the
@@ -202,12 +217,17 @@ export const SURFACE_BINDINGS: Readonly<Record<string, string>> = Object.freeze(
 });
 
 /**
- * Pages a second duty also opens. The preparer's binding stays the page's entry;
- * the approving or publishing duty reads the same page (FinanceReversals
- * approval, FeePolicyDraftReadAuthority) and holds no preparer grant.
+ * Pages other duties also open. The binding stays the page's first id; each duty
+ * here reads the same page without holding it (FinanceReversals approval,
+ * FeePolicyDraftReadAuthority, any emergency duty of feature 09 FR-024.a).
  */
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]>> = Object.freeze({
+  '/records/lms-governance': [
+    'lms.governance.lms_external_resource_registry.manage',
+    'lms.governance.lms_transfer_limits.manage',
+  ],
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
+  '/admin/core-subjects': ['academic.subject.read', 'academic.subject_catalogue.draft_list'],
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
   // The other drafting grants, and the named approvers (FR-019, SR-010).
   '/records/learners': [
@@ -222,7 +242,27 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]
     'staffing.subject_assignment.version.list',
     'institution.milestone_definition.version.list',
   ],
+  '/communication/emergency': [
+    'communication.emergency.confirm',
+    'communication.emergency.exception',
+    'communication.emergency.escalate',
+    'communication.emergency.cancel',
+    'communication.emergency.close',
+  ],
 });
+
+/**
+ * Pages a duty may open only from a link it was sent: the route guard admits it,
+ * and no menu entry or landing page is offered for it (feature 09 FR-024.a).
+ */
+export const NAV_OPENS_BY_LINK: Readonly<Record<string, string>> = Object.freeze({
+  '/communication/moderation': 'communication.moderation.view',
+});
+
+/** Does `admitted` hold the by-link duty of a route that `owns` accepts? */
+export function opensByLink(admitted: ReadonlySet<string>, owns: (route: string) => boolean): boolean {
+  return Object.entries(NAV_OPENS_BY_LINK).some(([route, id]) => owns(route) && admitted.has(id));
+}
 
 /** Does `admitted` open `route`, whose binding is `bound`? */
 export function opensRoute(route: string, bound: string, admitted: ReadonlySet<string>): boolean {

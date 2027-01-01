@@ -17,6 +17,10 @@ import {
   type CommCapabilityGrantSource,
   type CommCapabilityRequest,
 } from '../outbox/comm-capability-grants';
+import {
+  moderationSchools,
+  type ModerationGrantDb,
+} from '../moderation/comm-moderation-grant-reads.helper';
 
 export type AuthorityAnswer = 'held' | 'not_held' | 'undetermined';
 
@@ -55,5 +59,25 @@ export async function answerCommGrant(
     return 'held';
   } catch {
     return failed ? 'undetermined' : 'not_held';
+  }
+}
+
+/**
+ * FR-024.b: moderation operations ask which schools hold the capability and then
+ * check the case's school, so the projection asks the same first question. A
+ * refusal for want of a second factor, or a failed read, is no answer.
+ */
+export async function answerCommSchools(
+  source: CommCapabilityGrantSource,
+  request: Parameters<
+    NonNullable<CommCapabilityGrantSource['schoolsGranted']>
+  >[0],
+  db: ModerationGrantDb,
+): Promise<AuthorityAnswer> {
+  try {
+    const schools = await moderationSchools(source, request, db);
+    return schools.length > 0 ? 'held' : 'not_held';
+  } catch {
+    return 'undetermined';
   }
 }

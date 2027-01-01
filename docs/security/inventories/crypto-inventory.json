@@ -19,7 +19,7 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 712,
+    "files": 710,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
@@ -27,7 +27,7 @@
       "kdf": 9,
       "key-storage": 3,
       "mac": 27,
-      "random": 528,
+      "random": 527,
       "signature": 17,
       "webcrypto": 50
     },
@@ -2336,8 +2336,8 @@
           "algorithm": "SHA256",
           "count": 2,
           "lines": [
-            196,
-            349
+            185,
+            304
           ]
         }
       ],
@@ -3353,7 +3353,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            161
+            171
           ]
         }
       ],
@@ -5490,6 +5490,22 @@
       "key_sources": []
     },
     {
+      "file": "backend/src/learner-membership/progression-policy-references.service.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            61
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "backend/src/learner-membership/progression-reentry-tx.helper.ts",
       "surface": "backend",
       "uses": [
@@ -5881,14 +5897,15 @@
           "category": "random",
           "operation": "csprng-uuid",
           "algorithm": null,
-          "count": 6,
+          "count": 7,
           "lines": [
-            120,
             131,
-            220,
-            230,
-            237,
-            239
+            142,
+            263,
+            297,
+            337,
+            344,
+            346
           ]
         }
       ],
@@ -11996,7 +12013,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            181
+            189
           ]
         }
       ],

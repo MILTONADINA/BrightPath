@@ -2,6 +2,9 @@ import type { Prisma } from '@prisma/client';
 import type { AuditLogWithFactTx } from '../../audit/integrity/audit-legacy-with-fact.helper';
 
 export const LMS_EVIDENCE_OPERATIONS = {
+  discussion: 'lms.discussion.policy.publish',
+  completion: 'lms.completion.evidence.record',
+  media: 'lms.media.representation.record',
   measurement: 'lms.measurement.evidence.record',
 } as const;
 export type EvidenceFamily = keyof typeof LMS_EVIDENCE_OPERATIONS;
@@ -16,6 +19,18 @@ export type EvidenceTx = AuditLogWithFactTx &
     | 'organizations'
     | 'profiles'
     | 'lms_measurement_evidence'
+    | 'course_offerings'
+    | 'course_units'
+    | 'course_sections'
+    | 'course_enrollments'
+    | 'course_materials'
+    | 'courses'
+    | 'students'
+    | 'lms_evidence_drafts'
+    | 'platform_grant_revocations'
+    | 'lms_discussion_policy_versions'
+    | 'lms_completion_evidence'
+    | 'lms_media_representations'
   >;
 
 export interface EvidenceActor {

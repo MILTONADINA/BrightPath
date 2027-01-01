@@ -53,8 +53,9 @@ export class LmsOfflineMediaService {
         material_id: materialId,
         profile_id: this.profile.id,
       },
-      orderBy: { byte_size: 'asc' },
-      take: 100,
+      // One chain per profile: only its newest version speaks (a withdrawal).
+      orderBy: { version_no: 'desc' },
+      take: 1,
     });
     const selection = selectMediaRepresentation(
       rows.map(representationFacts),
@@ -90,7 +91,8 @@ export class LmsOfflineMediaService {
         profile_id: this.profile.id,
       },
       select: { alternative_ref: true },
-      take: 100,
+      orderBy: { version_no: 'desc' },
+      take: 1,
     });
     const textAlternative = textAlternativeOf(rows);
     const refusal = printRefusal({

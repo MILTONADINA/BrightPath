@@ -1,0 +1,151 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  ValidateIf,
+} from 'class-validator';
+import type { RecordAction, RecordContent } from './lms-record.family';
+
+export const MEDIA_CODECS = ['aac', 'mp3', 'opus', 'avif', 'jpeg', 'webp'];
+export const MEDIA_CONTAINERS = ['m4a', 'mp3', 'ogg', 'webm', 'image'];
+
+export interface RecordDraftInput {
+  intentId: string;
+  action: RecordAction;
+  reason: string;
+  evidenceRef: string;
+  targetDraftId?: string;
+  content: Partial<RecordContent>;
+}
+
+class DraftBaseDto {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() intentId!: string;
+  @ApiProperty({ enum: ['set', 'withdraw'] })
+  @IsIn(['set', 'withdraw'])
+  action!: RecordAction;
+  @ApiProperty({ maxLength: 500 })
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(500)
+  reason!: string;
+  @ApiProperty({ maxLength: 128 })
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(128)
+  evidenceRef!: string;
+  @ApiPropertyOptional({ format: 'uuid' })
+  @ValidateIf((dto: DraftBaseDto) => dto.action === 'withdraw')
+  @IsUUID()
+  targetDraftId?: string;
+}
+
+const whenSet = ValidateIf((dto: DraftBaseDto) => dto.action === 'set');
+
+export class DiscussionPolicyDraftDto extends DraftBaseDto {
+  @ApiPropertyOptional({ minimum: 1 })
+  @whenSet
+  @IsInt()
+  @Min(1)
+  @Max(36500)
+  appealWindowDays?: number;
+  @ApiPropertyOptional()
+  @whenSet
+  @IsBoolean()
+  quarantineHidesDescendants?: boolean;
+}
+
+export class CompletionDraftDto extends DraftBaseDto {
+  @ApiPropertyOptional({ format: 'uuid' }) @whenSet @IsUUID() courseId?: string;
+  @ApiPropertyOptional({ format: 'uuid' }) @whenSet @IsUUID() moduleId?: string;
+  @ApiPropertyOptional({ format: 'uuid' }) @whenSet @IsUUID() learnerId?: string;
+}
+
+export class MediaDraftDto extends DraftBaseDto {
+  @ApiPropertyOptional({ format: 'uuid' }) @whenSet @IsUUID() materialId?: string;
+  @ApiPropertyOptional({ format: 'uuid' })
+  @whenSet
+  @IsUUID()
+  measurementId?: string;
+  @ApiPropertyOptional({ enum: MEDIA_CODECS })
+  @whenSet
+  @IsIn(MEDIA_CODECS)
+  codec?: string;
+  @ApiPropertyOptional({ enum: MEDIA_CONTAINERS })
+  @whenSet
+  @IsIn(MEDIA_CONTAINERS)
+  container?: string;
+  @ApiPropertyOptional({ format: 'uuid' })
+  @whenSet
+  @IsUUID()
+  alternativeMaterialId?: string;
+}
+
+export class PublishRecordDto {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() intentId!: string;
+  @ApiProperty({ minimum: 0 })
+  @IsInt()
+  @Min(0)
+  @Max(2147483647)
+  baseVersion!: number;
+}
+
+export class RecordWindowDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(/^[0-9]{1,18}$/)
+  after?: string;
+}
+
+export class RecordChoicesDto {
+  @ApiProperty({
+    enum: ['course', 'module', 'learner', 'material', 'measurement'],
+  })
+  @IsIn(['course', 'module', 'learner', 'material', 'measurement'])
+  kind!: 'course' | 'module' | 'learner' | 'material' | 'measurement';
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  courseId?: string;
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  after?: string;
+}
+
+export class RecordRowDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() action!: string;
+  @ApiProperty() summary!: string;
+  @ApiProperty() reason!: string;
+  @ApiProperty() evidenceRef!: string;
+  @ApiProperty() baseVersion!: number;
+  @ApiProperty({ nullable: true, type: Number }) version!: number | null;
+  @ApiProperty() draftedByMe!: boolean;
+  @ApiProperty() newest!: boolean;
+}
+export class RecordPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+  @ApiProperty({ type: [RecordRowDto] }) items!: RecordRowDto[];
+  @ApiProperty({ nullable: true, type: String }) nextAfter!: string | null;
+}
+export class RecordChoiceDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() label!: string;
+}
+export class RecordChoicePageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+  @ApiProperty({ type: [RecordChoiceDto] }) items!: RecordChoiceDto[];
+  @ApiProperty({ nullable: true, type: String }) nextAfter!: string | null;
+}
+export class RecordDraftReceiptDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() baseVersion!: number;
+}

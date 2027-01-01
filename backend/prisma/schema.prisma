@@ -31379,3 +31379,40 @@ model provider_operation_decision_drafts {
   @@index([tenant_id, organization_id, id], map: "idx_provider_operation_decision_drafts_scope")
   @@schema("public")
 }
+
+/// Features 67 and 69: the stored draft of a two-person LMS record.
+model lms_evidence_drafts {
+  id                           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  seq                          BigInt    @default(autoincrement())
+  tenant_id                    String    @db.Uuid
+  organization_id              String    @db.Uuid
+  family                       String    @db.VarChar(16)
+  action                       String    @db.VarChar(8)
+  subject_key                  String    @db.VarChar(200)
+  base_version                 Int
+  appeal_window_days           Int?
+  quarantine_hides_descendants Boolean?
+  course_id                    String?   @db.Uuid
+  module_id                    String?   @db.Uuid
+  learner_id                   String?   @db.Uuid
+  material_id                  String?   @db.Uuid
+  profile_id                   String?   @db.VarChar(64)
+  measurement_id               String?   @db.Uuid
+  codec                        String?   @db.VarChar(16)
+  container                    String?   @db.VarChar(16)
+  alternative_material_id      String?   @db.Uuid
+  reason                       String    @db.VarChar(500)
+  evidence_ref                 String    @db.VarChar(128)
+  drafted_by                   String    @db.Uuid
+  intent_id                    String    @db.Uuid
+  request_digest               String    @db.VarChar(64)
+  created_at                   DateTime  @default(now()) @db.Timestamptz(6)
+  published_by                 String?   @db.Uuid
+  published_at                 DateTime? @db.Timestamptz(6)
+  result_version               Int?
+
+  @@unique([tenant_id, intent_id], map: "lms_evidence_drafts_intent_key")
+  @@index([tenant_id, organization_id, family, seq], map: "lms_evidence_drafts_school_idx")
+  @@index([tenant_id, organization_id, family, subject_key, seq], map: "lms_evidence_drafts_chain_idx")
+  @@schema("public")
+}

@@ -318,7 +318,13 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'lms.assignment.publish': 'Publish online assignments',
     'lms.attempt.extend': 'Give learners more time on a quiz attempt',
     'lms.attempt.reconcile': 'Reconcile quiz attempts',
+    'lms.completion.evidence.draft': 'Draft module completion records',
+    'lms.completion.evidence.record': 'Publish module completion records',
+    'lms.discussion.policy.draft': 'Draft the discussion policy',
+    'lms.discussion.policy.publish': 'Publish the discussion policy',
     'lms.measurement.evidence.record': 'Review retained device measurements',
+    'lms.media.representation.draft': 'Draft lesson media versions',
+    'lms.media.representation.record': 'Publish lesson media versions',
     'lms.offline.lease.renew': 'Renew offline access on shared phones',
     'lms.offline.lease.revoke': 'Remove offline access on shared phones',
     'lms.offline.preload.authorize':

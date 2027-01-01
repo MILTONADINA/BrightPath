@@ -1775,6 +1775,66 @@ const DISPATCH_DESK_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ),
 ];
 
+/**
+ * Feature 52 FR-004 message export (P5-38). All DISABLED (OWNER-EXPORT-001):
+ * no manifest, profile or list names these ids.
+ */
+function messageExportEntry(
+  id: string,
+  binding: string,
+  purpose: string,
+): CatalogueEntry {
+  const write = binding.startsWith('POST ');
+  return {
+    ...dispatchDeskEntry(
+      id,
+      '',
+      purpose,
+      'export state, and content to its requester',
+    ),
+    binding,
+    effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: write ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      'communication.message.export',
+      'step-up',
+      'manifest-admission',
+    ],
+    audit_policy: 'atomic-write-and-audit-row-no-recipient-identifiers',
+    recovery_path: 'the same intent returns the first result',
+    duty_separation: 'another holder approves, never the requester',
+  };
+}
+
+const MESSAGE_EXPORT_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  messageExportEntry(
+    'communication.message_export.audience_list',
+    'GET /api/v1/communication/message-exports/audiences',
+    'choose the conversation an export is asked for',
+  ),
+  messageExportEntry(
+    'communication.message_export.list',
+    'GET /api/v1/communication/message-exports',
+    "read the school's message export requests",
+  ),
+  messageExportEntry(
+    'communication.message_export.request',
+    'POST /api/v1/communication/message-exports',
+    'ask for a message export with a reason',
+  ),
+  messageExportEntry(
+    'communication.message_export.approve',
+    'POST /api/v1/communication/message-exports/:id/approve',
+    "approve another person's export request",
+  ),
+  messageExportEntry(
+    'communication.message_export.content_read',
+    'GET /api/v1/communication/message-exports/:id/content',
+    'read an approved export, requester only',
+  ),
+];
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...[
     'list',
@@ -9819,6 +9879,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...waveBEntries(),
   ...NOTIFICATION_INBOX_CATALOGUE_ENTRIES,
   ...DISPATCH_DESK_CATALOGUE_ENTRIES,
+  ...MESSAGE_EXPORT_CATALOGUE_ENTRIES,
   ...waveDEntries(),
   // Feature 08 FR-013: list reads of the operator screens; on no release list.
   operatorChoiceRead(

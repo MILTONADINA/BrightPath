@@ -98,6 +98,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Cancel service", href: "/owner/settings/cancellation", icon: UndoIcon },
   // Feature 09 FR-023: the stored dispatch grant.
   { label: "Send a message", href: "/communication/send", icon: ForwardToInboxIcon },
+  { label: "Message exports", href: "/communication/message-exports", icon: SummarizeIcon },
 ];
 
 export function addBoundScreenNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {

@@ -204,6 +204,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/admin/classes': 'BP-ACADEMIC-COHORT-001',
   // Feature 09 FR-023: the send screen's reads and the send ask this stored grant.
   '/communication/send': 'communication.dispatch',
+  // Feature 52 FR-004: the stored export grant.
+  '/communication/message-exports': 'communication.message.export',
 });
 
 /**

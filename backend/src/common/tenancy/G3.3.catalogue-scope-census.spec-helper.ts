@@ -19,6 +19,7 @@ import { TimetableCapabilityGuard } from '../../timetable/timetable-capability.g
 import { AcademicPublicationReadsController } from '../../academic-publication/academic-publication-reads.controller';
 import { FinanceRefundsController } from '../../finance/finance-refunds.controller';
 import { CommDispatchCapabilityGuard } from '../../communication/outbox/comm-dispatch-capability.guard';
+import { CommMessageExportGuard } from '../../communication/message-export/comm-message-export-authority.helper';
 import { CommDispatchDeskGuard } from '../../communication/dispatch-desk/comm-dispatch-desk-access.helper';
 import { AssetJourneyAlertsController } from '../../assets/journeys/asj-alerts.controller';
 import { AssetJourneyAdmissionGuard } from '../../assets/journeys/asj-admission.guard';
@@ -113,6 +114,7 @@ type Decider =
   // merge-receipts/verifier-b0101-messaging.json, supervisor ruling 2026-12-23,
   // owner confirms before main.
   | 'CommDispatchDeskGuard'
+  | 'CommMessageExportGuard' // stored export grant at the named school
   | 'InstitutionRulesCapabilityGuard' // live capability grant; leaf checked by rulesContextOf
   | 'NamedApproverOnWrite' // publish asks the school-named approver on its own transaction
   | 'ParticipationDefinitionApprover' // lifecycle service assertApprover in all four methods
@@ -248,6 +250,7 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   if (guards.includes(CommDispatchCapabilityGuard))
     return 'CommDispatchCapabilityGuard';
   if (guards.includes(CommDispatchDeskGuard)) return 'CommDispatchDeskGuard';
+  if (guards.includes(CommMessageExportGuard)) return 'CommMessageExportGuard';
   // The three lists of the named grant screen (FR-095 to FR-097).
   if (
     r.controller === SchoolCapabilityReadsController &&

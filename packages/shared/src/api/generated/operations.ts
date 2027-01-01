@@ -3895,6 +3895,31 @@ export const API_OPERATIONS = {
     path: '/api/v1/emergency/incidents',
     tags: ['Communication'],
   },
+  CommMessageExportController_approve: {
+    method: 'POST',
+    path: '/api/v1/communication/message-exports/{id}/approve',
+    tags: ['Communication message exports'],
+  },
+  CommMessageExportController_audiences: {
+    method: 'GET',
+    path: '/api/v1/communication/message-exports/audiences',
+    tags: ['Communication message exports'],
+  },
+  CommMessageExportController_list: {
+    method: 'GET',
+    path: '/api/v1/communication/message-exports',
+    tags: ['Communication message exports'],
+  },
+  CommMessageExportController_read: {
+    method: 'GET',
+    path: '/api/v1/communication/message-exports/{id}/content',
+    tags: ['Communication message exports'],
+  },
+  CommMessageExportController_request: {
+    method: 'POST',
+    path: '/api/v1/communication/message-exports',
+    tags: ['Communication message exports'],
+  },
   CommModerationCasesController_list: {
     method: 'GET',
     path: '/api/v1/communication/moderation/cases',

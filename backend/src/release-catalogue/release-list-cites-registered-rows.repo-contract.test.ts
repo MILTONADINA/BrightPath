@@ -1119,6 +1119,39 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/communication/dispatch-desk/sent',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: message export (feature 52 FR-004). Reason: no register
+  // row names these operations. Review: merge-receipts/verifier-b0101-messaging.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'communication.message_export.audience_list',
+    requirement: 'communication.message_export.audience_list',
+    binding: 'GET /api/v1/communication/message-exports/audiences',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.message_export.list',
+    requirement: 'communication.message_export.list',
+    binding: 'GET /api/v1/communication/message-exports',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.message_export.request',
+    requirement: 'communication.message_export.request',
+    binding: 'POST /api/v1/communication/message-exports',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.message_export.approve',
+    requirement: 'communication.message_export.approve',
+    binding: 'POST /api/v1/communication/message-exports/:id/approve',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.message_export.content_read',
+    requirement: 'communication.message_export.content_read',
+    binding: 'GET /api/v1/communication/message-exports/:id/content',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

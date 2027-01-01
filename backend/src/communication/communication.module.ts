@@ -85,6 +85,7 @@ import { CommDispatchStateController } from './outbox/comm-dispatch-state.contro
 import { CommDispatchAcceptService } from './outbox/comm-dispatch-accept.service';
 import { CommDispatchLiveAuthority } from './outbox/comm-dispatch-live-authority';
 import { CommDispatchDeskController } from './dispatch-desk/comm-dispatch-desk.controller';
+import { CommMessageExportModule } from './message-export/comm-message-export.module';
 import { CommDispatchDeskGuard } from './dispatch-desk/comm-dispatch-desk-access.helper';
 import { CommDispatchDeskService } from './dispatch-desk/comm-dispatch-desk.service';
 import { CommDispatchAcceptController } from './outbox/comm-dispatch-accept.controller';
@@ -102,6 +103,7 @@ import { CommSafetyCapabilitiesService } from './safety-capabilities/comm-safety
 
 @Module({
   imports: [
+    CommMessageExportModule,
     NotificationModule,
     PrismaModule,
     EmailModule,

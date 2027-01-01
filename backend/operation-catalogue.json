@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:9bfc72ed4ee7fa90cf8bde146ad993dc629c6c8feb598ae5fc51e5cba49d17b1",
-  "count": 3566,
+  "digest": "sha256:2f29e421f7ce66eeab00781bb4d2faabd49755df59e3620e479a3824da9fe1de",
+  "count": 3571,
   "unclassified_count": 67,
   "operations": [
     {
@@ -6701,6 +6701,48 @@
       ],
       "public_marker": false,
       "source": "backend/src/communication/communication-locale.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/communication/message-exports",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/communication/message-exports",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "CommMessageExportGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/message-export/comm-message-export.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/communication/message-exports/:id/content",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/communication/message-exports/:id/content",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "CommMessageExportGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/message-export/comm-message-export.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/communication/message-exports/audiences",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/communication/message-exports/audiences",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "CommMessageExportGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/message-export/comm-message-export.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/communication/message-reports/:id",
@@ -31199,6 +31241,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/communication/communication-locale.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/communication/message-exports",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/communication/message-exports",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "CommMessageExportGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/message-export/comm-message-export.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/communication/message-exports/:id/approve",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/communication/message-exports/:id/approve",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "CommMessageExportGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/message-export/comm-message-export.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/communication/message-reports",

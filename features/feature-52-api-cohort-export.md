@@ -831,3 +831,18 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
 - Row and byte limits and retention per purpose: LB-33 and LB-08.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+### FR-004 message export by the holder of the export grant, 2027-01-01 (P5-38)
+
+PROVISIONAL. A person who holds the stored `communication.message.export` grant
+at the school (second factor required) picks a published audience there and
+asks for an export with a written reason. Another holder of the same grant
+approves the version they read; the requester cannot approve. Approval freezes
+the message ids and content digests; no file is stored. Only the requester
+reads the content, and each read is audited. A withdrawn, restricted or changed
+message shows no content.
+
+Until export custody and retention are decided (OWNER-EXPORT-001), approval is
+refused with `COMM_EXPORT_CUSTODY_UNDECIDED` and nothing is exported.
+
+Evidence: `backend/src/communication/message-export/comm-message-export.FR-004.route.spec.ts`.

@@ -438,6 +438,14 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'release.cohort_membership.publish',
     proofs: ['src/cohort-profiles/cohort-membership-lifecycle.spec.ts'],
   },
+  // merge-receipts/verifier-b0101-messaging.json; supervisor ruling 2026-12-23,
+  // owner confirms before main.
+  {
+    id: 'communication.message_export.approve',
+    proofs: [
+      'src/communication/message-export/comm-message-export.FR-004.route.spec.ts',
+    ],
+  },
   {
     id: 'communication.audience.publish',
     proofs: ['src/communication/audiences/comm-approver.binding.spec.ts'],
@@ -703,6 +711,13 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'communication.dispatch.desk.message_list',
   'communication.dispatch.desk.preview',
   'communication.dispatch.desk.sent_list',
+  // Message export (P5-38): reads and the request; the approval is two-person.
+  // merge-receipts/verifier-b0101-messaging.json; supervisor ruling 2026-12-23,
+  // owner confirms before main.
+  'communication.message_export.audience_list',
+  'communication.message_export.list',
+  'communication.message_export.request',
+  'communication.message_export.content_read',
   'release.control.activate_manifest',
   'release.control.rollback_manifest',
   'release.control.emergency_disable',

@@ -1982,6 +1982,37 @@ model comm_messages {
 }
 
 /// FR-023: immutable backend-held audience definition, without a public writer.
+/// feature 52 FR-004: one message export's lifecycle (migration 20270101000000).
+model comm_message_exports {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  conversation_id String    @db.Uuid
+  audience_ref    String    @db.Uuid
+  requester_id    String    @db.Uuid
+  reason          String
+  intent_id       String    @db.Uuid
+  request_digest  String
+  state           String    @default("REQUESTED")
+  version         Int       @default(1)
+  approved_by     String?   @db.Uuid
+  as_of           DateTime? @db.Timestamptz(6)
+  message_ids     String[]  @default([]) @db.Uuid
+  message_digests String[]  @default([])
+  artifact_digest String?
+  row_limit       Int?
+  data_classes    String[]  @default([])
+  key_custody_ref String?
+  format          String    @default("json")
+  format_version  String    @default("1")
+  expires_at      DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, requester_id, intent_id], map: "comm_message_exports_intent_key")
+  @@index([tenant_id, organization_id, created_at, id], map: "comm_message_exports_school_idx")
+  @@schema("public")
+}
+
 model comm_dispatch_audiences {
   id                  String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id           String @db.Uuid

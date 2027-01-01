@@ -165,6 +165,16 @@ const PINNED: Record<string, string> = {
   'communication.capability.self.read':
     'GET /api/v1/communication/capabilities',
   'communication.dispatch.accept': 'POST /api/v1/communication/dispatches',
+  'communication.message_export.audience_list':
+    'GET /api/v1/communication/message-exports/audiences',
+  'communication.message_export.list':
+    'GET /api/v1/communication/message-exports',
+  'communication.message_export.request':
+    'POST /api/v1/communication/message-exports',
+  'communication.message_export.approve':
+    'POST /api/v1/communication/message-exports/:id/approve',
+  'communication.message_export.content_read':
+    'GET /api/v1/communication/message-exports/:id/content',
   'communication.dispatch.desk.audience_list':
     'GET /api/v1/communication/dispatch-desk/audiences',
   'communication.dispatch.desk.message_list':

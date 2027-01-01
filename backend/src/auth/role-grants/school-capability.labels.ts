@@ -173,6 +173,7 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   },
   Communication: {
     'communication.dispatch': 'Send prepared messages to an audience',
+    'communication.message.export': 'Export the messages of a conversation',
     'communication.emergency.cancel': 'Cancel an emergency alert',
     'communication.emergency.close': 'Close an emergency incident',
     'communication.emergency.confirm': 'Confirm an emergency alert',

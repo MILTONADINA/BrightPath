@@ -37,7 +37,7 @@ import {
   SessionManagementDashboard, MFASettingsPage, Profile, SubscriptionRequired, AssignmentSubmissions,
   AssignmentsDashboard, DiscussionForums, ForumDetail, QuizExaminerKeyView, MarkAttendance,
   ModerationWorkspacePage, EmergencyConsolePage, DispatchStatusPage,
-  DispatchSendPage, CommunicationPreferencesPage,
+  DispatchSendPage, MessageExportPage, CommunicationPreferencesPage,
   IntegrationsSettings, LearnerOnboardPage,
 } from "./shared.routes.imports";
 
@@ -179,6 +179,7 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/communication/moderation", ModerationWorkspacePage),
   rbacRoute("/communication/emergency", EmergencyConsolePage),
   rbacRoute("/communication/send", DispatchSendPage),
+  rbacRoute("/communication/message-exports", MessageExportPage),
   rbacRoute("/communication/dispatches/:id", DispatchStatusPage),
   rbacRoute("/communication/preferences", CommunicationPreferencesPage),
 

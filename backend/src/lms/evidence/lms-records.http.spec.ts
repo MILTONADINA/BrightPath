@@ -217,6 +217,7 @@ describe.each(FAMILIES)('$job two-person record', (family) => {
         },
       });
       await publish(family, made.body.id).expect(403);
+      expect(thrown.at(-1)).toMatchObject({ provenNoEffect: true });
       expect(rowsOf(family)).toHaveLength(0);
     },
   );

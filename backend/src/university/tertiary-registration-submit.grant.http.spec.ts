@@ -480,6 +480,15 @@ describe('J071 course registration by the stored grant', () => {
     expect(writes()).toBe(0);
   });
 
+  it('a holder who is the learner never submits their own registration', async () => {
+    await start();
+    w.grants.rows.push(grantRow());
+    w.tables.students[0].profile_id = PERSON;
+    const response = await submit().expect(403);
+    expect(JSON.stringify(response.body)).toContain('OWN_RECORD');
+    expect(writes()).toBe(0);
+  });
+
   it('refuses another holder who sends the first person intent', async () => {
     await start();
     w.grants.rows.push(

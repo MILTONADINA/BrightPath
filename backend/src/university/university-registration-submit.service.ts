@@ -13,7 +13,10 @@ import {
   registrationRefusal,
 } from './university-registration-snapshot.helper';
 import { consumeAccommodations } from './university-registration-accommodation.helper';
-import { UniversityRegistrationGrantGate } from './university-registration-grant.helper';
+import {
+  refuseOwnRegistration,
+  UniversityRegistrationGrantGate,
+} from './university-registration-grant.helper';
 import { beforeWrite } from '../common/errors/before-write.helper';
 
 /**
@@ -92,6 +95,7 @@ export class UniversityRegistrationSubmitService {
     const { leaf, live, offerings } = prepared;
     // After the lock, before any verdict: the live grant and second factor.
     await this.grants.require(tx, context, leaf.organization_id);
+    await refuseOwnRegistration(tx, context, dto.student_id);
     const heldCount = await tx.tertiary_course_reservations.groupBy({
       by: ['offering_id'],
       where: { ...leaf, offering_id: { in: requested }, outcome: 'reserved' },

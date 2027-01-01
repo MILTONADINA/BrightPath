@@ -60,6 +60,27 @@ export class UniversityRegistrationGrantGate {
   }
 }
 
+/** LB-08: the learner's own path is excluded, also for a grant holder. */
+export async function refuseOwnRegistration(
+  db: Pick<PrismaService, 'students'>,
+  actor: RegistrationActor,
+  studentId: string,
+): Promise<void> {
+  const own = await db.students.findFirst({
+    where: {
+      id: studentId,
+      tenant_id: actor.tenantId,
+      profile_id: actor.userId,
+    },
+    select: { id: true },
+  });
+  if (!own) return;
+  throw new ForbiddenException({
+    code: 'TERTIARY.REGISTRATION.OWN_RECORD_REFUSED',
+    message: 'Nobody submits their own course registration',
+  });
+}
+
 /**
  * INV-CONC-002: a stored submit answer is returned only to the person who
  * committed it, while that person still holds the grant and the factor.

@@ -1,7 +1,7 @@
 {
  "brief": "b0101-j111-round2",
  "verdict": "DONE",
- "head": "1225159d00b67d2d9b6d969104bfd92a7925bece",
+ "head": "b7a02ca7149835e80e0cefb73ac5c55c48fda8d3",
  "head_note": "head is the last code commit; the commit holding this report follows it",
  "base": "origin/feature/base-j111-round2-0101 ea7a3d56a0, origin/dev 487a994598 merged once (cf5459ceb5). Dev moved to dddcf09693 later and was not merged again.",
  "items": [
@@ -36,7 +36,9 @@
    "missing": null,
    "where": [
     "supabase/migrations/20261230031201_plan_money_meaning.sql",
-    "apps/portal/src/components/owner/plan-money.ts"
+    "apps/portal/src/components/owner/plan-money.ts",
+    "backend/src/entitlements/dto/plan-pricing.validator.ts",
+    "backend/src/entitlements/plan-templates.service.ts"
    ],
    "tests": [
     "backend/src/platform/plan-screens.repo-contract.test.ts:1162",
@@ -68,7 +70,9 @@
     "backend/src/ux-journeys/staging-operator-publication.helper.ts:60"
    ],
    "tests": [
-    "backend/src/platform/plan-screens.repo-contract.test.ts:1142"
+    "backend/src/platform/plan-screens.repo-contract.test.ts:1142",
+    "backend/src/ux-journeys/staging-operator-projection.INV-AUTHZ-045.spec.ts",
+    "apps/portal operatorPageAdmission test (7 passed)"
    ]
   }
  ],
@@ -99,7 +103,7 @@
    "last": "Tests: 44 passed, 44 total"
   },
   {
-   "command": "jest -c jest.repo-contract.config.js src/platform src/tenancy-lifecycle src/billing src/entitlements src/release-catalogue",
+   "command": "jest -c jest.repo-contract.config.js src/platform src/tenancy-lifecycle src/billing src/entitlements src/release-catalogue (run at 1225159d00 and again with the template fixes)",
    "last": "Tests: 1 failed, 265 passed, 266 total (the dev red AC2 subject publication)"
   },
   {
@@ -124,7 +128,7 @@
   },
   {
    "command": "backend tsc --noEmit; portal pnpm typecheck",
-   "last": "0 errors; portal typecheck: 0 errors PASS (run before the one-line PlanFeatures.tsx check in 1225159d00)"
+   "last": "0 errors; portal typecheck 0 errors (superseded by the run below)"
   },
   {
    "command": "node scripts/check-openapi-freshness.mjs",
@@ -133,6 +137,30 @@
   {
    "command": "node scripts/add-migration-review-declarations.mjs --check",
    "last": "PASS: 293 files, 0 differ"
+  },
+  {
+   "command": "jest src/entitlements src/billing src/platform",
+   "last": "Tests: 1371 passed, 1371 total"
+  },
+  {
+   "command": "jest src/entitlements; jest-repo plan-screens (at head)",
+   "last": "236 passed; 44 passed"
+  },
+  {
+   "command": "jest src/common src/ux-journeys src/release-catalogue src/auth, head against dev 487a994598",
+   "last": "head 57 failed, 19309 passed; dev 54 failed, 19295 passed. The three extra names are the G5.5 pin tests; one same-named red has a longer list (INV-AUTHZ-350, below)"
+  },
+  {
+   "command": "jest src/entitlements src/billing src/common/validation, head against dev",
+   "last": "6 failed, 849 passed on both; lists differ only by the projection ratchet count (3173 against dev 3174)"
+  },
+  {
+   "command": "portal: vitest run src/tests/components/owner; pnpm typecheck; backend tsc --noEmit; openapi freshness",
+   "last": "553 passed; exit 0; exit 0; PASS"
+  },
+  {
+   "command": "mutation: requireStillAdmitted removed at plan-entitlement.service.ts:174",
+   "last": "the lapsed-proof plan test failed (expected 403, got 201); restored"
   }
  ],
  "not_run": [
@@ -143,7 +171,7 @@
  ],
  "reds_by_name_also_on_dev": [
   "G2.5 generated operation census",
-  "INV-AUTHZ-350 platform route closes",
+  "INV-AUTHZ-350 platform route closes (longer list here, see red_widened_by_this_branch)",
   "INV-AUTHZ-355 every writer of a profile row",
   "J168 r2 AC4 a school rule does not bind two tenant-wide duties",
   "OWNER-GRANT-001 (4 tests)",
@@ -189,7 +217,10 @@
   "Three-decimal amounts are displayed without trailing zeros (27,009.18).",
   "The USD backfill of legacy catalogue prices is unchanged (earlier verdict LOW).",
   "The plan list menu entry needs a stored saas.catalog.manage grant.",
-  "The owner contract response gained pagination: LIVE_KEYSET (INV-VERIFY-202)."
+  "The owner contract response gained pagination: LIVE_KEYSET (INV-VERIFY-202).",
+  "A template that still holds a legacy decimal base_monthly cannot be duplicated (409 SAAS.TEMPLATE.MINOR_UNITS) until its price is entered again.",
+  "No decider registration for FeatureWriteGuard and PlanEntitlementWriteGuard: both operations are PUBLICATION scope, which the decider census does not count."
  ],
- "hand_written_lines": "65 files, +1901 -355 since the merge cf5459ceb5, generated files excluded, this report excluded"
+ "hand_written_lines": "66 files, +1973 -381 since the merge cf5459ceb5, generated files and this report excluded",
+ "red_widened_by_this_branch": "INV-AUTHZ-350 'closes over every route under /platform/' is red on dev; here its list is 3 longer: GET and POST /api/v1/platform/feature-catalogue and POST /:id/publications, added by the base branch. They are admitted by FeatureWriteGuard and the signed duty, not RolesGuard, so they need a group in PLATFORM_ROUTES_OUTSIDE_ROLES_GUARD. That list is an allowlist, so this session did not edit it. Landing or the owner has to."
 }

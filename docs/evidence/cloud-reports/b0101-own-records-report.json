@@ -1,0 +1,130 @@
+{
+ "brief": "lead-b0101-own-records",
+ "verdict": "PARTIAL",
+ "verdict_reason": "Both build items are done. The secret scan rule is not met: the range scan exits 1 on the first commit.",
+ "branch": "feature/cloud-b0101-own-records",
+ "head": "8e7ef34e4ee854ca16df0e20d2dc891003b26eca",
+ "head_note": "Last code commit; the commit that adds this report follows it.",
+ "base": "origin/dev at branch time (487a994598). origin/dev has since moved; see merge_at_landing.",
+ "items": [
+  {
+   "item": "1 own-fee and child-fee menu entries and screens, with ended, disputed, other school and support session tests",
+   "final": "yes",
+   "missing": "No guardian receipt download in the new view (old page apps/portal/src/pages/parent/ChildFees.tsx is no longer mounted)."
+  },
+  {
+   "item": "2 the three learner self branches refuse a departed learner; payment initiation and status unchanged",
+   "final": "yes",
+   "missing": null
+  }
+ ],
+ "not_met": [
+  "gitleaks over origin/dev..HEAD exits 1: rule database-uri-with-password, backend/src/own-records/own-records.INV-AUTHZ-616.http.spec.ts:38 in commit 799cb00caa. The value is a dummy test:test loopback URL, not a credential. It is removed in a later commit, but history was not rewritten and no ignore entry was added. The first push was made although the scan had exited 1 (the scan and push were chained). Later scans cover 799cb00caa..HEAD and exit 0. CI gitleaks on a pull request range will flag it too."
+ ],
+ "tests": {
+  "own_records": "Tests: 35 passed, 35 total",
+  "backend_full": "Suites 66 failed, 7530 passed; tests 231 failed, 86104 passed. Run before the last fixes; one worker was OOM-killed (progression-batch-run-ceiling, 1 passed alone).",
+  "backend_failing_files_head_vs_dev": "head: 230 failed, 1384 passed; dev: 225 failed, 1384 passed. The only differences in failure bodies are the census pins. Run before the last own-records and portal commits.",
+  "repo_contract": "Suites 22 failed, 179 passed; tests 99 failed, 1765 passed. The one name not in the dev batch (FR-003 quiz list, staff grant ended) also fails on dev when run alone.",
+  "portal_full": "Test Files 15 failed | 3511 passed; Tests 43 failed | 31055 passed. Two were this branch's (release-navigation G5.5); fixed. The 14 remaining files rerun: 41 failed, 117 passed, same as dev.",
+  "portal_after_fix": "capability-ids, release-navigation, navigation, own-records, routes, hooks: 3 failed | 3895 passed (the 3 are dev's)",
+  "typecheck": "backend tsc --noEmit: no errors; portal typecheck: 0 errors, PASS",
+  "mutations": [
+   "support session admitted: 2 failed",
+   "acting school ignored: 3 failed",
+   "live-learner filter removed: 5 failed",
+   "narrowing removed: 2 failed",
+   "relationship state filter removed alone: 0 failed (survived; the narrowing also decides state)",
+   "state filter and narrowing removed: 7 failed",
+   "cursor ownership check removed: 2 failed"
+  ]
+ },
+ "reds_by_name": {
+  "pins_moved_by_this_branch_to_write_at_landing": [
+   "compiledBindings 3472 -> 3477",
+   "typedCatalogueBindings 441 -> 446",
+   "cataloguedTenantRoutes 243 -> 248",
+   "deciderCounts.OwnRecordGuard 0 -> 5"
+  ],
+  "wire_contract_baseline_from_this_branch": [
+   "invoices.amount_paid",
+   "invoices.issue_date",
+   "payments.payment_date (listed unmapped, now mapped; baseline not edited)",
+   "mappedFloor rises"
+  ],
+  "wire_contract_already_on_dev": [
+   "inventoryFloor",
+   "platform_school_offers.amount_minor",
+   "hr_staff_assignments.effective_from",
+   "hr_staff_assignments.effective_to"
+  ],
+  "spec_traceability_already_present": [
+   "INV-AUTHZ-610 cites a test no suite runs"
+  ],
+  "openapi_freshness": "scripts/check-openapi-freshness.mjs cannot build here (TS2304 jest in src/common/testing/app-module-routes.spec-helper.ts, imported by src/auth/role-grants/guardian-routes.census.ts, both unchanged). openapi.json was exported by a scratch copy of that script with jest types added.",
+  "portal_already_on_dev": [
+   "FR-010.prototypeModulesAbsent",
+   "AssessmentsManagement (2 files)",
+   "operations-census",
+   "screen-states",
+   "screens-a11y",
+   "portal-capability-id-census (3)",
+   "teacherEntries.declarations",
+   "g52-receipt-census",
+   "env-projection",
+   "no-api-service-worker-cache",
+   "portal-csv-guard",
+   "portal-version-actions",
+   "attendance-wrappers.openapi"
+  ],
+  "backend_already_on_dev": "64 suites in the backend run, including separation-of-duty census, G3.3 enumeration and TCB import closure (error-contract-cohort-class-rows)"
+ },
+ "merge_at_landing": {
+  "conflicts_with_newer_dev": [
+   "backend/operation-catalogue.json (generated)",
+   "production-mode-admission-census json and md fixtures (generated)",
+   "release-list-cites-registered-rows.repo-contract.test.ts (union: keep both sides)"
+  ],
+  "then": "rerun the writers and vendor-backend-jest-inputs, copy the admission census to docs/security/inventories, write the census pins"
+ },
+ "provisional": [
+  "BP-GUARDIAN-CHILD-FEES-READ-001 was minted here as the guardian pending id.",
+  "The five PENDING_REGISTRATION rows cite ledger BM-242, borrowed from J081. No ledger row for own records was found; the owner or lander must name one.",
+  "With identity.relationships off, guardian routes refuse; the legacy guardian link opens nothing.",
+  "A payer-only relationship opens nothing.",
+  "No 'held' relationship state exists (active, narrowed, disputed, superseded, revoked); every state but active and narrowed refuses, tested with 'held' as an unknown value.",
+  "Draft and deleted invoices are hidden; no totals are shown.",
+  "The acting school narrows reads only when the session has one; a person with no role row has none.",
+  "A cursor that is not one of the reader's rows answers an empty page.",
+  "The ParentChildGuard change also stops a departed learner's academic self reads that use it.",
+  "The own-record screens are bound in RELATIONSHIP_BINDINGS (grantRouting.ts), not NAV_OPERATION_BINDINGS, which may name no ABSENT route. A role label alone no longer opens /student/fees or /parent/child-fees.",
+  "ChildFeesViewPage and MyFeesPage replace the mounted pages; the old page files and their tests stay."
+ ],
+ "four_faults": "Not applicable: the five operations are reads. No write, so no after-lock re-read, no replayed stored answer, no provenNoEffect and no form intent id. No step-up or second person is required by the brief.",
+ "changed_existing_expectations": [
+  "parent-child.guard.spec.ts and student-self-read-S-01-S-02.spec.ts: the learner lookup also filters deleted_at and current_status",
+  "students-profile-access.helper.spec.ts: fake gains students.findFirst",
+  "students-profile.service.spec.ts: fixtures gain current_status; toEqual became toMatchObject",
+  "finance-student-record.guard.spec.ts: fixture carried from the earlier branch",
+  "staging-release-catalogue.adapter.spec.ts: published list includes the relationship vocabulary",
+  "capability-id-list-freshness.test.ts: seventh reader argument",
+  "portal-capability-id-census.test.ts: relationship_holder is a holder group",
+  "FR-010.everyBoundScreenEntry.test.tsx: two hrefs in NOT_IN_RELEASE_BUILD"
+ ],
+ "hand_written": {
+  "note": "Everything not listed as generated was written here or carried from feature/cloud-b1231-own-record-menu. apps/portal/src/lib/api/own-records.types.ts declares the wire shapes by hand.",
+  "generated_by_writers": [
+   "backend/openapi.json",
+   "backend/operation-catalogue.json",
+   "packages/shared/src/api/generated/operations.ts",
+   "apps/portal/src/tests/support/capability-ids.generated.json",
+   "production-mode-admission census (fixtures and docs copy)",
+   "scripts/wire-contract-inventory.json"
+  ]
+ },
+ "not_run": [
+  "Dart clients not regenerated",
+  "scripts/ci-local-gates.sh and the canonical Docker backend verification",
+  "no browser run of the screens"
+ ]
+}

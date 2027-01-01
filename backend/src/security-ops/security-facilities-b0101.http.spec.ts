@@ -74,6 +74,8 @@ let elevated: boolean;
 /** How many elevation reads answer before the proof runs out. */
 let readsLeft: number;
 let factorProven: boolean;
+/** What happens while the writer waits for its lock. */
+let whileWaiting: () => void;
 
 /** A staff member of a school by a stored role grant, never a role label. */
 function member(id: string, school: string) {
@@ -150,6 +152,7 @@ beforeEach(async () => {
   elevated = true;
   readsLeft = Infinity;
   factorProven = false;
+  whileWaiting = () => undefined;
   (w.db.user_roles.rows as unknown[]).length = 0;
   for (const id of [ADMIN, PERSON, OTHER, SECOND]) member(id, SCHOOL);
   member(SIBLING_ADMIN, SIBLING);
@@ -178,8 +181,10 @@ beforeEach(async () => {
       if (SECURITY_TABLES.has(property))
         return Reflect.get(records.client, property) as unknown;
       if (property === '$transaction')
-        return (work: (tx: unknown) => unknown) =>
-          Promise.resolve(work(prisma));
+        return (work: (tx: unknown) => unknown) => {
+          whileWaiting();
+          return Promise.resolve(work(prisma));
+        };
       if (property === 'idempotency_keys') return idempotencyTable;
       // The naming route asks for a recent re-authentication.
       if (property === 'session_reauth_proofs')
@@ -258,6 +263,16 @@ async function name(
 
 const codeOf = (body: unknown) =>
   (body as { error: { code: string } }).error.code;
+/** Withdraws every grant a person holds, as its own rows. */
+function withdraw(person: string) {
+  for (const row of w.db.access_grants.rows as Record<string, unknown>[])
+    if (row.principal_id === person)
+      (w.db.access_grant_revocations.rows as Record<string, unknown>[]).push({
+        tenant_id: TENANT,
+        organization_id: row.organization_id,
+        grant_id: row.id,
+      });
+}
 const later = () => new Promise((done) => setTimeout(done, 5));
 
 const key = () => randomUUID();
@@ -341,6 +356,44 @@ describe.each([
     elevated = true;
     await post(url, body, body.intent_id).expect(201);
     expect(records.rows(rows)).toHaveLength(1);
+  });
+
+  it('writes nothing when the authority is withdrawn during the wait, and replays nothing after it', async () => {
+    const body = publishBody();
+    whileWaiting = () => withdraw(SECOND);
+    await post(url, body, body.intent_id).expect(403);
+    expect(records.rows(rows)).toHaveLength(0);
+
+    whileWaiting = () => undefined;
+    (w.db.access_grant_revocations.rows as unknown[]).length = 0;
+    await post(url, body, body.intent_id).expect(201);
+    withdraw(SECOND);
+    await post(url, body, body.intent_id).expect(403);
+    expect(records.rows(rows)).toHaveLength(1);
+  });
+
+  it('refuses a label only, the sibling school, another tenant, a support session and the drafter', async () => {
+    const refused = async () => {
+      const answer = await post(url, publishBody());
+      expect([403, 404]).toContain(answer.status);
+    };
+    caller = OTHER; // a teacher role, no grant and no naming
+    await refused();
+    caller = SIBLING_APPOINTEE;
+    await refused();
+    caller = SECOND;
+    session = { tenant_id: '20000000-0000-4000-8000-000000000009' };
+    await refused();
+    session = {
+      actorSub: ADMIN,
+      impersonationSessionId: '60000000-0000-4000-8000-000000000001',
+    };
+    await refused();
+    session = {};
+    await name(family, PERSON);
+    caller = PERSON;
+    await refused();
+    expect(records.rows(rows)).toHaveLength(0);
   });
 
   it('replays no stored answer once the factor has run out', async () => {
@@ -469,6 +522,24 @@ describe('AC a guard round records its school', () => {
     };
     await post(at(SCHOOL), round()).expect(403);
     expect(rounds()).toEqual([]);
+  });
+});
+
+describe('AC a guard round after its grant is withdrawn', () => {
+  it('writes nothing during the wait and replays nothing afterwards', async () => {
+    holds(PERSON, 'security.round.record');
+    caller = PERSON;
+    const body = round();
+    whileWaiting = () => withdraw(PERSON);
+    await post(at(SCHOOL), body, body.id).expect(403);
+    expect(rounds()).toEqual([]);
+
+    whileWaiting = () => undefined;
+    (w.db.access_grant_revocations.rows as unknown[]).length = 0;
+    await post(at(SCHOOL), body, body.id).expect(201);
+    withdraw(PERSON);
+    await post(at(SCHOOL), body, body.id).expect(403);
+    expect(rounds()).toHaveLength(1);
   });
 });
 

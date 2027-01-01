@@ -12267,8 +12267,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     resource_scope: 'the session tenant and one active school leaf of it',
     duty_separation:
       'only a person the school has named for the conduct family of the step; a second person approves',
-    projection:
-      'record ids, learner names and days; nothing of an allegation',
+    projection: 'record ids, learner names and days; nothing of an allegation',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:conduct.grant_record.list',
   },

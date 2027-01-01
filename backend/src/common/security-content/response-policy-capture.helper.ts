@@ -14,9 +14,12 @@ import {
   ObservedResponse,
   ResponseKind,
   SecurityHeadersDecision,
-  evaluateResponseHeaders,
+  requiredKinds,
 } from './header-policy.helper';
+import { evaluateCapturedResponse } from './captured-response.helper';
 import { headersDigest } from './response-policy-evidence.service';
+
+export { REQUIRED_KINDS } from './header-policy.helper';
 
 export interface CaptureTarget {
   kind: ResponseKind;
@@ -53,20 +56,6 @@ export interface CaptureReport {
   outcome: 'pass' | 'fail';
 }
 
-export const REQUIRED_KINDS: readonly ResponseKind[] = [
-  'success',
-  'client_error',
-  'server_error',
-  'static_asset',
-  'service_worker',
-];
-
-function statusMatchesKind(kind: ResponseKind, status: number): boolean {
-  if (kind === 'client_error') return status >= 400 && status < 500;
-  if (kind === 'server_error') return status >= 500;
-  return status >= 200 && status < 300;
-}
-
 /** Fetch every target, evaluate it and produce the bound report. */
 export async function captureResponsePolicy(
   plan: CapturePlan,
@@ -83,20 +72,7 @@ export async function captureResponsePolicy(
       status: res.status,
       headers: res.headers,
     };
-    let decision = evaluateResponseHeaders(observed, plan.policy);
-    if (!statusMatchesKind(target.kind, res.status)) {
-      const violation = {
-        header: ':status',
-        reason: `unexpected_status_${res.status}`,
-      };
-      decision =
-        decision.outcome === 'pass'
-          ? { outcome: 'fail', violations: [violation] }
-          : {
-              outcome: 'fail',
-              violations: [...decision.violations, violation],
-            };
-    }
+    const decision = evaluateCapturedResponse(observed, plan.policy);
     records.push({
       url: target.url,
       kind: target.kind,
@@ -105,13 +81,7 @@ export async function captureResponsePolicy(
       decision,
     });
   }
-  const required =
-    plan.policy.surface === 'api'
-      ? REQUIRED_KINDS.filter(
-          (k) => k !== 'static_asset' && k !== 'service_worker',
-        )
-      : REQUIRED_KINDS;
-  const missingKinds = required.filter(
+  const missingKinds = requiredKinds(plan.policy.surface).filter(
     (k) => !records.some((r) => r.kind === k),
   );
   const outcome =

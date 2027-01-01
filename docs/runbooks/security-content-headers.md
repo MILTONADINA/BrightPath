@@ -32,9 +32,20 @@ Every signal is a structured log line with a correlation id and no payload
    `client_error`, `server_error`, `static_asset` and `service_worker` (the
    API surface needs only the first three).
 2. Run `cd backend && npx ts-node scripts/capture-response-policy-evidence.ts plan.json`.
-3. Exit code 0 means every required kind was captured and passed; 1 means a
-   policy failure or a missing kind; 2 means the capture itself failed.
-4. Record the report with the release evidence (feature 80 binds it to the
+3. Add `--record` to append each response (digest and verdict only) to
+   `response_policy_evidence`. It needs the database connection of the target
+   environment and `https` targets.
+   A run on your own machine names `"environment": "local"` and loopback URLs
+   only (`http://127.0.0.1:...`); the command is
+   `cd backend && npx ts-node scripts/capture-response-policy-evidence.ts plan.json --record`. A
+   `local` row never satisfies a deployed environment's verdict. No URL may
+   carry credentials, a query string or a fragment. The release verdict (`artifactPasses`) then
+   reads those rows. A failed row stays: fix the header source, redeploy and
+   capture the new artifact id.
+4. Exit code 0 means every required kind was captured and passed (with
+   `--record`, also that every recorded row passed); 1 means a policy failure or
+   a missing kind; 2 means the capture itself failed.
+5. Record the report with the release evidence (feature 80 binds it to the
    signed artifact).
 
 ## Mutation proof (AC-012)

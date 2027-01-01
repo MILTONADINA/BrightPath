@@ -5,8 +5,9 @@ import {
   HeaderPolicy,
   ObservedResponse,
   SecurityHeadersDecision,
-  evaluateResponseHeaders,
+  requiredKinds,
 } from './header-policy.helper';
+import { evaluateCapturedResponse } from './captured-response.helper';
 import { SECURITY_CONTENT_SIGNALS } from './security-content.signals';
 
 export interface CapturedResponse extends ObservedResponse {
@@ -46,7 +47,7 @@ export class ResponsePolicyEvidenceService {
     captured: CapturedResponse,
     policy: HeaderPolicy,
   ): Promise<SecurityHeadersDecision> {
-    const decision = evaluateResponseHeaders(captured, policy);
+    const decision = evaluateCapturedResponse(captured, policy);
     await this.prisma.response_policy_evidence.create({
       data: {
         artifact_id: captured.artifactId,
@@ -76,27 +77,25 @@ export class ResponsePolicyEvidenceService {
     return decision;
   }
 
-  /** Release gate: every required response kind for the artifact passed. */
+  /** Release gate: every kind the surface requires is recorded and none failed. */
   async artifactPasses(
     artifactId: string,
     environment: string,
+    surface: HeaderPolicy['surface'] = 'portal',
   ): Promise<boolean> {
     const rows = await this.prisma.response_policy_evidence.findMany({
       where: { artifact_id: artifactId, environment },
       select: { response_kind: true, result: true },
+      // 'fail' sorts first, so the page bound can never hide a failure.
+      orderBy: { result: 'asc' },
       take: 100,
     });
-    const required = [
-      'success',
-      'client_error',
-      'server_error',
-      'static_asset',
-      'service_worker',
-    ];
     return (
       rows.length > 0 &&
       rows.every((r) => r.result === 'pass') &&
-      required.every((k) => rows.some((r) => r.response_kind === k))
+      requiredKinds(surface).every((k) =>
+        rows.some((r) => r.response_kind === k),
+      )
     );
   }
 }

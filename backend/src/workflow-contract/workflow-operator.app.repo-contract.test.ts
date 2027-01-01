@@ -443,7 +443,12 @@ it('reads the duty and the second factor again after the lock: either ending dur
   as(world.operator, null);
   const before = await evaluations();
   const body = evaluation(sibling);
-  const send = () => http().post(`${BASE}/admissions/entries`).send(body);
+  // With the header, as the portal sends it: a refusal frees the key too.
+  const send = () =>
+    http()
+      .post(`${BASE}/admissions/entries`)
+      .set('Idempotency-Key', body.intent_id)
+      .send(body);
   meanwhile = () => {
     rosterGone = true;
     return Promise.resolve();
@@ -462,7 +467,17 @@ it('reads the duty and the second factor again after the lock: either ending dur
   expect(await evaluations()).toBe(before);
   await secondFactor(world.operator);
   as(world.operator, null);
-  expect((await send()).status).toBe(201);
+  const made = await send();
+  expect(made.status).toBe(201);
+  // The stored answer passes the same live read before it is repeated: the
+  // route guard runs before the idempotency layer.
+  rosterGone = true;
+  expect((await send()).status).toBe(403);
+  rosterGone = false;
+  // Without the header the handler answers the stored row, after the same read.
+  const again = await http().post(`${BASE}/admissions/entries`).send(body);
+  expect(again.body.data.id).toBe(made.body.data.id);
+  expect(await evaluations()).toBe(before + 1);
 });
 
 it('pages the transition records of the picked school only, with no actor or reason', async () => {
@@ -522,6 +537,7 @@ it("replay duty: status, list and reconcile are the school holder's; label only,
   const reconcile = (id: string, intentId: string) =>
     http()
       .post(`/api/v1/api-replay/effects/${id}/reconcile`)
+      .set('Idempotency-Key', intentId)
       .send({ intent_id: intentId });
   await prisma.user_roles.create({
     data: {
@@ -551,7 +567,8 @@ it("replay duty: status, list and reconcile are the school holder's; label only,
       where: { principal_id: stepper },
       data: { effective_to: new Date(Date.now() - 1_000) },
     });
-  expect((await reconcile(two, randomUUID())).status).toBe(403);
+  const refused = randomUUID();
+  expect((await reconcile(two, refused)).status).toBe(403);
   expect(
     await prisma.api_replay_external_effects.findUnique({ where: { id: two } }),
   ).toMatchObject({ state: 'INDETERMINATE', reconciled_by: null });
@@ -559,14 +576,17 @@ it("replay duty: status, list and reconcile are the school holder's; label only,
     where: { principal_id: stepper },
     data: { effective_to: null },
   });
-  const intent = randomUUID();
-  expect((await reconcile(one, intent)).body.data).toEqual({
-    state: 'CONFIRMED',
-  });
-  expect((await reconcile(one, intent)).body.data).toEqual({
-    state: 'CONFIRMED',
-  });
-  expect((await reconcile(two, intent)).status).toBe(409);
+  // The refusal wrote nothing, so the same key and intent are still free.
+  expect((await reconcile(one, refused)).status).toBe(200);
+  const intent = refused;
+  // A repeat of the same act answers the same; the same intent on another
+  // effect is refused, also without the header.
+  const bare = (id: string) =>
+    http()
+      .post(`/api/v1/api-replay/effects/${id}/reconcile`)
+      .send({ intent_id: intent });
+  expect((await bare(one)).body.data).toEqual({ state: 'CONFIRMED' });
+  expect((await bare(two)).status).toBe(409);
   support(stepper);
   expect((await reconcile(two, randomUUID())).status).toBe(403);
   await grant(holder, school, 'api.replay.status.read');

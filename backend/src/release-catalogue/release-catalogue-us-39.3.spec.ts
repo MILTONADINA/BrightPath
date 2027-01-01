@@ -191,6 +191,14 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'api.replay.effect.indeterminate_list',
       'api.replay.effect.reconcile',
       'api.replay.status.read',
+      // Feature 94 workflow duties, ledger BM-402, deny-only.
+      // Review file: no accepted review on file
+      'workflow.outcome_admission.evaluate',
+      'workflow.outcome_admission.evaluate_entry',
+      'workflow.outcome_admission.list',
+      'workflow.school.options',
+      'workflow.subject.options',
+      'workflow.transition_record.list',
       // P5-44, ledger BM-242: described, on no release list.
       'institution.operation_access.read',
       // P5-44, ledger BM-242: described, on no release list.

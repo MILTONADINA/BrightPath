@@ -131,10 +131,10 @@ const BOOTSTRAP_OPERATOR = [
   // operator claims and signals: J023–J027, rostered operator with a live grant.
   // J198, J202: governed retention.
   'ops.job_retention.manage',
-  // Feature 55: the operation signals screen.
-  'ops.signals.read',
   'ops.signal_inventory.approve',
   'ops.signal_inventory.draft',
+  // Feature 55: the operation signals screen.
+  'ops.signals.read',
   'ops.webhook_retention.manage',
   // J056: the platform performance duty.
   'platform.performance.read',

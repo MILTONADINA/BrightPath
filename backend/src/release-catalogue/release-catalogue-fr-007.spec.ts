@@ -918,6 +918,20 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/alumni/outcomes/evidence/geography',
   'alumni.geography_evidence.read':
     'GET /api/v1/alumni/outcomes/evidence/geography/:subjectKey',
+  // FR-020 and FR-021: no accepted review on file; ledger BM-402.
+  'alumni.chapter.approve': 'POST /api/v1/alumni/chapters/:chapterId/approve',
+  'alumni.metric.withdraw':
+    'POST /api/v1/alumni/outcomes/metrics/:metricId/withdraw',
+  'alumni.metric.kill_switch':
+    'POST /api/v1/alumni/outcomes/metrics/:metricId/kill-switch',
+  'alumni.metric.list': 'GET /api/v1/alumni/outcomes/metrics',
+  'alumni.cohort.list': 'GET /api/v1/alumni/outcomes/cohorts',
+  'alumni.journey_record.list': 'GET /api/v1/alumni/outcomes/journey-records',
+  'alumni.journey_record.enter': 'POST /api/v1/alumni/outcomes/journey-records',
+  'alumni.journey_record.verify':
+    'POST /api/v1/alumni/outcomes/journey-records/:id/verify',
+  'alumni.journey_record.end':
+    'POST /api/v1/alumni/outcomes/journey-records/:id/end',
   'alumni.evidence_receipt.measures':
     'GET /api/v1/alumni/outcomes/receipts/measures',
   'alumni.evidence_receipt.list': 'GET /api/v1/alumni/outcomes/receipts',

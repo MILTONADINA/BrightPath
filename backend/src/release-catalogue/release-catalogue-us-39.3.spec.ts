@@ -140,6 +140,16 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'communication.moderation.decision.restrict',
       // Feature 49 evidence routes (ledger BM-242): pending requirement ids on
       // no release list; supervisor ruling 2026-12-23, owner confirms before main.
+      // FR-020 and FR-021: no accepted review on file; ledger BM-402.
+      'alumni.chapter.approve',
+      'alumni.metric.withdraw',
+      'alumni.metric.kill_switch',
+      'alumni.metric.list',
+      'alumni.cohort.list',
+      'alumni.journey_record.list',
+      'alumni.journey_record.enter',
+      'alumni.journey_record.verify',
+      'alumni.journey_record.end',
       'alumni.evidence_receipt.enter',
       'alumni.evidence_receipt.list',
       'alumni.evidence_receipt.measures',

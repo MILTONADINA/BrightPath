@@ -3374,6 +3374,7 @@ type AlumniEvidenceOperation = readonly [
   path: string,
   requirement: string,
   purpose: string,
+  duty?: string,
 ];
 
 const alumniEvidence = (
@@ -3433,10 +3434,58 @@ const ALUMNI_EVIDENCE_OPERATIONS: readonly AlumniEvidenceOperation[] = [
     'BP-ALUMNI-EVIDENCE-RECEIPT-001',
     purpose,
   ]),
+  // FR-020: containment acts and picked lists. no accepted review on file;
+  // ledger BM-402.
+  [
+    'alumni.chapter.approve',
+    'POST',
+    'alumni/chapters/:chapterId/approve',
+    'BP-ALUMNI-CHAPTER-APPROVAL-001',
+    'approve a chapter another person created',
+    'two distinct people: the creator never approves the chapter',
+  ],
+  ...[
+    ['withdraw', 'withdraw', 'withdraw a metric definition'],
+    ['kill_switch', 'kill-switch', 'stop collection of one metric'],
+  ].map(([act, segment, purpose]): AlumniEvidenceOperation => [
+    `alumni.metric.${act}`,
+    'POST',
+    `alumni/outcomes/metrics/:metricId/${segment}`,
+    'BP-ALUMNI-METRIC-CONTAINMENT-001',
+    purpose,
+    'containment by one holder with a second factor; it only stops use',
+  ]),
+  ...[
+    ['metric', 'metrics', 'list metric definitions to pick from'],
+    ['cohort', 'cohorts', 'list frozen cohorts to pick from'],
+  ].map(([noun, segment, purpose]): AlumniEvidenceOperation => [
+    `alumni.${noun}.list`,
+    'GET',
+    `alumni/outcomes/${segment}`,
+    'BP-ALUMNI-OUTCOME-LISTS-001',
+    purpose,
+  ]),
+  // FR-021: journey evidence records.
+  ...[
+    ['list', 'GET', '', 'list the journey records of the school'],
+    ['enter', 'POST', '', "record a journey's evidence"],
+    ['verify', 'POST', '/:id/verify', 'verify a record another person entered'],
+    ['end', 'POST', '/:id/end', 'end or withdraw one evidence of a record'],
+  ].map(([act, method, path, purpose]): AlumniEvidenceOperation => [
+    `alumni.journey_record.${act}`,
+    method as 'GET' | 'POST',
+    `alumni/outcomes/journey-records${path}`,
+    'BP-ALUMNI-JOURNEY-RECORD-001',
+    purpose,
+    act === 'end'
+      ? 'containment by one holder with a second factor; it only stops use'
+      : undefined,
+  ]),
 ];
 
 const ALUMNI_OUTCOMES_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
-  ALUMNI_EVIDENCE_OPERATIONS.map(([id, method, path, requirement, purpose]) => {
+  ALUMNI_EVIDENCE_OPERATIONS.map((operation) => {
+    const [id, method, path, requirement, purpose, duty] = operation;
     const write = method === 'POST';
     return {
       catalogue_operation_id: id,
@@ -3469,9 +3518,11 @@ const ALUMNI_OUTCOMES_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
         : 'repeat the read',
       purpose,
       resource_scope: 'the caller tenant and leaf school',
-      duty_separation: write
-        ? 'two distinct people: the submitter never publishes the submission'
-        : 'a read under one stored school capability; no second actor',
+      duty_separation:
+        duty ??
+        (write
+          ? 'two distinct people: the submitter never publishes the submission'
+          : 'a read under one stored school capability; no second actor'),
       projection: 'the stored record only; lists at most 100',
       effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
       semantic_digest: `sem.v1:${id}`,

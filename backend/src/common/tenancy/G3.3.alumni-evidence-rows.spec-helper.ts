@@ -7,6 +7,10 @@
  * (alumni-outcomes-stored-holder.repo-contract.test.ts).
  * supervisor ruling 2026-12-23, owner confirms before main
  */
+import { AlumniChaptersController } from '../../alumni-outcomes/alumni-chapters.controller';
+import { AlumniMetricsController } from '../../alumni-outcomes/alumni-metrics.controller';
+import { AlumniOutcomeListsController } from '../../alumni-outcomes/alumni-outcome-lists.controller';
+import { AlumniJourneyRecordsController } from '../../alumni-outcomes/receipts/alumni-journey-records.controller';
 import { AlumniEvidenceReceiptsController } from '../../alumni-outcomes/receipts/alumni-evidence-receipts.controller';
 import { AlumniGeographyEvidenceController } from '../../alumni-outcomes/alumni-geography-evidence.controller';
 import { AlumniJourneyEvidenceController } from '../../alumni-outcomes/alumni-journey-evidence.controller';
@@ -64,6 +68,33 @@ const RETIRED_GEOGRAPHY_READ: Holding = {
 
 const ACTS = ['submit', 'publish', 'list', 'read'] as const;
 
+// FR-020 and FR-021. no accepted review on file; ledger BM-402.
+const held = (capability: string, secondFactor = true): Holding => ({
+  capability,
+  secondFactor,
+});
+const STORED_ACTS = new Map<unknown, Record<string, Holding>>([
+  [AlumniChaptersController, { approve: held('alumni.chapters.approve') }],
+  [
+    AlumniMetricsController,
+    {
+      withdraw: held('alumni.outcomes.metric.withdraw'),
+      killSwitch: held('alumni.outcomes.metric.kill_switch'),
+    },
+  ],
+  [
+    AlumniOutcomeListsController,
+    {
+      metrics: METRIC_READ,
+      cohorts: held('alumni.outcomes.cohort.freeze', false),
+    },
+  ],
+  [
+    AlumniJourneyRecordsController,
+    { list: WRITE, enter: WRITE, verify: WRITE, end: WRITE },
+  ],
+]);
+
 interface Attempt {
   extra?: Extra;
   proven?: boolean;
@@ -85,7 +116,9 @@ export const proveAlumniEvidence: Prover = async (route) => {
     holding = JOURNEY_READ;
   if (read && route.controller === AlumniGeographyEvidenceController)
     holding = RETIRED_GEOGRAPHY_READ;
-  if (receipts)
+  const stored = STORED_ACTS.get(route.controller)?.[route.handler.name];
+  if (stored) holding = stored;
+  else if (receipts)
     requireHandler(
       route,
       AlumniEvidenceReceiptsController,

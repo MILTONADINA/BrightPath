@@ -102520,6 +102520,93 @@
         "tags": [
           "Alumni Outcomes"
         ]
+      },
+      "get": {
+        "operationId": "AlumniOutcomeListsController_metrics",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Keyset cursor (last id)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniOutcomesMetricListPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Metric definitions (keyset, <=100)",
+        "tags": [
+          "Alumni Outcomes"
+        ]
       }
     },
     "/api/v1/alumni/outcomes/metrics/{metricId}": {
@@ -102766,6 +102853,93 @@
       }
     },
     "/api/v1/alumni/outcomes/cohorts": {
+      "get": {
+        "operationId": "AlumniOutcomeListsController_cohorts",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Keyset cursor (last id)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniOutcomesCohortListPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Frozen cohorts (keyset, <=100)",
+        "tags": [
+          "Alumni Outcomes"
+        ]
+      },
       "post": {
         "operationId": "AlumniOutcomeReportsController_freezeCohort",
         "parameters": [],
@@ -105149,6 +105323,315 @@
           }
         ],
         "summary": "A different named approver verifies it",
+        "tags": [
+          "Alumni Outcomes"
+        ]
+      }
+    },
+    "/api/v1/alumni/outcomes/journey-records": {
+      "get": {
+        "operationId": "AlumniJourneyRecordsController_list",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Last id seen",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniJourneyRecordPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Journey records of the school (keyset, <=100)",
+        "tags": [
+          "Alumni Outcomes"
+        ]
+      },
+      "post": {
+        "operationId": "AlumniJourneyRecordsController_enter",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlumniJourneyRecordEnterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniJourneyRecordDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a journey's evidence",
+        "tags": [
+          "Alumni Outcomes"
+        ]
+      }
+    },
+    "/api/v1/alumni/outcomes/journey-records/{id}/verify": {
+      "post": {
+        "operationId": "AlumniJourneyRecordsController_verify",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlumniJourneyRecordVerifyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniJourneyRecordDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "A different named approver verifies it",
+        "tags": [
+          "Alumni Outcomes"
+        ]
+      }
+    },
+    "/api/v1/alumni/outcomes/journey-records/{id}/end": {
+      "post": {
+        "operationId": "AlumniJourneyRecordsController_end",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlumniJourneyRecordEndDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniJourneyRecordDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "End or withdraw one of the three evidences",
         "tags": [
           "Alumni Outcomes"
         ]
@@ -176813,6 +177296,172 @@
         "summary": "Departments of the schools the caller acts for",
         "tags": [
           "University course catalogue"
+        ]
+      }
+    },
+    "/api/v1/tertiary/registration-rules/{family}": {
+      "get": {
+        "operationId": "RegistrationRulesController_history",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "registration_policy",
+                "late_transition_policy"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RuleHistoryDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Review institution registration rule versions",
+        "tags": [
+          "Tertiary registration rules"
+        ]
+      },
+      "post": {
+        "operationId": "RegistrationRulesController_record",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "registration_policy",
+                "late_transition_policy"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleActDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RuleVersionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft or independently publish registration rules",
+        "tags": [
+          "Tertiary registration rules"
         ]
       }
     },
@@ -314447,6 +315096,11 @@
             "type": "string",
             "format": "uuid"
           },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One intent per act"
+          },
           "expected_version": {
             "type": "number",
             "maximum": 2147483647,
@@ -314471,6 +315125,7 @@
         },
         "required": [
           "organization_id",
+          "intent_id",
           "expected_version",
           "reason_code",
           "correction_ref"
@@ -314506,6 +315161,11 @@
             "type": "string",
             "format": "uuid"
           },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One intent per act"
+          },
           "expected_version": {
             "type": "number",
             "maximum": 2147483647,
@@ -314514,6 +315174,7 @@
         },
         "required": [
           "organization_id",
+          "intent_id",
           "expected_version"
         ]
       },
@@ -314538,6 +315199,108 @@
           "id",
           "kill_switch_engaged",
           "version"
+        ]
+      },
+      "AlumniOutcomesMetricOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "description": "ACTIVE or WITHDRAWN"
+          },
+          "version": {
+            "type": "number",
+            "description": "Compare-and-set version"
+          },
+          "kill_switch_engaged": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "state",
+          "version",
+          "kill_switch_engaged"
+        ]
+      },
+      "AlumniOutcomesMetricListPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlumniOutcomesMetricOptionDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor"
+        ]
+      },
+      "AlumniOutcomesCohortOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "period_start": {
+            "type": "string",
+            "format": "date"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date"
+          },
+          "graduation_year_from": {
+            "type": "number"
+          },
+          "graduation_year_to": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "purpose",
+          "period_start",
+          "period_end",
+          "graduation_year_from",
+          "graduation_year_to"
+        ]
+      },
+      "AlumniOutcomesCohortListPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlumniOutcomesCohortOptionDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor"
         ]
       },
       "AlumniOutcomesFreezeCohortDto": {
@@ -315025,6 +315788,10 @@
           "international": {
             "type": "boolean"
           },
+          "reviewed_digest": {
+            "type": "string",
+            "description": "Digest of this version; approval returns it"
+          },
           "state": {
             "type": "string",
             "description": "PENDING_APPROVAL or APPROVED"
@@ -315057,6 +315824,7 @@
           "region_level",
           "region_code",
           "international",
+          "reviewed_digest",
           "state",
           "implementation",
           "inferred_members",
@@ -315070,6 +315838,16 @@
             "type": "string",
             "format": "uuid"
           },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One intent per approval"
+          },
+          "reviewed_digest": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Digest of the chapter version the approver reviewed"
+          },
           "approval_ref": {
             "type": "string",
             "maxLength": 200,
@@ -315078,6 +315856,8 @@
         },
         "required": [
           "organization_id",
+          "intent_id",
+          "reviewed_digest",
           "approval_ref"
         ]
       },
@@ -315976,6 +316756,212 @@
           "organization_id",
           "intent_id",
           "reviewed_digest"
+        ]
+      },
+      "AlumniJourneyEndingDto": {
+        "type": "object",
+        "properties": {
+          "evidence": {
+            "type": "string",
+            "enum": [
+              "CONSENT",
+              "PRIVACY",
+              "RECOVERY"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "ENDED",
+              "WITHDRAWN"
+            ]
+          }
+        },
+        "required": [
+          "evidence",
+          "reason"
+        ]
+      },
+      "AlumniJourneyRecordDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "journey": {
+            "type": "string"
+          },
+          "consent_statement": {
+            "type": "string",
+            "nullable": true
+          },
+          "privacy_statement": {
+            "type": "string",
+            "nullable": true
+          },
+          "recovery_statement": {
+            "type": "string",
+            "nullable": true
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "record_digest": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ENTERED",
+              "VERIFIED",
+              "SUBMITTED",
+              "PUBLISHED"
+            ]
+          },
+          "ended": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlumniJourneyEndingDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "journey",
+          "consent_statement",
+          "privacy_statement",
+          "recovery_statement",
+          "valid_until",
+          "record_digest",
+          "status",
+          "ended"
+        ]
+      },
+      "AlumniJourneyRecordPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlumniJourneyRecordDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor"
+        ]
+      },
+      "AlumniJourneyRecordEnterDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One per act and content"
+          },
+          "journey": {
+            "type": "string",
+            "enum": [
+              "DIRECTORY",
+              "CONTACT",
+              "CONTRIBUTION",
+              "PAYMENT",
+              "CAPACITY",
+              "APPLICATION",
+              "COMMUNICATION"
+            ]
+          },
+          "consent_statement": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "privacy_statement": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "recovery_statement": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "organization_id",
+          "intent_id",
+          "journey",
+          "valid_until"
+        ]
+      },
+      "AlumniJourneyRecordVerifyDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One per act and content"
+          },
+          "reviewed_digest": {
+            "type": "string",
+            "description": "The record digest the verifier was shown"
+          }
+        },
+        "required": [
+          "organization_id",
+          "intent_id",
+          "reviewed_digest"
+        ]
+      },
+      "AlumniJourneyRecordEndDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One per act and content"
+          },
+          "evidence": {
+            "type": "string",
+            "enum": [
+              "CONSENT",
+              "PRIVACY",
+              "RECOVERY"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "ENDED",
+              "WITHDRAWN"
+            ]
+          }
+        },
+        "required": [
+          "organization_id",
+          "intent_id",
+          "evidence",
+          "reason"
         ]
       },
       "AlumniDirectoryEntryDto": {
@@ -365519,6 +366505,163 @@
           "items",
           "next_cursor",
           "pagination"
+        ]
+      },
+      "RuleLimitDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "limit"
+        ]
+      },
+      "RuleVersionDto": {
+        "type": "object",
+        "properties": {
+          "limits": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleLimitDto"
+            }
+          },
+          "authority": {
+            "type": "string"
+          },
+          "transitionKinds": {
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notation": {
+            "type": "string"
+          },
+          "noticeRequired": {
+            "type": "boolean"
+          },
+          "refundRequired": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          },
+          "action": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "ownDraft": {
+            "type": "boolean"
+          },
+          "recordedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "action",
+          "effectiveFrom",
+          "reason",
+          "ownDraft",
+          "recordedAt"
+        ]
+      },
+      "RuleHistoryDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleVersionDto"
+            }
+          },
+          "before": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "pagination",
+          "items"
+        ]
+      },
+      "RuleActDto": {
+        "type": "object",
+        "properties": {
+          "limits": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleLimitDto"
+            }
+          },
+          "authority": {
+            "type": "string"
+          },
+          "transitionKinds": {
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notation": {
+            "type": "string"
+          },
+          "noticeRequired": {
+            "type": "boolean"
+          },
+          "refundRequired": {
+            "type": "boolean"
+          },
+          "schoolId": {
+            "type": "string"
+          },
+          "intentId": {
+            "type": "string"
+          },
+          "baseVersion": {
+            "type": "number"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "publish"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "schoolId",
+          "intentId",
+          "baseVersion",
+          "action",
+          "reason"
         ]
       },
       "ResearchCatalogueChoiceDto": {

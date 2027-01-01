@@ -494,6 +494,16 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'alumni.evidence_receipt.list',
     'alumni.evidence_receipt.enter',
     'alumni.evidence_receipt.verify',
+    // FR-020 and FR-021: no accepted review on file; ledger BM-402.
+    'alumni.chapter.approve',
+    'alumni.metric.withdraw',
+    'alumni.metric.kill_switch',
+    'alumni.metric.list',
+    'alumni.cohort.list',
+    'alumni.journey_record.list',
+    'alumni.journey_record.enter',
+    'alumni.journey_record.verify',
+    'alumni.journey_record.end',
   ],
   SCHOOL_GRANT_DOOR: [
     'university.research_thesis.dvc_list',

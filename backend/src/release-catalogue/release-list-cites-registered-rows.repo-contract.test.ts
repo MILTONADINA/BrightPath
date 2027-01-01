@@ -707,6 +707,61 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/alumni/outcomes/receipts/:id/verify',
     ledger: 'BM-242',
   },
+  // FR-020 and FR-021: no accepted review on file; ledger BM-402.
+  {
+    operation: 'alumni.chapter.approve',
+    requirement: 'BP-ALUMNI-CHAPTER-APPROVAL-001',
+    binding: 'POST /api/v1/alumni/chapters/:chapterId/approve',
+    ledger: 'BM-402',
+  },
+  {
+    operation: 'alumni.metric.withdraw',
+    requirement: 'BP-ALUMNI-METRIC-CONTAINMENT-001',
+    binding: 'POST /api/v1/alumni/outcomes/metrics/:metricId/withdraw',
+    ledger: 'BM-402',
+  },
+  {
+    operation: 'alumni.metric.kill_switch',
+    requirement: 'BP-ALUMNI-METRIC-CONTAINMENT-001',
+    binding: 'POST /api/v1/alumni/outcomes/metrics/:metricId/kill-switch',
+    ledger: 'BM-402',
+  },
+  {
+    operation: 'alumni.metric.list',
+    requirement: 'BP-ALUMNI-OUTCOME-LISTS-001',
+    binding: 'GET /api/v1/alumni/outcomes/metrics',
+    ledger: 'BM-402',
+  },
+  {
+    operation: 'alumni.cohort.list',
+    requirement: 'BP-ALUMNI-OUTCOME-LISTS-001',
+    binding: 'GET /api/v1/alumni/outcomes/cohorts',
+    ledger: 'BM-402',
+  },
+  {
+    operation: 'alumni.journey_record.list',
+    requirement: 'BP-ALUMNI-JOURNEY-RECORD-001',
+    binding: 'GET /api/v1/alumni/outcomes/journey-records',
+    ledger: 'BM-402',
+  },
+  {
+    operation: 'alumni.journey_record.enter',
+    requirement: 'BP-ALUMNI-JOURNEY-RECORD-001',
+    binding: 'POST /api/v1/alumni/outcomes/journey-records',
+    ledger: 'BM-402',
+  },
+  {
+    operation: 'alumni.journey_record.verify',
+    requirement: 'BP-ALUMNI-JOURNEY-RECORD-001',
+    binding: 'POST /api/v1/alumni/outcomes/journey-records/:id/verify',
+    ledger: 'BM-402',
+  },
+  {
+    operation: 'alumni.journey_record.end',
+    requirement: 'BP-ALUMNI-JOURNEY-RECORD-001',
+    binding: 'POST /api/v1/alumni/outcomes/journey-records/:id/end',
+    ledger: 'BM-402',
+  },
   {
     operation: 'alumni.journey_evidence.submit',
     requirement: 'BP-ALUMNI-JOURNEY-EVIDENCE-001',

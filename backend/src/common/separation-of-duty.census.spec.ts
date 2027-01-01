@@ -139,6 +139,17 @@ const ALUMNI_EVIDENCE_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
       'src/alumni-outcomes/alumni-outcomes-stored-holder.repo-contract.test.ts',
     ],
   })),
+  // FR-020 and FR-021: no accepted review on file; ledger BM-402.
+  ...[
+    'alumni.chapter.approve',
+    'alumni.journey_record.enter',
+    'alumni.journey_record.verify',
+  ].map((id) => ({
+    id,
+    proofs: [
+      'src/alumni-outcomes/alumni-outcomes-stored-holder.repo-contract.test.ts',
+    ],
+  })),
   ...['metric_values', 'geography', 'journey'].flatMap((family) =>
     ['submit', 'publish'].map((act) => ({
       id: `alumni.${family}_evidence.${act}`,
@@ -899,6 +910,14 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'alumni.journey_evidence.read',
   'alumni.evidence_receipt.measures',
   'alumni.evidence_receipt.list',
+  // FR-020 and FR-021: no accepted review on file; ledger BM-402.
+  // Containment by one holder, and reads; no second actor.
+  'alumni.metric.withdraw',
+  'alumni.metric.kill_switch',
+  'alumni.metric.list',
+  'alumni.cohort.list',
+  'alumni.journey_record.list',
+  'alumni.journey_record.end',
   // J175: a read of linkable payments; no second actor.
   // no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main

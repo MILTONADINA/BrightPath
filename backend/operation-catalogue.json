@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:968ab0a00cd34d5738ab03633573d460746c3690cc84cd3f4cb58cd189dadbb4",
-  "count": 3714,
+  "digest": "sha256:a26f35bfb35fbf5e91d3eed5635aa7cbadee3c9b6bf81a98ee3ccab17df47c84",
+  "count": 3720,
   "unclassified_count": 67,
   "operations": [
     {
@@ -3507,6 +3507,21 @@
       "source": "backend/src/alumni/alumni-self-consent.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/alumni/outcomes/cohorts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/alumni/outcomes/cohorts",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOutcomesActivationGuard",
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/alumni-outcome-lists.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/alumni/outcomes/employment",
       "surface": "backend-http",
       "method": "GET",
@@ -3625,6 +3640,36 @@
       ],
       "public_marker": false,
       "source": "backend/src/alumni-outcomes/alumni-outcome-reports.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/alumni/outcomes/journey-records",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/alumni/outcomes/journey-records",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOutcomesActivationGuard",
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/receipts/alumni-journey-records.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/alumni/outcomes/metrics",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/alumni/outcomes/metrics",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOutcomesActivationGuard",
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/alumni-outcome-lists.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/alumni/outcomes/metrics/:metricId",
@@ -29342,6 +29387,51 @@
       ],
       "public_marker": false,
       "source": "backend/src/alumni-outcomes/alumni-metric-values-evidence.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/alumni/outcomes/journey-records",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/alumni/outcomes/journey-records",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOutcomesActivationGuard",
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/receipts/alumni-journey-records.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/alumni/outcomes/journey-records/:id/end",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/alumni/outcomes/journey-records/:id/end",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOutcomesActivationGuard",
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/receipts/alumni-journey-records.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/alumni/outcomes/journey-records/:id/verify",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/alumni/outcomes/journey-records/:id/verify",
+      "owning_module": "alumni-outcomes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "AlumniOutcomesActivationGuard",
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni-outcomes/receipts/alumni-journey-records.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/alumni/outcomes/metrics",

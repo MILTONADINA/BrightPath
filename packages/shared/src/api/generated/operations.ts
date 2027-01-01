@@ -1415,6 +1415,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/alumni/outcomes/evidence/journeys',
     tags: ['Alumni Outcomes'],
   },
+  AlumniJourneyRecordsController_end: {
+    method: 'POST',
+    path: '/api/v1/alumni/outcomes/journey-records/{id}/end',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniJourneyRecordsController_enter: {
+    method: 'POST',
+    path: '/api/v1/alumni/outcomes/journey-records',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniJourneyRecordsController_list: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/journey-records',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniJourneyRecordsController_verify: {
+    method: 'POST',
+    path: '/api/v1/alumni/outcomes/journey-records/{id}/verify',
+    tags: ['Alumni Outcomes'],
+  },
   AlumniMentorshipController_offer: {
     method: 'POST',
     path: '/api/v1/mentorship/offers',
@@ -1529,6 +1549,16 @@ export const API_OPERATIONS = {
     method: 'PUT',
     path: '/api/v1/alumni/me/field-publications/{field}',
     tags: ['Alumni onboarding'],
+  },
+  AlumniOutcomeListsController_cohorts: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/cohorts',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniOutcomeListsController_metrics: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/metrics',
+    tags: ['Alumni Outcomes'],
   },
   AlumniOutcomeReportsController_employmentReport: {
     method: 'GET',
@@ -4013,6 +4043,11 @@ export const API_OPERATIONS = {
   CommModerationDecisionsController_restrict: {
     method: 'POST',
     path: '/api/v1/communication/moderation/decisions/{decisionId}/restrictions',
+    tags: ['Communication'],
+  },
+  CommModerationRemedyTargetsController_list: {
+    method: 'GET',
+    path: '/api/v1/communication/moderation/decisions/{decisionId}/remedy-targets',
     tags: ['Communication'],
   },
   CommOutboxController_enqueue: {
@@ -9755,6 +9790,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/lms/forums/{forumId}/posts',
     tags: ['LMS'],
   },
+  LmsGovernanceController_history: {
+    method: 'GET',
+    path: '/api/v1/lms/governance/{family}/versions',
+    tags: ['LMS Governance'],
+  },
+  LmsGovernanceController_publish: {
+    method: 'POST',
+    path: '/api/v1/lms/governance/{family}/versions',
+    tags: ['LMS Governance'],
+  },
+  LmsGovernanceController_sources: {
+    method: 'GET',
+    path: '/api/v1/lms/governance/{family}/sources',
+    tags: ['LMS Governance'],
+  },
   LmsGovernedRecordsController_draftHold: {
     method: 'POST',
     path: '/api/v1/lms/governed/discussion-holds/drafts',
@@ -12627,6 +12677,26 @@ export const API_OPERATIONS = {
       'x-brightpath-operation': 'PROGRESSION_POLICY_READ',
     },
   },
+  ProgressionPolicyReferencesController_add: {
+    method: 'POST',
+    path: '/api/v1/progression/policy-references',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'ZERO_OR_ONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_REFERENCE_ADD',
+    },
+  },
+  ProgressionPolicyReferencesController_list: {
+    method: 'GET',
+    path: '/api/v1/progression/policy-references',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'NONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_REFERENCE_LIST',
+    },
+  },
   ProviderCallbackController_receive: {
     method: 'POST',
     path: '/api/v1/integrations/callbacks/{providerOperation}',
@@ -13246,6 +13316,16 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/recruitment/staff-candidates',
     tags: ['Recruitment'],
+  },
+  RegistrationRulesController_history: {
+    method: 'GET',
+    path: '/api/v1/tertiary/registration-rules/{family}',
+    tags: ['Tertiary registration rules'],
+  },
+  RegistrationRulesController_record: {
+    method: 'POST',
+    path: '/api/v1/tertiary/registration-rules/{family}',
+    tags: ['Tertiary registration rules'],
   },
   ReleaseActivationController_getProfile: {
     method: 'GET',

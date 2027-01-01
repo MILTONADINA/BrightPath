@@ -149,6 +149,10 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/alumni/outcomes/evidence/metric-values/:subjectKey',
   'GET /api/v1/alumni/outcomes/receipts',
   'GET /api/v1/alumni/outcomes/receipts/measures',
+  // FR-020 and FR-021: no accepted review on file; ledger BM-402.
+  'GET /api/v1/alumni/outcomes/metrics',
+  'GET /api/v1/alumni/outcomes/cohorts',
+  'GET /api/v1/alumni/outcomes/journey-records',
   // Features 55 and 56 (api.replay.effect.indeterminate_list): no release may
   // run it yet; owner confirms before main.
   // no accepted review on file; supervisor ruling 2026-12-23.
@@ -391,6 +395,13 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/alumni/outcomes/evidence/metric-values/:id/publish',
   'POST /api/v1/alumni/outcomes/receipts',
   'POST /api/v1/alumni/outcomes/receipts/:id/verify',
+  // FR-020 and FR-021: no accepted review on file; ledger BM-402.
+  'POST /api/v1/alumni/chapters/:chapterId/approve',
+  'POST /api/v1/alumni/outcomes/metrics/:metricId/withdraw',
+  'POST /api/v1/alumni/outcomes/metrics/:metricId/kill-switch',
+  'POST /api/v1/alumni/outcomes/journey-records',
+  'POST /api/v1/alumni/outcomes/journey-records/:id/verify',
+  'POST /api/v1/alumni/outcomes/journey-records/:id/end',
   // Features 55 and 56 (api.replay.effect.reconcile): no release may run it
   // yet; owner confirms before main.
   // no accepted review on file; supervisor ruling 2026-12-23.

@@ -3,7 +3,7 @@
  "branch": "feature/cloud-b0101-j135-plans",
  "base": "origin/dev 487a994598",
  "verdict": "PARTIAL",
- "head": "a0e8f92a1623fd5747c3b10a919c6bbe09b6a81b",
+ "head": "45d3c10c10d263714a68078fc26cf4f8277f2d68",
  "head_note": "the last code commit; this report is the commit after it",
  "items": [
   {
@@ -14,12 +14,12 @@
   {
    "item": "ruled 2: an offer names a published plan and activation writes it",
    "final": "yes",
-   "missing": "pre-existing: the tenant id on the offer dialog is still typed (apps/portal/src/pages/tenancy-lifecycle/platform/OfferCreateDialog.tsx)"
+   "missing": "pre-existing: the tenant id on the offer dialog is still typed (apps/portal/src/pages/tenancy-lifecycle/platform/offer-form.ts:33)"
   },
   {
    "item": "ruled 3: trial all works, then read-only",
-   "final": "yes",
-   "missing": "see PROVISIONAL points for the statuses and POST exports left refused"
+   "final": "no",
+   "missing": "backend/src/tenancy-lifecycle/plan-operation-map.spec.ts:658 asserts only that a finance export is not refused with 402; no export is driven to completion in the read-only state. The marked export routes (gdpr, rights case, finance ledger) enqueue no job, so the job gate does not reach them; the report queue generates report cards, a write. Statuses and POST exports left refused are listed under provisional"
   },
   {
    "item": "ruled 4: reads refused until the roster mark; page names the act; New draft usable",
@@ -28,8 +28,8 @@
   },
   {
    "item": "ruled 5 and build 1: plan_feature_catalog writer with screen, draft and publish by two operators",
-   "final": "yes",
-   "missing": "portal step-up retry is exercised only through a stubbed useStepUp (apps/portal/src/tests/pages/platform/PlanFeatureCatalog.test.tsx)"
+   "final": "no",
+   "missing": "step-up retry is exercised only through a stubbed useStepUp (apps/portal/src/tests/pages/platform/PlanFeatureCatalog.test.tsx:13); no verifier receipt for the new table entry (backend/src/common/domain-persistence-contract/scope-class.helper.ts:165)"
   },
   {
    "item": "build 1: breach helper joins by the stored tier",
@@ -38,8 +38,8 @@
   },
   {
    "item": "build 2: rows, provers and the trial, read-only, paid walk through real routes",
-   "final": "yes",
-   "missing": "no verifier receipt merge-receipts/verifier-b0101-j135-plans.json: no review has run; the registrations name it as pending"
+   "final": "no",
+   "missing": "no verifier receipt merge-receipts/verifier-b0101-j135-plans.json: no review has run (backend/src/common/domain-persistence-contract/scope-class.helper.ts:165 and the pending-registration entries in backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts name it or say none exists)"
   },
   {
    "item": "landing readiness",
@@ -53,7 +53,8 @@
   }
  ],
  "tests": [
-  "plan-feature-catalog.spec.ts: Tests: 11 passed, 11 total",
+  "plan-feature-catalog.spec.ts: Tests: 13 passed, 13 total",
+  "portal src/tests/pages/platform: Tests 502 passed (502)",
   "entitlement-operation-maps.spec.ts: Tests: 8 passed, 8 total",
   "plan-operation-map.spec.ts: Tests: 18 passed, 18 total",
   "subscription.guard.spec.ts: Tests: 40 passed, 40 total",
@@ -66,13 +67,15 @@
   "backend folders release-catalogue, release-authority, common, platform, platform-pricing, tenancy-lifecycle, ux-journeys, auth, owner, users, gdpr, privacy-rights, finance-adjustments, subscriptions, queues (before the last fixes): Tests: 65 failed, 26411 passed, 26476 total; by name all are base reds except INV-VERIFY-202 (then fixed) and the three G5.5 pin tests",
   "portal full suite in 8 shards: failing names compared with the base worktree, none new",
   "backend tsc: 0 errors; portal typecheck: 0 errors; eslint clean on changed files",
-  "the whole backend suite was not run"
+  "the whole backend suite was not run",
+  "after the wide runs: portal typecheck 0 errors, backend tsc 0 errors; import closure specs show no line different from base; adr007 worker wiring, archive effect, jobs acceptance and cron admission specs: Tests: 37 passed, 37 total",
+  "the portal full suite ran before the last two portal edits (the feature list Change action and its tests)"
  ],
  "provisional": [
   "suspended, cancelled and past_due beyond grace still answer 402 on reads; the read-only rule covers trial lapsed, expired and no row",
   "an active row with no plan refuses only mapped writes (403)",
   "marked as read-only school exports: data export (gdpr and gdpr-me), rights case export, finance ledger exports. Left refused: alumni exports, provider export snapshots, payroll bank exports, export revoke",
-  "background jobs follow the same read-only rule; a queued report export of a lapsed school is blocked too",
+  "background jobs follow the same read-only rule: without a paid plan or running trial a queued email, SMS, import or report-card job is blocked and kept",
   "the portal redirects to subscription-required only on a refused read",
   "PlanDutyGuard reads the duty for a stored answer in place of @ReplayedThrough; platform routes are not registered in the tenant scope census",
   "feature choices read the roster in preview mode",
@@ -86,12 +89,13 @@
   ],
   "base_red_that_this_branch_adds_lines_to": [
    "INV-AUTHZ-350 closes over every route under /platform/",
-   "INV-VERIFY-217 receipt census: lib/api/entitlement-maps.ts, lib/api/plan-feature-catalog.ts, pages/platform/EntitlementOperationMaps.tsx, pages/platform/PlanFeatureCatalogSection.tsx"
+   "INV-VERIFY-217 'lists every effectful save unit': lib/api/entitlement-maps.ts, lib/api/plan-feature-catalog.ts (they take their intent from the page; the census file was not edited)",
+   "INV-VERIFY-217 'intent-less portal writers': pages/platform/EntitlementOperationMaps.tsx, pages/platform/PlanFeatureCatalogSection.tsx. Scanner match on intents.current.delete of a Map; both pages mint the intent with crypto.randomUUID and the screen tests show it kept"
   ],
   "new_gate_reds": [
    "check-migration-rls: plan_feature_drafts (and plan_entitlement_drafts)",
    "check-restore-note-dependencies: 2 notes",
-   "wire-contract inventory stale"
+   "wire-contract: inventory regenerated by its writer; the check still fails on the baseline (not edited): floors below measured, platform_school_offers.amount_minor (a field dev already has, absent from dev's baseline), two hr_staff_assignments lines"
   ],
   "base_unchanged": [
    "FR-009e published ids and approve duty",
@@ -116,6 +120,12 @@
   "plan-operation-map.spec.ts: a lapsed trialing row is 402 on writes",
   "price list specs: plan_code names a published plan",
   "job-gate specs: the gate reads the recorded trial",
-  "release-list-cites-registered-rows: plan_features pending registration entries"
+  "release-list-cites-registered-rows: plan_features pending registration entries",
+  "hand registrations: plan_feature_drafts in scope-class.helper.ts",
+  "hand registrations: G3.3 first-half operations and pricing-rows rows for the plan, operation map and feature list routes",
+  "hand registrations: separation-of-duty census entries for the plan, operation map and feature list operations"
+ ],
+ "process_notes": [
+  "the pushes of e1149ca8e9 and a0e8f92a16 ran no gitleaks first; each later full-range scan (origin/dev..HEAD) was clean"
  ]
 }

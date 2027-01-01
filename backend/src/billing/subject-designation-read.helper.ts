@@ -108,3 +108,25 @@ export async function loadDesignations(
     cohortRecords,
   };
 }
+
+/** Core or optional per grade level. */
+export async function designationByGrade(
+  db: DesignationReader,
+  tenantId: string,
+  organizationId: string,
+  gradeLevelIds: Array<string | undefined>,
+) {
+  const grades = new Map<string, Map<string, boolean>>();
+  for (const gradeLevelId of new Set(gradeLevelIds)) {
+    if (!gradeLevelId) continue;
+    const read = await loadDesignations(db, tenantId, organizationId, {
+      gradeLevelId,
+    });
+    grades.set(gradeLevelId, read.designations);
+  }
+  /** Spread into a row: no key at all where nothing is published. */
+  return (gradeLevelId: string | undefined, code: string) => {
+    const isCore = grades.get(gradeLevelId ?? '')?.get(code);
+    return isCore === undefined ? {} : { is_core: isCore };
+  };
+}

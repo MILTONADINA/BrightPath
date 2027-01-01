@@ -22,6 +22,8 @@ export interface AssessmentAssignment {
   subject_name: string;
   cohort_id: string;
   cohort_name: string;
+  /** Published core designation for the class; absent when none. */
+  is_core?: boolean;
   periods: AssessmentAssignmentPeriod[];
 }
 
@@ -71,7 +73,9 @@ export function assignmentPairs(items: AssessmentAssignment[]): AssignmentPair[]
       key,
       subject_id: item.subject_id,
       cohort_id: item.cohort_id,
-      label: `${item.subject_name} - ${item.cohort_name}`,
+      label:
+        `${item.subject_name} - ${item.cohort_name}` +
+        (item.is_core === undefined ? '' : item.is_core ? ' (core)' : ' (optional)'),
       periods: [],
     };
     for (const period of item.periods) {

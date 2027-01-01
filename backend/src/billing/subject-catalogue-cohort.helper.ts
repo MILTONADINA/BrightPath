@@ -79,3 +79,34 @@ export async function cohortChoices(
     choicesNextCursor: rows.length > PAGE ? choices[PAGE - 1].id : null,
   };
 }
+
+/** Names of the cohorts on one page of drafts. */
+export async function cohortNames(
+  prisma: Pick<Prisma.TransactionClient, 'grade_levels' | 'programs'>,
+  tenantId: string,
+  organizationId: string,
+  rows: Array<{ grade_level_id?: string | null; program_id?: string | null }>,
+) {
+  const scope = { tenant_id: tenantId, organization_id: organizationId };
+  const ids = (key: 'grade_level_id' | 'program_id') => [
+    ...new Set(rows.flatMap((row) => (row[key] ? [row[key]] : []))),
+  ];
+  const grades = ids('grade_level_id');
+  const programmes = ids('program_id');
+  const names = new Map<string, string>();
+  if (grades.length)
+    for (const row of await prisma.grade_levels.findMany({
+      where: { ...scope, id: { in: grades } },
+      select: { id: true, name: true },
+      take: grades.length,
+    }))
+      names.set(row.id, row.name);
+  if (programmes.length)
+    for (const row of await prisma.programs.findMany({
+      where: { ...scope, id: { in: programmes } },
+      select: { id: true, program_name: true },
+      take: programmes.length,
+    }))
+      names.set(row.id, row.program_name);
+  return names;
+}

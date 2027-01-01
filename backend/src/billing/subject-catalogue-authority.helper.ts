@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { loadSessionElevation } from '../auth/mfa-session-proof.helper';
 import { requireSchoolCapability } from '../auth/role-grants/school-capability-holding.helper';
@@ -56,3 +57,16 @@ export const publisherAuthority =
   ) =>
   (tx: Prisma.TransactionClient) =>
     lockAndProveSecondFactor(tx, req, tenantId, organizationId);
+
+/** Every write carries one request id. */
+export function idempotencyKey(req: {
+  headers: Record<string, unknown>;
+}): string {
+  const key = req.headers['idempotency-key'];
+  if (typeof key !== 'string' || !key.trim() || key.length > 128) {
+    throw new BadRequestException(
+      'An Idempotency-Key header of 1 to 128 characters is required',
+    );
+  }
+  return key;
+}

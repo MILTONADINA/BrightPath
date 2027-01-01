@@ -1,15 +1,18 @@
 import { useRef } from 'react';
 import { newIntentId } from '@/lib/domain-persistence/intent-id';
 
-/** One slot per school workspace and action. Only a confirmed response clears it. */
+/**
+ * One workspace and action: one id for each content, kept through step-up, a
+ * lost answer and an undone edit. Only a confirmed response clears it.
+ */
 export function useCatalogueIntent() {
-  const slot = useRef<{ content: string; id: string; pending?: Promise<void> }>();
+  const slots = useRef(new Map<string, { id: string; pending?: Promise<void> }>());
   return (body: object, send: (id: string) => Promise<unknown>): Promise<void> => {
     const content = JSON.stringify(body);
-    if (slot.current?.content !== content) slot.current = { content, id: newIntentId() };
-    const intent = slot.current;
+    const intent = slots.current.get(content) ?? { id: newIntentId() };
+    slots.current.set(content, intent);
     intent.pending ??= Promise.resolve().then(() => send(intent.id)).then(() => {
-      if (slot.current === intent) slot.current = undefined;
+      slots.current.delete(content);
     }).finally(() => { delete intent.pending; });
     return intent.pending;
   };

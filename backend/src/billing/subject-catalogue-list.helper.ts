@@ -5,7 +5,7 @@ import {
 } from '../common/keyset-pagination.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { ListSubjectCatalogueDto } from './dto/subject-catalogue.dto';
-import { cohortChoices } from './subject-catalogue-cohort.helper';
+import { cohortChoices, cohortNames } from './subject-catalogue-cohort.helper';
 import { subjectScope } from './subject-catalogue.helper';
 
 /** Drafts of one school, newest first, each with its publication if any. */
@@ -53,6 +53,13 @@ export async function listDesignations(
         query.choices_after,
       )
     : {};
+  // STRUCT-SUBJ-011: the publisher reviews the cohort by its name.
+  const cohorts = await cohortNames(
+    prisma,
+    tenantId,
+    query.organization_id,
+    data,
+  );
   return {
     ...picker,
     pagination: 'LIVE_KEYSET' as const,
@@ -61,6 +68,8 @@ export async function listDesignations(
     data: data.map((row) => ({
       ...row,
       published_version: published.get(row.id) ?? null,
+      cohort_name:
+        cohorts.get(row.grade_level_id ?? row.program_id ?? '') ?? null,
     })),
     meta,
   };

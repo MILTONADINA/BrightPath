@@ -1,3 +1,4 @@
+import { designationByGrade } from '../billing/subject-designation-read.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
@@ -61,11 +62,17 @@ export async function listMyAssignments(
     select: {
       id: true,
       subject_id: true,
-      subjects: { select: { name: true } },
+      subjects: { select: { name: true, code: true } },
       class_sections: {
         select: {
           class_id: true,
-          classes: { select: { name: true, academic_year_id: true } },
+          classes: {
+            select: {
+              name: true,
+              academic_year_id: true,
+              grade_level_id: true,
+            },
+          },
         },
       },
     },
@@ -95,6 +102,13 @@ export async function listMyAssignments(
           orderBy: [{ start_date: 'asc' }, { id: 'asc' }],
           take: ASSIGNMENT_PERIOD_LIMIT,
         });
+  // STRUCT-SUBJ-009: core or optional for the class's grade level.
+  const isCore = await designationByGrade(
+    prisma,
+    tenantId,
+    query.organization_id,
+    page.items.map((row) => row.class_sections.classes?.grade_level_id),
+  );
   const items: AcademicStructureAssignmentDto[] = page.items.flatMap((row) => {
     const cohort = row.class_sections.classes;
     if (!row.class_sections.class_id || !cohort) return [];
@@ -105,6 +119,7 @@ export async function listMyAssignments(
         subject_name: row.subjects.name,
         cohort_id: row.class_sections.class_id,
         cohort_name: cohort.name,
+        ...isCore(cohort.grade_level_id, row.subjects.code),
         periods: terms
           .filter((term) => term.academic_year_id === cohort.academic_year_id)
           .map((term) => ({ id: term.id, name: term.name })),

@@ -12,6 +12,10 @@ export interface SubjectDesignationDraft {
   is_core: boolean;
   base_version: number;
   reason: string;
+  grade_level_id: string | null;
+  program_id: string | null;
+  effective_from: string | null;
+  cohort_name: string | null;
   drafted_by: string;
   created_at: string;
   published_version: number | null;
@@ -30,8 +34,31 @@ async function page(school: string, cursor?: string): Promise<SubjectDesignation
   return data;
 }
 
+export type CohortKind = 'grade_level' | 'program';
+export interface CohortChoicePage {
+  choices: { id: string; name: string }[];
+  choicesNextCursor: string | null;
+}
+export async function fetchCohortChoices(school: string, kind: CohortKind, after?: string): Promise<CohortChoicePage> {
+  const { data } = await backendApi.get<CohortChoicePage>('/subject-catalogue/drafts', {
+    params: { organization_id: school, limit: 1, choices: kind, ...(after ? { choices_after: after } : {}) },
+  });
+  return data;
+}
+
+export interface SubjectDesignationInput {
+  organization_id: string;
+  subject_code: string;
+  is_core: boolean;
+  base_version: number;
+  reason: string;
+  grade_level_id?: string;
+  program_id?: string;
+  effective_from: string;
+}
+
 export async function draftSubjectDesignation(
-  body: { organization_id: string; subject_code: string; is_core: boolean; base_version: number; reason: string },
+  body: SubjectDesignationInput,
   intentId: string,
 ): Promise<void> {
   await backendApi.post('/subject-catalogue/drafts', body, { headers: { 'Idempotency-Key': intentId } });

@@ -9,6 +9,12 @@ import {
   publishSubjectDesignation,
 } from '@/lib/api/subject-designation';
 import { LoadFailure, SaveFailure } from './CatalogueErrors';
+import { CohortPicker } from './CohortPicker';
+import type { CohortKind, SubjectDesignationDraft } from '@/lib/api/subject-designation';
+
+/** A series is one subject for one grade level or programme. */
+const seriesOf = (row: Pick<SubjectDesignationDraft, 'subject_code' | 'grade_level_id' | 'program_id'>) =>
+  `${row.subject_code}|${row.grade_level_id ?? ''}|${row.program_id ?? ''}`;
 
 export default function SubjectDesignationPage() {
   const { getCurrentOrganizationId } = useAuth();
@@ -23,24 +29,31 @@ function Workspace({ school }: { school: string }) {
   const [code, setCode] = useState('');
   const [isCore, setIsCore] = useState(true);
   const [reason, setReason] = useState('');
+  const [kind, setKind] = useState<CohortKind>('grade_level');
+  const [cohort, setCohort] = useState('');
+  const [effective, setEffective] = useState('');
 
   const drafts = useQuery({
     queryKey: ['subject-designations', school],
     queryFn: () => fetchSubjectDesignations(school),
   });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['subject-designations', school] });
-  // The newest published version of this code among the loaded drafts; the server refuses a stale one.
+  const target = {
+    ...(kind === 'grade_level' ? { grade_level_id: cohort } : { program_id: cohort }),
+  };
+  const series = seriesOf({ subject_code: code, grade_level_id: null, program_id: null, ...target });
+  // The newest published version of this series among the loaded drafts; the server refuses a stale one.
   const baseVersion = Math.max(
     0,
     ...(drafts.data?.data ?? [])
-      .filter((row) => row.subject_code === code)
+      .filter((row) => seriesOf(row) === series)
       .map((row) => row.published_version ?? 0),
   );
   const saveIntent = useCatalogueIntent();
   const publishIntent = useCatalogueIntent();
   const draft = useMutation({
     mutationFn: () => {
-      const body = { organization_id: school, subject_code: code, is_core: isCore, base_version: baseVersion, reason: reason.trim() };
+      const body = { organization_id: school, subject_code: code, is_core: isCore, base_version: baseVersion, reason: reason.trim(), ...target, effective_from: effective };
       return saveIntent(body, intent => draftSubjectDesignation(body, intent));
     },
     onSuccess: async () => {
@@ -61,6 +74,26 @@ function Workspace({ school }: { school: string }) {
           <MenuItem key={subject.code} value={subject.code}>{subject.name}</MenuItem>
         ))}
       </TextField>
+      <TextField
+        select
+        label="Applies to"
+        value={kind}
+        onChange={(event) => {
+          setKind(event.target.value as CohortKind);
+          setCohort('');
+        }}
+      >
+        <MenuItem value="grade_level">A grade level</MenuItem>
+        <MenuItem value="program">A programme</MenuItem>
+      </TextField>
+      <CohortPicker key={`${school}:${kind}`} school={school} kind={kind} value={cohort} onChange={setCohort} />
+      <TextField
+        label="Effective from"
+        type="date"
+        value={effective}
+        slotProps={{ inputLabel: { shrink: true } }}
+        onChange={(event) => setEffective(event.target.value)}
+      />
       <FormControlLabel
         control={<Checkbox checked={isCore} onChange={(event) => setIsCore(event.target.checked)} />}
         label="This is a core subject"
@@ -69,7 +102,7 @@ function Workspace({ school }: { school: string }) {
       <Button
         variant="contained"
         sx={{ minHeight: 48 }}
-        disabled={!drafts.data?.subjects.some(subject => subject.code === code) || !reason.trim() || draft.isPending || !drafts.data}
+        disabled={!drafts.data?.subjects.some(subject => subject.code === code) || !reason.trim() || !cohort || !effective || draft.isPending || !drafts.data}
         onClick={() => draft.mutate()}
       >
         Save draft
@@ -84,7 +117,7 @@ function Workspace({ school }: { school: string }) {
           <ListItem
             key={row.id}
             secondaryAction={
-              drafts.isSuccess && !drafts.isFetching && row.published_version === null && drafts.data.data.find(item => item.subject_code === row.subject_code)?.id === row.id ? (
+              drafts.isSuccess && !drafts.isFetching && row.published_version === null && row.effective_from !== null && drafts.data.data.find(item => seriesOf(item) === seriesOf(row))?.id === row.id ? (
                 <Button sx={{ minHeight: 48 }} disabled={publish.isPending} onClick={() => publish.mutate(row.id)}>
                   Publish
                 </Button>
@@ -92,8 +125,12 @@ function Workspace({ school }: { school: string }) {
             }
           >
             <ListItemText
-              primary={`${row.subject_code}: ${row.is_core ? 'core' : 'not core'}`}
-              secondary={row.published_version === null ? 'Draft' : `Published as version ${row.published_version}`}
+              primary={`${row.subject_code}: ${row.is_core ? 'core' : 'optional'}`}
+              secondary={[
+                row.cohort_name ?? 'Whole school',
+                row.effective_from ? `from ${row.effective_from.slice(0, 10)}` : null,
+                row.published_version === null ? 'Draft' : `Published as version ${row.published_version}`,
+              ].filter(Boolean).join(' · ')}
             />
           </ListItem>
         ))}

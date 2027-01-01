@@ -176816,6 +176816,172 @@
         ]
       }
     },
+    "/api/v1/tertiary/registration-rules/{family}": {
+      "get": {
+        "operationId": "RegistrationRulesController_history",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "registration_policy",
+                "late_transition_policy"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RuleHistoryDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Review institution registration rule versions",
+        "tags": [
+          "Tertiary registration rules"
+        ]
+      },
+      "post": {
+        "operationId": "RegistrationRulesController_record",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "registration_policy",
+                "late_transition_policy"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleActDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RuleVersionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft or independently publish registration rules",
+        "tags": [
+          "Tertiary registration rules"
+        ]
+      }
+    },
     "/api/v1/university/research-catalogue/{organizationId}/activations": {
       "get": {
         "operationId": "ResearchCatalogueController_list",
@@ -224378,6 +224544,29 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "choices",
+            "required": false,
+            "in": "query",
+            "description": "Also answer one page of this picker.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "grade_level",
+                "program"
+              ]
+            }
+          },
+          {
+            "name": "choices_after",
+            "required": false,
+            "in": "query",
+            "description": "Last id of the page.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -267101,6 +267290,11 @@
             "items": {
               "$ref": "#/components/schemas/AcademicStructureAssignmentPeriodDto"
             }
+          },
+          "is_core": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Published core designation for the class, null when none."
           }
         },
         "required": [
@@ -267171,6 +267365,11 @@
             "items": {
               "$ref": "#/components/schemas/AcademicStructureAssignmentPeriodDto"
             }
+          },
+          "is_core": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Published core designation for the class, null when none."
           },
           "holder_actor_id": {
             "type": "string",
@@ -365521,6 +365720,163 @@
           "pagination"
         ]
       },
+      "RuleLimitDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "limit"
+        ]
+      },
+      "RuleVersionDto": {
+        "type": "object",
+        "properties": {
+          "limits": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleLimitDto"
+            }
+          },
+          "authority": {
+            "type": "string"
+          },
+          "transitionKinds": {
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notation": {
+            "type": "string"
+          },
+          "noticeRequired": {
+            "type": "boolean"
+          },
+          "refundRequired": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          },
+          "action": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "ownDraft": {
+            "type": "boolean"
+          },
+          "recordedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "action",
+          "effectiveFrom",
+          "reason",
+          "ownDraft",
+          "recordedAt"
+        ]
+      },
+      "RuleHistoryDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleVersionDto"
+            }
+          },
+          "before": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "pagination",
+          "items"
+        ]
+      },
+      "RuleActDto": {
+        "type": "object",
+        "properties": {
+          "limits": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleLimitDto"
+            }
+          },
+          "authority": {
+            "type": "string"
+          },
+          "transitionKinds": {
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notation": {
+            "type": "string"
+          },
+          "noticeRequired": {
+            "type": "boolean"
+          },
+          "refundRequired": {
+            "type": "boolean"
+          },
+          "schoolId": {
+            "type": "string"
+          },
+          "intentId": {
+            "type": "string"
+          },
+          "baseVersion": {
+            "type": "number"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "publish"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "schoolId",
+          "intentId",
+          "baseVersion",
+          "action",
+          "reason"
+        ]
+      },
       "ResearchCatalogueChoiceDto": {
         "type": "object",
         "properties": {
@@ -395941,6 +396297,20 @@
           "is_core": {
             "type": "boolean"
           },
+          "grade_level_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Exactly one of grade_level_id or program_id."
+          },
+          "program_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "description": "School calendar date."
+          },
           "base_version": {
             "type": "number",
             "minimum": 0,
@@ -395955,6 +396325,7 @@
           "organization_id",
           "subject_code",
           "is_core",
+          "effective_from",
           "base_version",
           "reason"
         ]
@@ -395979,6 +396350,21 @@
           "base_version": {
             "type": "number"
           },
+          "grade_level_id": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "program_id": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "effective_from": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
           "reason": {
             "type": "string"
           },
@@ -395997,6 +396383,9 @@
           "subject_code",
           "is_core",
           "base_version",
+          "grade_level_id",
+          "program_id",
+          "effective_from",
           "reason",
           "drafted_by",
           "created_at"
@@ -396030,13 +396419,47 @@
           },
           "version": {
             "type": "number"
+          },
+          "grade_level_id": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "program_id": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "effective_from": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
           }
         },
         "required": [
           "id",
           "subject_code",
           "is_core",
-          "version"
+          "version",
+          "grade_level_id",
+          "program_id",
+          "effective_from"
+        ]
+      },
+      "SubjectCatalogueCohortChoiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
         ]
       },
       "SubjectCatalogueChoiceDto": {
@@ -396074,6 +396497,21 @@
           "base_version": {
             "type": "number"
           },
+          "grade_level_id": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "program_id": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "effective_from": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
           "reason": {
             "type": "string"
           },
@@ -396088,6 +396526,10 @@
           "published_version": {
             "type": "number",
             "nullable": true
+          },
+          "cohort_name": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -396096,10 +396538,14 @@
           "subject_code",
           "is_core",
           "base_version",
+          "grade_level_id",
+          "program_id",
+          "effective_from",
           "reason",
           "drafted_by",
           "created_at",
-          "published_version"
+          "published_version",
+          "cohort_name"
         ]
       },
       "SubjectCataloguePageMetaDto": {
@@ -396129,6 +396575,17 @@
       "SubjectCataloguePageDto": {
         "type": "object",
         "properties": {
+          "choices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubjectCatalogueCohortChoiceDto"
+            }
+          },
+          "choicesNextCursor": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
           "subjects": {
             "type": "array",
             "items": {

@@ -33,6 +33,9 @@ export class SubjectCatalogueVersionResponseDto {
 export class SubjectCatalogueListItemDto extends SubjectCatalogueDraftResponseDto {
   @ApiProperty({ type: Number, nullable: true })
   published_version!: number | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  cohort_name!: string | null;
 }
 
 export class SubjectCataloguePageMetaDto {

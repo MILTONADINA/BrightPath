@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Get,
@@ -43,6 +42,7 @@ import { SubjectCatalogueService } from './subject-catalogue.service';
 import {
   drafterAuthority,
   publisherAuthority,
+  idempotencyKey,
 } from './subject-catalogue-authority.helper';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import {
@@ -52,16 +52,6 @@ import {
 } from './dto/subject-catalogue-response.dto';
 
 type Request = RoleScopedRequest & { headers: Record<string, unknown> };
-
-function idempotencyKey(req: Request): string {
-  const key = req.headers['idempotency-key'];
-  if (typeof key !== 'string' || !key.trim() || key.length > 128) {
-    throw new BadRequestException(
-      'An Idempotency-Key header of 1 to 128 characters is required',
-    );
-  }
-  return key;
-}
 
 // An impersonated request carries no grant authority.
 const actorOf = (req: Request) => ({

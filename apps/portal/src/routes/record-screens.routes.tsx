@@ -7,6 +7,7 @@ import { RouteObject } from 'react-router-dom';
 import { lazyWithRetry } from '@/utils/lazyWithRetry';
 import { rbacRoute } from './route-helpers';
 
+const LmsGovernancePage = lazyWithRetry(() => import('@/pages/record-screens/LmsGovernancePage'), 'LmsGovernancePage');
 const LearnerRecordsPage = lazyWithRetry(() => import('@/pages/record-screens/LearnerRecordsPage'), 'LearnerRecordsPage');
 const StaffRecordsPage = lazyWithRetry(() => import('@/pages/record-screens/StaffRecordsPage'), 'StaffRecordsPage');
 const ParticipationDefinitionsPage = lazyWithRetry(
@@ -20,6 +21,7 @@ const GovernedRecordsPage = lazyWithRetry(
 );
 
 export const recordScreenRoutes: RouteObject[] = [
+  rbacRoute('/records/lms-governance', LmsGovernancePage),
   rbacRoute('/records/learners', LearnerRecordsPage),
   rbacRoute('/lms/governed-records', GovernedRecordsPage),
   rbacRoute('/records/staff', StaffRecordsPage),

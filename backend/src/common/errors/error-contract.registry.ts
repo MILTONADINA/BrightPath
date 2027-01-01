@@ -39,6 +39,10 @@ import {
   WAVE_A1_LEGACY_ALIASES,
 } from './error-contract-wave-a1-rows';
 import {
+  WAVE_F_ERROR_ROWS,
+  WAVE_F_LEGACY_ALIASES,
+} from './error-contract-wave-f-rows';
+import {
   WAVE_A2_ERROR_ROWS,
   WAVE_A2_LEGACY_ALIASES,
 } from './error-contract-wave-a2-rows';
@@ -480,6 +484,7 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
   ...FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
   ...AUTH_SIBLING_ERROR_ROWS,
   ...WAVE_A1_ERROR_ROWS,
+  ...WAVE_F_ERROR_ROWS.filter((row) => row.code.startsWith('LMS_GOVERNANCE.')),
   ...COHORT_CLASS_ERROR_ROWS,
   ...LMS_GOVERNED_ERROR_ROWS,
   ...WAVE_A2_ERROR_ROWS,
@@ -584,6 +589,11 @@ export const LEGACY_CODE_ALIASES: Readonly<Record<string, string>> =
     ...WAVE_C1_LEGACY_ALIASES,
     ...APPROVER_LEGACY_ALIASES,
     ...WAVE_A1_LEGACY_ALIASES,
+    ...Object.fromEntries(
+      Object.entries(WAVE_F_LEGACY_ALIASES).filter(([, code]) =>
+        code.startsWith('LMS_GOVERNANCE.'),
+      ),
+    ),
     ...ASSIGNMENT_AND_CONFIGURATION_ALIASES,
     // Feature 17 D17-HIRE-003: a second hire conflicts with the stored record;
     // bound to the registered conflict class without renaming the emitted code.

@@ -13,6 +13,8 @@ import { NamedApproverService } from '../approver-grants/named-approver.service'
 import { linkedLearner } from '../billing/option-learner.guard';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 import type { PrismaService } from '../prisma/prisma.service';
+import { POLICY_APPROVE } from '../learner-membership/progression-policy-contract';
+import { requirePolicyGrant } from '../learner-membership/progression-policy-grants.helper';
 
 /**
  * Approver family to the list operation of its screen (feature 41 FR-009f). A
@@ -33,6 +35,7 @@ export const RECORD_SCREEN_APPROVER_LISTS: Readonly<
   'security.retention_policy': 'security.retention_policy.draft.read',
   'security.round_assignments': 'security.round.assignment.read',
   'institution.programme': 'university.programme.draft_list',
+  'progression.policy': 'progression.policy.versions.list',
   'academic.subject_catalogue': 'academic.subject_catalogue.draft_list',
   // Feature 67 FR-013, feature 69 FR-002.a: one records screen, three families.
   'lms.discussion_holds': 'lms.governed.record.list',
@@ -90,7 +93,9 @@ export async function recordScreensPublishedTo(
         scope_kind: 'SCHOOL',
         role: null,
         status: 'ACTIVE',
-        operations: { hasSome: families.map(approverOperation) },
+        operations: {
+          hasSome: [...families.map(approverOperation), POLICY_APPROVE],
+        },
       },
       select: { operations: true },
       orderBy: { id: 'asc' },
@@ -101,6 +106,20 @@ export async function recordScreensPublishedTo(
       user: { tenant_id: tenantId },
     });
     const ids = new Set<string>();
+    // FR-012(c): a candidate operation alone is insufficient. Check issuer,
+    // original event and revocation with the same reader as the list route.
+    if (held.has(POLICY_APPROVE)) {
+      const valid = await prisma
+        .$transaction((tx) =>
+          requirePolicyGrant(
+            tx,
+            { tenantId, organizationId: actingSchoolId, actorId },
+            POLICY_APPROVE,
+          ),
+        )
+        .catch(() => null);
+      if (valid) ids.add('progression.policy.versions.list');
+    }
     for (const family of families) {
       if (!held.has(approverOperation(family))) continue;
       if (await named.isNamedApprover(actingSchoolId, family, actorId))

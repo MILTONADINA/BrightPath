@@ -177,6 +177,16 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id,
     proofs: ['src/lms/governed-records/lms-governed-records.http.spec.ts'],
   })),
+  // Feature 09 FR-024.d. no accepted review on file;
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  {
+    id: 'communication.moderation.case.appeal_outcome',
+    proofs: ['src/communication/moderation/fr-024b-case-school.spec.ts'],
+  },
+  {
+    id: 'communication.moderation.decision.restrict',
+    proofs: ['src/communication/moderation/fr-024b-case-school.spec.ts'],
+  },
   ...['draft', 'publish', 'propose', 'confirm', 'select', 'withdraw'].map(
     (act) => ({
       id: `academic.options.${act}`,
@@ -386,6 +396,13 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'learner.record.version.publish',
     proofs: ['src/students/learner-records/learner-record-achievement.spec.ts'],
   },
+  // J143/J144/J190: only another holder publishes or withdraws the draft.
+  // Review file: merge-receipts/verifier-codex-old-governance-land.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'lms.governance.record.publish',
+    proofs: ['src/lms/governance/lms-governance.route.spec.ts'],
+  },
   // Feature 96 FR-013: the drafter of a link cannot publish it.
   { id: 'enrolment.cohort_section_link.publish', proofs: [SECTION_LINK_PROOF] },
   // Feature 30 FR-082: nobody grants to, or withdraws from, themselves.
@@ -526,6 +543,16 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // supervisor ruling 2026-12-23, owner confirms before main
   'lms.governed.record.list',
   'lms.governed.record.post_options',
+  // Feature 09: parties are refused; the text names no second actor.
+  // no accepted review on file; supervisor ruling
+  // 2026-12-23, owner confirms before main.
+  'communication.moderation.case.list',
+  'communication.moderation.case.read',
+  'communication.moderation.case.triage',
+  'communication.moderation.case.decision',
+  'communication.moderation.case.appeal',
+  'communication.moderation.decision.remedy_targets',
+  'communication.moderation.decision.restore',
   // Feature 91 reads: they record and decide nothing.
   'tvet.competency.rule_version.read',
   'tvet.competency.attempt.list',
@@ -858,6 +885,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'progression.policy.version.draft',
   'progression.policy.versions.list',
   'progression.policy.version.read',
+  // A reference grants nothing until a policy citing it is approved.
+  'progression.policy.reference.add',
+  'progression.policy.references.list',
   // Wiring wave a2: read-only lists, no second actor.
   'university.programme.draft_list',
   'university.programme.list',
@@ -878,6 +908,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'learner.certificate_record.version.draft',
   'learner.team_membership_record.version.draft',
   'learner.record.version.list',
+  // J143/J144/J190: reads; they confer nothing.
+  // Review file: merge-receipts/verifier-codex-old-governance-land.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'lms.governance.record.sources',
+  'lms.governance.record.history',
   // Wave c2 assignment history: reads by the school-named approver.
   'boarding.welfare_assignments.history',
   'boarding.placement_assignments.history',

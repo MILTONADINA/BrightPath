@@ -58,6 +58,27 @@ const PENDING_REGISTRATION = [
     binding: `${method} /api/v1/lms/governed/${path}`,
     ledger: 'BM-242',
   })),
+  // J143/J144/J190 BM-242: school review has no registered requirement; disabled.
+  // Review: merge-receipts/verifier-codex-old-governance-a9a6d453e8.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'lms.governance.record.sources',
+    requirement: 'lms.governance.record.sources',
+    binding: 'GET /api/v1/lms/governance/:family/sources',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.governance.record.history',
+    requirement: 'lms.governance.record.history',
+    binding: 'GET /api/v1/lms/governance/:family/versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.governance.record.publish',
+    requirement: 'lms.governance.record.publish',
+    binding: 'POST /api/v1/lms/governance/:family/versions',
+    ledger: 'BM-242',
+  },
   // J081 BM-242: no registered subject option operations. Do not extend a release list.
   // Review:
   // supervisor ruling 2026-12-23, owner confirms before main
@@ -345,6 +366,18 @@ const PENDING_REGISTRATION = [
     operation: 'progression.policy.version.read',
     requirement: 'BP-PROGRESSION-POLICY-001',
     binding: 'GET /api/v1/progression/policy-versions/:id',
+    ledger: 'BM-111',
+  },
+  {
+    operation: 'progression.policy.reference.add',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'POST /api/v1/progression/policy-references',
+    ledger: 'BM-111',
+  },
+  {
+    operation: 'progression.policy.references.list',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'GET /api/v1/progression/policy-references',
     ledger: 'BM-111',
   },
   // PENDING REGISTRATION: the cohort-to-section link (feature 96 FR-013.a), one
@@ -1082,6 +1115,76 @@ const PENDING_REGISTRATION = [
     binding:
       'GET /api/v1/control/cohort-memberships/drafts/:draftId/signed-changes',
     ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: the moderation routes (feature 09 FR-024.b). Reason:
+  // the registered moderation ids name duties of an unadmitted communication
+  // profile, and citing a list A row would enable the routes. Ledger BM-242.
+  // Review: verifier report to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1231-moderation-school-finish-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'communication.moderation.case.read',
+    requirement: 'BP-COMMS-MODERATION-ACCESS-001',
+    binding: 'GET /api/v1/communication/moderation/cases/:reportId',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.moderation.case.triage',
+    requirement: 'BP-COMMS-MODERATION-ACCESS-001',
+    binding: 'POST /api/v1/communication/moderation/cases/:reportId/triage',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.moderation.case.decision',
+    requirement: 'BP-COMMS-MODERATION-ACCESS-001',
+    binding: 'POST /api/v1/communication/moderation/cases/:reportId/decision',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.moderation.case.appeal',
+    requirement: 'BP-COMMS-MODERATION-ACCESS-001',
+    binding: 'POST /api/v1/communication/moderation/cases/:reportId/appeal',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.moderation.case.appeal_outcome',
+    requirement: 'BP-COMMS-MODERATION-ACCESS-001',
+    binding:
+      'POST /api/v1/communication/moderation/cases/:reportId/appeal-outcome',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.moderation.decision.restrict',
+    requirement: 'BP-COMMS-MODERATION-ACCESS-001',
+    binding:
+      'POST /api/v1/communication/moderation/decisions/:decisionId/restrictions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.moderation.decision.restore',
+    requirement: 'BP-COMMS-MODERATION-ACCESS-001',
+    binding:
+      'POST /api/v1/communication/moderation/decisions/:decisionId/restorations',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: the moderation case list and the restore-target list
+  // (feature 09 FR-011, FR-024.c). Reason: no registered id names these reads,
+  // and a list A id would grow a release list; the routes stay disabled.
+  // Ledger BM-242. Review: verifier report to be named at the join (this cloud
+  // build: docs/evidence/cloud-reports/b1231-moderation-close-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'communication.moderation.case.list',
+    requirement: 'BP-COMMS-MODERATION-CASE-LIST-001',
+    binding: 'GET /api/v1/communication/moderation/cases',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.moderation.decision.remedy_targets',
+    requirement: 'BP-COMMS-MODERATION-REMEDY-LIST-001',
+    binding:
+      'GET /api/v1/communication/moderation/decisions/:decisionId/remedy-targets',
+    ledger: 'BM-242',
   },
 ] as const;
 

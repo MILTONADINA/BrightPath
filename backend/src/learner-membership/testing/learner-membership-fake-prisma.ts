@@ -20,6 +20,7 @@ export const FEATURE_22_TABLES = [
   // duties one person may not hold together.
   'access_duty_conflicts',
   'progression_policy_intents',
+  'progression_policy_references',
   'students',
   'student_guardians',
   'academic_cohort_versions',
@@ -108,6 +109,11 @@ function sortRows(rows: FakeRow[], orderBy: FakeRow | undefined): FakeRow[] {
 
 const UNIQUE_KEYS: Record<string, string[][]> = {
   progression_policy_intents: [['tenant_id', 'organization_id', 'intent_id']],
+  progression_policy_references: [
+    ['code'],
+    ['tenant_id', 'organization_id', 'reference_no'],
+    ['tenant_id', 'organization_id', 'intent_id'],
+  ],
   progression_decisions: [['tenant_id', 'intent_id']],
   progression_decision_corrections: [['tenant_id', 'intent_id']],
   progression_reentries: [['tenant_id', 'intent_id']],

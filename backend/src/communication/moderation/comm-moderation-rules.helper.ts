@@ -22,6 +22,9 @@ export type ModerationState =
   | 'restored';
 
 export const MODERATION_CASE_UNAVAILABLE = 'MODERATION_CASE_UNAVAILABLE';
+export const MODERATION_CASE_CHANGED = 'MODERATION_CASE_CHANGED';
+export const MODERATION_REMEDY_TARGET_UNKNOWN =
+  'MODERATION_REMEDY_TARGET_UNKNOWN';
 export const MODERATION_STEP_NOT_ALLOWED = 'MODERATION_STEP_NOT_ALLOWED';
 export const MODERATION_ACTOR_CONFLICTED = 'MODERATION_ACTOR_CONFLICTED';
 export const MODERATION_REVIEWER_NOT_INDEPENDENT =
@@ -101,12 +104,19 @@ export function deriveModerationState(
   return state;
 }
 
-/** The reporter and the author of the reported message may not act on or view a case. */
+/**
+ * The reporter, the author of the reported message and anyone who was ever a
+ * participant of its conversation may not act on or view a case (FR-024.b).
+ */
 export function isConflictedActor(
   actorId: string,
-  parties: { reporterId: string; senderId: string },
+  parties: { reporterId: string; senderId: string; participant?: boolean },
 ): boolean {
-  return actorId === parties.reporterId || actorId === parties.senderId;
+  return (
+    actorId === parties.reporterId ||
+    actorId === parties.senderId ||
+    parties.participant === true
+  );
 }
 
 /** An appeal reviewer must differ from the actor who made the challenged decision. */

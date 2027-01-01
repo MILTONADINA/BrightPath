@@ -1,11 +1,22 @@
 import { NotFoundException } from '@nestjs/common';
 import type { PrismaService } from '../../prisma/prisma.service';
+import type { CommCapabilityGrantSource } from '../outbox/comm-capability-grants';
 import {
-  requireCommCapability,
-  type CommCapabilityGrantSource,
-} from '../outbox/comm-capability-grants';
-import type { CommunicationCapability } from '../../common/capabilities/communication.capabilities';
-import { MODERATION_DECISION_UNAVAILABLE } from './comm-moderation-rules.helper';
+  assertCaseSchoolHeld,
+  heldModerationSchools,
+  type ModerationAsk,
+} from './comm-moderation-authority.helper';
+import { caseOrigin, loadModerationCase } from './comm-moderation-case.helper';
+import {
+  MODERATION_CASE_UNAVAILABLE,
+  MODERATION_DECISION_UNAVAILABLE,
+} from './comm-moderation-rules.helper';
+import type { CaseSchoolClient } from './comm-moderation-school.helper';
+import type { ModerationGrantDb } from './comm-moderation-grant-reads.helper';
+
+export type ModerationAuthorityClient = CaseSchoolClient &
+  Parameters<typeof loadModerationCase>[0] &
+  ModerationGrantDb;
 
 /**
  * features/feature-09 FR-010, FR-009. Restriction and restoration are addressed by the
@@ -26,21 +37,24 @@ export async function resolveDecisionCase(
 }
 
 /**
- * Asks the grant source for one moderation capability. Called on admission and again
- * inside the transaction at the moment of the effect: a grant withdrawn after the
- * request was admitted refuses the effect (FR-010 "changed authority MUST refuse the
- * effect") and the transaction writes nothing.
+ * The caller holds the capability at the case's own school. Called on admission
+ * and again inside the transaction at the moment of the effect: a grant
+ * withdrawn after the request was admitted refuses the effect (FR-010 "changed
+ * authority MUST refuse the effect") and the transaction writes nothing.
  */
-export function requireModerationAuthority(
+export async function requireModerationAuthority(
+  client: ModerationAuthorityClient,
   grants: CommCapabilityGrantSource,
-  tenantId: string,
-  actorId: string,
-  capability: CommunicationCapability,
-): Promise<void> {
-  return requireCommCapability(grants, {
-    tenantId,
-    organizationId: null,
-    actorId,
-    capability,
-  });
+  ask: ModerationAsk,
+  reportId: string,
+): Promise<string> {
+  const held = await heldModerationSchools(grants, ask, client);
+  const found = await loadModerationCase(
+    client,
+    ask.tenantId,
+    reportId,
+    ask.actorId,
+  );
+  if (!found) throw new NotFoundException(MODERATION_CASE_UNAVAILABLE);
+  return assertCaseSchoolHeld(client, ask.tenantId, caseOrigin(found), held);
 }

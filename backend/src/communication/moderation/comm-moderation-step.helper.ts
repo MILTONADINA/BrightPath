@@ -3,13 +3,15 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
+import { beforeWrite } from '../../common/errors/before-write.helper';
 import type { PrismaService } from '../../prisma/prisma.service';
 import type { CommunicationCapability } from '../../common/capabilities/communication.capabilities';
 import type { CommModerationStepResponseDto } from '../dto/comm-moderation.dto';
 import {
   MODERATION_ACTOR_CONFLICTED,
   MODERATION_APPEAL_NOT_PARTY,
+  MODERATION_CASE_CHANGED,
   MODERATION_CASE_UNAVAILABLE,
   MODERATION_CONCURRENT_STEP,
   MODERATION_INTENT_REUSED,
@@ -41,6 +43,13 @@ export interface ModerationStepRequest {
   detail?: unknown;
   /** FR-009: the message versions an OUTCOME step names; recorded with the step. */
   namedVersionIds?: string[];
+  /** The last step the reviewer read; a case that moved on since is a 409. */
+  reviewedVersion?: number;
+  /**
+   * The live grant and second factor, read through the writing transaction
+   * after the case lock. Answers the case's school.
+   */
+  authority?: (tx: Prisma.TransactionClient) => Promise<string>;
 }
 
 /**
@@ -96,27 +105,36 @@ export async function appendModerationStep<R>(
     kind: req.kind,
     outcome: req.outcome,
     reasons: req.reasons,
-    detail:
-      req.namedVersionIds && req.namedVersionIds.length > 0
-        ? { named_version_ids: [...req.namedVersionIds].sort() }
-        : req.detail,
+    detail: stepDetail(req),
   });
   try {
     return await prisma.$transaction(async (tx) => {
-      const replay = await tx.comm_moderation_steps.findFirst({
-        where: { tenant_id: tenantId, intent_id: req.intentId },
-      });
-      if (replay) {
-        if (replay.request_digest !== digest || replay.actor_id !== actorId) {
-          throw new ConflictException(MODERATION_INTENT_REUSED);
+      // Every refusal up to the first write releases the caller's intent id.
+      const before = await beforeWrite(async () => {
+        await lockCase(tx, tenantId, reportId);
+        const schoolId = await req.authority?.(tx);
+        const replay = await tx.comm_moderation_steps.findFirst({
+          where: { tenant_id: tenantId, intent_id: req.intentId },
+        });
+        if (replay) {
+          if (replay.request_digest !== digest || replay.actor_id !== actorId) {
+            throw new ConflictException(MODERATION_INTENT_REUSED);
+          }
+          const replayed = toStepResponse(replay);
+          const answer: CommModerationStepResponseDto | R = hooks
+            ? await hooks.replay(tx, replayed)
+            : replayed;
+          return { answer };
         }
-        const replayed = toStepResponse(replay);
-        return hooks ? hooks.replay(tx, replayed) : replayed;
-      }
-      const found = await loadModerationCase(tx, tenantId, reportId);
-      if (!found) throw new NotFoundException(MODERATION_CASE_UNAVAILABLE);
-      assertStepAllowed(actorId, req, found);
-      if (hooks) await hooks.atEffect(tx, found);
+        const found = await loadModerationCase(tx, tenantId, reportId, actorId);
+        if (!found) throw new NotFoundException(MODERATION_CASE_UNAVAILABLE);
+        assertReviewedVersion(req, found);
+        assertStepAllowed(actorId, req, found);
+        if (hooks) await hooks.atEffect(tx, found);
+        return { found, schoolId };
+      });
+      if ('answer' in before) return before.answer as R;
+      const { found, schoolId } = before;
       const row = await tx.comm_moderation_steps.create({
         data: {
           tenant_id: tenantId,
@@ -139,6 +157,7 @@ export async function appendModerationStep<R>(
         data: {
           tenant_id: tenantId,
           user_id: actorId,
+          ...(schoolId ? { school_id: schoolId } : {}),
           action: 'CREATE',
           resource_type: 'comm_moderation_step',
           resource_id: row.id,
@@ -155,9 +174,45 @@ export async function appendModerationStep<R>(
     });
   } catch (err) {
     if ((err as { code?: string }).code === 'P2002') {
-      throw new ConflictException(MODERATION_CONCURRENT_STEP);
+      // The unique key refused the insert, so nothing was written.
+      throw Object.assign(new ConflictException(MODERATION_CONCURRENT_STEP), {
+        provenNoEffect: true as const,
+      });
     }
     throw err;
+  }
+}
+
+/** Request detail bound into the intent, so other content is refused. */
+function stepDetail(req: ModerationStepRequest): unknown {
+  const named =
+    req.namedVersionIds && req.namedVersionIds.length > 0
+      ? { named_version_ids: [...req.namedVersionIds].sort() }
+      : req.detail;
+  return req.reviewedVersion === undefined
+    ? named
+    : { reviewed_version: req.reviewedVersion, content: named ?? null };
+}
+
+/** One writer per case at a time, until the transaction ends. */
+async function lockCase(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  reportId: string,
+): Promise<void> {
+  await tx.$queryRaw(
+    Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${`comm-moderation:${tenantId}:${reportId}`}, 0))::text`,
+  );
+}
+
+function assertReviewedVersion(
+  req: ModerationStepRequest,
+  found: ModerationCase,
+): void {
+  if (req.reviewedVersion === undefined) return;
+  const current = found.steps.reduce((max, step) => Math.max(max, step.seq), 0);
+  if (current !== req.reviewedVersion) {
+    throw new ConflictException(MODERATION_CASE_CHANGED);
   }
 }
 
@@ -180,6 +235,9 @@ function assertStepAllowed(
     throw new ForbiddenException(MODERATION_ACTOR_CONFLICTED);
   }
   if (req.kind === 'OUTCOME' && isDecisionActor(actorId, found.steps)) {
+    throw new ForbiddenException(MODERATION_REVIEWER_NOT_INDEPENDENT);
+  }
+  if (req.kind === 'RESTRICTION' && isDecisionActor(actorId, found.steps)) {
     throw new ForbiddenException(MODERATION_REVIEWER_NOT_INDEPENDENT);
   }
   if (req.kind === 'RESTRICTION' && isTriageActor(actorId, found.steps)) {

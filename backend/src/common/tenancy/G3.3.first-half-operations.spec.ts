@@ -185,6 +185,7 @@ import { proveOwnerContractRead } from './G3.3.owner-contract-rows.spec-helper';
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
 import { proveAdmissionsPolicy } from './G3.3.admissions-policy-rows.spec-helper';
 import { proveDietLimit } from './G3.3.diet-limit-rows.spec-helper';
+import { proveLmsGovernance } from './G3.3.governance-rows.spec-helper';
 import {
   proveEvidenceCollector,
   proveNamedApprover,
@@ -199,11 +200,13 @@ import {
 import { proveRecordChoices } from './G3.3.choice-rows.spec-helper';
 import { proveSubjectDesignation } from './G3.3.subject-designation-rows.spec-helper';
 
+import { MODERATION_PROVERS } from './G3.3.moderation-rows.spec-helper';
 import { proveCohortHolderRead } from './G3.3.cohort-holder-rows.spec-helper';
 import { proveLmsGoverned } from './G3.3.lms-governed-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
+  ...MODERATION_PROVERS,
   LINKED_OPTION: proveLinkedOption,
   SCHOOL_TYPE_OWNER: proveSchoolTypeOwner,
   SCHOOL: proveSchoolCapability,
@@ -261,6 +264,7 @@ const PROVERS = {
   TVET_REQUEST_LABEL_GATED: proveTvetRequest,
   TVET_REVIEW_LABEL_GATED: proveTvetReview,
   TVET_COMPETENCY_READ: proveTvetCompetencyRead,
+  LMS_GOVERNANCE: proveLmsGovernance,
   ALUMNI_POLICY: proveAlumniPolicy,
   WIRE_PREREQUISITE_ADMITS_NOBODY: proveWirePrerequisite,
   GUARDIAN_DIET_LIMIT: proveDietLimit,
@@ -291,6 +295,20 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  // Feature 09 FR-024.b: the stored grant at the case's school, in the service.
+  // no accepted review on file; supervisor ruling
+  // 2026-12-23, owner confirms before main.
+  MODERATION_LIST: ['communication.moderation.case.list'],
+  MODERATION_READ: ['communication.moderation.case.read'],
+  MODERATION_TRIAGE: ['communication.moderation.case.triage'],
+  MODERATION_DECISION: ['communication.moderation.case.decision'],
+  MODERATION_APPEAL: ['communication.moderation.case.appeal'],
+  MODERATION_APPEAL_OUTCOME: ['communication.moderation.case.appeal_outcome'],
+  MODERATION_REMEDY_TARGETS: [
+    'communication.moderation.decision.remedy_targets',
+  ],
+  MODERATION_RESTRICT: ['communication.moderation.decision.restrict'],
+  MODERATION_RESTORE: ['communication.moderation.decision.restore'],
   // Feature 24 SV-8: the recorded owner of the tenant, in the handler.
   SCHOOL_TYPE_OWNER: [
     'school.institution_type.list',
@@ -563,6 +581,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'progression.policy.version.approve',
     'progression.policy.versions.list',
     'progression.policy.version.read',
+    'progression.policy.reference.add',
+    'progression.policy.references.list',
   ],
   // Review file: merge-receipts/verifier-lead-b0101-old-records.json.
   // supervisor ruling 2026-12-23, owner confirms before main
@@ -729,6 +749,14 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   TVET_REVIEW_LABEL_GATED: [
     'tvet.assessor_qualification_request.review',
     'tvet.placement_record_request.review',
+  ],
+  // J143/J144/J190: the real guard, each family, every mounted operation.
+  // Review file: merge-receipts/verifier-codex-old-governance-land.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  LMS_GOVERNANCE: [
+    'lms.governance.record.sources',
+    'lms.governance.record.history',
+    'lms.governance.record.publish',
   ],
   TVET_COMPETENCY_READ: [
     'tvet.competency.rule_version.read',

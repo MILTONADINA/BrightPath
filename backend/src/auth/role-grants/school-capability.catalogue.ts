@@ -424,6 +424,19 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'lms.forum.publish': { spec: '68:18', mfa: 'REQUIRED' },
   'lms.forum.read_drafts': { spec: '68:18', mfa: 'NONE' },
   'lms.forum.review': { spec: '68:18', mfa: 'NONE' },
+  // J143/J144/J190: review only; no release or storage authority.
+  'lms.governance.lms_capability_profile.manage': {
+    spec: '66:75',
+    mfa: 'REQUIRED',
+  },
+  'lms.governance.lms_external_resource_registry.manage': {
+    spec: '66:75',
+    mfa: 'REQUIRED',
+  },
+  'lms.governance.lms_transfer_limits.manage': {
+    spec: '69:82',
+    mfa: 'REQUIRED',
+  },
   'lms.offline.lease.renew': { spec: '69:18', mfa: 'NONE' },
   'lms.offline.lease.revoke': { spec: '69:18', mfa: 'NONE' },
   'lms.offline.preload.authorize': { spec: '69:18', mfa: 'NONE' },

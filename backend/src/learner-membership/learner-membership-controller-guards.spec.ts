@@ -19,6 +19,7 @@ describe('feature 22 controllers carry the feature operation guard', () => {
       'ProgressionBatchesController',
       'ProgressionDecisionsController',
       'ProgressionPoliciesController',
+      'ProgressionPolicyReferencesController',
       'TransfersController',
     ]);
   });

@@ -174,6 +174,11 @@ describe('FR-010 prototype modules stay absent', () => {
       // three record screens call only their record routes and the record
       // choices; no role admits, each route asks the grant or nomination.
       ['/records/learners', 'activity.result.record'],
+      // J143/J144/J190 BM-242: LMS school reviews only; each family is guarded
+      // by its own named school grant and factor. No release list changes.
+      // Review: merge-receipts/verifier-codex-old-governance-a9a6d453e8.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/records/lms-governance', 'lms.governance.lms_capability_profile.manage'],
       ['/records/staff', 'department.manage'],
       ['/records/participation-indicators', 'analytics.participation_definition.version_list'],
       // Reviewed FR-009e (CTO ruling 2026-12-23): the tenant owner's screens.
@@ -220,6 +225,11 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/cohort-members', 'release.cohort_membership.draft_list'],
       // Feature 67 FR-013: the governed LMS records page.
       ['/lms/governed-records', 'lms.discussion.hold.draft'],
+      // Reviewed (feature 09 FR-024.a): the moderation list is opened by triage and
+      // EmergencyConsolePage opens for any emergency duty; both are named school
+      // grants the backend checks again on every call (StoredCommCapabilityGrants).
+      ['/communication/moderation', 'communication.moderation.triage'],
+      ['/communication/emergency', 'communication.emergency.initiate'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

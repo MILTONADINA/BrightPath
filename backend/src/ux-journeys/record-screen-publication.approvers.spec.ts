@@ -26,6 +26,8 @@ import { ReleaseAuthorityProfileReader } from '../release-authority/release-auth
 import { RECORD_SCREEN_APPROVER_LISTS } from './record-screen-publication.helper';
 import { UxJourneysModule } from './ux-journeys.module';
 import { listed } from './grant-rows.spec-helper';
+import { buildProgressionPolicyWorld } from '../learner-membership/testing/progression-policy-world';
+import { recordScreensPublishedTo } from './record-screen-publication.helper';
 
 jest.setTimeout(300_000);
 
@@ -182,6 +184,7 @@ const TABLE = Object.entries({
   'security.retention_policy': 'security.retention_policy.draft.read',
   'security.round_assignments': 'security.round.assignment.read',
   'institution.programme': 'university.programme.draft_list',
+  'progression.policy': 'progression.policy.versions.list',
   'academic.subject_catalogue': 'academic.subject_catalogue.draft_list',
   'lms.discussion_holds': 'lms.governed.record.list',
   'lms.discussion_retention': 'lms.governed.record.list',
@@ -194,6 +197,35 @@ beforeAll(() => {
 afterAll(() => jest.restoreAllMocks());
 
 describe('FR-009f the screens of a school-named approver', () => {
+  it('J165 publishes the list for an issued drafting grant but not a bare operation', async () => {
+    const p = buildProgressionPolicyWorld({ grantOnly: true });
+    const { prisma, ids } = p.world;
+    const writer = p.person();
+    const other = p.person();
+    p.grantDrafting(writer);
+    p.grantRow(other, ids.school, {
+      operations: ['progression.policy.approve'],
+    });
+    Object.assign(prisma, {
+      access_grants: listed(prisma.rows('access_grants')),
+    });
+    const container = await Test.createTestingModule({
+      providers: [{ provide: PrismaService, useValue: prisma }],
+    }).compile();
+    const screens = (id: string) =>
+      recordScreensPublishedTo(
+        container.get(PrismaService),
+        ids.tenant,
+        ids.school,
+        id,
+      );
+    await expect(screens(writer.id)).resolves.toContain(
+      'progression.policy.versions.list',
+    );
+    await expect(screens(other.id)).resolves.not.toContain(
+      'progression.policy.versions.list',
+    );
+  });
   it('holds exactly the families that have a screen', () => {
     expect(RECORD_SCREEN_APPROVER_LISTS).toEqual(Object.fromEntries(TABLE));
   });

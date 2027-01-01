@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { LmsGovernanceModule } from './governance/lms-governance.module';
 import { LmsController } from './lms.controller';
 import { LmsMaterialsController } from './lms-materials.controller';
 import { LmsMaterialsWriteController } from './lms-materials-write.controller';
@@ -89,7 +90,7 @@ import { FilesStorageService } from '../files/files-storage.service';
 import { NamedLmsAssignmentGrants } from './named-lms-assignment-grants';
 
 @Module({
-  imports: [PrismaModule, AssignmentsModule],
+  imports: [PrismaModule, AssignmentsModule, LmsGovernanceModule],
   controllers: [
     LmsController,
     LmsMaterialsController,

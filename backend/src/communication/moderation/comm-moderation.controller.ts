@@ -7,6 +7,7 @@ import {
   Post,
   Req,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -16,10 +17,9 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { ReplayedThrough } from '../../common/interceptors/idempotency.interceptor';
 import { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../../auth/supabase.guard';
-import { requireActorId } from '../../common/require-actor-id';
-import { requireTenantId } from '../../common/require-tenant-id';
 import {
   CommModerationAppealDto,
   CommModerationAppealOutcomeDto,
@@ -28,13 +28,16 @@ import {
   CommModerationStepResponseDto,
   CommModerationTriageDto,
 } from '../dto/comm-moderation.dto';
+import { moderationReplayView } from './comm-moderation-replay-view.helper';
 import { CommModerationService } from './comm-moderation.service';
+import { ModerationActingSchoolInterceptor } from './comm-moderation-acting-school.interceptor';
+import { moderationCaller } from './comm-moderation-caller.helper';
 
 /**
  * features/feature-09 FR-007, FR-008, FR-011. Moderation steps on a reported message.
  * Reviewer routes need a distinct communication capability (FR-024) and refuse a
- * conflicted actor; no grant source exists yet, so they refuse with
- * COMM_CAPABILITY_NOT_GRANTED. Filing an appeal is the affected author's own act.
+ * conflicted actor; the grant is the stored named one at the case's school
+ * (FR-024.b). Filing an appeal is the affected author's own act.
  */
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
@@ -44,6 +47,7 @@ import { CommModerationService } from './comm-moderation.service';
 })
 @Controller('communication/moderation/cases/:reportId')
 @UseGuards(SupabaseGuard)
+@UseInterceptors(ModerationActingSchoolInterceptor)
 export class CommModerationController {
   constructor(private readonly moderation: CommModerationService) {}
 
@@ -54,10 +58,12 @@ export class CommModerationController {
     @Param('reportId', ParseUUIDPipe) reportId: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.moderation.view(ctx(req).tenantId, ctx(req).actorId, reportId);
+    const { tenantId, actorId } = moderationCaller(req);
+    return this.moderation.view(tenantId, actorId, reportId);
   }
 
   @Post('triage')
+  @ReplayedThrough(moderationReplayView)
   @ApiOperation({ summary: 'Triage a report without making a finding' })
   @ApiOkResponse({ type: CommModerationStepResponseDto })
   triage(
@@ -65,15 +71,19 @@ export class CommModerationController {
     @Body() dto: CommModerationTriageDto,
     @Req() req: AuthenticatedRequest,
   ) {
+    const { tenantId, actorId, proof, sessionId } = moderationCaller(req);
     return this.moderation.triage(
-      ctx(req).tenantId,
-      ctx(req).actorId,
+      tenantId,
+      actorId,
       reportId,
       dto,
+      proof[0],
+      sessionId,
     );
   }
 
   @Post('decision')
+  @ReplayedThrough(moderationReplayView)
   @ApiOperation({ summary: 'Record a reasoned moderation decision' })
   @ApiOkResponse({ type: CommModerationStepResponseDto })
   decide(
@@ -81,11 +91,14 @@ export class CommModerationController {
     @Body() dto: CommModerationDecisionDto,
     @Req() req: AuthenticatedRequest,
   ) {
+    const { tenantId, actorId, proof, sessionId } = moderationCaller(req);
     return this.moderation.decide(
-      ctx(req).tenantId,
-      ctx(req).actorId,
+      tenantId,
+      actorId,
       reportId,
       dto,
+      proof[0],
+      sessionId,
     );
   }
 
@@ -99,15 +112,12 @@ export class CommModerationController {
     @Body() dto: CommModerationAppealDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.moderation.appeal(
-      ctx(req).tenantId,
-      ctx(req).actorId,
-      reportId,
-      dto,
-    );
+    const { tenantId, actorId } = moderationCaller(req);
+    return this.moderation.appeal(tenantId, actorId, reportId, dto);
   }
 
   @Post('appeal-outcome')
+  @ReplayedThrough(moderationReplayView)
   @ApiOperation({ summary: 'Resolve an appeal as an independent reviewer' })
   @ApiOkResponse({ type: CommModerationStepResponseDto })
   resolveAppeal(
@@ -115,18 +125,14 @@ export class CommModerationController {
     @Body() dto: CommModerationAppealOutcomeDto,
     @Req() req: AuthenticatedRequest,
   ) {
+    const { tenantId, actorId, proof, sessionId } = moderationCaller(req);
     return this.moderation.resolveAppeal(
-      ctx(req).tenantId,
-      ctx(req).actorId,
+      tenantId,
+      actorId,
       reportId,
       dto,
+      proof[0],
+      sessionId,
     );
   }
-}
-
-function ctx(req: AuthenticatedRequest) {
-  return {
-    tenantId: requireTenantId(req.user?.tenant_id),
-    actorId: requireActorId(req.user?.sub),
-  };
 }

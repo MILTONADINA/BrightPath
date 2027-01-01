@@ -19,6 +19,7 @@ const SUB = '33333333-3333-4333-8333-333333333333';
 const ACTOR = '22222222-2222-4222-8222-222222222222';
 const NOW = new Date('2026-11-12T12:00:00Z');
 const DAY = 86_400_000;
+const allow = () => Promise.resolve();
 
 function makeDb(opts: { status?: string; policy?: boolean } = {}) {
   const cancellations: any[] = [];
@@ -133,7 +134,7 @@ describe('FR-018 tenant cancellation', () => {
     const row = await new TenantCancellationService(
       db.prisma,
       new UnconfiguredTenantBillingStop(),
-    ).cancel(TENANT, ACTOR, dto(), NOW);
+    ).cancel(TENANT, ACTOR, dto(), allow, NOW);
     expect(row.notice_ends_at.getTime()).toBe(NOW.getTime() + 30 * DAY);
     expect(row.appeal_ends_at.getTime()).toBe(NOW.getTime() + 14 * DAY);
     expect(row.effective_at.getTime()).toBe(NOW.getTime() + 30 * DAY);
@@ -154,7 +155,7 @@ describe('FR-018 tenant cancellation', () => {
       new TenantCancellationService(
         db.prisma,
         new UnconfiguredTenantBillingStop(),
-      ).cancel(TENANT, ACTOR, dto(), NOW),
+      ).cancel(TENANT, ACTOR, dto(), allow, NOW),
     ).rejects.toMatchObject({
       code: ErrorCode.TENANT_CANCELLATION_POLICY_UNAVAILABLE,
     });
@@ -170,7 +171,7 @@ describe('FR-018 tenant cancellation', () => {
         new TenantCancellationService(
           db.prisma,
           new UnconfiguredTenantBillingStop(),
-        ).cancel(TENANT, ACTOR, dto(), NOW),
+        ).cancel(TENANT, ACTOR, dto(), allow, NOW),
       ).rejects.toMatchObject({
         code: ErrorCode.TENANT_CANCELLATION_STATUS_REFUSED,
       });
@@ -186,9 +187,9 @@ describe('FR-018 tenant cancellation', () => {
         .mockResolvedValueOnce({ outcome: 'stopped', ref: 'stop-9' }),
     };
     const svc = new TenantCancellationService(db.prisma, port);
-    const first = await svc.cancel(TENANT, ACTOR, dto(), NOW);
+    const first = await svc.cancel(TENANT, ACTOR, dto(), allow, NOW);
     expect(first.billing_stop_state).toBe('pending');
-    const again = await svc.cancel(TENANT, ACTOR, dto(), NOW);
+    const again = await svc.cancel(TENANT, ACTOR, dto(), allow, NOW);
     expect(again.id).toBe(first.id);
     expect(again.billing_stop_state).toBe('stopped');
     expect((port.stop as jest.Mock).mock.calls[0][0].effectId).toBe(
@@ -207,12 +208,12 @@ describe('FR-018 tenant cancellation', () => {
     };
     const svc = new TenantCancellationService(db.prisma, port);
     expect(
-      (await svc.cancel(TENANT, ACTOR, dto(), NOW)).billing_stop_state,
+      (await svc.cancel(TENANT, ACTOR, dto(), allow, NOW)).billing_stop_state,
     ).toBe('pending');
     expect(
-      (await svc.cancel(TENANT, ACTOR, dto(), NOW)).billing_stop_state,
+      (await svc.cancel(TENANT, ACTOR, dto(), allow, NOW)).billing_stop_state,
     ).toBe('indeterminate');
-    await svc.cancel(TENANT, ACTOR, dto(), NOW);
+    await svc.cancel(TENANT, ACTOR, dto(), allow, NOW);
     expect(port.stop).toHaveBeenCalledTimes(2);
   });
 
@@ -222,15 +223,16 @@ describe('FR-018 tenant cancellation', () => {
       db.prisma,
       new UnconfiguredTenantBillingStop(),
     );
-    await svc.cancel(TENANT, ACTOR, dto(), NOW);
+    await svc.cancel(TENANT, ACTOR, dto(), allow, NOW);
     await expect(
-      svc.cancel(TENANT, ACTOR, dto({ intent_id: 'cancel-2' }), NOW),
+      svc.cancel(TENANT, ACTOR, dto({ intent_id: 'cancel-2' }), allow, NOW),
     ).rejects.toMatchObject({ code: ErrorCode.TENANT_CANCELLATION_CONFLICT });
     await expect(
       svc.cancel(
         TENANT,
         ACTOR,
         dto({ reason: 'Something else entirely' }),
+        allow,
         NOW,
       ),
     ).rejects.toMatchObject({ code: ErrorCode.LIFECYCLE_INTENT_CONFLICT });
@@ -241,7 +243,7 @@ describe('FR-018 tenant cancellation', () => {
     await new TenantCancellationService(
       db.prisma,
       new UnconfiguredTenantBillingStop(),
-    ).cancel(TENANT, ACTOR, dto(), NOW);
+    ).cancel(TENANT, ACTOR, dto(), allow, NOW);
     expect(db.events.map((e) => e.fact)).toEqual([
       'requested',
       'billing_stop_pending',

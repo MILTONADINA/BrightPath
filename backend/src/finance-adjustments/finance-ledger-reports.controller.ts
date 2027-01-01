@@ -35,6 +35,7 @@ import {
   FinanceAdjustmentsReportResponseDto,
 } from './dto/finance-adjustments-report.dto';
 import { FinanceAdjustmentsIntentOnlyDto } from './dto/finance-adjustments-policy.dto';
+import { SchoolDataExport } from '../common/decorators/school-data-export.decorator';
 
 /** Feature 18 report projections and snapshot exports (dark). */
 @ApiTags('Finance Adjustments')
@@ -62,6 +63,7 @@ export class FinanceLedgerReportsController {
   }
 
   @Post('exports')
+  @SchoolDataExport()
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
   @FinanceAdjustmentsOperation('finance.export.generate')
   @FinanceAdjustmentsMutationDocs()

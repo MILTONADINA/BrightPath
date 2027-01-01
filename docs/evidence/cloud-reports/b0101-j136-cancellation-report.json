@@ -1,0 +1,100 @@
+{
+ "brief": "lead-b0101-j136-cancellation",
+ "branch": "feature/cloud-b0101-j136-cancellation",
+ "base": "origin/dev 487a994598 (dev moved to dddcf09693 during the run; not merged)",
+ "verdict": "PARTIAL",
+ "head": "acb500c07f05c4e60153510a6caaee77f6ae4beb (code; this report is the commit after it)",
+ "items": [
+  {
+   "item": "1 school screen: cancel, effective date, what stays readable, policy version",
+   "FINAL": "yes",
+   "note": "apps/portal/src/pages/tenancy-lifecycle/organization/OwnerServicePage.tsx and ScheduledCancellationNotice.tsx. After the effective time the review read is refused by the cancellation boundary and the screen only says the service is cancelled and export stays open."
+  },
+  {
+   "item": "2 one export over HTTP through the whole chain after a cancellation",
+   "FINAL": "yes",
+   "note": "backend/src/tenancy-lifecycle/cancellation-export.app.repo-contract.test.ts, POST /api/v1/gdpr/data-export. Credential intake replaced (principal attached before every guard; elevation row seeded); the exporter holds an admin role label because dev's route still reads one (backend/src/gdpr/gdpr.controller.ts:102)."
+  },
+  {
+   "item": "3 API module uses the generated operations",
+   "FINAL": "yes",
+   "note": "apps/portal/src/lib/api/cancellation.ts"
+  },
+  {
+   "item": "ruling 2 stale draft publish answers 409",
+   "FINAL": "yes",
+   "note": "dev already required it; kept"
+  },
+  {
+   "item": "ruling 3 valid_to before effective_from refused when drafting",
+   "FINAL": "no",
+   "note": "dev's draft DTO has no valid_to (backend/src/tenancy-lifecycle/dto/cancellation-terms.dto.ts), so there is no input to refuse. Publish has no dialog; it is keyed by version id and reviewed_version. Draft intent is kept per content."
+  },
+  {
+   "item": "ruling 4 INV-AUTHZ-564",
+   "FINAL": "yes",
+   "note": "added to docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md, describing dev's cancellation-terms writer only (not subscription_policies)"
+  },
+  {
+   "item": "never a role label",
+   "FINAL": "no",
+   "note": "backend/src/tenancy-lifecycle/cancellation-terms.controller.ts:@Roles(UserRole.PLATFORM_ADMIN) and several export routes are still label-gated on dev; unchanged"
+  },
+  {
+   "item": "whole-way HTTP refusals for the platform draft/publish with only-grant operators",
+   "FINAL": "no",
+   "note": "dev's writer; covered by unit specs, not a whole-chain test"
+  }
+ ],
+ "provisional": [
+  "The b1231 commercial-policies module was NOT copied: dev already has a two-person writer for tenant_cancellation_policies (FR-018b) and a second writer would conflict with it. Only what dev lacked was ported: the export exemption, the paid-period floor and always-retained export.",
+  "The export exemption applies once a cancellation is scheduled and after it takes effect; it lifts only the cancellation boundary and the subscription 402, never a route's own authorization, release or purpose gate. Disabled exports stay disabled; FeatureEntitlementGuard on the student export may still refuse a lapsed plan.",
+  "The three acts use @SkipIdempotency instead of @ReplayedThrough (ReplayView has no actor): every retry runs the live read and the domain replay.",
+  "The second factor is read after the lock through the session_elevations adapter with the transaction.",
+  "One intent is one person's act: the same intent from another person or with other content is refused.",
+  "New rules are written as FR-018c in features/feature-36-tenancy-lifecycle.md."
+ ],
+ "tests": {
+  "backend jest release-catalogue common tenancy-lifecycle release-authority auth gdpr export": "Tests: 53 failed, 23181 passed, 23234 total; base: 52 failed, 23165 passed. The one new failure (first-school-platform-execution row 2, extra undefined argument) was fixed and rerun: src/tenancy-lifecycle + that spec Tests: 1 failed, 492 passed, 493 total (the base red G2.6). The wide run was not repeated after that fix.",
+  "backend repo-contract tenant-owner cancellation": "Tests: 47 passed, 47 total",
+  "portal vitest, whole suite": "Tests 41 failed | 31046 passed (31087); the same 14 files on base: 41 failed, same names",
+  "backend tsc, eslint on changed files": "clean",
+  "portal typecheck": "0 errors",
+  "census-pins --check": "PASS, no REFUSED line",
+  "mutation proof": "removing @SchoolDataExport from gdpr.controller made the whole-chain export test fail, then restored; cancellation-recheck spec was 9 of 9 red before the implementation; the export unit spec was not observed red first",
+  "gitleaks git --log-opts=origin/dev..HEAD": "no leaks found, exit 0"
+ },
+ "reds_by_name": {
+  "backend, on base too": [
+   "alumni-outcomes evidence-registration: AC3 registered default bindings",
+   "INV-AUTHZ-355 every writer of a profile row",
+   "OWNER-GRANT-001 DenyAll grant-source rebinding (3 tests)",
+   "OWNER-GRANT-001 closed catalogue: gate [37]",
+   "PREFLIGHT G2.6 V1 effectful route set",
+   "the rest of the 29 red suites of the wide run, identical on base (pagination route census, DTO and route censuses, G1.6, G3.3, TCB closure, SEC-064)"
+  ],
+  "portal, on base too": [
+   "FR-010.prototypeModulesAbsent",
+   "AssessmentsManagement(.quiz-journey)",
+   "bindings-1 operations-census, screen-states, screens-a11y",
+   "portal-capability-id-census",
+   "teacherEntries.declarations",
+   "g52-receipt-census",
+   "env-projection",
+   "no-api-service-worker-cache",
+   "portal-csv-guard",
+   "portal-version-actions",
+   "attendance-wrappers.openapi"
+  ],
+  "gates, on base too": [
+   "scripts/check-openapi-freshness.mjs fails to build: 'Cannot find name jest' in src/common/testing/app-module-routes.spec-helper.ts; openapi.json was exported with npm run swagger:export under the gate's environment, so its byte match is not verified by the gate",
+   "scripts/check-spec-traceability.mjs: INV-AUTHZ-610 cites a test no gate runs"
+  ]
+ },
+ "not_run": [
+  "canonical backend verification and the verification-gatekeeper: no Docker here (INDETERMINATE)",
+  "Dart clients not regenerated (stale for OwnerCancellationReviewDto.scheduled)",
+  "census pins and release lists not moved"
+ ],
+ "hand_written": "43 files, +1238 -174 against origin/dev, excluding backend/openapi.json (the generated shared projection did not change in git)"
+}

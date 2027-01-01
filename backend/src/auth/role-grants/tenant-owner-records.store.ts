@@ -15,8 +15,14 @@ import type {
 export class PrismaTenantOwnerRecords implements TenantOwnerRecordSource {
   constructor(private readonly prisma: PrismaService) {}
 
-  async ownerOf(tenantId: string): Promise<TenantOwnerRecord | null> {
-    const row = await this.prisma.tenant_owner_records.findFirst({
+  async ownerOf(
+    tenantId: string,
+    tx?: unknown,
+  ): Promise<TenantOwnerRecord | null> {
+    const row = await (
+      (tx as Pick<PrismaService, 'tenant_owner_records'> | undefined) ??
+      this.prisma
+    ).tenant_owner_records.findFirst({
       where: { tenant_id: tenantId, ended_at: null },
       select: {
         tenant_id: true,

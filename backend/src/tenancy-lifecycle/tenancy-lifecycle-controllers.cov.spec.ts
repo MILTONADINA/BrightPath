@@ -135,7 +135,12 @@ describe('tenant state controllers', () => {
     const c = new TenantCancellationController(a as never, s as never);
     await expect(c.cancel(TENANT, dto, req)).resolves.toEqual({ r: 'cancel' });
     expect(a.assert).toHaveBeenCalledWith(ACTOR, 'tenant.cancel', req, TENANT);
-    expect(s.cancel).toHaveBeenCalledWith(TENANT, ACTOR, dto);
+    expect(s.cancel).toHaveBeenCalledWith(
+      TENANT,
+      ACTOR,
+      dto,
+      expect.any(Function),
+    );
     a.assert.mockRejectedValue(denial);
     await expect(c.cancel(TENANT, dto, req)).rejects.toBe(denial);
     expect(s.cancel).toHaveBeenCalledTimes(1);

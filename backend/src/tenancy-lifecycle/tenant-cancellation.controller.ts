@@ -23,6 +23,7 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { SkipIdempotency } from '../common/skip-idempotency.decorator';
 import {
   OwnerCancellationReviewDto,
   TenancyLifecycleCancelServiceDto,
@@ -73,6 +74,7 @@ export class TenantCancellationController {
   }
 
   @Post()
+  @SkipIdempotency()
   @ApiOperation({
     summary:
       'Cancel commercial service under the approved policy (TENANT_CANCEL); not deletion',
@@ -95,6 +97,8 @@ export class TenantCancellationController {
     const actor = requestGrantPrincipalId(req);
     const own = ownPathTenant(req, tenantId, 'tenant.cancel');
     await this.authority.assert(actor, 'tenant.cancel', req, own);
-    return this.cancellations.cancel(own, actor, dto);
+    return this.cancellations.cancel(own, actor, dto, (tx) =>
+      this.authority.assert(actor, 'tenant.cancel', req, own, tx),
+    );
   }
 }

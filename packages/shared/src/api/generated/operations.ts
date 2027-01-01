@@ -13387,6 +13387,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/organization/schools/{id}/name-versions',
     tags: ['Organization'],
   },
+  SchoolStandingController_read: {
+    method: 'GET',
+    path: '/api/v1/practice/school-standing',
+    tags: ['Practice signup'],
+  },
   SearchController_getStats: {
     method: 'GET',
     path: '/api/v1/search/stats',
@@ -14051,6 +14056,36 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/auth/signup-intents/send-resume',
     tags: ['Auth'],
+  },
+  SignupPersonBffController_bootstrap: {
+    method: 'POST',
+    path: '/api/v1/practice/signup/bootstrap',
+    tags: ['Practice signup'],
+  },
+  SignupPersonBffController_confirm: {
+    method: 'POST',
+    path: '/api/v1/practice/signup/confirm',
+    tags: ['Practice signup'],
+  },
+  SignupPersonBffController_register: {
+    method: 'POST',
+    path: '/api/v1/practice/signup/register',
+    tags: ['Practice signup'],
+  },
+  SignupPersonBffController_resume: {
+    method: 'GET',
+    path: '/api/v1/practice/signup/resume',
+    tags: ['Practice signup'],
+  },
+  SignupPersonBffController_school: {
+    method: 'POST',
+    path: '/api/v1/practice/signup/school',
+    tags: ['Practice signup'],
+  },
+  SignupSchoolOfferController_read: {
+    method: 'GET',
+    path: '/api/v1/practice/school-offer',
+    tags: ['Practice signup'],
   },
   SlugClaimController_confirm: {
     method: 'POST',

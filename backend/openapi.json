@@ -23496,6 +23496,387 @@
         ]
       }
     },
+    "/api/v1/practice/signup/bootstrap": {
+      "post": {
+        "operationId": "SignupPersonBffController_bootstrap",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SignupBffProgressDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Create restricted pre-school HttpOnly custody",
+        "tags": [
+          "Practice signup"
+        ]
+      }
+    },
+    "/api/v1/practice/signup/resume": {
+      "get": {
+        "operationId": "SignupPersonBffController_resume",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SignupBffProgressDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Resume only this server-held signup intent",
+        "tags": [
+          "Practice signup"
+        ]
+      }
+    },
+    "/api/v1/practice/signup/register": {
+      "post": {
+        "operationId": "SignupPersonBffController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupBffRegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SignupBffProgressDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Register a person in the bound signup intent",
+        "tags": [
+          "Practice signup"
+        ]
+      }
+    },
+    "/api/v1/practice/signup/confirm": {
+      "post": {
+        "operationId": "SignupPersonBffController_confirm",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupBffConfirmDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SignupBffProgressDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Confirm the challenge held by this signup intent",
+        "tags": [
+          "Practice signup"
+        ]
+      }
+    },
+    "/api/v1/practice/signup/school": {
+      "post": {
+        "operationId": "SignupPersonBffController_school",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupBffSchoolDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SignupBffSchoolOpenedDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Open the confirmed person school and replace signup custody",
+        "tags": [
+          "Practice signup"
+        ]
+      }
+    },
+    "/api/v1/practice/school-standing": {
+      "get": {
+        "operationId": "SchoolStandingController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchoolStandingDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "This school state and trial days left",
+        "tags": [
+          "Practice signup"
+        ]
+      }
+    },
+    "/api/v1/practice/school-offer": {
+      "get": {
+        "operationId": "SignupSchoolOfferController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SignupSchoolOfferDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "This school trial terms and price, for its owner of record",
+        "tags": [
+          "Practice signup"
+        ]
+      }
+    },
     "/api/v1/access/grants/delegable": {
       "get": {
         "operationId": "PrincipalCapabilitiesController_delegable",
@@ -248219,6 +248600,281 @@
         "required": [
           "status",
           "current_included"
+        ]
+      },
+      "SignupBffPriceDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "unpublished",
+              "unreadable"
+            ]
+          },
+          "trial_days": {
+            "type": "number",
+            "minimum": 1
+          },
+          "price_list_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "region_map_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "countries": {
+            "type": "object",
+            "description": "Country code to KENYA, AFRICA or WORLD"
+          },
+          "regions": {
+            "type": "object",
+            "description": "Region to currency, period, unit_minor and minimum_minor"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "SignupBffProgressDto": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string",
+            "enum": [
+              "register",
+              "confirm_email",
+              "school_details"
+            ]
+          },
+          "price": {
+            "$ref": "#/components/schemas/SignupBffPriceDto"
+          }
+        },
+        "required": [
+          "stage"
+        ]
+      },
+      "SignupBffRegisterDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 320
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 1024,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "SignupBffConfirmDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^\\d{6}$",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "SignupBffSchoolDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 255
+          },
+          "country_code": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "institution_type": {
+            "type": "string",
+            "enum": [
+              "PRE_PRIMARY",
+              "PRIMARY",
+              "SECONDARY",
+              "COLLEGE",
+              "POLYTECHNIC",
+              "TVET",
+              "UNIVERSITY"
+            ]
+          },
+          "topology": {
+            "type": "string",
+            "enum": [
+              "standalone",
+              "group"
+            ]
+          },
+          "expected_student_count": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 1024,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "name",
+          "country_code",
+          "institution_type",
+          "topology",
+          "expected_student_count",
+          "password"
+        ]
+      },
+      "SignupBffSchoolOpenedDto": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string",
+            "enum": [
+              "open"
+            ]
+          },
+          "trialEndsAt": {
+            "type": "string",
+            "format": "date-time",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "stage",
+          "trialEndsAt"
+        ]
+      },
+      "SchoolStandingDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "trial",
+              "paid",
+              "grace",
+              "read_only",
+              "restricted"
+            ]
+          },
+          "daysLeft": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 366
+          },
+          "trialEndsAt": {
+            "type": "string",
+            "format": "date-time",
+            "maxLength": 40
+          },
+          "mayWrite": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "state",
+          "daysLeft",
+          "trialEndsAt",
+          "mayWrite"
+        ]
+      },
+      "SignupSchoolPriceDto": {
+        "type": "object",
+        "properties": {
+          "region": {
+            "type": "string",
+            "enum": [
+              "KENYA",
+              "AFRICA",
+              "WORLD"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "KES",
+              "USD"
+            ]
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "term",
+              "month"
+            ]
+          },
+          "unit_minor": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "maxLength": 30
+          },
+          "minimum_minor": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "maxLength": 30
+          },
+          "price_list_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "region_map_version_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "region",
+          "currency",
+          "period",
+          "unit_minor",
+          "minimum_minor",
+          "price_list_version_id",
+          "region_map_version_id"
+        ]
+      },
+      "SignupSchoolOfferDto": {
+        "type": "object",
+        "properties": {
+          "school_ref": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "trial_days": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 366
+          },
+          "trial_terms_ref": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "price": {
+            "$ref": "#/components/schemas/SignupSchoolPriceDto"
+          }
+        },
+        "required": [
+          "school_ref",
+          "trial_days",
+          "trial_terms_ref",
+          "price"
         ]
       },
       "PrincipalDelegableOperationView": {

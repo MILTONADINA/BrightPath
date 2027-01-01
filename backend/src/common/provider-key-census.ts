@@ -221,6 +221,11 @@ export const PROVIDER_KEY_CENSUS: readonly ProviderKeyEntry[] = Object.freeze([
     owner_decisions: [TOKENS],
   }),
   ownKey(
+    'SELF_SIGNUP_HASH_KEY',
+    'Keyed hash for self sign-up custody, codes and budgets (practice only)',
+    ['signup-integration/signup-person-bff.runtime.ts'],
+  ),
+  ownKey(
     'AUTH_CEREMONY_HASH_KEY',
     'Keyed hash for sign-in ceremony budgets and the internal provider transport',
     [

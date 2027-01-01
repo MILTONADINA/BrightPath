@@ -161,9 +161,12 @@ import {
   proveSelfPasswordStatus,
   proveSelfProfile,
   proveSelfRoles,
+  proveSelfSchoolOffer,
+  proveSelfSchoolStanding,
 } from './G3.3.self-rows.spec-helper';
 import { proveNamedSafetyRead } from './G3.3.named-read-rows.spec-helper';
 import { proveNotificationInbox } from './G3.3.notification-rows.spec-helper';
+import { proveSignupCeremony } from './G3.3.signup-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
 import {
   proveAssessmentListRead,
@@ -248,6 +251,9 @@ const PROVERS = {
   NOTIFICATION_INBOX: proveNotificationInbox,
   SELF_PROFILE: proveSelfProfile,
   SELF_CAPABILITIES: proveSelfCapabilities,
+  SELF_SCHOOL_STANDING: proveSelfSchoolStanding,
+  SELF_SCHOOL_OFFER: proveSelfSchoolOffer,
+  SIGNUP_CEREMONY: proveSignupCeremony,
   PROVIDER_CALLBACK: proveProviderCallback,
   SETUP_COMPLETION: proveSetupCompletion,
   DISABLED_CEREMONY: proveDisabledCeremony,
@@ -688,6 +694,15 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'notification.inbox.mark-read',
   ],
   SELF_PROFILE: ['identity.self.profile.read'],
+  SELF_SCHOOL_STANDING: ['signup.school-standing.read'],
+  SELF_SCHOOL_OFFER: ['signup.school-offer.read'],
+  SIGNUP_CEREMONY: [
+    'signup.intent.bootstrap',
+    'signup.intent.resume',
+    'signup.person.register',
+    'signup.person.confirm',
+    'signup.school.open',
+  ],
   SELF_CAPABILITIES: ['identity.self.capabilities.read'],
   PROVIDER_CALLBACK: ['finance.provider.callback'],
   SETUP_COMPLETION: ['auth.bff.setup_complete'],

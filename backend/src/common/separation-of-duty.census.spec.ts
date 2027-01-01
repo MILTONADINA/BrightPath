@@ -516,6 +516,19 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // Self sign-up. The two reads change nothing.
+  'signup.school-standing.read',
+  'signup.school-offer.read',
+  // Tenant bootstrap: a new school has no second person (PROVISIONAL, owner
+  // confirms before main). The founder role and scope are fixed by the policy
+  // version, no request field sets an offer value, and the entry is disabled and
+  // on no release list (signup.entries.spec.ts).
+  'signup.school.open',
+  // Custody for one new sign-up, and a person acting only on their own.
+  'signup.intent.bootstrap',
+  'signup.intent.resume',
+  'signup.person.register',
+  'signup.person.confirm',
   // Feature 91 reads: they record and decide nothing.
   'tvet.competency.rule_version.read',
   'tvet.competency.attempt.list',

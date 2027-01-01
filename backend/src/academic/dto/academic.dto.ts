@@ -581,3 +581,9 @@ export class UpdateCourseDto {
   @IsUUID()
   program_id?: string;
 }
+
+/** The grade-level list's query and page. */
+export {
+  ApiGradeLevelPageOk,
+  GradeLevelListQueryDto,
+} from './grade-level-page.dto';

@@ -31,6 +31,7 @@ import {
   CreateAcademicYearDto,
   UpdateAcademicYearDto,
 } from './academic/dto/academic.dto';
+import { AdmitsLevelHolder } from './common/school-holder-list-door';
 import { assertTenantWideOrganizationScope } from './common/organization-scope.helper';
 
 @ApiTags('Academic')
@@ -76,6 +77,7 @@ export class AcademicController {
     UserRole.EXAM_OFFICER,
     UserRole.OWNER,
   )
+  @AdmitsLevelHolder()
   @ApiOperation({ summary: 'List all academic years for the current tenant' })
   @ApiResponse({
     status: 200,

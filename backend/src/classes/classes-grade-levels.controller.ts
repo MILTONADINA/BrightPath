@@ -30,6 +30,10 @@ import {
   AdmitsBySchoolGrant,
   type SchoolGrantRequest,
 } from '../auth/role-grants/school-grant-route';
+import {
+  AdmitsLevelHolder,
+  heldSchools,
+} from '../common/school-holder-list-door';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import {
   CreateGradeLevelDto,
@@ -53,6 +57,7 @@ export class ClassesGradeLevelsController {
 
   @Get('grade-levels')
   @Roles(...CLASSES_READ_ROLES)
+  @AdmitsLevelHolder()
   @ApiOperation({ summary: 'List all grade levels' })
   @ApiResponse({
     status: 200,
@@ -62,6 +67,7 @@ export class ClassesGradeLevelsController {
   findAllGradeLevels(@Req() req: Request) {
     return this.classesService.findAllGradeLevels(
       requireActorId(req.user?.sub),
+      heldSchools(req),
     );
   }
 

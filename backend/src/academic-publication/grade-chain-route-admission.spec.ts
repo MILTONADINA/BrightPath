@@ -193,7 +193,7 @@ describe('BP-ASSESSMENT-POLICY-001 BP-ASSESSMENT-DEFINE-001 BP-GRADE-DRAFT-001 B
         [method](url)
         .set({
           'x-who': who,
-          'idempotency-key': `chain-${randomUUID()}`,
+          'idempotency-key': randomUUID(),
           ...extra,
         });
       return body ? call.send(body) : call;

@@ -8943,6 +8943,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:academic.grade_level.create',
   },
+  ...gradeLevelScreenEntries(),
   // PENDING REGISTRATION (ledger BM-296): its own id, on no release list.
   // Replay contract: @DurableMutation on the route (feature 31 AS-CI1..AS-CI5).
   {
@@ -11692,5 +11693,120 @@ function tenantOwnerLifecycleEntries(): CatalogueEntry[] {
       'one school of the session tenant within the caller school scope, at most 100 rows',
       'the minimized staff directory fields',
     ),
+  ];
+}
+
+/**
+ * Feature 30 AS-GL1: the Grade Levels screen's routes. PENDING REGISTRATION
+ * (ledger BM-242): each cites its own id, on no release list, and is deny-only,
+ * so a release-restricted runtime refuses it. INTENT_ID is the only value an
+ * effectful row may declare: no route here replays an intent id yet, so that
+ * must be built before any write is admitted.
+ */
+function gradeLevelScreenEntry(
+  operation: string,
+  binding: string,
+  requirement: string,
+  purpose: string,
+  projection: string,
+): CatalogueEntry {
+  const reads = binding.startsWith('GET ');
+  return {
+    catalogue_operation_id: operation,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: requirement,
+    acceptance_ids: [requirement.replace(/-001$/, '-AC-001')],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: reads ? 'NONE' : 'ZERO_OR_ONE',
+    idempotency: reads ? 'NONE' : 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: reads
+      ? 'denial-audited-no-payload'
+      : 'mutation-and-denial-audited',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: reads
+      ? 'repeat the read after session or grant refresh'
+      : operation === 'academic.grade_level.add'
+        ? 'a retry with the same intent_id and content gets the first result'
+        : 'read the grade-level list before trying again',
+    purpose,
+    resource_scope: 'grade levels of the caller school scope in one tenant',
+    duty_separation: 'no publication or approval is part of this operation',
+    projection,
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
+    semantic_digest: `sem.v1:${operation}`,
+  };
+}
+
+function gradeLevelScreenEntries(): CatalogueEntry[] {
+  return [
+    gradeLevelScreenEntry(
+      'academic.grade_level.list',
+      'GET /api/v1/academic/grade-levels',
+      'BP-SCHOOL-GRADE-LIST-001',
+      'list the grade levels of the schools the caller reads',
+      'at most 100 grade levels per page',
+    ),
+    gradeLevelScreenEntry(
+      'academic.grade_level.add',
+      'POST /api/v1/academic/grade-levels',
+      'BP-SCHOOL-GRADE-ADD-001',
+      'create one grade level from the Grade Levels screen',
+      'the stored grade level only',
+    ),
+    gradeLevelScreenEntry(
+      'academic.grade_level.read',
+      'GET /api/v1/academic/grade-levels/:id',
+      'BP-SCHOOL-GRADE-READ-001',
+      'read one grade level',
+      'one grade level',
+    ),
+    gradeLevelScreenEntry(
+      'academic.grade_level.update',
+      'PATCH /api/v1/academic/grade-levels/:id',
+      'BP-SCHOOL-GRADE-AMEND-001',
+      'change one grade level',
+      'the stored grade level only',
+    ),
+    gradeLevelScreenEntry(
+      'academic.grade_level.delete',
+      'DELETE /api/v1/academic/grade-levels/:id',
+      'BP-SCHOOL-GRADE-REMOVE-001',
+      'delete one grade level',
+      'the outcome of the deletion only',
+    ),
+    gradeLevelScreenEntry(
+      'academic.grade_level.schools',
+      'GET /api/v1/academic/grade-level-schools',
+      'BP-SCHOOL-GRADE-SCHOOLS-001',
+      'list the schools whose grade levels the caller may set up',
+      'at most 100 schools per page, id and name only',
+    ),
+    // The screen's create records a client audit event; its own pending id.
+    {
+      ...gradeLevelScreenEntry(
+        'security.client_event.record',
+        'POST /api/v1/security/events',
+        'BP-SECURITY-CLIENT-EVENT-001',
+        'record one client-asserted audit event of the signed-in person',
+        'the outcome of the write only',
+      ),
+      scope_kind: 'TENANT',
+      data_class: 'TENANT_IDENTITY_RECORD',
+      resource_scope: 'the signed-in person inside the session tenant',
+      recovery_path:
+        'no intent id is replayed: a repeat appends one more event',
+    },
   ];
 }

@@ -43,6 +43,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Subject Versions", href: "/settings/locale-policy/subjects", icon: MenuBookIcon },
   // Listed once: an administrator's dashboard block adds "Classes" first.
   { label: "Classes", href: "/admin/classes", icon: GroupsIcon },
+  { label: "Grade Levels", href: "/admin/grade-levels", icon: LayersIcon },
   { label: "Classes and Cohorts", href: "/academic/cohort-versions", icon: GroupsIcon },
   { label: "Subject option groups", href: "/academic/options", icon: GroupsIcon },
   { label: "Learner subject choices", href: "/academic/selections", icon: GroupsIcon },

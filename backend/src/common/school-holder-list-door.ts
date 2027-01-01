@@ -22,6 +22,15 @@ import { isImpersonatedRequest } from './request-identity';
 export const COHORT_HOLDER_DOOR = 'cohortHolderReadDoor';
 export const AdmitsCohortHolder = () => SetMetadata(COHORT_HOLDER_DOOR, true);
 
+/** Feature 30 AS-GL2, AS-GL3: the same door for the grade-level capability. */
+export const LEVEL_HOLDER_DOOR = 'levelHolderReadDoor';
+export const AdmitsLevelHolder = () => SetMetadata(LEVEL_HOLDER_DOOR, true);
+
+const DOORS = [
+  [COHORT_HOLDER_DOOR, 'BP-ACADEMIC-COHORT-001'],
+  [LEVEL_HOLDER_DOOR, 'BP-ACADEMIC-LEVEL-001'],
+] as const;
+
 type HeldRequest = RoleScopedRequest & { heldSchools?: readonly string[] };
 
 const denials = new Logger('RolesGuard');
@@ -32,18 +41,20 @@ export async function admitCohortHolder(
   request: RoleScopedRequest,
   principal: { userId: string; tenantId: string | undefined },
 ): Promise<boolean> {
-  const declared = deps.reflector.getAllAndOverride<boolean | undefined>(
-    COHORT_HOLDER_DOOR,
-    [context.getHandler()],
+  const door = DOORS.find(
+    ([key]) =>
+      deps.reflector.getAllAndOverride<boolean | undefined>(key, [
+        context.getHandler(),
+      ]) === true,
   );
   const { userId: principalId, tenantId } = principal;
-  if (!declared || !tenantId || isImpersonatedRequest(request)) return false;
+  if (!door || !tenantId || isImpersonatedRequest(request)) return false;
   assertNoSuppliedTenantMismatch(request, tenantId, principalId, denials);
   const grantedSchools = grantSchools(
     await schoolCapabilityGrants(deps.prisma, {
       tenantId,
       principalId,
-      capabilities: ['BP-ACADEMIC-COHORT-001'],
+      capabilities: [door[1]],
     }),
   );
   if (grantedSchools.length === 0) return false;

@@ -4,7 +4,6 @@
  * are read again at release. Sending is off: nothing leaves the server.
  */
 import {
-  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -12,21 +11,20 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { Prisma } from '@prisma/client';
-import { loadSessionElevation } from '../../../auth/mfa-session-proof.helper';
-import { holdsCapability } from '../../../auth/role-grants/school-capability-holding.helper';
 import { beforeWrite } from '../../../common/errors/before-write.helper';
 import { idempotencyFingerprint } from '../../../common/idempotency-fingerprint.helper';
-import { withNaturalKeyLock } from '../../../common/natural-key-lock.helper';
 import { PrismaService } from '../../../prisma/prisma.service';
 import type {
   ReportCardReleaseDraftDto,
   ReportCardReleaseDto,
 } from './report-card-release.dto';
+import type { ReleaseAccess } from './report-card-release.guard';
 import {
-  REPORT_CARD_RELEASE_CAPABILITY,
-  type ReleaseAccess,
-} from './report-card-release.guard';
+  lockedRun,
+  requireLive,
+  stale,
+  view,
+} from './report-card-release.write.helper';
 import {
   isGuardianInRun,
   readRecipients,
@@ -35,21 +33,6 @@ import {
 } from './report-card-release.recipients';
 
 export const SENDING_KEY = 'REPORT_CARD_DELIVERY_SENDING';
-
-const stale = () =>
-  new ConflictException({ code: 'REPORT_CARD_RELEASE_STALE_OR_REUSED' });
-
-const view = (row: {
-  id: string;
-  state: string;
-  version: string;
-  released_at: Date | null;
-}) => ({
-  id: row.id,
-  state: row.state,
-  version: row.version,
-  released_at: row.released_at?.toISOString() ?? null,
-});
 
 @Injectable()
 export class ReportCardReleaseService {
@@ -70,9 +53,9 @@ export class ReportCardReleaseService {
       ...scope,
       version: dto.version,
     });
-    return this.locked(scope, async (tx) => {
+    return lockedRun(this.prisma, scope, async (tx) => {
       const prior = await beforeWrite(async () => {
-        await this.requireLive(tx, access, scope.organizationId);
+        await requireLive(tx, access, scope.organizationId);
         const row = await tx.report_card_releases.findFirst({
           where: {
             tenant_id: scope.tenantId,
@@ -133,9 +116,9 @@ export class ReportCardReleaseService {
       organizationId: dto.organization_id,
       version: dto.version,
     });
-    return this.locked(scope, async (tx) => {
+    return lockedRun(this.prisma, scope, async (tx) => {
       const step = await beforeWrite(async () => {
-        await this.requireLive(tx, access, scope.organizationId);
+        await requireLive(tx, access, scope.organizationId);
         const row = await tx.report_card_releases.findFirst({
           where: {
             id,
@@ -203,45 +186,5 @@ export class ReportCardReleaseService {
       });
       return view(updated);
     });
-  }
-
-  private locked<T>(
-    scope: RunScope,
-    work: (tx: Prisma.TransactionClient) => Promise<T>,
-  ): Promise<T> {
-    return withNaturalKeyLock(
-      this.prisma,
-      'report-card-release',
-      [
-        scope.tenantId,
-        scope.organizationId,
-        scope.termId,
-        scope.classSectionId,
-      ],
-      work,
-    );
-  }
-
-  private async requireLive(
-    tx: Prisma.TransactionClient,
-    access: ReleaseAccess,
-    organizationId: string,
-  ): Promise<void> {
-    const proof = await loadSessionElevation(
-      tx,
-      access.actorId,
-      access.sessionId,
-    );
-    const held = await holdsCapability(
-      access.tenantId,
-      organizationId,
-      REPORT_CARD_RELEASE_CAPABILITY,
-      access.actorId,
-      new Date(),
-      tx,
-      proof !== null,
-    );
-    if (!held)
-      throw new ForbiddenException({ code: 'OPERATION.NOT_PERMITTED' });
   }
 }

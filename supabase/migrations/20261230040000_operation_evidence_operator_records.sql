@@ -3,7 +3,7 @@
 -- digests only, no tenant records), owner: release authority (feature 55), like
 -- operation_evidence_links. Links and records are append-only: a wrong one is
 -- superseded, never changed or deleted.
--- Reversal is a new migration that drops the triggers, then this table.
+-- Forward recovery: a new migration drops the triggers, then this table.
 
 CREATE TABLE IF NOT EXISTS public.operation_evidence_operator_records (
   id             uuid PRIMARY KEY REFERENCES public.operation_evidence_links(id),

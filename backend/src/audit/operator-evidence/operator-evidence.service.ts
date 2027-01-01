@@ -5,7 +5,6 @@
  */
 import { randomUUID } from 'crypto';
 import {
-  ConflictException,
   ForbiddenException,
   Injectable,
   Optional,
@@ -20,7 +19,6 @@ import { beforeWrite } from '../../common/errors/before-write.helper';
 import { idempotencyFingerprint } from '../../common/idempotency-fingerprint.helper';
 import { withNaturalKeyLock } from '../../common/natural-key-lock.helper';
 import { PrismaService } from '../../prisma/prisma.service';
-import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
 import {
   evaluateCompletionChain,
   type ChainLinkKind,
@@ -34,34 +32,16 @@ import type {
   OperatorEvidenceCatalogueQueryDto,
   RecordOperatorEvidenceDto,
 } from './operator-evidence.dto';
+import {
+  assertCatalogued,
+  assertSlot,
+  operationIds,
+  REFERENCE_PREFIX,
+  replayed,
+  view,
+} from './operator-evidence.records.helper';
 
 export const OPERATOR_EVIDENCE_CAPABILITY = 'ops.operation_evidence.record';
-const REFERENCE_PREFIX = 'sha256:';
-
-const operationIds = (): string[] =>
-  [
-    ...new Set(RELEASE_CATALOGUE_ENTRIES.map((e) => e.catalogue_operation_id)),
-  ].sort();
-
-interface LinkRow {
-  id: string;
-  operation_id: string;
-  link_kind: string;
-  evidence_kind: string | null;
-  declared_evidence_kinds: string[];
-  reference: string;
-  artifact_digest: string | null;
-  recorded_at: Date;
-}
-
-const view = (link: LinkRow, current: string | null) => ({
-  id: link.id,
-  link_kind: link.link_kind,
-  evidence_kind: link.evidence_kind,
-  result_digest: link.reference.slice(REFERENCE_PREFIX.length),
-  recorded_at: link.recorded_at.toISOString(),
-  current_build: current !== null && link.artifact_digest === current,
-});
 
 @Injectable()
 export class OperatorEvidenceService {
@@ -87,9 +67,8 @@ export class OperatorEvidenceService {
     };
   }
 
-  /** Current operator records of one operation, newest first, and what is missing. */
   async records(operationId: string) {
-    this.assertCatalogued(operationId);
+    assertCatalogued(operationId);
     const links = await this.prisma.operation_evidence_links.findMany({
       where: {
         operation_id: operationId,
@@ -128,14 +107,13 @@ export class OperatorEvidenceService {
     };
   }
 
-  /** The caller has already passed grant and step-up; both are read again here. */
   async record(
     actorId: string,
     dto: RecordOperatorEvidenceDto,
     request: unknown,
   ) {
     const { current, evidenceKind } = await beforeWrite(() => {
-      this.assertCatalogued(dto.operation_id);
+      assertCatalogued(dto.operation_id);
       const kind = dto.evidence_kind ?? null;
       if ((dto.link_kind === 'evidence') !== (kind !== null))
         throw new UnprocessableEntityException({
@@ -163,10 +141,10 @@ export class OperatorEvidenceService {
       async (tx) => {
         const prior = await beforeWrite(async () => {
           await this.requireStillAdmitted(tx, actorId, request);
-          return this.replayed(tx, dto, requestDigest, current);
+          return replayed(tx, dto, requestDigest, current);
         });
         if (prior) return prior;
-        await beforeWrite(() => this.assertSlot(tx, dto, current));
+        await beforeWrite(() => assertSlot(tx, dto, current));
         const id = randomUUID();
         const now = new Date();
         const link = await tx.operation_evidence_links.create({
@@ -216,52 +194,5 @@ export class OperatorEvidenceService {
       request,
       tx,
     );
-  }
-
-  private assertCatalogued(operationId: string): void {
-    if (!operationIds().includes(operationId))
-      throw new UnprocessableEntityException({
-        code: 'OPERATION_EVIDENCE_OPERATION_UNKNOWN',
-      });
-  }
-
-  private async replayed(
-    tx: Prisma.TransactionClient,
-    dto: RecordOperatorEvidenceDto,
-    requestDigest: string,
-    current: string,
-  ) {
-    const prior = await tx.operation_evidence_operator_records.findUnique({
-      where: { intent_id: dto.intent_id },
-      include: { link: true },
-    });
-    if (!prior) return null;
-    if (prior.request_digest !== requestDigest)
-      throw new ConflictException({
-        code: 'OPERATION_EVIDENCE_STALE_OR_REUSED',
-      });
-    return { record: view(prior.link, current), replayed: true };
-  }
-
-  /** One current record per operation, kind and build: name it or be refused. */
-  private async assertSlot(
-    tx: Prisma.TransactionClient,
-    dto: RecordOperatorEvidenceDto,
-    current: string,
-  ): Promise<void> {
-    const held = await tx.operation_evidence_links.findFirst({
-      where: {
-        operation_id: dto.operation_id,
-        link_kind: dto.link_kind,
-        evidence_kind: dto.evidence_kind ?? null,
-        artifact_digest: current,
-        operator_record: { is: { successor: { is: null } } },
-      },
-      select: { id: true },
-    });
-    if ((held?.id ?? null) !== (dto.supersedes_id ?? null))
-      throw new ConflictException({
-        code: 'OPERATION_EVIDENCE_STALE_OR_REUSED',
-      });
   }
 }

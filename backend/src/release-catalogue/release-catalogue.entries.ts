@@ -1749,7 +1749,9 @@ function moderationEntry(
     purpose,
     resource_scope: 'one case of a school derived from the case itself',
     duty_separation:
-      'no party to the message; each step has its own capability',
+      name === 'case.appeal_outcome' || name === 'decision.restrict'
+        ? 'no party to the message, and a second person: not the actor who decided the case'
+        : 'no party to the message; each step has its own capability',
     projection,
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
     semantic_digest: `sem.v1:${id}`,

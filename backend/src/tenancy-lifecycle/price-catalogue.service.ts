@@ -102,7 +102,12 @@ export class PriceCatalogueService {
         input.price,
         ...(input.lines ?? []).map((l) => l.amount),
       ])
-        if (amount != null) toMinorUnits(amount, input.currency);
+        if (amount != null)
+          try {
+            toMinorUnits(amount, input.currency);
+          } catch (error) {
+            throw beforeAnyWrite(error as Error);
+          }
     const statement = Prisma.sql`SELECT public.plan_catalogue_draft(
       ${actor}::uuid, ${input.intent_id}, ${digestOf(input)}, ${input.action},
       ${input.kind}, ${input.key}, ${input.name ?? null}, ${input.description ?? null},
@@ -118,7 +123,11 @@ export class PriceCatalogueService {
 
   async publish(draftId: string, intent: string, request: Request) {
     const actor = requestGrantPrincipalId(request);
-    const draft = await loadPriceCatalogueVersion(this.prisma, draftId);
+    const draft = await loadPriceCatalogueVersion(this.prisma, draftId).catch(
+      (error: Error) => {
+        throw beforeAnyWrite(error);
+      },
+    );
     if (draft.drafted_by === actor.toLowerCase())
       throw beforeAnyWrite(
         new ForbiddenException('SAAS.CATALOGUE.SECOND_OPERATOR_REQUIRED'),

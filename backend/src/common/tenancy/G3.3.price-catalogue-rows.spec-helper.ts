@@ -104,9 +104,7 @@ export const provePriceCatalogue: Prover = async (route) => {
       impersonated: '403',
       // The list changes nothing: the grant alone decides it.
       withoutStepUp:
-        name === 'list'
-          ? 'ADMIT'
-          : `403 ${ErrorCode.AUTH_ELEVATION_REQUIRED}`,
+        name === 'list' ? 'ADMIT' : `403 ${ErrorCode.AUTH_ELEVATION_REQUIRED}`,
       withoutDuty: name === 'list' ? 'ADMIT' : NOT_GRANTED,
       grantRevoked: '403',
     },

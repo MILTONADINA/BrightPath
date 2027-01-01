@@ -1056,7 +1056,8 @@ function priceCatalogueEntries(): CatalogueEntry[] {
       purpose,
       resource_scope: 'deployment catalogue only; no tenant or school data',
       duty_separation: 'a different live platform operator must publish',
-      projection: 'catalogue version and publication provenance; no intent keys',
+      projection:
+        'catalogue version and publication provenance; no intent keys',
       effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
       // No release may run it yet: disabled until it is admitted.
       deny_only: true,

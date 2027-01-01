@@ -16,13 +16,20 @@ vi.mock('@/components/web-session/useStepUp', () => ({
 const type = (label: RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
-it('J113 keeps one intent for one add-on through a lost answer and an undone edit', async () => {
+const refuse = (status: number, code: string) =>
+  Object.assign(new Error(code), {
+    isAxiosError: true,
+    response: { status, data: { error: { code } } },
+  });
+
+async function fillAddOn() {
+  api.get.mockReset();
+  api.post.mockReset();
   api.get.mockResolvedValue({ data: { operator_id: 'maker', items: [], next_cursor: null } });
-  api.post.mockRejectedValue(new Error('lost'));
   render(
     <QueryClientProvider client={new QueryClient()}>
       <PriceCataloguePage />
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
   fireEvent.click(screen.getByRole('tab', { name: 'Add-ons' }));
   await screen.findByText('Nothing on this page.');
@@ -30,9 +37,25 @@ it('J113 keeps one intent for one add-on through a lost answer and an undone edi
   type(/^Price/, '250.00');
   type(/^Currency/, 'kes');
   type(/^Reason/, 'New');
-  const save = screen.getByRole('button', { name: 'Save draft' });
+  return screen.getByRole('button', { name: 'Save draft' });
+}
+
+/** G5.2 / INV-VERIFY-191: no saved receipt without a 2xx, and one intent for one content. */
+it.each([
+  ['a 500', () => refuse(500, 'INTERNAL'), /result is unknown/],
+  ['a 408', () => refuse(408, 'REQUEST_TIMEOUT'), /result is unknown/],
+  ['a lost answer', () => new Error('Network Error'), /result is unknown/],
+  [
+    'a coded 409 refusal',
+    () => refuse(409, 'SAAS.CATALOGUE.CONFLICT'),
+    /conflicts with the catalogue/,
+  ],
+])('J113 keeps one intent through %s and an undone edit', async (_case, failure, message) => {
+  const save = await fillAddOn();
+  api.post.mockRejectedValue(failure());
   fireEvent.click(save);
-  await screen.findByText(/result is unknown/);
+  await screen.findByText(message);
+  expect(screen.queryByText(/Draft saved|Published\./)).toBeNull();
   type(/^Price/, '300');
   type(/^Price/, '250.00');
   fireEvent.click(save);

@@ -12,16 +12,22 @@ export function lineShape(record: RuleKey | 'parameter') {
     level: record === 'institution_multiplier',
     range: record === 'parameter' || record === 'multi_school',
     many: record !== 'annual_prepay',
-    value: record === 'parameter' ? 'Price per unit'
-      : record === 'institution_multiplier' ? 'Factor' : 'Discount percent',
+    value:
+      record === 'parameter'
+        ? 'Price per unit'
+        : record === 'institution_multiplier'
+          ? 'Factor'
+          : 'Discount percent',
   };
 }
 
 export function lineReady(record: RuleKey | 'parameter', line: LineForm) {
   const shape = lineShape(record);
-  return /^\d+(\.\d+)?$/.test(line.value.trim())
-    && (!shape.level || !!line.label)
-    && (!shape.range || (whole(line.min) && whole(line.max)));
+  return (
+    /^\d+(\.\d+)?$/.test(line.value.trim()) &&
+    (!shape.level || !!line.label) &&
+    (!shape.range || (whole(line.min) && whole(line.max)))
+  );
 }
 
 export function toLine(record: RuleKey | 'parameter', line: LineForm) {

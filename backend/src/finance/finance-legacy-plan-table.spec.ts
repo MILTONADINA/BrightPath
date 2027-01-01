@@ -10,7 +10,8 @@ function runtimeFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) return runtimeFiles(path);
-    return /\.ts$/.test(entry.name) && !/\.(spec|spec-helper|test)\.ts$/.test(path)
+    return /\.ts$/.test(entry.name) &&
+      !/\.(spec|spec-helper|test)\.ts$/.test(path)
       ? [path]
       : [];
   });

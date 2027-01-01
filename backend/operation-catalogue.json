@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:5d6bf519e79fdc1dc35c3b119e62d7421ce6bc258c6a1093a8f2ee7e283cf148",
-  "count": 3557,
+  "digest": "sha256:ef1183d74216ceac1be164e4a3aadf54924fd14333e99135b04d77921edac2ef",
+  "count": 3559,
   "unclassified_count": 67,
   "operations": [
     {

@@ -11,13 +11,13 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 448,
+  "catalogue_entry_count": 450,
   "counts": {
     "OK": 104,
-    "UNCATALOGUED": 4028,
+    "UNCATALOGUED": 4027,
     "NOT-ENABLED": 797
   },
-  "failures": 4825,
+  "failures": 4824,
   "screens": [
     {
       "route": "/teacher/home",
@@ -567,7 +567,7 @@
         "BP-ACADEMIC-ASSIGNMENT-001"
       ],
       "reason": "List A rows 15,18,19 explicitly named by the versioned route module.",
-      "call_sites": 33
+      "call_sites": 32
     },
     {
       "route": "/academic/staff-assignments",

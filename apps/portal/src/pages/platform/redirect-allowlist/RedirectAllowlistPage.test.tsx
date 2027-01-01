@@ -23,6 +23,7 @@ const draft = {
   id: 'draft-new', surface: 'portal', origins: ['https://b.example.org'], base_version: 1,
   reason: 'new domain', drafted_by: 'person-1', created_at: '2026-12-31T00:00:00.000Z',
 };
+const older = { ...draft, id: 'draft-older', reason: 'earlier try' };
 const stale = { ...draft, id: 'draft-old', base_version: 0, reason: 'first list' };
 const version = {
   id: 'version-1', draft_id: 'draft-old', surface: 'portal', version: 1,
@@ -33,7 +34,7 @@ function serve(overrides: Record<string, unknown> = {}) {
   api.get.mockImplementation(async (url: string) => {
     const answers: Record<string, unknown> = {
       [`${BASE}/in-force`]: { data: { available: true, origins: ['https://a.example.org'] } },
-      [`${BASE}/drafts`]: page([draft, stale]),
+      [`${BASE}/drafts`]: page([draft, older, stale]),
       [`${BASE}/versions`]: page([version]),
       ...overrides,
     };
@@ -116,7 +117,7 @@ describe('RedirectAllowlistPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Publish' }));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
     expect(api.post.mock.calls[0][0]).toBe(`${BASE}/drafts/draft-new/publish`);
-    expect(api.post.mock.calls[0][1]).toMatchObject({ reason: 'checked' });
+    expect(api.post.mock.calls[0][1]).toMatchObject({ reason: 'checked', base_version: 1 });
   });
 
   it('saves the same list as a new intent once a newer version is published', async () => {
@@ -149,6 +150,41 @@ describe('RedirectAllowlistPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
     expect(api.post.mock.calls[1][1].intent_id).toBe(api.post.mock.calls[0][1].intent_id);
+  });
+
+  it('ends an address picked from the list in force, after a step-up', async () => {
+    serve();
+    show();
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Address to end' }));
+    await userEvent.click(screen.getByRole('option', { name: 'https://a.example.org' }));
+    await userEvent.type(screen.getByLabelText(/Why it ends/), 'retired');
+    await userEvent.click(screen.getByRole('button', { name: 'End address' }));
+    expect(await screen.findByText('Address ended.')).toBeInTheDocument();
+    expect(api.post.mock.calls[0][0]).toBe(`${BASE}/endings`);
+    expect(api.post.mock.calls[0][1]).toMatchObject({
+      surface: 'portal', origin: 'https://a.example.org', reason: 'retired',
+    });
+    expect(api.purposes).toEqual(['PLATFORM_ROLE_GRANT']);
+  });
+
+  it('keeps one intent for one content, also after an edit is undone', async () => {
+    serve();
+    api.post.mockRejectedValue(new Error('network'));
+    show();
+    await screen.findByText('https://a.example.org');
+    const reason = screen.getByLabelText(/Why this list changes/);
+    const save = () => userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await userEvent.type(screen.getByLabelText(/Allowed origins/), 'https://c.example.org');
+    await userEvent.type(reason, 'add c');
+    await save();
+    await screen.findByRole('alert');
+    await userEvent.type(reason, 'x');
+    await save();
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
+    await userEvent.type(reason, '{backspace}');
+    await save();
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(3));
+    expect(api.post.mock.calls[2][1].intent_id).toBe(api.post.mock.calls[0][1].intent_id);
   });
 
   it('tells the drafter that another operator must publish', async () => {

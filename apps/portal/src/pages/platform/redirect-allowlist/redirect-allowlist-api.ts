@@ -56,21 +56,24 @@ export async function fetchVersions(surface: Surface, cursor: string | null) {
 
 export type Write =
   | { kind: 'draft'; body: { intent_id: string; reason: string; surface: Surface; origins: string[] } }
-  | { kind: 'publish'; draftId: string; body: { intent_id: string; reason: string } };
+  | { kind: 'publish'; draftId: string; body: { intent_id: string; reason: string; base_version: number } }
+  | { kind: 'end'; body: { intent_id: string; reason: string; surface: Surface; origin: string } };
 
 export async function sendWrite(write: Write) {
   const url = write.kind === 'draft' ? `${BASE}/drafts`
+    : write.kind === 'end' ? `${BASE}/endings`
     : `${BASE}/drafts/${encodeURIComponent(write.draftId)}/publish`;
   await backendApi.post(url, write.body, { headers: { 'Idempotency-Key': write.body.intent_id } });
 }
 
-/** One intent per distinct request, so a resend can never apply twice. */
+/** One intent per distinct request, also after an edit is undone. */
 export function useIntent() {
-  const last = useRef({ key: '', id: '' });
+  const issued = useRef(new Map<string, string>());
   return (content: unknown) => {
     const key = JSON.stringify(content);
-    if (last.current.key !== key) last.current = { key, id: newIntentId() };
-    return last.current.id;
+    const id = issued.current.get(key) ?? newIntentId();
+    issued.current.set(key, id);
+    return id;
   };
 }
 
@@ -86,9 +89,9 @@ const REFUSALS: Record<string, string> = {
   'AUTH.ELEVATION.REQUIRED': 'Verification was not completed. Nothing was changed.',
   'SECURITY.VERSION.SELF_APPROVAL': 'A different operator must publish this draft.',
   'SECURITY.VERSION.OPERATOR_REQUIRED': 'Platform operator access is required.',
-  'SECURITY.VERSION.STALE': 'A newer version was published after this draft was written. Save a new draft.',
+  'SECURITY.VERSION.STALE': 'A newer version, draft or ending exists. Read the lists and save a new draft.',
   'SECURITY.VERSION.ALREADY_PUBLISHED': 'This draft has already been published.',
-  'SECURITY.VERSION.INVALID': 'Every entry must be an exact address: scheme, host and port, with no path or wildcard.',
+  'SECURITY.VERSION.INVALID': 'Every entry must be an exact address: scheme, host and port, with no path or wildcard. The product own address cannot be ended.',
 };
 
 export function writeError(error: unknown): string {

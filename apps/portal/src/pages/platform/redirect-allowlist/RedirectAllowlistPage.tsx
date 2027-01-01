@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Box, Button, MenuItem, Skeleton, Stack, TextField, Typography } from '@mui/material';
 import { useStepUp } from '@/components/web-session/useStepUp';
-import { DraftForm, PublishForm } from './RedirectAllowlistForms';
+import { DraftForm, EndForm, PublishForm } from './RedirectAllowlistForms';
 import { ReadFailure } from './ReadFailure';
 import {
   SURFACES, fetchDrafts, fetchInForce, fetchVersions, sendWrite, writeError,
@@ -40,8 +40,9 @@ export default function RedirectAllowlistPage() {
   });
   const published = versions.data?.pages.flatMap((page) => page.data) ?? [];
   const latest = published[0]?.version ?? 0;
-  // Only a draft written against the latest version can still be published.
-  const open = drafts.data?.pages.flatMap((page) => page.data).filter((draft) => draft.base_version === latest) ?? [];
+  // Only the newest draft written against the latest version can be published.
+  const open = drafts.data?.pages.flatMap((page) => page.data).filter((draft) => draft.base_version === latest).slice(0, 1) ?? [];
+  const listed = inForce.data?.origins ?? [];
   const failed = [inForce, drafts, versions].filter((read) => read.isError);
   const loading = inForce.isPending || drafts.isPending || versions.isPending;
   return (
@@ -58,7 +59,8 @@ export default function RedirectAllowlistPage() {
         <Box aria-live="polite">
           {write.isSuccess && (
             <Alert severity="success">
-              {write.variables.kind === 'draft' ? 'Draft saved. It is not in force yet.' : 'Published. The list is in force.'}
+              {{ draft: 'Draft saved. It is not in force yet.', publish: 'Published. The list is in force.',
+                end: 'Address ended.' }[write.variables.kind]}
             </Alert>
           )}
           {write.isError && <Alert severity="error" role="alert">{writeError(write.error)}</Alert>}
@@ -76,7 +78,14 @@ export default function RedirectAllowlistPage() {
               ) : (
                 <Typography>No published list. The earlier rules apply.</Typography>
               )}
+              {listed.length === 0 && (
+                <Typography>With no address listed for the web portal, only the product own address is accepted.</Typography>
+              )}
             </Box>
+            {listed.length > 0 && (
+              <EndForm key={`end-${surface}`} surface={surface} origins={listed} version={latest}
+                busy={write.isPending} send={write.mutate} />
+            )}
             <DraftForm key={`draft-${surface}`} surface={surface} baseVersion={latest} busy={write.isPending} send={write.mutate} />
             {open.length === 0 && <Typography>No drafts are waiting to be published.</Typography>}
             <PublishForm key={`publish-${surface}`} drafts={open} busy={write.isPending} send={write.mutate} />

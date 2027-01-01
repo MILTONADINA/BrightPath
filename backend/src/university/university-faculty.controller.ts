@@ -9,7 +9,6 @@ import {
   Body,
   Param,
   HttpCode,
-  HttpStatus,
   ParseUUIDPipe,
 } from '@nestjs/common';
 import {
@@ -28,6 +27,8 @@ import {
   UniversityCourseCatalogueGuard,
 } from './university-course-catalogue.guard';
 import { structureContext } from './university-course-actor';
+import { facultyReplay } from './university-structure-replay.helper';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 
@@ -79,6 +80,7 @@ export class UniversityFacultyController {
   }
 
   @Post('faculties')
+  @ReplayedThrough(facultyReplay)
   @UseGuards(UniversityCourseCatalogueGuard)
   @CourseDuties('academic.structure.manage')
   @ApiOperation({ summary: 'Create a new faculty' })
@@ -96,6 +98,7 @@ export class UniversityFacultyController {
   }
 
   @Patch('faculties/:id')
+  @ReplayedThrough(facultyReplay)
   @UseGuards(UniversityCourseCatalogueGuard)
   @CourseDuties('academic.structure.manage')
   @ApiOperation({ summary: 'Rename a faculty' })
@@ -118,7 +121,7 @@ export class UniversityFacultyController {
   @Delete('faculties/:id')
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN)
-  @HttpCode(HttpStatus.OK)
+  @HttpCode(200)
   @ApiOperation({ summary: 'Delete a faculty' })
   @ApiResponse({ status: 200, description: 'Faculty deleted successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -134,7 +137,6 @@ export class UniversityFacultyController {
     );
   }
 
-  // Compatibility delegates; routed decorators live on the directory controller.
   async getFacultiesSimple(req: RoleScopedRequest) {
     return this.universityService.getFacultiesSimple(
       universityAuthorizationContext(req),

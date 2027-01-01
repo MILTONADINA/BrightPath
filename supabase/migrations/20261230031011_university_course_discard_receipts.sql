@@ -6,6 +6,7 @@ CREATE TABLE public.university_course_discards (
   intent_id uuid NOT NULL,
   organization_id uuid NOT NULL,
   author_id uuid NOT NULL,
+  intent_digest text NOT NULL,
   discarded_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, intent_id),
   FOREIGN KEY (tenant_id, organization_id)

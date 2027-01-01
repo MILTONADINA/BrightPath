@@ -34,6 +34,16 @@ function prismaWithFacultyInSchoolB() {
   return prisma;
 }
 
+jest.mock('../auth/role-grants/school-capability-schools.helper', () => ({
+  schoolsHolding: jest.fn(() =>
+    Promise.resolve([
+      jest.requireActual<{ SCHOOL_A: string }>(
+        './university-tertiary.spec-fixture',
+      ).SCHOOL_A,
+    ]),
+  ),
+}));
+
 describe('US-62.6 every tertiary record is predicated by tenant, school and resource', () => {
   const schoolACaller = tertiaryContext([SCHOOL_A]);
 

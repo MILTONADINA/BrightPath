@@ -12,6 +12,7 @@ import {
   chairStaffPage,
 } from './university-chair-page.helper';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import { liveStructureSchools } from './university-structure-write.helper';
 import { tertiaryOrganizationWhere } from './university-tertiary-scope.helper';
 
 @Injectable()
@@ -121,17 +122,8 @@ export class UniversityDepartmentsService {
    * locked — see university-department-delete.helper.ts.
    */
   async deleteDepartment(context: UniversityAuthorizationContext, id: string) {
-    const { tenantId } = context;
-    const scope = await tertiaryOrganizationWhere(
-      this.prisma,
-      context,
-      'department.write',
-    );
-    return deleteDepartmentLocked(
-      this.prisma,
-      tenantId,
-      id,
-      scope.organization_id.in,
+    return deleteDepartmentLocked(this.prisma, context.tenantId, id, (tx) =>
+      liveStructureSchools(tx, context),
     );
   }
 

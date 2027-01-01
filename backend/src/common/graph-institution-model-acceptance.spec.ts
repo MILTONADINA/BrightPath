@@ -17,6 +17,17 @@ jest.mock(
   }),
 );
 
+// The live duty behind the structure lock, held at school A.
+jest.mock('../auth/role-grants/school-capability-schools.helper', () => ({
+  schoolsHolding: jest.fn(() =>
+    Promise.resolve([
+      jest.requireActual<{ SCHOOL_A: string }>(
+        '../university/university-tertiary.spec-fixture',
+      ).SCHOOL_A,
+    ]),
+  ),
+}));
+
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';

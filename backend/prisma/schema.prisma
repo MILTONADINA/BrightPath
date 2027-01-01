@@ -8207,6 +8207,7 @@ model university_course_discards {
   intent_id       String        @db.Uuid
   organization_id String        @db.Uuid
   author_id       String        @db.Uuid
+  intent_digest   String
   discarded_at    DateTime      @default(now()) @db.Timestamptz(6)
   organizations   organizations @relation(fields: [tenant_id, organization_id], references: [tenant_id, id], onDelete: Restrict, onUpdate: NoAction)
 
@@ -8233,6 +8234,7 @@ model university_course_versions {
   revision             Int                  @default(1)
   editor_ids           String[]             @default([]) @db.Uuid
   intent_id            String?              @db.Uuid
+  intent_digest        String?
   published_by         String?              @db.Uuid
   published_at         DateTime?            @db.Timestamptz(6)
   created_at           DateTime             @default(now()) @db.Timestamptz(6)

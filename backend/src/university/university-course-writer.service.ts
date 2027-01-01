@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
@@ -13,6 +12,7 @@ import {
   courseAudit,
   courseFields,
   draftView,
+  intentDigest,
   type CourseActor,
 } from './university-course-writer.helper';
 import { createDraftTarget } from './university-course-draft-target.helper';
@@ -21,19 +21,24 @@ import {
   publishDraft,
   retireCourse,
 } from './university-course-publication.helper';
+import { structureWrite } from './university-structure-write.helper';
+
+const DRAFT = 'university.course.draft' as const;
+const PUBLISH = 'university.course.publish' as const;
 
 /**
  * Feature 88 FR-025: the ONE writer of `university_courses` and its versions.
  * A course row is the current published version; a draft lives only in the
  * version table until a second person publishes it. Every write is one
- * serializable transaction with its audit row.
+ * transaction under the live duty with its audit row (structureWrite).
  */
 @Injectable()
 export class UniversityCourseWriterService {
   constructor(private readonly prisma: PrismaService) {}
 
-  createDraft(actor: CourseActor, dto: CreateCourseCatalogueDraftDto) {
-    return this.write(async (tx) => {
+  createDraft(caller: CourseActor, dto: CreateCourseCatalogueDraftDto) {
+    const digest = intentDigest(dto);
+    return structureWrite(this.prisma, caller, DRAFT, async (tx, actor) => {
       const prior = await tx.university_course_versions.findFirst({
         where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
       });
@@ -41,19 +46,20 @@ export class UniversityCourseWriterService {
         if (
           !actor.schools.includes(prior.organization_id) ||
           prior.editor_ids[0] !== actor.userId ||
-          (dto.course_id && dto.course_id !== prior.course_id)
+          prior.intent_digest !== digest
         )
           throw conflict('INTENT_ID_REUSED', 'intent_id was already used');
         return draftView(prior, actor.userId);
       }
       const receipt = await tx.university_course_discards.findFirst({
         where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
-        select: { organization_id: true, author_id: true },
+        select: { organization_id: true, author_id: true, intent_digest: true },
       });
       if (receipt) {
         if (
           receipt.author_id !== actor.userId ||
-          !actor.schools.includes(receipt.organization_id)
+          !actor.schools.includes(receipt.organization_id) ||
+          receipt.intent_digest !== digest
         )
           throw conflict('INTENT_ID_REUSED', 'intent_id was already used');
         throw conflict(
@@ -81,6 +87,7 @@ export class UniversityCourseWriterService {
           state: 'draft',
           editor_ids: [actor.userId],
           intent_id: dto.intent_id,
+          intent_digest: digest,
         },
       });
       await courseAudit(
@@ -96,11 +103,11 @@ export class UniversityCourseWriterService {
   }
 
   editDraft(
-    actor: CourseActor,
+    caller: CourseActor,
     draftId: string,
     dto: EditCourseCatalogueDraftDto,
   ) {
-    return this.write(async (tx) => {
+    return structureWrite(this.prisma, caller, DRAFT, async (tx, actor) => {
       const draft = await tx.university_course_versions.findFirst({
         where: {
           id: draftId,
@@ -146,37 +153,21 @@ export class UniversityCourseWriterService {
     });
   }
 
-  publish(actor: CourseActor, draftId: string, expectedRevision: number) {
-    return this.write((tx) =>
+  publish(caller: CourseActor, draftId: string, expectedRevision: number) {
+    return structureWrite(this.prisma, caller, PUBLISH, (tx, actor) =>
       publishDraft(tx, actor, draftId, expectedRevision),
     );
   }
 
-  discard(actor: CourseActor, draftId: string) {
-    return this.write((tx) => discardDraft(tx, actor, draftId));
+  discard(caller: CourseActor, draftId: string) {
+    return structureWrite(this.prisma, caller, DRAFT, (tx, actor) =>
+      discardDraft(tx, actor, draftId),
+    );
   }
 
-  retire(actor: CourseActor, courseId: string) {
-    return this.write((tx) => retireCourse(tx, actor, courseId));
-  }
-
-  private async write<T>(
-    work: (tx: Prisma.TransactionClient) => Promise<T>,
-  ): Promise<T> {
-    try {
-      return await this.prisma.$transaction(work, {
-        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-      });
-    } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        (error.code === 'P2034' || error.code === 'P2002')
-      )
-        throw conflict(
-          'COURSE_CHANGED_CONCURRENTLY',
-          'The course changed concurrently; re-read and retry',
-        );
-      throw error;
-    }
+  retire(caller: CourseActor, courseId: string) {
+    return structureWrite(this.prisma, caller, PUBLISH, (tx, actor) =>
+      retireCourse(tx, actor, courseId),
+    );
   }
 }

@@ -9,6 +9,7 @@ vi.mock('@/components/navigation/capability-projection/useCapabilityProjection',
   useIsOperationAdmitted: (operation: string) => operation === 'university.course.draft',
 }));
 
+import { structureWriter } from '@/lib/api/university/academic-structure';
 import CourseCataloguePage from '@/pages/university/course-catalogue/CourseCataloguePage';
 
 const answered = (status: number, data: unknown = {}) =>
@@ -72,5 +73,49 @@ describe('FR-025 draft save receipt', () => {
     expect(alert).toHaveTextContent('This code is in use');
     expect(alert).not.toHaveTextContent('may have been saved');
     stillHeld();
+  });
+});
+
+describe('FR-025 one request for one act', () => {
+  const draft = {
+    id: 'draft-1', course_id: 'course-1', department_id: 'dept-1', code: 'CSC1', name: 'Networks',
+    description: null, version: 1, revision: 1, credits: 3, lecture_hours: 0, lab_hours: 0,
+    tutorial_hours: 0, written_by_me: true, can_discard: true,
+  };
+  const keyOf = (n: number) =>
+    (state.post.mock.calls[n][2] as { headers: Record<string, string> }).headers['Idempotency-Key'];
+
+  it('a discard with a lost answer is sent again under the same key, and a double press sends once', async () => {
+    const pages = state.get.getMockImplementation()!;
+    state.get.mockImplementation(async (url: string) =>
+      url.endsWith('/drafts') ? { data: { items: [draft], next_cursor: null } } : pages(url));
+    state.post.mockRejectedValueOnce(lost).mockResolvedValue({ data: {} });
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <CourseCataloguePage />
+      </QueryClientProvider>,
+    );
+    const button = await screen.findByRole('button', { name: 'Discard draft CSC1' });
+    button.click();
+    button.click();
+    expect(await screen.findByRole('alert')).toHaveTextContent('It may have been saved');
+    expect(state.post).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Discard draft CSC1' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Discard draft CSC1' }));
+    await waitFor(() => expect(state.post).toHaveBeenCalledTimes(2));
+    expect(keyOf(1)).toBe(keyOf(0));
+  });
+
+  it('two presses of one structure change send one request; a refused one keeps its key', async () => {
+    const save = structureWriter();
+    const change = { action: 'create', resource: 'faculties', parent: 'school-1', name: 'Science', code: 'SCI' } as const;
+    state.post.mockRejectedValueOnce(answered(409)).mockResolvedValue({ data: {} });
+    const [first, second] = await Promise.allSettled([save(change), save(change)]);
+    expect([first.status, second.status]).toEqual(['rejected', 'rejected']);
+    expect(state.post).toHaveBeenCalledTimes(1);
+    await save(change);
+    expect(keyOf(1)).toBe(keyOf(0));
+    await save(change);
+    expect(keyOf(2)).not.toBe(keyOf(0));
   });
 });

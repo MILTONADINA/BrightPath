@@ -1,6 +1,11 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import type { Prisma } from '@prisma/client';
 import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
+import {
+  lockDepartmentSchool,
+  refusal,
+} from './university-structure-write.helper';
 
 /**
  * Department delete — the exact twin of the faculty delete, one level down.
@@ -43,7 +48,8 @@ export function deleteDepartmentLocked(
   prisma: PrismaService,
   tenantId: string,
   id: string,
-  schools: string[],
+  /** Read behind the row lock: the schools where the caller may delete now. */
+  liveSchools: (tx: Prisma.TransactionClient) => Promise<string[]>,
 ) {
   return deleteParentWithLockedGuard(
     prisma,
@@ -52,6 +58,8 @@ export function deleteDepartmentLocked(
     tenantId,
     () => new NotFoundException(`Department with ID ${id} not found`),
     async (tx) => {
+      await lockDepartmentSchool(tx, tenantId, id);
+      const schools = await liveSchools(tx);
       const scope = {
         id,
         tenant_id: tenantId,
@@ -90,5 +98,7 @@ export function deleteDepartmentLocked(
         throw new NotFoundException('Department not found');
       return { success: true, message: 'Department deleted successfully' };
     },
-  );
+  ).catch((error: unknown) => {
+    throw refusal(error);
+  });
 }

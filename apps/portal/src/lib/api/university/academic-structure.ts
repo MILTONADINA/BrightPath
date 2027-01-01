@@ -31,14 +31,20 @@ export type Change =
   | { action: 'rename'; resource: Resource; id: string; name: string }
   | { action: 'end'; resource: 'departments'; id: string };
 
-/** One instance per mounted form. An uncertain response keeps its request key. */
+/**
+ * One instance per mounted form. An uncertain response keeps its request key,
+ * and a second press while the first is under way joins it.
+ */
 export function structureWriter() {
-  let pending: { payload: string; intent: string } | undefined;
-  return async (change: Change) => {
+  const open = new Map<string, { intent: string; sending?: Promise<void> }>();
+  return (change: Change): Promise<void> => {
     const payload = JSON.stringify(change);
-    if (pending?.payload !== payload) pending = { payload, intent: crypto.randomUUID() };
-    await changeStructure(change, pending.intent);
-    pending = undefined;
+    const request = open.get(payload) ?? { intent: crypto.randomUUID() };
+    open.set(payload, request);
+    request.sending ??= changeStructure(change, request.intent)
+      .then(() => { open.delete(payload); })
+      .finally(() => { request.sending = undefined; });
+    return request.sending;
   };
 }
 

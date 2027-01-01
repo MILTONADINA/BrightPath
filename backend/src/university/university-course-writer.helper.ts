@@ -5,7 +5,12 @@ import {
 } from '@nestjs/common';
 import { Prisma, type university_course_versions } from '@prisma/client';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
-import type { CourseFieldsDto } from './dto/university-course-catalogue.dto';
+import { createHash } from 'node:crypto';
+import type {
+  CourseFieldsDto,
+  CreateCourseCatalogueDraftDto,
+} from './dto/university-course-catalogue.dto';
+import { lockDepartmentSchool } from './university-structure-write.helper';
 
 export interface CourseActor {
   readonly tenantId: string;
@@ -31,6 +36,18 @@ export function courseFields(dto: CourseFieldsDto) {
     tutorial_hours: dto.tutorial_hours ?? 0,
   };
 }
+
+/** What a request id stands for: the course, its place and every field. */
+export const intentDigest = (dto: CreateCourseCatalogueDraftDto): string =>
+  createHash('sha256')
+    .update(
+      JSON.stringify([
+        dto.course_id ?? null,
+        dto.department_id ?? null,
+        ...Object.values(courseFields(dto)),
+      ]),
+    )
+    .digest('hex');
 
 export function draftView(row: university_course_versions, actorId: string) {
   return {
@@ -61,6 +78,7 @@ export async function departmentSchool(
   actor: CourseActor,
   departmentId: string,
 ): Promise<string> {
+  await lockDepartmentSchool(tx, actor.tenantId, departmentId);
   const department = await tx.academic_departments.findFirst({
     where: {
       id: departmentId,
@@ -85,11 +103,12 @@ export async function assertDepartmentStill(
   actor: CourseActor,
   draft: { department_id: string; organization_id: string },
 ): Promise<void> {
-  const department = await tx.academic_departments.findFirst({
-    where: { id: draft.department_id, tenant_id: actor.tenantId },
-    select: { faculties: { select: { organization_id: true } } },
-  });
-  if (department?.faculties.organization_id !== draft.organization_id)
+  const school = await lockDepartmentSchool(
+    tx,
+    actor.tenantId,
+    draft.department_id,
+  );
+  if (school !== draft.organization_id)
     throw conflict(
       'COURSE_DEPARTMENT_MOVED',
       'The department has moved to another school',

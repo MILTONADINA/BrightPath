@@ -23,14 +23,15 @@ async function removeDraft(
   tx: Prisma.TransactionClient,
   draft: university_course_versions,
 ) {
-  const { id, tenant_id, organization_id, intent_id } = draft;
-  if (intent_id) {
+  const { id, tenant_id, organization_id, intent_id, intent_digest } = draft;
+  if (intent_id && intent_digest) {
     await tx.university_course_discards.create({
       data: {
         tenant_id,
         organization_id,
         intent_id,
         author_id: draft.editor_ids[0],
+        intent_digest,
       },
     });
   }

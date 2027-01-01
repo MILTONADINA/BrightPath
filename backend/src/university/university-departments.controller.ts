@@ -31,6 +31,8 @@ import {
   UniversityCourseCatalogueGuard,
 } from './university-course-catalogue.guard';
 import { structureContext } from './university-course-actor';
+import { departmentReplay } from './university-structure-replay.helper';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 
@@ -85,6 +87,7 @@ export class UniversityDepartmentsController {
   }
 
   @Post('departments')
+  @ReplayedThrough(departmentReplay)
   @UseGuards(UniversityCourseCatalogueGuard)
   @CourseDuties('academic.structure.manage')
   @ApiOperation({ summary: 'Create a new department' })
@@ -102,6 +105,7 @@ export class UniversityDepartmentsController {
   }
 
   @Patch('departments/:id')
+  @ReplayedThrough(departmentReplay)
   @UseGuards(UniversityCourseCatalogueGuard)
   @CourseDuties('academic.structure.manage')
   @ApiOperation({ summary: 'Rename a department' })

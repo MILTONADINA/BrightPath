@@ -41,12 +41,16 @@ CREATE TABLE IF NOT EXISTS public.university_course_versions (
   revision         integer NOT NULL DEFAULT 1,
   editor_ids       uuid[] NOT NULL DEFAULT '{}',
   intent_id        uuid,
+  -- What the request id stood for when it was first sent; a later edit does not change it.
+  intent_digest    text,
   published_by     uuid,
   published_at     timestamptz,
   created_at       timestamptz NOT NULL DEFAULT now(),
   updated_at       timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT university_course_versions_version_key UNIQUE (tenant_id, course_id, version),
   CONSTRAINT university_course_versions_intent_key UNIQUE (tenant_id, intent_id),
+  CONSTRAINT university_course_versions_intent_digest_check
+    CHECK ((intent_id IS NULL) = (intent_digest IS NULL)),
   -- History is never erased by deleting what it belongs to.
   CONSTRAINT university_course_versions_school_fkey
     FOREIGN KEY (tenant_id, organization_id)

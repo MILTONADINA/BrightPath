@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import request from 'supertest';
 import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalogue';
+import { carryRequest } from '../auth/role-grants/session-second-factor';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { EncryptionService } from '../common/encryption.service';
@@ -45,15 +46,24 @@ beforeAll(async () => {
   db = await startReleaseAuthorityDb('boot-sign-in');
   prisma = db.prisma;
   // The provider-owned elevation record; PGlite has no provider.
-  jest.spyOn(prisma, '$queryRaw').mockImplementation((() =>
-    Promise.resolve([
+  // Every other raw read, the row locks among them, runs for real.
+  const rawRead = prisma.$queryRaw as (...args: unknown[]) => unknown;
+  jest.spyOn(prisma, '$queryRaw').mockImplementation(function (
+    this: unknown,
+    ...args: unknown[]
+  ) {
+    const query = args[0] as readonly string[] | { strings: string[] };
+    const text = ('strings' in query ? query.strings : query).join('?');
+    if (!text.includes('auth_mfa_elevations')) return rawRead.apply(this, args);
+    return Promise.resolve([
       {
         factor_id: secondFactor ? 'f' : null,
         elevated_at: secondFactor ? new Date() : null,
         principal_epoch: secondFactor ? 0 : null,
         has_verified_factor: true,
       },
-    ])) as never);
+    ]);
+  } as never);
 
   const module = await Test.createTestingModule({
     imports: [UniversityModule],
@@ -89,6 +99,8 @@ beforeAll(async () => {
     })
     .compile();
   app = module.createNestApplication();
+  // AppModule carries the request for the live reads behind the lock.
+  app.use(carryRequest);
   app.useGlobalPipes(new BrightPathValidationPipe());
   await app.init();
 });
@@ -515,7 +527,9 @@ describe('FR-025 a department with course versions', () => {
     const where = { department_id: school.department };
 
     await expect(
-      deleteDepartmentLocked(prisma, tenant, school.department, [school.id]),
+      deleteDepartmentLocked(prisma, tenant, school.department, () =>
+        Promise.resolve([school.id]),
+      ),
     ).rejects.toThrow('1 course versions) is kept');
     await expect(
       prisma.university_course_versions.count({ where }),
@@ -528,7 +542,9 @@ describe('FR-025 a department with course versions', () => {
 
     const empty = await newDepartment(tenant, school.id);
     await expect(
-      deleteDepartmentLocked(prisma, tenant, empty, [school.id]),
+      deleteDepartmentLocked(prisma, tenant, empty, () =>
+        Promise.resolve([school.id]),
+      ),
     ).resolves.toMatchObject({ success: true });
   });
 });
@@ -681,7 +697,9 @@ describe('FR-025 moved departments and discarded drafts', () => {
       .post(`/drafts/${again.body.id}/discard`, {})
       .expect(200);
     await expect(
-      deleteDepartmentLocked(prisma, tenant, school.department, [school.id]),
+      deleteDepartmentLocked(prisma, tenant, school.department, () =>
+        Promise.resolve([school.id]),
+      ),
     ).resolves.toMatchObject({ success: true });
   });
 

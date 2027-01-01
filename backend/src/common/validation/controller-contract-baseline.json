@@ -789,8 +789,6 @@
   "RESPONSE_SCHEMA_MISSING::university/university-chair.controller.ts::UniversityChairController.getDeptCoursesPage",
   "RESPONSE_SCHEMA_MISSING::university/university-chair.controller.ts::UniversityChairController.getDeptStaffPage",
   "RESPONSE_SCHEMA_MISSING::university/university-dvc-pending.controller.ts::UniversityDVCPendingController.getPending",
-  "RESPONSE_SCHEMA_MISSING::university/university-structure-pages.controller.ts::UniversityStructurePagesController.departments",
-  "RESPONSE_SCHEMA_MISSING::university/university-structure-pages.controller.ts::UniversityStructurePagesController.faculties",
   "RESPONSE_SCHEMA_MISSING::users/users-admin.controller.ts::UsersAdminController.getUserRoles",
   "RESPONSE_SCHEMA_MISSING::users/users-profile-pages.controller.ts::UsersProfilePagesController.list"
  ]

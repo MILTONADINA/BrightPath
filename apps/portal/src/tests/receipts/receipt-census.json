@@ -846,7 +846,7 @@
     "lib/api/university/academic-structure.ts": {
       "suites": ["tests/features/feature-88/FR-025.courseCatalogue.test.tsx"]
     },
-    "pages/university/course-catalogue/CourseCataloguePage.tsx": {
+    "pages/university/course-catalogue/useCourseCatalogue.ts": {
       "suites": ["tests/features/feature-88/FR-025.courseDraftReceipt.test.tsx"]
     },
     "pages/university/professional-registration/professionalRegistrationApi.ts": {

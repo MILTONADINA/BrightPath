@@ -63,31 +63,39 @@ export async function listCourses(cursor: string | null): Promise<CoursePage> {
 export const listDrafts = (cursor: string | null) => read<Page<DraftView>>('drafts', cursor);
 export const listDepartments = (cursor: string | null) => read<Page<Department>>('departments', cursor);
 
+/** The same request sent again answers what the first one did. */
+const keyed = (key: string) => ({ headers: { 'Idempotency-Key': key } });
+
 export async function createDraft(
   body: CourseFields & { intent_id: string; course_id?: string; department_id?: string },
 ): Promise<void> {
-  await backendApi.post(`${BASE}/drafts`, body);
+  await backendApi.post(`${BASE}/drafts`, body, keyed(body.intent_id));
 }
 
 export async function editDraft(
   draftId: string,
   body: CourseFields & { expected_revision: number },
+  key: string,
 ): Promise<void> {
-  await backendApi.put(`${BASE}/drafts/${encodeURIComponent(draftId)}`, body);
+  await backendApi.put(`${BASE}/drafts/${encodeURIComponent(draftId)}`, body, keyed(key));
 }
 
-export async function publishDraft(draftId: string, expectedRevision: number): Promise<void> {
+export async function publishDraft(
+  draftId: string,
+  expectedRevision: number,
+  key: string,
+): Promise<void> {
   await backendApi.post(`${BASE}/drafts/${encodeURIComponent(draftId)}/publish`, {
     expected_revision: expectedRevision,
-  });
+  }, keyed(key));
 }
 
-export async function discardDraft(draftId: string): Promise<void> {
-  await backendApi.post(`${BASE}/drafts/${encodeURIComponent(draftId)}/discard`, {});
+export async function discardDraft(draftId: string, key: string): Promise<void> {
+  await backendApi.post(`${BASE}/drafts/${encodeURIComponent(draftId)}/discard`, {}, keyed(key));
 }
 
-export async function retireCourse(courseId: string): Promise<void> {
-  await backendApi.post(`${BASE}/courses/${encodeURIComponent(courseId)}/retire`, {});
+export async function retireCourse(courseId: string, key: string): Promise<void> {
+  await backendApi.post(`${BASE}/courses/${encodeURIComponent(courseId)}/retire`, {}, keyed(key));
 }
 
 /** Read the canonical `{ error: { code, message } }` envelope. */

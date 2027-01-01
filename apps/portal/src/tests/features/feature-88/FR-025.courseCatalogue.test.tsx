@@ -233,7 +233,7 @@ describe('FR-025 the publisher', () => {
     serves([PUBLISH]);
     open();
     fireEvent.click(await screen.findByRole('button', { name: 'Publish CSC202' }));
-    await waitFor(() => expect(state.post).toHaveBeenCalledWith(`${BASE}/drafts/draft-1/publish`, { expected_revision: 3 }));
+    await waitFor(() => expect(state.post).toHaveBeenCalledWith(`${BASE}/drafts/draft-1/publish`, { expected_revision: 3 }, { headers: { 'Idempotency-Key': expect.any(String) } }));
     expect(screen.queryByRole('button', { name: 'Publish CSC203' })).not.toBeInTheDocument();
     expect(screen.getByText('You wrote this draft. Another person publishes it.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument();
@@ -242,7 +242,7 @@ describe('FR-025 the publisher', () => {
     const dialog = await screen.findByRole('dialog');
     expect(state.post).toHaveBeenCalledTimes(1);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Retire course' }));
-    await waitFor(() => expect(state.post).toHaveBeenCalledWith(`${BASE}/courses/course-1/retire`, {}));
+    await waitFor(() => expect(state.post).toHaveBeenCalledWith(`${BASE}/courses/course-1/retire`, {}, { headers: { 'Idempotency-Key': expect.any(String) } }));
   });
 
   it('shows why a write was refused', async () => {

@@ -6,9 +6,8 @@
  * The names are working labels: LB-09 assigns the final domain.resource.action
  * names with each catalogue_operation_id. No name creates authority by itself.
  *
- * Grants are deny-by-default under OWNER-GRANT-001: no grant source exists yet,
- * so every capability-gated institution-rules route refuses
- * (INSTITUTION.RULES_CAPABILITY.REQUIRED) until one is bound. A role label
+ * Grants are deny-by-default under OWNER-GRANT-001: only a stored grant admits
+ * (institution-rules-stored-grants.ts, PROVISIONAL). A role label
  * (ADMIN, PRINCIPAL, TVET_PRINCIPAL, REGISTRAR ...), an office title or an
  * institution taxonomy never satisfies a capability (FR-021, ADR-006). Every
  * operation also stays behind the global ReleaseAdmissionGuard.
@@ -35,17 +34,26 @@ export interface InstitutionRulesCapabilityGrant {
   organization_id: string | null;
 }
 
+/** What the verified request proves beyond tenant and actor. */
+export interface InstitutionRulesGrantRequest {
+  /** The one capability the route needs. */
+  required: InstitutionRulesCapability;
+  secondFactorVerified: boolean;
+  impersonated: boolean;
+}
+
 /**
- * Where grants come from. The module binds none (OWNER-GRANT-001 undecided),
- * so every route answers the capability refusal.
+ * Where grants come from: the stored role-grant reader (PROVISIONAL,
+ * OWNER-GRANT-001). An unbound source refuses every route.
  */
 export interface InstitutionRulesCapabilityGrantSource {
   grantsFor(
     tenantId: string,
     actorUserId: string,
+    request?: InstitutionRulesGrantRequest,
   ): Promise<readonly InstitutionRulesCapabilityGrant[]>;
 }
 
-/** DI token for the (currently unbound) grant source. */
+/** DI token for the grant source. */
 export const INSTITUTION_RULES_CAPABILITY_GRANTS =
   'INSTITUTION_RULES_CAPABILITY_GRANTS';

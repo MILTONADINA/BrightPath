@@ -31,7 +31,7 @@ export default function CourseCataloguePage() {
   const [target, setTarget] = useState<FormTarget>(null);
   const [round, setRound] = useState(0);
   const [retiring, setRetiring] = useState<CourseView | null>(null);
-  const { write, intentFor } = useCourseCatalogueWrite(() => {
+  const { write, send } = useCourseCatalogueWrite(() => {
     setTarget(null);
     setRound((n) => n + 1);
   });
@@ -39,13 +39,13 @@ export default function CourseCataloguePage() {
   const save = (fields: CourseFields, departmentId: string) => {
     if (target?.kind === 'draft') {
       const { id, revision } = target.row;
-      write.mutate(() => editDraft(id, { ...fields, expected_revision: revision }));
+      const body = { ...fields, expected_revision: revision };
+      send(['edit', id, body], (key) => editDraft(id, body, key));
       return;
     }
     const scope = target ? { course_id: target.row.id } : { department_id: departmentId };
     const body = { ...fields, ...scope };
-    const intent_id = intentFor(body);
-    write.mutate(() => createDraft({ ...body, intent_id }));
+    send(['create', body], (intent_id) => createDraft({ ...body, intent_id }));
   };
 
   const failed = [courses, drafts, departments].find((q) => q.isError && !q.isFetchNextPageError);
@@ -87,8 +87,8 @@ export default function CourseCataloguePage() {
         {draftRows.length === 0 ? <Alert severity="info" role="status">No draft is open.</Alert> : (
           <DraftsTable drafts={draftRows} mayDraft={mayDraft} mayPublish={mayPublish} busy={write.isPending}
             onEdit={(row) => setTarget({ kind: 'draft', row })}
-            onPublish={(row) => write.mutate(() => publishDraft(row.id, row.revision))}
-            onDiscard={(row) => write.mutate(() => discardDraft(row.id))} />
+            onPublish={(row) => send(['publish', row.id, row.revision], (key) => publishDraft(row.id, row.revision, key))}
+            onDiscard={(row) => send(['discard', row.id], (key) => discardDraft(row.id, key))} />
         )}
         {drafts.hasNextPage && (
           <Button onClick={() => void drafts.fetchNextPage()} sx={{ alignSelf: 'flex-start', minHeight: 48 }}>
@@ -124,7 +124,7 @@ export default function CourseCataloguePage() {
           <Button color="warning" variant="contained" sx={{ minHeight: 48 }} onClick={() => {
             const id = retiring!.id;
             setRetiring(null);
-            write.mutate(() => retireCourse(id));
+            send(['retire', id], (key) => retireCourse(id, key));
           }}>
             Retire course
           </Button>

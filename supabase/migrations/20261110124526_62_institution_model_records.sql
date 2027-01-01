@@ -6,8 +6,8 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
---   (20261230031322_tvet_rule_version_drafts,
---   20261230031319_research_programme_and_immutable_drafts,
+--   (20261230031352_tvet_rule_version_drafts,
+--   20261230031348_research_programme_and_immutable_drafts,
 --   20261229200700_tvet_typed_publication_and_invalidation_reviews,
 --   20261223225400_programme_version_programme_record, 20261223225300_academic_programme_versions,
 --   20261110124545_62_institution_model_bindings).

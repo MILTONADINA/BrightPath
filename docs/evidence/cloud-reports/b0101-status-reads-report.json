@@ -149,7 +149,7 @@
   "scheduled-control-plane bounds: capacity stays 1240",
   "platform-performance-duty test: the start-up roster recording is overridden to stand for a roster installed under a running process; a label-only person added",
   "census entries name merge-receipts/verifier-b0101-status-reads.json (not created; no verifier has run)",
-  "migration renamed to 20261230031302 (number moves at landing)",
+  "migration renamed to 20261230031330 (number moves at landing)",
   "G3.4 preflight table count not updated"
  ],
  "openapi_export_note": "The freshness script's own build fails on dev (TS2304 jest in common/testing/app-module-routes.spec-helper.ts, pulled in by auth/role-grants/guardian-routes.census.ts). openapi.json was written by a scratch copy of the script that also excludes that census file, then checked by the copy with the comparison restored: PASS. The four writers run again changed nothing, and census-pins --check passed.",

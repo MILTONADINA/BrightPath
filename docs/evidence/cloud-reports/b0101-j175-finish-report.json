@@ -126,7 +126,7 @@
     "the picker lists manually collected payments only",
     "no separation-of-duty pair was added between linking and finance.fund.allocate",
     "stored answers pass the live read because the guard runs before the idempotency interceptor, so no @ReplayedThrough was added",
-    "migration numbers 20261230031200 and 20261230031201 are provisional"
+    "migration numbers 20261230031324 and 20261230031325 are provisional"
   ],
   "hand_written_lines_added": 5898,
   "hand_written_lines_note": "added lines of this branch's own non-merge commits since origin/dev, generated files left out; includes the base's rounds",

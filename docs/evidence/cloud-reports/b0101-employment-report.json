@@ -33,7 +33,7 @@
     {
       "item": "ruled 2 two-person link of the reviewed version, one migration",
       "final": "yes",
-      "done": "employment-linkage-proposal.helper.ts; supabase/migrations/20270101000000_17_employment_linkage_and_partition_values.sql; AS-EC-AC7."
+      "done": "employment-linkage-proposal.helper.ts; supabase/migrations/20261230031359_17_employment_linkage_and_partition_values.sql; AS-EC-AC7."
     },
     {
       "item": "ruled 3 partition values by that partition's grant, typed columns",

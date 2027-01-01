@@ -15724,7 +15724,7 @@ model tenant_subscription_terms {
   activated_by   String    @db.Uuid
   activated_at   DateTime? @db.Timestamptz(6)
   created_at     DateTime  @default(now()) @db.Timestamptz(6)
-  /// J111 (20261230031300): a payment kept while the terms stay pending, for reconciliation.
+  /// J111 (20261230031328): a payment kept while the terms stay pending, for reconciliation.
   held_reason      String?   @db.VarChar(32)
   paid_evidence_at DateTime? @db.Timestamptz(6)
 
@@ -30502,7 +30502,7 @@ model sync_retention_intents {
 }
 
 /// J203 / BM-345 (FR-032, addition). Mirrors
-/// supabase/migrations/20261230031305_sync_retention_rules.sql. The two-person
+/// supabase/migrations/20261230031333_sync_retention_rules.sql. The two-person
 /// check, the append-only trigger and RLS live in the migration. PROVISIONAL
 /// until owner review of the lawful-basis list.
 model sync_retention_rules {

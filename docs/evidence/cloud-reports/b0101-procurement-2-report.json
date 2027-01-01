@@ -89,7 +89,7 @@
     "A person with grants at two schools is narrowed to the acting school; with no acting school the request is refused. The earlier expectation 'two schools is always 403' in purchases.spec.ts changed accordingly.",
     "An older currency proposal is refused with 409 and is not offered for publication.",
     "The catalogue rows cite shared BP-PROCUREMENT-* ids as the lift left them, not one pending id per operation.",
-    "Migrations renumbered to 20261230031310, 031320, 031330 (after dev's newest 20261230031207); content unchanged."
+    "Migrations renumbered to 20261230031339, 031320, 031330 (after dev's newest 20261230031207); content unchanged."
   ],
   "hand_written": {
     "merge 08cd7c32b6": "union of both sides in FR-010.everyBoundScreenEntry.test.tsx, separation-of-duty.census.spec.ts (one closing line added), G3.3.first-half-operations.spec.ts, release-list-cites-registered-rows test; dev's release-catalogue.entries.ts with this piece's purchaseEntry function and six calls re-inserted",

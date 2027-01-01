@@ -71,7 +71,7 @@
     "No second factor: SchoolCapabilityGuard reads role grants without reading mfa_condition (backend/src/auth/role-grants/school-capability-grants.helper.ts:92-136), existing behaviour for every role capability. Worth an owner look if a school_administrator grant is ever issued with mfa_condition REQUIRED.",
     "No two-person act: a grade level is one school's set-up record.",
     "A 403 from the guard carries no provenNoEffect; INV-AUTHZ-615 asks it of the writing transaction's refusals.",
-    "Migration 20261231120000_grade_level_create_intent.sql is renumbered at landing; it must keep every operation dev's constraint then has."
+    "Migration 20261230031358_grade_level_create_intent.sql is renumbered at landing; it must keep every operation dev's constraint then has."
   ],
   "hand_written_lines": {
     "files": 43,

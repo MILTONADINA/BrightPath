@@ -138,7 +138,7 @@
     "PrismaOperatorRosterMark.raise opens its own transaction and ignores the passed one (pre-existing, not changed); the after-lock recheck uses the read-only holdsAsOperator instead"
   ],
   "migrations": [
-    "supabase/migrations/20270101070000_62_institution_setup_drafts.sql (provisional number)"
+    "supabase/migrations/20261230031401_62_institution_setup_drafts.sql (provisional number)"
   ],
   "hand_written_lines": {
     "added": 5747,

@@ -23,7 +23,7 @@
 --   20261126235000_scoped_access_path_indexes,
 --   20261127010300_gate73_research_results_survive_project_delete,
 --   20261129120000_research_grant_issue_capability,
---   20261230031318_research_policy_publication_events).
+--   20261230031347_research_policy_publication_events).
 --   Before the reversal: this file creates no grant, but any research_capability_grants row with
 --   capability research.examiner.appoint written since apply makes the restore of
 --   research_capability_grants_capability_check fail, so export and remove those rows first, or

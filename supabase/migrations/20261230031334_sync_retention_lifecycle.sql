@@ -18,7 +18,7 @@ CREATE POLICY sync_retention_intents_deny_direct ON public.sync_retention_intent
 REVOKE ALL ON public.sync_retention_intents FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT, INSERT ON public.sync_retention_intents TO service_role;
 
--- Complement the immutable-column and transition checks in 20261230031305.
+-- Complement the immutable-column and transition checks in 20261230031333.
 CREATE FUNCTION public.sync_retention_evidence_guard() RETURNS trigger
 LANGUAGE plpgsql SET search_path = '' AS $$
 BEGIN

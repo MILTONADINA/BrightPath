@@ -622,6 +622,25 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'tvet.certification_decision.record': { spec: '91:78', mfa: 'REQUIRED' },
   'tvet.certification_rule.read': { spec: '91:28', mfa: 'REQUIRED' },
   'tvet.certification_rule.version': { spec: '91:28', mfa: 'REQUIRED' },
+  // feature 88 FR-025 (PROVISIONAL, J103): named-only university course duties.
+  // BM-242: each duty follows its own PENDING_REGISTRATION row, not a release list.
+  // merge-receipts/verifier-j103-4468a193e7.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'academic.structure.manage': {
+    spec: '88:825',
+    mfa: 'REQUIRED',
+    requirement: 'BP-STRUCTURE-FACULTYCREATE-001',
+  },
+  'university.course.draft': {
+    spec: '88:137',
+    mfa: 'REQUIRED',
+    requirement: 'BP-UNIVERSITY-COURSE-DRAFT-001',
+  },
+  'university.course.publish': {
+    spec: '88:137',
+    mfa: 'REQUIRED',
+    requirement: 'BP-UNIVERSITY-COURSE-PUBLISH-001',
+  },
   'tvet.competency.attempt.read': { spec: '91:744', mfa: 'NONE' },
   'tvet.competency.award.decision.read': { spec: '91:745', mfa: 'NONE' },
   'tvet.competency.rule_version.read': { spec: '91:743', mfa: 'NONE' },
@@ -678,6 +697,7 @@ export const SCHOOL_CAPABILITY_PAIRS: ReadonlyArray<readonly [string, string]> =
     ['recognition.definition.approve', 'recognition.definition.author'],
     ['timetable.draft', 'timetable.publish'],
     ['transcript.issue', 'transcript.prepare'],
+    ['university.course.draft', 'university.course.publish'],
   ]);
 
 export type SchoolCapability = string;

@@ -160245,7 +160245,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateFacultyDto"
+                "$ref": "#/components/schemas/NewFacultyDto"
               }
             }
           }
@@ -160258,7 +160258,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - admin only"
+            "description": "School duty and second factor required"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -160332,7 +160332,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateFacultyDto"
+                "$ref": "#/components/schemas/RenameFacultyDto"
               }
             }
           }
@@ -160345,7 +160345,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - admin only"
+            "description": "School duty and second factor required"
           },
           "404": {
             "description": "Faculty not found"
@@ -160359,7 +160359,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Update a faculty",
+        "summary": "Rename a faculty",
         "tags": [
           "University"
         ]
@@ -160498,7 +160498,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateDepartmentDto"
+                "$ref": "#/components/schemas/NewDepartmentDto"
               }
             }
           }
@@ -160511,7 +160511,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - admin only"
+            "description": "School duty and second factor required"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -160585,7 +160585,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateDepartmentDto"
+                "$ref": "#/components/schemas/RenameDepartmentDto"
               }
             }
           }
@@ -160598,7 +160598,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - admin only"
+            "description": "School duty and second factor required"
           },
           "404": {
             "description": "Department not found"
@@ -160612,7 +160612,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Update a department",
+        "summary": "Rename a department",
         "tags": [
           "University"
         ]
@@ -160637,7 +160637,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - admin only"
+            "description": "School duty and second factor required"
           },
           "404": {
             "description": "Department not found"
@@ -165211,11 +165211,52 @@
               "default": 100,
               "type": "number"
             }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "schools",
+                "faculties"
+              ]
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StructureOptionsPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -165232,7 +165273,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Get a keyset page of active faculties",
+        "summary": "Get a keyset page of managed schools or faculties",
         "tags": [
           "University"
         ]
@@ -165265,7 +165306,36 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StructureOptionsPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -167564,6 +167634,645 @@
         "summary": "Accept or decline one open waitlist offer before it expires; nobody is enrolled (FR-015)",
         "tags": [
           "Tertiary Registration"
+        ]
+      }
+    },
+    "/api/v1/university/course-catalogue/drafts": {
+      "post": {
+        "operationId": "UniversityCourseCatalogueController_createDraft",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCourseCatalogueDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CourseCatalogueDraftView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Department or course not found"
+          },
+          "409": {
+            "description": "Code in use or a draft exists"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a course or its next version",
+        "tags": [
+          "University course catalogue"
+        ]
+      },
+      "get": {
+        "operationId": "UniversityCourseCatalogueReadController_drafts",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "department_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CourseCatalogueDraftPage"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Open course drafts",
+        "tags": [
+          "University course catalogue"
+        ]
+      }
+    },
+    "/api/v1/university/course-catalogue/drafts/{draftId}": {
+      "put": {
+        "operationId": "UniversityCourseCatalogueController_editDraft",
+        "parameters": [
+          {
+            "name": "draftId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditCourseCatalogueDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CourseCatalogueDraftView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Stale, not open or code in use"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Edit an open course draft",
+        "tags": [
+          "University course catalogue"
+        ]
+      }
+    },
+    "/api/v1/university/course-catalogue/drafts/{draftId}/discard": {
+      "post": {
+        "operationId": "UniversityCourseCatalogueController_discard",
+        "parameters": [
+          {
+            "name": "draftId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CourseCatalogueDiscardedView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Not open or not a new course"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Discard your own draft of a new course",
+        "tags": [
+          "University course catalogue"
+        ]
+      }
+    },
+    "/api/v1/university/course-catalogue/drafts/{draftId}/publish": {
+      "post": {
+        "operationId": "UniversityCourseCatalogueController_publish",
+        "parameters": [
+          {
+            "name": "draftId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CourseCatalogueRevisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CourseCatalogueDraftView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Draft not found"
+          },
+          "409": {
+            "description": "Stale, retired or code in use"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a draft written by another person",
+        "tags": [
+          "University course catalogue"
+        ]
+      }
+    },
+    "/api/v1/university/course-catalogue/courses/{courseId}/retire": {
+      "post": {
+        "operationId": "UniversityCourseCatalogueController_retire",
+        "parameters": [
+          {
+            "name": "courseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CourseCatalogueRetiredView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Course not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Retire a published course; history is kept",
+        "tags": [
+          "University course catalogue"
+        ]
+      }
+    },
+    "/api/v1/university/course-catalogue/courses": {
+      "get": {
+        "operationId": "UniversityCourseCatalogueReadController_courses",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "department_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CourseCatalogueCoursePage"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Published and retired courses, with figures",
+        "tags": [
+          "University course catalogue"
+        ]
+      }
+    },
+    "/api/v1/university/course-catalogue/departments": {
+      "get": {
+        "operationId": "UniversityCourseCatalogueReadController_departments",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "department_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CourseCatalogueDepartmentPage"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Departments of the schools the caller acts for",
+        "tags": [
+          "University course catalogue"
         ]
       }
     },
@@ -343071,7 +343780,7 @@
           "term_id"
         ]
       },
-      "CreateFacultyDto": {
+      "NewFacultyDto": {
         "type": "object",
         "properties": {
           "organization_id": {
@@ -343088,22 +343797,6 @@
             "type": "string",
             "description": "Faculty code (uppercase letters and numbers only)",
             "maxLength": 50
-          },
-          "dean_id": {
-            "type": "string",
-            "description": "Dean identifier",
-            "format": "uuid"
-          },
-          "description": {
-            "type": "string",
-            "description": "Faculty description",
-            "maxLength": 2000
-          },
-          "established_year": {
-            "type": "number",
-            "description": "Year the faculty was established",
-            "minimum": 1900,
-            "maximum": 2100
           }
         },
         "required": [
@@ -343112,43 +343805,20 @@
           "faculty_code"
         ]
       },
-      "UpdateFacultyDto": {
+      "RenameFacultyDto": {
         "type": "object",
         "properties": {
           "faculty_name": {
             "type": "string",
             "description": "Faculty name",
             "maxLength": 255
-          },
-          "faculty_code": {
-            "type": "string",
-            "description": "Faculty code (uppercase letters and numbers only)",
-            "maxLength": 50
-          },
-          "dean_id": {
-            "type": "string",
-            "description": "Dean identifier",
-            "format": "uuid",
-            "nullable": true
-          },
-          "description": {
-            "type": "string",
-            "description": "Faculty description",
-            "maxLength": 2000
-          },
-          "established_year": {
-            "type": "number",
-            "description": "Year the faculty was established",
-            "minimum": 1900,
-            "maximum": 2100
-          },
-          "is_active": {
-            "type": "boolean",
-            "description": "Whether the faculty is active"
           }
-        }
+        },
+        "required": [
+          "faculty_name"
+        ]
       },
-      "CreateDepartmentDto": {
+      "NewDepartmentDto": {
         "type": "object",
         "properties": {
           "name": {
@@ -343164,16 +343834,6 @@
           "faculty_id": {
             "type": "string",
             "description": "Faculty identifier",
-            "format": "uuid"
-          },
-          "description": {
-            "type": "string",
-            "description": "Department description",
-            "maxLength": 1000
-          },
-          "chair_id": {
-            "type": "string",
-            "description": "Department chair identifier",
             "format": "uuid"
           }
         },
@@ -343183,40 +343843,18 @@
           "faculty_id"
         ]
       },
-      "UpdateDepartmentDto": {
+      "RenameDepartmentDto": {
         "type": "object",
         "properties": {
           "name": {
             "type": "string",
             "description": "Department name",
             "maxLength": 200
-          },
-          "code": {
-            "type": "string",
-            "description": "Department code (uppercase letters and numbers only)",
-            "maxLength": 20
-          },
-          "faculty_id": {
-            "type": "string",
-            "description": "Faculty identifier",
-            "format": "uuid"
-          },
-          "description": {
-            "type": "string",
-            "description": "Department description",
-            "maxLength": 1000
-          },
-          "chair_id": {
-            "type": "string",
-            "description": "Department chair identifier",
-            "format": "uuid",
-            "nullable": true
-          },
-          "is_active": {
-            "type": "boolean",
-            "description": "Whether the department is active"
           }
-        }
+        },
+        "required": [
+          "name"
+        ]
       },
       "UniversityThesisStudentDto": {
         "type": "object",
@@ -346300,6 +346938,83 @@
           "award_contributes"
         ]
       },
+      "StructureOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "faculty_id": {
+            "type": "string"
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "faculty": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "StructurePageInfoDto": {
+        "type": "object",
+        "properties": {
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "hasMore",
+          "nextCursor",
+          "total"
+        ]
+      },
+      "StructureOptionsPageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StructureOptionDto"
+            }
+          },
+          "pageInfo": {
+            "$ref": "#/components/schemas/StructurePageInfoDto"
+          }
+        },
+        "required": [
+          "pagination",
+          "items",
+          "pageInfo"
+        ]
+      },
       "RegistrationCoverageMappingsDto": {
         "type": "object",
         "properties": {
@@ -348761,6 +349476,423 @@
           "seat_reoffered",
           "enrolled",
           "reserved"
+        ]
+      },
+      "CreateCourseCatalogueDraftDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "example": "CSC101"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "credits": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "lecture_hours": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "lab_hours": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "tutorial_hours": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Idempotency key"
+          },
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The course a new version is drafted for; omit for a new one"
+          },
+          "department_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Required for a new course; a version keeps its department"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "credits",
+          "intent_id"
+        ]
+      },
+      "CourseCatalogueDraftView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "course_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "department_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ]
+          },
+          "revision": {
+            "type": "number"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "credits": {
+            "type": "number"
+          },
+          "lecture_hours": {
+            "type": "number"
+          },
+          "lab_hours": {
+            "type": "number"
+          },
+          "tutorial_hours": {
+            "type": "number"
+          },
+          "written_by_me": {
+            "type": "boolean",
+            "description": "The caller wrote or edited this draft"
+          },
+          "can_discard": {
+            "type": "boolean",
+            "description": "The caller began this open first version"
+          }
+        },
+        "required": [
+          "id",
+          "course_id",
+          "department_id",
+          "version",
+          "state",
+          "revision",
+          "code",
+          "name",
+          "description",
+          "credits",
+          "lecture_hours",
+          "lab_hours",
+          "tutorial_hours",
+          "written_by_me",
+          "can_discard"
+        ]
+      },
+      "EditCourseCatalogueDraftDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "example": "CSC101"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "credits": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "lecture_hours": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "lab_hours": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "tutorial_hours": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "expected_revision": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The draft revision last read"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "credits",
+          "expected_revision"
+        ]
+      },
+      "CourseCatalogueDiscardedView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "discarded"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "state"
+        ]
+      },
+      "CourseCatalogueRevisionDto": {
+        "type": "object",
+        "properties": {
+          "expected_revision": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The draft revision last read"
+          }
+        },
+        "required": [
+          "expected_revision"
+        ]
+      },
+      "CourseCatalogueRetiredView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "retired"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "state"
+        ]
+      },
+      "CourseCatalogueCourseView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "department_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "credits": {
+            "type": "number"
+          },
+          "lecture_hours": {
+            "type": "number"
+          },
+          "lab_hours": {
+            "type": "number"
+          },
+          "tutorial_hours": {
+            "type": "number"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "published",
+              "retired"
+            ]
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "department_id",
+          "code",
+          "name",
+          "description",
+          "credits",
+          "lecture_hours",
+          "lab_hours",
+          "tutorial_hours",
+          "state",
+          "version"
+        ]
+      },
+      "CourseCatalogueCountsView": {
+        "type": "object",
+        "properties": {
+          "published": {
+            "type": "number"
+          },
+          "drafts": {
+            "type": "number"
+          },
+          "retired": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "published",
+          "drafts",
+          "retired"
+        ]
+      },
+      "CourseCatalogueCoursePage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CourseCatalogueCourseView"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "counts": {
+            "$ref": "#/components/schemas/CourseCatalogueCountsView"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "counts",
+          "pagination"
+        ]
+      },
+      "CourseCatalogueDraftPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CourseCatalogueDraftView"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "pagination"
+        ]
+      },
+      "CourseCatalogueDepartmentView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ]
+      },
+      "CourseCatalogueDepartmentPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CourseCatalogueDepartmentView"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "pagination"
         ]
       },
       "ResearchCatalogueActivationDto": {

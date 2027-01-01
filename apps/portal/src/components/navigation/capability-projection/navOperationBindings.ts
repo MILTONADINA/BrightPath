@@ -188,6 +188,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/owner/settings/custom-domain': TENANT_OWNER_OPERATIONS['tenant.domain.claim'],
   '/owner/settings/lifecycle': TENANT_OWNER_OPERATIONS['tenant.lifecycle.read'],
   '/owner/settings/cancellation': TENANT_OWNER_OPERATIONS['tenant.cancel'],
+  // Feature 88 FR-025: the course catalogue, opened by either named course
+  // grant (see NAV_ALSO_ADMITS). Appended last: no grant home moves.
+  '/university/course-catalogue': 'university.course.draft',
+  '/university/academic-structure': 'academic.structure.manage',
   // Feature 24 SV-8: the routes ask the owner's school-record authority.
   '/owner/schools/institution-type': TENANT_OWNER_OPERATIONS['school.rename'],
   // Feature 77 FR-025-AC-THESIS-SCREEN: the stored school grant.
@@ -219,6 +223,7 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/admin/core-subjects': ['academic.subject.read', 'academic.subject_catalogue.draft_list'],
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
+  '/university/course-catalogue': 'university.course.publish',
   // The other drafting grants, and the named approvers (FR-019, SR-010).
   '/records/learners': [
     'activity.participation.record',

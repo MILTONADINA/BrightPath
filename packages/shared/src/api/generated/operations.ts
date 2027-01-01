@@ -16771,6 +16771,46 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/vc/stats',
     tags: ['University'],
   },
+  UniversityCourseCatalogueController_createDraft: {
+    method: 'POST',
+    path: '/api/v1/university/course-catalogue/drafts',
+    tags: ['University course catalogue'],
+  },
+  UniversityCourseCatalogueController_discard: {
+    method: 'POST',
+    path: '/api/v1/university/course-catalogue/drafts/{draftId}/discard',
+    tags: ['University course catalogue'],
+  },
+  UniversityCourseCatalogueController_editDraft: {
+    method: 'PUT',
+    path: '/api/v1/university/course-catalogue/drafts/{draftId}',
+    tags: ['University course catalogue'],
+  },
+  UniversityCourseCatalogueController_publish: {
+    method: 'POST',
+    path: '/api/v1/university/course-catalogue/drafts/{draftId}/publish',
+    tags: ['University course catalogue'],
+  },
+  UniversityCourseCatalogueController_retire: {
+    method: 'POST',
+    path: '/api/v1/university/course-catalogue/courses/{courseId}/retire',
+    tags: ['University course catalogue'],
+  },
+  UniversityCourseCatalogueReadController_courses: {
+    method: 'GET',
+    path: '/api/v1/university/course-catalogue/courses',
+    tags: ['University course catalogue'],
+  },
+  UniversityCourseCatalogueReadController_departments: {
+    method: 'GET',
+    path: '/api/v1/university/course-catalogue/departments',
+    tags: ['University course catalogue'],
+  },
+  UniversityCourseCatalogueReadController_drafts: {
+    method: 'GET',
+    path: '/api/v1/university/course-catalogue/drafts',
+    tags: ['University course catalogue'],
+  },
   UniversityCoursesReadController_listCourseOfferings: {
     method: 'GET',
     path: '/api/v1/university/course-offerings',

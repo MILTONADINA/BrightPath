@@ -78,6 +78,7 @@ describe('UniversityChairSectionsService', () => {
           id: dto.courseId,
           tenant_id: TENANT,
           department_id: { in: ['dept-own-tagged'] },
+          retired_at: null,
         },
         select: { id: true },
       });

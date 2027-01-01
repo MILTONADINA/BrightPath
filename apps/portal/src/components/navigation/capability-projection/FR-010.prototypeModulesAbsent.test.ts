@@ -212,6 +212,16 @@ describe('FR-010 prototype modules stay absent', () => {
       // /platform/tenants/:tenantId/cancellations, which asserts tenant.cancel with
       // the TENANT_LIFECYCLE step-up (tenant-cancellation.controller.ts).
       ['/owner/settings/cancellation', 'tenant.cancel'],
+      // Reason: feature 88 FR-025 (J103), the university course catalogue. The page
+      // calls only /university/course-catalogue routes, each behind a named
+      // school grant (university.course.draft / .publish). Not a list A operation:
+      // catalogued PENDING_REGISTRATION, on no release list.
+      // Ledger BM-242.
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/university/course-catalogue', 'university.course.draft'],
+      // BM-242 J103: scoped structure routes only. merge-receipts/verifier-j103-902cfa1542.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/university/academic-structure', 'academic.structure.manage'],
       // Feature 24 SV-8: the school type pick asks the owner's school-record authority.
       ['/owner/schools/institution-type', 'school.rename'],
       // operator claims and signals: J023–J027 exact operator routes, not school grants.

@@ -10,6 +10,7 @@ import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-hos
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { LIST_A_OPERATION_IDS } from '../auth/role-grants/first-school-role.catalogue';
+import { releaseRequirementOf } from '../auth/role-grants/school-capability-holding.helper';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import {
   assertRequirementAdmitted,
@@ -73,6 +74,106 @@ const PENDING_REGISTRATION = [
         : `POST /api/v1/sync/retention-rules/${act}`,
     ledger: 'BM-371',
   })),
+  // BM-242: no registered ids cover school grant structure management.
+  // merge-receipts/verifier-j103-902cfa1542.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'academic.structure.faculties',
+    requirement: 'BP-STRUCTURE-FACULTIES-001',
+    binding: 'GET /api/v1/university/structure/faculties',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.structure.departments',
+    requirement: 'BP-STRUCTURE-DEPARTMENTS-001',
+    binding: 'GET /api/v1/university/structure/departments',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.structure.manage',
+    requirement: 'BP-STRUCTURE-FACULTYCREATE-001',
+    binding: 'POST /api/v1/university/faculties',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.structure.faculty_rename',
+    requirement: 'BP-STRUCTURE-FACULTYRENAME-001',
+    binding: 'PATCH /api/v1/university/faculties/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.structure.department_create',
+    requirement: 'BP-STRUCTURE-DEPTCREATE-001',
+    binding: 'POST /api/v1/university/departments',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.structure.department_rename',
+    requirement: 'BP-STRUCTURE-DEPTRENAME-001',
+    binding: 'PATCH /api/v1/university/departments/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.structure.department_end',
+    requirement: 'BP-STRUCTURE-DEPTEND-001',
+    binding: 'DELETE /api/v1/university/departments/:id',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: the university course writer (feature 88 FR-025,
+  // J103). Ledger BM-242. Reason: no registered id covers a course written by
+  // a named person, and a list-A id would grow a release list. Verifier report
+  // to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1231-j103-university-courses-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'university.course.list',
+    requirement: 'BP-UNIVERSITY-COURSE-LIST-001',
+    binding: 'GET /api/v1/university/course-catalogue/courses',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.course.draft_list',
+    requirement: 'BP-UNIVERSITY-COURSE-DRAFTLIST-001',
+    binding: 'GET /api/v1/university/course-catalogue/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.course.department_list',
+    requirement: 'BP-UNIVERSITY-COURSE-DEPARTMENT-001',
+    binding: 'GET /api/v1/university/course-catalogue/departments',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.course.draft',
+    requirement: 'BP-UNIVERSITY-COURSE-DRAFT-001',
+    binding: 'POST /api/v1/university/course-catalogue/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.course.draft_edit',
+    requirement: 'BP-UNIVERSITY-COURSE-EDIT-001',
+    binding: 'PUT /api/v1/university/course-catalogue/drafts/:draftId',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.course.draft_discard',
+    requirement: 'BP-UNIVERSITY-COURSE-DISCARD-001',
+    binding: 'POST /api/v1/university/course-catalogue/drafts/:draftId/discard',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.course.publish',
+    requirement: 'BP-UNIVERSITY-COURSE-PUBLISH-001',
+    binding: 'POST /api/v1/university/course-catalogue/drafts/:draftId/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.course.retire',
+    requirement: 'BP-UNIVERSITY-COURSE-RETIRE-001',
+    binding:
+      'POST /api/v1/university/course-catalogue/courses/:courseId/retire',
+    ledger: 'BM-242',
+  },
   // J081 BM-242: no registered subject option operations. Do not extend a release list.
   // Review:
   // supervisor ruling 2026-12-23, owner confirms before main
@@ -1158,6 +1259,17 @@ const cites = (entry: {
 }): string => `${entry.catalogue_operation_id} cites ${entry.requirement_id}`;
 
 describe('INV-AUTHZ-566 release list and catalogue cite registered rows', () => {
+  it.each([
+    'academic.structure.manage',
+    'university.course.draft',
+    'university.course.publish',
+  ])('J103 AC3 %s projects only through its own pending row', (operation) => {
+    const row = PENDING_REGISTRATION.find(
+      (entry) => entry.operation === operation,
+    );
+    expect(row).toBeDefined();
+    expect(releaseRequirementOf(operation)).toBe(row?.requirement);
+  });
   it('reads a register, a list A and the controls, none empty', () => {
     expect(registered.size).toBeGreaterThan(100);
     expect(listA.size).toBeGreaterThan(0);

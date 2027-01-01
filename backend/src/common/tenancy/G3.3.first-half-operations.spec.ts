@@ -198,6 +198,7 @@ import {
   proveBoundaryPublicationRefusal,
   proveReportCardDelivery,
 } from './G3.3.delivery-wave-rows.spec-helper';
+import { proveUniversityCourse } from './G3.3.university-course-rows.spec-helper';
 import { proveRecordChoices } from './G3.3.choice-rows.spec-helper';
 import { proveSubjectDesignation } from './G3.3.subject-designation-rows.spec-helper';
 
@@ -274,6 +275,7 @@ const PROVERS = {
   BOUNDARY_PUBLICATION_REFUSAL: proveBoundaryPublicationRefusal,
   ADMISSIONS_POLICY: proveAdmissionsPolicy,
   TENANT_OWNER_LIFECYCLE: proveTenantOwnerLifecycle,
+  UNIVERSITY_COURSE: proveUniversityCourse,
   OWNER_CONTRACT: proveOwnerContractRead,
 } satisfies Record<string, Prover>;
 
@@ -331,6 +333,26 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'transport.handover_authority.learner.list',
   ],
   BODY_SCHOOL_GRANT: ['classes.class.create', 'academic.grade_level.create'],
+  // Feature 88 FR-025: only the stored named course grant admits.
+  UNIVERSITY_COURSE: [
+    // BM-242 same stored-grant guard; merge-receipts/verifier-j103-902cfa1542.json
+    // supervisor ruling 2026-12-23, owner confirms before main
+    'academic.structure.faculties',
+    'academic.structure.departments',
+    'academic.structure.manage',
+    'academic.structure.faculty_rename',
+    'academic.structure.department_create',
+    'academic.structure.department_rename',
+    'academic.structure.department_end',
+    'university.course.list',
+    'university.course.draft_list',
+    'university.course.department_list',
+    'university.course.draft',
+    'university.course.draft_edit',
+    'university.course.draft_discard',
+    'university.course.publish',
+    'university.course.retire',
+  ],
   COLLECTION: [
     'finance.fee_item.create',
     'finance.fee_item.supersede',

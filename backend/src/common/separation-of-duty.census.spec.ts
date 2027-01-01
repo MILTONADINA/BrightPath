@@ -274,6 +274,17 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: [PARTICIPATION_PROOF],
   },
   ...WAVE_C1_TWO_ACTOR_ENTRIES,
+  // Feature 88 FR-025: a drafter never publishes.
+  ...[
+    'university.course.draft',
+    'university.course.draft_edit',
+    'university.course.publish',
+  ].map((id) => ({
+    id,
+    proofs: [
+      'src/university/university-course-writer.FR-025.repo-contract.test.ts',
+    ],
+  })),
   // Wiring wave b: each named rule is refused in the listed specs.
   {
     id: 'security.entry_procedure.draft.create',
@@ -504,6 +515,10 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
 const FINDINGS: readonly FindingRow[] = [
+  {
+    id: 'university.course.retire',
+    note: 'FINDING retiring is not compared with who drafted the course: retireCourse (src/university/university-course-publication.helper.ts) refuses only a person without the publish grant; the grant route never gives one person both course duties at once',
+  },
   {
     id: 'release.control.admit_manifest',
     note: 'FINDING manifest signers are not compared with the admitting operator: admit (src/release-control/release-control.service.ts:53) passes actorUserId only into the receipt (:74), and checkSignatures (src/common/release-manifest-validation.helper.ts:296) never receives it; the root clause is enforced at src/common/release-manifest-validation.helper.ts:211',
@@ -919,6 +934,22 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'sync.retention_rule.terminate',
   'sync.retained_report.list',
   'sync.retained_report.read',
+  // FR-025 AC13: one named manager, no approval or publication step.
+  'academic.structure.faculties', // Read the school's faculty choices.
+  'academic.structure.departments', // Read its department choices.
+  'academic.structure.manage', // Create a faculty, not appoint its dean.
+  'academic.structure.faculty_rename', // Change the name, not the dean.
+  'academic.structure.department_create', // Add a unit, not a chair.
+  'academic.structure.department_rename', // Change the name, not the chair.
+  'academic.structure.department_end', // Delete an empty unit only.
+  // Feature 88 FR-025 reads: the text names no second person.
+  'university.course.list',
+  'university.course.draft_list',
+  'university.course.department_list',
+  // Feature 88 FR-025: the author alone takes back an unpublished draft.
+  'university.course.draft_discard',
+  // Record screens: one actor reads the choices of their own school.
+  'school.record_choices.read',
   // Plan features: one operator drafts or reads; publishing is above.
   'platform.plan_entitlements.list',
   'platform.plan_entitlements.choices',

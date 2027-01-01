@@ -43,6 +43,7 @@ describe('W010 chair action-list pagination', () => {
     ).toEqual({
       tenant_id: 'tenant-tagged',
       department_id: { in: ['dept-tagged'] },
+      retired_at: null,
     });
   });
 

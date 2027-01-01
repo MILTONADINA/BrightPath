@@ -35,6 +35,9 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'tvet.certification_rule.read': 'View certification rules',
     'tvet.certification_rule.version':
       'Publish new certification rule versions',
+    'academic.structure.manage': 'Manage faculties and departments',
+    'university.course.draft': 'Draft university courses',
+    'university.course.publish': 'Publish and retire university courses',
     'tvet.competency.attempt.read': "View a learner's competency attempts",
     'tvet.competency.award.decision.read':
       "View a learner's competency award decisions",

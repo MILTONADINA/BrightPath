@@ -20,7 +20,10 @@ import {
   type ProgrammeScope,
 } from './academic-programme.helper';
 import { publishProgrammeInTransaction } from './academic-programme-publish.helper';
-import { rulesIntentDigest } from './institution-rules-scope.helper';
+import { beforeWrite } from '../common/errors/before-write.helper';
+import { structureTransaction } from '../university/university-structure-write.helper';
+import { requireLiveRuleDuty } from './institution-rule-duty.helper';
+import { rulesIntentDigest, type Db } from './institution-rules-scope.helper';
 
 export interface ProgrammeActor {
   userId: string;
@@ -44,18 +47,29 @@ export class AcademicProgrammeService {
     const { organization_id, programme_id, effective_from, ...content } = dto;
     const scope = { tenantId, organizationId: organization_id };
     const digest = rulesIntentDigest('academic_programme.draft', { ...dto });
-    const prior = await this.prisma.academic_programme_drafts.findFirst({
-      where: { tenant_id: tenantId, organization_id, intent_id: key },
-    });
-    if (prior) {
-      if (prior.intent_digest !== digest || prior.drafted_by !== userId) {
-        throw programmeRefusals.keyReused();
-      }
-      return prior;
-    }
-    await this.assertDraftable(scope, dto);
     return appendProgrammeOnce(() =>
-      this.prisma.$transaction(async (tx) => {
+      structureTransaction(this.prisma, tenantId, async (tx) => {
+        const prior = await beforeWrite(async () => {
+          await requireLiveRuleDuty(
+            tx,
+            { ...scope, userId },
+            'university.curriculum_rule.version',
+          );
+          const existing = await tx.academic_programme_drafts.findFirst({
+            where: { tenant_id: tenantId, organization_id, intent_id: key },
+          });
+          if (existing) {
+            if (
+              existing.intent_digest !== digest ||
+              existing.drafted_by !== userId
+            )
+              throw programmeRefusals.keyReused();
+            return existing;
+          }
+          await this.assertDraftable(tx, scope, dto);
+          return null;
+        });
+        if (prior) return prior;
         const row = await tx.academic_programme_drafts.create({
           data: {
             ...content,
@@ -89,19 +103,16 @@ export class AcademicProgrammeService {
   }
 
   private async assertDraftable(
+    tx: Db,
     scope: ProgrammeScope,
     dto: DraftAcademicProgrammeDto,
   ): Promise<void> {
-    await assertDepartmentInSchool(this.prisma, scope, dto.department_id);
+    await assertDepartmentInSchool(tx, scope, dto.department_id);
     if (!dto.programme_id) {
-      await assertCodeFree(this.prisma, scope.tenantId, dto.code);
+      await assertCodeFree(tx, scope.tenantId, dto.code);
       return;
     }
-    const record = await programmeInSchool(
-      this.prisma,
-      scope,
-      dto.programme_id,
-    );
+    const record = await programmeInSchool(tx, scope, dto.programme_id);
     if (!record) throw programmeRefusals.notFound();
     if (
       record.code !== dto.code ||

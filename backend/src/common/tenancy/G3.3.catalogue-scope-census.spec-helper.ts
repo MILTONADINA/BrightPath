@@ -210,6 +210,9 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'NominationIssuerAuthority';
   // FR-013: the service asks the named approver (publish) or the current
   // grant (list) for the path school.
+  // Publish and end also sit behind SectionLinkApproverGuard (ledger P1-54).
+  // Review file: merge-receipts/verifier-b0101-placement-round3.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
   if (
     (r.controller === CohortSectionLinkController ||
       r.controller === CohortSectionLinkEndController) &&

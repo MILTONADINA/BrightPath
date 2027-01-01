@@ -375,6 +375,9 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: ['src/students/learner-records/learner-record-achievement.spec.ts'],
   },
   // Feature 96 FR-013: the drafter of a link cannot publish it.
+  // Publish and end also sit behind SectionLinkApproverGuard (ledger P1-54).
+  // Review file: merge-receipts/verifier-b0101-placement-round3.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
   { id: 'enrolment.cohort_section_link.publish', proofs: [SECTION_LINK_PROOF] },
   // Feature 30 FR-082: nobody grants to, or withdraws from, themselves.
   { id: 'access.school_capability.issue', proofs: [CAPABILITY_PROOF] },

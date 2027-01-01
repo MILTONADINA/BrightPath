@@ -237036,6 +237036,30 @@
           "created_at"
         ]
       },
+      "SchoolInstitutionTypeChoiceDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "PRE_PRIMARY",
+              "PRIMARY",
+              "SECONDARY",
+              "COLLEGE",
+              "POLYTECHNIC",
+              "TVET",
+              "UNIVERSITY"
+            ]
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
       "SchoolInstitutionTypeItemDto": {
         "type": "object",
         "properties": {
@@ -237086,6 +237110,12 @@
       "SchoolInstitutionTypePageDto": {
         "type": "object",
         "properties": {
+          "institution_types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchoolInstitutionTypeChoiceDto"
+            }
+          },
           "data": {
             "type": "array",
             "items": {
@@ -237103,6 +237133,7 @@
           }
         },
         "required": [
+          "institution_types",
           "data",
           "meta",
           "pagination"

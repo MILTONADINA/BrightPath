@@ -3,18 +3,7 @@ import type { InstitutionLevel } from '@/lib/constants/institution-levels';
 
 /** Feature 62 setup API client. Calls the NestJS backend only. */
 
-export const INSTITUTION_TYPES = [
-  'PRE_PRIMARY',
-  'PRIMARY',
-  'SECONDARY',
-  'COLLEGE',
-  'POLYTECHNIC',
-  'TVET',
-  'UNIVERSITY',
-] as const;
-export type InstitutionType = (typeof INSTITUTION_TYPES)[number];
-
-export const INSTITUTION_TYPE_LABELS: Record<InstitutionType, string> = {
+export const INSTITUTION_TYPE_LABELS = {
   PRE_PRIMARY: 'Pre-primary',
   PRIMARY: 'Primary',
   SECONDARY: 'Secondary',
@@ -23,6 +12,7 @@ export const INSTITUTION_TYPE_LABELS: Record<InstitutionType, string> = {
   TVET: 'TVET institute',
   UNIVERSITY: 'University',
 };
+export type InstitutionType = keyof typeof INSTITUTION_TYPE_LABELS;
 
 export interface TaxonomyVersion {
   id: string;

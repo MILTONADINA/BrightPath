@@ -123,7 +123,7 @@ describe('schema variant routes (J049, J050)', () => {
   it('[SV-AC1] one operator drafts, a second publishes, and schools of that type can select it', async () => {
     const drafter = await w.operator();
     const approver = await w.operator();
-    w.as(drafter);
+    w.as(drafter, { sessionId: 'session-1' });
     const draft = await w
       .http()
       .post(`${BASE}/drafts`)
@@ -136,6 +136,16 @@ describe('schema variant routes (J049, J050)', () => {
       .send(approval())
       .expect(403);
     expect(JSON.stringify(own.body)).toContain('LOCALE.CONTROL.SAME_OPERATOR');
+
+    w.as(drafter, { sessionId: 'session-2' });
+    const secondSession = await w
+      .http()
+      .post(`${BASE}/drafts/${draft.body.id}/publish`)
+      .send(approval())
+      .expect(403);
+    expect(JSON.stringify(secondSession.body)).toContain(
+      'LOCALE.CONTROL.SAME_OPERATOR',
+    );
 
     w.as(approver);
     const published = await w

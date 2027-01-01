@@ -37,6 +37,10 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
     candidates: 'TENANT_LIFECYCLE',
     transfer: 'TENANT_LIFECYCLE',
   }),
+  SchoolInstitutionTypeController: Object.freeze({
+    list: 'TENANT_LIFECYCLE',
+    pick: 'TENANT_LIFECYCLE',
+  }),
   RoleGrantsController: Object.freeze({
     issue: 'ROLE_GRANT',
     revoke: 'ROLE_GRANT',

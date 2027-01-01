@@ -28,6 +28,7 @@ import { requireTenantId } from '../common/require-tenant-id';
 import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
 import { exportReplayView } from './gdpr-export-replay-view.helper';
 import { requireActorId } from '../common/require-actor-id';
+import { SchoolDataExport } from '../common/decorators/school-data-export.decorator';
 
 @ApiTags('GDPR')
 @ApiBearerAuth('supabase-jwt')
@@ -96,6 +97,7 @@ export class GdprController {
   // ============================================
 
   @Post('data-export')
+  @SchoolDataExport()
   @ApiOperation({ summary: 'Request a data export for a user' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ReplayedThrough(exportReplayView)

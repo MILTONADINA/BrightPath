@@ -20,6 +20,7 @@ import { assertTenantWideOrganizationScope } from '../common/organization-scope.
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireRestoreIdempotencyKey } from './backup-restore-hardening.helper';
 import { BackupOperation, BackupProfileGuard } from './backup-profile.guard';
+import { SchoolDataExport } from '../common/decorators/school-data-export.decorator';
 
 /**
  * Feature 81 FR-003: provisional per-route limit for the bulk export and the
@@ -57,6 +58,7 @@ export class BackupController {
   }
 
   @Post('export')
+  @SchoolDataExport()
   @BackupOperation('backup.export')
   @Throttle(BACKUP_CEREMONY_THROTTLE)
   @ApiOperation({ summary: 'Export all tenant data as JSON' })

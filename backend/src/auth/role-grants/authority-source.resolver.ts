@@ -136,10 +136,11 @@ export class AuthoritySourceResolver {
       tenantId?: string;
       records?: boolean;
       drafterId?: string;
+      tx?: RoleGrantClient;
     } = {},
   ): Promise<boolean> {
     const entry = authoritySourceOf(capability);
-    const { request, records, drafterId } = acting;
+    const { request, records, drafterId, tx } = acting;
     let tenantId = acting.tenantId;
     if (!tenantId && entry?.routeBindsCallerTenant) {
       tenantId = await this.callerTenant(personId, request);
@@ -151,6 +152,7 @@ export class AuthoritySourceResolver {
       request,
       records,
       drafterId,
+      tx,
     };
     return (await this.decide(question)).granted;
   }
@@ -229,7 +231,8 @@ export class AuthoritySourceResolver {
         tenantId,
         capability,
         tx,
-        { request: q.request, now },
+        // A writing transaction travels to the elevation read (feature 36 FR-018c).
+        { request: q.request, now, ...(q.tx ? { tx: q.tx } : {}) },
       );
       return ownerRefusal(record, stepUp, {
         tenantId,

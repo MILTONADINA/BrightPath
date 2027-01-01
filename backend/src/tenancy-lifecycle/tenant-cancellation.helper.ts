@@ -57,6 +57,9 @@ export interface CancellationSchedule {
  * reviewed version (O-36-1: periods are counsel's, set in the agreement; no
  * period is defaulted in code). Absent, unapproved, expired or naming a class
  * outside the closed retained allowlist: refuse.
+ *
+ * FR-018c (J136): the end is never before the requested time, the notice, the
+ * appeal or the paid period (`paidThrough`), and export is always retained.
  */
 export async function scheduleFromPolicy(
   tx: Prisma.TransactionClient,
@@ -64,6 +67,7 @@ export async function scheduleFromPolicy(
   policyVersion: number,
   requestedEffectiveAt: Date,
   now: Date,
+  paidThrough: Date | null = null,
 ): Promise<CancellationSchedule> {
   const policy = await tx.tenant_cancellation_policies.findFirst({
     where: {
@@ -93,6 +97,7 @@ export async function scheduleFromPolicy(
       requestedEffectiveAt.getTime(),
       noticeEndsAt.getTime(),
       appealEndsAt.getTime(),
+      paidThrough?.getTime() ?? 0,
     ),
   );
   return {
@@ -104,7 +109,9 @@ export async function scheduleFromPolicy(
     reactivationEligibleUntil: new Date(
       effectiveAt.getTime() + policy.reactivation_window_days * DAY_MS,
     ),
-    retainedPaths: retained,
+    retainedPaths: retained.includes('export')
+      ? retained
+      : [...retained, 'export'],
   };
 }
 
@@ -113,15 +120,16 @@ export async function scheduleFromPolicy(
  * allowlist the tenant-initiated routes use (imported, never re-declared, so
  * the policy cannot drift). suspended/expired/cancelled are platform- or
  * cron-owned outcomes and are refused, never laundered into another status.
+ * Returns the end of the paid period, if one is recorded.
  */
 export async function assertSubscriptionCancellable(
   tx: Prisma.TransactionClient,
   tenantId: string,
   subscriptionId: string,
-): Promise<void> {
+): Promise<Date | null> {
   const sub = await tx.tenant_subscription.findFirst({
     where: { id: subscriptionId, tenant_id: tenantId },
-    select: { status: true },
+    select: { status: true, current_period_end: true },
   });
   if (!sub) {
     throw new DomainException(
@@ -138,6 +146,7 @@ export async function assertSubscriptionCancellable(
       { status: sub.status },
     );
   }
+  return sub.current_period_end ?? null;
 }
 
 export async function readCancellation(

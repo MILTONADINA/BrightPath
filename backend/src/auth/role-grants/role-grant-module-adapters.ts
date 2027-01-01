@@ -12,7 +12,7 @@ import type {
   RoleCapability,
 } from './first-school-role.catalogue';
 import { AuthoritySourceResolver } from './authority-source.resolver';
-import { RoleGrantResolver } from './role-grant.resolver';
+import { RoleGrantResolver, type RoleGrantClient } from './role-grant.resolver';
 
 /**
  * Grant sources of modules whose operations are in FIRST_SCHOOL_PORTAL_V1
@@ -189,7 +189,12 @@ export class RoleGrantTenancyLifecycleGrants implements TenancyLifecycleGrantPor
   isGranted(
     actorUserId: string,
     capability: TenancyLifecycleCapability,
-    acting?: { request?: Request; tenantId?: string; records?: boolean },
+    acting?: {
+      request?: Request;
+      tenantId?: string;
+      records?: boolean;
+      tx?: RoleGrantClient;
+    },
   ): Promise<boolean> {
     const operation = TENANCY_LIFECYCLE_LIST_A[capability];
     if (operation) return this.resolver.holdsOnPlatform(actorUserId, operation);

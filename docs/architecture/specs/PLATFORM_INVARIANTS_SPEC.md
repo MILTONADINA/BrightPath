@@ -5697,6 +5697,29 @@ authority over that student with no second person.
 project records. Other writers of the same shape are separate pieces and are not
 yet proven by this clause.
 
+### INV-AUTHZ-564 — A commercial policy MUST be drafted by one person and published by another, as new records
+
+**Applies to:** a school's cancellation terms (`tenant_cancellation_policies`, BP-TENANT-CANCEL-001,
+feature 36 FR-018b and FR-018c), platform control-plane data.
+
+**Normative:** A platform operator holding the draft duty writes a new version, and a different
+person holding the publish duty MUST approve it, both after a second factor. Only the newest version,
+at the version number the publisher reviewed, MUST be publishable. Publishing approves that draft row
+and ends the earlier approved period at its start; it MUST NOT rewrite a term of any version, and no
+term is seeded or defaulted. A version MUST NOT be in force before it is published. The grant and the
+second factor MUST be read again in the writing transaction after the lock, and a refusal writes
+nothing. One intent is one person's one content: other content or another person MUST be refused.
+
+**Falsified by:** a drafter publishing their own draft; an older or changed version being published; a
+write after the grant or second factor was lost; a replay answering another person.
+
+**Why:** these terms decide when a school loses its service and what it may still take out, so one
+person must not set them alone or on a proof that has since been withdrawn.
+
+**Enforced by:**
+`backend/src/tenancy-lifecycle/cancellation-terms.FR-018b.spec.ts`,
+`backend/src/tenancy-lifecycle/cancellation-recheck.FR-018c.spec.ts`.
+
 ### INV-AUTHZ-566 — The release list and the release catalogue MUST cite registered release rows
 
 **Applies to:** `LIST_A_OPERATION_IDS` (requirement ids, despite the name) and every entry of

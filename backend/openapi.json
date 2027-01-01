@@ -237161,6 +237161,53 @@
           "intent_id"
         ]
       },
+      "OwnerScheduledCancellationDto": {
+        "type": "object",
+        "properties": {
+          "policy_version": {
+            "type": "number"
+          },
+          "effective_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "notice_ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "appeal_ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reactivation_eligible_until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "retained_paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "billing_stop_state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "stopped",
+              "indeterminate"
+            ]
+          }
+        },
+        "required": [
+          "policy_version",
+          "effective_at",
+          "notice_ends_at",
+          "appeal_ends_at",
+          "reactivation_eligible_until",
+          "retained_paths",
+          "billing_stop_state"
+        ]
+      },
       "OwnerCancellationReviewDto": {
         "type": "object",
         "properties": {
@@ -237200,6 +237247,15 @@
             "items": {
               "type": "string"
             }
+          },
+          "scheduled": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OwnerScheduledCancellationDto"
+              }
+            ]
           }
         },
         "required": [
@@ -237210,7 +237266,8 @@
           "earliest_effective_at",
           "notice_ends_at",
           "appeal_ends_at",
-          "retained_paths"
+          "retained_paths",
+          "scheduled"
         ]
       },
       "TenancyLifecycleCancelServiceDto": {

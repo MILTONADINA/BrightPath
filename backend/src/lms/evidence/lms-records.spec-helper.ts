@@ -1,3 +1,4 @@
+import { tap } from 'rxjs';
 /**
  * The real LmsEvidenceModule behind a signed-in person holding only named
  * grants, over an in-memory store that applies the filters the code sends.
@@ -199,6 +200,7 @@ export interface Session {
 export async function recordsApp(
   store: object,
   session: () => Session,
+  thrown: unknown[] = [],
 ): Promise<INestApplication> {
   const module = await Test.createTestingModule({
     imports: [LmsEvidenceModule],
@@ -215,6 +217,11 @@ export async function recordsApp(
     .compile();
   const app = module.createNestApplication({ logger: false });
   app.useGlobalPipes(new BrightPathValidationPipe());
+  // Sees what the global idempotency interceptor would see from a handler.
+  app.useGlobalInterceptors({
+    intercept: (_context, next) =>
+      next.handle().pipe(tap({ error: (error) => thrown.push(error) })),
+  });
   await app.init();
   return app;
 }

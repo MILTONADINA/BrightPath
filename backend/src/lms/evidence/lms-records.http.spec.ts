@@ -82,6 +82,7 @@ let app: INestApplication;
 let store: ReturnType<typeof world>;
 let session: Session;
 let liveFactor: boolean;
+let thrown: unknown[];
 
 const grants = (family: Family): Row[] => [
   namedGrant(family.draft),
@@ -124,7 +125,8 @@ async function start(family: Family) {
     },
   });
   as(DRAFTER);
-  app = await recordsApp(store, () => session);
+  thrown = [];
+  app = await recordsApp(store, () => session, thrown);
 }
 
 describe.each(FAMILIES)('$job two-person record', (family) => {
@@ -241,6 +243,24 @@ describe.each(FAMILIES)('$job two-person record', (family) => {
       baseVersion: 1,
     }).expect(409);
     expect(stale.body.code).toBe('LMS_EVIDENCE_VERSION_STALE');
+    expect(rowsOf(family)).toHaveLength(0);
+  });
+
+  it('AC-D3 says a refusal before the first write wrote nothing', async () => {
+    const made = await draft(family).expect(201);
+    as(PUBLISHER);
+    await publish(family, made.body.id, { baseVersion: 1 }).expect(409);
+    liveFactor = false;
+    await publish(family, made.body.id).expect(403);
+    as(DRAFTER);
+    liveFactor = true;
+    store.access_grants.rows.push(
+      namedGrant(family.publish, { mfa_condition: 'REQUIRED', id: 'own' }),
+    );
+    await publish(family, made.body.id).expect(409);
+    expect(thrown.length).toBeGreaterThanOrEqual(2);
+    for (const error of thrown)
+      expect(error).toMatchObject({ provenNoEffect: true });
     expect(rowsOf(family)).toHaveLength(0);
   });
 

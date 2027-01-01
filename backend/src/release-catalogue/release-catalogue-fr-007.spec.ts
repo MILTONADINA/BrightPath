@@ -25,6 +25,8 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/tertiary/academic-periods/drafts',
   'tertiary.academic_period.effective':
     'GET /api/v1/tertiary/academic-periods/:periodKey/effective',
+  // J094: the admission chain, disabled. merge-receipts/verifier-b0101-admission-chain.json
+  // supervisor ruling 2026-12-23, owner confirms before main
   'tertiary.policy.draft': 'POST /api/v1/tertiary/policy-drafts',
   'tertiary.policy.drafts': 'GET /api/v1/tertiary/policy-drafts',
   'tertiary.policy.publish':

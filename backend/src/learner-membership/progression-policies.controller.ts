@@ -17,6 +17,8 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { SchoolDutyFactorGuard } from '../common/guards/school-duty-factor.guard';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
 import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
   ProgressionPolicyApprovalDto,
@@ -32,6 +34,8 @@ import {
 } from './learner-membership-route.helper';
 import * as S from './progression-policies.controller.swagger';
 import { policyActor } from './progression-policy-actor.helper';
+import { policyVersionReplay } from './progression-policy-replay.helper';
+import { ProgressionPolicyWriteGuard } from './progression-policy-write.guard';
 import { ProgressionPolicyVersionsService } from './progression-policy-versions.service';
 
 /**
@@ -47,6 +51,8 @@ export class ProgressionPoliciesController {
   constructor(private readonly versions: ProgressionPolicyVersionsService) {}
 
   @Post()
+  @UseGuards(SchoolDutyFactorGuard, ProgressionPolicyWriteGuard)
+  @ReplayedThrough(policyVersionReplay)
   @LearnerMembershipRoute('PROGRESSION_POLICY_DRAFT')
   @ApiOperation(S.DRAFT_OPERATION)
   @ApiCreatedResponse(S.DRAFT_CREATED)
@@ -59,6 +65,8 @@ export class ProgressionPoliciesController {
   }
 
   @Post(':id/approve')
+  @UseGuards(SchoolDutyFactorGuard, ProgressionPolicyWriteGuard)
+  @ReplayedThrough(policyVersionReplay)
   @LearnerMembershipRoute('PROGRESSION_POLICY_APPROVE')
   @ApiOperation(S.APPROVE_OPERATION)
   @ApiParam(S.APPROVE_PARAM)

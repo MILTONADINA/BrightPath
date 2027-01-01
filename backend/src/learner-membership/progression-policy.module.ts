@@ -8,6 +8,8 @@ import {
   LEARNER_MEMBERSHIP_ENABLED_OPERATIONS,
 } from './learner-membership-operations';
 import { ProgressionPoliciesController } from './progression-policies.controller';
+import { ProgressionPolicyReferencesController } from './progression-policy-references.controller';
+import { ProgressionPolicyReferencesService } from './progression-policy-references.service';
 import { ProgressionPolicyVersionsService } from './progression-policy-versions.service';
 
 /**
@@ -17,10 +19,14 @@ import { ProgressionPolicyVersionsService } from './progression-policy-versions.
  */
 @Module({
   imports: [PrismaModule, ApproverGrantsModule],
-  controllers: [ProgressionPoliciesController],
+  controllers: [
+    ProgressionPoliciesController,
+    ProgressionPolicyReferencesController,
+  ],
   providers: [
     LearnerMembershipOperationGuard,
     ProgressionPolicyVersionsService,
+    ProgressionPolicyReferencesService,
     {
       provide: LEARNER_MEMBERSHIP_ENABLED_OPERATIONS,
       useFactory: () =>

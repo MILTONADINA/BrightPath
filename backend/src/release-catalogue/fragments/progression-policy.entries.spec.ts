@@ -52,6 +52,8 @@ describe('the progression policy catalogue rows (PENDING REGISTRATION)', () => {
       'POST /api/v1/progression/policy-versions/:id/approve',
       'GET /api/v1/progression/policy-versions',
       'GET /api/v1/progression/policy-versions/:id',
+      'POST /api/v1/progression/policy-references',
+      'GET /api/v1/progression/policy-references',
     ]);
     for (const row of ROWS) {
       expect(validateCatalogueEntry(row)).toEqual([]);

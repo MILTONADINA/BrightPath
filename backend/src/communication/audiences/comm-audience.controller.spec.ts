@@ -14,6 +14,7 @@ import {
   DenyAllCommSchoolApprovers,
 } from './comm-approver.port';
 import { CommAudienceCandidatesService } from './comm-audience-candidates.service';
+import { CommAudienceConversationsService } from './comm-audience-conversations.service';
 import { CommAudienceDraftService } from './comm-audience-draft.service';
 import { CommAudiencePublishService } from './comm-audience-publish.service';
 import { CommAudienceReadService } from './comm-audience-read.service';
@@ -60,6 +61,7 @@ async function controller() {
       { provide: CommAudiencePublishService, useValue: services.publisher },
       { provide: CommAudienceReadService, useValue: services.reads },
       { provide: CommAudienceCandidatesService, useValue: {} },
+      { provide: CommAudienceConversationsService, useValue: {} },
       { provide: PrismaService, useValue: {} },
       {
         provide: COMM_CAPABILITY_GRANTS,

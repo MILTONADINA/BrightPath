@@ -794,6 +794,10 @@ const PINNED: Record<string, string> = {
   // Feature 09 J009 (ledger BM-242, PENDING REGISTRATION).
   'communication.audience.candidates.list':
     'GET /api/v1/communication/audiences/member-candidates',
+  'communication.recipient_link.list':
+    'GET /api/v1/communication/recipient-links',
+  'communication.audience.conversation_candidates':
+    'GET /api/v1/communication/audiences/conversation-candidates',
   'communication.recipient_link.establish':
     'POST /api/v1/communication/recipient-links',
   'communication.recipient_link.change':

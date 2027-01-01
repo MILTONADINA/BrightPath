@@ -9,9 +9,10 @@ import type {
   RecipientLearnerCandidateQueryDto,
 } from './dto/comm-recipient-link-candidate.dto';
 import { RecipientLinkService } from './recipient-link.service';
-
-/** A learner has a handful of guardians; the bound keeps the read finite. */
-const GUARDIAN_LIMIT = 100;
+import {
+  GUARDIAN_LIMIT,
+  linkableGuardians,
+} from './recipient-link-guardian.helper';
 
 /**
  * features/feature-09 FR-015 (J009): the learner and guardian a link is picked
@@ -81,13 +82,9 @@ export class RecipientLinkCandidatesService {
     learnerId: string,
   ): Promise<RecipientGuardianCandidateListDto> {
     await this.links.assertLearnerInScope(tenantId, learnerId, scope);
+    const linkable = await linkableGuardians(this.prisma, tenantId, learnerId);
     const rows = await this.prisma.guardians.findMany({
-      where: {
-        tenant_id: tenantId,
-        student_guardians: {
-          some: { student_id: learnerId, tenant_id: tenantId },
-        },
-      },
+      where: { tenant_id: tenantId, id: { in: [...linkable] } },
       orderBy: [{ last_name: 'asc' }, { first_name: 'asc' }, { id: 'asc' }],
       select: { id: true, first_name: true, last_name: true },
       take: GUARDIAN_LIMIT,

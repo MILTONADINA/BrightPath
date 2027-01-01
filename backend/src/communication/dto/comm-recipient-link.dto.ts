@@ -4,8 +4,11 @@ import {
   IsIn,
   IsInt,
   IsOptional,
+  IsString,
   IsUUID,
+  Matches,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 
@@ -70,6 +73,12 @@ export class ChangeRecipientLinkDto {
   @ApiProperty({ enum: RECIPIENT_LINK_ACTIONS })
   @IsIn(RECIPIENT_LINK_ACTIONS)
   action!: RecipientLinkAction;
+
+  @ApiProperty({ description: 'Why the link is changed', maxLength: 500 })
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(500)
+  reason!: string;
 
   @ApiPropertyOptional({
     description: 'Required for narrow; the new end of the interval',

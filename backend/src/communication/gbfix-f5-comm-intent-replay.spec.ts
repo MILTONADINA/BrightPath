@@ -5,6 +5,18 @@ import { CommunicationLocaleService } from './communication-locale.service';
 import { runCommIntent, commIntentDigest } from './comm-mutation-intent.helper';
 import { fakeCommIntents } from './comm-mutation-intent.spec-helper';
 
+// The grant re-read and the guardian-link rule are proved through the route in
+// recipient-link-stored-grant.FR-015.http.spec.ts; this file is about the rest.
+jest.mock('./recipient-link-grant.helper', () => ({
+  assertDispatchGrantNow: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock('./recipient-link-guardian.helper', () => ({
+  GUARDIAN_LIMIT: 100,
+  linkableGuardians: jest.fn((_db, _tenant, _learner) =>
+    Promise.resolve({ has: () => true }),
+  ),
+}));
+
 /**
  * GBFIX-F5/F6 (OWNER-DECISIONS 2026-11-18): lift user block, recipient-link change and
  * locale-template create replay their first result for a repeated intent_id with the

@@ -6,6 +6,8 @@
  */
 import { Logger, type INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
 import {
   grantWorld,
   moduleOver,
@@ -17,6 +19,7 @@ import {
   type GrantWorld,
 } from '../auth/role-grants/named-grant-route.spec-helper';
 import { CommunicationModule } from './communication.module';
+import { ChangeRecipientLinkDto } from './dto/comm-recipient-link.dto';
 
 jest.setTimeout(300_000);
 
@@ -31,6 +34,13 @@ const BODY = {
   effective_from: '2026-01-01T00:00:00.000Z',
 };
 
+const listed: unknown[][] = [];
+const sqlText = (query: unknown) =>
+  (query as { strings?: string[] })?.strings?.join('?') ??
+  (query as string[]).join('?');
+const sqlValues = (query: unknown) =>
+  (query as { values?: unknown[] }).values ?? [];
+
 function world(learnerSchool = SCHOOL, secondFactor = true): GrantWorld {
   const w = grantWorld({
     students: [
@@ -42,9 +52,35 @@ function world(learnerSchool = SCHOOL, secondFactor = true): GrantWorld {
       },
     ],
     guardians: [{ id: GUARDIAN, tenant_id: TENANT }],
+    student_guardians: [
+      {
+        id: 'link-1',
+        tenant_id: TENANT,
+        student_id: LEARNER,
+        guardian_id: GUARDIAN,
+      },
+    ],
+    learner_relationships: [],
   });
-  w.db.$queryRaw = () =>
-    Promise.resolve(
+  w.db.$queryRaw = (query: unknown) => {
+    const sql = sqlText(query);
+    if (sql.includes('count(*)')) return Promise.resolve([{ total: 1n }]);
+    if (sql.includes('comm_recipient_relationships r')) {
+      listed.push(sqlValues(query));
+      return Promise.resolve([
+        {
+          id: LINK,
+          learner_name: 'Amani Were',
+          guardian_name: 'Neema Were',
+          purpose: 'guardian_messaging',
+          state: 'established',
+          effective_from: new Date('2026-01-01T00:00:00.000Z'),
+          effective_to: null,
+          version: 1,
+        },
+      ]);
+    }
+    return Promise.resolve(
       secondFactor
         ? [
             {
@@ -56,6 +92,7 @@ function world(learnerSchool = SCHOOL, secondFactor = true): GrantWorld {
           ]
         : [],
     );
+  };
   return w;
 }
 
@@ -191,6 +228,7 @@ describe('FR-015 dispute, narrow, revoke and the pickers by stored grant', () =>
     intent_id: '40000000-0000-4000-8000-000000000006',
     base_version: 1,
     action,
+    reason: 'Family asked for it',
     ...extra,
   });
 
@@ -211,6 +249,16 @@ describe('FR-015 dispute, narrow, revoke and the pickers by stored grant', () =>
     [
       'get',
       `/communication/recipient-links/guardian-candidates?learner_ref=${LEARNER}`,
+      undefined,
+    ],
+    [
+      'get',
+      `/communication/recipient-links?organization_id=${SCHOOL}`,
+      undefined,
+    ],
+    [
+      'get',
+      `/communication/recipient-links/dispatchable?learner_ref=${LEARNER}&person_ref=${GUARDIAN}&purpose=guardian_messaging`,
       undefined,
     ],
   ];
@@ -279,4 +327,129 @@ describe('FR-015 dispute, narrow, revoke and the pickers by stored grant', () =>
     );
     expect(response.status).toBe(403);
   });
+
+  it.each(routes)(
+    '%s %s refuses a role label without the grant',
+    async (...route) => {
+      const w = linkedWorld();
+      w.rows('user_roles').push({
+        user_id: PERSON,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        role: 'school_admin',
+      });
+      expect((await call(w, [route[0], route[1], route[2]])).status).toBe(403);
+    },
+  );
+
+  it('lists the links of one school by name and state, without contact data', async () => {
+    const w = linkedWorld();
+    w.named(CAPABILITY);
+    listed.length = 0;
+    const response = await call(w, routes[3]);
+    expect(response.status).toBe(200);
+    expect(response.body.items).toEqual([
+      {
+        id: LINK,
+        learner_name: 'Amani Were',
+        guardian_name: 'Neema Were',
+        purpose: 'guardian_messaging',
+        state: 'established',
+        effective_from: '2026-01-01T00:00:00.000Z',
+        effective_to: null,
+        version: 1,
+      },
+    ]);
+    expect(listed[0]).toEqual([TENANT, SCHOOL, 26]);
+  });
+
+  it('does not list a school the grant does not cover', async () => {
+    const w = linkedWorld();
+    w.named(CAPABILITY);
+    const http = await open(w);
+    const response = await http.get(
+      `/communication/recipient-links?organization_id=${SIBLING}`,
+    );
+    expect([403, 404]).toContain(response.status);
+  });
+
+  it('a change needs a reason that says something', async () => {
+    for (const reason of [undefined, '  ']) {
+      const dto = plainToInstance(ChangeRecipientLinkDto, {
+        ...change('revoke'),
+        reason,
+      });
+      expect((await validate(dto)).map((error) => error.property)).toEqual([
+        'reason',
+      ]);
+    }
+  });
+
+  it.each([
+    ['no learner link', [] as object[], []],
+    [
+      'a disputed relationship',
+      undefined,
+      [{ state: 'disputed', effective_to: null }],
+    ],
+    [
+      'only an ended relationship',
+      undefined,
+      [{ state: 'revoked', effective_to: null }],
+    ],
+  ])(
+    'establishing refuses a guardian with %s',
+    async (_case, links, records) => {
+      const w = linkedWorld();
+      w.named(CAPABILITY);
+      w.rows('comm_recipient_relationships').length = 0;
+      if (links) w.rows('student_guardians').length = 0;
+      for (const record of records)
+        w.rows('learner_relationships').push({
+          id: 'record-1',
+          tenant_id: TENANT,
+          learner_id: LEARNER,
+          party_type: 'guardian',
+          party_id: GUARDIAN,
+          purpose: 'guardian',
+          effective_from: new Date('2026-01-01T00:00:00.000Z'),
+          ...record,
+        });
+      const http = await open(w);
+      const response = await http
+        .post('/communication/recipient-links')
+        .send(BODY);
+      expect(response.status).toBe(403);
+      expect(JSON.stringify(response.body)).toContain('GUARDIAN_NOT_LINKED');
+      expect(w.rows('comm_recipient_relationships')).toEqual([]);
+    },
+  );
+
+  it.each(['patch', 'post'])(
+    '%s reads the grant again inside the writing transaction',
+    async (method) => {
+      const w = linkedWorld();
+      const grant = w.named(CAPABILITY);
+      if (method === 'post') w.rows('comm_recipient_relationships').length = 0;
+      const transaction = w.db.$transaction as (...args: unknown[]) => unknown;
+      // The grant is revoked between the guard and the writing transaction.
+      w.db.$transaction = (...args: unknown[]) => {
+        w.rows('access_grants').length = 0;
+        return transaction(...args);
+      };
+      expect(grant).toBeDefined();
+      const http = await open(w);
+      const response =
+        method === 'patch'
+          ? await http
+              .patch(`/communication/recipient-links/${LINK}`)
+              .send(change('revoke'))
+          : await http.post('/communication/recipient-links').send(BODY);
+      expect(response.status).toBe(403);
+      expect(JSON.stringify(response.body)).toContain('authority is missing');
+      expect(
+        w.rows('comm_recipient_relationships').map((row) => row.state),
+      ).toEqual(method === 'patch' ? ['established'] : []);
+    },
+  );
 });

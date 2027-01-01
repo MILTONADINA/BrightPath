@@ -30,20 +30,14 @@ import {
 import { RecipientLinkDispatchableResponseDto } from './dto/comm-internal-cron-response.dto';
 import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 
-export const LINK_ROLES = [
-  UserRole.ADMIN,
-  UserRole.SCHOOL_ADMIN,
-  UserRole.PRINCIPAL,
-] as const;
-
 /**
  * features/feature-09 FR-015 (BP-COMMS-RECIPIENT-LINK-001). Purpose-specific recipient
- * relationship routes. Authority is the school role plus the learner's school scope,
- * never a caller-supplied recipient list.
+ * relationship routes. Authority is the stored communication.dispatch grant of the learner's school,
+ * never a role label or a caller-supplied recipient list.
  */
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
@@ -55,7 +49,7 @@ export class RecipientLinkController {
   constructor(private readonly links: RecipientLinkService) {}
 
   @Post()
-  @Roles(...LINK_ROLES)
+  @Roles()
   @AdmitsSchoolGrant('communication.dispatch')
   @ApiOperation({
     summary: 'Establish a purpose-specific recipient relationship',
@@ -70,11 +64,12 @@ export class RecipientLinkController {
       requireActorId(req.user?.sub),
       scopeOf(req),
       dto,
+      req.user?.sessionId ?? null,
     );
   }
 
   @Patch(':id')
-  @Roles(...LINK_ROLES)
+  @Roles()
   @AdmitsSchoolGrant('communication.dispatch')
   @ApiOperation({
     summary: 'Dispute, narrow or revoke a recipient relationship',
@@ -91,11 +86,13 @@ export class RecipientLinkController {
       scopeOf(req),
       id,
       dto,
+      req.user?.sessionId ?? null,
     );
   }
 
   @Get('dispatchable')
-  @Roles(...LINK_ROLES)
+  @Roles()
+  @AdmitsSchoolGrant('communication.dispatch')
   @ApiOperation({
     summary: 'Recheck whether a relationship permits delayed dispatch',
   })

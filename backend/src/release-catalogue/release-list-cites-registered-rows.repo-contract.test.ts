@@ -194,6 +194,18 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-242',
   },
   {
+    operation: 'communication.recipient_link.list',
+    requirement: 'BP-COMMS-RECIPIENT-LINK-LIST-001',
+    binding: 'GET /api/v1/communication/recipient-links',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.audience.conversation_candidates',
+    requirement: 'BP-COMMS-AUDIENCE-CONVERSATION-LIST-001',
+    binding: 'GET /api/v1/communication/audiences/conversation-candidates',
+    ledger: 'BM-242',
+  },
+  {
     operation: 'communication.recipient_link.establish',
     requirement: 'BP-COMMS-RECIPIENT-LINK-ESTABLISH-001',
     binding: 'POST /api/v1/communication/recipient-links',

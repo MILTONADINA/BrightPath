@@ -1,6 +1,18 @@
 import { ConflictException } from '@nestjs/common';
 import { RecipientLinkService } from './recipient-link.service';
 
+// The grant re-read and the guardian-link rule are proved through the route in
+// recipient-link-stored-grant.FR-015.http.spec.ts; this file is about the rest.
+jest.mock('./recipient-link-grant.helper', () => ({
+  assertDispatchGrantNow: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock('./recipient-link-guardian.helper', () => ({
+  GUARDIAN_LIMIT: 100,
+  linkableGuardians: jest.fn((_db, _tenant, _learner) =>
+    Promise.resolve({ has: () => true }),
+  ),
+}));
+
 /**
  * features/feature-09 FR-015 (BP-COMMS-RECIPIENT-LINK-AC-001). Two concurrent
  * establishes for the same learner, person and purpose must give exactly one

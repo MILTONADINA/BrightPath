@@ -6,6 +6,7 @@ import { COMM_CAPABILITY_GRANTS } from '../outbox/comm-capability-grants';
 import { StoredCommCapabilityGrants } from '../outbox/comm-stored-grants';
 import { COMM_SCHOOL_APPROVERS } from './comm-approver.port';
 import { CommAudienceCandidatesService } from './comm-audience-candidates.service';
+import { CommAudienceConversationsService } from './comm-audience-conversations.service';
 import { CommAudienceDraftService } from './comm-audience-draft.service';
 import { CommAudiencePublishService } from './comm-audience-publish.service';
 import { CommAudienceReadService } from './comm-audience-read.service';
@@ -23,6 +24,7 @@ import { CommAudienceController } from './comm-audience.controller';
     CommAudiencePublishService,
     CommAudienceReadService,
     CommAudienceCandidatesService,
+    CommAudienceConversationsService,
     { provide: COMM_CAPABILITY_GRANTS, useClass: StoredCommCapabilityGrants },
     { provide: COMM_SCHOOL_APPROVERS, useExisting: NamedApproverService },
   ],

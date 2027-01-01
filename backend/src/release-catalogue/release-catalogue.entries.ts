@@ -10545,7 +10545,6 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   ...tenantLifecycleEntries(),
   ...recruitmentStaffEntries(),
-  ...commRecipientEntries(),
   ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,
   ...thesisCatalogueEntries(),
 ];
@@ -12048,39 +12047,53 @@ function commRecipientEntries(): CatalogueEntry[] {
   };
   return [
     row(
+      'communication.recipient_link.list',
+      'GET /api/v1/communication/recipient-links',
+      'COMMS-RECIPIENT-LINK-LIST',
+      "list one school's recipient relationships by name and state",
+      'school-capability',
+    ),
+    row(
+      'communication.audience.conversation_candidates',
+      'GET /api/v1/communication/audiences/conversation-candidates',
+      'COMMS-AUDIENCE-CONVERSATION-LIST',
+      'list the conversations a drafter may name',
+      'school-capability',
+    ),
+    row(
       'communication.recipient_link.establish',
       'POST /api/v1/communication/recipient-links',
       'COMMS-RECIPIENT-LINK-ESTABLISH',
       'establish one purpose-specific recipient relationship',
-      'school-role-or-capability',
+      'school-capability',
     ),
     row(
       'communication.recipient_link.change',
       'PATCH /api/v1/communication/recipient-links/:id',
       'COMMS-RECIPIENT-LINK-CHANGE',
       'dispute, narrow or revoke one recipient relationship',
-      'school-role-or-capability',
+      'school-capability',
     ),
     row(
       'communication.recipient_link.check',
       'GET /api/v1/communication/recipient-links/dispatchable',
       'COMMS-RECIPIENT-LINK-CHECK',
       'recheck whether a relationship permits dispatch',
-      'school-role-or-capability',
+      'school-capability',
     ),
     row(
       'communication.recipient_link.learner_candidates',
       'GET /api/v1/communication/recipient-links/learner-candidates',
       'COMMS-RECIPIENT-LEARNER-LIST',
       'list the learners a recipient link may be made for',
-      'school-role-or-capability',
+      'school-capability',
     ),
     row(
       'communication.recipient_link.guardian_candidates',
       'GET /api/v1/communication/recipient-links/guardian-candidates',
       'COMMS-RECIPIENT-GUARDIAN-LIST',
       'list the guardians of one learner to link',
-      'school-role-or-capability',
+      'school-capability',
     ),
   ];
 }

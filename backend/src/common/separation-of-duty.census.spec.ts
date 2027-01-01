@@ -959,6 +959,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'communication.audience.draft_list',
   // J009 (BM-242): one actor each; no second person is named in the text.
   'communication.audience.candidates.list',
+  'communication.recipient_link.list',
+  'communication.audience.conversation_candidates',
   'communication.recipient_link.establish',
   'communication.recipient_link.change',
   'communication.recipient_link.check',

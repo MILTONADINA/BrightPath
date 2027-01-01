@@ -19,8 +19,13 @@ import {
   RecipientLearnerCandidatePageDto,
   RecipientLearnerCandidateQueryDto,
 } from './dto/comm-recipient-link-candidate.dto';
+import {
+  RecipientLinkListPageDto,
+  RecipientLinkListQueryDto,
+} from './dto/comm-recipient-link-list.dto';
 import { RecipientLinkCandidatesService } from './recipient-link-candidates.service';
-import { LINK_ROLES, scopeOf } from './recipient-link.controller';
+import { RecipientLinkListService } from './recipient-link-list.service';
+import { scopeOf } from './recipient-link.controller';
 
 /** features/feature-09 FR-015 (J009): the pickers of the recipient link screen. */
 @ApiTags('Communication')
@@ -30,10 +35,30 @@ import { LINK_ROLES, scopeOf } from './recipient-link.controller';
 @Controller('communication/recipient-links')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class RecipientLinkCandidatesController {
-  constructor(private readonly candidates: RecipientLinkCandidatesService) {}
+  constructor(
+    private readonly candidates: RecipientLinkCandidatesService,
+    private readonly links: RecipientLinkListService,
+  ) {}
+
+  @Get()
+  @Roles()
+  @AdmitsSchoolGrant('communication.dispatch')
+  @ProjectedResponse(RecipientLinkListPageDto)
+  @ApiOperation({ summary: "List a school's recipient links" })
+  @ApiOkResponse({ type: RecipientLinkListPageDto })
+  list(
+    @Query() query: RecipientLinkListQueryDto,
+    @Req() req: RoleScopedRequest,
+  ): Promise<RecipientLinkListPageDto> {
+    return this.links.list(
+      requireTenantId(req.user?.tenant_id),
+      scopeOf(req),
+      query,
+    );
+  }
 
   @Get('learner-candidates')
-  @Roles(...LINK_ROLES)
+  @Roles()
   @AdmitsSchoolGrant('communication.dispatch')
   @ProjectedResponse(RecipientLearnerCandidatePageDto)
   @ApiOperation({ summary: 'List the learners a link may be made for' })
@@ -50,7 +75,7 @@ export class RecipientLinkCandidatesController {
   }
 
   @Get('guardian-candidates')
-  @Roles(...LINK_ROLES)
+  @Roles()
   @AdmitsSchoolGrant('communication.dispatch')
   @ProjectedResponse(RecipientGuardianCandidateListDto)
   @ApiOperation({ summary: "List one learner's guardians to link" })

@@ -51,6 +51,26 @@ describe('FR-073 a grant-only drafter', () => {
           left_at: null,
         },
       ],
+      conversations: [
+        {
+          id: '40000000-0000-4000-8000-000000000001',
+          tenant_id: TENANT,
+          title: 'Term notices',
+          created_at: new Date('2026-01-02T00:00:00Z'),
+          conversation_participants: [
+            { tenant_id: TENANT, user_id: PERSON, left_at: null },
+          ],
+          _count: { conversation_participants: 3 },
+        },
+        {
+          id: '40000000-0000-4000-8000-000000000002',
+          tenant_id: TENANT,
+          title: 'Not mine',
+          created_at: new Date('2026-01-03T00:00:00Z'),
+          conversation_participants: [],
+          _count: { conversation_participants: 2 },
+        },
+      ],
       communication_language_activations: [
         { id: 'l1', tenant_id: TENANT, language_code: 'en' },
       ],
@@ -175,4 +195,37 @@ describe('FR-073 a grant-only drafter', () => {
       .expect(403);
     expect(world.rows('comm_audience_drafts')).toHaveLength(0);
   });
+
+  const conversations = `/communication/audiences/conversation-candidates?organization_id=${SCHOOL}`;
+
+  it("lists only the drafter's conversations: id, title and member count", async () => {
+    world.named('communication.dispatch');
+    const http = await server();
+    const response = await request(http).get(conversations).expect(200);
+    expect((response.body as { items: unknown[] }).items).toEqual([
+      {
+        id: '40000000-0000-4000-8000-000000000001',
+        title: 'Term notices',
+        member_count: 3,
+      },
+    ]);
+  });
+
+  it.each([
+    ['no grant', false, true, {}],
+    ['no second factor', true, false, {}],
+    [
+      'a support session',
+      true,
+      true,
+      { impersonationSessionId: '50000000-0000-4000-8000-000000000001' },
+    ],
+  ])(
+    'refuses the conversation list with %s',
+    async (_label, granted, secondFactor, session) => {
+      if (granted) world.named('communication.dispatch');
+      const http = await server(secondFactor, session);
+      await request(http).get(conversations).expect(403);
+    },
+  );
 });

@@ -36,6 +36,7 @@ describe('RecipientLinkController', () => {
       scope,
       'link-1',
       dto,
+      null,
     );
   });
 

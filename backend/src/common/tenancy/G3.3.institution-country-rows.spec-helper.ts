@@ -147,8 +147,12 @@ export const proveCountryProfileRead: Prover = async (
       tenant_id: at.tenant ?? TENANT,
     });
     // The person's place at the school ends: every grant there is revoked.
-    if (at.revoked)
-      [...w.db.access_grants.rows].forEach((row) => w.revoke(row));
+    if (at.revoked) {
+      const grants = w.db.access_grants as {
+        rows: Parameters<typeof w.revoke>[0][];
+      };
+      [...grants.rows].forEach((row) => w.revoke(row));
+    }
     const asked: unknown[] = [];
     Object.assign(w.db, {
       user_roles: { findMany: () => Promise.resolve([]) },

@@ -382,6 +382,19 @@ describe('feature-36 J112 J113 J114 price catalogue', () => {
     await endGrant(maker, null);
   });
 
+  it('gives a stored answer as the record is now, not as it was', async () => {
+    const body = addon({ key: 'replayed' });
+    const key = randomUUID();
+    as(maker);
+    const send = () => http().post(path).set('Idempotency-Key', key).send(body);
+    expect((await send().expect(201)).body.latest).toBe(true);
+    await http()
+      .post(path)
+      .send(addon({ key: 'replayed' }))
+      .expect(201);
+    expect((await send().expect(201)).body.latest).toBe(false);
+  });
+
   it('binds one intent to one content and publishes only the newest draft', async () => {
     as(maker);
     const body = addon({ key: 'storage' });

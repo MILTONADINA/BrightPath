@@ -370,7 +370,7 @@
       "property": "amount",
       "dtoFile": "backend/src/purchases/purchases.dto.ts",
       "projected": true,
-      "handler": "backend/src/purchases/purchases.controller.ts:52",
+      "handler": "backend/src/purchases/purchases.controller.ts:59",
       "decimalScale": 4
     },
     {
@@ -381,7 +381,7 @@
       "property": "amount",
       "dtoFile": "backend/src/purchases/purchases.dto.ts",
       "projected": true,
-      "handler": "backend/src/purchases/purchases.controller.ts:79",
+      "handler": "backend/src/purchases/purchases.controller.ts:87",
       "decimalScale": 4
     },
     {
@@ -392,7 +392,7 @@
       "property": "total",
       "dtoFile": "backend/src/purchases/purchases.dto.ts",
       "projected": true,
-      "handler": "backend/src/purchases/purchases.controller.ts:79",
+      "handler": "backend/src/purchases/purchases.controller.ts:87",
       "decimalScale": 4
     },
     {

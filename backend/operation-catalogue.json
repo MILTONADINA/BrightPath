@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:22d30cb5e4250a3c90d76a7cbb9789bc573b7c8514f8ef5cdf88f1dabce1cd71",
-  "count": 3551,
+  "digest": "sha256:246454708f3469947b0950579d6ad3d9d3646e341a98e0a461f9a787cb9999be",
+  "count": 3563,
   "unclassified_count": 67,
   "operations": [
     {
@@ -10565,6 +10565,48 @@
       ],
       "public_marker": false,
       "source": "backend/src/gdpr/gdpr.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/governed/evidence-holds",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/governed/evidence-holds",
+      "owning_module": "files",
+      "auth_class": "supabase-session",
+      "guards": [
+        "GovernedStandingGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/files/usage/governed-evidence-holds.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/governed/job-retention",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/governed/job-retention",
+      "owning_module": "queues",
+      "auth_class": "supabase-session",
+      "guards": [
+        "GovernedStandingGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/queues/governed-job-retention.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/governed/webhook-retention",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/governed/webhook-retention",
+      "owning_module": "queues",
+      "auth_class": "supabase-session",
+      "guards": [
+        "GovernedStandingGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/queues/governed-webhook-retention.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/grades",
@@ -35127,6 +35169,141 @@
       ],
       "public_marker": false,
       "source": "backend/src/gdpr/gdpr-me.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/governed/evidence-holds/draft",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/governed/evidence-holds/draft",
+      "owning_module": "files",
+      "auth_class": "supabase-session",
+      "guards": [
+        "GovernedStandingGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/files/usage/governed-evidence-holds.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/governed/evidence-holds/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/governed/evidence-holds/publish",
+      "owning_module": "files",
+      "auth_class": "supabase-session",
+      "guards": [
+        "GovernedStandingGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/files/usage/governed-evidence-holds.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/governed/evidence-holds/withdraw",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/governed/evidence-holds/withdraw",
+      "owning_module": "files",
+      "auth_class": "supabase-session",
+      "guards": [
+        "GovernedStandingGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/files/usage/governed-evidence-holds.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/governed/job-retention/draft",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/governed/job-retention/draft",
+      "owning_module": "queues",
+      "auth_class": "supabase-session",
+      "guards": [
+        "GovernedStandingGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/queues/governed-job-retention.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/governed/job-retention/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/governed/job-retention/publish",
+      "owning_module": "queues",
+      "auth_class": "supabase-session",
+      "guards": [
+        "GovernedStandingGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/queues/governed-job-retention.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/governed/job-retention/withdraw",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/governed/job-retention/withdraw",
+      "owning_module": "queues",
+      "auth_class": "supabase-session",
+      "guards": [
+        "GovernedStandingGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/queues/governed-job-retention.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/governed/webhook-retention/draft",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/governed/webhook-retention/draft",
+      "owning_module": "queues",
+      "auth_class": "supabase-session",
+      "guards": [
+        "GovernedStandingGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/queues/governed-webhook-retention.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/governed/webhook-retention/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/governed/webhook-retention/publish",
+      "owning_module": "queues",
+      "auth_class": "supabase-session",
+      "guards": [
+        "GovernedStandingGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/queues/governed-webhook-retention.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/governed/webhook-retention/withdraw",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/governed/webhook-retention/withdraw",
+      "owning_module": "queues",
+      "auth_class": "supabase-session",
+      "guards": [
+        "GovernedStandingGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/queues/governed-webhook-retention.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/grade-scale-settings",

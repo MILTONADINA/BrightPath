@@ -19,6 +19,8 @@ import { PrismaService } from '../prisma/prisma.service';
 /** A roster capability a screen can be offered for. */
 export type OperatorScreenCapability =
   | CohortProfileCapability
+  | 'ops.webhook_retention.manage'
+  | 'ops.job_retention.manage'
   | 'release.cohort_membership.draft'
   | 'release.cohort_membership.publish';
 
@@ -31,6 +33,8 @@ export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   'profile.locale.evidence_submit': 'profile.locale.submit',
   'profile.locale.admit': 'profile.locale.admit',
   'ops.signal_inventory.draft': 'ops.signal_inventory.draft',
+  'ops.webhook_retention.manage': 'ops.webhook_retention.manage',
+  'ops.job_retention.manage': 'ops.job_retention.manage',
   'ops.signal_inventory.approve': 'ops.signal_inventory.approve',
   // FR-011: the drafter and the publisher both work on this screen.
   'release.cohort_membership.draft_list': 'release.cohort_membership.draft',

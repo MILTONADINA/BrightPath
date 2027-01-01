@@ -7,6 +7,7 @@ import { RouteObject } from 'react-router-dom';
 import { lazyWithRetry } from '@/utils/lazyWithRetry';
 import { rbacRoute } from './route-helpers';
 
+const GovernedRecordsPage = lazyWithRetry(() => import('@/pages/record-screens/GovernedRecordsPage'), 'GovernedRecordsPage');
 const LearnerRecordsPage = lazyWithRetry(() => import('@/pages/record-screens/LearnerRecordsPage'), 'LearnerRecordsPage');
 const StaffRecordsPage = lazyWithRetry(() => import('@/pages/record-screens/StaffRecordsPage'), 'StaffRecordsPage');
 const ParticipationDefinitionsPage = lazyWithRetry(
@@ -15,6 +16,9 @@ const ParticipationDefinitionsPage = lazyWithRetry(
 );
 
 export const recordScreenRoutes: RouteObject[] = [
+  rbacRoute('/records/evidence-holds', GovernedRecordsPage),
+  rbacRoute('/platform-admin/webhook-retention', GovernedRecordsPage),
+  rbacRoute('/platform-admin/job-retention', GovernedRecordsPage),
   rbacRoute('/records/learners', LearnerRecordsPage),
   rbacRoute('/records/staff', StaffRecordsPage),
   rbacRoute('/records/participation-indicators', ParticipationDefinitionsPage),

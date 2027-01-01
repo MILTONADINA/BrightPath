@@ -21,6 +21,18 @@ import type { ElevationPurpose } from './session-elevation.policy';
 export const ELEVATION_PURPOSE_ROUTES: Readonly<
   Record<string, Readonly<Record<string, ElevationPurpose>>>
 > = Object.freeze({
+  WebhookRetentionController: Object.freeze({
+    list: 'PLATFORM_TENANT_LIFECYCLE',
+    draft: 'PLATFORM_TENANT_LIFECYCLE',
+    publish: 'PLATFORM_TENANT_LIFECYCLE',
+    withdraw: 'PLATFORM_TENANT_LIFECYCLE',
+  }),
+  JobRetentionController: Object.freeze({
+    list: 'PLATFORM_TENANT_LIFECYCLE',
+    draft: 'PLATFORM_TENANT_LIFECYCLE',
+    publish: 'PLATFORM_TENANT_LIFECYCLE',
+    withdraw: 'PLATFORM_TENANT_LIFECYCLE',
+  }),
   RoleGrantsController: Object.freeze({
     issue: 'ROLE_GRANT',
     revoke: 'ROLE_GRANT',

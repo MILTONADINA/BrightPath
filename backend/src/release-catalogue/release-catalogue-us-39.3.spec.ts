@@ -75,10 +75,26 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'access.duty_rules.platform.draft',
       'access.duty_rules.platform.draft_list',
       'access.duty_rules.platform.publish',
+      // J163/J202: no release profile; review merge-receipts/verifier-old-platform-a9a6d453e8.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'file.evidence_hold.draft',
+      'file.evidence_hold.manage',
+      'file.evidence_hold.publish',
+      'file.evidence_hold.withdraw',
+      'ops.job_retention.draft',
+      'ops.job_retention.manage',
+      'ops.job_retention.publish',
+      'ops.job_retention.withdraw',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.draft',
+      // J198: no release profile; review merge-receipts/verifier-old-platform-a9a6d453e8.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'ops.webhook_retention.draft',
+      'ops.webhook_retention.manage',
+      'ops.webhook_retention.publish',
+      'ops.webhook_retention.withdraw',
       // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
       // owner confirms before main).
       'platform.pricing.school_offer.approve',

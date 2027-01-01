@@ -102,6 +102,8 @@ export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'profile.locale.evidence_submit',
   'profile.locale.admit',
   'ops.signal_inventory.draft',
+  'ops.webhook_retention.manage',
+  'ops.job_retention.manage',
   'ops.signal_inventory.approve',
   // feature 08 FR-011: the cohort membership screen.
   'release.cohort_membership.draft_list',

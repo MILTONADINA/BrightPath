@@ -9,6 +9,18 @@ import { backendApi } from '@/lib/backend-api';
 import { unwrapEnvelope } from '@/lib/api/academic-versions';
 
 const RECORD_OPERATIONS = {
+  EvidenceHoldsController_draft: API_OPERATIONS.EvidenceHoldsController_draft,
+  EvidenceHoldsController_list: API_OPERATIONS.EvidenceHoldsController_list,
+  EvidenceHoldsController_publish: API_OPERATIONS.EvidenceHoldsController_publish,
+  EvidenceHoldsController_withdraw: API_OPERATIONS.EvidenceHoldsController_withdraw,
+  JobRetentionController_draft: API_OPERATIONS.JobRetentionController_draft,
+  JobRetentionController_list: API_OPERATIONS.JobRetentionController_list,
+  JobRetentionController_publish: API_OPERATIONS.JobRetentionController_publish,
+  JobRetentionController_withdraw: API_OPERATIONS.JobRetentionController_withdraw,
+  WebhookRetentionController_draft: API_OPERATIONS.WebhookRetentionController_draft,
+  WebhookRetentionController_list: API_OPERATIONS.WebhookRetentionController_list,
+  WebhookRetentionController_publish: API_OPERATIONS.WebhookRetentionController_publish,
+  WebhookRetentionController_withdraw: API_OPERATIONS.WebhookRetentionController_withdraw,
   DepartmentMembershipController_draft: API_OPERATIONS.DepartmentMembershipController_draft,
   DepartmentMembershipController_list: API_OPERATIONS.DepartmentMembershipController_list,
   DepartmentMembershipController_publish: API_OPERATIONS.DepartmentMembershipController_publish,

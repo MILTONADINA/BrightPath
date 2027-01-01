@@ -67,8 +67,12 @@ function fixture(): Tables {
       current_status: 'active',
       deleted_at: null,
     })),
+    tertiary_semester_links: [
+      { tenant_id: TENANT, organization_id: SCHOOL, semester_id: 'sem' },
+    ],
     semesters: [
       {
+        id: 'sem',
         tenant_id: TENANT,
         academic_year_id: YEAR,
         semester_number: 1,

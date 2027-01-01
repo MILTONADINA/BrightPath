@@ -1,10 +1,56 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import request from 'supertest';
+import { PrismaService } from '../prisma/prisma.service';
+import type { ExecutionContext } from '@nestjs/common';
 import { UniversityWriteController } from './university-write.controller';
 import { UniversityWriteService } from './university-write.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { universityTestRequest } from './university-test-context.spec-helper';
+
+it('J094-AC5 refuses legacy enrolment before the writer even for a registrar', async () => {
+  const createEnrollment = jest.fn();
+  const module = await Test.createTestingModule({
+    controllers: [UniversityWriteController],
+    providers: [
+      { provide: UniversityWriteService, useValue: { createEnrollment } },
+      {
+        provide: PrismaService,
+        useValue: {
+          user_roles: {
+            findMany: async () => [
+              { role: 'registrar', organization_id: null },
+            ],
+          },
+        },
+      },
+    ],
+  })
+    .overrideGuard(SupabaseGuard)
+    .useValue({
+      canActivate(ctx: ExecutionContext) {
+        ctx.switchToHttp().getRequest().user = {
+          tenant_id: 'tenant',
+          sub: 'staff',
+        };
+        return true;
+      },
+    })
+    .compile();
+  const app = module.createNestApplication();
+  await app.init();
+  try {
+    const response = await request(app.getHttpServer())
+      .post('/university/enrollments')
+      .send({})
+      .expect(410);
+    expect(response.body.message).toContain('/tertiary/enrolments');
+    expect(createEnrollment).not.toHaveBeenCalled();
+  } finally {
+    await app.close();
+  }
+});
 
 describe('UniversityWriteController', () => {
   let controller: UniversityWriteController;

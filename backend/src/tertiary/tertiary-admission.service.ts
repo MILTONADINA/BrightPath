@@ -1,3 +1,4 @@
+import { requireTertiaryDuty } from './tertiary-authority.helper';
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -61,6 +62,7 @@ export class TertiaryAdmissionService {
       },
       create: () =>
         this.prisma.$transaction(async (tx) => {
+          await requireTertiaryDuty(tx, ctx, 'tertiary.application.submit');
           const offering = await tx.tertiary_programme_offerings.findFirst({
             where: {
               id: dto.offering_id,

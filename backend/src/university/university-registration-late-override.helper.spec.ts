@@ -93,6 +93,13 @@ function table(rows: () => Row[], prefix: string, state: State) {
 
 function buildPrisma(state: State) {
   const tx = {
+    tertiary_semester_links: table(
+      () => [
+        { tenant_id: TENANT, organization_id: SCHOOL, semester_id: 'sem' },
+      ],
+      'link',
+      state,
+    ),
     semesters: table(() => state.semesters, 'sem', state),
     course_offerings: {
       ...table(() => state.offerings, 'off', state),
@@ -229,6 +236,7 @@ function lateState(): State {
     ],
     semesters: [
       {
+        id: 'sem',
         tenant_id: TENANT,
         academic_year_id: YEAR,
         semester_number: 1,

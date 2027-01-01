@@ -1,4 +1,5 @@
-import { resultOf } from './period-publication.helper';
+import { requireCalendarDuty } from './period-publication.helper';
+import { resultOf, calendarYear } from './period-publication.helper';
 import { saveDraft } from './period-draft.helper';
 import {
   school,
@@ -38,7 +39,7 @@ export interface AcademicPeriodWriteResult {
 
 /**
  * UniversityAcademicPeriodService — FR-002 / BP-BLUEPRINT-0504-001.
- * Appends one effective-dated period version in one Serializable transaction:
+ * Appends one effective-dated version under the same school lock as drafts:
  * replay by intent, school scope, the caller's base version, the pure validation
  * (no default model, no inferred dates), then the row and an audit row. Prior
  * versions are never changed. Reads are scoped to the tenant and the school.
@@ -51,7 +52,10 @@ export class UniversityAcademicPeriodService {
     ctx: UniversityAuthorizationContext,
     dto: CreateAcademicPeriodVersionDto,
   ) {
-    return this.prisma.$transaction((tx) => saveDraft(tx, ctx, dto));
+    return this.prisma.$transaction(async (tx) => {
+      await requireCalendarDuty(tx, ctx, dto.organization_id, 'draft');
+      return saveDraft(tx, ctx, dto);
+    });
   }
 
   async createVersion(
@@ -61,7 +65,8 @@ export class UniversityAcademicPeriodService {
     try {
       return await this.prisma.$transaction(
         (tx) => this.createInTransaction(tx, context, dto),
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        // Reads after the school lock must see revocations committed while waiting.
+        { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
       );
     } catch (error) {
       if (
@@ -84,6 +89,7 @@ export class UniversityAcademicPeriodService {
     dto: CreateAcademicPeriodVersionDto,
   ): Promise<AcademicPeriodWriteResult> {
     const tenantId = context.tenantId;
+    await requireCalendarDuty(tx, context, dto.organization_id, 'publish');
     const prior = await tx.tertiary_academic_period_versions.findFirst({
       where: {
         ...school(context, dto.organization_id),
@@ -100,7 +106,7 @@ export class UniversityAcademicPeriodService {
           message: 'intent_id was already used for a different period version',
         });
       }
-      await checkDraft(tx, context, dto);
+      await checkDraft(tx, context, dto, true);
       return resultOf(prior, 'replayed');
     }
     const institution = await tx.organizations.findFirst({
@@ -132,8 +138,14 @@ export class UniversityAcademicPeriodService {
       : [];
     const appended = appendAcademicPeriodVersion(history, periodInputOf(dto));
     if (!appended.ok) throw periodRefusalError(appended.reason);
-    await checkDraft(tx, context, dto);
     const next = appended.version;
+    const year = await calendarYear(
+      tx,
+      tenantId,
+      requiredDayOf(next.startDate),
+      requiredDayOf(next.endDate),
+    );
+    await checkDraft(tx, context, dto);
 
     const row = await tx.tertiary_academic_period_versions.create({
       data: {
@@ -158,7 +170,7 @@ export class UniversityAcademicPeriodService {
         actor_id: context.userId,
       },
     });
-    await projectSemester(tx, row);
+    await projectSemester(tx, row, year);
     await writeAuditWithFact(tx, {
       data: {
         tenant_id: tenantId,

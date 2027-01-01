@@ -89,7 +89,11 @@ export async function resolveTransitionWindow(
     latePermissionId?: string;
     /** Every offering the transition touches (given up and gained). */
     offeringIds: string[];
-    windowSemester: { registration_start: Date; add_drop_deadline: Date };
+    windowSemester: {
+      id: string;
+      registration_start: Date;
+      add_drop_deadline: Date;
+    };
     now: Date;
   },
 ): Promise<TransitionWindowDecision> {

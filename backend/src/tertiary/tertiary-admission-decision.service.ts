@@ -1,3 +1,4 @@
+import { requireTertiaryDuty } from './tertiary-authority.helper';
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
@@ -110,6 +111,7 @@ export class TertiaryAdmissionDecisionService {
       offer_validity_days: number;
     };
     return this.prisma.$transaction(async (tx) => {
+      await requireTertiaryDuty(tx, ctx, 'tertiary.application.review');
       const found = await tx.tertiary_admission_cases.findFirst({
         where: { id: caseId, ...scopeWhere(ctx) },
         select: CASE_SELECT,

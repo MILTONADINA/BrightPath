@@ -622,6 +622,9 @@ Anchors named in the Test Coverage Map are `JEST-CASE <file>::<describe> <it>` s
 *   **Given** a stored school `tertiary.enrolment.create` grant and proven second factor, never a support session, list that school's accepted unenrolled cases and committed enrolments by page.
 *   **When** the applicant and offering references are the exact learner and academic programme ids in that school, show their names and commit once; refuse missing, mismatched, self or ambiguous identities.
 *   **Then** create the active student programme membership at commitment, preserving the academic programme id in the legacy programme relation. Allocate the admission identifier only afterwards; a pending number is retryable. A discontinuation closes the unique active membership in the same transaction; ambiguity refuses the decision.
+*   **J094-AC5** Recheck the named school grant and second factor after locking in each enrolment or allocation transaction. An unaccepted offer refuses before effects and frees the request. Legacy enrolment always refuses and directs the caller to Programme enrolments.
+*   **J094-AC6** Require the specific stored school duty for standing, probation and discontinuation. Resolve learner identity from the stored school record and refuse self-action even if the caller omits or changes the linked user.
+*   **J094-AC7** A named school holder performs each prerequisite: `tertiary.policy.publish`, `tertiary.programme.publish`, `tertiary.programme.inquiry`, `tertiary.application.submit`, `tertiary.application.review` and `tertiary.offer.respond`. Require second factor for publishing, submitting and recording responses. Re-read the corresponding grant before writing. A role label is insufficient.
 
 #### Scenario: Concurrent admission numbers stay unique and encode no mutable attribute (BP-BLUEPRINT-0547-AC-001 / BP-BLUEPRINT-0547-001)
 *   **Given** concurrent enrolments needing admission numbers

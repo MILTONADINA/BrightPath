@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:22d30cb5e4250a3c90d76a7cbb9789bc573b7c8514f8ef5cdf88f1dabce1cd71",
-  "count": 3551,
+  "digest": "sha256:3f5a1d8ce0acb842d592113275ff6820f12f41f00305f8b606b0aab033044424",
+  "count": 3555,
   "unclassified_count": 67,
   "operations": [
     {
@@ -20328,7 +20328,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -20342,7 +20342,21 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/tertiary-academic-period.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tertiary/academic-periods/drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/academic-periods/drafts",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -20440,7 +20454,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -20642,6 +20656,34 @@
       "source": "backend/src/tertiary/tertiary-deferral.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/tertiary/enrolments",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/enrolments",
+      "owning_module": "tertiary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tertiary/programme-enrolment-read.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tertiary/enrolments/offers",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/enrolments/offers",
+      "owning_module": "tertiary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tertiary/programme-enrolment-read.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/tertiary/exams/:id/eligibility",
       "surface": "backend-http",
       "method": "GET",
@@ -20789,7 +20831,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -20803,7 +20845,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -44486,6 +44528,20 @@
       "source": "backend/src/teacher/teacher-analytics.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/tertiary/academic-periods/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tertiary/academic-periods/drafts",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/tertiary-academic-period.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/tertiary/academic-periods/versions",
       "surface": "backend-http",
       "method": "POST",
@@ -44493,7 +44549,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -44563,7 +44619,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -44577,7 +44633,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -45121,7 +45177,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -45135,7 +45191,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -45205,7 +45261,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -45219,7 +45275,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -45261,7 +45317,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -45275,7 +45331,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -45289,7 +45345,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -45303,7 +45359,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -46881,7 +46937,6 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,

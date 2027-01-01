@@ -1,3 +1,4 @@
+import { requireTertiaryDuty } from './tertiary-authority.helper';
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -64,6 +65,7 @@ export class TertiaryPolicyService {
       expected: { policy_kind: dto.policy_kind, body: dto.body },
       create: () =>
         this.prisma.$transaction(async (tx) => {
+          await requireTertiaryDuty(tx, ctx, 'tertiary.policy.publish');
           const latest = await tx.tertiary_policy_versions.findFirst({
             where,
             orderBy: { version_no: 'desc' },

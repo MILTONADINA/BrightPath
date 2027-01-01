@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import {
   learnerId,
   seedLearner,
@@ -144,6 +145,9 @@ describe('FR-007 / US-84.6 BP-BLUEPRINT-0547-001: server-allocated, non-secret a
     await expect(s.enrol(caseId, 1)).rejects.toMatchObject(
       code(ErrorCode.TERTIARY_STATE_CONFLICT),
     );
+    await expect(s.enrol(caseId, 1)).rejects.toMatchObject({
+      provenNoEffect: true,
+    });
     await expect(
       s.identifiers.allocateFor(
         s.w.actor,
@@ -277,6 +281,22 @@ describe('FR-007 / US-84.6 BP-BLUEPRINT-0547-001: server-allocated, non-secret a
       ['v1', a.admission_number],
       ['v2', 'XYZ-000001'],
     ]);
+  });
+
+  it('J094-AC3 never releases the request after membership committed', async () => {
+    const s = setup();
+    const id = s.seedCase(1);
+    jest
+      .spyOn(s.identifiers, 'allocate')
+      .mockRejectedValueOnce(
+        Object.assign(new ForbiddenException(), { provenNoEffect: true }),
+      );
+    const refused = s.enrol(id, 1);
+    await expect(refused).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(refused).rejects.not.toHaveProperty('provenNoEffect');
+    expect(s.w.db.rows('student_program_enrollments')).toHaveLength(1);
+    await expect(s.enrol(id, 1)).resolves.toMatchObject({ replayed: true });
+    expect(s.w.db.rows('tertiary_admission_identifiers')).toHaveLength(1);
   });
 
   it('FR-007: without an approved format the enrolment stands with the number pending, and a later retry allocates it', async () => {
@@ -448,7 +468,16 @@ describe('FR-007 / US-84.6 BP-BLUEPRINT-0547-001: server-allocated, non-secret a
         .mockImplementation((x: never) => real.findFirst(x));
       const create = jest.fn().mockRejectedValueOnce(unique());
       const svc = withPrisma(s, {
-        tertiary_admission_sequences: wrap(real, { findFirst, create }),
+        $transaction: (
+          work: (tx: Prisma.TransactionClient) => Promise<unknown>,
+        ) =>
+          s.w.prisma.$transaction((tx) =>
+            work(
+              wrap(tx, {
+                tertiary_admission_sequences: wrap(real, { findFirst, create }),
+              }),
+            ),
+          ),
       });
       await expect(allocWith(svc, s, b.id, 2)).resolves.toMatchObject({
         admission_number: 'ABC/2026/000002',

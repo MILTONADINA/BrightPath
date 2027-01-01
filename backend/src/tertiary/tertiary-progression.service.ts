@@ -1,5 +1,6 @@
 import { closeMembership } from './programme-membership.helper';
 import { Injectable } from '@nestjs/common';
+import { requireProgressionDuty } from './progression-authority.helper';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -50,13 +51,7 @@ const SELECT = {
   reason: true,
 } as const;
 
-/**
- * Standing, probation and discontinuation (FR-008, US-84.7): reasoned,
- * appealable decisions under an approved rule version. Nothing is derived from
- * a GPA: with no approved rule nothing is created, and the refusal names the
- * policy. Discontinuation is reachable only through its own route and grant
- * (`allowedKinds`) and is always an explicit human decision, never a side effect.
- */
+/** FR-008: a human decision under a published rule; discontinuation has its own duty. */
 @Injectable()
 export class TertiaryProgressionService {
   constructor(
@@ -100,6 +95,10 @@ export class TertiaryProgressionService {
       },
       create: () => this.append(ctx, dto),
     });
+    if (replayed)
+      await this.prisma.$transaction((tx) =>
+        requireProgressionDuty(tx, ctx, dto, this.audit),
+      );
     return progressionView(row, replayed);
   }
 
@@ -138,6 +137,7 @@ export class TertiaryProgressionService {
       await resolveTenantTimezone(this.prisma, ctx.tenantId),
     );
     return this.prisma.$transaction(async (tx) => {
+      await requireProgressionDuty(tx, ctx, dto, this.audit);
       const latest = await tx.tertiary_progression_decisions.findFirst({
         where: {
           learner_ref: dto.learner_ref,

@@ -4,6 +4,9 @@ import request from 'supertest';
 import { AuditService } from '../audit/audit.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { attachSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { IdempotencyInterceptor } from '../common/interceptors/idempotency.interceptor';
+import { idempotencyKeyStore } from '../common/testing/idempotency-key-store.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProgrammeEnrolmentReadController } from './programme-enrolment-read.controller';
 import { TertiaryEnrolmentController } from './tertiary-enrolment.controller';
@@ -18,7 +21,9 @@ import {
   FOREIGN_TENANT,
 } from './tertiary.spec-helper';
 import { seedLearner, seedProgramme } from './programme-enrolment.spec-helper';
-import { closeMembership } from './programme-membership.helper';
+import { TertiaryProgressionController } from './tertiary-progression.controller';
+import { TertiaryProgressionService } from './tertiary-progression.service';
+import { TertiaryClearanceService } from './tertiary-clearance.service';
 
 it('BM-348-AC1 opens offers, commits and allocates only under a stored school grant', async () => {
   const w = makeWorld();
@@ -39,6 +44,7 @@ it('BM-348-AC1 opens offers, commits and allocates only under a stored school gr
     status: 'OFFER_ACCEPTED',
     evidence_status: 'VALID',
   });
+  let capability = 'tertiary.enrolment.create';
   let tenantId = TENANT,
     held = true,
     impersonated = false,
@@ -46,12 +52,28 @@ it('BM-348-AC1 opens offers, commits and allocates only under a stored school gr
   const grants = jest.fn(({ where }) =>
     held &&
     where.tenant_id === TENANT &&
-    (where.role || JSON.stringify(where).includes('tertiary.enrolment.create'))
+    (where.role || JSON.stringify(where).includes(capability))
       ? [{ id: 'grant', organization_id: SCHOOL, mfa_condition: 'NONE' }]
       : [],
   );
+  let withdrawAfter = 0;
+  const keys = idempotencyKeyStore();
   const store = new Proxy(w.prisma, {
     get(target, name) {
+      if (name === 'idempotency_keys') return keys;
+      if (name === '$transaction')
+        return (work: (tx: object) => Promise<object>) =>
+          target.$transaction(async (tx) => {
+            if (withdrawAfter && --withdrawAfter === 0) held = false;
+            return work(
+              new Proxy(tx, {
+                get(client, field) {
+                  if (field === 'access_grants') return { findMany: grants };
+                  return Reflect.get(client, field);
+                },
+              }),
+            );
+          });
       if (name === 'access_grants') return { findMany: grants };
       if (name === 'access_grant_revocations') return { findMany: () => [] };
       if (name === 'organizations')
@@ -71,11 +93,15 @@ it('BM-348-AC1 opens offers, commits and allocates only under a stored school gr
     controllers: [
       TertiaryEnrolmentController,
       ProgrammeEnrolmentReadController,
+      TertiaryProgressionController,
     ],
     providers: [
       TertiaryEnrolmentService,
       TertiaryIdentifierService,
+      TertiaryProgressionService,
+      { provide: TertiaryClearanceService, useValue: {} },
       { provide: PrismaService, useValue: store },
+      { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
       { provide: AuditService, useValue: w.audit },
     ],
   })
@@ -150,7 +176,30 @@ it('BM-348-AC1 opens offers, commits and allocates only under a stored school gr
     row.applicant_user_id = null;
     w.db.rows('students')[0].profile_id = null;
     expect(w.db.rows('tertiary_enrolments')).toHaveLength(0);
-    const result = await http.post(base).send(body).expect(201);
+    const keyed = () =>
+      http.post(base).set('Idempotency-Key', 'idem-enrol-1').send(body);
+    w.db.rows('tertiary_admission_cases')[0].status = 'OFFERED';
+    await keyed().expect(409);
+    w.db.rows('tertiary_admission_cases')[0].status = 'OFFER_ACCEPTED';
+    withdrawAfter = 1;
+    await keyed().expect(403);
+    expect(w.db.rows('tertiary_enrolments')).toHaveLength(0);
+    expect(w.db.rows('student_program_enrollments')).toHaveLength(0);
+    held = true;
+    withdrawAfter = 2;
+    await http.post(base).send(body).expect(403);
+    expect(w.db.rows('tertiary_admission_identifiers')).toHaveLength(0);
+    expect(w.db.rows('tertiary_admission_sequences')).toHaveLength(0);
+    held = true;
+    const result = await keyed().expect(201);
+    held = false;
+    await keyed().expect(403);
+    held = true;
+    proven = false;
+    await keyed().expect(403);
+    proven = true;
+    expect((await keyed().expect(201)).body.id).toBe(result.body.id);
+    expect(w.db.rows('student_program_enrollments')).toHaveLength(1);
     expect((await offers()).body.data).toEqual([]);
     const allocated = await http
       .post(`${base}/${result.body.id}/admission-identifier`)
@@ -167,9 +216,45 @@ it('BM-348-AC1 opens offers, commits and allocates only under a stored school gr
         learner_ref: learner,
       },
     ]);
-    await w.prisma.$transaction((tx) =>
-      closeMembership(tx, w.ctx, learner, new Date()),
-    );
+    w.seedPolicies(['grading', 'examination']);
+    const rule = w.seedPolicy('standing');
+    const progression = '/tertiary/progression-decisions';
+    for (const discontinuing of [false, true]) {
+      const path = discontinuing
+        ? `${progression}/discontinuations`
+        : progression;
+      const decision = {
+        organization_id: SCHOOL,
+        learner_ref: learner,
+        kind: discontinuing ? 'DISCONTINUATION' : 'PROBATION',
+        outcome_code: discontinuing ? 'DISCONTINUED' : 'SUPPORT_INTERVAL',
+        rule_version_id: rule.id,
+        reason: 'Committee reviewed the calculated evidence',
+        evidence: {
+          calculation_version: 'calc-v7',
+          calculated_value: '1.37',
+          source_ref: 'calc-run-1',
+        },
+        intent_id: discontinuing ? 'leave-1' : 'standing-1',
+      };
+      const act = () => http.post(path).send(decision);
+      await act().expect(403);
+      capability = discontinuing
+        ? 'tertiary.progression.discontinue'
+        : 'tertiary.progression.decide';
+      proven = false;
+      await act().expect(403);
+      proven = true;
+      w.db.rows('students')[0].profile_id = ACTOR;
+      await act().expect(403);
+      w.db.rows('students')[0].profile_id = SIBLING_SCHOOL;
+      withdrawAfter = 1;
+      await act().expect(403);
+      held = true;
+      await act().expect(201);
+      await act().expect(201);
+    }
+    expect(w.db.rows('tertiary_progression_decisions')).toHaveLength(2);
     expect(w.db.rows('student_program_enrollments')).toMatchObject([
       { status: 'withdrawn' },
     ]);

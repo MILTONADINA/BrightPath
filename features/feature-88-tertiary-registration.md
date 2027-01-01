@@ -583,6 +583,9 @@ Anchors named in the Test Coverage Map are `JEST-CASE <file>::<describe> <it>` s
 *   **Given** a live school grant `tertiary.academic_period.draft` or `tertiary.academic_period.publish`, either holder can read that school's versions and drafts from Academic periods.
 *   **When** the drafter saves a version and a different publisher proves a second factor and publishes that exact draft
 *   **Then** the transaction appends history and maintains one semester by tenant, institution and period key, including on supersession. Reject an ambiguous academic year and inclusive date overlap with another published period of the same model. No role label, support session, other tenant or sibling school admits.
+*   **J094-AC2** Registration sources, windows and grade terms treat a semester without a link to the same tenant and school as absent.
+*   **J094-AC3** Only the newest unchanged draft for that school and period may be published. Recheck authority in the transaction. Missing or ambiguous year refuses before any write and allows retry with the same intent.
+*   **J094-AC4** Derive the key from the selected academic year and period name. Keep the same intent through retries and reverted edits in the same school.
 
 #### Scenario: Switching from semesters to blocks keeps history and infers no dates (BP-BLUEPRINT-0504-AC-001 / BP-BLUEPRINT-0504-001)
 *   **Given** a profile switching from semesters to blocks across an effective date

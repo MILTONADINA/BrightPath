@@ -1,4 +1,11 @@
-import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  GoneException,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -31,11 +38,12 @@ const TERTIARY_WRITE_ROLES = [
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
 @Controller('university')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard)
 export class UniversityWriteController {
   constructor(private readonly service: UniversityWriteService) {}
 
   @Post('course-offerings')
+  @UseGuards(RolesGuard)
   @Roles(...TERTIARY_WRITE_ROLES)
   @ApiOperation({ summary: 'Create a university course offering' })
   @ApiResponse({ status: 201, description: 'Course offering created' })
@@ -51,6 +59,13 @@ export class UniversityWriteController {
   }
 
   @Post('enrollments')
+  @UseGuards({
+    canActivate() {
+      throw new GoneException(
+        'Use Programme enrolments: POST /tertiary/enrolments with an accepted offer.',
+      );
+    },
+  })
   @Roles(...TERTIARY_WRITE_ROLES)
   @ApiOperation({ summary: 'Enroll a student into a degree program' })
   @ApiResponse({ status: 201, description: 'Program enrollment created' })

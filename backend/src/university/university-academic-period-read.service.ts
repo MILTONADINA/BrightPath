@@ -1,7 +1,7 @@
 import { keysetPage } from '../tertiary/tertiary-page.helper';
 import type { TertiaryPageQueryDto } from '../tertiary/dto/tertiary-base.dto';
 import { draftView } from './period-draft.helper';
-import { school } from './period-publication.helper';
+import { latestDraft, school } from './period-publication.helper';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
@@ -31,7 +31,8 @@ export class UniversityAcademicPeriodReadService {
     ctx: UniversityAuthorizationContext,
     query: TertiaryPageQueryDto,
   ) {
-    const where = { ...school(ctx, query.organization_id), published: false };
+    const scope = school(ctx, query.organization_id);
+    const where = { ...scope, published: false };
     const page = await keysetPage(
       (p) =>
         this.prisma.tertiary_period_drafts.findMany({
@@ -42,9 +43,15 @@ export class UniversityAcademicPeriodReadService {
       query.limit,
       query.after,
     );
+    const current = await Promise.all(
+      page.data.map(async (row) => {
+        const latest = await latestDraft(this.prisma, scope, row.period_key);
+        return latest?.intent_id === row.intent_id && !latest.published;
+      }),
+    );
     return {
       pagination: 'LIVE_KEYSET',
-      items: page.data.map(draftView),
+      items: page.data.filter((_, i) => current[i]).map(draftView),
       next_cursor: page.next_cursor,
     };
   }

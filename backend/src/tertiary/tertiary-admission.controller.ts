@@ -22,10 +22,12 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { Roles } from '../auth/roles.decorator';
-import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import {
+  StoredSchoolCapability,
+  StoredSchoolCapabilityGuard,
+} from '../auth/role-grants/stored-school-capability.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { rolesForTertiaryCapability } from '../common/capabilities/tertiary-admission-progression.capabilities';
 import { tertiaryActor } from './tertiary-scope.helper';
 import {
   TERTIARY_RESPONDER_THROTTLE,
@@ -53,7 +55,7 @@ import {
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('tertiary')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, StoredSchoolCapabilityGuard)
 export class TertiaryAdmissionController {
   constructor(
     private readonly cases: TertiaryAdmissionService,
@@ -63,7 +65,7 @@ export class TertiaryAdmissionController {
 
   @Post('applications')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...rolesForTertiaryCapability('tertiary.application.submit'))
+  @StoredSchoolCapability('tertiary.application.submit')
   @Throttle(TERTIARY_RESPONDER_THROTTLE)
   @ApiOperation({
     summary: 'Record a tertiary application (idempotent by intent_id)',
@@ -80,7 +82,7 @@ export class TertiaryAdmissionController {
   }
 
   @Get('applications/:id/packet')
-  @Roles(...rolesForTertiaryCapability('tertiary.application.review'))
+  @StoredSchoolCapability('tertiary.application.review')
   @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({
     summary: 'Reviewer packet: allowlisted evidence fields only',
@@ -99,7 +101,7 @@ export class TertiaryAdmissionController {
 
   @Post('applications/:id/decisions')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...rolesForTertiaryCapability('tertiary.application.review'))
+  @StoredSchoolCapability('tertiary.application.review')
   @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({
     summary: 'Record a conflict-checked, reasoned admission decision',
@@ -115,7 +117,7 @@ export class TertiaryAdmissionController {
 
   @Post('offers/:id/responses')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...rolesForTertiaryCapability('tertiary.offer.respond'))
+  @StoredSchoolCapability('tertiary.offer.respond')
   @Throttle(TERTIARY_RESPONDER_THROTTLE)
   @ApiOperation({
     summary: 'Respond to an exact offer version (idempotent; 409 when expired)',

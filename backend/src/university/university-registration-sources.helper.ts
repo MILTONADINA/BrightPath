@@ -1,3 +1,4 @@
+import { schoolSemester } from './school-semester.helper';
 import type { Prisma } from '@prisma/client';
 import { readCompleteSet } from '../common/complete-read.helper';
 import {
@@ -215,7 +216,7 @@ export async function loadSubmitRows(
         academic_year_id: dto.academic_year_id,
         semester_number: dto.semester,
       },
-      select: { registration_start: true, add_drop_deadline: true },
+      select: { id: true, registration_start: true, add_drop_deadline: true },
     }),
     tx.course_offerings.findMany({
       where: {
@@ -235,5 +236,10 @@ export async function loadSubmitRows(
       },
     }),
   ]);
-  return { student, semester, offerings };
+  const school = offerings[0]?.organization_id;
+  const linked =
+    student?.organization_id === school &&
+    offerings.every((row) => row.organization_id === school) &&
+    (await schoolSemester(tx, tenantId, school, semester?.id));
+  return { student, semester: linked ? semester : null, offerings };
 }

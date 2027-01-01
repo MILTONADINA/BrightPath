@@ -1,10 +1,11 @@
 import { ConflictException } from '@nestjs/common';
+import { schoolSemester } from '../university/school-semester.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 /**
  * STRUCT-TERM-001/002: which term a course enrolment is filed under. A legacy
- * tenant semester wins; otherwise the learner school's academic-period version
+ * school-linked semester wins; otherwise the learner school's academic-period version
  * (feature 88's record) is bound, and only while it is the version in force.
  */
 
@@ -62,6 +63,19 @@ async function inForceVersionId(
   return governing?.id === named.id ? named.id : null;
 }
 
+async function linkedTerm(
+  prisma: PrismaService,
+  tenantId: string,
+  studentId: string,
+  termId: string,
+) {
+  const student = await prisma.students.findFirst({
+    where: { id: studentId, tenant_id: tenantId, deleted_at: null },
+    select: { organization_id: true },
+  });
+  return schoolSemester(prisma, tenantId, student?.organization_id, termId);
+}
+
 /** The term columns for a new enrolment of `courseId`. */
 export async function termBinding(
   prisma: PrismaService,
@@ -78,7 +92,8 @@ export async function termBinding(
     where: { id: termId, tenant_id: tenantId },
     select: { id: true },
   });
-  if (semester) return { semester_id: termId };
+  if (semester && (await linkedTerm(prisma, tenantId, studentId, termId)))
+    return { semester_id: termId };
   const versionId = await inForceVersionId(prisma, tenantId, studentId, termId);
   if (!versionId) return { semester_id: null };
   // The one-active-row-per-course index does not tell period versions apart,
@@ -123,7 +138,9 @@ export async function termFilter(
 ) {
   if (!termId) return {};
   const version = await schoolPeriod(prisma, tenantId, studentId, termId);
-  return version
-    ? { academic_period_version_id: termId }
-    : { semester_id: termId };
+  if (version) return { academic_period_version_id: termId };
+  return UUID.test(termId) &&
+    (await linkedTerm(prisma, tenantId, studentId, termId))
+    ? { semester_id: termId }
+    : { id: { in: [] } };
 }

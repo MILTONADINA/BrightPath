@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, Card, Stack, Typography } from '@mui/material';
 import { useAuth } from '@/contexts/AuthContext';
@@ -21,7 +21,9 @@ interface Page { data: Entry[]; next_cursor: string | null }
 function Offer({ row, school }: { row: Entry; school: string }) {
   const client = useQueryClient();
   const { intentId } = useIntentId(JSON.stringify([school, row.case_id, row.enrolment_id]));
+  const sending = useRef(false);
   const save = useMutation({
+    onSettled: () => { sending.current = false; },
     mutationFn: async () => {
       const intent = { organization_id: school, intent_id: intentId };
       if (row.enrolment_id) {
@@ -40,7 +42,11 @@ function Offer({ row, school }: { row: Entry; school: string }) {
         {row.admission_number ? <Typography>Admission number: {row.admission_number}</Typography> : !row.refusal && (
           <>
             {row.enrolment_id && <Typography>Number pending. The school must publish its admission number format first.</Typography>}
-            <Button variant="outlined" disabled={save.isPending} onClick={() => save.mutate()}>
+            <Button variant="outlined" disabled={save.isPending} onClick={() => {
+              if (sending.current) return;
+              sending.current = true;
+              save.mutate();
+            }}>
               {row.enrolment_id ? 'Allocate admission number' : 'Commit enrolment'}
             </Button>
           </>

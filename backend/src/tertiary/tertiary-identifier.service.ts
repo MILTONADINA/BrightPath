@@ -3,6 +3,8 @@ import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
+import type { Prisma } from '@prisma/client';
+import { requireTertiaryDuty } from './tertiary-authority.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { isUniqueViolation } from '../attendance/attendance-intent.helper';
 import { TertiaryAllocateIdentifierDto } from './dto/tertiary-enrolment.dto';
@@ -111,9 +113,10 @@ export class TertiaryIdentifierService {
       tertiaryClock.now(),
       await resolveTenantTimezone(this.prisma, ctx.tenantId),
     );
-    const sequenceId = await this.ensureSequence(ctx, formatVersion);
     try {
       const created = await this.prisma.$transaction(async (tx) => {
+        await requireTertiaryDuty(tx, ctx, 'tertiary.enrolment.create');
+        const sequenceId = await this.ensureSequence(tx, ctx, formatVersion);
         const bumped = await tx.tertiary_admission_sequences.update({
           where: { id: sequenceId, ...scopeWhere(ctx) },
           data: { next_value: { increment: 1 } },
@@ -162,12 +165,13 @@ export class TertiaryIdentifierService {
 
   /** The (school, format version) counter row, created once; a racing create re-reads. */
   private async ensureSequence(
+    tx: Prisma.TransactionClient,
     ctx: TertiaryCtx,
     formatVersion: string,
   ): Promise<string> {
     const where = { ...scopeWhere(ctx), format_version: formatVersion };
     const read = () =>
-      this.prisma.tertiary_admission_sequences.findFirst({
+      tx.tertiary_admission_sequences.findFirst({
         where,
         select: { id: true },
       });
@@ -175,7 +179,7 @@ export class TertiaryIdentifierService {
     if (found) return found.id;
     try {
       return (
-        await this.prisma.tertiary_admission_sequences.create({
+        await tx.tertiary_admission_sequences.create({
           data: { ...where, next_value: 1 },
           select: { id: true },
         })

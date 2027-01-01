@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { openMembership } from './programme-membership.helper';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -11,6 +11,7 @@ import {
   createIdempotent,
   stateConflict,
 } from './tertiary-db.helper';
+import { beforeEffect, requireTertiaryDuty } from './tertiary-authority.helper';
 import { TertiaryIdentifierService } from './tertiary-identifier.service';
 import { requireTransitionPolicies } from './tertiary-policy-store.helper';
 import {
@@ -63,6 +64,10 @@ export class TertiaryEnrolmentService {
         await this.identifiers.allocate(ctx, row.id, dto.intent_id)
       ).admission_number;
     } catch (error) {
+      // The number has not been written, but the enrolment has committed.
+      // Never release the HTTP key on the allocator's no-effect marker.
+      if (error instanceof ForbiddenException)
+        throw new ForbiddenException(error.getResponse());
       const pending =
         error instanceof DomainException &&
         (error.code === ErrorCode.TERTIARY_POLICY_MISSING ||
@@ -88,13 +93,16 @@ export class TertiaryEnrolmentService {
     );
     return this.prisma.$transaction(
       async (tx) => {
+        await requireTertiaryDuty(tx, ctx, 'tertiary.enrolment.create');
         const admissionCase = await loadCase(tx, ctx, dto.case_id);
         if (
           admissionCase.status !== 'OFFER_ACCEPTED' ||
           admissionCase.evidence_status !== 'VALID'
         ) {
-          throw stateConflict(
-            'Only an accepted offer over valid evidence can be enrolled',
+          throw beforeEffect(
+            stateConflict(
+              'Only an accepted offer over valid evidence can be enrolled',
+            ),
           );
         }
         const created = await tx.tertiary_enrolments.create({
@@ -124,7 +132,8 @@ export class TertiaryEnrolmentService {
         );
         return created;
       },
-      { isolationLevel: 'Serializable' },
+      // Each statement after the grant lock sees the latest committed authority.
+      { isolationLevel: 'ReadCommitted' },
     );
   }
 }

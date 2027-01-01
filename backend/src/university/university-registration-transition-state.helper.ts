@@ -1,3 +1,4 @@
+import { schoolSemester } from './school-semester.helper';
 import { UnprocessableEntityException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { readCompleteSet } from '../common/complete-read.helper';
@@ -30,7 +31,11 @@ export interface TransitionOfferingRow extends CommitOfferingRow {
 }
 
 export interface TransitionState {
-  windowSemester: { registration_start: Date; add_drop_deadline: Date };
+  windowSemester: {
+    id: string;
+    registration_start: Date;
+    add_drop_deadline: Date;
+  };
   organizationId: string;
   offerings: TransitionOfferingRow[];
   seats: { offering_id: string; outcome: string }[];
@@ -59,7 +64,7 @@ export async function loadTransitionState(
       academic_year_id: input.academicYearId,
       semester_number: input.semester,
     },
-    select: { registration_start: true, add_drop_deadline: true },
+    select: { id: true, registration_start: true, add_drop_deadline: true },
   });
   if (!semester) {
     throw new UnprocessableEntityException({
@@ -91,6 +96,14 @@ export async function loadTransitionState(
     context.organizationScope,
   );
   if (!scope.ok) throw registrationScopeError(scope.refusal);
+  if (
+    !(await schoolSemester(tx, tenantId, scope.organizationId, semester.id))
+  ) {
+    throw new UnprocessableEntityException({
+      code: 'REGISTRATION_PERIOD_NOT_FOUND',
+      message: 'The academic period is not defined for this tenant',
+    });
+  }
 
   const leaf = { tenant_id: tenantId, organization_id: scope.organizationId };
   const seats = await readCompleteSet(

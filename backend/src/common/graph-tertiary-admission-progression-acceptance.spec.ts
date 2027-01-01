@@ -784,7 +784,7 @@ describe('BPB-TERTIARY-ADMISSION-PROGRESSION acceptance', () => {
         w.actor,
         {
           organization_id: SCHOOL,
-          learner_ref: 'learner-1',
+          learner_ref: learnerId(1),
           kind: 'PROBATION',
           outcome_code: 'SUPPORT_INTERVAL',
           rule_version_id: (rule?.id as string) ?? 'no-rule',
@@ -822,6 +822,8 @@ describe('BPB-TERTIARY-ADMISSION-PROGRESSION acceptance', () => {
     // With the approved rule and exact calculated evidence: one reasoned decision.
     const w = makeWorld();
     w.seedPolicies(['grading', 'examination', 'standing']);
+    seedLearner(w, 1);
+    w.db.rows('students')[0].profile_id = SIBLING_SCHOOL;
     const first = await decideIn(w);
     expect(first).toMatchObject({
       kind: 'PROBATION',

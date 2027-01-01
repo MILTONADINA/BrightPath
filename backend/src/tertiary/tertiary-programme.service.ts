@@ -1,3 +1,4 @@
+import { requireTertiaryDuty } from './tertiary-authority.helper';
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -80,6 +81,7 @@ export class TertiaryProgrammeService {
       },
       create: () =>
         this.prisma.$transaction(async (tx) => {
+          await requireTertiaryDuty(tx, ctx, 'tertiary.programme.publish');
           const created = await tx.tertiary_programme_offerings.create({
             data: {
               ...scopeWhere(ctx),
@@ -124,6 +126,7 @@ export class TertiaryProgrammeService {
       dto.organization_id,
     );
     return this.prisma.$transaction(async (tx) => {
+      await requireTertiaryDuty(tx, ctx, 'tertiary.programme.publish');
       const offering = await tx.tertiary_programme_offerings.findFirst({
         where: { id, ...scopeWhere(ctx) },
         select: OFFERING_SELECT,

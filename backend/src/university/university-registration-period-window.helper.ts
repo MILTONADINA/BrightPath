@@ -1,3 +1,4 @@
+import { schoolSemester } from './school-semester.helper';
 import type { Prisma } from '@prisma/client';
 import { isRegistrationWindowOpen } from './university-registration-transition.helper';
 
@@ -63,7 +64,11 @@ export async function resolveRegistrationWindow(
     tenantId: string;
     organizationId: string;
     offeringIds: string[];
-    semester: { registration_start: Date; add_drop_deadline: Date } | null;
+    semester: {
+      id: string;
+      registration_start: Date;
+      add_drop_deadline: Date;
+    } | null;
     phase: RegistrationWindowPhase;
     now: Date;
   },
@@ -83,9 +88,16 @@ export async function resolveRegistrationWindow(
 
   if (publications.length === 0) {
     return {
-      open: input.semester
-        ? isRegistrationWindowOpen(input.semester, input.now)
-        : false,
+      open: Boolean(
+        input.semester &&
+        (await schoolSemester(
+          tx,
+          input.tenantId,
+          input.organizationId,
+          input.semester.id,
+        )) &&
+        isRegistrationWindowOpen(input.semester, input.now),
+      ),
       source: 'semester',
       periodKey: null,
       periodVersion: null,
@@ -179,7 +191,7 @@ export async function isAfterEffectiveAddDropDeadline(
     tenantId: string;
     organizationId: string;
     offeringIds: string[];
-    semester: { add_drop_deadline: Date };
+    semester: { id: string; add_drop_deadline: Date };
     now: Date;
   },
 ): Promise<boolean> {
@@ -218,6 +230,12 @@ export async function isAfterEffectiveAddDropDeadline(
   return (
     periodsPast &&
     (!unpublished ||
-      storedDate(input.now) > storedDate(input.semester.add_drop_deadline))
+      ((await schoolSemester(
+        tx,
+        input.tenantId,
+        input.organizationId,
+        input.semester.id,
+      )) &&
+        storedDate(input.now) > storedDate(input.semester.add_drop_deadline)))
   );
 }

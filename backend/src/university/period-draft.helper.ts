@@ -81,6 +81,7 @@ export async function saveDraft(
         ...where,
         period_key: dto.period_key,
         author_id: ctx.userId,
+        published: false,
         payload,
       },
     }),

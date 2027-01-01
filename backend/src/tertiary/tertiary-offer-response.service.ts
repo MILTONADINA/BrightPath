@@ -1,3 +1,4 @@
+import { beforeEffect, requireTertiaryDuty } from './tertiary-authority.helper';
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -80,6 +81,7 @@ export class TertiaryOfferResponseService {
     dto: TertiaryOfferResponseDto,
   ) {
     const outcome = await this.prisma.$transaction(async (tx) => {
+      await requireTertiaryDuty(tx, ctx, 'tertiary.offer.respond');
       const decision = await tx.tertiary_admission_decisions.findFirst({
         where: { id: decisionId, ...scopeWhere(ctx), outcome: 'OFFER' },
         select: {
@@ -89,7 +91,7 @@ export class TertiaryOfferResponseService {
           offer_expires_at: true,
         },
       });
-      if (!decision) throw tertiaryNotFound('Offer');
+      if (!decision) throw beforeEffect(tertiaryNotFound('Offer'));
       const admissionCase = await tx.tertiary_admission_cases.findFirst({
         where: {
           id: decision.case_id,
@@ -99,9 +101,11 @@ export class TertiaryOfferResponseService {
         select: { id: true, status: true, version: true },
       });
       // The verified applicant for THIS offer: another applicant's ref is opaque.
-      if (!admissionCase) throw tertiaryNotFound('Offer');
+      if (!admissionCase) throw beforeEffect(tertiaryNotFound('Offer'));
       if (decision.base_version !== dto.offer_version) {
-        throw stateConflict('This is not the current version of the offer');
+        throw beforeEffect(
+          stateConflict('This is not the current version of the offer'),
+        );
       }
       const expiresAt = decision.offer_expires_at;
       if (expiresAt && tertiaryClock.now().getTime() >= expiresAt.getTime()) {
@@ -117,7 +121,7 @@ export class TertiaryOfferResponseService {
         return 'expired' as const;
       }
       if (admissionCase.status !== 'OFFERED') {
-        throw stateConflict('This offer already has a response');
+        throw beforeEffect(stateConflict('This offer already has a response'));
       }
       const created = await tx.tertiary_offer_responses.create({
         data: {

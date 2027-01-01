@@ -2,7 +2,7 @@
  * FR-002 (J094): one person drafts an academic period version, another
  * publishes it. The server refuses publication by the author.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -17,17 +17,20 @@ import { PeriodDraftForm } from './PeriodDraftForm';
 function Drafts({ organizationId }: { organizationId: string }) {
   const client = useQueryClient();
   const [after, setAfter] = useState<string>();
+  const sending = useRef(false);
   const drafts = useQuery({
     queryKey: ['academic-period-drafts', organizationId, after],
     queryFn: () => listPeriodDrafts(organizationId, after),
+    refetchOnMount: 'always',
   });
   const publish = useMutation({
     mutationFn: publishPeriod,
+    onSettled: () => { sending.current = false; },
     onSuccess: () => client.invalidateQueries({ queryKey: ['academic-period-drafts'] }),
   });
 
   if (drafts.isError) return <ReadFailure error={drafts.error} onRetry={() => void drafts.refetch()} />;
-  if (drafts.isPending) return <Typography role="status">Loading drafts</Typography>;
+  if (drafts.isPending || drafts.isFetching) return <Typography role="status">Loading drafts</Typography>;
 
   return (
     <Box sx={{ display: 'grid', gap: 2 }}>
@@ -49,7 +52,11 @@ function Drafts({ organizationId }: { organizationId: string }) {
             <Button
               variant="outlined"
               disabled={publish.isPending}
-              onClick={() => publish.mutate(draft.payload)}
+              onClick={() => {
+                if (sending.current) return;
+                sending.current = true;
+                publish.mutate(draft.payload);
+              }}
               sx={{ minHeight: 48, justifySelf: 'start' }}
             >
               Publish
@@ -74,7 +81,7 @@ export default function AcademicPeriodsPage() {
           <Typography variant="h5" component="h2">Draft a version</Typography>
           <PeriodDraftForm key={organizationId} organizationId={organizationId} />
           <Typography variant="h5" component="h2">Drafts</Typography>
-          <Drafts key={organizationId} organizationId={organizationId} />
+          <Drafts key={`drafts-${organizationId}`} organizationId={organizationId} />
         </>
       ) : (
         <Typography role="alert">Choose a school first.</Typography>

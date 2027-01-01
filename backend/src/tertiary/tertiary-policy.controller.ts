@@ -19,10 +19,12 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { Roles } from '../auth/roles.decorator';
-import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import {
+  StoredSchoolCapability,
+  StoredSchoolCapabilityGuard,
+} from '../auth/role-grants/stored-school-capability.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { rolesForTertiaryCapability } from '../common/capabilities/tertiary-admission-progression.capabilities';
 import {
   TertiaryPolicyListQueryDto,
   TertiaryPolicyView,
@@ -39,13 +41,13 @@ import { TertiaryPolicyPageView } from './dto/tertiary-admission-response.dto';
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('tertiary/policies')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, StoredSchoolCapabilityGuard)
 export class TertiaryPolicyController {
   constructor(private readonly policies: TertiaryPolicyService) {}
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...rolesForTertiaryCapability('tertiary.policy.publish'))
+  @StoredSchoolCapability('tertiary.policy.publish')
   @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({
     summary:
@@ -60,7 +62,7 @@ export class TertiaryPolicyController {
   }
 
   @Get()
-  @Roles(...rolesForTertiaryCapability('tertiary.policy.publish'))
+  @StoredSchoolCapability('tertiary.policy.publish')
   @ApiOperation({
     summary: 'List tertiary policy versions (keyset, limit <= 100)',
   })

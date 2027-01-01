@@ -350,6 +350,8 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/tvet/certification-rule-drafts',
   // Authority rules screen (J160), pending registration, ledger BM-242.
   'GET /api/v1/tvet/certification-rule-programmes',
+  'GET /api/v1/tvet/competency-rule-requests',
+  'GET /api/v1/tvet/outcome-invalidation-requests',
   // Authority rules screen (J160), pending registration, ledger BM-242.
   'GET /api/v1/tvet/programmes/:id/certification-rule-versions',
   // Authority rules screen (J160), pending registration, ledger BM-242.
@@ -552,6 +554,10 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/tvet/certification-rule-drafts/:draftId/endings',
   // Authority rules screen (J160), pending registration, ledger BM-242.
   'POST /api/v1/tvet/certification-rule-drafts/:draftId/publications',
+  'POST /api/v1/tvet/competency-rule-requests',
+  'POST /api/v1/tvet/competency-rule-requests/:requestId/review',
+  'POST /api/v1/tvet/outcome-invalidation-requests',
+  'POST /api/v1/tvet/outcome-invalidation-requests/:requestId/review',
   // Authority rules screen (J160), pending registration, ledger BM-242.
   'POST /api/v1/tvet/programmes/:id/certification-rule-drafts',
   // Authority rules screen (J160), pending registration, ledger BM-242.

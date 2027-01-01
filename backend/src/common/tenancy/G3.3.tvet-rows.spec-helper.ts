@@ -24,6 +24,8 @@ import {
 } from '../../tvet/competency/tvet-governed-records.spec-helper';
 import { TvetAssessorQualificationController } from '../../tvet/tvet-assessor-qualification.controller';
 import { TvetPlacementRecordController } from '../../tvet/tvet-placement-record.controller';
+import { TvetRuleRequestController } from '../../tvet/tvet-competency-rule-request.controller';
+import { TvetInvalidationRequestController } from '../../tvet/tvet-outcome-invalidation-request.controller';
 import { TvetModule } from '../../tvet/tvet.module';
 import {
   answer,
@@ -48,13 +50,29 @@ const NOT_PERMITTED = '403 OPERATION.NOT_PERMITTED';
 const REACHED = 'REACHED';
 
 type TvetController =
-  TvetAssessorQualificationController | TvetPlacementRecordController;
+  | TvetAssessorQualificationController
+  | TvetPlacementRecordController
+  | TvetRuleRequestController
+  | TvetInvalidationRequestController;
 
 function controllerOf(route: Parameters<Prover>[0]): {
   controller: Type<TvetController>;
   family: string;
-  draft: ReturnType<typeof grant>;
+  draft: { input: { intentId: string } };
 } {
+  const draft = { input: { intentId: grant().input.intentId } };
+  if (route.controller === TvetRuleRequestController)
+    return {
+      controller: TvetRuleRequestController,
+      family: 'competency_rule_versions',
+      draft,
+    };
+  if (route.controller === TvetInvalidationRequestController)
+    return {
+      controller: TvetInvalidationRequestController,
+      family: 'competency_outcome_invalidations',
+      draft,
+    };
   return route.controller === TvetPlacementRecordController
     ? {
         controller: TvetPlacementRecordController,
@@ -154,7 +172,15 @@ export const proveTvetReview: Prover = async (route) => {
     school = SCHOOL,
     impersonated = false,
   }: Review) => {
-    const w = approverWorld(family, state);
+    // The two FR-017 families are named under their own approver families.
+    const w = approverWorld(
+      family === 'competency_rule_versions'
+        ? 'tvet.competency_rules'
+        : family === 'competency_outcome_invalidations'
+          ? 'tvet.evidence_invalidation'
+          : family,
+      state,
+    );
     const row = {
       id: draft.input.intentId,
       family,

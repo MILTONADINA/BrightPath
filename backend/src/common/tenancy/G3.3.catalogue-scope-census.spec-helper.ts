@@ -52,6 +52,8 @@ import { CapacityPublicationController } from '../../admissions-publication-http
 import { BoardingDietLimitsController } from '../../boarding/boarding-diet-limits.controller';
 import { TvetAssessorQualificationController } from '../../tvet/tvet-assessor-qualification.controller';
 import { TvetPlacementRecordController } from '../../tvet/tvet-placement-record.controller';
+import { TvetRuleRequestController } from '../../tvet/tvet-competency-rule-request.controller';
+import { TvetInvalidationRequestController } from '../../tvet/tvet-outcome-invalidation-request.controller';
 import { AlumniDirectoryDisclosurePolicyController } from '../../alumni/governed-policies/directory-disclosure-policy.controller';
 import { AlumniCostApprovalController } from '../../alumni/governed-policies/cost-approval.controller';
 import { AlumniWirePrerequisitesController } from '../../alumni-outcomes/alumni-wire-prerequisites.controller';
@@ -239,6 +241,8 @@ const NAMED_APPROVER_HANDLERS: ReadonlyArray<
 > = [
   [TvetAssessorQualificationController, 'review', 'TvetProducerNamedApprover'],
   [TvetPlacementRecordController, 'review', 'TvetProducerNamedApprover'],
+  [TvetRuleRequestController, 'review', 'TvetProducerNamedApprover'],
+  [TvetInvalidationRequestController, 'review', 'TvetProducerNamedApprover'],
   [
     AlumniDirectoryDisclosurePolicyController,
     'publish',

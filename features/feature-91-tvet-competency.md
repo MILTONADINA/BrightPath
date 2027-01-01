@@ -766,3 +766,23 @@ The screen `/tvet/governed` ("Competency approvals") is the portal surface of th
 - J161 AC4: a failed read is shown as "Could not load. Try again.", never as an empty list.
 
 The routes still admit by the FR-022 role list and the school-named approver; a holder of only a stored grant waits for staff admission.
+
+## Request routes for rule publications and outcome invalidations (J160, J162) - PROVISIONAL 2027-01-01
+
+`POST|GET /tvet/competency-rule-requests`, `POST /tvet/competency-rule-requests/:requestId/review` and the same three under `/tvet/outcome-invalidation-requests` publish the FR-017 chain over HTTP. Admission is that of the FR-022 sibling routes (role list, staff of the school to draft, school-named approver to read all and decide, never the author); no holder, role or capability is added.
+
+- AC-J160-R1: a draft is stored with the session's actor as author and the request's own values.
+- AC-J160-R2: the list answers one family of one school, at most 100, without the stored digest.
+- AC-J160-R3: a decision without a proven second factor is refused before anything is written.
+- AC-J160-R4: a decision with a proven factor reaches the FR-017 review of that family.
+
+Each operation cites its own pending requirement and is on no release list; in a release-restricted runtime it answers its not-enabled refusal.
+
+| Operation | Pending requirement | Acceptance criterion |
+|-----------|---------------------|----------------------|
+| `tvet.competency_rule_request.create` | `BP-TVET-RULE-REQUEST-CREATE-001` | `BP-TVET-RULE-REQUEST-CREATE-AC-001` |
+| `tvet.competency_rule_request.list` | `BP-TVET-RULE-REQUEST-LIST-001` | `BP-TVET-RULE-REQUEST-LIST-AC-001` |
+| `tvet.competency_rule_request.review` | `BP-TVET-RULE-REQUEST-REVIEW-001` | `BP-TVET-RULE-REQUEST-REVIEW-AC-001` |
+| `tvet.outcome_invalidation_request.create` | `BP-TVET-INVALIDATION-REQUEST-CREATE-001` | `BP-TVET-INVALIDATION-REQUEST-CREATE-AC-001` |
+| `tvet.outcome_invalidation_request.list` | `BP-TVET-INVALIDATION-REQUEST-LIST-001` | `BP-TVET-INVALIDATION-REQUEST-LIST-AC-001` |
+| `tvet.outcome_invalidation_request.review` | `BP-TVET-INVALIDATION-REQUEST-REVIEW-001` | `BP-TVET-INVALIDATION-REQUEST-REVIEW-AC-001` |

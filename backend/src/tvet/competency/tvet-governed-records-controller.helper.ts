@@ -1,4 +1,9 @@
 import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
+import type { Prisma } from '@prisma/client';
+import type {
+  TvetInvalidationRequestDto,
+  TvetRuleRequestDto,
+} from '../dto/tvet-competency-approvals.dto';
 import type {
   TvetAssessorQualificationRequestDto,
   TvetGovernedQueryDto,
@@ -14,21 +19,27 @@ import type {
   ProducerSubmission,
 } from './tvet-producer-submission.types';
 
-type Family = Extract<
-  ProducerFamily,
-  'competency_assessor_qualifications' | 'placement_records'
->;
+type Family = ProducerFamily;
 
 /** The author is the authenticated principal, never a body field. */
-function decision(
-  dto: TvetAssessorQualificationRequestDto | TvetPlacementRecordRequestDto,
-  authorId: string,
-) {
+function decision(dto: Parameters<typeof decisionDates>[0], authorId: string) {
   return {
     intentId: dto.intent_id,
     authorId,
     reason: dto.reason,
     evidenceRef: dto.evidence_ref,
+    ...decisionDates(dto),
+  };
+}
+
+function decisionDates(dto: {
+  intent_id: string;
+  reason: string;
+  evidence_ref: string;
+  effective_from: string;
+  effective_until?: string;
+}) {
+  return {
     effectiveFrom: new Date(dto.effective_from),
     effectiveUntil: dto.effective_until ? new Date(dto.effective_until) : null,
   };
@@ -86,6 +97,41 @@ export function submitPlacementRecordRequest(
       partnerId: dto.partner_id,
       baseVersion: dto.base_version,
       withdrawn: dto.withdrawn,
+    },
+  }));
+}
+
+export function submitRuleRequest(
+  service: TvetGovernedProducersService,
+  req: AuthenticatedRequest,
+  dto: TvetRuleRequestDto,
+) {
+  return submit(service, req, dto.organization_id, (authorId) => ({
+    family: 'competency_rule_versions',
+    input: {
+      ...decision(dto, authorId),
+      programmeId: dto.programme_id,
+      ruleKey: dto.rule_key,
+      baseVersion: dto.base_version,
+      certificationRuleVersionId: dto.certification_rule_version_id,
+      accreditorRef: dto.accreditor_ref,
+      mappingEvidenceRef: dto.mapping_evidence_ref,
+      definition: dto.definition as Prisma.InputJsonObject,
+    },
+  }));
+}
+
+export function submitInvalidationRequest(
+  service: TvetGovernedProducersService,
+  req: AuthenticatedRequest,
+  dto: TvetInvalidationRequestDto,
+) {
+  return submit(service, req, dto.organization_id, (authorId) => ({
+    family: 'competency_outcome_invalidations',
+    input: {
+      ...decision(dto, authorId),
+      outcomeId: dto.outcome_id,
+      expectedRuleVersionId: dto.expected_rule_version_id,
     },
   }));
 }

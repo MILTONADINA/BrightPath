@@ -149,6 +149,22 @@ const ALUMNI_EVIDENCE_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
 
 const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   {
+    id: 'tvet.competency_rule_request.create',
+    proofs: ['src/tvet/competency/tvet-rule-publication.spec.ts'],
+  },
+  {
+    id: 'tvet.competency_rule_request.review',
+    proofs: ['src/tvet/competency/tvet-rule-publication.spec.ts'],
+  },
+  {
+    id: 'tvet.outcome_invalidation_request.create',
+    proofs: ['src/tvet/competency/tvet-outcome-invalidation.spec.ts'],
+  },
+  {
+    id: 'tvet.outcome_invalidation_request.review',
+    proofs: ['src/tvet/competency/tvet-outcome-invalidation.spec.ts'],
+  },
+  {
     id: 'tvet.assessor_qualification_request.create',
     proofs: [QUALIFICATION_PROOFS[0]],
   },
@@ -886,6 +902,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // Wave c1 reads and the cost revocation: the text names no second person.
   'tvet.assessor_qualification_request.list',
   'tvet.placement_record_request.list',
+  'tvet.competency_rule_request.list',
+  'tvet.outcome_invalidation_request.list',
   'alumni.directory_disclosure_policy.list',
   'alumni.cost_owner_approval.list',
   'alumni.cost_owner_approval.revoke',

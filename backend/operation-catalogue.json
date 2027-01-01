@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:968ab0a00cd34d5738ab03633573d460746c3690cc84cd3f4cb58cd189dadbb4",
-  "count": 3714,
+  "digest": "sha256:4c82e39c0d7534950d288c57724efb5d72b356777cf70365a6656dcb1f034337",
+  "count": 3720,
   "unclassified_count": 67,
   "operations": [
     {
@@ -22589,6 +22589,20 @@
       "source": "backend/src/institution-rules/institution-rules-draft-lists.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/tvet/competency-rule-requests",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/competency-rule-requests",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-competency-rule-request.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/tvet/competency-rule-versions/:ruleVersionId",
       "surface": "backend-http",
       "method": "GET",
@@ -22755,6 +22769,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-logbook.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tvet/outcome-invalidation-requests",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/outcome-invalidation-requests",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-outcome-invalidation-request.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/tvet/partners",
@@ -48493,6 +48521,35 @@
       "source": "backend/src/tvet/tvet-certification-decision.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/tvet/competency-rule-requests",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tvet/competency-rule-requests",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-competency-rule-request.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tvet/competency-rule-requests/:requestId/review",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tvet/competency-rule-requests/:requestId/review",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard",
+        "TvetProducerStepUpGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-competency-rule-request.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/tvet/competency-units",
       "surface": "backend-http",
       "method": "POST",
@@ -48673,6 +48730,35 @@
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-logbook-evidence.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tvet/outcome-invalidation-requests",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tvet/outcome-invalidation-requests",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-outcome-invalidation-request.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tvet/outcome-invalidation-requests/:requestId/review",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tvet/outcome-invalidation-requests/:requestId/review",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard",
+        "TvetProducerStepUpGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-outcome-invalidation-request.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/tvet/partners",

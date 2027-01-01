@@ -34,6 +34,46 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: J160 and J162 request routes (feature 91 FR-017).
+  // Ledger BM-242. Reason: no registered row names these acts; on no release
+  // list. Verifier report: none yet. supervisor ruling 2026-12-23, owner
+  // confirms before main
+  {
+    operation: 'tvet.competency_rule_request.create',
+    requirement: 'BP-TVET-RULE-REQUEST-CREATE-001',
+    binding: 'POST /api/v1/tvet/competency-rule-requests',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.competency_rule_request.list',
+    requirement: 'BP-TVET-RULE-REQUEST-LIST-001',
+    binding: 'GET /api/v1/tvet/competency-rule-requests',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.competency_rule_request.review',
+    requirement: 'BP-TVET-RULE-REQUEST-REVIEW-001',
+    binding: 'POST /api/v1/tvet/competency-rule-requests/:requestId/review',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.outcome_invalidation_request.create',
+    requirement: 'BP-TVET-INVALIDATION-REQUEST-CREATE-001',
+    binding: 'POST /api/v1/tvet/outcome-invalidation-requests',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.outcome_invalidation_request.list',
+    requirement: 'BP-TVET-INVALIDATION-REQUEST-LIST-001',
+    binding: 'GET /api/v1/tvet/outcome-invalidation-requests',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.outcome_invalidation_request.review',
+    requirement: 'BP-TVET-INVALIDATION-REQUEST-REVIEW-001',
+    binding: 'POST /api/v1/tvet/outcome-invalidation-requests/:requestId/review',
+    ledger: 'BM-242',
+  },
   // J145/J146: protected access is not admitted pending registration.
   // no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main

@@ -11938,6 +11938,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:conduct.safety_assignment.list',
   },
+  ...tvetApprovalRequestEntries(),
   // Wave c1: the same literals as fragments/wave-c1.entries.ts (kept equal by its spec).
   {
     catalogue_operation_id: 'tvet.assessor_qualification_request.create',
@@ -14470,6 +14471,52 @@ function hireExistingMemberEntries(): CatalogueEntry[] {
  * admitted by no profile: no boot rule, no release list names these ids or
  * rows, so a release-restricted runtime refuses every one.
  */
+// PENDING REGISTRATION (ledger BM-242): J160 and J162 request routes, feature 91
+// FR-017; on no release list.
+function tvetApprovalRequestEntries(): CatalogueEntry[] {
+  const rows = [
+    ['tvet.competency_rule_request.create', 'BP-TVET-RULE-REQUEST-CREATE-001', 'BP-TVET-RULE-REQUEST-CREATE-AC-001', 'POST /api/v1/tvet/competency-rule-requests'],
+    ['tvet.competency_rule_request.list', 'BP-TVET-RULE-REQUEST-LIST-001', 'BP-TVET-RULE-REQUEST-LIST-AC-001', 'GET /api/v1/tvet/competency-rule-requests'],
+    ['tvet.competency_rule_request.review', 'BP-TVET-RULE-REQUEST-REVIEW-001', 'BP-TVET-RULE-REQUEST-REVIEW-AC-001', 'POST /api/v1/tvet/competency-rule-requests/:requestId/review'],
+    ['tvet.outcome_invalidation_request.create', 'BP-TVET-INVALIDATION-REQUEST-CREATE-001', 'BP-TVET-INVALIDATION-REQUEST-CREATE-AC-001', 'POST /api/v1/tvet/outcome-invalidation-requests'],
+    ['tvet.outcome_invalidation_request.list', 'BP-TVET-INVALIDATION-REQUEST-LIST-001', 'BP-TVET-INVALIDATION-REQUEST-LIST-AC-001', 'GET /api/v1/tvet/outcome-invalidation-requests'],
+    ['tvet.outcome_invalidation_request.review', 'BP-TVET-INVALIDATION-REQUEST-REVIEW-001', 'BP-TVET-INVALIDATION-REQUEST-REVIEW-AC-001', 'POST /api/v1/tvet/outcome-invalidation-requests/:requestId/review'],
+  ] as const;
+  return rows.map(([id, requirement, criterion, binding]) => {
+    const read = binding.startsWith('GET ');
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: 'backend',
+      binding,
+      client_versions: [],
+      requirement_id: requirement,
+      acceptance_ids: [criterion],
+      scope_kind: 'TENANT_SCHOOL',
+      authentication_class: 'USER',
+      dependencies: [],
+      data_class: 'TENANT_RECORD',
+      effect_class: read ? 'NONE' : 'ZERO_OR_ONE',
+      idempotency: read ? 'NONE' : 'INTENT_ID',
+      gates: read
+        ? ['supabase-session', 'manifest-admission']
+        : ['supabase-session', 'intent-idempotency', 'manifest-admission'],
+      audit_policy: read
+        ? 'denial-audited-no-payload'
+        : 'mutation-and-denial-audited',
+      signals: ['operation_gate_denied_total'],
+      recovery_path: read ? 'repeat the read' : 'repeat the same intent',
+      purpose: 'competency record request and its named second decision',
+      resource_scope: 'caller tenant and leaf school requests',
+      duty_separation: 'a school-named approver who is not the author',
+      projection: 'requests and decisions of one school, at most 100',
+      effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+      deny_only: true,
+      semantic_digest: `sem.v1:${id}`,
+    };
+  });
+}
+
 function admissionsPolicySetUpEntries(): CatalogueEntry[] {
   return (
     [

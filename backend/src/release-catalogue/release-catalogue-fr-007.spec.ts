@@ -877,6 +877,18 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/tvet/assessor-qualification-requests',
   'tvet.assessor_qualification_request.review':
     'POST /api/v1/tvet/assessor-qualification-requests/:requestId/review',
+  'tvet.competency_rule_request.create':
+    'POST /api/v1/tvet/competency-rule-requests',
+  'tvet.competency_rule_request.list':
+    'GET /api/v1/tvet/competency-rule-requests',
+  'tvet.competency_rule_request.review':
+    'POST /api/v1/tvet/competency-rule-requests/:requestId/review',
+  'tvet.outcome_invalidation_request.create':
+    'POST /api/v1/tvet/outcome-invalidation-requests',
+  'tvet.outcome_invalidation_request.list':
+    'GET /api/v1/tvet/outcome-invalidation-requests',
+  'tvet.outcome_invalidation_request.review':
+    'POST /api/v1/tvet/outcome-invalidation-requests/:requestId/review',
   'tvet.competency.attempt.list':
     'GET /api/v1/tvet/students/:studentId/units/:unitKey/attempts',
   'tvet.competency.award.decision.list':

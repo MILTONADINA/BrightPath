@@ -998,10 +998,16 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'tvet.assessor_qualification_request.list',
     'tvet.placement_record_request.create',
     'tvet.placement_record_request.list',
+    'tvet.competency_rule_request.create',
+    'tvet.competency_rule_request.list',
+    'tvet.outcome_invalidation_request.create',
+    'tvet.outcome_invalidation_request.list',
   ],
   TVET_REVIEW_LABEL_GATED: [
     'tvet.assessor_qualification_request.review',
     'tvet.placement_record_request.review',
+    'tvet.competency_rule_request.review',
+    'tvet.outcome_invalidation_request.review',
   ],
   // J158/J159 school rule decisions: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main

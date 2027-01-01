@@ -618,7 +618,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the table tertiary_academic_period_versions.",
-        "Revert first the later migrations that mention these objects (20261230031137_period_publication, 20261223225100_enrolment_academic_period_version, 20261118200000_align_bounded_text_columns_to_prisma).",
+        "Revert first the later migrations that mention these objects (20261230031203_period_publication, 20261223225100_enrolment_academic_period_version, 20261118200000_align_bounded_text_columns_to_prisma).",
         "Rows written to this table since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -1887,7 +1887,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables tertiary_alumni_invitations, tertiary_certificate_events, tertiary_certificates, tertiary_ceremony_attendance, tertiary_ceremony_registration_events, tertiary_ceremony_registrations, tertiary_ceremonies, tertiary_awards, tertiary_award_classifications, tertiary_clearances, tertiary_deferral_reasons, tertiary_deferral_decisions, tertiary_progression_decisions, tertiary_admission_identifiers, tertiary_admission_sequences, tertiary_enrolments, tertiary_admission_waitlist_offers, tertiary_admission_waitlist_positions, tertiary_equivalency_decisions, tertiary_offer_responses, tertiary_admission_decisions, tertiary_admission_cases, tertiary_programme_offerings, tertiary_policy_versions, then the function bp_tertiary_append_only_guard().",
-        "Revert first the later migrations that mention these objects (20261230031138_tertiary_programme_membership, 20261110124453_tertiary_ceremony_reservations).",
+        "Revert first the later migrations that mention these objects (20261230031204_tertiary_programme_membership, 20261110124453_tertiary_ceremony_reservations).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },

@@ -504,6 +504,11 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
       'Withdraw a learner from a registered course',
     'tertiary.office.policy.record':
       'Record academic office appointment policy',
+    'tertiary.late_transition_policy.draft': 'Draft late registration rules',
+    'tertiary.late_transition_policy.publish':
+      'Publish late registration rules',
+    'tertiary.registration_policy.draft': 'Draft registration rules',
+    'tertiary.registration_policy.publish': 'Publish registration rules',
     'tertiary.registration.prepare': 'Prepare professional registration cases',
   },
   Clinic: {

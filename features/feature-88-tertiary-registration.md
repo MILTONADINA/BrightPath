@@ -567,6 +567,18 @@ Anchors named in the Test Coverage Map are `JEST-CASE <file>::<describe> <it>` s
 
 ### US-88.1 — Registration policy stays distinct from timetable, attendance, progression and examination
 
+J158/J159 AC1 (FR-001, FR-009; PROVISIONAL). With no publication the
+institution cannot use the corresponding rule. A named, stepped-up school
+drafter records load kinds and integer limits, optional accommodation authority,
+or late drop/swap terms (notation and explicit notice/refund decisions).
+A different named publisher reviews the newest unchanged draft. Only publication
+adds a reader version. New evaluations use the highest effective version from
+the UTC start date, never before publication; a late permission must match it.
+No existing decision changes. Both families are institution-wide, not scoped
+by programme or period. History is paged newest first. Each act records reason,
+actor and intent. Refuse stale or changed intents; recheck acting school, live
+grant and session after locking even on replay. No other outcome is approved.
+
 #### Scenario: Registration approved alone claims no timetable, attendance, progression or examination coverage (BP-BLUEPRINT-0503-AC-001 / BP-BLUEPRINT-0503-001)
 *   **Given** registration approved while timetable, progression and examinations remain unapproved
 *   **And** a registration proposal with an independent mapping removed

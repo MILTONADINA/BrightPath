@@ -374,6 +374,14 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'learner.record.version.publish',
     proofs: ['src/students/learner-records/learner-record-achievement.spec.ts'],
   },
+  // J158/J159 independent publisher: merge-receipts/verifier-codex-registration-policies-mac-1231.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'tertiary.registration_rules.record',
+    proofs: [
+      'src/university/registration-rules/registration-rules.route.spec.ts',
+    ],
+  },
   // J143/J144/J190: only another holder publishes or withdraws the draft.
   // Review file: merge-receipts/verifier-codex-old-governance-land.json.
   // supervisor ruling 2026-12-23, owner confirms before main
@@ -873,6 +881,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // supervisor ruling 2026-12-23, owner confirms before main
   'lms.governance.record.sources',
   'lms.governance.record.history',
+  // J158/J159 read only: merge-receipts/verifier-codex-registration-policies-mac-1231.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'tertiary.registration_rules.history',
   // Wave c2 assignment history: reads by the school-named approver.
   'boarding.welfare_assignments.history',
   'boarding.placement_assignments.history',

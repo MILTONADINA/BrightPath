@@ -68,6 +68,9 @@ const NO_ENTRY: Record<string, string> = {
  * Plan features (feature 36 J091) is the same: its operation is not registered.
  */
 const NOT_IN_RELEASE_BUILD: readonly string[] = [
+  // J158/J159 BM-242 pending: merge-receipts/verifier-codex-registration-policies-mac-1231.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  '/tertiary/registration-rules',
   // J115: pending school publication operations, not release screens.
   '/admin/core-subjects',
   '/owner/billing',

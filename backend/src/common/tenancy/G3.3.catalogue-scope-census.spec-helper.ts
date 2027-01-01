@@ -51,6 +51,9 @@ import { ReportCardDeliveryPolicyController } from '../../record-boundaries/repo
 import { DepartmentMembershipController } from '../../departments/school-records/department-membership.controller';
 import { SubjectAssignmentController } from '../../hod/subject-assignments/subject-assignment.controller';
 import { MilestoneDefinitionController } from '../../institution/services/milestone-definitions/milestone-definition.controller';
+// J158/J159 school rule decisions: merge-receipts/verifier-codex-registration-policies-mac-1231.json
+// supervisor ruling 2026-12-23, owner confirms before main
+import { RegistrationRulesGuard } from '../../university/registration-rules/registration-rules.guard';
 import { LmsGovernanceGuard } from '../../lms/governance/lms-governance.guard';
 import { LearnerRecordController } from '../../students/learner-records/learner-record.controller';
 import { OwnerContractController } from '../../platform/owner-contract.controller';
@@ -72,6 +75,9 @@ type Decider =
   // Review file: merge-receipts/verifier-codex-old-governance-land.json.
   // supervisor ruling 2026-12-23, owner confirms before main
   | 'LmsGovernanceGuard'
+  // J158/J159 school rules: merge-receipts/verifier-codex-registration-policies-mac-1231.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  | 'RegistrationRulesGuard'
   | 'FinanceCollectionCapabilityGuard'
   | 'FinanceAdjustmentsAdmissionGuard'
   | 'LocalePolicyCapabilityGuard'
@@ -199,6 +205,7 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'SchoolGrantDoor';
   if (guards.includes(TvetCompetencyReadGuard))
     return 'TvetCompetencyReadGuard';
+  if (guards.includes(RegistrationRulesGuard)) return 'RegistrationRulesGuard';
   if (guards.includes(LmsGovernanceGuard)) return 'LmsGovernanceGuard';
   if (guards.includes(FinanceCollectionCapabilityGuard))
     return 'FinanceCollectionCapabilityGuard';

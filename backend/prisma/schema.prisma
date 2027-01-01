@@ -19010,6 +19010,31 @@ model tertiary_registration_policies {
   @@schema("public")
 }
 
+/// FR-001/009. Append-only workflow; reader tables receive publications only.
+model tertiary_rule_events {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  family          String
+  version         Int
+  action          String
+  actor_id        String   @db.Uuid
+  intent_id       String   @db.Uuid
+  reason          String
+  effective_from  DateTime @db.Date
+  kinds           String[]
+  limits          Int[]
+  authority       String?
+  notation        String?
+  notice_required Boolean?
+  refund_required Boolean?
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, family, version], map: "tertiary_rule_version_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "tertiary_rule_intent_key")
+  @@schema("public")
+}
+
 /// FR-009 / BP-BLUEPRINT-0508-001: a versioned, per-school late-transition override
 /// policy. Only a published version can authorise a post-deadline drop or swap. The
 /// policy supplies the academic notation and whether notice and refund decisions are

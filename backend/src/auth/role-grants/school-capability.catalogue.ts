@@ -533,6 +533,10 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'tertiary.programme.publish': { spec: '84:18', mfa: 'REQUIRED' },
   'tertiary.progression.decide': { spec: '84:72', mfa: 'REQUIRED' },
   'tertiary.progression.discontinue': { spec: '84:72', mfa: 'REQUIRED' },
+  'tertiary.late_transition_policy.draft': { spec: '88:9', mfa: 'REQUIRED' },
+  'tertiary.late_transition_policy.publish': { spec: '88:9', mfa: 'REQUIRED' },
+  'tertiary.registration_policy.draft': { spec: '88:1', mfa: 'REQUIRED' },
+  'tertiary.registration_policy.publish': { spec: '88:1', mfa: 'REQUIRED' },
   'tertiary.registration.prepare': { spec: '62:121', mfa: 'NONE' },
   'tertiary.registration_preparation.case.create': {
     spec: '62:88',

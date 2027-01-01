@@ -8977,6 +8977,47 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:classes.class.create',
   },
   ...WAVE_A1_CATALOGUE_ENTRIES,
+  // J158/J159 BM-242 pending, no release admission. merge-receipts/verifier-codex-registration-policies-mac-1231.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  ...(['history', 'record'] as const).map((action): CatalogueEntry => {
+    const write = action === 'record';
+    const id = `tertiary.registration_rules.${action}`;
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+      binding: `${write ? 'POST' : 'GET'} /api/v1/tertiary/registration-rules/:family`,
+      client_versions: [],
+      requirement_id: id,
+      acceptance_ids: [id],
+      scope_kind: write ? 'TENANT_SCHOOL_RESOURCE' : 'TENANT_SCHOOL',
+      authentication_class: 'USER',
+      dependencies: [],
+      data_class: 'INSTITUTION_REGISTRATION_RULE',
+      effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: write ? 'INTENT_ID' : 'NONE',
+      gates: [
+        'supabase-session',
+        'tenant-school-predicate',
+        'school-capability',
+        'manifest-admission',
+        ...(write ? ['intent-idempotency'] : []),
+      ],
+      audit_policy: write
+        ? 'atomic-record-version-and-audit'
+        : 'denial-audited-no-payload',
+      signals: [DENIAL_SIGNAL],
+      recovery_path: write ? 'repeat the same intent' : 'repeat the read',
+      purpose: write
+        ? 'draft or publish registration rules'
+        : 'review registration rules',
+      resource_scope: 'one policy family at the acting institution',
+      duty_separation: 'only another named grant holder may publish',
+      projection: write ? 'one immutable decision' : 'at most fifty decisions',
+      effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  }),
   // J143/J144/J190: school review only, pending registration, no release list.
   ...(['sources', 'history', 'publish'] as const).map(
     (action): CatalogueEntry => {

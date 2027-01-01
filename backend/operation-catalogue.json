@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:865d94310af744442a541aa7d17c76cce1d039883496c8a42eb7b6fbe6d60eb7",
-  "count": 3560,
+  "digest": "sha256:7ea74de4231be4e25872a25f1e514bbe16c154c69665d4845d63c1eae5017edf",
+  "count": 3562,
   "unclassified_count": 67,
   "operations": [
     {
@@ -20904,6 +20904,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/tertiary-registration-draft.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tertiary/registration-rules/:family",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/registration-rules/:family",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RegistrationRulesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/registration-rules/registration-rules.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/tertiary/registrations/accommodations",
@@ -45449,6 +45463,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/tertiary-registration-draft.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tertiary/registration-rules/:family",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tertiary/registration-rules/:family",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RegistrationRulesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/registration-rules/registration-rules.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/tertiary/registrations",

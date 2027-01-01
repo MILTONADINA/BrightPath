@@ -282,7 +282,6 @@
   "RESPONSE_SCHEMA_MISSING::finance/finance-students.controller.ts::FinanceStudentsController.invoiceStudentProfile",
   "RESPONSE_SCHEMA_MISSING::finance/finance-students.controller.ts::FinanceStudentsController.invoiceTenant",
   "RESPONSE_SCHEMA_MISSING::finance/finance-students.controller.ts::FinanceStudentsController.listBasic",
-  "RESPONSE_SCHEMA_MISSING::finance/finance-students.controller.ts::FinanceStudentsController.listForStatements",
   "RESPONSE_SCHEMA_MISSING::finance/finance-students.controller.ts::FinanceStudentsController.search",
   "RESPONSE_SCHEMA_MISSING::finance/finance-subscription-reads.controller.ts::FinanceSubscriptionReadsController.invoices",
   "RESPONSE_SCHEMA_MISSING::finance/finance-subscription-reads.controller.ts::FinanceSubscriptionReadsController.payments",

@@ -996,6 +996,16 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     check:
       'library/library-organization-scope.helper.ts assertLibraryBookOrganization (assertScopeCoversOrganization over resolveLibraryActorScope admin/librarian capability rows); library-titles.service.ts createTitle',
   },
+  'lms/governance/lms-governance.dto.ts::LmsGovernancePublishDto.schoolId': {
+    declarationClass: 'SCHOOL_LEAF_SELECTOR',
+    check:
+      'lms/lms-lifecycle-scope.service.ts LmsLifecycleScope.resolve (live school of the session tenant, inside the caller scope or holding a stored LMS approver grant there; publication then asks the family nomination at exactly this school)',
+  },
+  'lms/lms-lifecycle.dto.ts::LmsSchoolQueryDto.schoolId': {
+    declarationClass: 'SCHOOL_LEAF_SELECTOR',
+    check:
+      'lms/lms-lifecycle-scope.service.ts LmsLifecycleScope.resolve (live school of the session tenant, inside the caller scope or holding a stored LMS approver grant there; every read and write predicates tenant + this school)',
+  },
   'lms/dto/lms-content.dto.ts::LmsContentPolicyQueryDto.organization_id': {
     declarationClass: 'SCHOOL_LEAF_SELECTOR',
     check:

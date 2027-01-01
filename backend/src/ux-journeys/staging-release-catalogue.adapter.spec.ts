@@ -121,6 +121,8 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
         'BP-SAAS-ACTIVATE-001',
         'BP-TENANT-PROVISION-001',
         'BP-TENANT-RESTRICT-001',
+        // J111: no release row; answered to the holder of its stored duty.
+        'platform.plan_entitlements.list',
         // Operator screens (J023-J027): vocabulary; answered per person only.
         'profile.claims.tenant_read',
         'profile.claims.check',

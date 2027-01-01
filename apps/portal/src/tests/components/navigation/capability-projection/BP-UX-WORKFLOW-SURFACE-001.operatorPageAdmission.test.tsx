@@ -91,6 +91,7 @@ describe('INV-AUTHZ-343 operator page grant admission', () => {
       'profile.locale.evidence_submit', 'profile.locale.admit',
       'ops.signal_inventory.draft', 'ops.signal_inventory.approve',
       'release.cohort_membership.draft_list',
+      'platform.feature_catalogue.list', // feature 36 J111
     ]);
     expect(NAV_OPERATION_BINDINGS[INVITE_PAGE]).toBe(INVITE_OPERATION);
   });

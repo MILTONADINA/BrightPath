@@ -64,6 +64,9 @@ function routeGateAdmits(
   const entry = RELEASE_CATALOGUE_ENTRIES.find(
     (row) => `backend:${row.binding}` === executionId,
   );
+  // J111: the plan list takes no release row; its stored duty decides who sees it.
+  if (entry?.catalogue_operation_id === 'platform.plan_entitlements.list')
+    return true;
   // operator claims and signals: J023–J027 have no identity requirement
   // gate, so their screens are vocabulary here; who is answered is decided per
   // person by the roster and the stored grant (operator-screen-admission.ts).

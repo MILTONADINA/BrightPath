@@ -236,7 +236,10 @@ describe('the Plan features menu entry (feature 36 J091)', () => {
 
   it('J091 is answered to a live platform operator and to nobody else', async () => {
     await expect(answered()).resolves.toEqual(new Set());
-    seedOperator(db, { principal_id: OPERATOR });
+    seedOperator(db, {
+      principal_id: OPERATOR,
+      operations: ['saas.catalog.manage'],
+    });
     await expect(answered()).resolves.toEqual(new Set([LIST]));
   });
 });

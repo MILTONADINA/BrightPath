@@ -4,6 +4,7 @@ import {
 } from '../auth/role-grants/first-school-role.catalogue';
 import {
   holdsLivePlatformOperator,
+  platformOperatorAuthorityRead,
   type RoleGrantClient,
 } from '../auth/role-grants/role-grant.resolver';
 import type { PublishedOperation } from '../common/graph-ux-journeys-policy-helper';
@@ -49,6 +50,11 @@ export async function platformScopeOperations(
     ...ROLE_CAPABILITIES.platform_operator,
     ...PLATFORM_ROUTE_OPERATION_IDS,
   ]);
+  // J111: a screen whose route asks a stored duty is offered to its holder only.
+  for (const [id, duty] of Object.entries(ROUTE_OPERATION_DUTIES)) {
+    if (held.has(id) && !(await holdsStoredDuty(client, input, duty)))
+      (held as Set<string>).delete(id);
+  }
   // FR-094: an operator screen needs its roster entry besides the grant.
   const answered = new Set<string>();
   for (const id of held) {
@@ -62,6 +68,31 @@ export async function platformScopeOperations(
       answered.add(id);
   }
   return answered;
+}
+
+/** The stored operation a route's own check asks of the operator's grant. */
+const ROUTE_OPERATION_DUTIES: Readonly<Record<string, string>> = Object.freeze({
+  'platform.plan_entitlements.list': 'saas.catalog.manage',
+});
+
+async function holdsStoredDuty(
+  client: RoleGrantClient,
+  input: PlatformGrantQuestion,
+  duty: string,
+): Promise<boolean> {
+  const live = await platformOperatorAuthorityRead(client, {
+    principalId: input.principalId,
+    now: input.now ?? new Date(),
+  });
+  const holding = await client.access_grants.findFirst({
+    where: {
+      id: { in: live.rows.map((grant) => grant.id) },
+      tenant_id: null,
+      operations: { has: duty },
+    },
+    select: { id: true },
+  });
+  return holding !== null;
 }
 
 interface PlatformGrantQuestion {

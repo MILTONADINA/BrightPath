@@ -2,7 +2,7 @@
  "verdict": "DONE",
  "base": "origin/dev dddcf09693 at branch creation. dev moved to c0a36773e2 during the work; not merged here.",
  "branch": "feature/cloud-b0101-boarding-hr",
- "head": "ce4351950f8e8c82d30806a50c474d0999936ce3 (code head; this report is the next commit)",
+ "head": "ecb0a3a936767744ec86185492072c214b84f494 (code head; this report is the next commit)",
  "already_there": {
   "J090": "table, declare/list/withdraw routes, catalogue rows and kitchen summary were on dev; screen, menu entry and learner list were not.",
   "J122_J123": "tables, services, history and decision routes, named-approver admission were on dev; screens, menu entries, pickers and names in history were not.",
@@ -14,7 +14,7 @@
    "item": "J090",
    "final": "yes",
    "missing": [],
-   "note": "Screen /parent/diet-limits shows the declared limit only. Whole way: backend/src/boarding/assignment-routes.repo-contract.test.ts 'J090-AC1' (menu publication, learner list, declare through the real route, kitchen summary). One guardian declares: there is no draft or second person."
+   "note": "Screen /parent/diet-limits shows the declared limit only. Whole way: backend/src/boarding/assignment-routes.repo-contract.test.ts 'J090-AC1' (menu publication, learner list, declare through the real route, kitchen summary). One guardian declares: there is no draft or second person. The menu entry is also tested through GET /me/capabilities (approvers spec 'J090'), with support session and other school refused."
   },
   {
    "item": "J122",
@@ -39,12 +39,14 @@
  "four_faults": "Assignments: nomination and second factor re-read in the writing transaction; stored answers pass assignmentReplayView; refusals before the first write carry provenNoEffect; the screen keeps one intent per content and school. Diet: guardian link re-read under the learner lock on withdraw, dietLimitReplayView, provenNoEffect, same intent rule.",
  "tests": {
   "backend_jest": "src/release-catalogue src/common src/auth src/ux-journeys src/boarding src/staff: 'Tests: 78 failed, 22387 passed, 22465 total'; dev: 'Tests: 78 failed, 22364 passed, 22442 total'; no failing test name is new.",
-  "backend_repo_contract": "boarding/assignment-routes: 'Tests: 40 passed, 40 total'; release-list-cites-registered-rows: 'Tests: 163 passed, 163 total'",
+  "backend_repo_contract": "boarding/assignment-routes: 'Tests: 43 passed, 43 total'; release-list-cites-registered-rows: 'Tests: 163 passed, 163 total'",
   "portal_full": "'Tests  41 failed | 31072 passed (31113)'; the 14 failing files rerun on dev and on this branch give the same failing names and counts (41 failed, 112 passed)",
   "type_checks": "backend tsc 0 errors; portal typecheck 0 errors",
   "census_pins": "node scripts/census-pins.mjs --check: PASS compiledBindings=3481 typedCatalogueBindings=450 cataloguedTenantRoutes=250",
   "secrets": "gitleaks 8.30.1 git --log-opts=origin/dev..HEAD: no leaks found",
-  "red_first": "assignment routes with the step-up and option cases: 18 of 36 failed before the change; diet cases: 4 of 27 failed before the change"
+  "red_first": "assignment routes with the step-up and option cases: 18 of 36 failed before the change; diet cases: 4 of 27 failed before the change; second factor expiring during the row-lock wait: 3 of 3 decide cases failed before the re-read",
+  "after_final_changes": "src/common src/auth src/release-catalogue: 'Tests: 47 failed, 19179 passed, 19226 total' (dev: 47 failed, 19175 passed, 19222; same failure bodies, no offender added). src/release-catalogue src/ux-journeys: 'Tests: 9 failed, 886 passed, 895 total' (the 9 FR-009e reds of dev). portal duty-screens: 5 passed. Both type checks 0 errors.",
+  "later_changes_note": "The full portal suite and src/boarding, src/staff comparison against dev were run before the last test and spec commits; those commits changed no portal source, and the three assignment services and the replay helper were re-tested (179 passed in assignment, diet and staff/hr specs)."
  },
  "not_run": [
   "node scripts/canonical-backend-verification.mjs: no Docker daemon here (INDETERMINATE, coverage gate not measured)",
@@ -90,9 +92,15 @@
   "A duty decision now needs the session's second factor; history, pickers and a guardian's diet declaration do not.",
   "New operations boarding.welfare_assignments.options, boarding.placement_assignments.options, staff.hr_assignments.options and boarding.diet_limit.learners cite pending ids BP-BOARDING-WELFARE-OPTIONS-001, BP-BOARDING-PLACE-OPTIONS-001, BP-EMPLOYMENT-ASSIGNMENT-OPTIONS-001, BP-BOARDING-DIET-LEARNERS-001; all disabled.",
   "Screens live under /records/ and /parent/ because FR-010 keeps /boarding and /hr prefixes absent; none is on a release list.",
-  "scripts/generate-portal-capability-ids.mjs (a writer, not a check) now also reads the guardian's diet list id, which the server publishes without a role.",
+  "scripts/generate-portal-capability-ids.mjs now also reads the guardian's diet list id, which the server publishes without a role. No workflow or CI script calls it; the portal test capability-id-list-freshness runs its --check. Supervisor may revert: the portal capability-id census then reds on that id.",
   "Staff-assignment subject choices are the staff member's live subject assignments; kind 'job' is not offered.",
-  "The learner picker is a new boarding route of at most 25; a learner the guardian link rule refuses is left out of its page."
+  "The learner picker is a new boarding route of at most 25; a learner the guardian link rule refuses is left out of its page.",
+  "The diet learner list and declare routes are the guardian's own learners and are not narrowed to the acting school; only the menu entry is."
  ],
- "hand_written_lines_added": 2686
+ "hand_written_lines_added": 2850,
+ "not_covered": [
+  "No HTTP test replays a stored answer for these routes: a second use of a key on the repo-contract PGlite server answered 503 IDEMPOTENCY_STORAGE_UNAVAILABLE and the cause was not established. The replay views are unit-tested, the diet one with the enveloped body it first read wrongly (fixed).",
+  "Support session on the assignment routes is not tested here; it rests on the named-approver reader's own tests.",
+  "No test drives a grant withdrawn while the school lock is awaited: every approver write takes that lock first, and the nomination is read after it."
+ ]
 }

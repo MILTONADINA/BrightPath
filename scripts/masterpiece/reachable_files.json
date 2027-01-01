@@ -12979,6 +12979,8 @@
 "backend/src/university/research-capstone.helper.ts",
 "backend/src/university/research-catalogue/dto/research-catalogue.dto.ts",
 "backend/src/university/research-catalogue/research-catalogue-approver.port.ts",
+"backend/src/university/research-catalogue/research-catalogue-drafts.helper.ts",
+"backend/src/university/research-catalogue/research-catalogue-write.guard.ts",
 "backend/src/university/research-catalogue/research-catalogue-write.helper.ts",
 "backend/src/university/research-catalogue/research-catalogue.controller.ts",
 "backend/src/university/research-catalogue/research-catalogue.helper.ts",

@@ -11,11 +11,11 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 453,
+  "catalogue_entry_count": 459,
   "counts": {
     "OK": 104,
-    "UNCATALOGUED": 4028,
-    "NOT-ENABLED": 797
+    "UNCATALOGUED": 4027,
+    "NOT-ENABLED": 798
   },
   "failures": 4825,
   "screens": [
@@ -3500,10 +3500,10 @@
       "route": "(shared protected boundary)",
       "operation": "AnalyticsPlatformMetricsController_fetchPerformanceMetrics",
       "binding": "GET /api/v1/analytics/performance/metrics",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "platform.performance.database_size_read",
+      "requirement_id": "BP-PLATFORM-DATABASESIZEREAD-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/lib/api/analytics/tracking.ts:19",
       "column": 26,
       "source_path": "/analytics/performance/metrics",
@@ -46140,7 +46140,7 @@
       "source_path": "/finance/settlements/{*}",
       "expression": "backendApi.get(`/finance/settlements/${id}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:43",
+        "apps/portal/src/routes/finance.routes.tsx:44",
         "apps/portal/src/pages/finance/adjustments/CorrectionsPage.tsx:47",
         "apps/portal/src/lib/api/financial/finance-adjustments/client.ts:103"
       ],
@@ -46160,7 +46160,7 @@
       "source_path": "/finance/corrections",
       "expression": "backendApi.post('/finance/corrections', body, intentRequestConfig(intentId))",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:43",
+        "apps/portal/src/routes/finance.routes.tsx:44",
         "apps/portal/src/pages/finance/adjustments/CorrectionsPage.tsx:47",
         "apps/portal/src/lib/api/financial/finance-adjustments/client.ts:108"
       ],
@@ -46180,7 +46180,7 @@
       "source_path": "/finance/corrections/{*}/approve",
       "expression": "backendApi.post(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:43",
+        "apps/portal/src/routes/finance.routes.tsx:44",
         "apps/portal/src/pages/finance/adjustments/CorrectionsPage.tsx:47",
         "apps/portal/src/lib/api/financial/finance-adjustments/client.ts:120"
       ],
@@ -46592,7 +46592,7 @@
       "source_path": "/finance/corrections/{*}/approve",
       "expression": "backendApi.post(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:44",
+        "apps/portal/src/routes/finance.routes.tsx:45",
         "apps/portal/src/pages/finance/adjustments/CorrectionApprovalsPage.tsx:52",
         "apps/portal/src/lib/api/financial/finance-adjustments/client.ts:120"
       ],
@@ -46612,7 +46612,7 @@
       "source_path": "/finance/corrections",
       "expression": "backendApi.get('/finance/corrections', { params })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:44",
+        "apps/portal/src/routes/finance.routes.tsx:45",
         "apps/portal/src/pages/finance/adjustments/CorrectionApprovalsPage.tsx:52",
         "apps/portal/src/lib/api/financial/finance-adjustments/client.ts:140"
       ],
@@ -46632,7 +46632,7 @@
       "source_path": "/finance/corrections/{*}",
       "expression": "backendApi.get(`/finance/corrections/${id}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:44",
+        "apps/portal/src/routes/finance.routes.tsx:45",
         "apps/portal/src/pages/finance/adjustments/CorrectionApprovalsPage.tsx:52",
         "apps/portal/src/lib/api/financial/finance-adjustments/client.ts:155"
       ],
@@ -47044,7 +47044,7 @@
       "source_path": "/finance/ledger-reports/settlements",
       "expression": "backendApi.get(`/finance/ledger-reports/${encodeURIComponent(kind)}`, { params })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:45",
+        "apps/portal/src/routes/finance.routes.tsx:46",
         "apps/portal/src/pages/finance/adjustments/LedgerReportsPage.tsx:25",
         "apps/portal/src/lib/api/financial/finance-adjustments/client.ts:160"
       ],
@@ -47456,7 +47456,7 @@
       "source_path": "/finance/settlements/manual",
       "expression": "backendApi.post('/finance/settlements/manual', body, intentRequestConfig(intentId))",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:42",
+        "apps/portal/src/routes/finance.routes.tsx:43",
         "apps/portal/src/pages/finance/adjustments/RecordSettlementPage.tsx:44",
         "apps/portal/src/lib/api/financial/finance-adjustments/client.ts:87"
       ],
@@ -47476,7 +47476,7 @@
       "source_path": "/finance/students/list-for-statements",
       "expression": "backendApi.get<StatementStudent[]>('/finance/students/list-for-statements', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:42",
+        "apps/portal/src/routes/finance.routes.tsx:43",
         "apps/portal/src/pages/finance/adjustments/RecordSettlementPage.tsx:44",
         "apps/portal/src/pages/finance/adjustments/useStatementLearners.ts:25",
         "apps/portal/src/lib/api/financial/statement-students.ts:11"
@@ -48209,7 +48209,7 @@
       "source_path": "/finance/fee-policy-drafts/{*}",
       "expression": "backendApi.patch<FeePolicyVersion>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:51",
+        "apps/portal/src/routes/finance.routes.tsx:52",
         "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx:45",
         "apps/portal/src/pages/finance/collection/FeeDraftEditor.tsx:36",
         "apps/portal/src/pages/finance/collection/collection-api.ts:98"
@@ -48230,7 +48230,7 @@
       "source_path": "/finance/fee-policy-drafts/{*}/publish",
       "expression": "backendApi.post<FeePolicyVersion>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:51",
+        "apps/portal/src/routes/finance.routes.tsx:52",
         "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx:45",
         "apps/portal/src/pages/finance/collection/FeePublishDialog.tsx:20",
         "apps/portal/src/pages/finance/collection/collection-api.ts:115"
@@ -48251,7 +48251,7 @@
       "source_path": "/finance/fee-policy-drafts",
       "expression": "backendApi.get<FeePolicyPage>(COLLECTION_PATHS.feePolicies, { params })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:51",
+        "apps/portal/src/routes/finance.routes.tsx:52",
         "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx:45",
         "apps/portal/src/pages/finance/collection/collection-api.ts:68"
       ],
@@ -48271,7 +48271,7 @@
       "source_path": "/finance/fee-policy-drafts",
       "expression": "backendApi.post<FeePolicyVersion>(COLLECTION_PATHS.feePolicies, input, idempotent(intentId))",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:51",
+        "apps/portal/src/routes/finance.routes.tsx:52",
         "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx:45",
         "apps/portal/src/pages/finance/collection/FeeDraftEditor.tsx:36",
         "apps/portal/src/pages/finance/collection/collection-api.ts:84"
@@ -48684,7 +48684,7 @@
       "source_path": "/finance/fee-items",
       "expression": "backendApi.get<FeeItemPage>(FEE_ITEM_PATHS.items, { params })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:57",
+        "apps/portal/src/routes/finance.routes.tsx:58",
         "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:83",
         "apps/portal/src/pages/finance/collection/fee-item-api.ts:24"
       ],
@@ -48704,7 +48704,7 @@
       "source_path": "/finance/fee-items",
       "expression": "backendApi.post<FeeItem>(FEE_ITEM_PATHS.items, { ...input, intent_id: id }, idempotent(id))",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:57",
+        "apps/portal/src/routes/finance.routes.tsx:58",
         "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:83",
         "apps/portal/src/pages/finance/collection/FeeItemEditor.tsx:76",
         "apps/portal/src/pages/finance/collection/fee-item-api.ts:33"
@@ -48725,7 +48725,7 @@
       "source_path": "/finance/fee-items/{*}/supersede",
       "expression": "backendApi.post<FeeItem>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:57",
+        "apps/portal/src/routes/finance.routes.tsx:58",
         "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:83",
         "apps/portal/src/pages/finance/collection/FeeItemEditor.tsx:76",
         "apps/portal/src/pages/finance/collection/fee-item-api.ts:41"
@@ -49138,7 +49138,7 @@
       "source_path": "/finance/fee-policy-drafts/{*}",
       "expression": "backendApi.get<FeePolicyVersionRead>(COLLECTION_PATHS.feePolicy(versionId))",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:52",
+        "apps/portal/src/routes/finance.routes.tsx:53",
         "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:216",
         "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:36",
         "apps/portal/src/pages/finance/collection/collection-api.ts:132"
@@ -49159,7 +49159,7 @@
       "source_path": "/finance/fee-policy-drafts",
       "expression": "backendApi.get<FeePolicyPage>(COLLECTION_PATHS.feePolicies, { params })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:52",
+        "apps/portal/src/routes/finance.routes.tsx:53",
         "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:216",
         "apps/portal/src/pages/finance/collection/PublishedVersionPicker.tsx:42",
         "apps/portal/src/pages/finance/collection/collection-api.ts:68"
@@ -49180,7 +49180,7 @@
       "source_path": "/finance/obligation-batches",
       "expression": "backendApi.post<ObligationBatch>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:52",
+        "apps/portal/src/routes/finance.routes.tsx:53",
         "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:216",
         "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:36",
         "apps/portal/src/pages/finance/collection/collection-batch-api.ts:38"
@@ -49201,7 +49201,7 @@
       "source_path": "/finance/obligation-batches/{*}/resume",
       "expression": "backendApi.post<ObligationBatch>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:52",
+        "apps/portal/src/routes/finance.routes.tsx:53",
         "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:216",
         "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:169",
         "apps/portal/src/pages/finance/collection/ObligationBatchResults.tsx:24",
@@ -49223,7 +49223,7 @@
       "source_path": "/finance/obligation-batches/{*}",
       "expression": "backendApi.get<ObligationBatch>(COLLECTION_BATCH_PATHS.obligationBatch(batchId))",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:52",
+        "apps/portal/src/routes/finance.routes.tsx:53",
         "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:216",
         "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:169",
         "apps/portal/src/pages/finance/collection/collection-batch-api.ts:73"
@@ -49244,7 +49244,7 @@
       "source_path": "/finance/obligation-batches/{*}/items",
       "expression": "backendApi.get<ObligationItemPage>(COLLECTION_BATCH_PATHS.obligationBatchItems(batchId), {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:52",
+        "apps/portal/src/routes/finance.routes.tsx:53",
         "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:216",
         "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:169",
         "apps/portal/src/pages/finance/collection/collection-batch-api.ts:81"
@@ -49337,7 +49337,7 @@
       "source_path": "/finance/ledger-reports/settlements",
       "expression": "backendApi.get(`/finance/ledger-reports/${encodeURIComponent(kind)}`, { params })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:55",
+        "apps/portal/src/routes/finance.routes.tsx:56",
         "apps/portal/src/pages/finance/collection/ReversalsPage.tsx:19",
         "apps/portal/src/pages/finance/collection/ReversalRequestForm.tsx:32",
         "apps/portal/src/pages/finance/collection/SettlementPicker.tsx:35",
@@ -49680,7 +49680,7 @@
       "source_path": "/finance/settlements/{*}/allocations",
       "expression": "backendApi.get<AllocationPage>(COLLECTION_PATHS.allocations(settlementId), {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:55",
+        "apps/portal/src/routes/finance.routes.tsx:56",
         "apps/portal/src/pages/finance/collection/ReversalsPage.tsx:19",
         "apps/portal/src/pages/finance/collection/ReversalRequestForm.tsx:32",
         "apps/portal/src/pages/finance/collection/UnwindLinePicker.tsx:37",
@@ -49702,7 +49702,7 @@
       "source_path": "/finance/reversals",
       "expression": "backendApi.get<AdjustmentPage<ReversalRecord>>(REVERSAL_PATHS.reversals, {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:55",
+        "apps/portal/src/routes/finance.routes.tsx:56",
         "apps/portal/src/pages/finance/collection/ReversalsPage.tsx:19",
         "apps/portal/src/pages/finance/collection/ReversalQueue.tsx:95",
         "apps/portal/src/pages/finance/collection/collection-reversal-api.ts:107"
@@ -49723,7 +49723,7 @@
       "source_path": "/finance/reversals",
       "expression": "backendApi.post<ReversalRecord>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:55",
+        "apps/portal/src/routes/finance.routes.tsx:56",
         "apps/portal/src/pages/finance/collection/ReversalsPage.tsx:19",
         "apps/portal/src/pages/finance/collection/ReversalRequestForm.tsx:32",
         "apps/portal/src/pages/finance/collection/collection-reversal-api.ts:76"
@@ -49744,7 +49744,7 @@
       "source_path": "/finance/reversals/{*}/decision",
       "expression": "backendApi.post<ReversalRecord>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:55",
+        "apps/portal/src/routes/finance.routes.tsx:56",
         "apps/portal/src/pages/finance/collection/ReversalsPage.tsx:19",
         "apps/portal/src/pages/finance/collection/ReversalQueue.tsx:95",
         "apps/portal/src/pages/finance/collection/ReversalQueue.tsx:37",
@@ -50158,7 +50158,7 @@
       "source_path": "/finance/settlements/{*}",
       "expression": "backendApi.get<Settlement>(COLLECTION_PATHS.settlement(settlementId))",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:53",
+        "apps/portal/src/routes/finance.routes.tsx:54",
         "apps/portal/src/pages/finance/collection/SettlementAllocationPage.tsx:125",
         "apps/portal/src/pages/finance/collection/collection-api.ts:152"
       ],
@@ -50178,7 +50178,7 @@
       "source_path": "/finance/settlements/{*}/allocations",
       "expression": "backendApi.get<AllocationPage>(COLLECTION_PATHS.allocations(settlementId), {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:53",
+        "apps/portal/src/routes/finance.routes.tsx:54",
         "apps/portal/src/pages/finance/collection/SettlementAllocationPage.tsx:125",
         "apps/portal/src/pages/finance/collection/collection-api.ts:163"
       ],
@@ -50198,7 +50198,7 @@
       "source_path": "/finance/settlements/{*}/allocations",
       "expression": "backendApi.post<AllocationResult>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:53",
+        "apps/portal/src/routes/finance.routes.tsx:54",
         "apps/portal/src/pages/finance/collection/SettlementAllocationPage.tsx:125",
         "apps/portal/src/pages/finance/collection/AllocationForm.tsx:25",
         "apps/portal/src/pages/finance/collection/collection-api.ts:179"
@@ -50219,7 +50219,7 @@
       "source_path": "/finance/students/{*}/invoices/unpaid",
       "expression": "backendApi.get<LearnerOutstandingInvoice[]>(learnerOutstandingInvoicesPath(studentId))",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:53",
+        "apps/portal/src/routes/finance.routes.tsx:54",
         "apps/portal/src/pages/finance/collection/SettlementAllocationPage.tsx:125",
         "apps/portal/src/pages/finance/collection/AllocationForm.tsx:25",
         "apps/portal/src/pages/finance/collection/ObligationPicker.tsx:37",
@@ -57624,7 +57624,7 @@
       "source_path": "/academic/years",
       "expression": "backendApi.get<unknown>(path, {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -57720,7 +57720,7 @@
       "source_path": "/finance/credit-notes",
       "expression": "backendApi.get<CreditNote[]>(\"/finance/credit-notes\", {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -57742,7 +57742,7 @@
       "source_path": "/finance/credit-notes/{*}/apply",
       "expression": "backendApi.post<CreditNoteApplicationResult>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -57764,7 +57764,7 @@
       "source_path": "/finance/fee-reminders/rules",
       "expression": "backendApi.get<FeeReminderRulesPage>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -57786,7 +57786,7 @@
       "source_path": "/finance/fee-reminders/rules",
       "expression": "backendApi.post<FeeReminderRule>('/finance/fee-reminders/rules', rule)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -57808,7 +57808,7 @@
       "source_path": "/finance/fee-reminders/rules/{*}",
       "expression": "backendApi.patch<FeeReminderRule>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -57830,7 +57830,7 @@
       "source_path": "/finance/fee-reminders/rules/{*}",
       "expression": "backendApi.delete(`/finance/fee-reminders/rules/${ruleId}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -57852,7 +57852,7 @@
       "source_path": "/finance/fee-reminders/rules/{*}/toggle",
       "expression": "backendApi.post(`/finance/fee-reminders/rules/${ruleId}/toggle`, { enabled })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -57874,7 +57874,7 @@
       "source_path": "/finance/fee-reminders/logs",
       "expression": "backendApi.get<FeeReminderLog[]>('/finance/fee-reminders/logs', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -57896,7 +57896,7 @@
       "source_path": "/finance/fee-reminders/stats",
       "expression": "backendApi.get<FeeReminderStats>('/finance/fee-reminders/stats')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -57918,7 +57918,7 @@
       "source_path": "/finance/message-templates",
       "expression": "backendApi.get<BoundedPage<MessageTemplate>>('/finance/message-templates', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -57940,7 +57940,7 @@
       "source_path": "/finance/message-templates",
       "expression": "backendApi.post<MessageTemplate>('/finance/message-templates', template)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -57962,7 +57962,7 @@
       "source_path": "/finance/message-templates/{*}",
       "expression": "backendApi.patch<MessageTemplate>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -57984,7 +57984,7 @@
       "source_path": "/finance/message-templates/{*}",
       "expression": "backendApi.delete(`/finance/message-templates/${templateId}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58006,7 +58006,7 @@
       "source_path": "/finance/fee-reminders/trigger",
       "expression": "backendApi.post<{ triggered: number; errors: number }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58028,7 +58028,7 @@
       "source_path": "/finance/fee-structures",
       "expression": "backendApi.get<RawFeeStructureListWireRow[]>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58051,7 +58051,7 @@
       "source_path": "/finance/settings/mpesa/test",
       "expression": "backendApi.post<{ success: boolean; message?: string }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58073,7 +58073,7 @@
       "source_path": "/finance/settings/stripe/test",
       "expression": "backendApi.post<{ success: boolean; message?: string }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58095,7 +58095,7 @@
       "source_path": "/finance/bank-accounts",
       "expression": "backendApi.get<BankAccount[]>('/finance/bank-accounts')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58117,7 +58117,7 @@
       "source_path": "/finance/bank-accounts/{*}",
       "expression": "backendApi.get<BankAccount>(`/finance/bank-accounts/${id}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58139,7 +58139,7 @@
       "source_path": "/finance/bank-accounts",
       "expression": "backendApi.post<BankAccount>('/finance/bank-accounts', input)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58161,7 +58161,7 @@
       "source_path": "/finance/payment-gateways",
       "expression": "backendApi.get<PaymentGateway[]>('/finance/payment-gateways')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58183,7 +58183,7 @@
       "source_path": "/finance/payment-gateways/{*}/configure",
       "expression": "backendApi.post<PaymentGateway>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58205,7 +58205,7 @@
       "source_path": "/finance/payment-gateways/{*}/toggle",
       "expression": "backendApi.post(`/finance/payment-gateways/${gatewayId}/toggle`, { enabled })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58227,7 +58227,7 @@
       "source_path": "/finance/households",
       "expression": "backendApi.get('/finance/households', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58249,7 +58249,7 @@
       "source_path": "/finance/households",
       "expression": "backendApi.post<Household>('/finance/households', input)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58271,7 +58271,7 @@
       "source_path": "/finance/households/{*}",
       "expression": "backendApi.patch<Household>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58293,7 +58293,7 @@
       "source_path": "/finance/households/{*}/students",
       "expression": "backendApi.post(`/finance/households/${householdId}/students`, { studentId })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58315,7 +58315,7 @@
       "source_path": "/finance/settings/mpesa",
       "expression": "backendApi.get<MpesaSettings | null>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58337,7 +58337,7 @@
       "source_path": "/finance/settings/stripe",
       "expression": "backendApi.get<StripeSettings | null>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58359,7 +58359,7 @@
       "source_path": "/finance/settings/mpesa",
       "expression": "backendApi.post('/finance/settings/mpesa', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58381,7 +58381,7 @@
       "source_path": "/finance/settings/stripe",
       "expression": "backendApi.post('/finance/settings/stripe', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58403,7 +58403,7 @@
       "source_path": "/finance/payment-transactions",
       "expression": "backendApi.get<unknown>('/finance/payment-transactions', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58427,7 +58427,7 @@
       "source_path": "/finance/invoices/{*}/pdf-data",
       "expression": "backendApi.get<InvoiceWithDetails>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58449,7 +58449,7 @@
       "source_path": "/finance/invoices/pdf",
       "expression": "backendApi.post<{ url: string }>('/finance/invoices/pdf', { invoiceId })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58471,7 +58471,7 @@
       "source_path": "/finance/invoices",
       "expression": "backendApi.get<unknown>('/finance/invoices', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/hooks/queries/useFinancial.ts:21",
         "apps/portal/src/lib/api/financial/invoices.ts:58",
@@ -58494,7 +58494,7 @@
       "source_path": "/finance/fee-structures/{*}",
       "expression": "backendApi.patch<RawFeeStructureWireRow>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58516,7 +58516,7 @@
       "source_path": "/finance/fee-structures/{*}",
       "expression": "backendApi.delete(`/finance/fee-structures/${id}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58538,7 +58538,7 @@
       "source_path": "/finance/stats",
       "expression": "backendApi.get<unknown>('/finance/stats')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58560,7 +58560,7 @@
       "source_path": "/finance/invoices/{*}/cancel",
       "expression": "backendApi.post(`/finance/invoices/${invoiceId}/cancel`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58582,7 +58582,7 @@
       "source_path": "/finance/invoices/{*}",
       "expression": "backendApi.patch(`/finance/invoices/${invoiceId}`, input)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58604,7 +58604,7 @@
       "source_path": "/finance/invoices",
       "expression": "backendApi.post('/finance/invoices', toInvoiceWirePayload(input))",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58626,7 +58626,7 @@
       "source_path": "/finance/invoices/{*}",
       "expression": "backendApi.get(`/finance/invoices/${invoiceId}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58648,7 +58648,7 @@
       "source_path": "/finance/invoices/{*}",
       "expression": "backendApi.get(`/finance/invoices/${invoiceId}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58670,7 +58670,7 @@
       "source_path": "/finance/invoices/{*}",
       "expression": "backendApi.get(`/finance/invoices/${invoiceId}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58692,7 +58692,7 @@
       "source_path": "/finance/invoices/{*}",
       "expression": "backendApi.get(`/finance/invoices/${invoiceId}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58714,7 +58714,7 @@
       "source_path": "/finance/invoices/{*}",
       "expression": "backendApi.get(`/finance/invoices/${invoiceId}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58736,7 +58736,7 @@
       "source_path": "/finance/invoices/export",
       "expression": "backendApi.get<InvoiceExportRow[]>('/finance/invoices/export', { params })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58758,7 +58758,7 @@
       "source_path": "/finance/invoices/bulk",
       "expression": "backendApi.post<{",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58780,7 +58780,7 @@
       "source_path": "/finance/invoices/{*}/tenant",
       "expression": "backendApi.get<{ tenant_id: string }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58802,7 +58802,7 @@
       "source_path": "/finance/students/search",
       "expression": "backendApi.get<StudentFeeSearchResult[]>('/finance/students/search', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58824,7 +58824,7 @@
       "source_path": "/finance/invoices/{*}/student-profile",
       "expression": "backendApi.get(`/finance/invoices/${invoiceId}/student-profile`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58846,7 +58846,7 @@
       "source_path": "/academic/terms",
       "expression": "backendApi.get<{ data: AcademicYear[] }>('/academic/terms')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58868,7 +58868,7 @@
       "source_path": "/finance/summary-stats",
       "expression": "backendApi.get<FinanceSummaryStats>('/finance/summary-stats')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58890,7 +58890,7 @@
       "source_path": "/finance/invoices",
       "expression": "backendApi.post<{ invoice: Invoice; items: InvoiceItem[] }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58912,7 +58912,7 @@
       "source_path": "/finance/fee-structures",
       "expression": "backendApi.post<RawFeeStructureWireRow>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58934,7 +58934,7 @@
       "source_path": "/finance/analytics/payments",
       "expression": "backendApi.get<PaymentAnalytics>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58956,7 +58956,7 @@
       "source_path": "/finance/payments/export-page",
       "expression": "backendApi.get<unknown>(\"/finance/payments/export-page\", {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -58980,7 +58980,7 @@
       "source_path": "/finance/payments/by-invoices",
       "expression": "backendApi.get(\"/finance/payments/by-invoices\", {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59003,7 +59003,7 @@
       "source_path": "/finance/students/{*}/payments",
       "expression": "backendApi.get<PaymentHistoryItem[]>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59025,7 +59025,7 @@
       "source_path": "/finance/mpesa/initiate",
       "expression": "backendApi.post<MpesaPaymentResult>('/finance/mpesa/initiate', input)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59047,7 +59047,7 @@
       "source_path": "/finance/stripe/create-intent",
       "expression": "backendApi.post<StripePaymentIntentResult>('/finance/stripe/create-intent', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59069,7 +59069,7 @@
       "source_path": "/finance/payments/mtn/initiate",
       "expression": "backendApi.post<MobileMoneyPaymentResult>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59091,7 +59091,7 @@
       "source_path": "/finance/payments/airtel/initiate",
       "expression": "backendApi.post<MobileMoneyPaymentResult>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59113,7 +59113,7 @@
       "source_path": "/finance/payments",
       "expression": "backendApi.get<unknown>('/finance/payments', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/hooks/queries/useFinancial.ts:22",
         "apps/portal/src/lib/api/financial/payments.ts:40",
@@ -59136,7 +59136,7 @@
       "source_path": "/finance/payer/payments/{*}/receipt",
       "expression": "backendApi.get<{ url: string }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59158,7 +59158,7 @@
       "source_path": "/finance/students/{*}/payments/{*}/receipt-pdf",
       "expression": "backendApi.get<{ url: string }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59180,7 +59180,7 @@
       "source_path": "/finance/receipts/email",
       "expression": "backendApi.post<ReceiptEmailDeliveryResult>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59202,7 +59202,7 @@
       "source_path": "/finance/receipts/{*}/verify",
       "expression": "backendApi.patch(`/finance/receipts/${receiptId}/verify`, input)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59224,7 +59224,7 @@
       "source_path": "/finance/payments/verify-receipt",
       "expression": "backendApi.post<{ unique: boolean }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59246,7 +59246,7 @@
       "source_path": "/finance/payments/check-duplicate",
       "expression": "backendApi.get<DuplicatePaymentResult | null>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59268,7 +59268,7 @@
       "source_path": "/finance/payment-plans/detailed",
       "expression": "backendApi.get<PaymentPlansDetailedPage>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59290,7 +59290,7 @@
       "source_path": "/finance/payment-plans",
       "expression": "backendApi.get<unknown>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59312,7 +59312,7 @@
       "source_path": "/finance/payments",
       "expression": "backendApi.post<Payment>(\"/finance/payments\", input)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59334,7 +59334,7 @@
       "source_path": "/finance/payer/payments/{*}",
       "expression": "backendApi.get<Payment>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59356,7 +59356,7 @@
       "source_path": "/finance/payments",
       "expression": "backendApi.post(\"/finance/payments\", input)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59378,7 +59378,7 @@
       "source_path": "/finance/payments/{*}",
       "expression": "backendApi.get(`/finance/payments/${id}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59400,7 +59400,7 @@
       "source_path": "/finance/payments/{*}",
       "expression": "backendApi.get(`/finance/payments/${id}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59422,7 +59422,7 @@
       "source_path": "/finance/payments/{*}",
       "expression": "backendApi.get(`/finance/payments/${id}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59444,7 +59444,7 @@
       "source_path": "/finance/payments/{*}",
       "expression": "backendApi.get(`/finance/payments/${id}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59466,7 +59466,7 @@
       "source_path": "/finance/payments/{*}",
       "expression": "backendApi.get(`/finance/payments/${id}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59488,7 +59488,7 @@
       "source_path": "/finance/payments/{*}",
       "expression": "backendApi.get(`/finance/payments/${id}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59510,7 +59510,7 @@
       "source_path": "/finance/payments/{*}",
       "expression": "backendApi.get(`/finance/payments/${id}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59532,7 +59532,7 @@
       "source_path": "/finance/payments/{*}",
       "expression": "backendApi.get(`/finance/payments/${id}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59554,7 +59554,7 @@
       "source_path": "/finance/payments/{*}",
       "expression": "backendApi.patch<Payment>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59576,7 +59576,7 @@
       "source_path": "/finance/invoices/{*}/payments",
       "expression": "backendApi.get(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59598,7 +59598,7 @@
       "source_path": "/finance/refunds/full",
       "expression": "backendApi.post(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59621,7 +59621,7 @@
       "source_path": "/finance/refunds",
       "expression": "backendApi.post(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59644,7 +59644,7 @@
       "source_path": "/finance/refunds/{*}/approve",
       "expression": "backendApi.post(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59666,7 +59666,7 @@
       "source_path": "/finance/refunds/{*}/reject",
       "expression": "backendApi.post(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59688,7 +59688,7 @@
       "source_path": "/finance/refunds/{*}/process",
       "expression": "backendApi.post(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59710,7 +59710,7 @@
       "source_path": "/finance/overdue-fees",
       "expression": "backendApi.get('/finance/overdue-fees')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59732,7 +59732,7 @@
       "source_path": "/finance/refunds",
       "expression": "backendApi.get<unknown>('/finance/refunds', { params })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59754,7 +59754,7 @@
       "source_path": "/finance/refunds",
       "expression": "backendApi.get<unknown>('/finance/refunds')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59776,7 +59776,7 @@
       "source_path": "/finance/students/list-for-statements",
       "expression": "backendApi.get<StatementStudent[]>('/finance/students/list-for-statements', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59798,7 +59798,7 @@
       "source_path": "/finance/students/{*}/invoices",
       "expression": "backendApi.get<T[]>(`/finance/students/${studentId}/invoices`, {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59821,7 +59821,7 @@
       "source_path": "/finance/students/list-basic",
       "expression": "backendApi.get<StudentBasicInfo[]>('/finance/students/list-basic', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59843,7 +59843,7 @@
       "source_path": "/finance/students/{*}/statement",
       "expression": "backendApi.get<unknown>(`/finance/students/${studentId}/statement`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/hooks/queries/useFinancial.ts:23",
         "apps/portal/src/lib/api/financial/invoices.ts:69",
@@ -59865,7 +59865,7 @@
       "source_path": "/finance/subscription-invoices/all",
       "expression": "backendApi.get<SubscriptionInvoice[]>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59887,7 +59887,7 @@
       "source_path": "/finance/platform/subscription-invoices",
       "expression": "backendApi.get<PlatformSubscriptionInvoicePage>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59909,7 +59909,7 @@
       "source_path": "/finance/platform/subscription-invoices/{*}",
       "expression": "backendApi.patch(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59931,7 +59931,7 @@
       "source_path": "/finance/platform/subscription-invoices/{*}/pdf",
       "expression": "backendApi.get<{ url: string }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59953,7 +59953,7 @@
       "source_path": "/finance/platform/subscription-invoices/{*}/resend",
       "expression": "backendApi.post<{ sent: boolean; message?: string }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59975,7 +59975,7 @@
       "source_path": "/finance/subscription-invoices/recent",
       "expression": "backendApi.get<SubscriptionInvoice[]>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -59997,7 +59997,7 @@
       "source_path": "/finance/subscription-invoices/upcoming",
       "expression": "backendApi.get<SubscriptionInvoice[]>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60019,7 +60019,7 @@
       "source_path": "/finance/subscription-plans/{*}",
       "expression": "backendApi.delete(`/finance/subscription-plans/${planId}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60041,7 +60041,7 @@
       "source_path": "/finance/organizations/{*}/institutions",
       "expression": "backendApi.get<OrganizationInstitution[]>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60063,7 +60063,7 @@
       "source_path": "/finance/organizations/{*}/institutions",
       "expression": "backendApi.post(`/finance/organizations/${orgId}/institutions`, { tenantId })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60085,7 +60085,7 @@
       "source_path": "/finance/organizations/{*}/institutions/{*}",
       "expression": "backendApi.delete(`/finance/organizations/${orgId}/institutions/${tenantId}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60107,7 +60107,7 @@
       "source_path": "/finance/subscription-addons",
       "expression": "backendApi.get<SubscriptionAddon[]>('/finance/subscription-addons')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60129,7 +60129,7 @@
       "source_path": "/finance/subscription-addons",
       "expression": "backendApi.post<SubscriptionAddon>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60151,7 +60151,7 @@
       "source_path": "/finance/organizations/{*}/available-tenants",
       "expression": "backendApi.get<Array<{ id: string; name: string }>>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60173,7 +60173,7 @@
       "source_path": "/finance/users/{*}/organization",
       "expression": "backendApi.get<{ id: string; name: string }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60195,7 +60195,7 @@
       "source_path": "/finance/organizations/{*}/billing-contact",
       "expression": "backendApi.post(`/finance/organizations/${orgId}/billing-contact`, contact)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60217,7 +60217,7 @@
       "source_path": "/finance/subscription-plans",
       "expression": "backendApi.get<SubscriptionPlanData[]>('/finance/subscription-plans')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60239,7 +60239,7 @@
       "source_path": "/platform/subscription-plans",
       "expression": "backendApi.post('/platform/subscription-plans', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60261,7 +60261,7 @@
       "source_path": "/platform/subscription-plans",
       "expression": "backendApi.post('/platform/subscription-plans', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60283,7 +60283,7 @@
       "source_path": "/finance/subscription-invoices/page",
       "expression": "backendApi.get<T[]>(path, {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60307,7 +60307,7 @@
       "source_path": "/finance/subscription-payments/page",
       "expression": "backendApi.get<T[]>(path, {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60331,7 +60331,7 @@
       "source_path": "/finance/subscription-billing-summary",
       "expression": "backendApi.get<SubscriptionBillingSummary>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60353,7 +60353,7 @@
       "source_path": "/finance/platform/plan-instances",
       "expression": "backendApi.get<CatalogPage<T>>(path, {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60376,7 +60376,7 @@
       "source_path": "/finance/tenants",
       "expression": "backendApi.get<CatalogPage<T>>(path, {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60399,7 +60399,7 @@
       "source_path": "/finance/tenants/{*}/invoices",
       "expression": "backendApi.post<{ invoiceId: string }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60421,7 +60421,7 @@
       "source_path": "/finance/invoices/{*}/payments",
       "expression": "backendApi.post<{ paymentId: string }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60443,7 +60443,7 @@
       "source_path": "/finance/analytics/mrr",
       "expression": "backendApi.get<MRRData>('/finance/analytics/mrr')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60465,7 +60465,7 @@
       "source_path": "/finance/analytics/avg-invoice",
       "expression": "backendApi.get<AvgInvoiceData>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60487,7 +60487,7 @@
       "source_path": "/finance/analytics/collection-rate",
       "expression": "backendApi.get<CollectionRateData>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60509,7 +60509,7 @@
       "source_path": "/finance/subscription-invoices/{*}/pdf",
       "expression": "backendApi.get<{ url: string }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60531,7 +60531,7 @@
       "source_path": "/finance/subscription-invoices/{*}/resend",
       "expression": "backendApi.post<ResendInvoiceResult>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60553,7 +60553,7 @@
       "source_path": "/finance/analytics/payment-methods",
       "expression": "backendApi.get<PaymentMethodDistribution[]>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60575,7 +60575,7 @@
       "source_path": "/finance/billing-history",
       "expression": "backendApi.get<BillingHistoryItem[]>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60597,7 +60597,7 @@
       "source_path": "/finance/invoices/{*}",
       "expression": "backendApi.patch(`/finance/invoices/${invoiceId}`, params)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60619,7 +60619,7 @@
       "source_path": "/finance/organizations/{*}/billing-contact",
       "expression": "backendApi.get<OrganizationBillingContact>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60641,7 +60641,7 @@
       "source_path": "/finance/invoices/{*}/cancel",
       "expression": "backendApi.post(`/finance/invoices/${invoiceId}/cancel`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60663,7 +60663,7 @@
       "source_path": "/finance/analytics/monthly-revenue",
       "expression": "backendApi.get<MonthlyRevenueTrend[]>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -60685,7 +60685,7 @@
       "source_path": "/finance/reports/by-term",
       "expression": "backendApi.get<FinancialReportByTerm>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:20",
+        "apps/portal/src/routes/finance.routes.tsx:21",
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/components/finance/CreditNotesCard.tsx:61",
         "apps/portal/src/hooks/usePayments.ts:32",
@@ -69844,7 +69844,7 @@
       "source_path": "/finance/invoices/{*}/send-reminder",
       "expression": "backendApi.post<{",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/fees/SendInvoiceReminder.tsx:35"
@@ -69865,7 +69865,7 @@
       "source_path": "/finance/invoices/{*}/void",
       "expression": "backendApi.put(`/finance/invoices/${invoiceId}/void`, {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/fees/VoidInvoiceDialog.tsx:27"
@@ -69886,7 +69886,7 @@
       "source_path": "/audit-logs",
       "expression": "backendApi.post('/audit-logs', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/fees/VoidInvoiceDialog.tsx:27"
@@ -69907,7 +69907,7 @@
       "source_path": "/me/capabilities",
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -69932,7 +69932,7 @@
       "source_path": "{*}",
       "expression": "fetcher()",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -69957,7 +69957,7 @@
       "source_path": "{*}",
       "expression": "backendApi.get(url, config)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -69982,7 +69982,7 @@
       "source_path": "/api/v1/health",
       "expression": "window.fetch('/api/v1/health')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -70005,7 +70005,7 @@
       "source_path": "/classes",
       "expression": "backendApi.get<ClassSectionWithProgram[]>(\"/classes\", {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -70031,7 +70031,7 @@
       "source_path": "/academic/years",
       "expression": "backendApi.get<unknown>(path, {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70055,7 +70055,7 @@
       "source_path": "/users/accessibility",
       "expression": "backendApi.get<AccessibilityPreferences>('/users/accessibility')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -70079,7 +70079,7 @@
       "source_path": "/users/accessibility",
       "expression": "backendApi.post<AccessibilityPreferences>('/users/accessibility', prefs)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -70175,7 +70175,7 @@
       "source_path": "/communications",
       "expression": "backendApi.post<CommunicationWithDetails>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -70201,7 +70201,7 @@
       "source_path": "/communications/recipients/students",
       "expression": "backendApi.get<Record<string, unknown>[]>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -70227,7 +70227,7 @@
       "source_path": "/communications/recipients/parents",
       "expression": "backendApi.get<Record<string, unknown>[]>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -70253,7 +70253,7 @@
       "source_path": "/communications/recipients/staff",
       "expression": "backendApi.get<Record<string, unknown>[]>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -70279,7 +70279,7 @@
       "source_path": "/communications/recipients",
       "expression": "backendApi.post('/communications/recipients', payload)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -70305,7 +70305,7 @@
       "source_path": "/communications/{*}/send",
       "expression": "backendApi.post<{ id: string }>(`/communications/${id}/send`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -70331,7 +70331,7 @@
       "source_path": "/finance/credit-notes",
       "expression": "backendApi.get<CreditNote[]>(\"/finance/credit-notes\", {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70353,7 +70353,7 @@
       "source_path": "/finance/credit-notes/{*}/apply",
       "expression": "backendApi.post<CreditNoteApplicationResult>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70375,7 +70375,7 @@
       "source_path": "/finance/fee-reminders/rules",
       "expression": "backendApi.get<FeeReminderRulesPage>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70397,7 +70397,7 @@
       "source_path": "/finance/fee-reminders/rules",
       "expression": "backendApi.post<FeeReminderRule>('/finance/fee-reminders/rules', rule)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70419,7 +70419,7 @@
       "source_path": "/finance/fee-reminders/rules/{*}",
       "expression": "backendApi.patch<FeeReminderRule>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70441,7 +70441,7 @@
       "source_path": "/finance/fee-reminders/rules/{*}",
       "expression": "backendApi.delete(`/finance/fee-reminders/rules/${ruleId}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70463,7 +70463,7 @@
       "source_path": "/finance/fee-reminders/rules/{*}/toggle",
       "expression": "backendApi.post(`/finance/fee-reminders/rules/${ruleId}/toggle`, { enabled })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70485,7 +70485,7 @@
       "source_path": "/finance/fee-reminders/logs",
       "expression": "backendApi.get<FeeReminderLog[]>('/finance/fee-reminders/logs', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70507,7 +70507,7 @@
       "source_path": "/finance/fee-reminders/stats",
       "expression": "backendApi.get<FeeReminderStats>('/finance/fee-reminders/stats')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70529,7 +70529,7 @@
       "source_path": "/finance/message-templates",
       "expression": "backendApi.get<BoundedPage<MessageTemplate>>('/finance/message-templates', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70551,7 +70551,7 @@
       "source_path": "/finance/message-templates",
       "expression": "backendApi.post<MessageTemplate>('/finance/message-templates', template)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70573,7 +70573,7 @@
       "source_path": "/finance/message-templates/{*}",
       "expression": "backendApi.patch<MessageTemplate>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70595,7 +70595,7 @@
       "source_path": "/finance/message-templates/{*}",
       "expression": "backendApi.delete(`/finance/message-templates/${templateId}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70617,7 +70617,7 @@
       "source_path": "/finance/fee-reminders/trigger",
       "expression": "backendApi.post<{ triggered: number; errors: number }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70639,7 +70639,7 @@
       "source_path": "/finance/fee-structures",
       "expression": "backendApi.get<RawFeeStructureListWireRow[]>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70662,7 +70662,7 @@
       "source_path": "/finance/settings/mpesa/test",
       "expression": "backendApi.post<{ success: boolean; message?: string }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70684,7 +70684,7 @@
       "source_path": "/finance/settings/stripe/test",
       "expression": "backendApi.post<{ success: boolean; message?: string }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70706,7 +70706,7 @@
       "source_path": "/finance/bank-accounts",
       "expression": "backendApi.get<BankAccount[]>('/finance/bank-accounts')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70728,7 +70728,7 @@
       "source_path": "/finance/bank-accounts/{*}",
       "expression": "backendApi.get<BankAccount>(`/finance/bank-accounts/${id}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70750,7 +70750,7 @@
       "source_path": "/finance/bank-accounts",
       "expression": "backendApi.post<BankAccount>('/finance/bank-accounts', input)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70772,7 +70772,7 @@
       "source_path": "/finance/payment-gateways",
       "expression": "backendApi.get<PaymentGateway[]>('/finance/payment-gateways')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70794,7 +70794,7 @@
       "source_path": "/finance/payment-gateways/{*}/configure",
       "expression": "backendApi.post<PaymentGateway>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70816,7 +70816,7 @@
       "source_path": "/finance/payment-gateways/{*}/toggle",
       "expression": "backendApi.post(`/finance/payment-gateways/${gatewayId}/toggle`, { enabled })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70838,7 +70838,7 @@
       "source_path": "/finance/households",
       "expression": "backendApi.get('/finance/households', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70860,7 +70860,7 @@
       "source_path": "/finance/households",
       "expression": "backendApi.post<Household>('/finance/households', input)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70882,7 +70882,7 @@
       "source_path": "/finance/households/{*}",
       "expression": "backendApi.patch<Household>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70904,7 +70904,7 @@
       "source_path": "/finance/households/{*}/students",
       "expression": "backendApi.post(`/finance/households/${householdId}/students`, { studentId })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70926,7 +70926,7 @@
       "source_path": "/finance/settings/mpesa",
       "expression": "backendApi.get<MpesaSettings | null>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70948,7 +70948,7 @@
       "source_path": "/finance/settings/stripe",
       "expression": "backendApi.get<StripeSettings | null>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70970,7 +70970,7 @@
       "source_path": "/finance/settings/mpesa",
       "expression": "backendApi.post('/finance/settings/mpesa', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -70992,7 +70992,7 @@
       "source_path": "/finance/settings/stripe",
       "expression": "backendApi.post('/finance/settings/stripe', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71014,7 +71014,7 @@
       "source_path": "/finance/payment-transactions",
       "expression": "backendApi.get<unknown>('/finance/payment-transactions', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71038,7 +71038,7 @@
       "source_path": "/finance/invoices/{*}/pdf-data",
       "expression": "backendApi.get<InvoiceWithDetails>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71060,7 +71060,7 @@
       "source_path": "/finance/invoices/pdf",
       "expression": "backendApi.post<{ url: string }>('/finance/invoices/pdf', { invoiceId })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71082,7 +71082,7 @@
       "source_path": "/finance/invoices",
       "expression": "backendApi.get<unknown>('/finance/invoices', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71106,7 +71106,7 @@
       "source_path": "/finance/fee-structures/{*}",
       "expression": "backendApi.patch<RawFeeStructureWireRow>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71128,7 +71128,7 @@
       "source_path": "/finance/fee-structures/{*}",
       "expression": "backendApi.delete(`/finance/fee-structures/${id}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71150,7 +71150,7 @@
       "source_path": "/finance/stats",
       "expression": "backendApi.get<unknown>('/finance/stats')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71172,7 +71172,7 @@
       "source_path": "/finance/invoices/{*}/cancel",
       "expression": "backendApi.post(`/finance/invoices/${invoiceId}/cancel`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71194,7 +71194,7 @@
       "source_path": "/finance/invoices/{*}",
       "expression": "backendApi.patch(`/finance/invoices/${invoiceId}`, input)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71216,7 +71216,7 @@
       "source_path": "/finance/invoices",
       "expression": "backendApi.post('/finance/invoices', toInvoiceWirePayload(input))",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71238,7 +71238,7 @@
       "source_path": "/finance/invoices/{*}",
       "expression": "backendApi.get(`/finance/invoices/${invoiceId}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71260,7 +71260,7 @@
       "source_path": "/finance/invoices/{*}",
       "expression": "backendApi.get(`/finance/invoices/${invoiceId}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71282,7 +71282,7 @@
       "source_path": "/finance/invoices/{*}",
       "expression": "backendApi.get(`/finance/invoices/${invoiceId}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71304,7 +71304,7 @@
       "source_path": "/finance/invoices/{*}",
       "expression": "backendApi.get(`/finance/invoices/${invoiceId}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71326,7 +71326,7 @@
       "source_path": "/finance/invoices/{*}",
       "expression": "backendApi.get(`/finance/invoices/${invoiceId}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71348,7 +71348,7 @@
       "source_path": "/finance/invoices/export",
       "expression": "backendApi.get<InvoiceExportRow[]>('/finance/invoices/export', { params })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71370,7 +71370,7 @@
       "source_path": "/finance/invoices/bulk",
       "expression": "backendApi.post<{",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71392,7 +71392,7 @@
       "source_path": "/finance/invoices/{*}/tenant",
       "expression": "backendApi.get<{ tenant_id: string }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71414,7 +71414,7 @@
       "source_path": "/finance/students/search",
       "expression": "backendApi.get<StudentFeeSearchResult[]>('/finance/students/search', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71436,7 +71436,7 @@
       "source_path": "/finance/invoices/{*}/student-profile",
       "expression": "backendApi.get(`/finance/invoices/${invoiceId}/student-profile`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71458,7 +71458,7 @@
       "source_path": "/academic/terms",
       "expression": "backendApi.get<{ data: AcademicYear[] }>('/academic/terms')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71480,7 +71480,7 @@
       "source_path": "/finance/summary-stats",
       "expression": "backendApi.get<FinanceSummaryStats>('/finance/summary-stats')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71502,7 +71502,7 @@
       "source_path": "/finance/invoices",
       "expression": "backendApi.post<{ invoice: Invoice; items: InvoiceItem[] }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71524,7 +71524,7 @@
       "source_path": "/finance/fee-structures",
       "expression": "backendApi.post<RawFeeStructureWireRow>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71546,7 +71546,7 @@
       "source_path": "/finance/analytics/payments",
       "expression": "backendApi.get<PaymentAnalytics>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71568,7 +71568,7 @@
       "source_path": "/finance/payments/export-page",
       "expression": "backendApi.get<unknown>(\"/finance/payments/export-page\", {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71592,7 +71592,7 @@
       "source_path": "/finance/payments/by-invoices",
       "expression": "backendApi.get(\"/finance/payments/by-invoices\", {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71615,7 +71615,7 @@
       "source_path": "/finance/students/{*}/payments",
       "expression": "backendApi.get<PaymentHistoryItem[]>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71637,7 +71637,7 @@
       "source_path": "/finance/mpesa/initiate",
       "expression": "backendApi.post<MpesaPaymentResult>('/finance/mpesa/initiate', input)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71659,7 +71659,7 @@
       "source_path": "/finance/stripe/create-intent",
       "expression": "backendApi.post<StripePaymentIntentResult>('/finance/stripe/create-intent', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71681,7 +71681,7 @@
       "source_path": "/finance/payments/mtn/initiate",
       "expression": "backendApi.post<MobileMoneyPaymentResult>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71703,7 +71703,7 @@
       "source_path": "/finance/payments/airtel/initiate",
       "expression": "backendApi.post<MobileMoneyPaymentResult>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71725,7 +71725,7 @@
       "source_path": "/finance/payments",
       "expression": "backendApi.get<unknown>('/finance/payments', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71747,7 +71747,7 @@
       "source_path": "/finance/payer/payments/{*}/receipt",
       "expression": "backendApi.get<{ url: string }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71769,7 +71769,7 @@
       "source_path": "/finance/students/{*}/payments/{*}/receipt-pdf",
       "expression": "backendApi.get<{ url: string }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71791,7 +71791,7 @@
       "source_path": "/finance/receipts/email",
       "expression": "backendApi.post<ReceiptEmailDeliveryResult>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71813,7 +71813,7 @@
       "source_path": "/finance/receipts/{*}/verify",
       "expression": "backendApi.patch(`/finance/receipts/${receiptId}/verify`, input)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71835,7 +71835,7 @@
       "source_path": "/finance/payments/verify-receipt",
       "expression": "backendApi.post<{ unique: boolean }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71857,7 +71857,7 @@
       "source_path": "/finance/payments/check-duplicate",
       "expression": "backendApi.get<DuplicatePaymentResult | null>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71879,7 +71879,7 @@
       "source_path": "/finance/payment-plans/detailed",
       "expression": "backendApi.get<PaymentPlansDetailedPage>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71901,7 +71901,7 @@
       "source_path": "/finance/payment-plans",
       "expression": "backendApi.get<unknown>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71923,7 +71923,7 @@
       "source_path": "/finance/payments",
       "expression": "backendApi.post<Payment>(\"/finance/payments\", input)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71945,7 +71945,7 @@
       "source_path": "/finance/payer/payments/{*}",
       "expression": "backendApi.get<Payment>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71967,7 +71967,7 @@
       "source_path": "/finance/payments",
       "expression": "backendApi.post(\"/finance/payments\", input)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -71989,7 +71989,7 @@
       "source_path": "/finance/payments/{*}",
       "expression": "backendApi.get(`/finance/payments/${id}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72011,7 +72011,7 @@
       "source_path": "/finance/payments/{*}",
       "expression": "backendApi.get(`/finance/payments/${id}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72033,7 +72033,7 @@
       "source_path": "/finance/payments/{*}",
       "expression": "backendApi.get(`/finance/payments/${id}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72055,7 +72055,7 @@
       "source_path": "/finance/payments/{*}",
       "expression": "backendApi.get(`/finance/payments/${id}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72077,7 +72077,7 @@
       "source_path": "/finance/payments/{*}",
       "expression": "backendApi.get(`/finance/payments/${id}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72099,7 +72099,7 @@
       "source_path": "/finance/payments/{*}",
       "expression": "backendApi.get(`/finance/payments/${id}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72121,7 +72121,7 @@
       "source_path": "/finance/payments/{*}",
       "expression": "backendApi.get(`/finance/payments/${id}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72143,7 +72143,7 @@
       "source_path": "/finance/payments/{*}",
       "expression": "backendApi.get(`/finance/payments/${id}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72165,7 +72165,7 @@
       "source_path": "/finance/payments/{*}",
       "expression": "backendApi.patch<Payment>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72187,7 +72187,7 @@
       "source_path": "/finance/invoices/{*}/payments",
       "expression": "backendApi.get(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72209,7 +72209,7 @@
       "source_path": "/finance/refunds/full",
       "expression": "backendApi.post(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72232,7 +72232,7 @@
       "source_path": "/finance/refunds",
       "expression": "backendApi.post(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72255,7 +72255,7 @@
       "source_path": "/finance/refunds/{*}/approve",
       "expression": "backendApi.post(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72277,7 +72277,7 @@
       "source_path": "/finance/refunds/{*}/reject",
       "expression": "backendApi.post(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72299,7 +72299,7 @@
       "source_path": "/finance/refunds/{*}/process",
       "expression": "backendApi.post(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72321,7 +72321,7 @@
       "source_path": "/finance/overdue-fees",
       "expression": "backendApi.get('/finance/overdue-fees')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72343,7 +72343,7 @@
       "source_path": "/finance/refunds",
       "expression": "backendApi.get<unknown>('/finance/refunds', { params })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72365,7 +72365,7 @@
       "source_path": "/finance/refunds",
       "expression": "backendApi.get<unknown>('/finance/refunds')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72387,7 +72387,7 @@
       "source_path": "/finance/students/list-for-statements",
       "expression": "backendApi.get<StatementStudent[]>('/finance/students/list-for-statements', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72409,7 +72409,7 @@
       "source_path": "/finance/students/{*}/invoices",
       "expression": "backendApi.get<T[]>(`/finance/students/${studentId}/invoices`, {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72432,7 +72432,7 @@
       "source_path": "/finance/students/list-basic",
       "expression": "backendApi.get<StudentBasicInfo[]>('/finance/students/list-basic', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72454,7 +72454,7 @@
       "source_path": "/finance/students/{*}/statement",
       "expression": "backendApi.get<unknown>(`/finance/students/${studentId}/statement`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72476,7 +72476,7 @@
       "source_path": "/finance/subscription-invoices/all",
       "expression": "backendApi.get<SubscriptionInvoice[]>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72498,7 +72498,7 @@
       "source_path": "/finance/platform/subscription-invoices",
       "expression": "backendApi.get<PlatformSubscriptionInvoicePage>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72520,7 +72520,7 @@
       "source_path": "/finance/platform/subscription-invoices/{*}",
       "expression": "backendApi.patch(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72542,7 +72542,7 @@
       "source_path": "/finance/platform/subscription-invoices/{*}/pdf",
       "expression": "backendApi.get<{ url: string }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72564,7 +72564,7 @@
       "source_path": "/finance/platform/subscription-invoices/{*}/resend",
       "expression": "backendApi.post<{ sent: boolean; message?: string }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72586,7 +72586,7 @@
       "source_path": "/finance/subscription-invoices/recent",
       "expression": "backendApi.get<SubscriptionInvoice[]>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72608,7 +72608,7 @@
       "source_path": "/finance/subscription-invoices/upcoming",
       "expression": "backendApi.get<SubscriptionInvoice[]>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72630,7 +72630,7 @@
       "source_path": "/finance/subscription-plans/{*}",
       "expression": "backendApi.delete(`/finance/subscription-plans/${planId}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72652,7 +72652,7 @@
       "source_path": "/finance/organizations/{*}/institutions",
       "expression": "backendApi.get<OrganizationInstitution[]>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72674,7 +72674,7 @@
       "source_path": "/finance/organizations/{*}/institutions",
       "expression": "backendApi.post(`/finance/organizations/${orgId}/institutions`, { tenantId })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72696,7 +72696,7 @@
       "source_path": "/finance/organizations/{*}/institutions/{*}",
       "expression": "backendApi.delete(`/finance/organizations/${orgId}/institutions/${tenantId}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72718,7 +72718,7 @@
       "source_path": "/finance/subscription-addons",
       "expression": "backendApi.get<SubscriptionAddon[]>('/finance/subscription-addons')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72740,7 +72740,7 @@
       "source_path": "/finance/subscription-addons",
       "expression": "backendApi.post<SubscriptionAddon>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72762,7 +72762,7 @@
       "source_path": "/finance/organizations/{*}/available-tenants",
       "expression": "backendApi.get<Array<{ id: string; name: string }>>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72784,7 +72784,7 @@
       "source_path": "/finance/users/{*}/organization",
       "expression": "backendApi.get<{ id: string; name: string }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72806,7 +72806,7 @@
       "source_path": "/finance/organizations/{*}/billing-contact",
       "expression": "backendApi.post(`/finance/organizations/${orgId}/billing-contact`, contact)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72828,7 +72828,7 @@
       "source_path": "/finance/subscription-plans",
       "expression": "backendApi.get<SubscriptionPlanData[]>('/finance/subscription-plans')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72850,7 +72850,7 @@
       "source_path": "/platform/subscription-plans",
       "expression": "backendApi.post('/platform/subscription-plans', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72872,7 +72872,7 @@
       "source_path": "/platform/subscription-plans",
       "expression": "backendApi.post('/platform/subscription-plans', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72894,7 +72894,7 @@
       "source_path": "/finance/subscription-invoices/page",
       "expression": "backendApi.get<T[]>(path, {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72918,7 +72918,7 @@
       "source_path": "/finance/subscription-payments/page",
       "expression": "backendApi.get<T[]>(path, {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72942,7 +72942,7 @@
       "source_path": "/finance/subscription-billing-summary",
       "expression": "backendApi.get<SubscriptionBillingSummary>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72964,7 +72964,7 @@
       "source_path": "/finance/platform/plan-instances",
       "expression": "backendApi.get<CatalogPage<T>>(path, {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -72987,7 +72987,7 @@
       "source_path": "/finance/tenants",
       "expression": "backendApi.get<CatalogPage<T>>(path, {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -73010,7 +73010,7 @@
       "source_path": "/finance/tenants/{*}/invoices",
       "expression": "backendApi.post<{ invoiceId: string }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -73032,7 +73032,7 @@
       "source_path": "/finance/invoices/{*}/payments",
       "expression": "backendApi.post<{ paymentId: string }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -73054,7 +73054,7 @@
       "source_path": "/finance/analytics/mrr",
       "expression": "backendApi.get<MRRData>('/finance/analytics/mrr')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -73076,7 +73076,7 @@
       "source_path": "/finance/analytics/avg-invoice",
       "expression": "backendApi.get<AvgInvoiceData>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -73098,7 +73098,7 @@
       "source_path": "/finance/analytics/collection-rate",
       "expression": "backendApi.get<CollectionRateData>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -73120,7 +73120,7 @@
       "source_path": "/finance/subscription-invoices/{*}/pdf",
       "expression": "backendApi.get<{ url: string }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -73142,7 +73142,7 @@
       "source_path": "/finance/subscription-invoices/{*}/resend",
       "expression": "backendApi.post<ResendInvoiceResult>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -73164,7 +73164,7 @@
       "source_path": "/finance/analytics/payment-methods",
       "expression": "backendApi.get<PaymentMethodDistribution[]>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -73186,7 +73186,7 @@
       "source_path": "/finance/billing-history",
       "expression": "backendApi.get<BillingHistoryItem[]>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -73208,7 +73208,7 @@
       "source_path": "/finance/invoices/{*}",
       "expression": "backendApi.patch(`/finance/invoices/${invoiceId}`, params)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -73230,7 +73230,7 @@
       "source_path": "/finance/organizations/{*}/billing-contact",
       "expression": "backendApi.get<OrganizationBillingContact>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -73252,7 +73252,7 @@
       "source_path": "/finance/invoices/{*}/cancel",
       "expression": "backendApi.post(`/finance/invoices/${invoiceId}/cancel`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -73274,7 +73274,7 @@
       "source_path": "/finance/analytics/monthly-revenue",
       "expression": "backendApi.get<MonthlyRevenueTrend[]>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -73296,7 +73296,7 @@
       "source_path": "/finance/reports/by-term",
       "expression": "backendApi.get<FinancialReportByTerm>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
@@ -73318,7 +73318,7 @@
       "source_path": "/hod/capabilities",
       "expression": "backendApi.get<HodCapabilities>('/hod/capabilities')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -73342,7 +73342,7 @@
       "source_path": "/notifications",
       "expression": "backendApi.get(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -73365,7 +73365,7 @@
       "source_path": "/notifications/unread-count",
       "expression": "backendApi.get<{ count: number }>('/notifications/unread-count')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -73387,7 +73387,7 @@
       "source_path": "/entitlements/plans",
       "expression": "backendApi.get<PlanCatalogRow[]>('/entitlements/plans')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -73412,7 +73412,7 @@
       "source_path": "/entitlements/plans",
       "expression": "backendApi.get<PlanCatalogRow[]>('/entitlements/plans')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -73437,7 +73437,7 @@
       "source_path": "/entitlements/plans/{*}/features",
       "expression": "backendApi.get<PlanFeatureRow[]>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -73462,7 +73462,7 @@
       "source_path": "/billing/plans/{*}/tier",
       "expression": "backendApi.get<{ tier_name: string } | null>(`/billing/plans/${planId}/tier`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -73487,7 +73487,7 @@
       "source_path": "/organization/plan/upgrade",
       "expression": "backendApi.post<PlanChangeResult>('/organization/plan/upgrade', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -73512,7 +73512,7 @@
       "source_path": "/sms/templates/{*}",
       "expression": "backendApi.delete(`/sms/templates/${id}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/fees/RecordPaymentDialog.tsx:43",
@@ -73535,7 +73535,7 @@
       "source_path": "/sms/stats",
       "expression": "backendApi.get<{",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/fees/RecordPaymentDialog.tsx:43",
@@ -73558,7 +73558,7 @@
       "source_path": "/sms/send",
       "expression": "backendApi.post<SendSmsRecipientResult[]>('/sms/send', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/fees/RecordPaymentDialog.tsx:43",
@@ -73581,7 +73581,7 @@
       "source_path": "/sms/send-bulk",
       "expression": "backendApi.post<BulkSMSResult>('/sms/send-bulk', params)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/fees/RecordPaymentDialog.tsx:43",
@@ -73604,7 +73604,7 @@
       "source_path": "/sms/messages",
       "expression": "backendApi.get<SMSMessage[]>('/sms/messages', { params: filters })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/fees/RecordPaymentDialog.tsx:43",
@@ -73627,7 +73627,7 @@
       "source_path": "/sms/send",
       "expression": "backendApi.post<SMSMessage>('/sms/send', input)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/fees/RecordPaymentDialog.tsx:43",
@@ -73650,7 +73650,7 @@
       "source_path": "/sms/send-bulk",
       "expression": "backendApi.post<SMSMessage[]>('/sms/send-bulk', { messages })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/fees/RecordPaymentDialog.tsx:43",
@@ -73673,7 +73673,7 @@
       "source_path": "/sms/templates",
       "expression": "backendApi.get<SMSTemplate[]>('/sms/templates', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/fees/RecordPaymentDialog.tsx:43",
@@ -73696,7 +73696,7 @@
       "source_path": "/sms/templates",
       "expression": "backendApi.post<SMSTemplate>('/sms/templates', input)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/fees/RecordPaymentDialog.tsx:43",
@@ -73719,7 +73719,7 @@
       "source_path": "/sms/templates/{*}",
       "expression": "backendApi.patch<SMSTemplate>(`/sms/templates/${id}`, input)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/fees/RecordPaymentDialog.tsx:43",
@@ -73742,7 +73742,7 @@
       "source_path": "/departments",
       "expression": "backendApi.get<DepartmentPageWire>('/departments', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -73768,7 +73768,7 @@
       "source_path": "/organization/billing/payment-methods/{*}",
       "expression": "backendApi.delete(`/organization/billing/payment-methods/${id}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -73792,7 +73792,7 @@
       "source_path": "/organization/billing/payment-methods/{*}/set-default",
       "expression": "backendApi.post(`/organization/billing/payment-methods/${id}/set-default`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -73816,7 +73816,7 @@
       "source_path": "/organization/plan/upgrade",
       "expression": "backendApi.post('/organization/plan/upgrade', { planId: newPlanId, billingCycle })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -73840,7 +73840,7 @@
       "source_path": "/organization/plan/downgrade",
       "expression": "backendApi.post('/organization/plan/downgrade', { planId: newPlanId })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -73864,7 +73864,7 @@
       "source_path": "/organization/plan/cancel",
       "expression": "backendApi.post('/organization/plan/cancel', { reason })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -73888,7 +73888,7 @@
       "source_path": "/organization/country-preset",
       "expression": "backendApi.get<{ country_preset_id: string | null }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -73912,7 +73912,7 @@
       "source_path": "/organization/country-presets",
       "expression": "backendApi.get<CountryPresetInfo[]>('/organization/country-presets')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -73937,7 +73937,7 @@
       "source_path": "/organization/translations",
       "expression": "backendApi.get<Translation[]>('/organization/translations', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -73961,7 +73961,7 @@
       "source_path": "/organization/translations",
       "expression": "backendApi.post<Translation>('/organization/translations', translation)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -73985,7 +73985,7 @@
       "source_path": "/organization/translations/{*}",
       "expression": "backendApi.patch<Translation>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74009,7 +74009,7 @@
       "source_path": "/organization/usage",
       "expression": "backendApi.get<TenantUsage[]>('/organization/usage', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74033,7 +74033,7 @@
       "source_path": "/organization/usage/current",
       "expression": "backendApi.get<TenantUsage | null>('/organization/usage/current')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74057,7 +74057,7 @@
       "source_path": "/organization/billing/invoices",
       "expression": "backendApi.get<Invoice[]>('/organization/billing/invoices')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74081,7 +74081,7 @@
       "source_path": "/organization/billing/invoices/{*}/download",
       "expression": "backendApi.get<{ url: string }>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74105,7 +74105,7 @@
       "source_path": "/organization/billing/payment-methods",
       "expression": "backendApi.get<PaymentMethod[]>('/organization/billing/payment-methods')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74129,7 +74129,7 @@
       "source_path": "/organization/billing/payment-methods",
       "expression": "backendApi.post<PaymentMethod>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74153,7 +74153,7 @@
       "source_path": "/organization/dunning-settings",
       "expression": "backendApi.get<DunningSettings>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74177,7 +74177,7 @@
       "source_path": "/organization/dunning-settings",
       "expression": "backendApi.put<DunningSettings>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74201,7 +74201,7 @@
       "source_path": "/organization/locales",
       "expression": "backendApi.get<SupportedLocale[]>('/organization/locales')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74225,7 +74225,7 @@
       "source_path": "/users/{*}/locale-preference",
       "expression": "backendApi.get<BackendLocalePreference | null>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74249,7 +74249,7 @@
       "source_path": "/users/{*}/locale-preference",
       "expression": "backendApi.patch(`/users/${userId}/locale-preference`, body)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74273,7 +74273,7 @@
       "source_path": "/organization/{*}/config",
       "expression": "backendApi.post<TenantConfig>(`/organization/${tenantId}/config`, { config })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74297,7 +74297,7 @@
       "source_path": "/organization/{*}/config",
       "expression": "backendApi.post<TenantConfig>(`/organization/${tenantId}/config`, { config })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74321,7 +74321,7 @@
       "source_path": "/feature-flags",
       "expression": "backendApi.get<BackendFeatureFlagRow[]>('/feature-flags')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74345,7 +74345,7 @@
       "source_path": "/organization/feature-flags/{*}",
       "expression": "backendApi.patch(`/organization/feature-flags/${featureKey}`, { isEnabled })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74369,7 +74369,7 @@
       "source_path": "/feature-flags",
       "expression": "backendApi.get<BackendFeatureFlagRow[]>('/feature-flags')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74393,7 +74393,7 @@
       "source_path": "/organization/feature-flags/{*}",
       "expression": "backendApi.patch(`/organization/feature-flags/${key}`, { isEnabled })",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74417,7 +74417,7 @@
       "source_path": "/organization/feature-flags",
       "expression": "backendApi.post<TenantFeatureFlag>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74441,7 +74441,7 @@
       "source_path": "/auth/context",
       "expression": "backendApi.get<{ tenantId: string | null }>('/auth/context')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74465,7 +74465,7 @@
       "source_path": "/organization/config/detailed",
       "expression": "backendApi.get('/organization/config/detailed')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74489,7 +74489,7 @@
       "source_path": "/platform/plans",
       "expression": "backendApi.get('/platform/plans')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74513,7 +74513,7 @@
       "source_path": "/organization/tier",
       "expression": "backendApi.get<{ tier: string | null }>('/organization/tier')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74537,7 +74537,7 @@
       "source_path": "/organization/tier/details",
       "expression": "backendApi.get('/organization/tier/details')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74561,7 +74561,7 @@
       "source_path": "/entitlements/subscription",
       "expression": "backendApi.get<SubscriptionResponse | null>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74585,7 +74585,7 @@
       "source_path": "/entitlements",
       "expression": "backendApi.get<PlanEntitlement[]>('/entitlements')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74609,7 +74609,7 @@
       "source_path": "/entitlements/plans",
       "expression": "backendApi.get<PlanCatalogResponse[]>('/entitlements/plans')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74633,7 +74633,7 @@
       "source_path": "/organization/config",
       "expression": "backendApi.get<TenantConfig | null>('/organization/config')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74657,7 +74657,7 @@
       "source_path": "/platform/transfer-requests",
       "expression": "backendApi.get('/platform/transfer-requests')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74681,7 +74681,7 @@
       "source_path": "/owner/principal-transfer-requests",
       "expression": "backendApi.get<TransferRequest[]>('/owner/principal-transfer-requests')",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74705,7 +74705,7 @@
       "source_path": "/owner/principal-transfer-requests",
       "expression": "backendApi.post('/owner/principal-transfer-requests', params)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74729,7 +74729,7 @@
       "source_path": "/organization/transfer-requests/{*}/cancel",
       "expression": "backendApi.post(`/organization/transfer-requests/${requestId}/cancel`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74753,7 +74753,7 @@
       "source_path": "/organization/transfer-requests/{*}/decide",
       "expression": "backendApi.post(`/organization/transfer-requests/${requestId}/decide`, {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74777,7 +74777,7 @@
       "source_path": "/security/events",
       "expression": "backendApi.post(\"/security/events\", {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -74801,7 +74801,7 @@
       "source_path": "/auth/permissions/check",
       "expression": "backendApi.post<PermissionCheck>('/auth/permissions/check', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -75051,7 +75051,7 @@
       "source_path": "/entitlements/tenant/{*}",
       "expression": "backendApi.get<Entitlement[]>(`/entitlements/tenant/${tenantId}`)",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -75076,7 +75076,7 @@
       "source_path": "/entitlements/denial",
       "expression": "backendApi.post('/entitlements/denial', {",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
@@ -75102,7 +75102,7 @@
       "source_path": "/entitlements/subscription",
       "expression": "backendApi.get<TenantSubscription | null>(",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:36",
+        "apps/portal/src/routes/finance.routes.tsx:37",
         "apps/portal/src/pages/InvoiceDetail.tsx:300",
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",

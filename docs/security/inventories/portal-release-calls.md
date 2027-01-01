@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=104 UNCATALOGUED=4028 NOT-ENABLED=797; unsuppressed failures=4825. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=104 UNCATALOGUED=4027 NOT-ENABLED=798; unsuppressed failures=4825. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -108,7 +108,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ProtectedRoute / (shared protected boundary) | AnalyticsPlatformMetricsController_fetchSystemHealthMetrics | GET /api/v1/analytics/system/health | — | no | UNCATALOGUED | apps/portal/src/lib/api/analytics/tracking.ts:134 |
 | ProtectedRoute / (shared protected boundary) | AnalyticsMetricsController_fetchValidationRules | GET /api/v1/analytics/validation-rules | — | no | UNCATALOGUED | apps/portal/src/lib/api/analytics/tracking.ts:181 |
 | ProtectedRoute / (shared protected boundary) | AnalyticsMetricsController_updateValidationRules | PUT /api/v1/analytics/validation-rules | — | no | UNCATALOGUED | apps/portal/src/lib/api/analytics/tracking.ts:188 |
-| ProtectedRoute / (shared protected boundary) | AnalyticsPlatformMetricsController_fetchPerformanceMetrics | GET /api/v1/analytics/performance/metrics | — | no | UNCATALOGUED | apps/portal/src/lib/api/analytics/tracking.ts:19 |
+| ProtectedRoute / (shared protected boundary) | AnalyticsPlatformMetricsController_fetchPerformanceMetrics | GET /api/v1/analytics/performance/metrics | platform.performance.database_size_read | no | NOT-ENABLED | apps/portal/src/lib/api/analytics/tracking.ts:19 |
 | ProtectedRoute / (shared protected boundary) | AnalyticsPlatformMetricsController_getNetworkAnalytics | GET /api/v1/analytics/network/analytics | — | no | UNCATALOGUED | apps/portal/src/lib/api/analytics/tracking.ts:201 |
 | ProtectedRoute / (shared protected boundary) | AnalyticsOnboardingController_getIncompleteOnboarding | GET /api/v1/analytics/onboarding/incomplete | — | no | UNCATALOGUED | apps/portal/src/lib/api/analytics/tracking.ts:251 |
 | ProtectedRoute / (shared protected boundary) | OrganizationOnboardingController_getUserOnboardingState | GET /api/v1/organization/onboarding-state | — | no | UNCATALOGUED | apps/portal/src/lib/api/analytics/tracking.ts:269 |

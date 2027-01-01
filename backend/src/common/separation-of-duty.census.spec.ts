@@ -640,7 +640,7 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'lms.access.publish',
     proofs: ['src/lms/access-grants/access-route.spec.ts'],
   },
-  // J158/J159 independent publisher: merge-receipts/verifier-codex-registration-policies-mac-1231.json
+  // J158/J159 independent publisher: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     id: 'tertiary.registration_rules.record',
@@ -1239,7 +1239,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // supervisor ruling 2026-12-23, owner confirms before main
   'lms.governance.record.sources',
   'lms.governance.record.history',
-  // J158/J159 read only: merge-receipts/verifier-codex-registration-policies-mac-1231.json
+  // J158/J159 read only: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'tertiary.registration_rules.history',
   // Wave c2 assignment history: reads by the school-named approver.

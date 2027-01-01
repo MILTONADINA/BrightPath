@@ -74,7 +74,7 @@ import { DepartmentMembershipController } from '../../departments/school-records
 import { SubjectAssignmentController } from '../../hod/subject-assignments/subject-assignment.controller';
 import { MilestoneDefinitionController } from '../../institution/services/milestone-definitions/milestone-definition.controller';
 import { LmsAccessGuard } from '../../lms/access-grants/access-guard';
-// J158/J159 school rule decisions: merge-receipts/verifier-codex-registration-policies-mac-1231.json
+// J158/J159 school rule decisions: no accepted review on file
 // supervisor ruling 2026-12-23, owner confirms before main
 import { RegistrationRulesGuard } from '../../university/registration-rules/registration-rules.guard';
 import { LmsGovernanceGuard } from '../../lms/governance/lms-governance.guard';
@@ -126,7 +126,7 @@ type Decider =
   // Reads of the caller's own school selection: the service resolves the school
   // from current role and grant rows before any read (feature 11, P5-44).
   | 'CountryProfileSchoolResolution'
-  // J158/J159 school rules: merge-receipts/verifier-codex-registration-policies-mac-1231.json
+  // J158/J159 school rules: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   | 'RegistrationRulesGuard'
   | 'FinanceCollectionCapabilityGuard'

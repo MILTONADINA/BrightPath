@@ -140,7 +140,7 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/finance/purchases/decisions',
     ledger: 'BM-242',
   },
-  // J158/J159 BM-242 pending: merge-receipts/verifier-codex-registration-policies-mac-1231.json
+  // J158/J159 BM-242 pending: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     operation: 'tertiary.registration_rules.history',

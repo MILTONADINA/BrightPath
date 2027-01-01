@@ -11088,7 +11088,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       ...(kind === 'list' ? [] : ['intent-idempotency']),
     ],
   })),
-  // J158/J159 BM-242 pending, no release admission. merge-receipts/verifier-codex-registration-policies-mac-1231.json
+  // J158/J159 BM-242 pending, no release admission. no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   ...(['history', 'record'] as const).map((action): CatalogueEntry => {
     const write = action === 'record';

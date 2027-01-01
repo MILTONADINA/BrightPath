@@ -23,10 +23,7 @@ import {
 import { answeredDraft, bindIntent } from './subject-catalogue-intent.helper';
 import { listDesignations } from './subject-catalogue-list.helper';
 import { publishInTransaction } from './subject-catalogue-publish.helper';
-import {
-  checkCohort,
-  cohortOf,
-} from './subject-catalogue-cohort.helper';
+import { checkCohort, cohortOf } from './subject-catalogue-cohort.helper';
 import { draftMatches, isOpenRepeat } from './subject-catalogue-match.helper';
 
 /** STRUCT-SUBJ-001..004: a school's append-only core-subject designation. */
@@ -84,10 +81,7 @@ export class SubjectCatalogueService {
             where: { ...series, ...cohortOf(dto) },
             orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
           });
-          if (
-            newest &&
-            (await isOpenRepeat(tx, newest, userId, content))
-          ) {
+          if (newest && (await isOpenRepeat(tx, newest, userId, content))) {
             await bindIntent(tx, newest, key);
             return newest;
           }

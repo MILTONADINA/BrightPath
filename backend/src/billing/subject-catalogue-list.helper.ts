@@ -14,54 +14,54 @@ export async function listDesignations(
   tenantId: string,
   query: ListSubjectCatalogueDto,
 ) {
-    const scope = {
-      tenant_id: tenantId,
-      organization_id: query.organization_id,
-    };
-    const limit = query.limit ?? 25;
-    const [rows, total] = await Promise.all([
-      prisma.subject_catalogue_drafts.findMany({
-        where: scope,
-        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-        ...createdAtCursorArgs(decodeCreatedAtCursor(query.cursor)),
-        take: limit + 1,
-      }),
-      prisma.subject_catalogue_drafts.count({ where: scope }),
-    ]);
-    const { data, meta } = toCursorPage(rows, limit, total);
-    const versions = await prisma.subject_catalogue_versions.findMany({
-      where: { ...scope, draft_id: { in: data.map((row) => row.id) } },
-      take: data.length,
-    });
-    const published = new Map(versions.map((v) => [v.draft_id, v.version_no]));
-    // STRUCT-SUBJ-005: the old /academic/subjects picker requires role labels.
-    // Only the tenant's active codes are valid inputs to draft().
-    const choices = query.cursor
-      ? []
-      : await prisma.subjects.findMany({
-          where: subjectScope(tenantId, query.organization_id),
-          select: { code: true, name: true },
-          orderBy: { code: 'asc' },
-          take: 101,
-        });
-    const picker = query.choices
-      ? await cohortChoices(
-          prisma,
-          tenantId,
-          query.organization_id,
-          query.choices,
-          query.choices_after,
-        )
-      : {};
-    return {
-      ...picker,
-      pagination: 'LIVE_KEYSET' as const,
-      subjects: choices.length > 100 ? [] : choices,
-      subjectsOverflow: choices.length > 100,
-      data: data.map((row) => ({
-        ...row,
-        published_version: published.get(row.id) ?? null,
-      })),
-      meta,
-    };
-  }
+  const scope = {
+    tenant_id: tenantId,
+    organization_id: query.organization_id,
+  };
+  const limit = query.limit ?? 25;
+  const [rows, total] = await Promise.all([
+    prisma.subject_catalogue_drafts.findMany({
+      where: scope,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      ...createdAtCursorArgs(decodeCreatedAtCursor(query.cursor)),
+      take: limit + 1,
+    }),
+    prisma.subject_catalogue_drafts.count({ where: scope }),
+  ]);
+  const { data, meta } = toCursorPage(rows, limit, total);
+  const versions = await prisma.subject_catalogue_versions.findMany({
+    where: { ...scope, draft_id: { in: data.map((row) => row.id) } },
+    take: data.length,
+  });
+  const published = new Map(versions.map((v) => [v.draft_id, v.version_no]));
+  // STRUCT-SUBJ-005: the old /academic/subjects picker requires role labels.
+  // Only the tenant's active codes are valid inputs to draft().
+  const choices = query.cursor
+    ? []
+    : await prisma.subjects.findMany({
+        where: subjectScope(tenantId, query.organization_id),
+        select: { code: true, name: true },
+        orderBy: { code: 'asc' },
+        take: 101,
+      });
+  const picker = query.choices
+    ? await cohortChoices(
+        prisma,
+        tenantId,
+        query.organization_id,
+        query.choices,
+        query.choices_after,
+      )
+    : {};
+  return {
+    ...picker,
+    pagination: 'LIVE_KEYSET' as const,
+    subjects: choices.length > 100 ? [] : choices,
+    subjectsOverflow: choices.length > 100,
+    data: data.map((row) => ({
+      ...row,
+      published_version: published.get(row.id) ?? null,
+    })),
+    meta,
+  };
+}

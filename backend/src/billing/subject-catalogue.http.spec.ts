@@ -4,9 +4,7 @@ import request from 'supertest';
 import { approverOperation } from '../approver-grants/approver-families';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { BRIGHTPATH_VALIDATION_PIPE_OPTIONS } from '../common/validation/brightpath-validation.pipe';
-import {
-  buildProgressionPolicyWorld,
-} from '../learner-membership/testing/progression-policy-world';
+import { buildProgressionPolicyWorld } from '../learner-membership/testing/progression-policy-world';
 import { PrismaService } from '../prisma/prisma.service';
 import { BillingModule } from './billing.module';
 import { loadAllCoreSubjectCodes } from './billing-subject-catalog.helper';

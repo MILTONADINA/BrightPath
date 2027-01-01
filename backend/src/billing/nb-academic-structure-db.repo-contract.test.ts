@@ -24,7 +24,9 @@ const ORG3 = uid(2, 3);
 const DRAFTER = uid(3, 1);
 const APPROVER = uid(3, 2);
 const DRAFT = uid(4, 1);
+const DRAFT2 = uid(4, 2);
 const DRAFT3 = uid(4, 3);
+const GRADE = uid(9, 1);
 const PERIOD1 = uid(5, 1);
 const PERIOD2 = uid(5, 2);
 const PERIOD3 = uid(5, 3);
@@ -61,6 +63,17 @@ const publish = (
   `INSERT INTO public.subject_catalogue_versions
      (tenant_id, organization_id, subject_code, is_core, version_no, draft_id, drafted_by, published_by, intent_id)
    VALUES ('${tenantId}', '${orgId}', 'MATH', ${core}, 1, '${draftId}', '${DRAFTER}', '${by}', 'p')`;
+const cohortDraft = (id: string, key: string, cohort: string) =>
+  `INSERT INTO public.subject_catalogue_drafts
+     (id, tenant_id, organization_id, subject_code, is_core, base_version, reason, drafted_by, intent_id,
+      grade_level_id, program_id, effective_from)
+   VALUES ('${id}', '${T1}', '${ORG1}', 'MATH', true, 0, 'minute', '${DRAFTER}', '${key}', ${cohort})`;
+// Version 1 again, beside the school-wide version 1: another series.
+const cohortPublish = (cohort: string, key: string) =>
+  `INSERT INTO public.subject_catalogue_versions
+     (tenant_id, organization_id, subject_code, is_core, version_no, draft_id, drafted_by, published_by, intent_id,
+      grade_level_id, program_id, effective_from)
+   VALUES ('${T1}', '${ORG1}', 'MATH', true, 1, '${DRAFT2}', '${DRAFTER}', '${APPROVER}', '${key}', ${cohort})`;
 const period = (id: string, tenantId: string, orgId: string) =>
   `INSERT INTO public.tertiary_academic_period_versions
      (id, tenant_id, organization_id, period_key, version, model, timezone, start_date, end_date,
@@ -112,6 +125,16 @@ const STEPS = {
   selfPublish: publish(T1, ORG1, DRAFT, DRAFTER),
   otherContent: publish(T1, ORG1, DRAFT, APPROVER, false),
   publish: publish(T1, ORG1, DRAFT, APPROVER),
+  // STRUCT-SUBJ-007: the cohort and date columns.
+  cohortDraft: cohortDraft(DRAFT2, 'c1', `'${GRADE}', NULL, '2026-01-05'`),
+  twoCohorts: cohortDraft(
+    uid(4, 5),
+    'c2',
+    `'${GRADE}', '${GRADE}', '2026-01-05'`,
+  ),
+  undatedCohort: cohortDraft(uid(4, 6), 'c3', `'${GRADE}', NULL, NULL`),
+  otherCohort: cohortPublish(`NULL, NULL, NULL`, 'c4'),
+  cohortVersion: cohortPublish(`'${GRADE}', NULL, '2026-01-05'`, 'c5'),
   updateDraft: `UPDATE public.subject_catalogue_drafts SET is_core = false`,
   updateVersion: `UPDATE public.subject_catalogue_versions SET version_no = 2`,
   deleteVersion: `DELETE FROM public.subject_catalogue_versions`,
@@ -188,6 +211,8 @@ describe('academic structure records in PostgreSQL', () => {
       'draft',
       'intents',
       'publish',
+      'cohortDraft',
+      'cohortVersion',
       'periods',
       'enrolment',
     ] as const) {
@@ -217,6 +242,9 @@ describe('academic structure records in PostgreSQL', () => {
     ['updateIntent', '55000'],
     ['deleteIntent', '55000'],
     ['selfPublish', '23514'],
+    ['twoCohorts', '23514'],
+    ['undatedCohort', '23514'],
+    ['otherCohort', '23514'],
     ['otherContent', '23503'],
     ['updateDraft', '55000'],
     ['updateVersion', '55000'],

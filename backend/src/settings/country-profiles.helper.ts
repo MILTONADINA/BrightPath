@@ -275,6 +275,7 @@ export async function listCatalogue(
   const last = page[page.length - 1];
   return {
     items: page.map(toSummary),
+    pagination: 'LIVE_KEYSET' as const,
     next_cursor:
       rows.length > limit && last
         ? encodeCatalogueCursor(last.country_code, last.version)

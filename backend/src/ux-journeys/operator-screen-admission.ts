@@ -20,7 +20,8 @@ import { PrismaService } from '../prisma/prisma.service';
 export type OperatorScreenCapability =
   | CohortProfileCapability
   | 'release.cohort_membership.draft'
-  | 'release.cohort_membership.publish';
+  | 'release.cohort_membership.publish'
+  | 'platform.country_profile.publish';
 
 export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   Partial<Record<string, OperatorScreenCapability>>
@@ -34,6 +35,8 @@ export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   'ops.signal_inventory.approve': 'ops.signal_inventory.approve',
   // FR-011: the drafter and the publisher both work on this screen.
   'release.cohort_membership.draft_list': 'release.cohort_membership.draft',
+  // P5-44: the country profile catalogue screen.
+  'platform.country_profile.publish': 'platform.country_profile.publish',
 });
 
 /** A second duty that works on the same screen. */

@@ -75,6 +75,8 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/owner/settings/cancellation',
   // Feature 24 SV-8, SV-10: the school type pick is on no release list.
   '/owner/schools/institution-type',
+  // P5-44: the country profile catalogue is on no release list.
+  '/platform-admin/country-profiles',
   // Feature 24 SV-5: the school variant list is on no release list.
   '/settings/locale-policy/schema-variants',
   '/owner/settings/custom-domain',

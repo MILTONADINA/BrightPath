@@ -57,6 +57,7 @@ import {
 import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
 import { RosterCohortProfileLifecycleAuthority } from '../cohort-profiles/cohort-membership-roster.authority';
 import { requireReader } from '../cohort-profiles/cohort-profile-lifecycle.helper';
+import { isCatalogueOperator } from '../settings/country-profiles.helper';
 import { OPERATOR_SCREEN_CAPABILITIES } from './operator-screen-admission';
 const TENANT = '10000000-0000-4000-8000-000000000001';
 const SCHOOL = '20000000-0000-4000-8000-000000000001';
@@ -106,6 +107,8 @@ const BOOTSTRAP_OPERATOR = [
   // operator claims and signals: J023–J027, rostered operator with a live grant.
   'ops.signal_inventory.approve',
   'ops.signal_inventory.draft',
+  // P5-44: the country profile catalogue, roster duty plus live grant.
+  'platform.country_profile.publish',
   'profile.budget.record',
   'profile.claims.check',
   'profile.claims.tenant_read',
@@ -511,6 +514,19 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
         screen(capability as CohortProfileCapability),
       ]),
     ),
+    // Feature 11: the catalogue route's own duty question.
+    'platform.country_profile.publish': (who, world) =>
+      isCatalogueOperator(
+        new AuthoritySourceResolver(
+          prisma(world),
+          undefined,
+          undefined,
+          undefined,
+          { current: () => Promise.resolve(roster) },
+          marks,
+        ),
+        who.sub,
+      ),
     // FR-011: this screen's own check, the roster drafter or approver.
     'release.cohort_membership.draft_list': (who, world) =>
       admits(() =>

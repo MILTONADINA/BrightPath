@@ -205,6 +205,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/organization/institutions': 'institution_model.policy_version.read',
   '/settings/country': 'settings.country_profile.select',
   '/settings/locale': 'settings.labels.manage',
+  '/platform-admin/country-profiles': 'platform.country_profile.publish',
 });
 
 /**

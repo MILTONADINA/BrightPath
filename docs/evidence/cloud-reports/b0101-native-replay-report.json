@@ -1,21 +1,39 @@
 {
   "verdict": "DONE",
   "branch": "feature/cloud-b0101-native-replay",
-  "head": "8dfabbb35d (code head; this report commit follows it)",
+  "head": "c7e4ffd923 (code and test head; this report commit follows it)",
   "base": "origin/feature/base-native-replay-20261231 (a2fcdaee3a) with the newest origin/dev merged once, first (a458401518)",
   "read_first": "A shipped build behaves as before: the release gate admits nothing, so the register screen still commits online through the configured session and stores no intent. The intent route is used only where an approved profile admits attendance_records.upsert. Nothing here enables it.",
   "items": [
-    {"item": "1. Register screen saves through mark and correct; nothing new is written to the old queue for attendance", "final": "yes, under the admitting gate", "code": "apps/flutter/lib/features/attendance/screens/attendance_intent_register.dart, attendance_marking_intent.dart"},
-    {"item": "2. 'Not configured' keeps the intent, says it will be sent later, uses no other route", "final": "yes"},
-    {"item": "3. Refused or conflicted intent shown with its reason, never dropped; a second send has one effect", "final": "yes; the saved-work list already showed the reason (attendance_intent_journey_test.dart, unchanged and passing)"},
-    {"item": "4. Dart client not regenerated; no Windows or macOS target", "final": "yes"},
-    {"item": "AC1, AC2, AC3", "final": "yes", "test": "apps/flutter/test/features/attendance/attendance_register_intent_test.dart"}
+    {
+      "item": "1. Register screen saves through mark and correct; nothing new is written to the old queue for attendance",
+      "final": "yes, under the admitting gate",
+      "code": "apps/flutter/lib/features/attendance/screens/attendance_intent_register.dart, attendance_marking_intent.dart"
+    },
+    {
+      "item": "2. 'Not configured' keeps the intent, says it will be sent later, uses no other route",
+      "final": "yes"
+    },
+    {
+      "item": "3. Refused or conflicted intent shown with its reason, never dropped; a second send has one effect",
+      "final": "yes; the saved-work list already showed the reason (attendance_intent_journey_test.dart, unchanged and passing)"
+    },
+    {
+      "item": "4. Dart client not regenerated; no Windows or macOS target",
+      "final": "yes"
+    },
+    {
+      "item": "AC1, AC2, AC3",
+      "final": "yes",
+      "test": "apps/flutter/test/features/attendance/attendance_register_intent_test.dart"
+    }
   ],
   "missing": [
     "Reconnect in the widget tests is driven by IntentDispatcher.drain(), not by the connectivity event through SyncService.processQueue.",
     "'App rebuilt' is a new ProviderContainer and widget tree over the same in-memory database, not a process restart on a device.",
     "No real-device proof. The sealer is the test fake in the new file (the journey test uses the production default sealer).",
-    "The state line and 'Failed to load' copy are English constants, as the other attendance messages are; no ARB entries added."
+    "The state line and 'Failed to load' copy are English constants, as the other attendance messages are; no ARB entries added.",
+    "Offline, the register loads only if the class was opened online that same day (roster and snapshot caches)."
   ],
   "spec": "features/feature-57-api-sync.md, 'Register screen and stored attendance intents (P4-35)'. No requirement id added, no gate or register edited. The tests were written and seen red before the code; the spec text was written after it.",
   "tests": {
@@ -26,21 +44,28 @@
     "flutter_test_all": "5347 passed, 2 failed (names below). Run before three lint-only test edits and one comment-only trim in attendance_roster_loader.dart; attendance and analyze were rerun after the trim.",
     "baseline_before_code": "test/features/attendance and test/core/offline: +1145 -1 (sync_queue_sqlite_lock_test.dart)",
     "census_pins_check": "no REFUSED line",
-    "backend_and_portal": "not rerun: no TypeScript or backend file changed by this item"
+    "backend_and_portal": "on this tree (dev merged): backend tsc --noEmit (tsconfig.build.json and tsconfig.json) exit 0; portal typecheck 0 errors, PASS. Portal, backend and release-catalogue test suites not run: this item changes no TypeScript.",
+    "after_last_test_edit": "test/features/attendance +289 and flutter analyze 'No issues found!' on the tree before it; the edit adds assertions to AC1 (no second send after restart, old queue empty); rerun after it: +289 passed, analyze no issues",
+    "gates": "[36], [43], [44] (both checkers), god-files (all and Flutter), INV-TIME-003 day-resolution, census pins: pass. Spec traceability: red, see reds_by_name.",
+    "gitleaks": "gitleaks git --log-opts=origin/dev..HEAD: exit 0 (run before push)",
+    "forbidden_heads": "none of the four objects is present in this clone; the clone is shallow, so ancestry cannot be proved beyond that"
   },
   "reds_by_name": [
     "test/core/offline/sync_queue_sqlite_lock_test.dart: SQLite serializes queue mutations across independent engine connections (red in the baseline)",
-    "test/core/database/local_store_plaintext_purge_test.dart: INV-SEC-024 a purge that cannot delete the plaintext file blocks admission (file not touched; not in the baseline set; likely because this container runs tests as root)"
+    "test/core/database/local_store_plaintext_purge_test.dart: INV-SEC-024 a purge that cannot delete the plaintext file blocks admission. It makes the purge fail with chmod 500; this container runs as root, which that mode does not stop. It imports nothing this item changed.",
+    "scripts/check-spec-traceability.mjs: INV-AUTHZ-610 cites supabase/migrations/tests/session_elevations_school_duty.test.mjs that nothing executes (the same single failure on origin/dev dddcf09693)",
+    "scripts/check-openapi-freshness.mjs: nest build stops at src/common/testing/app-module-routes.spec-helper.ts:64 and :69 'Cannot find name jest' (reported for dev by the earlier lane); freshness of backend/openapi.json is therefore unverified"
   ],
   "changed_assertions": "none; no existing test was edited",
   "provisional": [
-    "The intent route applies only where the release gate admits attendance_records.upsert. With the shipped gate the online configured commit stays, because removing it would leave no build able to save attendance. Alternative if the owner wants one route: refuse every save until the profile is approved.",
+    "The intent route applies only where the release gate admits attendance_records.upsert. With the shipped gate the online configured commit stays, because removing it would leave no build able to save attendance. Alternative if the owner wants one route: refuse every save until the profile is approved. Reason for keeping it: the configured route is an accepted behaviour whose tests (for example fr_002_attendance_capture_test.dart) are named in docs/product/PRODUCT_DEVELOPMENT_TASKS.json, PRODUCT_TASK_BOUNDARIES.json and the invariants spec, which a lane may not edit.",
     "The configured session (attendance_sessions / attendance_session_marks) and the intent's register (attendance_records / attendance_entries) are different stores. Under the gate the screen reads marks, record id and version from GET /attendance/records only and opens no configured session.",
     "Under the gate the choices are present and absent only (no offline copy of the school's policy).",
     "While an intent is unsettled the register is read-only: one waiting intent per class and day.",
     "After a commit the register is read-only until it is read again while connected.",
     "A correction needs the server record id; an offline cache written before this change holds none and refuses.",
-    "A refused or conflicted register stays editable; the same content collapses onto the same intent, changed content makes a new one."
+    "A refused or conflicted register stays editable; the same content collapses onto the same intent, changed content makes a new one.",
+    "Pressing save again on a refused register with unchanged marks sends nothing and shows only the reason already on screen."
   ],
   "hand_written_lines": {
     "against": "git diff --numstat a458401518 8dfabbb35d",
@@ -48,6 +73,8 @@
     "tests": "388 added",
     "docs": "10 added"
   },
-  "join_steps": [],
+  "join_steps": [
+    "backend/openapi.json and the client projections: the earlier lane asked for a regeneration once the export builds. This item changes no route or DTO; the export still does not build, so whether that step is still needed is unverified."
+  ],
   "note": "dart format over features/attendance also rewrote ten files this item does not change; they were left uncommitted."
 }

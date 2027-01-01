@@ -131,6 +131,7 @@ import {
   proveSchoolGrantDoor,
 } from './G3.3.grant-door-rows.spec-helper';
 import { proveResearchCatalogue } from './G3.3.research-catalogue-rows.spec-helper';
+import { proveSchoolTypeOwner } from './G3.3.school-type-rows.spec-helper';
 import { proveSchoolCapabilityRead } from './G3.3.school-capability-read-rows.spec-helper';
 import {
   proveLearnerRecord,
@@ -203,6 +204,7 @@ import { proveCohortHolderRead } from './G3.3.cohort-holder-rows.spec-helper';
 const reflector = new Reflector();
 const PROVERS = {
   LINKED_OPTION: proveLinkedOption,
+  SCHOOL_TYPE_OWNER: proveSchoolTypeOwner,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
@@ -285,6 +287,11 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  // Feature 24 SV-8: the recorded owner of the tenant, in the handler.
+  SCHOOL_TYPE_OWNER: [
+    'school.institution_type.list',
+    'school.institution_type.pick',
+  ],
   STUDENTS_LIST_READ: ['students.picker.list'],
   // Feature 38 FR-015: no role; the stored named grant alone admits.
   // Feature 77 FR-025 to FR-028: the school-named approver, in the service.
@@ -511,6 +518,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'academic.level_structure.read',
     'academic.subject.read',
     'academic.locale_policy.read',
+    'locale.schema_variant.in_force_list',
     'academic.level_structure.create',
     'academic.level_structure.supersede',
     'academic.subject.create',

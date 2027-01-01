@@ -9750,6 +9750,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/privacy/rights-cases/{id}',
     tags: ['Locale Policy'],
   },
+  LocalePolicySchoolVariantsController_list: {
+    method: 'GET',
+    path: '/api/v1/academic/institution-schema-variants/in-force',
+    tags: ['Locale Policy'],
+  },
   LocalePolicySettingsController_view: {
     method: 'GET',
     path: '/api/v1/settings/locale-policy',
@@ -13311,6 +13316,16 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/access/duty-rules/school/drafts/{id}/publications',
     tags: ['Access - Duty rules'],
+  },
+  SchoolInstitutionTypeController_list: {
+    method: 'GET',
+    path: '/api/v1/organization/school-institution-types',
+    tags: ['Organization'],
+  },
+  SchoolInstitutionTypeController_pick: {
+    method: 'POST',
+    path: '/api/v1/organization/school-institution-types/{id}',
+    tags: ['Organization'],
   },
   SchoolMoveController_move: {
     method: 'POST',

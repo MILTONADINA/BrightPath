@@ -893,6 +893,34 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/platform/pricing/school-offers/:offerId/approve',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the owner picks the institution type (feature 24
+  // SV-8, SV-10). No register row names it. Ledger BM-242; no verifier report
+  // yet (this cloud build:
+  // docs/evidence/cloud-reports/b1231-j049-type-pick-report.json);
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'school.institution_type.list',
+    requirement: 'BP-SCHOOL-TYPE-LIST-001',
+    binding: 'GET /api/v1/organization/school-institution-types',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'school.institution_type.pick',
+    requirement: 'BP-SCHOOL-TYPE-PICK-001',
+    binding: 'POST /api/v1/organization/school-institution-types/:id',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: the school list of published schema choices (feature
+  // 24 SV-5). No register row names it. Ledger BM-242; no verifier report yet
+  // (this cloud build:
+  // docs/evidence/cloud-reports/b1229-schema-variant-screens-report.json);
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'locale.schema_variant.in_force_list',
+    requirement: 'BP-SCHEMA-VARIANT-LIST-001',
+    binding: 'GET /api/v1/academic/institution-schema-variants/in-force',
+    ledger: 'BM-242',
+  },
   // Supervisor ruling 2026-12-23, owner confirms before main. Built
   // 2026-12-29, not yet verified: no verifier report exists.
   {

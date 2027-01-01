@@ -1,0 +1,126 @@
+{
+  "brief": "b0101-admission-screens",
+  "verdict": "PARTIAL",
+  "head": "ee0f659a6ab63ced43523b53a77b5f70fe7ca99b",
+  "head_note": "last code commit; the report commit follows",
+  "base": "487a9945984df6a7a52b5b3b8aa426e5036eac67",
+  "brief_premise_not_true_on_dev": "No route under backend/src/tertiary declares a school-grant door (git grep of AdmitsSchoolGrant/AdmitsBySchoolGrant/AdmitsStaffByGrant there finds none), so a person holding only the stored grant is refused on every step of the chain (auth/roles.guard.ts role door; by code reading, not run). The doors in backend/src/university are structure, appointments, workload and thesis routes, not admission.",
+  "items": [
+    {
+      "item": 1,
+      "final": "no",
+      "built": "nothing",
+      "missing": [
+        "backend/src/tertiary/tertiary-policy.controller.ts:46 one-person publish; no draft, no second person, no grant door",
+        "the number-format policy exists as kind admission_number_format on that route (tertiary-policy.helper.ts TERTIARY_POLICY_KINDS); no new route is needed for it"
+      ]
+    },
+    {
+      "item": 2,
+      "final": "no",
+      "built": "nothing",
+      "missing": [
+        "backend/src/tertiary/tertiary-programme.controller.ts:70 one-person publish; no draft, no second person, no grant door; no staff list of offerings",
+        "backend/src/tertiary/tertiary-programme.controller.ts:55 inquiry needs an audience and no picker supplies one",
+        "the programme draft and offering publication forms in apps/portal/src/pages/tertiary/staff post to the university routes, which fill other tables than the tertiary_programme_offerings that an application reads"
+      ]
+    },
+    {
+      "item": 3,
+      "final": "no",
+      "built": "nothing",
+      "missing": [
+        "backend/src/tertiary/tertiary-admission.controller.ts:64 role labels only; tertiary.application.submit is not in auth/role-grants/school-capability.catalogue.ts",
+        "no paged list of published offerings or of applicants for the pickers"
+      ]
+    },
+    {
+      "item": 4,
+      "final": "no",
+      "built": "accept or decline from the case page, every reference read from the server",
+      "missing": [
+        "backend/src/tertiary/tertiary-admission.controller.ts:116 role labels only; tertiary.offer.respond is not a stored capability",
+        "no route reads one case: the page walks the queue by status (at most 20 pages) for the applicant reference",
+        "the server stores no check that offer_version or applicant_ref are unchanged on a replay (tertiary-offer-response.service.ts expected)"
+      ]
+    },
+    {
+      "item": 5,
+      "final": "no",
+      "built": "offer -> answer -> enrolment on the case page; review and decision were already there",
+      "missing": [
+        "application step (item 3)",
+        "backend/src/tertiary/tertiary-enrolment.controller.ts:53 role labels only; no live re-read after the lock, no ReplayedThrough (files of the J094 work, not changed)",
+        "no menu binding for /tertiary/admissions, so a grant-only person cannot reach the case from the menu"
+      ]
+    }
+  ],
+  "criteria": {
+    "AC1": "NOT MET: no whole-way test; the server refuses a grant-only person at every step",
+    "AC2": "MET for the two writes built (offer answer, enrolment) with a transport stub; not for items 1-3",
+    "AC3": "portal typecheck 0 errors; eslint clean on pages/tertiary/admissions; no portal failure that dev lacks"
+  },
+  "tests": {
+    "red_first": "CaseNextStep.b0101.test.tsx failed on the missing module before the code",
+    "new": "CaseNextStep.b0101.test.tsx: 11 tests pass",
+    "portal_full_suite": "before the last fix: Test Files 15 failed | 3510 passed (3525); Tests 42 failed | 31053 passed (31095). One failure was this branch's (source guard on awaited invalidation), fixed and rerun green.",
+    "portal_dev_same_files": "Test Files 14 failed | 1 passed (15); Tests 41 failed | 114 passed (155)",
+    "release_catalogue": "Test Suites: 66 passed, 66 total; Tests: 690 passed, 690 total",
+    "not_run": "backend type check and other backend suites (no backend file changed); Playwright"
+  },
+  "provisional": [
+    "The answer and enrol controls show only to a holder of tertiary.enrolment.create. For the answer it stands in for a capability that does not exist. With today's role-only routes a person therefore needs both the registrar role and that grant to use them.",
+    "The applicant reference is sent as the learner reference at enrolment.",
+    "A coded 4xx ends the intent; a lost answer, 408, 429, 5xx or an unfinished step-up keeps it. The intent is held in page memory and does not survive a reload.",
+    "No publish button for policies or programmes, because the server has no second person."
+  ],
+  "next_server_lane": [
+    "grant doors and capability ids (submit, offer respond, inquiry) on the tertiary chain routes, with the live re-read, ReplayedThrough and provenNoEffect",
+    "draft and second-person publication for tertiary policies and programme offerings",
+    "paged lists of offerings and applicants; a read of one case"
+  ],
+  "hand_written": "spec row in features/feature-84; receipt-census.json entry naming the new suite; CaseNextStep, OfferAnswerForm, EnrolApplicantForm, case-step-api and their test; ReviewerPacketPage mount",
+  "reds_by_name_also_on_dev": [
+    "src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts > FR-010 prototype modules stay absent > ships exactly the reviewed list A bindings, so no unbound portal entry is admitted",
+    "src/pages/assessments/AssessmentsManagement.quiz-journey.test.tsx > BPB-LMS-QUIZ-JOURNEY D4 joined journey > BP-BLUEPRINT-0657-AC-001: Publish an inaccessible question or an unapproved timing policy",
+    "src/pages/assessments/AssessmentsManagement.test.tsx > BPB-LMS-QUIZ-MODEL D4 joined journey > BP-BLUEPRINT-0643-AC-001: Omit scoring, publication, timing or attempt rules from a quiz",
+    "src/pages/assessments/AssessmentsManagement.test.tsx > BPB-LMS-QUIZ-MODEL D4 joined journey > BP-BLUEPRINT-0647-AC-001: Reorder questions after publishing a quiz version",
+    "src/tests/bindings-1/operations-census.test.ts > PB-15 no call to a path the backend does not publish > PB-15 allows the generated-operation request form in the flag reader only",
+    "src/tests/bindings-1/operations-census.test.ts > PB-15 no call to a path the backend does not publish > PB-15 invokes every export far enough to see what it sends",
+    "src/tests/bindings-1/screen-states.test.tsx > PB-10 release control flag screen states > PB-10 lists the served flag",
+    "src/tests/bindings-1/screen-states.test.tsx > PB-10 release control flag screen states > PB-10 says empty only when the server answered with no flags",
+    "src/tests/bindings-1/screens-a11y.test.tsx > affected screens: real MUI, axe and keyboard > J075 refused flags are not an empty inventory and retry is keyboard operable",
+    "src/tests/capability-ids/portal-capability-id-census.test.ts > capability ids the portal asks the projection for > feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every ask is read, and every passed-in id is accounted for",
+    "src/tests/capability-ids/portal-capability-id-census.test.ts > capability ids the portal asks the projection for > feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every id asked for is one the server can emit",
+    "src/tests/capability-ids/portal-capability-id-census.test.ts > capability ids the portal asks the projection for > feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every id asked for is published on a non-restricted stack to a role that uses the screen",
+    "src/tests/portal-navigation/teacherEntries.declarations.test.ts > P1-56 teacher entry declarations > /grades/class-entry declares no operation its screen does not call, and every one it does",
+    "src/tests/portal-navigation/teacherEntries.declarations.test.ts > P1-56 teacher entry declarations > /grades/manager declares no operation its screen does not call, and every one it does",
+    "src/tests/portal-navigation/teacherEntries.declarations.test.ts > P1-56 teacher entry declarations > /students declares no operation its screen does not call, and every one it does",
+    "src/tests/portal-navigation/teacherEntries.declarations.test.ts > P1-56 teacher entry declarations > /teacher/attendance/configured declares no operation its screen does not call, and every one it does",
+    "src/tests/portal-navigation/teacherEntries.declarations.test.ts > P1-56 teacher entry declarations > records for each declared operation the requirement the release catalogue gives it",
+    "src/tests/receipts/g52-receipt-census.test.ts > INV-VERIFY-217 named debt: intent-less portal writers > names every writer that sends a mutating call without minting an intent, and nothing else",
+    "src/tests/receipts/g52-receipt-census.test.ts > INV-VERIFY-217 receipt census of effectful portal saves > lists every effectful save unit and nothing else",
+    "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > advanced-analytics retains its original build override and precedence",
+    "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > analytics_kpis retains its original build override and precedence",
+    "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > bulk-sms retains its original build override and precedence",
+    "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > cohort-exports retains its original build override and precedence",
+    "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > consents_enforcement retains its original build override and precedence",
+    "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > entitlements_v1 retains its original build override and precedence",
+    "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > mobile-money-payments retains its original build override and precedence",
+    "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > multilingual_packs retains its original build override and precedence",
+    "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > networks_flow retains its original build override and precedence",
+    "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > offline_packs retains its original build override and precedence",
+    "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > otp_signup retains its original build override and precedence",
+    "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > parent-portal retains its original build override and precedence",
+    "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > payments_skeleton retains its original build override and precedence",
+    "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > payments_webhooks retains its original build override and precedence",
+    "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > per_schema_isolation retains its original build override and precedence",
+    "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > platform_console retains its original build override and precedence",
+    "src/tests/security/env-projection.test.ts > SEC-072 property-only environment projection preserves approved inputs > realtime-messaging retains its original build override and precedence",
+    "src/tests/security/no-api-service-worker-cache.test.ts > INV-SEC-047 portal service workers never cache /api/ > every application source file (any name or extension, tests excluded only under src/tests/) passes the positive global-object grammar",
+    "src/tests/security/portal-csv-guard.test.ts > SEC-013 static guard and hostile canaries reject raw CSV joins across portal source",
+    "src/tests/version-actions/portal-version-actions.test.tsx > J049 > freezes indeterminate entries and retries the identical intent and payload",
+    "src/tests/version-actions/portal-version-actions.test.tsx > J049 > sends the DTO shape; stale refusal keeps the draft, success shows new and original versions",
+    "src/tests/wave-e/attendance-wrappers.openapi.test.ts > attendance wrappers against the published contract > covers every backend-calling export of the two wrapper modules"
+  ]
+}

@@ -232,6 +232,8 @@ const TABLE = Object.entries({
   // Feature 91 FR-022 (J161): the named approver of assessor qualifications.
   competency_assessor_qualifications:
     'tvet.assessor_qualification_request.list',
+  'tvet.competency_rules': 'tvet.competency_rule_request.list',
+  'tvet.evidence_invalidation': 'tvet.outcome_invalidation_request.list',
 });
 
 beforeAll(() => {

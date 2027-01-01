@@ -49,6 +49,8 @@ export const RECORD_SCREEN_APPROVER_LISTS: Readonly<
   // Feature 91 FR-022 (J161): the approver of the family reads its requests.
   competency_assessor_qualifications:
     'tvet.assessor_qualification_request.list',
+  'tvet.competency_rules': 'tvet.competency_rule_request.list',
+  'tvet.evidence_invalidation': 'tvet.outcome_invalidation_request.list',
 });
 
 const restricted = () => isReleaseRestrictedRuntime(process.env);

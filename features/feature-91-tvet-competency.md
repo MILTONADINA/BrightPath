@@ -760,7 +760,7 @@ PROVISIONAL (owner confirms before main): a holder of the attempt or decision ca
 
 The screen `/tvet/governed` ("Competency approvals") is the portal surface of the FR-017 request and review chain. It decides nothing: every act is judged by its route.
 
-- J161 AC1: the menu entry opens only for a holder of `tvet.assessor_qualification_request.list` in the capability projection, which is answered to a person the school named for the family `competency_assessor_qualifications` (FR-022); never in a release-restricted runtime.
+- J161 AC1: the menu entry opens only for a holder of `tvet.assessor_qualification_request.list`, `tvet.competency_rule_request.list` or `tvet.outcome_invalidation_request.list` in the capability projection, each answered to a person the school named for its family (`competency_assessor_qualifications`, `tvet.competency_rules`, `tvet.evidence_invalidation`); never in a release-restricted runtime.
 - J161 AC2: a second person reads every stored value of a request, cleared and zero values included, and approves or rejects that request with a reason and evidence reference under one intent.
 - J161 AC3: the author of a request is offered no decision on it.
 - J161 AC4: a failed read is shown as "Could not load. Try again.", never as an empty list.

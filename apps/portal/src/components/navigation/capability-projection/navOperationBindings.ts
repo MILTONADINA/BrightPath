@@ -29,6 +29,11 @@ export const SURFACE_BINDINGS: Readonly<Record<string, string>> = Object.freeze(
  * FeePolicyDraftReadAuthority, any emergency duty of feature 09 FR-024.a).
  */
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]>> = Object.freeze({
+  // J160, J162: the other two request lists of the competency approvals screen.
+  '/tvet/governed': [
+    'tvet.competency_rule_request.list',
+    'tvet.outcome_invalidation_request.list',
+  ],
   '/tertiary/registration-rules': [
     'tertiary.registration_policy.publish',
     'tertiary.late_transition_policy.draft',

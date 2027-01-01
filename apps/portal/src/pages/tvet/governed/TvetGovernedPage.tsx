@@ -2,8 +2,14 @@ import { useState } from 'react';
 import { Alert, Stack, Tab, Tabs, Typography } from '@mui/material';
 import { useActingSchool } from '@/pages/academic/enrolment/useActingSchool';
 import { AssessorQualificationTab } from './AssessorQualificationTab';
+import { InvalidationTab } from './InvalidationTab';
+import { RuleTab } from './RuleTab';
 
-const TABS = [{ label: 'Assessor qualifications', Panel: AssessorQualificationTab }];
+const TABS = [
+  { label: 'Assessor qualifications', Panel: AssessorQualificationTab },
+  { label: 'Competency rules', Panel: RuleTab },
+  { label: 'Outcome invalidations', Panel: InvalidationTab },
+];
 
 export default function TvetGovernedPage() {
   const { organizationId, personId, ownGrants } = useActingSchool();

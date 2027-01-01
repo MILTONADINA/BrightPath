@@ -83,3 +83,46 @@ it('J161 AC4 a failed read is not shown as empty', async () => {
   expect(await screen.findByText('Could not load. Try again.')).toBeInTheDocument();
   expect(screen.queryByText('No requests yet.')).toBeNull();
 });
+
+it.each([
+  ['Competency rules', 'tvet.competency_rule_request.list', 'competency-rule-requests'],
+  [
+    'Outcome invalidations',
+    'tvet.outcome_invalidation_request.list',
+    'outcome-invalidation-requests',
+  ],
+])('J160/J162 the %s tab reads its own requests and has a way in', async (tab, held, path) => {
+  const found: string[] = [];
+  addBoundScreenNavItems(
+    (item) => found.push(item.href),
+    (p) => opensRoute(p, NAV_OPERATION_BINDINGS[p], new Set([held]))
+  );
+  expect(found).toContain('/tvet/governed');
+  view();
+  fireEvent.click(screen.getByRole('tab', { name: tab }));
+  await waitFor(() =>
+    expect(api.request.mock.calls.some(([call]) => call.url === `/tvet/${path}`)).toBe(true)
+  );
+});
+
+it('J162 the draft sends the ids it was given under one intent', async () => {
+  view();
+  fireEvent.click(screen.getByRole('tab', { name: 'Outcome invalidations' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Draft an invalidation' }));
+  const type = (label: RegExp, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  type(/Outcome id/, ' o-1 ');
+  type(/Rule version id/, 'v-1');
+  type(/Effective from/, '2027-01-01T08:00');
+  type(/Reason/, 'wrong learner');
+  type(/Evidence reference/, 'ref');
+  fireEvent.click(screen.getByRole('button', { name: 'Send for approval' }));
+  await waitFor(() => expect(api.request.mock.calls.some(([c]) => c.data)).toBe(true));
+  const call = api.request.mock.calls.map(([c]) => c).find((c) => c.data)!;
+  expect(call.data).toMatchObject({
+    organization_id: 'school-a',
+    outcome_id: 'o-1',
+    expected_rule_version_id: 'v-1',
+  });
+  expect(call.headers['Idempotency-Key']).toBe(call.data.intent_id);
+});

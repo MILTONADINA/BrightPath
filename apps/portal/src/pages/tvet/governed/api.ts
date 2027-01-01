@@ -18,6 +18,18 @@ export const QUALIFICATION_OPERATIONS: Operations = {
   review: API_OPERATIONS.TvetAssessorQualificationController_review,
 };
 
+export const RULE_OPERATIONS: Operations = {
+  list: API_OPERATIONS.TvetRuleRequestController_list,
+  submit: API_OPERATIONS.TvetRuleRequestController_submit,
+  review: API_OPERATIONS.TvetRuleRequestController_review,
+};
+
+export const INVALIDATION_OPERATIONS: Operations = {
+  list: API_OPERATIONS.TvetInvalidationRequestController_list,
+  submit: API_OPERATIONS.TvetInvalidationRequestController_submit,
+  review: API_OPERATIONS.TvetInvalidationRequestController_review,
+};
+
 export interface GovernedRequest {
   id: string;
   author_id: string;

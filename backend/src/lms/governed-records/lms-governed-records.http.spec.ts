@@ -218,6 +218,45 @@ describe.each(CASES)('governed $family', (of) => {
     expect(world.rows('lms_governed_records')).toHaveLength(0);
   });
 
+  it.each(['the second factor ends', 'the nomination is withdrawn'])(
+    'publication writes nothing when %s during the lock wait',
+    async (what) => {
+      const { world, state, nominate } = school(of);
+      world.named(of.capability);
+      const named = nominate();
+      const author = await as(world, PERSON);
+      const made = await author.post(drafts(of)).send(draft(of)).expect(201);
+      const other = await as(world, PUBLISHER);
+      world.db.$executeRaw = () => {
+        if (what === 'the second factor ends') state.secondFactor = false;
+        else
+          world.rows('access_grant_revocations').push({
+            tenant_id: named.tenant_id,
+            organization_id: named.organization_id,
+            grant_id: named.id,
+          });
+        return Promise.resolve(1);
+      };
+      await other
+        .post(publish(of, made.body.id))
+        .send(publication())
+        .expect(403);
+      expect(world.rows('lms_governed_records')).toHaveLength(1);
+    },
+  );
+
+  it('a second factor that ends during the lock wait writes no draft', async () => {
+    const { world, state } = school(of);
+    world.named(of.capability);
+    const author = await as(world, PERSON);
+    world.db.$executeRaw = () => {
+      state.secondFactor = false;
+      return Promise.resolve(1);
+    };
+    await author.post(drafts(of)).send(draft(of)).expect(403);
+    expect(world.rows('lms_governed_records')).toHaveLength(0);
+  });
+
   it('a stored answer needs the same live authority', async () => {
     const { world } = school(of);
     const held = world.named(of.capability);

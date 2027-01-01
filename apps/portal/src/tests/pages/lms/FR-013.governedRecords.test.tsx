@@ -7,9 +7,10 @@ import GovernedRecordsPage from '@/pages/lms/governed/GovernedRecordsPage';
 import { opensRoute, NAV_ALSO_ADMITS } from '@/components/navigation/capability-projection/navOperationBindings';
 
 const request = vi.fn();
+const acting = vi.hoisted(() => ({ school: 'school-1' }));
 vi.mock('@/lib/backend-api', () => ({ backendApi: { request: (config: unknown) => request(config) } }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ getCurrentOrganizationId: () => 'school-1' }),
+  useAuth: () => ({ getCurrentOrganizationId: () => acting.school }),
 }));
 
 interface Sent {
@@ -38,6 +39,7 @@ beforeEach(() => {
   rows = [];
   failures = 0;
   writes.length = 0;
+  acting.school = 'school-1';
   request.mockImplementation((config: Sent) => {
     if (config.method.toUpperCase() === 'POST') {
       writes.push(config);
@@ -82,6 +84,9 @@ describe('governed records screen', () => {
     await user.click(save);
     await waitFor(() => expect(writes).toHaveLength(3));
     expect(new Set(writes.map((w) => w.data?.intentId)).size).toBe(1);
+    // The same intent must carry the same content, or the server answers 409.
+    expect(writes[1].data).toEqual(writes[0].data);
+    expect(writes[2].data).toEqual(writes[0].data);
     expect(writes[0].data).toMatchObject({
       schoolId: 'school-1',
       action: 'place',
@@ -107,6 +112,27 @@ describe('governed records screen', () => {
     await user.click(save);
     await waitFor(() => expect(writes).toHaveLength(2));
     expect(writes[1].data?.intentId).not.toBe(writes[0].data?.intentId);
+  });
+
+  it('reads again under the other school and shows none of the first school', async () => {
+    rows = [draftRow];
+    const client = new QueryClient();
+    const page = () => (
+      <QueryClientProvider client={client}>
+        <GovernedRecordsPage />
+      </QueryClientProvider>
+    );
+    const view = render(page());
+    await screen.findByRole('table');
+    acting.school = 'school-2';
+    rows = [];
+    request.mockClear();
+    view.rerender(page());
+    await screen.findByText(/No records yet/);
+    expect(screen.queryByRole('table')).toBeNull();
+    const asked = request.mock.calls.map(([config]) => JSON.stringify(config));
+    expect(asked.some((config) => config.includes('school-2'))).toBe(true);
+    expect(asked.some((config) => config.includes('school-1'))).toBe(false);
   });
 
   it('publishes the version that is shown', async () => {

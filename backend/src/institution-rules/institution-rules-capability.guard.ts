@@ -2,6 +2,7 @@ import {
   applyDecorators,
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Inject,
   Injectable,
   Logger,
@@ -43,8 +44,11 @@ export const RequireInstitutionRulesCapability = (
     return required;
   return applyDecorators(
     required,
-    ReplayedThrough(async (prisma, _tenant, stored, request) => {
-      const scoped: InstitutionRulesRequest = request;
+    ReplayedThrough(async (prisma, _tenant, stored, context) => {
+      if (!context) throw new ForbiddenException();
+      const scoped = context
+        .switchToHttp()
+        .getRequest<InstitutionRulesRequest>();
       const ctx = rulesContextOf(scoped, scoped.body?.organization_id);
       await prisma.$transaction((tx) =>
         requireLiveRuleDuty(tx, ctx, capability),

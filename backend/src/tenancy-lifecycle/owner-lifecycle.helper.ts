@@ -39,11 +39,12 @@ export const ownerReplay: ReplayView = async (
   prisma,
   tenant,
   cached,
-  request,
+  context,
 ) => {
+  const request = context?.switchToHttp().getRequest<RoleScopedRequest>();
   if (!request || !tenant || deriveCredentialChannel(request) !== 'BFF_SESSION')
     denied();
-  const actor = requestGrantPrincipalId(request as RoleScopedRequest);
+  const actor = requestGrantPrincipalId(request);
   await prisma.$transaction((tx) => lockCurrentOwner(tx, tenant, actor));
   return cached;
 };

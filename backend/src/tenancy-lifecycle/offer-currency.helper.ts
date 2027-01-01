@@ -10,7 +10,7 @@ interface OfferCurrency {
 }
 
 /** The entitlement names an offer switches on; an explicit false is none. */
-function switchedOn(entitlements: unknown): string[] {
+export function switchedOn(entitlements: unknown): string[] {
   return entitlements && typeof entitlements === 'object'
     ? Object.entries(entitlements)
         .filter(([, value]) => value !== false)

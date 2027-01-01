@@ -127,6 +127,14 @@ export class TenantSubscriptionTermsView {
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   activated_at!: string | null;
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'A payment is held for reconciliation',
+  })
+  held_reason!: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  paid_evidence_at!: string | null;
 }
 
 /** The tenant_subscription row activation set (BP-SAAS-ACTIVATE row 3). */

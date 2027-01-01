@@ -1011,6 +1011,54 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       ).resolves.toMatchObject({ items: [] });
     });
 
+    it('keeps the payment and holds the terms when the contract would mix currencies', async () => {
+      // J111: approved in KES, then a second switch is published in USD while
+      // the payment is still pending.
+      const school = await contracted(checker, checker, {
+        'kes.labs': true,
+        'late.school': true,
+      });
+      await publishFeature('late.school', '3.00', 'USD');
+      expect(await paid(school.tenant, school.effect)).toBe('held');
+      expect(await paid(school.tenant, school.effect)).toBe('held');
+      const [terms] = await rows<Record<string, unknown>>(Prisma.sql`
+        SELECT state, activated_at, held_reason, paid_evidence_at, evidence_ref
+        FROM public.tenant_subscription_terms WHERE tenant_id = ${school.tenant}::uuid`);
+      expect(terms).toMatchObject({
+        state: 'pending_evidence',
+        activated_at: null,
+        held_reason: 'CURRENCY_MIXED',
+        evidence_ref: 'RECEIPT-1',
+      });
+      expect(terms.paid_evidence_at).toBeInstanceOf(Date);
+      expect(
+        await prisma.tenant_subscription.count({
+          where: { tenant_id: school.tenant },
+        }),
+      ).toBe(0);
+      expect(
+        await prisma.audit_logs.count({
+          where: {
+            tenant_id: school.tenant,
+            action: 'SAAS_ACTIVATE_HELD',
+          },
+        }),
+      ).toBe(1);
+      expect(await instances(school.tenant)).toBe(0);
+      // A later refusal never discards a payment already seen.
+      expect(
+        await new SubscriptionActivationService(prisma, {
+          verify: () => Promise.resolve('indeterminate'),
+          expectedMerchantRef: () => 'MERCHANT',
+        }).reconcileCallback({
+          merchant_ref: 'MERCHANT',
+          tenant_id: school.tenant,
+          effect_id: school.effect,
+          outcome: 'refused',
+        }),
+      ).toBe('ignored');
+    });
+
     it('refuses a price its currency cannot carry', async () => {
       as(maker);
       await post({

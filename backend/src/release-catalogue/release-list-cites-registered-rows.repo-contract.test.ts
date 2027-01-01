@@ -75,6 +75,31 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/platform/feature-catalogue/:id/publications',
     ledger: 'BM-346',
   },
+  // Feature 67 FR-013 and feature 69 FR-002.a governed LMS records. No
+  // registered row names these operations; each is on no release list.
+  ...(
+    [
+      ['lms.discussion.hold.draft', 'POST', 'discussion-holds/drafts'],
+      [
+        'lms.discussion.retention_plan.draft',
+        'POST',
+        'discussion-retention/drafts',
+      ],
+      ['lms.offline.quiz.proof.draft', 'POST', 'offline-quiz-proofs/drafts'],
+      [
+        'lms.governed.record.publish',
+        'POST',
+        ':family/drafts/:draftId/publication',
+      ],
+      ['lms.governed.record.list', 'GET', ':family/records'],
+      ['lms.governed.record.post_options', 'GET', ':family/contributions'],
+    ] as const
+  ).map(([operation, method, path]) => ({
+    operation,
+    requirement: operation,
+    binding: `${method} /api/v1/lms/governed/${path}`,
+    ledger: 'BM-242',
+  })),
   // J143/J144/J190 BM-242: school review has no registered requirement; disabled.
   // Review: merge-receipts/verifier-codex-old-governance-a9a6d453e8.json
   // supervisor ruling 2026-12-23, owner confirms before main

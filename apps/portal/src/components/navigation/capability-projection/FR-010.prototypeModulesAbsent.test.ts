@@ -289,6 +289,8 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/finance/payment-status', 'finance.payment_status.read'],
       // Reviewed J082: CurrentTransitionPage, @AdmitsSchoolGrant('employment.exit.read').
       ['/employment/current-transition', 'employment.exit.read'],
+      // Feature 67 FR-013: the governed LMS records page.
+      ['/lms/governed-records', 'lms.discussion.hold.draft'],
       // Reviewed (feature 09 FR-024.a): the moderation list is opened by triage and
       // EmergencyConsolePage opens for any emergency duty; both are named school
       // grants the backend checks again on every call (StoredCommCapabilityGrants).

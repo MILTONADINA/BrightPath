@@ -10434,6 +10434,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...subjectDesignationEntries(),
   ...admissionsPolicySetUpEntries(),
   ...tenantOwnerLifecycleEntries(),
+  ...lmsGovernedRecordEntries(),
   // Feature 30 FR-096 and FR-097: the school set-up doors, DISABLED (pending
   // requirement ids of their own, ledger BM-242; on no release list).
   // INTENT_ID is the only value an effectful row may declare: neither route
@@ -14455,6 +14456,102 @@ function waveBEntries(): CatalogueEntry[] {
       };
     }),
   );
+}
+
+// Feature 67 FR-013.a to FR-013.c and feature 69 FR-002.a: governed LMS records.
+// PENDING REGISTRATION: each cites its own id and is on no release list.
+function lmsGovernedRecordEntries(): CatalogueEntry[] {
+  const row = (
+    id: string,
+    binding: string,
+    purpose: string,
+    duty: string,
+    projection: string,
+  ): CatalogueEntry => {
+    const read = binding.startsWith('GET ');
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: 'backend',
+      binding,
+      client_versions: [],
+      requirement_id: id,
+      acceptance_ids: [id],
+      scope_kind: 'TENANT_SCHOOL_RESOURCE',
+      authentication_class: 'USER',
+      dependencies: [],
+      data_class: 'TENANT_ACADEMIC_RECORD',
+      effect_class: read ? 'NONE' : 'ZERO_OR_ONE',
+      idempotency: read ? 'NONE' : 'INTENT_ID',
+      gates: [
+        'supabase-session',
+        'school-capability-or-named-approver',
+        'tenant-school-predicate',
+        read ? 'read-only' : 'intent-idempotency',
+        'manifest-admission',
+      ],
+      audit_policy: read
+        ? 'denial-audited-no-payload'
+        : 'append-only-versioned-record',
+      signals: ['operation_gate_denied_total'],
+      recovery_path: read
+        ? 'stateless read; no effect to replay'
+        : 'repeat the same intent and body; the recorded result is returned',
+      purpose,
+      resource_scope:
+        'governed LMS records of one school of the session tenant',
+      duty_separation: duty,
+      projection,
+      effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  };
+  const drafter = 'the drafter never publishes the draft';
+  const record = 'the governed record fields';
+  return [
+    row(
+      'lms.discussion.hold.draft',
+      'POST /api/v1/lms/governed/discussion-holds/drafts',
+      'draft a hold on a discussion post or its release',
+      drafter,
+      record,
+    ),
+    row(
+      'lms.discussion.retention_plan.draft',
+      'POST /api/v1/lms/governed/discussion-retention/drafts',
+      'draft a discussion retention plan version',
+      drafter,
+      record,
+    ),
+    row(
+      'lms.offline.quiz.proof.draft',
+      'POST /api/v1/lms/governed/offline-quiz-proofs/drafts',
+      'draft an offline quiz proof receipt',
+      drafter,
+      record,
+    ),
+    row(
+      'lms.governed.record.publish',
+      'POST /api/v1/lms/governed/:family/drafts/:draftId/publication',
+      "publish another person's draft",
+      'only the person the school named for the family, never the drafter',
+      record,
+    ),
+    row(
+      'lms.governed.record.list',
+      'GET /api/v1/lms/governed/:family/records',
+      'list the governed records of one school, pages of 50',
+      'a drafter or a named approver of the family',
+      record,
+    ),
+    row(
+      'lms.governed.record.post_options',
+      'GET /api/v1/lms/governed/:family/contributions',
+      'list the discussion posts a record can name, pages of 50',
+      'a drafter or a named approver of the family',
+      'post id, forum title, author name and time; never the text',
+    ),
+  ];
 }
 
 // Feature 36 FR-013 to FR-017a; kept equal to fragments/tenant-owner-lifecycle.

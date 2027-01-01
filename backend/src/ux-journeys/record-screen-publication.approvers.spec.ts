@@ -226,6 +226,9 @@ const TABLE = Object.entries({
     'university.research_catalogue.activation_list',
   'access.duty_conflicts': 'access.duty_rules.school.draft_list',
   'academic.subject_catalogue': 'academic.subject_catalogue.draft_list',
+  'lms.discussion_holds': 'lms.governed.record.list',
+  'lms.discussion_retention': 'lms.governed.record.list',
+  'lms.offline_quiz_proofs': 'lms.governed.record.list',
 });
 
 beforeAll(() => {

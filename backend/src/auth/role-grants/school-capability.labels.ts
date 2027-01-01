@@ -398,6 +398,9 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'lms.offline.preload.authorize':
       'Allow lessons to be saved for offline use',
     'lms.offline.quiz.package': 'Prepare quizzes for offline use',
+    'lms.offline.quiz.proof.draft': 'Draft offline quiz proof receipts',
+    'lms.discussion.hold.draft': 'Draft holds on discussion posts',
+    'lms.discussion.retention_plan.draft': 'Draft discussion retention plans',
     'lms.quiz.attempts_read': 'View quiz attempts',
     'lms.quiz.author': 'Write quizzes',
     'lms.quiz.key.read': 'View quiz answer keys',

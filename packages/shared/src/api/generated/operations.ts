@@ -4010,11 +4010,6 @@ export const API_OPERATIONS = {
     path: '/api/v1/communication/moderation/decisions/{decisionId}/restrictions',
     tags: ['Communication'],
   },
-  CommModerationRemedyTargetsController_list: {
-    method: 'GET',
-    path: '/api/v1/communication/moderation/decisions/{decisionId}/remedy-targets',
-    tags: ['Communication'],
-  },
   CommOutboxController_enqueue: {
     method: 'POST',
     path: '/api/v1/communication/outbox',
@@ -9755,20 +9750,35 @@ export const API_OPERATIONS = {
     path: '/api/v1/lms/forums/{forumId}/posts',
     tags: ['LMS'],
   },
-  LmsGovernanceController_history: {
-    method: 'GET',
-    path: '/api/v1/lms/governance/{family}/versions',
-    tags: ['LMS Governance'],
-  },
-  LmsGovernanceController_publish: {
+  LmsGovernedRecordsController_draftHold: {
     method: 'POST',
-    path: '/api/v1/lms/governance/{family}/versions',
-    tags: ['LMS Governance'],
+    path: '/api/v1/lms/governed/discussion-holds/drafts',
+    tags: ['LMS Governed Records'],
   },
-  LmsGovernanceController_sources: {
+  LmsGovernedRecordsController_draftPlan: {
+    method: 'POST',
+    path: '/api/v1/lms/governed/discussion-retention/drafts',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsController_draftProof: {
+    method: 'POST',
+    path: '/api/v1/lms/governed/offline-quiz-proofs/drafts',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsController_publish: {
+    method: 'POST',
+    path: '/api/v1/lms/governed/{family}/drafts/{draftId}/publication',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsReadsController_contributions: {
     method: 'GET',
-    path: '/api/v1/lms/governance/{family}/sources',
-    tags: ['LMS Governance'],
+    path: '/api/v1/lms/governed/{family}/contributions',
+    tags: ['LMS Governed Records'],
+  },
+  LmsGovernedRecordsReadsController_records: {
+    method: 'GET',
+    path: '/api/v1/lms/governed/{family}/records',
+    tags: ['LMS Governed Records'],
   },
   LmsMaterialContentController_read: {
     method: 'GET',
@@ -12590,26 +12600,6 @@ export const API_OPERATIONS = {
       'x-brightpath-capabilities': [],
       'x-brightpath-effect': 'NONE',
       'x-brightpath-operation': 'PROGRESSION_POLICY_READ',
-    },
-  },
-  ProgressionPolicyReferencesController_add: {
-    method: 'POST',
-    path: '/api/v1/progression/policy-references',
-    tags: ['Learner membership'],
-    extensions: {
-      'x-brightpath-capabilities': [],
-      'x-brightpath-effect': 'ZERO_OR_ONE',
-      'x-brightpath-operation': 'PROGRESSION_POLICY_REFERENCE_ADD',
-    },
-  },
-  ProgressionPolicyReferencesController_list: {
-    method: 'GET',
-    path: '/api/v1/progression/policy-references',
-    tags: ['Learner membership'],
-    extensions: {
-      'x-brightpath-capabilities': [],
-      'x-brightpath-effect': 'NONE',
-      'x-brightpath-operation': 'PROGRESSION_POLICY_REFERENCE_LIST',
     },
   },
   ProviderCallbackController_receive: {

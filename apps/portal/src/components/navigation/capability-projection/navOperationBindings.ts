@@ -252,6 +252,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Feature 16 (J082 way in): CurrentTransitionPage reads GET /employment-exit/staff
   // and the current transition, both @AdmitsSchoolGrant('employment.exit.read').
   '/employment/current-transition': 'employment.exit.read',
+  // Feature 67 FR-013 GovernedRecordsPage calls /lms/governed/*; the other
+  // drafting grants and the approvers' list are in NAV_ALSO_ADMITS.
+  '/lms/governed-records': 'lms.discussion.hold.draft',
   // Feature 09 FR-024.a: named school grants. The moderation case list is opened
   // by triage (a view-only holder is in NAV_OPENS_BY_LINK); EmergencyConsolePage
   // opens for any emergency duty (NAV_ALSO_ADMITS). Appended last.
@@ -292,6 +295,12 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]
     'activity.participation.record',
     'learner.certificate_record.version.draft',
     'learner.record.version.list',
+  ],
+  '/lms/governed-records': [
+    'lms.discussion.retention_plan.draft',
+    'lms.offline.quiz.proof.draft',
+    // A named approver of any of the three families is answered this list.
+    'lms.governed.record.list',
   ],
   '/records/staff': [
     'staffing.subject_assignment.version.draft',

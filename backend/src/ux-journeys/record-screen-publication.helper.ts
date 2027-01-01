@@ -42,6 +42,10 @@ export const RECORD_SCREEN_APPROVER_LISTS: Readonly<
     'university.research_catalogue.activation_list',
   'access.duty_conflicts': 'access.duty_rules.school.draft_list',
   'academic.subject_catalogue': 'academic.subject_catalogue.draft_list',
+  // Feature 67 FR-013, feature 69 FR-002.a: one records screen, three families.
+  'lms.discussion_holds': 'lms.governed.record.list',
+  'lms.discussion_retention': 'lms.governed.record.list',
+  'lms.offline_quiz_proofs': 'lms.governed.record.list',
 });
 
 const restricted = () => isReleaseRestrictedRuntime(process.env);

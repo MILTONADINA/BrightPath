@@ -255,6 +255,18 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: `employment.record.${act}`,
     proofs: ['src/staff/employment-ruled-acts.spec.ts'],
   })),
+  // Governed LMS records: the drafter never publishes.
+  // Review file: merge-receipts/verifier-lead-b0101-old-records.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  ...[
+    'lms.discussion.hold.draft',
+    'lms.discussion.retention_plan.draft',
+    'lms.offline.quiz.proof.draft',
+    'lms.governed.record.publish',
+  ].map((id) => ({
+    id,
+    proofs: ['src/lms/governed-records/lms-governed-records.http.spec.ts'],
+  })),
   // Feature 09 FR-024.d. no accepted review on file;
   // supervisor ruling 2026-12-23, owner confirms before main.
   {
@@ -720,6 +732,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'tvet.certification_rule_version.list',
   'tvet.certification_rule_programme.list',
   'university.curriculum_rule_version.list',
+  // Governed LMS reads: they record and decide nothing.
+  // Review file: merge-receipts/verifier-lead-b0101-old-records.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'lms.governed.record.list',
+  'lms.governed.record.post_options',
   // Feature 09: parties are refused; the text names no second actor.
   // no accepted review on file; supervisor ruling
   // 2026-12-23, owner confirms before main.

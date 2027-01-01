@@ -151,6 +151,7 @@ import { AuthorityGenerationGuard } from './tenancy-lifecycle/authority-generati
 import { LifecycleBoundaryGuard } from './tenancy-lifecycle/lifecycle-boundary.guard';
 import { PlatformTenantLifecycleModule } from './platform/tenant-lifecycle/platform-tenant-lifecycle.module';
 import { LmsModule } from './lms/lms.module';
+import { LmsGovernedRecordsModule } from './lms/governed-records/lms-governed-records.module';
 import { LmsOfflineExperienceModule } from './lms/lms-offline-experience.module';
 import { OfflineModule } from './offline/offline.module';
 import { AdminModule } from './admin/admin.module';
@@ -400,6 +401,7 @@ import { PlatformPricingModule } from './platform-pricing/platform-pricing.modul
     PlatformTenantLifecycleModule,
     LmsModule,
     LmsOfflineExperienceModule,
+    LmsGovernedRecordsModule,
     OfflineModule,
     AdminModule,
     AuthCalendarBillingModule,

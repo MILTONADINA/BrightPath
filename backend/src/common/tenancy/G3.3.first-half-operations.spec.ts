@@ -227,6 +227,7 @@ import {
   proveLevelHolderRead,
   proveLevelSchoolsRead,
 } from './G3.3.grade-level-rows.spec-helper';
+import { proveLmsGoverned } from './G3.3.lms-governed-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -253,6 +254,9 @@ const PROVERS = {
   HIRE_EXISTING_MEMBER: proveHireExistingMember,
   EMPLOYMENT_RECORD: proveEmploymentRecord,
   SECTION_LINK: proveSectionLink,
+  // Review file: merge-receipts/verifier-lead-b0101-old-records.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  LMS_GOVERNED: proveLmsGoverned,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
   OWN_RESEARCH: proveOwnResearch,
@@ -721,6 +725,16 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'progression.policy.version.read',
     'progression.policy.reference.add',
     'progression.policy.references.list',
+  ],
+  // Review file: merge-receipts/verifier-lead-b0101-old-records.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  LMS_GOVERNED: [
+    'lms.discussion.hold.draft',
+    'lms.discussion.retention_plan.draft',
+    'lms.offline.quiz.proof.draft',
+    'lms.governed.record.publish',
+    'lms.governed.record.list',
+    'lms.governed.record.post_options',
   ],
   SECTION_LINK: [
     'enrolment.cohort_section_link.publish',

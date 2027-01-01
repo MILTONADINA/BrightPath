@@ -578,9 +578,24 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'tvet.certification_rule.read': { spec: '91:28', mfa: 'REQUIRED' },
   'tvet.certification_rule.version': { spec: '91:28', mfa: 'REQUIRED' },
   // feature 88 FR-025 (PROVISIONAL, J103): named-only university course duties.
-  'academic.structure.manage': { spec: '88:825', mfa: 'REQUIRED' },
-  'university.course.draft': { spec: '88:137', mfa: 'REQUIRED' },
-  'university.course.publish': { spec: '88:137', mfa: 'REQUIRED' },
+  // BM-242: each duty follows its own PENDING_REGISTRATION row, not a release list.
+  // merge-receipts/verifier-j103-4468a193e7.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'academic.structure.manage': {
+    spec: '88:825',
+    mfa: 'REQUIRED',
+    requirement: 'BP-STRUCTURE-FACULTYCREATE-001',
+  },
+  'university.course.draft': {
+    spec: '88:137',
+    mfa: 'REQUIRED',
+    requirement: 'BP-UNIVERSITY-COURSE-DRAFT-001',
+  },
+  'university.course.publish': {
+    spec: '88:137',
+    mfa: 'REQUIRED',
+    requirement: 'BP-UNIVERSITY-COURSE-PUBLISH-001',
+  },
   'university.curriculum_rule.read': { spec: '91:28', mfa: 'REQUIRED' },
   'university.curriculum_rule.version': { spec: '91:28', mfa: 'REQUIRED' },
   'webhook.configure': { spec: '76:18', mfa: 'REQUIRED' },

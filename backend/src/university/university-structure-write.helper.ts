@@ -72,21 +72,30 @@ export async function structureWrite<T, A extends StructureActor>(
   duty: CourseDuty,
   work: (tx: Prisma.TransactionClient, live: A) => Promise<T>,
 ): Promise<T> {
-  const lockKey = `university-structure:${actor.tenantId}`;
-  try {
-    return await prisma.$transaction(
-      async (tx) => {
-        await tx.$executeRaw(
-          Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`,
-        );
-        const schools = await schoolsStillHeld(tx, actor, duty);
-        return work(tx, { ...actor, schools });
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
-    );
-  } catch (error) {
+  return structureTransaction(prisma, actor.tenantId, async (tx) => {
+    const schools = await schoolsStillHeld(tx, actor, duty);
+    return work(tx, { ...actor, schools });
+  }).catch((error: unknown) => {
     throw refusal(error);
-  }
+  });
+}
+
+/** Includes programme drafts, whose department reference has no FK lock. */
+export function structureTransaction<T>(
+  prisma: PrismaService,
+  tenantId: string,
+  work: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  const lockKey = `university-structure:${tenantId}`;
+  return prisma.$transaction(
+    async (tx) => {
+      await tx.$executeRaw(
+        Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`,
+      );
+      return work(tx);
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+  );
 }
 
 const STRUCTURE_DUTY: CourseDuty = 'academic.structure.manage';

@@ -113,6 +113,7 @@ describe('department delete / programme creation serialization', () => {
         }),
       },
       university_course_versions: { count: jest.fn(async () => 0) },
+      academic_programme_drafts: { count: jest.fn(async () => 0) },
       university_courses: {
         count: jest.fn(async ({ where }: { where: Record<string, string> }) => {
           guardRead.resolve();
@@ -129,6 +130,8 @@ describe('department delete / programme creation serialization', () => {
           const values = Array.isArray(query)
             ? []
             : (query as Prisma.Sql).values;
+          if (values.some((value) => value === 'f1'))
+            return [{ organization_id: 'leaf-1' }];
           const scoped =
             values.includes(DEPARTMENT as never) &&
             values.includes(TENANT as never);
@@ -211,6 +214,9 @@ describe('department delete / programme creation serialization', () => {
     await db.service.deleteDepartment(CONTEXT, DEPARTMENT);
 
     expect(db.prisma.$transaction as jest.Mock).toHaveBeenCalledTimes(1);
+    expect(db.prisma.$executeRaw).toHaveBeenCalledWith(
+      expect.objectContaining({ values: [`university-structure:${TENANT}`] }),
+    );
     // The guard must be taken under SELECT ... FOR UPDATE, tenant-scoped.
     expect(db.lockSql.some((sql) => sql.includes('FOR UPDATE'))).toBe(true);
     const values = (db.prisma.$queryRaw as jest.Mock).mock.calls[0][0].values;

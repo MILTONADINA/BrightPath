@@ -10,6 +10,7 @@ import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-hos
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { LIST_A_OPERATION_IDS } from '../auth/role-grants/first-school-role.catalogue';
+import { releaseRequirementOf } from '../auth/role-grants/school-capability-holding.helper';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import {
   assertRequirementAdmitted,
@@ -1122,6 +1123,17 @@ const cites = (entry: {
 }): string => `${entry.catalogue_operation_id} cites ${entry.requirement_id}`;
 
 describe('INV-AUTHZ-566 release list and catalogue cite registered rows', () => {
+  it.each([
+    'academic.structure.manage',
+    'university.course.draft',
+    'university.course.publish',
+  ])('J103 AC3 %s projects only through its own pending row', (operation) => {
+    const row = PENDING_REGISTRATION.find(
+      (entry) => entry.operation === operation,
+    );
+    expect(row).toBeDefined();
+    expect(releaseRequirementOf(operation)).toBe(row?.requirement);
+  });
   it('reads a register, a list A and the controls, none empty', () => {
     expect(registered.size).toBeGreaterThan(100);
     expect(listA.size).toBeGreaterThan(0);

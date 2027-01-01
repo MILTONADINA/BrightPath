@@ -11,7 +11,9 @@ import {
   conflict,
   courseAudit,
   courseFields,
+  departmentSchool,
   draftView,
+  notFound,
   intentDigest,
   type CourseActor,
 } from './university-course-writer.helper';
@@ -49,6 +51,8 @@ export class UniversityCourseWriterService {
           prior.intent_digest !== digest
         )
           throw conflict('INTENT_ID_REUSED', 'intent_id was already used');
+        const school = await departmentSchool(tx, actor, prior.department_id);
+        if (school !== prior.organization_id) throw notFound('Draft');
         return draftView(prior, actor.userId);
       }
       const receipt = await tx.university_course_discards.findFirst({

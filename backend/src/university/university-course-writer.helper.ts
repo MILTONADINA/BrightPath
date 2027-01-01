@@ -49,6 +49,20 @@ export const intentDigest = (dto: CreateCourseCatalogueDraftDto): string =>
     )
     .digest('hex');
 
+/** A version and its department must still belong to the same granted leaf. */
+export function currentVersionScope({ tenantId, schools }: CourseActor) {
+  return {
+    tenant_id: tenantId,
+    OR: schools.map((organization_id) => ({
+      organization_id,
+      academic_departments: {
+        tenant_id: tenantId,
+        faculties: { tenant_id: tenantId, organization_id },
+      },
+    })),
+  };
+}
+
 export function draftView(row: university_course_versions, actorId: string) {
   return {
     id: row.id,

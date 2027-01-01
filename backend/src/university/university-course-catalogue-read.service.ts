@@ -5,7 +5,11 @@ import {
   countPublishedCourses,
   publishedCourseWhere,
 } from './university-course-count.helper';
-import { draftView, type CourseActor } from './university-course-writer.helper';
+import {
+  currentVersionScope,
+  draftView,
+  type CourseActor,
+} from './university-course-writer.helper';
 
 const page = <T extends { id: string }>(rows: T[], limit: number) => ({
   rows: rows.slice(0, limit),
@@ -110,8 +114,7 @@ export class UniversityCourseCatalogueReadService {
 
   private openDrafts(actor: CourseActor, departmentId?: string) {
     return {
-      tenant_id: actor.tenantId,
-      organization_id: { in: [...actor.schools] },
+      ...currentVersionScope(actor),
       state: 'draft',
       ...(departmentId && { department_id: departmentId }),
     };

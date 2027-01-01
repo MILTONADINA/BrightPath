@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import * as duty from './institution-rule-duty.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import { InstitutionRulesCertificationService } from './institution-rules-certification.service';
 import { InstitutionRulesCurriculumService } from './institution-rules-curriculum.service';
@@ -87,6 +88,9 @@ export interface RecordedWhere {
 }
 
 export function buildRules() {
+  // These domain tables have no grant store. The AppModule chain exercises
+  // the real locked duty with access_grants and withdrawal (FR-025 AC16).
+  jest.spyOn(duty, 'requireLiveRuleDuty').mockResolvedValue(undefined);
   const tables: Record<string, Row[]> = {
     accreditor_vocabulary_versions: [],
     regulator_authority_versions: [],

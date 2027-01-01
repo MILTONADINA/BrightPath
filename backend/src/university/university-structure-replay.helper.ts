@@ -9,6 +9,7 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { courseActorOf } from './university-course-actor';
 import {
   conflict,
+  currentVersionScope,
   draftView,
   notFound,
   type CourseActor,
@@ -76,7 +77,7 @@ export const courseDraftReplay = replayOf(
   async (prisma, _t, cached, request) => {
     const actor = actorOf(request);
     const row = await prisma.university_course_versions.findFirst({
-      where: { id: idOf(cached), ...inSchoolsOf(actor) },
+      where: { id: idOf(cached), ...currentVersionScope(actor) },
     });
     if (row) return draftView(row, actor.userId);
     const intent = (request.body as { intent_id?: unknown } | undefined)

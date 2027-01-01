@@ -73,6 +73,7 @@ describe('UniversityService', () => {
     },
     academic_programs: { count: jest.fn() },
     university_course_versions: { count: jest.fn() },
+    academic_programme_drafts: { count: jest.fn().mockResolvedValue(0) },
     university_courses: { count: jest.fn(), findMany: jest.fn() },
     profiles: { findUnique: jest.fn() },
     // R14-02: chair_id is validated against the global users table scoped by

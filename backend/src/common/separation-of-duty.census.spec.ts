@@ -891,6 +891,14 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'platform.pricing.version.in_force_read',
   'platform.pricing.version.draft',
   'platform.pricing.school_offer.draft',
+  // FR-025 AC13: one named manager, no approval or publication step.
+  'academic.structure.faculties', // Read the school's faculty choices.
+  'academic.structure.departments', // Read its department choices.
+  'academic.structure.manage', // Create a faculty, not appoint its dean.
+  'academic.structure.faculty_rename', // Change the name, not the dean.
+  'academic.structure.department_create', // Add a unit, not a chair.
+  'academic.structure.department_rename', // Change the name, not the chair.
+  'academic.structure.department_end', // Delete an empty unit only.
   // Feature 88 FR-025 reads: the text names no second person.
   'university.course.list',
   'university.course.draft_list',

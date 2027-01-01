@@ -33,6 +33,7 @@ import {
 } from '../release-authority/testing/release-authority-pglite.fixtures';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { SearchService } from '../search/search.service';
+import { StoredInstitutionRulesGrants } from '../institution-rules/institution-rules-stored-grants';
 
 jest.setTimeout(180_000);
 
@@ -205,16 +206,22 @@ async function person(tenantId: string, schools: string[]): Promise<string> {
 
 const sha = (text: string) => createHash('sha256').update(text).digest('hex');
 
-/** A live staff role grant: what makes a person a member of a school. */
+/** Seed staff membership or a named duty for the withdrawal matrix. The
+ * grant route itself is exercised separately, within its 20/minute budget. */
 async function roleGrant(
   tenantId: string,
   organizationId: string,
   principalId: string,
-  role: 'school_administrator' | 'teacher',
+  duty: 'school_administrator' | 'teacher' | { capability: string },
   until: Date | null = null,
   salt = '',
 ): Promise<void> {
-  const key = sha(`${principalId}:${organizationId}:${role}${salt}`);
+  const role = typeof duty === 'string' ? duty : null;
+  const operations =
+    typeof duty === 'string' ? [...ROLE_CAPABILITIES[duty]] : [duty.capability];
+  const key = sha(
+    `${principalId}:${organizationId}:${role ?? operations[0]}${salt}`,
+  );
   await prisma.access_grants.create({
     data: {
       tenant_id: tenantId,
@@ -222,7 +229,7 @@ async function roleGrant(
       organization_id: organizationId,
       principal_id: principalId,
       role,
-      operations: [...ROLE_CAPABILITIES[role]],
+      operations,
       purposes: [],
       forbidden_purposes: [],
       delegable: false,
@@ -641,10 +648,14 @@ const keyed = (
 
 describe('FR-025 round 3: the live duty decides inside the write', () => {
   /** School A with its faculty, and a manager of A who proved both factors. */
-  async function managed() {
+  async function managed(seedDuty = false) {
     const w = await world();
-    await signIn(w.tenantId, w.admin);
-    await grant(w.a, w.staff, { capability: manage }).expect(201);
+    if (seedDuty) {
+      await roleGrant(w.tenantId, w.a, w.staff, { capability: manage });
+    } else {
+      await signIn(w.tenantId, w.admin);
+      await grant(w.a, w.staff, { capability: manage }).expect(201);
+    }
     const back = async () => {
       await signIn(w.tenantId, w.staff);
       await proveSecondFactor();
@@ -845,6 +856,390 @@ describe('FR-025 round 3: the live duty decides inside the write', () => {
     await expect(
       prisma.university_courses.count({ where: { tenant_id: m.tenantId } }),
     ).resolves.toBe(0);
+  });
+
+  const curriculum = 'university.curriculum_rule.version';
+  const certification = 'tvet.certification_rule.version';
+  const decision = 'tvet.certification_decision.record';
+
+  async function ruleSchool() {
+    const m = await managed(true);
+    const made = await post(departments, {
+      faculty_id: m.facultyId,
+      name: 'Computing',
+      code: 'CS',
+    }).expect(201);
+    const programme = {
+      organization_id: m.a,
+      department_id: made.body.data.id as string,
+      code: 'BSC-CS',
+      name: 'Computer Science',
+      program_type: 'bachelor',
+      duration_years: '4.0',
+      total_credits: 120,
+      is_offered: true,
+      effective_from: '2027-01-01T00:00:00.000Z',
+      base_version: 0,
+      reason: 'New programme of the department',
+    };
+    const path = '/university/programmes/drafts';
+    const holder = await person(m.tenantId, [m.a, m.b]);
+    const login = async () => {
+      await signIn(m.tenantId, holder);
+      await proveSecondFactor();
+    };
+    const appoint = async (capability: string) => {
+      await roleGrant(m.tenantId, m.a, holder, { capability });
+      await roleGrant(m.tenantId, m.b, holder, { capability });
+      await login();
+    };
+    return { ...m, programme, path, holder, appoint, login };
+  }
+
+  // Interleave immediately after the real reader answers, without replacing
+  // its result or any guard. A single PGlite connection cannot race two txs.
+  function afterAdmission(change: () => Promise<unknown>) {
+    const reader = StoredInstitutionRulesGrants.prototype;
+    const read = reader.grantsFor;
+    const spy = jest.spyOn(reader, 'grantsFor');
+    spy.mockImplementationOnce(async function (
+      this: StoredInstitutionRulesGrants,
+      ...args
+    ) {
+      spy.mockRestore();
+      const held = await read.call(this, ...args);
+      await change();
+      return held;
+    });
+  }
+
+  async function ruleWrite(kind: string) {
+    const m = await ruleSchool();
+    const tenant_id = m.tenantId;
+    const scope = { tenant_id, organization_id: m.a };
+    const common = {
+      organization_id: m.a,
+      intent_id: randomUUID(),
+      base_version_no: 0,
+      source_document_ref: 'reviewed-source/rule/row',
+    };
+    if (kind === 'programme')
+      return {
+        m,
+        capability: curriculum,
+        path: m.path,
+        payload: m.programme,
+        count: () => prisma.academic_programme_drafts.count({ where: scope }),
+      };
+    if (kind === 'curriculum') {
+      const {
+        department_id,
+        code,
+        name,
+        program_type,
+        duration_years,
+        total_credits,
+      } = m.programme;
+      const program = await prisma.academic_programs.create({
+        data: {
+          tenant_id,
+          department_id,
+          code,
+          name,
+          program_type,
+          duration_years,
+          total_credits,
+        },
+      });
+      return {
+        m,
+        capability: curriculum,
+        path: `/university/programmes/${program.id}/curriculum-rule-versions`,
+        count: () => prisma.curriculum_rule_versions.count({ where: scope }),
+        payload: {
+          ...common,
+          duration: { value: '7', unit: 'weeks' },
+          credit: {
+            system: 'Row credits',
+            total_required: '13',
+            unit_label: 'units',
+          },
+          grading: {
+            scale_name: 'Row scale',
+            bands: [
+              { label: 'F', minimum: '0', maximum: '39', passing: false },
+              { label: 'P', minimum: '40', maximum: '100', passing: true },
+            ],
+          },
+          practical: { required: false },
+          attachment: { required: false },
+        },
+      };
+    }
+    const program = await prisma.programs.create({
+      data: {
+        ...scope,
+        program_code: 'TV',
+        program_name: 'Training',
+        program_type: 'certificate',
+        duration_years: 1,
+      },
+    });
+    const version = {
+      ...scope,
+      version_no: 1,
+      source_document_ref: common.source_document_ref,
+      created_by: m.staff,
+      intent_digest: sha(randomUUID()),
+      intent_id: randomUUID(),
+    };
+    const regulator = await prisma.regulator_authority_versions.create({
+      data: {
+        ...version,
+        regulator_id: randomUUID(),
+        regulator_name: 'Training board',
+        jurisdiction_country: 'KE',
+        effective_from: new Date(),
+      },
+    });
+    const vocabulary = await prisma.accreditor_vocabulary_versions.create({
+      data: {
+        ...version,
+        accreditor_id: randomUUID(),
+        accreditor_name: 'Training authority',
+        competencies: [{ code: 'U', title: 'Unit', status: 'active' }],
+        result_terms: ['met', 'unmet', 'cert', 'notcert'].map((term) => ({
+          term,
+          label: term,
+        })),
+      },
+    });
+    const rule = {
+      regulator_authority_version_id: regulator.id,
+      accreditor_vocabulary_version_id: vocabulary.id,
+      composition_rule: {
+        operator: 'all_of',
+        components: ['theory', 'practical'].map((evidence) => ({
+          evidence,
+          satisfying_terms: ['met'],
+        })),
+        award_term: 'cert',
+        not_awarded_term: 'notcert',
+      },
+    };
+    if (kind === 'certification')
+      return {
+        m,
+        capability: certification,
+        path: `/tvet/programmes/${program.id}/certification-rule-versions`,
+        payload: { ...common, ...rule },
+        count: () => prisma.certification_rule_versions.count({ where: scope }),
+      };
+    const selected = await prisma.certification_rule_versions.create({
+      data: { ...version, ...rule, programme_id: program.id },
+    });
+    const student = await prisma.students.create({
+      data: {
+        ...scope,
+        admission_number: 'ST1',
+        first_name: 'Test',
+        last_name: 'Student',
+      },
+    });
+    const staff = await prisma.staff.create({
+      data: {
+        ...scope,
+        user_id: m.staff,
+        staff_number: 'T1',
+        employee_type: 'teacher',
+        designation: 'Teacher',
+        gender: 'male',
+        phone: '0700000000',
+      },
+    });
+    const unit = await prisma.competency_units.create({
+      data: {
+        tenant_id,
+        program_id: program.id,
+        unit_code: 'U',
+        unit_title: 'Unit',
+        total_hours: 3,
+        level: 1,
+      },
+    });
+    const enrollment = await prisma.student_program_enrollments.create({
+      data: {
+        tenant_id,
+        student_id: student.id,
+        program_id: program.id,
+        admission_year: 2026,
+        expected_completion_year: 2027,
+        registration_number: 'R1',
+      },
+    });
+    const assessment = await prisma.competency_assessments.create({
+      data: {
+        tenant_id,
+        student_id: student.id,
+        unit_id: unit.id,
+        enrollment_id: enrollment.id,
+        assessor_id: staff.id,
+      },
+    });
+    return {
+      m,
+      capability: decision,
+      path: `/tvet/competency-assessments/${assessment.id}/certification-decision`,
+      payload: {
+        organization_id: m.a,
+        intent_id: randomUUID(),
+        certification_rule_version_id: selected.id,
+      },
+      count: () =>
+        prisma.competency_assessments.count({
+          where: {
+            tenant_id,
+            id: assessment.id,
+            certification_rule_version_id: selected.id,
+          },
+        }),
+    };
+  }
+
+  it.each(['programme', 'curriculum', 'certification', 'decision'])(
+    'J103 AC1 %s withdrawal frees the key and a sibling grant cannot replay',
+    async (kind) => {
+      const { m, capability, path, payload, count } = await ruleWrite(kind);
+      await m.appoint(capability);
+      const change = (status: string) =>
+        prisma.access_grants.updateMany({
+          where: {
+            tenant_id: m.tenantId,
+            organization_id: m.a,
+            principal_id: m.holder,
+            operations: { has: capability },
+          },
+          data: { status },
+        });
+      const key = randomUUID();
+      const send = () => keyed('post', path, key, payload);
+      const keys = () =>
+        prisma.idempotency_keys.count({ where: { tenant_id: m.tenantId } });
+      const before = await keys();
+      afterAdmission(() => change('REVOKED'));
+      const refused = {
+        status: (await send()).status,
+        rows: await count(),
+        keys: await keys(),
+      };
+      await change('ACTIVE');
+      await send().expect(201);
+      await send().expect(201);
+      afterAdmission(() => change('REVOKED'));
+      const waitingReplay = (await send()).status;
+      await pause(1100);
+      await post(path, payload).expect(404);
+      const replay = (await send()).status;
+      expect({ refused, waitingReplay, replay }).toEqual({
+        refused: { status: 403, rows: 0, keys: before },
+        waitingReplay: 403,
+        replay: 404,
+      });
+      expect(await count()).toBe(1);
+    },
+  );
+
+  it('J103 AC2 unpublished programme blocks department deletion', async () => {
+    const m = await ruleSchool();
+    await m.appoint(curriculum);
+    await post(m.path, m.programme).expect(201);
+    await m.back();
+    await end(m.programme.department_id).expect(409);
+    expect(await departmentsOf(m.tenantId)).toBe(1);
+  });
+
+  it('J103 AC2 draft first prevents deletion; moved department refusal frees the key', async () => {
+    const m = await ruleSchool();
+    await m.appoint(curriculum);
+    const key = randomUUID();
+    const send = () => keyed('post', m.path, key, m.programme);
+    await m.moveTo(m.b);
+    await send().expect(404);
+    await m.moveTo(m.a);
+    await send().expect(201);
+    await m.back();
+    await end(m.programme.department_id).expect(409);
+    expect(await departmentsOf(m.tenantId)).toBe(1);
+  });
+
+  it('J103 AC2 deletion first leaves no programme draft', async () => {
+    const m = await ruleSchool();
+    await end(m.programme.department_id).expect(200);
+    await m.appoint(curriculum);
+    await post(m.path, m.programme).expect(404);
+    expect(
+      await prisma.academic_programme_drafts.count({
+        where: { tenant_id: m.tenantId },
+      }),
+    ).toBe(0);
+  });
+
+  it('J103 AC2 moved courses disappear from both replay paths', async () => {
+    const m = await managed(true);
+    const made = await post(departments, {
+      faculty_id: m.facultyId,
+      name: 'Computing',
+      code: 'CS',
+    }).expect(201);
+    const drafter = await person(m.tenantId, [m.a]);
+    const publisher = await person(m.tenantId, [m.a]);
+    await roleGrant(m.tenantId, m.a, drafter, { capability: DRAFT });
+    await roleGrant(m.tenantId, m.a, publisher, { capability: PUBLISH });
+    await signIn(m.tenantId, drafter);
+    await proveSecondFactor();
+    const sent = {
+      intent_id: randomUUID(),
+      department_id: made.body.data.id as string,
+      code: 'CSC101',
+      name: 'Programming',
+      credits: 3,
+    };
+    const drafts = `${BASE}/drafts`;
+    const key = randomUUID();
+    const create = () => keyed('post', drafts, key, sent);
+    const id = (await create().expect(201)).body.data.id;
+    const editId = randomUUID();
+    const edit = () =>
+      request(app.getHttpServer())
+        .put(`${drafts}/${id}`)
+        .set('Idempotency-Key', editId)
+        .send({
+          code: sent.code,
+          name: 'Programming I',
+          credits: 3,
+          expected_revision: 1,
+        });
+    await edit().expect(200);
+    await m.moveTo(m.b);
+    const open = await as().get('/drafts').expect(200);
+    const moved = [
+      (await create()).status,
+      (await post(drafts, sent)).status,
+      (await edit()).status,
+    ];
+    await m.moveTo(m.a);
+    await signIn(m.tenantId, publisher);
+    await proveSecondFactor();
+    const publishId = randomUUID();
+    const publish = () =>
+      keyed('post', `${drafts}/${id}/publish`, publishId, {
+        expected_revision: 2,
+      });
+    await publish().expect(200);
+    await m.moveTo(m.b);
+    moved.push((await publish()).status);
+    expect(moved).toEqual([404, 404, 404, 404]);
+    expect(open.body.data.items).toEqual([]);
   });
 
   it('FR-025-AC16 a department-backed programme is drafted by a stored grant and published by the person the school named', async () => {

@@ -1,4 +1,5 @@
 import {
+  applyDecorators,
   CanActivate,
   ExecutionContext,
   Inject,
@@ -19,15 +20,39 @@ import { INSTITUTION_RULES_CAPABILITY_GRANTS } from '../common/capabilities/inst
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { requireLiveRuleDuty } from './institution-rule-duty.helper';
+import {
+  rulesContextOf,
+  type InstitutionRulesRequest,
+} from './institution-rules-scope.helper';
 import { ACADEMIC_PROGRAMME_APPROVER_FAMILY } from './academic-programme.ports';
-import type { InstitutionRulesRequest } from './institution-rules-scope.helper';
 
 export const INSTITUTION_RULES_CAPABILITY_KEY = 'institution-rules:capability';
 
 /** Declares the one capability an institution-rules route needs. */
 export const RequireInstitutionRulesCapability = (
   capability: InstitutionRulesCapability,
-) => SetMetadata(INSTITUTION_RULES_CAPABILITY_KEY, capability);
+) => {
+  const required = SetMetadata(INSTITUTION_RULES_CAPABILITY_KEY, capability);
+  if (
+    capability !== 'university.curriculum_rule.version' &&
+    capability !== 'tvet.certification_rule.version' &&
+    capability !== 'tvet.certification_decision.record'
+  )
+    return required;
+  return applyDecorators(
+    required,
+    ReplayedThrough(async (prisma, _tenant, stored, request) => {
+      const scoped: InstitutionRulesRequest = request;
+      const ctx = rulesContextOf(scoped, scoped.body?.organization_id);
+      await prisma.$transaction((tx) =>
+        requireLiveRuleDuty(tx, ctx, capability),
+      );
+      return stored;
+    }),
+  );
+};
 
 export const PROGRAMME_APPROVER_READ_KEY = 'institution-rules:approver-read';
 
@@ -82,6 +107,16 @@ export class InstitutionRulesCapabilityGuard implements CanActivate {
         : [];
     if (required && tenantId && organizationIds.length > 0) {
       request.institutionRulesScope = { tenantId, organizationIds };
+      // Bind only the requested, admitted leaf. Losing a different school
+      // must not invalidate a legitimate retry here.
+      const school = request.body?.organization_id;
+      if (typeof school === 'string') {
+        rulesContextOf(request, school);
+        request.organizationScope = {
+          tenantWide: false,
+          organizationIds: [school],
+        };
+      }
       return true;
     }
     if (await this.admitNamedApprover(context, request)) return true;

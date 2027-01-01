@@ -194,7 +194,7 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'platform.pricing.school_offer.approve',
     proofs: ['src/platform-pricing/price-list.service.spec.ts'],
   },
-  // J111 (ledger BM-346). Review file: merge-receipts/verifier-b0101-j111-round2.json
+  // J111 (ledger BM-346). Review file: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     id: 'platform.feature_catalogue.publish',
@@ -914,7 +914,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'platform.pricing.version.draft',
   'platform.pricing.school_offer.draft',
   // Plan features: one operator drafts or reads; publishing is above.
-  // J111 (ledger BM-346). Review file: merge-receipts/verifier-b0101-j111-round2.json
+  // J111 (ledger BM-346). Review file: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'platform.feature_catalogue.list',
   'platform.feature_catalogue.draft',

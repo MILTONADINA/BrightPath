@@ -386,6 +386,25 @@ const PINNED: Record<string, string> = {
   // Learner batch input reference read (feature 96, INV-AUTHZ-046):
   // supporting read of the BP-LEARNER-ONBOARD-BATCH-001 create duty.
   'enrolment.batch.options.read': 'GET /api/v1/enrollments/batches/options',
+  // Feature 09 FR-024.b: the moderation routes, DISABLED.
+  'communication.moderation.case.list':
+    'GET /api/v1/communication/moderation/cases',
+  'communication.moderation.decision.remedy_targets':
+    'GET /api/v1/communication/moderation/decisions/:decisionId/remedy-targets',
+  'communication.moderation.case.read':
+    'GET /api/v1/communication/moderation/cases/:reportId',
+  'communication.moderation.case.triage':
+    'POST /api/v1/communication/moderation/cases/:reportId/triage',
+  'communication.moderation.case.decision':
+    'POST /api/v1/communication/moderation/cases/:reportId/decision',
+  'communication.moderation.case.appeal':
+    'POST /api/v1/communication/moderation/cases/:reportId/appeal',
+  'communication.moderation.case.appeal_outcome':
+    'POST /api/v1/communication/moderation/cases/:reportId/appeal-outcome',
+  'communication.moderation.decision.restrict':
+    'POST /api/v1/communication/moderation/decisions/:decisionId/restrictions',
+  'communication.moderation.decision.restore':
+    'POST /api/v1/communication/moderation/decisions/:decisionId/restorations',
   // Feature 96 FR-013: the cohort-to-section link routes, DISABLED.
   'enrolment.cohort_section_link.draft':
     'POST /api/v1/enrolment/schools/:organizationId/cohort-section-links',
@@ -978,6 +997,15 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/tvet/programmes/:id/certification-rule-versions',
   'university.curriculum_rule_version.list':
     'GET /api/v1/university/programmes/:id/curriculum-rule-versions',
+  // J076 and J082 reads (BM-242, PENDING REGISTRATION): listed, not admitted.
+  'finance.payment_status.list': 'GET /api/v1/payments/initiations',
+  'finance.payment_status.read': 'GET /api/v1/payments/status/:reference',
+  'employment.exit.read':
+    'GET /api/v1/staff/:id/employment-transitions/current',
+  'employment.exit_subject.list': 'GET /api/v1/employment-exit/staff',
+  'platform.performance.read': 'GET /api/v1/platform/performance',
+  'platform.performance.database_size_read':
+    'GET /api/v1/analytics/performance/metrics',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

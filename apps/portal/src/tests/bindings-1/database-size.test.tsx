@@ -34,6 +34,16 @@ const served = (databaseSize: string) => ({
 beforeEach(() => {
   get.mockReset();
 });
+
+const NO_REQUESTS = {
+  window_hours: 24, request_count: 0, error_count: 0, average_latency_ms: null,
+  hourly: [], endpoints: [], endpoints_truncated: false,
+};
+/** The screen also reads the stored request figures; `size` answers the database size only. */
+function answerSize(size: () => Promise<unknown>) {
+  get.mockImplementation((path: string) =>
+    path === '/platform/performance' ? Promise.resolve({ data: NO_REQUESTS }) : size());
+}
 afterEach(() => {
   cleanup();
   clients.splice(0).forEach((client) => client.clear());
@@ -41,18 +51,18 @@ afterEach(() => {
 
 describe('PB-16 database size on the performance screen', () => {
   it('PB-16 shows the served size from the published operation', async () => {
-    get.mockResolvedValue(served('42 MB'));
+    answerSize(async () => served('42 MB'));
     const { container } = mount();
     expect(await screen.findByText('42 MB')).toBeInTheDocument();
-    expect(get).toHaveBeenCalledExactlyOnceWith('/analytics/performance/metrics', {
+    expect(get).toHaveBeenCalledWith('/analytics/performance/metrics', {
       params: { tenantId: undefined },
     });
-    expect(screen.getByText('Telemetry unavailable')).toBeInTheDocument();
+    expect(screen.getByText('No requests recorded in the last 24 hours.')).toBeInTheDocument();
     expect((await axe(container)).violations).toEqual([]);
   });
 
   it('PB-16 shows loading and no size while the read is pending', async () => {
-    get.mockReturnValue(new Promise(() => {}));
+    answerSize(() => new Promise(() => {}));
     mount();
     expect(
       await screen.findByRole('progressbar', { name: 'Loading database size' })
@@ -61,7 +71,7 @@ describe('PB-16 database size on the performance screen', () => {
   });
 
   it('PB-16 says not measured when the server answers unknown', async () => {
-    get.mockResolvedValue(served('unknown'));
+    answerSize(async () => served('unknown'));
     mount();
     expect(await screen.findByText('The server did not measure the database size.')).toBeVisible();
     expect(screen.queryByText('unknown')).not.toBeInTheDocument();
@@ -73,8 +83,12 @@ describe('PB-16 database size on the performance screen', () => {
     [500, 'The database size could not be loaded.'],
   ])('PB-16 states a %i failure and retries from the keyboard', async (status, message) => {
     const user = userEvent.setup();
-    get.mockRejectedValueOnce(Object.assign(new Error('x'), { response: { status } }));
-    get.mockResolvedValue(served('7 MB'));
+    let attempts = 0;
+    answerSize(async () => {
+      attempts += 1;
+      if (attempts === 1) throw Object.assign(new Error('x'), { response: { status } });
+      return served('7 MB');
+    });
     const { container } = mount();
     expect(await screen.findByText(message)).toBeVisible();
     expect(screen.queryByText('7 MB')).not.toBeInTheDocument();

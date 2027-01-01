@@ -85,6 +85,31 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'ops.job_retention.manage',
       'ops.job_retention.publish',
       'ops.job_retention.withdraw',
+      // J056/J076/J082, pending registration (ledger BM-242, CTO default 19).
+      // Review file: no accepted review on file
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'employment.exit.read',
+      'employment.exit_subject.list',
+      // J056/J076/J082, pending registration (ledger BM-242, CTO default 19).
+      // J056/J076/J082, pending registration (ledger BM-242, CTO default 19).
+      // Review file: no accepted review on file
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'finance.payment_status.list',
+      // J056/J076/J082, pending registration (ledger BM-242, CTO default 19).
+      // Review file: no accepted review on file
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'finance.payment_status.read',
+      // Feature 09 moderation rows (ledger BM-242): no release may run them yet
+      // (default 19, owner confirms before main).
+      'communication.moderation.case.appeal',
+      'communication.moderation.case.appeal_outcome',
+      'communication.moderation.case.decision',
+      'communication.moderation.case.list',
+      'communication.moderation.case.read',
+      'communication.moderation.case.triage',
+      'communication.moderation.decision.remedy_targets',
+      'communication.moderation.decision.restore',
+      'communication.moderation.decision.restrict',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.
@@ -95,6 +120,14 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'ops.webhook_retention.manage',
       'ops.webhook_retention.publish',
       'ops.webhook_retention.withdraw',
+      // J056/J076/J082, pending registration (ledger BM-242, CTO default 19).
+      // Review file: no accepted review on file
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'platform.performance.database_size_read',
+      // J056/J076/J082, pending registration (ledger BM-242, CTO default 19).
+      // Review file: no accepted review on file
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'platform.performance.read',
       // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
       // owner confirms before main).
       'platform.pricing.school_offer.approve',

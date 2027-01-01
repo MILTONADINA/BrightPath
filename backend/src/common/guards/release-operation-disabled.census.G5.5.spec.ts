@@ -121,6 +121,16 @@ const DENY_ONLY_BINDINGS = [
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft_list).
   'GET /api/v1/access/duty-rules/platform/drafts',
+  // Pending registration, deny-only (ledger BM-242, CTO default 19).
+  // Review file: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'GET /api/v1/analytics/performance/metrics',
+  // Feature 09 moderation row (ledger BM-242, default 19).
+  'GET /api/v1/communication/moderation/cases',
+  // Feature 09 moderation row (ledger BM-242, default 19).
+  'GET /api/v1/communication/moderation/cases/:reportId',
+  // Feature 09 moderation row (ledger BM-242, default 19).
+  'GET /api/v1/communication/moderation/decisions/:decisionId/remedy-targets',
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.draft_list).
   'GET /api/v1/control/cohort-memberships/drafts',
@@ -147,11 +157,27 @@ const DENY_ONLY_BINDINGS = [
   // run it; supervisor ruling 2026-12-23, owner confirms before main; no
   // verdict on file accepts it (order O120).
   'GET /api/v1/governed/webhook-retention',
+  // Pending registration, deny-only (ledger BM-242, CTO default 19).
+  // Review file: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'GET /api/v1/employment-exit/staff',
+  // Pending registration, deny-only (ledger BM-242, CTO default 19).
+  // Review file: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'GET /api/v1/payments/initiations',
+  // Pending registration, deny-only (ledger BM-242, CTO default 19).
+  // Review file: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'GET /api/v1/payments/status/:reference',
   'GET /api/v1/platform/cancellation-terms/:tenantId/versions',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/platform/cancellation-terms/organizations',
   'GET /api/v1/platform/commercial-offers',
+  // Pending registration, deny-only (ledger BM-242, CTO default 19).
+  // Review file: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'GET /api/v1/platform/performance',
   // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
   // owner confirms before main).
   'GET /api/v1/platform/pricing/versions',
@@ -199,6 +225,10 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/tvet/regulator-authority-versions',
   // Authority rules screen (J160), pending registration, ledger BM-242.
   'GET /api/v1/university/programmes/:id/curriculum-rule-versions',
+  // Pending registration, deny-only (ledger BM-242, CTO default 19).
+  // Review file: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'GET /api/v1/staff/:id/employment-transitions/current',
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft).
   'POST /api/v1/access/duty-rules/platform/drafts',
@@ -208,6 +238,18 @@ const DENY_ONLY_BINDINGS = [
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.publish).
   'POST /api/v1/access/duty-rules/platform/drafts/:id/publications',
+  // Feature 09 moderation row (ledger BM-242, default 19).
+  'POST /api/v1/communication/moderation/cases/:reportId/appeal',
+  // Feature 09 moderation row (ledger BM-242, default 19).
+  'POST /api/v1/communication/moderation/cases/:reportId/appeal-outcome',
+  // Feature 09 moderation row (ledger BM-242, default 19).
+  'POST /api/v1/communication/moderation/cases/:reportId/decision',
+  // Feature 09 moderation row (ledger BM-242, default 19).
+  'POST /api/v1/communication/moderation/cases/:reportId/triage',
+  // Feature 09 moderation row (ledger BM-242, default 19).
+  'POST /api/v1/communication/moderation/decisions/:decisionId/restorations',
+  // Feature 09 moderation row (ledger BM-242, default 19).
+  'POST /api/v1/communication/moderation/decisions/:decisionId/restrictions',
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.draft).
   'POST /api/v1/control/cohort-memberships/drafts',

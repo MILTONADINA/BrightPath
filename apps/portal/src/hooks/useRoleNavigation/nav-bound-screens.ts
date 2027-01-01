@@ -10,6 +10,7 @@ import AddBusinessIcon from "@mui/icons-material/AddBusiness";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import DomainIcon from "@mui/icons-material/Domain";
 import EscalatorWarningIcon from "@mui/icons-material/EscalatorWarning";
+import GavelIcon from "@mui/icons-material/Gavel";
 import AssignmentIndIcon from "@mui/icons-material/AssignmentInd";
 import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
@@ -33,6 +34,7 @@ import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import RuleIcon from "@mui/icons-material/Rule";
 import SummarizeIcon from "@mui/icons-material/Summarize";
 import UndoIcon from "@mui/icons-material/Undo";
+import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 
 import type { AddItemFn, CanAccessRouteFn, NavItem } from "./types";
 
@@ -66,6 +68,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Ledger Reports", href: "/finance/adjustments/reports", icon: SummarizeIcon },
   { label: "Approve Corrections", href: "/finance/adjustments/corrections/approvals", icon: FactCheckIcon },
   { label: "Finance Reports", href: "/finance/reports", icon: AssessmentIcon },
+  { label: "Payment Status", href: "/finance/payment-status", icon: PointOfSaleIcon },
+  { label: "Employment Status", href: "/employment/current-transition", icon: FactCheckIcon },
   { label: "Audit Search", href: "/admin/audit-search", icon: ManageSearchIcon },
   { label: "Course catalogue", href: "/university/course-catalogue", icon: MenuBookIcon },
   { label: "Academic structure", href: "/university/academic-structure", icon: MenuBookIcon },
@@ -100,6 +104,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Approve inventory", href: "/platform-admin/approve-inventory", icon: FactCheckIcon },
   { label: "Cohort members", href: "/platform-admin/cohort-members", icon: ListAltIcon },
   { label: "Cancellation terms", href: "/platform-admin/cancellation-terms", icon: RuleIcon },
+  { label: "Platform Performance", href: "/platform-admin/performance", icon: MonitorHeartIcon },
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
   { label: "School types", href: "/owner/schools/institution-type", icon: AccountBalanceIcon },
@@ -113,6 +118,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Programme enrolments", href: "/tertiary/enrolments", icon: AssignmentIndIcon },
   // J160: shown only to a person holding one of the authority rule capabilities.
   { label: "Authority rules", href: "/tvet/authority-rules", icon: RuleIcon },
+  { label: "Moderation", href: "/communication/moderation", icon: GavelIcon },
+  { label: "Emergency Console", href: "/communication/emergency", icon: WarningAmberIcon },
 ];
 
 export function addBoundScreenNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {

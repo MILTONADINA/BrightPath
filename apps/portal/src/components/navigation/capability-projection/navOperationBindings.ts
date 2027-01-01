@@ -118,6 +118,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // FR-018b: shown to the operator who holds tenant activation; the server
   // decides the drafting and publishing duties.
   '/platform-admin/cancellation-terms': 'BP-SAAS-ACTIVATE-001',
+  // Feature 55 (J056): PerformanceMetricsDashboard reads GET /platform/performance,
+  // admitted by the platform performance duty (roster entry plus live grant).
+  '/platform-admin/performance': 'platform.performance.read',
   // List A academic setup (school_administrator in first-school-role.catalogue.ts).
   // Each screen calls only its operation's routes: CalendarVersionsPage the
   // /academic/calendars routes (academic-calendar-version.controller.ts,
@@ -222,12 +225,23 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/tertiary/enrolments': 'tertiary.enrolment.create',
   // J160-AUTHORITY-DATA: AuthorityRulesPage, for the people the school gave it.
   '/tvet/authority-rules': 'tvet.regulator_authority.read',
+  // Feature 19 (J076): PaymentStatusPage reads GET /payments/initiations and
+  // /payments/status/:reference, @AdmitsSchoolGrant('finance.payment_status.read').
+  '/finance/payment-status': 'finance.payment_status.read',
+  // Feature 16 (J082 way in): CurrentTransitionPage reads GET /employment-exit/staff
+  // and the current transition, both @AdmitsSchoolGrant('employment.exit.read').
+  '/employment/current-transition': 'employment.exit.read',
+  // Feature 09 FR-024.a: named school grants. The moderation case list is opened
+  // by triage (a view-only holder is in NAV_OPENS_BY_LINK); EmergencyConsolePage
+  // opens for any emergency duty (NAV_ALSO_ADMITS). Appended last.
+  '/communication/moderation': 'communication.moderation.triage',
+  '/communication/emergency': 'communication.emergency.initiate',
 });
 
 /**
- * Pages a second duty also opens. The preparer's binding stays the page's entry;
- * the approving or publishing duty reads the same page (FinanceReversals
- * approval, FeePolicyDraftReadAuthority) and holds no preparer grant.
+ * Pages other duties also open. The binding stays the page's first id; each duty
+ * here reads the same page without holding it (FinanceReversals approval,
+ * FeePolicyDraftReadAuthority, any emergency duty of feature 09 FR-024.a).
  */
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]>> = Object.freeze({
   '/records/lms-governance': [
@@ -260,7 +274,27 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]
     'tvet.certification_rule.read',
     'university.curriculum_rule.read',
   ],
+  '/communication/emergency': [
+    'communication.emergency.confirm',
+    'communication.emergency.exception',
+    'communication.emergency.escalate',
+    'communication.emergency.cancel',
+    'communication.emergency.close',
+  ],
 });
+
+/**
+ * Pages a duty may open only from a link it was sent: the route guard admits it,
+ * and no menu entry or landing page is offered for it (feature 09 FR-024.a).
+ */
+export const NAV_OPENS_BY_LINK: Readonly<Record<string, string>> = Object.freeze({
+  '/communication/moderation': 'communication.moderation.view',
+});
+
+/** Does `admitted` hold the by-link duty of a route that `owns` accepts? */
+export function opensByLink(admitted: ReadonlySet<string>, owns: (route: string) => boolean): boolean {
+  return Object.entries(NAV_OPENS_BY_LINK).some(([route, id]) => owns(route) && admitted.has(id));
+}
 
 /** Does `admitted` open `route`, whose binding is `bound`? */
 export function opensRoute(route: string, bound: string, admitted: ReadonlySet<string>): boolean {

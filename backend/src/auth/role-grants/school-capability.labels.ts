@@ -224,6 +224,7 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
       'Draft which staff teach which subjects',
     'employment.assessment.record': 'Record staff assessments',
     'employment.clock.manual': 'Enter staff work times by hand',
+    'employment.exit.read': "View a staff member's current exit or transfer",
     'employment.leave.decide': 'Approve or refuse staff leave',
     'employment.leave.read': 'View staff leave balances',
     'employment.relationship.record':
@@ -277,6 +278,7 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'finance.governance.provider_policy.draft': 'Draft payment provider policy',
     'finance.governance.provider_policy.publish':
       'Publish payment provider policy',
+    'finance.payment_status.read': 'Check the status of mobile-money payments',
     'finance.plan.agree': 'Agree payment plans',
     'finance.plan.referral.read': 'View payment plan referrals',
     'finance.policy.threshold': 'Set finance approval limits',

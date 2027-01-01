@@ -8,6 +8,7 @@ import { StatsService } from './stats.service';
 import { AttendanceSummaryService } from './attendance-summary.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { PlatformPerformanceDutyGuard } from '../platform-performance/platform-performance-duty.guard';
 import {
   admitAnalyticsEvent,
   assertAnalyticsCollectionAdmitted,
@@ -85,6 +86,8 @@ describe('AnalyticsMetricsController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(PlatformPerformanceDutyGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -191,14 +194,18 @@ describe('AnalyticsMetricsController', () => {
     expect(mockStatsService.fetchPerformanceMetrics).toHaveBeenCalled();
   });
 
-  it('restricts platform-wide infra metrics to PLATFORM_ADMIN only', () => {
+  it('restricts platform-wide infra metrics to the platform', () => {
     const proto = AnalyticsPlatformMetricsController.prototype;
     expect(
       Reflect.getMetadata('roles', proto.fetchSystemHealthMetrics),
     ).toEqual(['platform_admin']);
-    expect(Reflect.getMetadata('roles', proto.fetchPerformanceMetrics)).toEqual(
-      ['platform_admin'],
-    );
+    // Feature 55 AC-J056-5: the platform performance duty, no role label.
+    expect(
+      Reflect.getMetadata('roles', proto.fetchPerformanceMetrics),
+    ).toBeUndefined();
+    expect(
+      Reflect.getMetadata('__guards__', proto.fetchPerformanceMetrics),
+    ).toEqual([PlatformPerformanceDutyGuard]);
   });
 
   it('getNetworkAnalytics should call service', async () => {

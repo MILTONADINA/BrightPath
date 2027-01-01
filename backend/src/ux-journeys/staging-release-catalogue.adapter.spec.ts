@@ -134,6 +134,7 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
         'ops.job_retention.manage',
         'ops.signal_inventory.approve',
         'release.cohort_membership.draft_list',
+        'platform.performance.read',
       ].map((operationId) => ({ operationId, surfaces: ['portal'] })),
     );
   });

@@ -6,6 +6,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { authoritySourceOf } from '../common/capabilities/authority-sources.capabilities';
 import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
+import type { PlatformOperationsCapability } from '../common/capabilities/platform-operations.capabilities';
 import { operatorRefusal } from '../auth/role-grants/authority-source.operator.helper';
 import {
   OPERATOR_ROSTER_MARK,
@@ -15,15 +16,16 @@ import {
 } from '../auth/role-grants/authority-source.ports';
 import { PrismaService } from '../prisma/prisma.service';
 
-/** Each operator screen's operation id and the capability its route asks for. */
 /** A roster capability a screen can be offered for. */
 export type OperatorScreenCapability =
   | CohortProfileCapability
   | 'ops.webhook_retention.manage'
   | 'ops.job_retention.manage'
   | 'release.cohort_membership.draft'
-  | 'release.cohort_membership.publish';
+  | 'release.cohort_membership.publish'
+  | PlatformOperationsCapability;
 
+/** Each operator screen's operation id and the capability its route asks for. */
 export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   Partial<Record<string, OperatorScreenCapability>>
 > = Object.freeze({
@@ -38,6 +40,8 @@ export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   'ops.signal_inventory.approve': 'ops.signal_inventory.approve',
   // FR-011: the drafter and the publisher both work on this screen.
   'release.cohort_membership.draft_list': 'release.cohort_membership.draft',
+  // Feature 55 AC-J056-4: the platform performance screen.
+  'platform.performance.read': 'ops.platform_performance.read',
 });
 
 /** A second duty that works on the same screen. */

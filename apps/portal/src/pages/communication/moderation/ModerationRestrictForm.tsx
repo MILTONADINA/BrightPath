@@ -17,7 +17,7 @@ import {
   type RestrictionScope,
   restrictUnderDecision,
 } from '@/lib/api/comm-moderation';
-import { useIntent } from '@/components/communication-safety/hooks';
+import { useContentIntent } from './useContentIntent';
 import { MutationError } from '@/components/communication-safety/SafetyStates';
 import { TOUCH_TARGET } from '@/components/communication-safety/SafetyStates.helpers';
 import { RENEW_INTENT_CODES } from '@/components/communication-safety/errorMessages';
@@ -31,13 +31,14 @@ const TEXT_MAX = 1000;
 
 export interface ModerationRestrictFormProps {
   decisionId: string;
+  reviewedVersion: number;
   disabled: boolean;
   onDone: () => void;
   onError: (error: unknown) => void;
 }
 
-export function ModerationRestrictForm({ decisionId, disabled, onDone, onError }: ModerationRestrictFormProps) {
-  const { intentId, renew } = useIntent();
+export function ModerationRestrictForm({ decisionId, reviewedVersion, disabled, onDone, onError }: ModerationRestrictFormProps) {
+  const { intentFor, forget } = useContentIntent();
   const [scope, setScope] = useState<RestrictionScope | ''>('');
   const [hours, setHours] = useState('');
   const [conditions, setConditions] = useState('');
@@ -50,22 +51,28 @@ export function ModerationRestrictForm({ decisionId, disabled, onDone, onError }
     scope !== '' && durationValid && conditions.trim() !== '' && notice.trim() !== '' && reasons.trim() !== '';
 
   const mutation = useMutation({
-    mutationFn: () =>
-      restrictUnderDecision(decisionId, {
-        intent_id: intentId,
+    mutationFn: () => {
+      // The decision is part of the key: one content under one decision.
+      const content = {
         scope: scope as RestrictionScope,
         duration_hours: duration,
         conditions: conditions.trim(),
         notice: notice.trim(),
         reasons: reasons.trim(),
-      }),
+        reviewed_version: reviewedVersion,
+      };
+      return restrictUnderDecision(decisionId, {
+        intent_id: intentFor({ decisionId, ...content }),
+        ...content,
+      });
+    },
     onSuccess: () => {
-      renew();
+      forget();
       onDone();
     },
     onError: (error) => {
       const code = errorCode(error);
-      if (code && RENEW_INTENT_CODES.has(code)) renew();
+      if (code && RENEW_INTENT_CODES.has(code)) forget();
       onError(error);
     },
   });

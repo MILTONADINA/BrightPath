@@ -4,7 +4,8 @@
 
 import { prodConsole } from "@/lib/production-logger";
 import { backendApi } from "@/lib/api/backendApi";
-import { handlePaymentError, InitiationError, VerificationError, WebhookError } from "../errors";
+import { handlePaymentError, InitiationError, WebhookError } from "../errors";
+import { initiationIdentity, lookupPaymentStatus } from "./status-lookup";
 import { normalizeExactMoney, toExactMoneyString } from "@/lib/exact-money";
 import type {
   PaymentProvider,
@@ -53,7 +54,7 @@ export class MTNMoMoProvider implements PaymentProvider {
 
       return {
         success: true,
-        transactionId: data?.referenceId || `MTN_${Date.now()}`,
+        transactionId: initiationIdentity(data?.transaction_id, this.name),
         provider: this.name,
       };
     } catch (error) {
@@ -69,13 +70,8 @@ export class MTNMoMoProvider implements PaymentProvider {
     return { success: true };
   }
 
-  async getStatus(_transactionId: string): Promise<PaymentStatusResponse> {
-    // referenceId from this legacy adapter is not the backend transaction_id.
-    throw new VerificationError(
-      "Payment status is not available. The payment outcome is unknown; do not initiate another charge.",
-      this.name,
-      "PAYMENT_STATUS_NOT_AVAILABLE",
-    );
+  async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
+    return lookupPaymentStatus(transactionId, this.name);
   }
 
   async verifyWebhook(payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {

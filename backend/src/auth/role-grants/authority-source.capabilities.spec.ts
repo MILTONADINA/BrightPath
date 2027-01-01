@@ -87,10 +87,17 @@ const COMMERCIAL: Row[] = [
   ['saas.catalog.manage', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
   ['saas.catalog.approve', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
   ['saas.cancellation_terms.draft', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
-  ['saas.cancellation_terms.publish', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  [
+    'saas.cancellation_terms.publish',
+    'PLATFORM_OPERATOR',
+    'PLATFORM',
+    'ADMITS',
+  ],
 ];
 
 const ROWS: Row[] = [
+  // Feature 55 AC-J056-3: the platform performance duty.
+  ['ops.platform_performance.read', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
   ...RESEARCH,
   ...PROFILE,
   ...OPS,

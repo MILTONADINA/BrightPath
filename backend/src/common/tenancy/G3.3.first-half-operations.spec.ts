@@ -171,6 +171,7 @@ import {
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
 import { proveNamedSafetyRead } from './G3.3.named-read-rows.spec-helper';
+import { proveOperatorDutyRead } from './G3.3.performance-rows.spec-helper';
 import { proveNotificationInbox } from './G3.3.notification-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
 import {
@@ -208,11 +209,13 @@ import { proveUniversityCourse } from './G3.3.university-course-rows.spec-helper
 import { proveRecordChoices } from './G3.3.choice-rows.spec-helper';
 import { proveSubjectDesignation } from './G3.3.subject-designation-rows.spec-helper';
 
+import { MODERATION_PROVERS } from './G3.3.moderation-rows.spec-helper';
 import { proveCohortHolderRead } from './G3.3.cohort-holder-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
   TERTIARY_SCHOOL: proveTertiarySchool,
+  ...MODERATION_PROVERS,
   LINKED_OPTION: proveLinkedOption,
   SCHOOL_TYPE_OWNER: proveSchoolTypeOwner,
   SCHOOL: proveSchoolCapability,
@@ -247,6 +250,7 @@ const PROVERS = {
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
+  OPERATOR_DUTY_READ: proveOperatorDutyRead,
   PLATFORM_INVITATION: provePlatformInvitation,
   OPS_SIGNAL: proveOpsSignal,
   OPERATOR_DRAFT: proveOperatorDraft,
@@ -328,6 +332,20 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'tertiary.academic_period.versions',
     'tertiary.academic_period.effective',
   ],
+  // Feature 09 FR-024.b: the stored grant at the case's school, in the service.
+  // no accepted review on file; supervisor ruling
+  // 2026-12-23, owner confirms before main.
+  MODERATION_LIST: ['communication.moderation.case.list'],
+  MODERATION_READ: ['communication.moderation.case.read'],
+  MODERATION_TRIAGE: ['communication.moderation.case.triage'],
+  MODERATION_DECISION: ['communication.moderation.case.decision'],
+  MODERATION_APPEAL: ['communication.moderation.case.appeal'],
+  MODERATION_APPEAL_OUTCOME: ['communication.moderation.case.appeal_outcome'],
+  MODERATION_REMEDY_TARGETS: [
+    'communication.moderation.decision.remedy_targets',
+  ],
+  MODERATION_RESTRICT: ['communication.moderation.decision.restrict'],
+  MODERATION_RESTORE: ['communication.moderation.decision.restore'],
   // Feature 24 SV-8: the recorded owner of the tenant, in the handler.
   SCHOOL_TYPE_OWNER: [
     'school.institution_type.list',
@@ -355,6 +373,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'university.research_thesis.dvc_list',
     'university.research_thesis.dvc_stats',
     'university.research_thesis.dvc_pending_list',
+    'finance.payment_status.list',
+    'finance.payment_status.read',
+    'employment.exit.read',
+    'employment.exit_subject.list',
     'transport.handover_authority.issue',
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',
@@ -707,6 +729,13 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   TENANT_RESTRICTION: [
     'platform.tenant.restrict',
     'platform.tenant.restriction_lift',
+  ],
+  // Feature 55 AC-J056-3 (ledger BM-242).
+  // Review file: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  OPERATOR_DUTY_READ: [
+    'platform.performance.read',
+    'platform.performance.database_size_read',
   ],
   RELEASE_CONTROL: [
     'release.control.admit_manifest',

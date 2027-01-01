@@ -1,18 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
 import { fetchPerformanceMetrics } from "@/lib/api/analytics/tracking";
+import { fetchPlatformPerformance } from "@/lib/api/platform/performance";
 
 export interface PerformanceMetric {
   endpoint: string;
-  avg_latency_ms: number;
-  p95_latency_ms: number;
-  p99_latency_ms: number;
+  /** Null where the route has no sample. */
+  avg_latency_ms: number | null;
+  /** Percentiles are not measured: null, never an estimate. */
+  p95_latency_ms: number | null;
+  p99_latency_ms: number | null;
   request_count: number;
-  error_rate: number;
+  error_rate: number | null;
 }
 
 export interface HourlyPerformancePoint {
   time: string;
-  latency: number;
+  latency: number | null;
   requests: number;
   errors: number;
 }
@@ -36,26 +39,42 @@ export interface PlatformPerformance {
   uptime: number | null;
 }
 
-const EMPTY_PERFORMANCE: PlatformPerformance = {
-  telemetryAvailable: false,
-  unavailableReason: "Platform performance telemetry is not available for this deployment.",
-  hourlyData: [],
-  endpoints: [],
-  pageLoads: [],
-  avgLatency: null,
-  totalRequests: null,
-  avgErrorRate: null,
-  uptime: null,
-};
+const rate = (errors: number, requests: number) =>
+  requests ? Math.round((errors / requests) * 10000) / 100 : null;
 
 /**
- * No approved platform telemetry producer exists. Keep unavailable distinct
- * from measured zero and do not probe a speculative backend route.
+ * The last 24 hours of the durable request store (J056). A failed read throws;
+ * uptime, percentiles and page loads are not measured and stay empty.
  */
 export function usePlatformPerformance() {
   return useQuery<PlatformPerformance>({
     queryKey: ["platform-performance"],
-    queryFn: async () => EMPTY_PERFORMANCE,
+    retry: false,
+    queryFn: async () => {
+      const data = await fetchPlatformPerformance();
+      return {
+        telemetryAvailable: true,
+        hourlyData: data.hourly.map((point) => ({
+          time: new Date(point.hour).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          latency: point.average_latency_ms,
+          requests: point.request_count,
+          errors: point.error_count,
+        })),
+        endpoints: data.endpoints.map((row) => ({
+          endpoint: `${row.method} ${row.route}`,
+          avg_latency_ms: row.average_latency_ms,
+          p95_latency_ms: null,
+          p99_latency_ms: null,
+          request_count: row.request_count,
+          error_rate: rate(row.error_count, row.request_count),
+        })),
+        pageLoads: [],
+        avgLatency: data.average_latency_ms,
+        totalRequests: data.request_count,
+        avgErrorRate: rate(data.error_count, data.request_count),
+        uptime: null,
+      };
+    },
   });
 }
 

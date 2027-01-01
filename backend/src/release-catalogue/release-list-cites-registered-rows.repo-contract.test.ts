@@ -401,6 +401,69 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/university/dvc/pending/thesis',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the initiation list; no registered id covers it.
+  // Ledger BM-242. Review: verifier report to be named at the join (this cloud
+  // build: docs/evidence/cloud-reports/b1229-unavailable-status-reads-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'finance.payment_status.list',
+    requirement: 'BP-PAYMENT-STATUSLIST-001',
+    binding: 'GET /api/v1/payments/initiations',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: the stored payment status; no registered id covers it.
+  // Ledger BM-242. Review: verifier report to be named at the join (this cloud
+  // build: docs/evidence/cloud-reports/b1229-unavailable-status-reads-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'finance.payment_status.read',
+    requirement: 'BP-PAYMENT-STATUSREAD-001',
+    binding: 'GET /api/v1/payments/status/:reference',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: the current transition read; no registered id covers it.
+  // Ledger BM-242. Review: verifier report to be named at the join (this cloud
+  // build: docs/evidence/cloud-reports/b1229-unavailable-status-reads-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'employment.exit.read',
+    requirement: 'BP-EMPLOYMENT-CURRENTREAD-001',
+    binding: 'GET /api/v1/staff/:id/employment-transitions/current',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: the staff picker of the current-transition screen; no
+  // registered id covers it. Ledger BM-242. Review: verifier report to be named
+  // at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1231-status-reads-j056-j076-j082-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'employment.exit_subject.list',
+    requirement: 'BP-EMPLOYMENT-EXITSUBJECTLIST-001',
+    binding: 'GET /api/v1/employment-exit/staff',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: the platform request figures; no registered id
+  // covers it. Ledger BM-242. Review: verifier report to be named at the join
+  // (this cloud build:
+  // docs/evidence/cloud-reports/b1231-status-reads-j056-j076-j082-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'platform.performance.read',
+    requirement: 'BP-PLATFORM-PERFORMANCEREAD-001',
+    binding: 'GET /api/v1/platform/performance',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: the database size read of the performance screen; no registered id
+  // covers it. Ledger BM-242. Review: verifier report to be named at the join
+  // (this cloud build:
+  // docs/evidence/cloud-reports/b1231-status-reads-j056-j076-j082-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'platform.performance.database_size_read',
+    requirement: 'BP-PLATFORM-DATABASESIZEREAD-001',
+    binding: 'GET /api/v1/analytics/performance/metrics',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.
@@ -1512,6 +1575,76 @@ const PENDING_REGISTRATION = [
     binding:
       'GET /api/v1/control/cohort-memberships/drafts/:draftId/signed-changes',
     ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: the moderation routes (feature 09 FR-024.b). Reason:
+  // the registered moderation ids name duties of an unadmitted communication
+  // profile, and citing a list A row would enable the routes. Ledger BM-242.
+  // Review: verifier report to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1231-moderation-school-finish-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'communication.moderation.case.read',
+    requirement: 'BP-COMMS-MODERATION-ACCESS-001',
+    binding: 'GET /api/v1/communication/moderation/cases/:reportId',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.moderation.case.triage',
+    requirement: 'BP-COMMS-MODERATION-ACCESS-001',
+    binding: 'POST /api/v1/communication/moderation/cases/:reportId/triage',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.moderation.case.decision',
+    requirement: 'BP-COMMS-MODERATION-ACCESS-001',
+    binding: 'POST /api/v1/communication/moderation/cases/:reportId/decision',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.moderation.case.appeal',
+    requirement: 'BP-COMMS-MODERATION-ACCESS-001',
+    binding: 'POST /api/v1/communication/moderation/cases/:reportId/appeal',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.moderation.case.appeal_outcome',
+    requirement: 'BP-COMMS-MODERATION-ACCESS-001',
+    binding:
+      'POST /api/v1/communication/moderation/cases/:reportId/appeal-outcome',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.moderation.decision.restrict',
+    requirement: 'BP-COMMS-MODERATION-ACCESS-001',
+    binding:
+      'POST /api/v1/communication/moderation/decisions/:decisionId/restrictions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.moderation.decision.restore',
+    requirement: 'BP-COMMS-MODERATION-ACCESS-001',
+    binding:
+      'POST /api/v1/communication/moderation/decisions/:decisionId/restorations',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: the moderation case list and the restore-target list
+  // (feature 09 FR-011, FR-024.c). Reason: no registered id names these reads,
+  // and a list A id would grow a release list; the routes stay disabled.
+  // Ledger BM-242. Review: verifier report to be named at the join (this cloud
+  // build: docs/evidence/cloud-reports/b1231-moderation-close-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'communication.moderation.case.list',
+    requirement: 'BP-COMMS-MODERATION-CASE-LIST-001',
+    binding: 'GET /api/v1/communication/moderation/cases',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.moderation.decision.remedy_targets',
+    requirement: 'BP-COMMS-MODERATION-REMEDY-LIST-001',
+    binding:
+      'GET /api/v1/communication/moderation/decisions/:decisionId/remedy-targets',
+    ledger: 'BM-242',
   },
 ] as const;
 

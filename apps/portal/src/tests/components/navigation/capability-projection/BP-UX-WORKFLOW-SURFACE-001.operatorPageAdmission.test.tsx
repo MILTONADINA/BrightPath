@@ -94,6 +94,8 @@ describe('INV-AUTHZ-343 operator page grant admission', () => {
       'ops.webhook_retention.manage', 'ops.job_retention.manage', // J198, J202
       'ops.signal_inventory.approve',
       'release.cohort_membership.draft_list',
+      // J056 (CTO default 23): the platform performance duty's screen id.
+      'platform.performance.read',
     ]);
     expect(NAV_OPERATION_BINDINGS[INVITE_PAGE]).toBe(INVITE_OPERATION);
   });

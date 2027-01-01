@@ -39,6 +39,7 @@ import { JobMaintenanceCronController } from './job-maintenance-cron.controller'
 import { JobSchedulePolicyService } from './job-schedule-policy.service';
 import { JobScheduleTickService } from './job-schedule-tick.service';
 import { JobRetentionPurgeService } from './job-retention-purge.service';
+import { RequestTelemetryRetention } from '../platform-performance/request-telemetry.retention';
 import { JobEffectReconcileService } from './job-effect-reconcile.service';
 import { TenancyLifecycleModule } from '../tenancy-lifecycle/tenancy-lifecycle.module';
 import { QueuedIntentAuthorityGate } from './queued-intent-authority.helper';
@@ -88,6 +89,7 @@ import { QueuedIntentAuthorityGate } from './queued-intent-authority.helper';
     JobSchedulePolicyService,
     JobScheduleTickService,
     JobRetentionPurgeService,
+    RequestTelemetryRetention,
     JobEffectReconcileService,
     EmailProcessor,
     ReportProcessor,

@@ -144,6 +144,7 @@ const ReportConcernPage = lazyWithRetry(() => import("@/pages/employment/ReportC
 const MyConcernsPage = lazyWithRetry(() => import("@/pages/employment/MyConcernsPage"), "MyConcernsPage");
 const CaseWorkspacePage = lazyWithRetry(() => import("@/pages/employment/CaseWorkspacePage"), "CaseWorkspacePage");
 const ExitChecklistPage = lazyWithRetry(() => import("@/pages/employment/ExitChecklistPage"), "ExitChecklistPage");
+const CurrentTransitionPage = lazyWithRetry(() => import("@/pages/employment/CurrentTransitionPage"), "CurrentTransitionPage");
 
 const DutyRulesPage = lazyWithRetry(() => import("@/pages/duty-rules/DutyRulesPage"), "DutyRulesPage");
 export const adminRoutes: RouteObject[] = [
@@ -256,6 +257,7 @@ export const adminRoutes: RouteObject[] = [
   // capability (useCapabilities) and server-side admission of each operation.
   rbacRoute("/employment/report-concern", ReportConcernPage),
   rbacRoute("/employment/my-concerns", MyConcernsPage),
+  rbacRoute("/employment/current-transition", CurrentTransitionPage),
   rbacRoute("/employment/cases/:caseId", CaseWorkspacePage),
   rbacRoute("/employment/staff/:staffId/exits/:transitionId", ExitChecklistPage),
 

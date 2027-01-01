@@ -1,0 +1,165 @@
+{
+ "verdict": "DONE",
+ "brief": "lead-b0101-status-reads",
+ "branch": "feature/cloud-b0101-status-reads",
+ "head": "595d3082ca2910954830cd410bb313bd164423c7",
+ "head_is": "last code commit; this report is one commit on top",
+ "base": "origin/dev 487a994598, newest when the branch was started. dev moved to b04cc7ec91 during the session and is not joined. A trial merge (merge-tree) conflicts only in generated files: operation catalogue, the two census pin files, admission census (both copies), wire inventory.",
+ "how_ported": "The diff 2315b5d90a..f98fd204e4 without generated files, applied 3-way onto dev; lists kept both sides. The earlier branch was not merged.",
+ "items": {
+  "J056": {
+   "FINAL": true,
+   "missing": null,
+   "note": "duty ops.platform_performance.read only; 90-day removal added; page states why a read is refused (AC-J056-8); percentiles, uptime and page loads read not measured"
+  },
+  "J076": {
+   "FINAL": true,
+   "missing": null,
+   "note": "stored finance.payment_status.read grant; menu entry; no release list"
+  },
+  "J082": {
+   "FINAL": true,
+   "missing": null,
+   "note": "stored employment.exit.read grant; menu entry; no release list; tenant calendar day"
+  },
+  "retention_90_days": {
+   "FINAL": true,
+   "missing": null,
+   "code": [
+    "backend/src/platform-performance/request-telemetry.retention.ts",
+    "backend/src/queues/job-queue.controller.ts"
+   ],
+   "note": "run by the job drain: batches of 1000, at most 25 per run, no batch after 10 s, never fails the drain"
+  }
+ },
+ "checks_not_applicable": {
+  "missing_step_up": "ruled: no second factor for the two school reads; the platform duty declares none",
+  "same_person_both_halves": "reads only, no two-person act",
+  "four_faults": "no write by a person, no stored answer, no form with an intent id; the retention is a system job",
+  "other_school_and_tenant_for_J056": "platform scope: a school account is refused instead",
+  "decider_registration": "The two performance rows are CONTROL_PLANE (release-catalogue.entries.ts:9812, 9840), so deciderOf does not see them; PlatformPerformanceDutyGuard is held by PLATFORM_DUTY_ROUTES and the OPERATOR_DUTY_READ driven row. J076/J082 routes count as SchoolGrantDoor (4 to 8)."
+ },
+ "tests": {
+  "red_before_code": [
+   "request-telemetry.pglite.repo-contract.test.ts and job-queue.controller.spec.ts: Cannot find module request-telemetry.retention",
+   "PerformanceMetricsDashboard.test.tsx: 1 failed | 10 passed (the roster sentence)"
+  ],
+  "retention_and_duty": "repo-contract src/platform-performance: Tests: 15 passed, 15 total (run before the label-only case was added; duty suite then 8 passed)",
+  "J076_J082": "src/finance/payment-status, src/staff/employment-*: Tests: 50 passed, 50 total; grant chain repo-contract 1 passed",
+  "after_last_census_edit": "census, G5.5, authority sources, release-catalogue: Tests: 870 passed, 870 total",
+  "menu": "FR-010.everyBoundScreenEntry: Tests 129 passed",
+  "shared": "Tests 25 passed (25)",
+  "types_and_lint": "backend tsc 0 errors; portal typecheck 0 errors; eslint clean on changed files",
+  "backend_touched_folders": "Tests: 65 failed, 31893 passed, 31958 total; dev in the same folders: 63 failed. The two extra names (admission census, G5.5 order) were fixed afterwards and re-run green; the other 63 names are dev's. A search of both head logs for this item's ids hits only the admission census output fixed above.",
+  "backend_repo_contract": "Tests: 35 failed, 887 passed, 922 total; dev 34 failed, 899 total. The one extra name is the flaky cohort-membership suite below.",
+  "portal_whole": "Tests 39 failed | 31064 passed (31103); every failing name also fails in a dev checkout. One test file was edited after this run (everyBoundScreenEntry, 129 passed)."
+ },
+ "reds_by_name": {
+  "backend_unit_suites_also_on_dev": [
+   "auth/duty-conflicts/duty-held.scope.spec.ts",
+   "auth/platform-operator-authority.INV-AUTHZ-350.spec.ts",
+   "auth/public-surface-census.G25.spec.ts",
+   "auth/role-grants/platform-authority-sites.INV-AUTHZ-355.spec.ts",
+   "auth/role-grants/role-grant-rebinding.spec.ts",
+   "auth/role-grants/role-grant.resolver.BP-REVOCATION-001.spec.ts",
+   "auth/web-credentials/sec064-provider-assurance.spec.ts",
+   "common/SEC-F18.run-anchored-pattern.spec.ts",
+   "common/build-excluded-imports.spec.ts",
+   "common/fr-020-no-direct-secret-env.spec.ts",
+   "common/keyset-cursor-seven-routes.route.spec.ts",
+   "common/raw-sql-identifier-guards.spec.ts",
+   "common/security-content/feature-79-row-proofs.spec.ts",
+   "common/security-content/fr-001-route-inventory.spec.ts",
+   "common/security-content/fr-003-raw-sql-allowlist.spec.ts",
+   "common/security-content/fr-014-list-pagination-caps.spec.ts",
+   "common/security-content/us-79-1-hostile-corpus.spec.ts",
+   "common/separation-of-duty.census.spec.ts",
+   "common/tenancy/G3.3.first-half-operations.spec.ts",
+   "common/tenancy/G3.3.wave-a2-routes.http.spec.ts",
+   "common/validation/G3.6.release-route-validation-census.spec.ts",
+   "common/validation/api-dto-errors-fr-002.spec.ts",
+   "common/validation/controller-response-schema-invariant.spec.ts",
+   "common/validation/dto-invariants.spec.ts",
+   "common/validation/response-projection-route-wide.spec.ts",
+   "events/event-feed.teacher-grant.spec.ts",
+   "finance/finance-payer-read-purpose.spec.ts",
+   "release-authority/boot-runtime-bootstrap.spec.ts",
+   "release-authority/release-auth-envelope-e2e.spec.ts",
+   "release-authority/tcb-import-closure.spec.ts",
+   "school-capability-grants/school-capability.sole-writer.spec.ts",
+   "ux-journeys/staging-approve-duty-admission.spec.ts",
+   "ux-journeys/staging-route-admission.spec.ts"
+  ],
+  "backend_repo_contract_suites_also_on_dev": [
+   "auth/role-grants/authority-source.roster-mark.repo-contract.test.ts",
+   "auth/role-grants/testing/staff-grant-admission.app.repo-contract.test.ts",
+   "cohort-profiles/cohort-membership-roster.repo-contract.test.ts",
+   "common/invariants/time-tenant-calendar-day.repo-contract.test.ts",
+   "common/surface-repo-conformance.repo-contract.test.ts",
+   "common/validation/wire-contract-roundtrip.repo-contract.test.ts",
+   "release-authority/boot-baseline-v2.repo-contract.test.ts",
+   "release-authority/release-auth-p2-gap2-admin-leaf.repo-contract.test.ts",
+   "release-authority/release-root-selected-ids.repo-contract.test.ts"
+  ],
+  "portal_files_also_on_dev": [
+   "src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts",
+   "src/pages/assessments/AssessmentsManagement.quiz-journey.test.tsx",
+   "src/pages/assessments/AssessmentsManagement.test.tsx",
+   "src/tests/bindings-1/operations-census.test.ts",
+   "src/tests/bindings-1/screen-states.test.tsx",
+   "src/tests/capability-ids/portal-capability-id-census.test.ts",
+   "src/tests/portal-navigation/teacherEntries.declarations.test.ts",
+   "src/tests/receipts/g52-receipt-census.test.ts",
+   "src/tests/security/env-projection.test.ts",
+   "src/tests/security/no-api-service-worker-cache.test.ts",
+   "src/tests/security/portal-csv-guard.test.ts",
+   "src/tests/version-actions/portal-version-actions.test.tsx",
+   "src/tests/wave-e/attendance-wrappers.openapi.test.ts"
+  ],
+  "flaky_on_dev_too": "cohort-membership-roster.repo-contract: 'AC1 AC-B draft/publish checks authority' answered 503 in one of two dev runs and in head runs",
+  "gates_also_red_on_dev": [
+   "check-migration-rls",
+   "check-domain-persistence-contract",
+   "check-wire-contract-roundtrip",
+   "check-release-catalogue",
+   "check-portal-release-calls",
+   "scan-unbounded-materialization",
+   "check-openapi-freshness"
+  ],
+  "gate_difference_from_dev": [
+   "check-release-catalogue: STALE_UNMAPPED_BASELINE GET /api/v1/analytics/performance/metrics (it is now catalogued; the baseline was not edited, the rules forbid it)",
+   "check-portal-release-calls: that same call moved from UNCATALOGUED to NOT-ENABLED; total unchanged"
+  ],
+  "dart_clients": "not regenerated (rules); their freshness check is expected red and was not run",
+  "not_run": [
+   "Docker canonical backend verification",
+   "semgrep ratchet (semgrep not installed)",
+   "the rest of ci-local-gates.sh"
+  ]
+ },
+ "PROVISIONAL": [
+  "Duty name ops.platform_performance.read; requests without a tenant are not recorded; percentiles not computed; current transition = latest effective date not after today in the tenant's time zone; no second factor for the two school reads (all ruled).",
+  "Roster order: dev records the installed roster's order when a process starts (feature 30 FR-099), so 'refuses until the mark is recorded' now means until a start or an operator write. Reads themselves record nothing. The page sentence and AC-J056-8 say so.",
+  "Commit e87ad5e72c (FR-095, a read records the order) is in dev's history but its change is not in dev's tree; dev's tree was followed.",
+  "The 90-day removal runs in the job drain but is not counted in the drain's declared bound (1240, release-authority/scheduled-control-plane.catalogue.ts:7; the bounds spec doubles the purge at scheduled-control-plane-bounds.spec.ts:70). It can delete up to 25000 rows a run on top. release-authority source is unchanged; the owner decides whether to declare it.",
+  "The removal depends on the drain running; the cron in vercel.json is daily, so at most 25000 rows a day leave."
+ ],
+ "changed_assertions": [
+  "bounds, practice, job-queue and feature-95-rows specs: a purge double for the new drain step",
+  "scheduled-control-plane bounds: capacity stays 1240",
+  "platform-performance-duty test: the start-up roster recording is overridden to stand for a roster installed under a running process; a label-only person added",
+  "census entries name merge-receipts/verifier-b0101-status-reads.json (not created; no verifier has run)",
+  "migration renamed to 20261230031231 (number moves at landing)",
+  "G3.4 preflight table count not updated"
+ ],
+ "openapi_export_note": "The freshness script's own build fails on dev (TS2304 jest in common/testing/app-module-routes.spec-helper.ts, pulled in by auth/role-grants/guardian-routes.census.ts). openapi.json was written by a scratch copy of the script that also excludes that census file, then checked by the copy with the comparison restored: PASS. The four writers run again changed nothing, and census-pins --check passed.",
+ "owner_must_add": [
+  "BP-PAYMENT-STATUSLIST-001",
+  "BP-PAYMENT-STATUSREAD-001",
+  "BP-EMPLOYMENT-CURRENTREAD-001",
+  "BP-EMPLOYMENT-EXITSUBJECTLIST-001",
+  "BP-PLATFORM-PERFORMANCEREAD-001",
+  "BP-PLATFORM-DATABASESIZEREAD-001"
+ ],
+ "hand_written_lines": 4010
+}

@@ -2,36 +2,38 @@
   "verdict": "ACCEPT",
   "head": "fb3b04d330ee4530b822904123a0c9eea44a6edf",
   "judged_range": "f1e6e9105e2427671ab8fecd058fd26dba656e93..fb3b04d330ee4530b822904123a0c9eea44a6edf",
-  "summary": "VERDICT: ACCEPT. No HIGH found. 4 MEDIUM and 5 LOW are listed. J165 FINAL yes once the head is on dev; the merge needs the landing steps in the fourth MEDIUM.",
+  "summary": "VERDICT: ACCEPT\nNo HIGH found. 4 MEDIUM and 5 LOW are listed. J165 FINAL yes once the head is on dev; the merge needs the landing steps in the fourth MEDIUM.",
   "findings": [
     {
       "severity": "MEDIUM",
-      "file_line": "apps/portal/src/pages/admin/academic-catalogues/NewPolicyReference.tsx:34; backend/src/learner-membership/progression-policy-references.service.ts:28; apps/portal/src/pages/admin/academic-catalogues/usePolicyReferences.ts:11",
+      "file_line": "apps/portal/src/pages/admin/academic-catalogues/NewPolicyReference.tsx:32; backend/src/learner-membership/progression-policy-references.service.ts:28; apps/portal/src/pages/admin/academic-catalogues/usePolicyReferences.ts:10",
       "scenario": "The server moves the person to school B while a tab still shows school A (the client has not noticed). A reference typed under A is stored in B when the person may draft in B (probe: new-add-A-content-in-B 201). Nothing of A is read, cited or replayed in B: A codes are refused there (400) and A stored answers are refused there (404). By code reading, reference and version pages fetched after the move could be shown together; not probed.",
       "repair": "Have pages and writes carry a server-issued school context that the server compares (409 when it changed); the client discards the workspace on a change."
     },
     {
-      "severity": "MEDIUM (classification PROVISIONAL)",
-      "file_line": "apps/portal/src/pages/admin/academic-catalogues/useCatalogueIntent.ts:8-10",
-      "scenario": "X is sent and its answer lost, Y is sent and lost, the form is set back to X and sent: X gets a new id (probe: after-sent-Y same: false). If the first X was stored, a second identical reference is added. An edit undone without sending keeps the id (unsent-undo same: true). Taken as MEDIUM and not as the rules' undone-edit fault because Y was actually sent.",
-      "repair": "Keep one id per content (a map) for the life of the school workspace; clear an entry only on a confirmed response."
+      "severity": "MEDIUM",
+      "file_line": "apps/portal/src/pages/admin/academic-catalogues/NewPolicyReference.tsx:25,32",
+      "scenario": "New reference form only. X is sent and its answer lost, Y is sent and lost, the form is set back to X and sent: X gets a new id (probe: after-sent-Y same: false). If the first X was stored, a second identical reference is added. An edit undone without sending keeps the id (unsent-undo same: true). Taken as MEDIUM and not as the rules' undone-edit fault because Y was actually sent. The hook useCatalogueIntent.ts is outside the judged range (143739e5bb, J115); J165 uses it here. For the draft form a new id after another draft was sent is correct, since the old id would replay the first answer while the other draft stays newest.",
+      "repair": "In the reference form only, keep one id per content for the life of the school workspace and clear an entry only on a confirmed response.",
+      "note": "classification PROVISIONAL"
     },
     {
       "severity": "MEDIUM",
-      "file_line": "apps/portal/src/pages/admin/academic-catalogues/PolicyReferenceField.tsx:46-48; apps/portal/src/pages/admin/academic-catalogues/ProgressionPolicyPage.tsx (version list)",
+      "file_line": "apps/portal/src/pages/admin/academic-catalogues/PolicyReferenceField.tsx:37; apps/portal/src/pages/admin/academic-catalogues/ProgressionPolicyPage.tsx (version list)",
       "scenario": "The picker and the version list show a reference by its title only. A replaced record and its replacement with the same title cannot be told apart, both stay selectable, and the approving person cannot read on this screen what the cited rule, notice or appeal record says (the body is never shown).",
       "repair": "Show the reference number, date and body with each choice and in the version under approval."
     },
     {
-      "severity": "MEDIUM (landing)",
+      "severity": "MEDIUM",
       "file_line": "supabase/migrations/20261230031054_subject_catalogue_draft_intents.sql; supabase/migrations/20261230031055_progression_policy_references.sql",
       "scenario": "origin/dev moved after this head was numbered. git merge-tree reports 13 content conflicts (generated, pin, inventory and census files) and one rename/rename: dev has the subject catalogue draft intents as 20261230031136, the head as 20261230031054. Keeping both would create the same table twice. 20261230031055 also sorts before dev's newest migration.",
-      "repair": "At landing keep dev's 031136, drop 031054, renumber the references migration above dev's newest, update the citations in the 20261110124505 header and scripts/migration-review-declarations.json, and rerun the generators and pin writers."
+      "repair": "At landing keep dev's 031136, drop 031054, renumber the references migration above dev's newest, update the citations in the 20261110124505 header and scripts/migration-review-declarations.json, and rerun the generators and pin writers.",
+      "note": "landing"
     },
     {
       "severity": "LOW",
       "file_line": "supabase/migrations/20261110124505_learner_membership_transitions.sql:38",
-      "scenario": "A migration dev already has is edited. Only SQL comment lines differ (the diff without comment lines is empty); it adds the new migration to the revert order in the restore note, as that note already does for later migrations. No statement changes, so it is not taken as the HIGH 'changes a migration on dev'.",
+      "scenario": "A migration dev already has is edited. Only SQL comment lines differ (the diff without comment lines is empty); it adds the new migration to the revert order in the restore note, as that note already does for later migrations. No statement changes, so it is not taken as the HIGH 'changes a migration on dev'. Made in the branch's own commits; dev's commits 2e75fdc73e and df8147bc03 edited comment or restore-note lines of unreleased migrations in the same way.",
       "repair": "None needed; the owner may rule otherwise (PROVISIONAL)."
     },
     {
@@ -63,13 +65,13 @@
     "AC1": "PASS at the feature-module HTTP boundary (real route guards; session supplied by a test guard; operations enabled only in the test module). Own probes: role label only 403; grant for another school acting here 403 on draft, add and list; another school or tenant on approve 404; impersonated 403; missing or expired step-up 403 SECURITY.STEP_UP.REQUIRED on draft, add and approve; drafter or second session approving own draft 403 APPROVER_OWN_WORK. A named person without the drafting grant and an issued-grant holder who is not named can each add and list (201/200); a person with neither 403/403. Reads are admitted without step-up. Repository tests: backend/src/learner-membership/progression-policies.http.spec.ts:170, :238, :360, :397, :594.",
     "AC2": "PASS. Reference and version reads and writes carry tenant_id and organization_id from the server snapshot (progression-policy-references.helper.ts, progression-policy-actor.helper.ts). Own approval refused, also from a second session, and twice concurrently on PostgreSQL 16.",
     "AC3": "PASS. Refused draft then the same intent after the reference exists: 400 then 201. Same-intent repeat returns the first answer for add, draft and approve; revoked grant then replay 403. On PostgreSQL 16 through the services with 10 connections: 6 same-intent adds gave one row, 5 concurrent identical drafts with distinct intents gave one version, 3 concurrent approvals gave one success and two PROGRESSION.POLICY.NOT_CURRENT. The client-side id exception is the second MEDIUM.",
-    "AC4": "J165 FINAL yes when on dev: menu entry bound to progression.policy.versions.list and published to an issued-grant holder or a named approver; no identifier is typed; all pickers are filled by GET /progression/policy-references; refused without the grant. Release admission not counted.",
+    "AC4": "J165 FINAL yes when on dev: menu entry bound to progression.policy.versions.list and published to an issued-grant holder or a named approver; no identifier is typed; all pickers are filled by GET /progression/policy-references; refused without the grant. Release admission not counted. Route guard checked by reading: ProtectedRoute asks canAccessRoute, which admits the projected operation through routeAdmittedByGrant (useCapabilities.ts:68-75) with no role label; in a release build the page is withheld (NOT_IN_RELEASE_BUILD).",
     "AC5": "Q1-Q4 below. Earlier verdict verifier-j115-143739e5bb: J165 HIGH (school change carried a selection into another school) is closed for cited and replayed records (draft with A codes in B 400; A stored answers in B 404; the portal stops a pending second-factor resend on a school change it sees, and the negative test again supplies a real other-school record); what remains is the first MEDIUM. J165 MEDIUM (no first-reference journey) is closed. The inherited cross-school cached answer is closed by ReplayedThrough.",
     "Q1": "Yes for drafting: requireDraftReferences runs in the locked writing transaction for all seven reference uses with the acting school and the expected kind (progression-policy-references.helper.ts requireReferences). Approval checks its three decision references the same way (the draft's own four are not re-checked). A stored answer is returned only after the route guards admit the person again and the named record is found in the acting school (progression-policy-replay.helper.ts).",
     "Q2": "No. No route edits or removes; the migration revokes UPDATE, DELETE and TRUNCATE from service_role and adds the append-only trigger; the repo-contract test shows updateMany and deleteMany rejected. A policy stores the server-made unique code, so adding another record does not swap a cited one.",
     "Q3": "Yes. POST and GET /progression/policy-references: no grant 403, role label only 403, grant for another school 403, impersonated 403. A person of another school or tenant acts only in their own school and sees none of this school's rows (http.spec.ts:539).",
     "Q4": "One id per content until a different content is sent: kept through step-up, a lost answer and an unsent undone edit; not kept after another content was sent (second MEDIUM). Every reference is picked from a list by title; title and body of a new reference and the dates are typed, no identifier is.",
-    "AC6": "The 10 red suites (20 tests) among the folders run are red by the same test names on origin/dev 487a994598. Failure bodies differ only in that dev, which is ahead, lists more offenders; none names a progression or policy-reference item beyond what dev also prints."
+    "AC6": "The 10 red suites (20 tests) among the folders run are red by the same test names on origin/dev 487a994598. Failure bodies differ both ways (dev is ahead and lists more; the head's list also shows two scheduler.* names dev's does not); no differing line names a progression or policy-reference item."
   },
   "items": [
     {
@@ -143,7 +145,7 @@
   ],
   "method_notes": [
     "git checkout is refused by a local command guard, so the head was read in a separate detached worktree.",
-    "The first HTTP probe run had a fault in its own fake key store (503) and an incomplete second-school grant; only the corrected run is cited."
+    "The refusal matrix in AC1 comes from the first HTTP probe run (those refusals happen before the key store is read). That run's replay and second-school lines were faults of the probe's fake store and grant, so replay, move, revocation and racing results come from the corrected run, which ran only those two tests."
   ],
   "not_checked": [
     "The real SupabaseGuard and the global guard chain of a deployed application.",
@@ -153,5 +155,46 @@
     "The merged result of this head with origin/dev: generators, pins and gates after conflict resolution.",
     "The full suite and scripts/ci-local-gates.sh.",
     "Any hosted service."
+  ],
+  "reds": {
+    "also_red_on_origin_dev": "487a994598",
+    "suites": [
+      "src/common/separation-of-duty.census.spec.ts",
+      "src/common/tenancy/G3.3.first-half-operations.spec.ts",
+      "src/common/tenancy/G3.3.wave-a2-routes.http.spec.ts",
+      "src/common/validation/G3.6.release-route-validation-census.spec.ts",
+      "src/common/validation/api-dto-errors-fr-002.spec.ts",
+      "src/common/validation/controller-response-schema-invariant.spec.ts",
+      "src/common/validation/dto-invariants.spec.ts",
+      "src/common/validation/response-projection-route-wide.spec.ts",
+      "src/ux-journeys/staging-approve-duty-admission.spec.ts",
+      "src/ux-journeys/staging-route-admission.spec.ts"
+    ],
+    "tests": [
+      "FR-001 every route binds a request DTO and a response schema \u203a BP-BLUEPRINT-0387-001 FR-001 SC-004 introduces no new route without a request DTO or explicit response schema",
+      "FR-002 no source file replaces or weakens the global pipe (R-3) \u203a BP-BLUEPRINT-0387-001 FR-002 finds no local ValidationPipe, @UsePipes or whitelist switch in production source",
+      "FR-003 every collection, string and integer is bounded \u203a BP-BLUEPRINT-0387-001 FR-003 introduces no new unbounded collection, string or integer",
+      "FR-004 DTOs do not declare caller-supplied authority fields \u203a BP-BLUEPRINT-0387-001 FR-004 introduces no new DTO that accepts an authority field as input",
+      "FR-006 route-wide projection ratchet \u203a BP-BLUEPRINT-0387-001 FR-006 the unprojected route count never exceeds its shrink-only ceiling",
+      "FR-009e every published id is one a catalogue row cites \u203a FR-009e: every published id is cited by a catalogue row or named in the file",
+      "FR-009e the approve duty of a named approver \u203a FR-009e: the drafter the school did not name is not answered it",
+      "FR-009e the approve duty of a named approver \u203a FR-009e: the person the school named is answered it at that school",
+      "FR-009e the approve duty of a named approver \u203a FR-009e: the school administrator is not answered it",
+      "FR-009e the approve duty of a named approver \u203a FR-009e: they are not answered it at the other school, where nobody named them",
+      "FR-009e the approve duty of a named approver \u203a FR-009e: they are not answered it before the nomination begins",
+      "FR-009e the approve duty of a named approver \u203a FR-009e: they are not answered it once the nomination has ended",
+      "FR-009e the approve duty of a named approver \u203a FR-009e: they are not answered it once the nomination is withdrawn",
+      "FR-009e the approve duty of a named approver \u203a FR-009e: they are not answered it while they hold a duty the school forbids beside it",
+      "G3.6 release catalogue route census \u203a rejects a hostile nested shape in every validated field of every such DTO, naming that field",
+      "PREFLIGHT G1.6 separation-of-duty census \u203a classifies every catalogue entry exactly once",
+      "PREFLIGHT G3.3 enumeration (INV-TENANCY-099) \u203a G3.3 every catalogue entry has a row, named here when it has none",
+      "PREFLIGHT G3.3 per-operation authority scenarios through the real deciding guard \u203a G3.3 analytics.participation_definition.publish [PARTICIPATION_DEFINITION]: authority scenarios through the real deciding class",
+      "PREFLIGHT G3.3 per-operation authority scenarios through the real deciding guard \u203a G3.3 students.picker.list [STUDENTS_LIST_READ]: authority scenarios through the real deciding class",
+      "wave a2 admitting case through the real route \u203a analytics.participation_definition.publish admits a holder of access_grants rows only, and no one without them"
+    ]
+  },
+  "provisional": [
+    "The comment-only edit of migration 20261110124505 is taken as LOW, not as a changed migration.",
+    "The reference form's new id after another send is taken as MEDIUM, not as the rules' undone-edit fault."
   ]
 }

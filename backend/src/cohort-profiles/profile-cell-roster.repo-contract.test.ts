@@ -435,6 +435,13 @@ describe('FR-010 profile cells on the roster and the stored grant', () => {
     });
   });
 
+  it('lists the profile choices for either cell duty and for nobody else', async () => {
+    const path = '/profile/operator-choices/profiles';
+    await call('drafter', path).expect(200);
+    await call('publisher', path).expect(200);
+    for (const who of REFUSED) await call(who, path).expect(403);
+  });
+
   it('refuses the same intent from another person', async () => {
     const body = draftBody('p.intent');
     const res = await call('drafter', `${BASE}/drafts`, body).expect(201);

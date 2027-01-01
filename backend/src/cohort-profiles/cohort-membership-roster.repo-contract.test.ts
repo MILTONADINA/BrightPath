@@ -692,4 +692,17 @@ describe('FR-011 cohort membership on the roster and the signed change', () => {
       }
     },
   );
+
+  // Last: publishes with the signed change the earlier tests committed.
+  it('AC2 refuses the same publish intent from another person', async () => {
+    const draft = await drafted(A, 'ACTIVE', 'Pilot:2026');
+    const body = {
+      intent_id: randomUUID(),
+      tenant_id: A,
+      receipt_ref: await effectId('Pilot:2026', 1),
+    };
+    const path = `${BASE}/drafts/${draft}/publication`;
+    await call('publisher', path, body).expect(201);
+    await call('both', path, body).expect(409);
+  });
 });

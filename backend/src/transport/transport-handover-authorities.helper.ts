@@ -2,6 +2,7 @@ import { keepSuspended } from '../identity/guardian-hold-pickup.helper';
 import { auditTransport } from './transport-access.helper';
 import type { Db, TransportContext } from './transport-core.helper';
 import { BadRequestException, ConflictException } from '@nestjs/common';
+import type { Db } from './transport-core.helper';
 import type { transport_handover_authorities } from '@prisma/client';
 import { IssueHandoverAuthorityDto } from './dto/transport-handover-authorities.dto';
 
@@ -44,6 +45,27 @@ export const sameAuthority = (
   row.recipient_ref === dto.recipient_ref &&
   row.valid_from.getTime() === new Date(dto.valid_from).getTime() &&
   row.valid_to?.getTime() === new Date(dto.valid_to).getTime();
+
+export async function assertNoOverlap(
+  tx: Db,
+  scope: Pick<
+    transport_handover_authorities,
+    'tenant_id' | 'organization_id' | 'student_id' | 'recipient_ref'
+  >,
+  from: Date,
+  to: Date,
+) {
+  const overlapping = await tx.transport_handover_authorities.findFirst({
+    where: {
+      ...scope,
+      revoked_at: null,
+      valid_from: { lt: to },
+      OR: [{ valid_to: null }, { valid_to: { gt: from } }],
+    },
+    select: { id: true },
+  });
+  if (overlapping) throw authorityOverlap();
+}
 
 export const authorityOverlap = () =>
   new ConflictException({

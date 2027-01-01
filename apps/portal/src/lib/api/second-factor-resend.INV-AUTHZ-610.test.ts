@@ -5,6 +5,7 @@ import { registerStepUpHandler } from '@/lib/web-session/step-up-broker';
 import { decideGradeVersion } from './academic-publication/grade-reviews';
 import { publishGradeVersion } from './academic-publication/grade-publication';
 import { changesOf, send } from '@/pages/university/research-catalogue/catalogue';
+import { issueHandoverAuthority, revokeHandoverAuthority } from './transport/handover-authorities';
 import { submitOption } from '@/pages/academic/options/submit-option';
 import { backendApi, PRESS_AGAIN_NOTICE } from './backend-api-client';
 import { writeLmsQuizKey } from './lms/lms-quiz.fetch';
@@ -97,6 +98,19 @@ it.each(['draft', 'activation', 'revocation'] as const)('J022 %s retries only th
     expect(req.url).toBe(change.url);
     expect(JSON.parse(req.data)).toEqual(change.body);
     expect(req.headers['Idempotency-Key']).toBe(change.body.intent_id);
+  }
+});
+
+it.each(['issue', 'revoke'])('J102 %s resends exactly once with the original key', async (action) => {
+  if (action === 'issue') {
+    await issueHandoverAuthority({ intent_id: 'idem-0001', student_id: 'learner', recipient_ref: 'adult',
+      valid_from: '2027-01-01', valid_to: '2027-02-01', verification_ref: 'office', reason: 'Named' });
+  } else await revokeHandoverAuthority('record', 'Ended', 'idem-0001');
+  expect(confirm.mock.calls).toEqual([['SCHOOL_DUTY']]);
+  expect(sent).toHaveLength(2);
+  for (const req of sent) {
+    expect(req.data).toBe(sent[0].data);
+    expect(req.headers['Idempotency-Key']).toBe('idem-0001');
   }
 });
 

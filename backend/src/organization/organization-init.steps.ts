@@ -3,6 +3,7 @@ import { NotFoundException } from '@nestjs/common';
 import { InitializeOrgDto, SetupType } from './dto/initialize-org.dto';
 import { mergeJsonbColumn } from '../common/jsonb-merge.util';
 import { declareProfileTenantBinding } from '../common/profile-tenant-binding.helper';
+import { recordFoundingClassification } from './organization-institution-founding.helper';
 import { ensureAcceptedInviteeMirror } from '../identity/identity-invitation-accept-user-mirror.helper';
 
 export interface PostRpcParams {
@@ -15,6 +16,8 @@ export interface PostRpcParams {
   fullName: string;
   userEmail: string;
   dto: InitializeOrgDto;
+  /** True only in the transaction that made the school. */
+  createdNow?: boolean;
 }
 
 /**
@@ -36,6 +39,7 @@ export async function applyPostRpcConfiguration(
     fullName,
     userEmail,
     dto,
+    createdNow,
   }: PostRpcParams,
 ): Promise<void> {
   await tx.tenants.update({
@@ -129,6 +133,16 @@ export async function applyPostRpcConfiguration(
   if (!userRole) {
     await tx.user_roles.create({
       data: { user_id: userId, tenant_id: tenantId, role },
+    });
+  }
+
+  // Feature 62 IS-AC8: a standalone school made now gets classification 1.
+  if (createdNow && dto.setupType !== SetupType.GROUP) {
+    await recordFoundingClassification(tx, {
+      tenantId,
+      organizationId,
+      userId,
+      schoolType: dto.schoolType ?? 'secondary',
     });
   }
 }

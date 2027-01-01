@@ -119,6 +119,11 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Cohort members", href: "/platform-admin/cohort-members", icon: ListAltIcon },
   { label: "Cancellation terms", href: "/platform-admin/cancellation-terms", icon: RuleIcon },
   { label: "Platform Performance", href: "/platform-admin/performance", icon: MonitorHeartIcon },
+  // P5-44: institution set-up and country profile screens.
+  { label: "Country profiles", href: "/platform-admin/country-profiles", icon: AccountBalanceIcon },
+  { label: "Institutions", href: "/organization/institutions", icon: DomainIcon },
+  { label: "Country Settings", href: "/settings/country", icon: AccountBalanceIcon },
+  { label: "Locale Settings", href: "/settings/locale", icon: ListAltIcon },
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
   { label: "School types", href: "/owner/schools/institution-type", icon: AccountBalanceIcon },

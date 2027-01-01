@@ -4,6 +4,7 @@
  * absent here has no authority from this source. An entry is not a grant and
  * admits nothing to a release.
  */
+import type { COUNTRY_PROFILE_CAPABILITIES } from './country-profiles.capabilities';
 import type { CohortProfileCapability } from './cohort-profiles.capabilities';
 import type { PlatformOperationsCapability } from './platform-operations.capabilities';
 import type { ResearchCapabilityId } from './research-supervision.capabilities';
@@ -17,7 +18,8 @@ export type SourcedCapability =
   | CohortProfileCapability
   | PlatformOperationsCapability
   | ResearchCapabilityId
-  | TenancyLifecycleCapability;
+  | TenancyLifecycleCapability
+  | (typeof COUNTRY_PROFILE_CAPABILITIES)['CATALOGUE_PUBLISH'];
 
 export interface AuthoritySourceEntry {
   holder: AuthorityHolderClass;
@@ -164,6 +166,13 @@ export const AUTHORITY_SOURCES: Readonly<
     approves: true,
   },
   'saas.cancellation_terms.draft': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+    writes: true,
+  },
+  // Feature 11: the platform country-profile catalogue. The two-operator rule
+  // is the catalogue writer's (it names the drafters from its own events).
+  'platform.country_profile.publish': {
     holder: 'PLATFORM_OPERATOR',
     scope: 'PLATFORM',
     writes: true,

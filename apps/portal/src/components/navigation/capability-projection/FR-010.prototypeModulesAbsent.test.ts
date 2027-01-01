@@ -323,6 +323,11 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/admin/classes', 'BP-ACADEMIC-COHORT-001'],
       // Feature 30 AS-GL4: GradeLevelManagement's reads and create.
       ['/admin/grade-levels', 'BP-ACADEMIC-LEVEL-001'],
+      // P5-44: each screen's read or write is guarded by the same stored school
+      // capability (institution and country-profile controllers).
+      ['/organization/institutions', 'institution_model.policy_version.read'],
+      ['/settings/country', 'settings.country_profile.select'],
+      ['/settings/locale', 'settings.labels.manage'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

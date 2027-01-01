@@ -145,6 +145,8 @@ export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'platform.performance.read',
   // Feature 36 J111: the feature catalogue, answered per person by its duty.
   'platform.feature_catalogue.list',
+  // P5-44: the country profile catalogue screen.
+  'platform.country_profile.publish',
 ]);
 
 /**

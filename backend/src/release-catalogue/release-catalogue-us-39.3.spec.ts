@@ -191,6 +191,26 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'api.replay.effect.indeterminate_list',
       'api.replay.effect.reconcile',
       'api.replay.status.read',
+      // P5-44, ledger BM-242: described, on no release list.
+      'institution.operation_access.read',
+      // P5-44, ledger BM-242: described, on no release list.
+      'institution.policy_draft.read',
+      // P5-44, ledger BM-242: described, on no release list.
+      'institution.policy_draft.save',
+      // P5-44, ledger BM-242: described, on no release list.
+      'institution.policy_version.list',
+      // P5-44, ledger BM-242: described, on no release list.
+      'institution.policy_version.publish',
+      // P5-44, ledger BM-242: described, on no release list.
+      'institution.setup.create',
+      // P5-44, ledger BM-242: described, on no release list.
+      'institution.taxonomy_draft.read',
+      // P5-44, ledger BM-242: described, on no release list.
+      'institution.taxonomy_draft.save',
+      // P5-44, ledger BM-242: described, on no release list.
+      'institution.taxonomy_version.list',
+      // P5-44, ledger BM-242: described, on no release list.
+      'institution.taxonomy_version.publish',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.
@@ -214,6 +234,8 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'platform.feature_catalogue.list',
       'platform.feature_catalogue.publish',
       'ops.signals.read',
+      // P5-44, ledger BM-242: described, on no release list.
+      'platform.country_profile.publish',
       // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
       // owner confirms before main).
       'platform.pricing.school_offer.approve',
@@ -287,6 +309,20 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'security.round.assignment.round_choices',
       'security.round.school.read',
       'security.round.school.record',
+      // P5-44, ledger BM-242: described, on no release list.
+      'settings.country_profile.list',
+      // P5-44, ledger BM-242: described, on no release list.
+      'settings.country_profile.select',
+      // P5-44, ledger BM-242: described, on no release list.
+      'settings.country_profile.selection_read',
+      // P5-44, ledger BM-242: described, on no release list.
+      'settings.country_profile.version_read',
+      // P5-44, ledger BM-242: described, on no release list.
+      'settings.labels.manage',
+      // P5-44, ledger BM-242: described, on no release list.
+      'settings.locale.contact_check',
+      // P5-44, ledger BM-242: described, on no release list.
+      'settings.locale.name_check',
       // J035/J041/J042: owner actions pending registration, not release-enabled.
       // merge-receipts/verifier-owner-claims-ee215018e4.json
       // supervisor ruling 2026-12-23, owner confirms before main

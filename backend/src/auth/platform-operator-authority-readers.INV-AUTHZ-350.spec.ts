@@ -9,7 +9,6 @@ import { resolveActorRoleRows } from '../common/organization-scope.helper';
 import { assertCustodyOperator } from '../common/session-custody/session-custody-operator.helper';
 import { SESSION_CUSTODY_CAPABILITIES } from '../common/capabilities/session-custody.capabilities';
 import { JOBS_CAPABILITIES } from '../common/capabilities/workflow-files-offline-jobs.capabilities';
-import * as countryCapabilities from '../common/capabilities/country-profiles.capabilities';
 import { assertPlatformAdminCaller } from '../finance/credit-note-apply.helper';
 import { PlatformHodAuditService } from '../platform/platform-hod-audit.service';
 import { resolvePrincipalApprovalScope } from '../principal/principal-approval-scope.helper';
@@ -19,6 +18,7 @@ import { assertMfaSelfOrAdmin } from '../security/security-mfa-self-scope';
 import { SecurityService } from '../security/security.service';
 import { isCatalogueOperator } from '../settings/country-profiles.helper';
 import { AuthController } from './auth.controller';
+import { AuthoritySourceResolver } from './role-grants/authority-source.resolver';
 import { readCurrentUserAuthority } from './current-user-authority.helper';
 import { resolveImpersonationAuthority } from './impersonation-authority.helper';
 import { resolveEffectiveImpersonation } from './impersonation-context.helper';
@@ -108,23 +108,17 @@ describe('INV-AUTHZ-350 direct readers of role rows', () => {
     ).resolves.toEqual(ONLY_LIVE);
   });
 
-  it('the country catalogue publisher, once a grant names the platform role', async () => {
-    // The approved grant table is empty today, so nobody may publish. This
-    // stands in for an approved grant and shows which rows reach the check.
-    const check = jest
-      .spyOn(countryCapabilities, 'holdsCountryProfileCapability')
-      .mockImplementation((query) =>
-        query.roleRows.some((row) => row.role === 'platform_admin'),
-      );
-    try {
-      await expect(
-        acrossCallers((world, caller) =>
-          isCatalogueOperator(world.prisma, CALLER[caller]),
+  it('the country catalogue publisher reads no role row, whatever its label', async () => {
+    // Admitted only by the signed roster and a live grant; here the roster
+    // names nobody, so no stored platform label publishes.
+    await expect(
+      acrossCallers((world, caller) =>
+        isCatalogueOperator(
+          new AuthoritySourceResolver(world.prisma),
+          CALLER[caller],
         ),
-      ).resolves.toEqual({ ...ONLY_LIVE, tenantRow: 'no' });
-    } finally {
-      check.mockRestore();
-    }
+      ),
+    ).resolves.toEqual(NOBODY);
   });
 
   it('the platform-admin self check', async () => {

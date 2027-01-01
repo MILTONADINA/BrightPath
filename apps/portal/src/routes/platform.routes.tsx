@@ -87,9 +87,11 @@ const ReleaseOperationsViewer = lazyWithRetry(() => import("@/pages/platform/saa
 // page; the backend jobs.schedule.* capability check remains the authority.
 const JobSchedulesPage = lazyWithRetry(() => import("@/pages/platform/job-schedules/JobSchedulesPage"), "JobSchedulesPage");
 const CancellationTerms = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/platform/CancellationTermsPage"), "CancellationTermsPage");
+const CountryProfileCatalogue = lazyWithRetry(() => import("@/pages/platform/country-profiles/CountryProfileCataloguePage"), "CountryProfileCatalogue");
 const OperationEvidence = lazyWithRetry(() => import("@/pages/platform/operation-evidence/OperationEvidence"), "OperationEvidence");
 
 export const platformRoutes: RouteObject[] = [
+  rbacRoute("/platform-admin/country-profiles", CountryProfileCatalogue),
   // operator claims and signals
   rbacRoute("/platform-admin/tenant-claims", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "TenantClaims")),
   rbacRoute("/platform-admin/check-claims", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "CheckClaims")),

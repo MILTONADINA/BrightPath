@@ -143,6 +143,8 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
         'release.cohort_membership.draft_list',
         'platform.performance.read',
         'platform.feature_catalogue.list',
+        // P5-44: the country profile catalogue screen.
+        'platform.country_profile.publish',
       ].map((operationId) => ({ operationId, surfaces: ['portal'] })),
     );
   });

@@ -225,6 +225,14 @@ function world() {
   };
 }
 
+// The founding classification of a new school is proven in its own spec.
+jest.mock(
+  '../../organization/organization-institution-founding.helper',
+  () => ({
+    recordFoundingClassification: jest.fn(),
+  }),
+);
+
 describe('INV-AUTHZ-356 a platform account is given no school', () => {
   let app: INestApplication;
   let w: ReturnType<typeof world>;

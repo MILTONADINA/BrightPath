@@ -97,6 +97,15 @@ const COMMERCIAL: Row[] = [
   ],
 ];
 
+const COUNTRY: Row[] = [
+  [
+    'platform.country_profile.publish',
+    'PLATFORM_OPERATOR',
+    'PLATFORM',
+    'ADMITS',
+  ],
+];
+
 const ROWS: Row[] = [
   // Feature 55 AC-J056-3: the platform performance duty.
   ['ops.platform_performance.read', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
@@ -106,6 +115,7 @@ const ROWS: Row[] = [
   ...RELEASE,
   ...LIFECYCLE,
   ...COMMERCIAL,
+  ...COUNTRY,
 ];
 
 beforeAll(() => {

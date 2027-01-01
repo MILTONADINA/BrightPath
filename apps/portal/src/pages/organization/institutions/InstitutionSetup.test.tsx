@@ -3,13 +3,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { InstitutionSetupWizard, TYPE_NOTE } from './InstitutionSetupWizard';
 import { InstitutionPolicyEditor } from './InstitutionPolicyEditor';
 
-const api = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), put: vi.fn() }));
+const api = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
 
 beforeEach(() => {
   api.post.mockReset();
   api.get.mockReset();
-  api.put.mockReset();
 });
 
 /** US-62.2 screen: type is classification only; one leaf + one profile. */
@@ -60,14 +59,21 @@ describe('BP-INSTITUTION-MODEL-SEMANTICS-001 institution setup wizard level', ()
 /** US-62.3 screen: incomplete policy names the missing element. */
 describe('US-62.3 institution policy editor', () => {
   it('lists the missing elements returned by POLICY_INCOMPLETE', async () => {
-    api.get.mockResolvedValue({ data: { items: [], next_before_version_no: null } });
-    api.put.mockRejectedValue({
+    api.get.mockImplementation(async (url: string) => ({
+      data: url.endsWith('policy/draft')
+        ? { draft: null, current_version_no: 0 }
+        : { items: [], next_before_version_no: null },
+    }));
+    api.post.mockRejectedValue({
       response: { status: 422, data: { code: 'INSTITUTION.POLICY.INCOMPLETE', details: { missing: ['guardian', 'age.age_of_majority_years'] } } },
     });
     render(<InstitutionPolicyEditor organizationId="22222222-2222-4222-8222-222222222222" />);
     await waitFor(() => expect(screen.getByText('No policy has been published yet.')).toBeTruthy());
-    fireEvent.change(screen.getByLabelText(/Effective from/), { target: { value: '2026-01-01T00:00' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Publish new version' }));
+    fireEvent.change(await screen.findByLabelText(/Effective from/), { target: { value: '2026-01-01T00:00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(await screen.findByText(/Missing: Guardian policy, Age of majority/)).toBeTruthy();
+    const [path, body] = api.post.mock.calls[0];
+    expect(path).toBe('/organization/institutions/22222222-2222-4222-8222-222222222222/policy/drafts');
+    expect(body.base_version_no).toBe(0);
   });
 });

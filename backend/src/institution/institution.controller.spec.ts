@@ -2,6 +2,7 @@ import { plainToInstance as f62PlainToInstance } from 'class-transformer';
 import { validate as f62Validate } from 'class-validator';
 import { InstitutionModelPublishPolicyDto as F62PublishPolicyDto } from '../organization/dto/organization-institutions.dto';
 import { OrganizationInstitutionPolicyController as F62PolicyController } from '../organization/organization-institution-policy.controller';
+import { OrganizationInstitutionPolicyDraftsController as F62PolicyDraftsController } from '../organization/organization-institution-policy-drafts.controller';
 import { OrganizationInstitutionsController as F62InstitutionsController } from '../organization/organization-institutions.controller';
 import * as F62 from '../organization/organization-institutions-spec-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -3864,8 +3865,8 @@ describe('InstitutionController', () => {
 // ── Feature 62 D4 anchor (features/feature-62-institution-model.md) ──────────
 // The institution-level routes above are split by education level for
 // legacy screens; none of them sets policy. Per-institution policy is
-// published through PUT /organization/institutions/:id/policy, whose DTO has
-// no institution-type input and rejects one, and it resolves per subject.
+// drafted and published through /organization/institutions/:id/policy/*, whose
+// DTO has no institution-type input and rejects one, and it resolves per subject.
 // Written, not run.
 it('BP-BLUEPRINT-0497-001 BP-BLUEPRINT-0497-AC-001: Policy follows the subject, not the institution type', async () => {
   const s = F62.buildServices(
@@ -3901,18 +3902,17 @@ it('BP-BLUEPRINT-0497-001 BP-BLUEPRINT-0497-AC-001: Policy follows the subject, 
     )
   ).organization_id;
 
-  const v1 = await policy.publish(
-    req,
+  const v1 = await s.policy.publish(
+    F62.actor,
     university,
     F62.completePolicy(),
     'f62-0497-d4-p1',
   );
   expect(v1).toMatchObject({ version_no: 1 });
-  await policy.publish(
-    req,
+  await s.policy.publish(
+    F62.actor,
     school,
     F62.completePolicy({ intent_id: '8b000000-0000-4000-8000-000000000002' }),
-    undefined,
     'f62-0497-d4-p2',
   );
   const history = await policy.history(req, school, { limit: 100 } as never);
@@ -3966,14 +3966,16 @@ it('BP-BLUEPRINT-0497-001 BP-BLUEPRINT-0497-AC-001: Policy follows the subject, 
   });
 
   // A publish without an Idempotency-Key writes no version.
+  const drafts = new F62PolicyDraftsController({} as never, {} as never);
   expect(() =>
-    policy.publish(
+    drafts.publishPolicy(
       req,
       school,
-      F62.completePolicy({
+      {
         intent_id: '8b000000-0000-4000-8000-000000000003',
-        base_version_no: 1,
-      }),
+        draft_id: '8b000000-0000-4000-8000-000000000004',
+        draft_no: 1,
+      },
       undefined,
       undefined,
     ),

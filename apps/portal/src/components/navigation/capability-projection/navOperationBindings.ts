@@ -288,6 +288,12 @@ export const SURFACE_BINDINGS: Readonly<Record<string, string>> = Object.freeze(
   // Feature 30 AS-GL4: the screen reads and creates under the
   // BP-ACADEMIC-LEVEL-001 school grant. Appended last: no grant home moves.
   '/admin/grade-levels': 'BP-ACADEMIC-LEVEL-001',
+  // P5-44: the school capability each screen's read or write asks. The owner
+  // creates institutions; see NAV_ALSO_ADMITS.
+  '/organization/institutions': 'institution_model.policy_version.read',
+  '/settings/country': 'settings.country_profile.select',
+  '/settings/locale': 'settings.labels.manage',
+  '/platform-admin/country-profiles': 'platform.country_profile.publish',
 });
 
 /**
@@ -304,6 +310,12 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]
   '/finance/funds': 'finance.fund.correct',
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/admin/core-subjects': ['academic.subject.read', 'academic.subject_catalogue.draft_list'],
+  '/organization/institutions': [
+    'institution_model.policy_version.publish',
+    'institution_model.taxonomy_version.read',
+    'institution_model.taxonomy_version.append',
+    TENANT_OWNER_OPERATIONS['school.create'],
+  ],
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
   '/university/course-catalogue': 'university.course.publish',
   '/security/site-safety': 'facility.workorder.complete',

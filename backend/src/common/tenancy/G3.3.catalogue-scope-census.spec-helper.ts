@@ -66,6 +66,8 @@ import {
   routeGuards,
   type CompiledRoute,
 } from '../testing/app-module-routes.spec-helper';
+import { StoredSchoolCapabilityGuard } from '../../auth/role-grants/stored-school-capability.guard';
+import { CountryProfilesController } from '../../settings/country-profiles.controller';
 import { SecurityOperationsCapabilityGuard } from '../../security-ops/security-operations-capability.guard';
 import { SecurityRoundAssignmentsController } from '../../security-ops/security-round-assignments.controller';
 import { ReportCardDeliveryDraftController } from '../../record-boundaries/report-cards/report-card-delivery-draft.controller';
@@ -79,6 +81,11 @@ import { LmsGovernanceGuard } from '../../lms/governance/lms-governance.guard';
 import { LearnerRecordController } from '../../students/learner-records/learner-record.controller';
 import { UniversityCourseCatalogueGuard } from '../../university/university-course-catalogue.guard';
 import { OwnerContractController } from '../../platform/owner-contract.controller';
+
+const COUNTRY_PROFILE_SCHOOL_READS: readonly string[] = [
+  'getSelection',
+  'validateContact',
+];
 
 /** The G3.3 census measurer, shared by the spec and scripts/census-pins.mjs. */
 export interface CatalogueScopeCensus {
@@ -114,6 +121,11 @@ type Decider =
   // Review file: merge-receipts/verifier-codex-old-governance-land.json.
   // supervisor ruling 2026-12-23, owner confirms before main
   | 'LmsGovernanceGuard'
+  // The method guard asks the stored named grant at the route's own school.
+  | 'StoredSchoolCapabilityGuard'
+  // Reads of the caller's own school selection: the service resolves the school
+  // from current role and grant rows before any read (feature 11, P5-44).
+  | 'CountryProfileSchoolResolution'
   | 'FinanceCollectionCapabilityGuard'
   | 'FinanceAdjustmentsAdmissionGuard'
   // J175: the stored fund grants at the named school (schoolsHolding).
@@ -407,6 +419,13 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   // supervisor ruling 2026-12-23, owner confirms before main
   if (guards.includes(StoredSchoolCapabilityGuard))
     return 'StoredSchoolCapabilityGuard';
+  if (guards.includes(StoredSchoolCapabilityGuard))
+    return 'StoredSchoolCapabilityGuard';
+  if (
+    r.controller === CountryProfilesController &&
+    COUNTRY_PROFILE_SCHOOL_READS.includes(r.handler.name)
+  )
+    return 'CountryProfileSchoolResolution';
   return namedApproverDeciderOf(r) ?? 'NONE';
 }
 

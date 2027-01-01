@@ -100,22 +100,101 @@ export async function listTaxonomyVersions(
   return data;
 }
 
-export async function publishPolicy(
-  organizationId: string,
-  body: PolicyElements & {
-    base_version_no: number | null;
-    effective_from: string;
-    effective_to?: string | null;
-  },
-  intent: { intent_id: string; key: string },
-): Promise<PolicyVersion> {
-  const { data } = await backendApi.put(
-    `/organization/institutions/${organizationId}/policy`,
+/** A draft one holder saved; another publishes it (IS-AC1..7). */
+export interface DraftHead {
+  id: string;
+  draft_no: number;
+  base_version_no: number;
+  drafted_by: string;
+  created_at: string;
+}
+
+export interface PolicyDraft extends DraftHead {
+  effective_from: string;
+  effective_to: string | null;
+  age_of_majority_years: number;
+  minor_requires_guardian: boolean;
+  adult_guardian_access: string;
+  calendar_ref: string;
+  timezone: string;
+  grading_scheme_ref: string;
+  attendance_mode: string;
+  notify_guardian_of_minor_absence: boolean;
+}
+
+export interface TaxonomyDraft extends DraftHead {
+  institution_type: InstitutionType;
+  local_label: string | null;
+}
+
+export interface LatestDraft<T> {
+  draft: T | null;
+  current_version_no: number;
+}
+
+export type PolicyDraftBody = PolicyElements & {
+  base_version_no: number;
+  effective_from: string;
+};
+
+export interface TaxonomyDraftBody {
+  base_version_no: number;
+  institution_type: InstitutionType;
+  local_label?: string;
+}
+
+type Intent = { intent_id: string; key: string };
+
+const at = (organizationId: string, rest: string) =>
+  `/organization/institutions/${organizationId}/${rest}`;
+
+async function write<T>(url: string, body: object, intent: Intent): Promise<T> {
+  const { data } = await backendApi.post(
+    url,
     { ...body, intent_id: intent.intent_id },
     keyed(intent.key),
   );
   return data;
 }
+
+export async function latestPolicyDraft(
+  organizationId: string,
+): Promise<LatestDraft<PolicyDraft>> {
+  const { data } = await backendApi.get(at(organizationId, 'policy/draft'));
+  return data;
+}
+
+export const savePolicyDraft = (
+  organizationId: string,
+  body: PolicyDraftBody,
+  intent: Intent,
+) => write<PolicyDraft>(at(organizationId, 'policy/drafts'), body, intent);
+
+export async function latestTaxonomyDraft(
+  organizationId: string,
+): Promise<LatestDraft<TaxonomyDraft>> {
+  const { data } = await backendApi.get(at(organizationId, 'taxonomy-draft'));
+  return data;
+}
+
+export const saveTaxonomyDraft = (
+  organizationId: string,
+  body: TaxonomyDraftBody,
+  intent: Intent,
+) => write<TaxonomyDraft>(at(organizationId, 'taxonomy-drafts'), body, intent);
+
+/** Publishes exactly the draft the person read. */
+export const publishDraft = (
+  organizationId: string,
+  kind: 'policy/publications' | 'taxonomy-publications',
+  draft: Pick<DraftHead, 'id' | 'draft_no'>,
+  intent: Intent,
+) =>
+  write<{ version_no: number }>(
+    at(organizationId, kind),
+    { draft_id: draft.id, draft_no: draft.draft_no },
+    intent,
+  );
 
 export async function listPolicyHistory(
   organizationId: string,

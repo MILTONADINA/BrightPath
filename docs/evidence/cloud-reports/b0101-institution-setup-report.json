@@ -1,0 +1,258 @@
+{
+  "brief": "lead-b0101-institution-setup",
+  "verdict": "PARTIAL",
+  "base": "487a994598 (origin/dev at start). origin/dev has since moved to c0a36773e2; not merged. git merge-tree reports conflicts in navOperationBindings.ts, FR-010.prototypeModulesAbsent.test.ts, operation-catalogue.json, census pins, the G3.3 and G5.5 specs, US-39.3 spec and the admission census: rewrite generated files with their writers at landing.",
+  "head": "c9d76ce9823c36da8c6e0cc250426e1b39c12637",
+  "head_note": "head of the product code; this report is the one commit after it",
+  "items": [
+    {
+      "item": "1 platform screen for country profiles",
+      "FINAL": "no",
+      "missing": [
+        "evidence references and the device envelope reference are typed fields, not picked from a list (apps/portal/src/pages/platform/country-profiles/ProposalForm.tsx:31,90): no product route lists them, so the bar 'nothing typed or pasted' is not met"
+      ]
+    },
+    {
+      "item": "2 paging mode on the three list reads, then their catalogue rows",
+      "FINAL": "yes",
+      "missing": []
+    },
+    {
+      "item": "3 remove the step-up-elsewhere message; refusal, step-up, retry, done once",
+      "FINAL": "yes",
+      "missing": []
+    },
+    {
+      "item": "4 portal test acting in the caller's own school",
+      "FINAL": "yes",
+      "missing": []
+    },
+    {
+      "item": "ruling 1 two people publish an institution policy or classification",
+      "FINAL": "no",
+      "missing": [
+        "the feature 24 owner pick still classifies an unclassified school with one person (backend/src/tenancy-lifecycle/school-institution-type.service.ts:94); left unchanged, outside this lane"
+      ]
+    },
+    {
+      "item": "ruling 2 sign-up versions the school; an older school drafts its first version",
+      "FINAL": "yes",
+      "missing": []
+    },
+    {
+      "item": "ruling 3 second-factor levels",
+      "FINAL": "yes",
+      "missing": []
+    },
+    {
+      "item": "ruling 4 country profiles are a platform duty; drafter never publishes",
+      "FINAL": "yes",
+      "missing": []
+    }
+  ],
+  "tests": [
+    {
+      "run": "backend jest: release-catalogue common organization settings auth ux-journeys release-authority tenancy-lifecycle institution (at fbd1fb76fa)",
+      "last_lines": [
+        "Test Suites: 32 failed, 1635 passed, 1667 total",
+        "Tests: 62 failed, 25458 passed, 25520 total"
+      ],
+      "note": "one of the 62 (FR-010 exact profile-version selection) was this lane's and is fixed in c9d76ce982, rerun alone with the G3.3 country rows: 9 passed. Every other failing name also fails on origin/dev 487a994598 (dev: 63 failed)."
+    },
+    {
+      "run": "portal: npx vitest run, full suite (before the last backend-only commits)",
+      "last_lines": [
+        "Test Files 14 failed | 3514 passed (3528)",
+        "Tests 41 failed | 31065 passed (31106)"
+      ],
+      "note": "the same 41 names fail on origin/dev when the 14 files are run there"
+    },
+    {
+      "run": "backend repo-contract: release-list-cites-registered-rows, P5-44, release-catalogue rows views",
+      "last_lines": [
+        "Test Suites: 3 passed, 3 total",
+        "Tests: 185 passed, 185 total"
+      ],
+      "note": "P5-44 rerun after the founding refactor: 5 passed. Other repo-contract suites were not run."
+    },
+    {
+      "run": "@brightpath/shared test",
+      "last_lines": [
+        "Tests 25 passed (25)"
+      ]
+    },
+    {
+      "run": "type checks",
+      "last_lines": [
+        "backend tsc --noEmit: 0 errors",
+        "portal typecheck: 0 errors, PASS"
+      ]
+    },
+    {
+      "run": "eslint on changed backend and portal files",
+      "last_lines": [
+        "0 errors"
+      ]
+    },
+    {
+      "run": "generators",
+      "last_lines": [
+        "census-pins --check PASS compiledBindings=3476 typedCatalogueBindings=459 cataloguedTenantRoutes=256, no REFUSED line",
+        "shared-ts-projection --check PASS",
+        "vendor-backend-jest-inputs --check PASS 24 inputs"
+      ]
+    },
+    {
+      "run": "migration checks (review, rls, only-ddl), portal release-calls, unbounded scan",
+      "last_lines": [
+        "same findings as origin/dev, nothing new; check-migration-order and check-grant-before-rls PASS"
+      ]
+    },
+    {
+      "run": "gitleaks git --log-opts=origin/dev..HEAD",
+      "last_lines": [
+        "no leaks found"
+      ]
+    }
+  ],
+  "not_run": [
+    "semgrep ratchet (semgrep not installed)",
+    "ci-local-gates.sh as a whole and the canonical backend run",
+    "scripts/check-openapi-freshness.mjs fails on dev itself (jest is not defined in common/testing/app-module-routes.spec-helper.ts); openapi.json was exported by building with tsc and running dist/main.js with that script's environment",
+    "Dart clients not regenerated (rules)"
+  ],
+  "provisional_points": [
+    "draft and publish share one capability; two different people are required",
+    "the direct PUT policy and POST taxonomy-versions routes are replaced by draft then publish",
+    "sign-up school type mapping: ambiguous words record nothing; default is secondary; a group records nothing",
+    "every drafter since the last publication is an author and cannot approve",
+    "effective_from order is checked at publish, not at draft",
+    "a draft read returns current_version_no so a person who only drafts can draft",
+    "replay of an older country proposal after a revision is refused",
+    "on the platform route the route guard is the live read for a replayed answer (no ReplayedThrough)",
+    "country codes come from a fixed African list in the screen",
+    "platform.country_profile.publish is added to the operator navigation vocabulary",
+    "BP-INSTITUTION-SETUP-001 and BP-COUNTRY-PROFILE-SCREEN-001 are pending ids, not in the register"
+  ],
+  "also_noted": [
+    "PrismaOperatorRosterMark.raise opens its own transaction and ignores the passed one (pre-existing, not changed); the after-lock recheck uses the read-only holdsAsOperator instead"
+  ],
+  "migrations": [
+    "supabase/migrations/20270101070000_62_institution_setup_drafts.sql (provisional number)"
+  ],
+  "hand_written_lines": {
+    "added": 5747,
+    "removed": 910,
+    "files": 122,
+    "excludes": "generated files and this report"
+  },
+  "reds_by_name": {
+    "backend_also_on_dev": [
+      "ADR-007 TCB measurement import closure › a measured module value-imports no unmeasured module outside the allowlist",
+      "ADR-007 envelope end to end over one real catalogued business read › pins the tenant business read separately from this school-scoped read",
+      "API-PAGE-AC-002: the seven reachable list routes › GET /assessments › keeps the rest of the list when the first unseen row changes state",
+      "API-PAGE-AC-002: the seven reachable list routes › GET /assessments › refuses a foreign-tenant and a sibling cursor exactly as an unknown id",
+      "API-PAGE-AC-002: the seven reachable list routes › GET /enrollments/batches/options › refuses foreign and sibling ids as an unknown one and continues from an own id",
+      "API-PAGE-AC-002: the seven reachable list routes › GET /finance/students/list-for-statements › keeps the rest of the list when the first unseen row changes state",
+      "API-PAGE-AC-002: the seven reachable list routes › GET /finance/students/list-for-statements › refuses a foreign-tenant and a sibling cursor exactly as an unknown id",
+      "API-PAGE-AC-002: the seven reachable list routes › GET /messages/conversations answers an error, not an empty page, when the caller left the first unseen conversation",
+      "API-PAGE-AC-002: the seven reachable list routes › GET /messages/conversations › keeps the rest of the list when the first unseen row changes state",
+      "API-PAGE-AC-002: the seven reachable list routes › GET /messages/conversations › refuses a foreign-tenant and a sibling cursor exactly as an unknown id",
+      "API-PAGE-AC-002: the seven reachable list routes › GET /notifications › keeps the rest of the list when the first unseen row changes state",
+      "API-PAGE-AC-002: the seven reachable list routes › GET /notifications › refuses a foreign-tenant and a sibling cursor exactly as an unknown id",
+      "API-PAGE-AC-002: the seven reachable list routes › GET /notifications?unreadOnly=true keeps the rest when the first unseen row is read",
+      "API-PAGE-AC-002: the seven reachable list routes › GET /onboarding/state › refuses another user's id as an unknown one and continues from an own id",
+      "API-PAGE-AC-002: the seven reachable list routes › GET /onboarding/status › refuses another user's id as an unknown one and continues from an own id",
+      "FR-001 every route binds a request DTO and a response schema › BP-BLUEPRINT-0387-001 FR-001 SC-004 introduces no new route without a request DTO or explicit response schema",
+      "FR-002 no source file replaces or weakens the global pipe (R-3) › BP-BLUEPRINT-0387-001 FR-002 finds no local ValidationPipe, @UsePipes or whitelist switch in production source",
+      "FR-003 every collection, string and integer is bounded › BP-BLUEPRINT-0387-001 FR-003 introduces no new unbounded collection, string or integer",
+      "FR-003 parameterised queries and the Prisma.raw closed allowlist › lists every Prisma.raw call site on the reviewed allowlist",
+      "FR-004 DTOs do not declare caller-supplied authority fields › BP-BLUEPRINT-0387-001 FR-004 introduces no new DTO that accepts an authority field as input",
+      "FR-006 route-wide projection ratchet › BP-BLUEPRINT-0387-001 FR-006 the unprojected route count never exceeds its shrink-only ceiling",
+      "FR-009e every published id is one a catalogue row cites › FR-009e: every published id is cited by a catalogue row or named in the file",
+      "FR-009e the approve duty of a named approver › FR-009e: the drafter the school did not name is not answered it",
+      "FR-009e the approve duty of a named approver › FR-009e: the person the school named is answered it at that school",
+      "FR-009e the approve duty of a named approver › FR-009e: the school administrator is not answered it",
+      "FR-009e the approve duty of a named approver › FR-009e: they are not answered it at the other school, where nobody named them",
+      "FR-009e the approve duty of a named approver › FR-009e: they are not answered it before the nomination begins",
+      "FR-009e the approve duty of a named approver › FR-009e: they are not answered it once the nomination has ended",
+      "FR-009e the approve duty of a named approver › FR-009e: they are not answered it once the nomination is withdrawn",
+      "FR-009e the approve duty of a named approver › FR-009e: they are not answered it while they hold a duty the school forbids beside it",
+      "FR-014 / FR-015 DTO bounds inventory › every string, array, nested object and page size is bounded beyond the ratchet baseline",
+      "FR-014 list page size is capped at 100 (repo-wide, every list query DTO) › no page-size field lacks a literal @Max <= 100 beyond the ratchet baseline",
+      "FR-020 no direct process.env reads of inventoried secrets › every direct read is a recorded, still-present pre-existing call site",
+      "FR-020 no direct process.env reads of inventoried secrets › no file outside config/ reads ENCRYPTION_KEY from process.env",
+      "G2.5 generated operation census › preserves the complete conservative selection, including unresolved auth",
+      "G3.6 release catalogue route census › rejects a hostile nested shape in every validated field of every such DTO, naming that field",
+      "INV-AUTHZ-350 every platform route › closes over every route under /platform/ by path, role marker or none",
+      "INV-AUTHZ-355 every writer of a profile row › is in the closed list, the stated number of times",
+      "J168 r2 AC4 every read stays in its tenant, person and school › J168 r2 AC4 a school rule does not bind two tenant-wide duties",
+      "OWNER-GRANT-001 DenyAll grant-source rebinding › BP-GRANT-REBIND-RATCHET: label-gated list A controllers only shrink",
+      "OWNER-GRANT-001 DenyAll grant-source rebinding › DenyAllCommCapabilityGrants gives way to the stored named grants in exactly its bound modules",
+      "OWNER-GRANT-001 DenyAll grant-source rebinding › enumerates every DenyAll* source definition (a new or removed one fails here)",
+      "OWNER-GRANT-001 closed catalogue › the @Roles rank map is never the grant source (gate [37])",
+      "PREFLIGHT G1.6 separation-of-duty census › classifies every catalogue entry exactly once",
+      "PREFLIGHT G2.6 the V1 effectful route set › the uncatalogued mutating list A capability handlers are pinned and also fenced below",
+      "PREFLIGHT G3.3 enumeration (INV-TENANCY-099) › G3.3 every catalogue entry has a row, named here when it has none",
+      "PREFLIGHT G3.3 per-operation authority scenarios through the real deciding guard › G3.3 analytics.participation_definition.publish [PARTICIPATION_DEFINITION]: authority scenarios through the real deciding class",
+      "PREFLIGHT G3.3 per-operation authority scenarios through the real deciding guard › G3.3 students.picker.list [STUDENTS_LIST_READ]: authority scenarios through the real deciding class",
+      "SEC-064 provider MFA level creates no operation authority › refuses provider aal2/TOTP claims twice without a backend elevation",
+      "SEC-F18 scrub patterns run in linear time › SEC-F18 sibling ICT reference secret check on a 50,000-character scheme-like run is linear",
+      "US-79.1 bounded input, safe queries and quarantined uploads (hostile corpus) › SQL-like filter text stays a bound parameter › no source file uses $queryRawUnsafe/$executeRawUnsafe and every Prisma.raw site is reviewed",
+      "a:48 production import closure › non-test sources never import a source excluded by tsconfig.build.json",
+      "feature 79 row proofs › BP-BLUEPRINT-0422-001 FR-003: no unsafe raw API outside tests and every Prisma.raw call site is on the closed allowlist",
+      "feature 79 row proofs › BP-BLUEPRINT-0422-001 FR-005: conformance is established per endpoint by the inventory ratchet, not assumed",
+      "installs two admitted manifests and one exact ENABLED baseline; exact replay is a no-op",
+      "raw SQL call sites pass a closed allow-list to the guard › subject delete counts nothing and deletes nothing when the guard refuses",
+      "raw SQL call sites pass a closed allow-list to the guard › subject delete guards each dependent table against the closed list",
+      "records a different bootstrap pin once without changing the previously enabled baseline",
+      "refuses revocation and rolls back the installation receipt with the baseline",
+      "validates exact baseline operations, signature and pinned digest again at database time",
+      "wave a2 admitting case through the real route › analytics.participation_definition.publish admits a holder of access_grants rows only, and no one without them"
+    ],
+    "portal_also_on_dev": [
+      "/grades/class-entry declares no operation its screen does not call, and every one it does",
+      "/grades/manager declares no operation its screen does not call, and every one it does",
+      "/students declares no operation its screen does not call, and every one it does",
+      "/teacher/attendance/configured declares no operation its screen does not call, and every one it does",
+      "BP-BLUEPRINT-0643-AC-001: Omit scoring, publication, timing or attempt rules from a quiz",
+      "BP-BLUEPRINT-0647-AC-001: Reorder questions after publishing a quiz version",
+      "BP-BLUEPRINT-0657-AC-001: Publish an inaccessible question or an unapproved timing policy",
+      "J075 refused flags are not an empty inventory and retry is keyboard operable",
+      "PB-10 lists the served flag",
+      "PB-10 says empty only when the server answered with no flags",
+      "PB-15 allows the generated-operation request form in the flag reader only",
+      "PB-15 invokes every export far enough to see what it sends",
+      "SEC-013 static guard and hostile canaries reject raw CSV joins across portal source",
+      "advanced-analytics retains its original build override and precedence",
+      "analytics_kpis retains its original build override and precedence",
+      "bulk-sms retains its original build override and precedence",
+      "cohort-exports retains its original build override and precedence",
+      "consents_enforcement retains its original build override and precedence",
+      "covers every backend-calling export of the two wrapper modules",
+      "entitlements_v1 retains its original build override and precedence",
+      "every application source file (any name or extension, tests excluded only under src/tests/) passes the positive global-object grammar",
+      "feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every ask is read, and every passed-in id is accounted for",
+      "feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every id asked for is one the server can emit",
+      "feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every id asked for is published on a non-restricted stack to a role that uses the screen",
+      "freezes indeterminate entries and retries the identical intent and payload",
+      "lists every effectful save unit and nothing else",
+      "mobile-money-payments retains its original build override and precedence",
+      "multilingual_packs retains its original build override and precedence",
+      "names every writer that sends a mutating call without minting an intent, and nothing else",
+      "networks_flow retains its original build override and precedence",
+      "offline_packs retains its original build override and precedence",
+      "otp_signup retains its original build override and precedence",
+      "parent-portal retains its original build override and precedence",
+      "payments_skeleton retains its original build override and precedence",
+      "payments_webhooks retains its original build override and precedence",
+      "per_schema_isolation retains its original build override and precedence",
+      "platform_console retains its original build override and precedence",
+      "realtime-messaging retains its original build override and precedence",
+      "records for each declared operation the requirement the release catalogue gives it",
+      "sends the DTO shape; stale refusal keeps the draft, success shows new and original versions",
+      "ships exactly the reviewed list A bindings, so no unbound portal entry is admitted"
+    ]
+  },
+  "self_check": "census pins and migration number move at landing"
+}

@@ -46,6 +46,7 @@ describe('resolveCountryProfilePrincipal scope', () => {
   const mk = (rows: unknown[]) => ({
     user_roles: { findMany: jest.fn().mockResolvedValue(rows) },
     organizations: { findFirst: jest.fn().mockResolvedValue({ id: O }) },
+    access_grants: { findMany: jest.fn().mockResolvedValue([]) },
   });
 
   it('refuses a malformed requested school', async () => {
@@ -236,6 +237,7 @@ describe('upsertCatalogueVersion lifecycle', () => {
     tx: {
       country_profile_catalogue_events: {
         findUnique: jest.fn().mockResolvedValue(null),
+        findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn(),
       },
       country_profile_versions: {
@@ -262,6 +264,7 @@ describe('upsertCatalogueVersion lifecycle', () => {
       country_code: 'KE',
       version: 1,
       to_status: 'PROPOSAL',
+      actor_user_id: 'a',
     });
     p.tx.country_profile_versions.findUnique.mockResolvedValue(row());
     expect(
@@ -281,8 +284,21 @@ describe('upsertCatalogueVersion lifecycle', () => {
       country_code: 'KE',
       version: 1,
       to_status: 'EVIDENCED',
+      actor_user_id: 'a',
     });
     p.tx.country_profile_versions.findUnique.mockResolvedValue(row());
+    expect(
+      await code(
+        Promise.resolve(upsertCatalogueVersion(p as never, 'a', 'KE', dto())),
+      ),
+    ).toBe(ErrorCode.COUNTRY_PROFILE_INTENT_CONFLICT);
+    // The same intent from another person, or with other content, is refused.
+    p.tx.country_profile_catalogue_events.findUnique.mockResolvedValue({
+      country_code: 'KE',
+      version: 1,
+      to_status: 'PROPOSAL',
+      actor_user_id: 'someone-else',
+    });
     expect(
       await code(
         Promise.resolve(upsertCatalogueVersion(p as never, 'a', 'KE', dto())),
@@ -334,7 +350,7 @@ describe('upsertCatalogueVersion lifecycle', () => {
     const evidence = { a: ['x'] };
     const p = mk();
     p.tx.country_profile_versions.findUnique.mockResolvedValue(
-      row({ status: 'PROPOSAL' }),
+      row({ status: 'PROPOSAL', evidence_refs: evidence }),
     );
     p.tx.country_profile_versions.update.mockResolvedValue(
       row({ status: 'EVIDENCED' }),
@@ -391,5 +407,47 @@ describe('upsertCatalogueVersion lifecycle', () => {
       ),
     ).toBe(ErrorCode.COUNTRY_PROFILE_IMMUTABLE);
     expect(r.tx.country_profile_versions.update).not.toHaveBeenCalled();
+  });
+
+  it('publishes only a stored proposal, restated exactly, by a second operator', async () => {
+    const evidence = { a: ['x'] };
+    const publish = dto({ status: 'EVIDENCED', evidence_refs: evidence });
+    const attempt = (
+      stored: unknown,
+      authored: unknown = null,
+      request = publish,
+    ) => {
+      const p = mk();
+      p.tx.country_profile_versions.findUnique.mockResolvedValue(stored);
+      p.tx.country_profile_catalogue_events.findFirst.mockResolvedValue(
+        authored,
+      );
+      return code(
+        Promise.resolve(upsertCatalogueVersion(p as never, 'a', 'KE', request)),
+      ).then((refusal) => {
+        expect(p.tx.country_profile_versions.update).not.toHaveBeenCalled();
+        expect(p.tx.country_profile_versions.create).not.toHaveBeenCalled();
+        return refusal;
+      });
+    };
+    const proposal = row({ evidence_refs: evidence });
+    const REFUSED = ErrorCode.COUNTRY_PROFILE_CAPABILITY_REQUIRED;
+    // No proposal, the first writer, and a later writer.
+    await expect(attempt(null)).resolves.toBe(REFUSED);
+    await expect(
+      attempt(row({ evidence_refs: evidence, created_by_operator: 'a' })),
+    ).resolves.toBe(REFUSED);
+    await expect(attempt(proposal, { id: 'event' })).resolves.toBe(REFUSED);
+    await expect(
+      attempt(
+        proposal,
+        null,
+        dto({
+          status: 'EVIDENCED',
+          evidence_refs: evidence,
+          locales: ['sw'],
+        }),
+      ),
+    ).resolves.toBe(ErrorCode.COUNTRY_PROFILE_STALE_BASE);
   });
 });

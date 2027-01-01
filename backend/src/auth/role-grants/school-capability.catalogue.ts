@@ -343,6 +343,19 @@ export const SCHOOL_CAPABILITIES: Readonly<
     spec: '62:113',
     mfa: 'REQUIRED',
   },
+  'institution_model.operation_access.read': { spec: '62:105', mfa: 'NONE' },
+  'institution_model.policy_version.publish': {
+    spec: '62:107',
+    mfa: 'REQUIRED',
+  },
+  'institution_model.policy_version.read': { spec: '62:107', mfa: 'NONE' },
+  'institution_model.taxonomy_version.append': {
+    spec: '62:105',
+    mfa: 'REQUIRED',
+  },
+  'institution_model.taxonomy_version.read': { spec: '62:105', mfa: 'NONE' },
+  'settings.country_profile.select': { spec: '11:121', mfa: 'REQUIRED' },
+  'settings.labels.manage': { spec: '11:121', mfa: 'NONE' },
   'institution.junior_secondary.read': {
     spec: '62:387',
     mfa: 'NONE',

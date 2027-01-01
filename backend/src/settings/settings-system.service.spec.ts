@@ -24,6 +24,23 @@ import {
   type ReleaseProfileEnvelope,
 } from '../common/release-recovery/release-recovery.types';
 
+/** A roster that names nobody. */
+const nobody = {
+  decide: () =>
+    Promise.resolve({
+      granted: false as const,
+      reason: 'ROSTER_UNAVAILABLE' as const,
+    }),
+};
+/** Release admission is the second lock of a restricted runtime only. */
+function restrictedRuntime(): () => void {
+  const saved = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  return () => {
+    process.env.NODE_ENV = saved;
+  };
+}
+
 describe('SettingsSystemService', () => {
   let service: SettingsSystemService;
 
@@ -426,7 +443,8 @@ describe('country profiles server primitives', () => {
         RELEASE_PROFILE_SOURCE_NOT_CONFIGURED,
       ),
     ).toMatchObject({ executable: false, authority_unavailable: true });
-    const svc = new CountryProfilesService(untouchedPrisma());
+    const restore = restrictedRuntime();
+    const svc = new CountryProfilesService(untouchedPrisma(), nobody);
     const caller = {
       tenantId: 't-1',
       actorId: 'a-1',
@@ -471,6 +489,7 @@ describe('country profiles server primitives', () => {
       accepted: false,
       refusal: 'VERIFIER_NOT_CONFIGURED',
     });
+    restore();
   });
 
   it('BP-BLUEPRINT-0386-R02-AC-001: Remove operation metadata and revoke a profile during an initiated', () => {

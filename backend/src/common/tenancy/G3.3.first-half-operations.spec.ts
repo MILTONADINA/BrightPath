@@ -231,6 +231,12 @@ import {
 import { proveLmsGoverned } from './G3.3.lms-governed-rows.spec-helper';
 import { proveRestrictedFund } from './G3.3.restricted-fund-rows.spec-helper';
 import { proveContributionLink } from './G3.3.contribution-link-rows.spec-helper';
+import { proveStoredSchoolCapability } from './G3.3.stored-school-rows.spec-helper';
+import {
+  proveCountryProfileRead,
+  proveCountryPublisher,
+  proveInstitutionCreate,
+} from './G3.3.institution-country-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -240,6 +246,10 @@ const PROVERS = {
   CONTRIBUTION_LINK: proveContributionLink,
   LINKED_OPTION: proveLinkedOption,
   SCHOOL_TYPE_OWNER: proveSchoolTypeOwner,
+  STORED_SCHOOL: proveStoredSchoolCapability,
+  INSTITUTION_CREATE: proveInstitutionCreate,
+  COUNTRY_PUBLISHER: proveCountryPublisher,
+  COUNTRY_PROFILE_READ: proveCountryProfileRead,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
@@ -411,6 +421,31 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'finance.fund_allocation.settlement.list',
     'finance.fund_allocation.create',
     'finance.fund_allocation.correct',
+  ],
+  // P5-44, feature 62 IS-AC1..7 and feature 11: the stored school capability.
+  // merge-receipts/verifier-b0101-institution-setup.json; supervisor ruling
+  // 2026-12-23, owner confirms before main.
+  INSTITUTION_CREATE: ['institution.setup.create'],
+  COUNTRY_PUBLISHER: ['platform.country_profile.publish'],
+  COUNTRY_PROFILE_READ: [
+    'settings.country_profile.list',
+    'settings.country_profile.selection_read',
+    'settings.country_profile.version_read',
+    'settings.locale.contact_check',
+    'settings.locale.name_check',
+  ],
+  STORED_SCHOOL: [
+    'institution.operation_access.read',
+    'institution.policy_draft.read',
+    'institution.policy_draft.save',
+    'institution.policy_version.list',
+    'institution.policy_version.publish',
+    'institution.taxonomy_draft.read',
+    'institution.taxonomy_draft.save',
+    'institution.taxonomy_version.list',
+    'institution.taxonomy_version.publish',
+    'settings.country_profile.select',
+    'settings.labels.manage',
   ],
   // Feature 24 SV-8: the recorded owner of the tenant, in the handler.
   SCHOOL_TYPE_OWNER: [

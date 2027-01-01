@@ -272,6 +272,16 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/hr/schools/:organizationId/linkage-proposals',
   // Employment records: on no release list, default 19; ledger BM-242.
   'GET /api/v1/hr/staff/:id/partitions/:partition',
+  // P5-44, ledger BM-242: described, on no release list.
+  'GET /api/v1/organization/institutions/:id/operations/:operation/access',
+  // P5-44, ledger BM-242: described, on no release list.
+  'GET /api/v1/organization/institutions/:id/policy/draft',
+  // P5-44, ledger BM-242: described, on no release list.
+  'GET /api/v1/organization/institutions/:id/policy/history',
+  // P5-44, ledger BM-242: described, on no release list.
+  'GET /api/v1/organization/institutions/:id/taxonomy-draft',
+  // P5-44, ledger BM-242: described, on no release list.
+  'GET /api/v1/organization/institutions/:id/taxonomy-versions',
   'GET /api/v1/platform/cancellation-terms/:tenantId/versions',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
@@ -344,6 +354,12 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/security-ops/round-appointments/rounds',
   // Work-order type drafts (feature 33 FR-017): on no release list yet.
   'GET /api/v1/security-ops/work-order-types/drafts',
+  // P5-44, ledger BM-242: described, on no release list.
+  'GET /api/v1/settings/country-profile',
+  // P5-44, ledger BM-242: described, on no release list.
+  'GET /api/v1/settings/country-profiles',
+  // P5-44, ledger BM-242: described, on no release list.
+  'GET /api/v1/settings/country-profiles/:code/versions/:version',
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft).
   'POST /api/v1/access/duty-rules/platform/drafts',
@@ -454,8 +470,19 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/ops/signal-inventory-drafts',
+  // P5-44, ledger BM-242: described, on no release list.
+  'POST /api/v1/organization/institutions',
+  // P5-44, ledger BM-242: described, on no release list.
+  'POST /api/v1/organization/institutions/:id/policy/drafts',
+  // P5-44, ledger BM-242: described, on no release list.
+  'POST /api/v1/organization/institutions/:id/policy/publications',
+  // P5-44, ledger BM-242: described, on no release list.
+  'POST /api/v1/organization/institutions/:id/taxonomy-drafts',
+  // P5-44, ledger BM-242: described, on no release list.
+  'POST /api/v1/organization/institutions/:id/taxonomy-publications',
   'POST /api/v1/platform/cancellation-terms/:tenantId/versions',
   'POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications',
+  // P5-44, ledger BM-242: described, on no release list.
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/platform/commercial-offers',
@@ -529,6 +556,17 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/tvet/regulator-authority-drafts/:draftId/publications',
   // Authority rules screen (J160), pending registration, ledger BM-242.
   'POST /api/v1/tvet/regulators/:id/authority-drafts',
+  // P5-44, ledger BM-242: described, on no release list.
+  'POST /api/v1/settings/locale/validate-contact',
+  // P5-44, ledger BM-242: described, on no release list.
+  'POST /api/v1/settings/locale/validate-name',
+  // P5-44, ledger BM-242: described, on no release list.
+  // P5-44, ledger BM-242: described, on no release list.
+  'PUT /api/v1/platform/country-profiles/:code',
+  // P5-44, ledger BM-242: described, on no release list.
+  'PUT /api/v1/settings/country-profile',
+  // P5-44, ledger BM-242: described, on no release list.
+  'PUT /api/v1/settings/locale/labels',
 ];
 const PROBE_BINDINGS = 2;
 /** Bindings the emergency disable exempts (probes, release control, reconciliation). */

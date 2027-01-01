@@ -25,6 +25,7 @@ export type OperatorScreenCapability =
   | 'release.cohort_membership.publish'
   | 'saas.feature_catalog.draft'
   | 'saas.feature_catalog.publish'
+  | 'platform.country_profile.publish'
   | PlatformOperationsCapability;
 
 /** Each operator screen's operation id and the capability its route asks for. */
@@ -46,6 +47,8 @@ export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   'platform.performance.read': 'ops.platform_performance.read',
   // J111: either duty reads the feature catalogue.
   'platform.feature_catalogue.list': 'saas.feature_catalog.draft',
+  // P5-44: the country profile catalogue screen.
+  'platform.country_profile.publish': 'platform.country_profile.publish',
 });
 
 /** A second duty that works on the same screen. */

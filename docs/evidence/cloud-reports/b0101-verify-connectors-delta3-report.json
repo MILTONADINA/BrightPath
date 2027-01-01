@@ -1,0 +1,79 @@
+{
+  "verdict": "ACCEPT",
+  "head_judged": "6a2571198a9d311c581b01dd1ab2720547456756",
+  "difference_judged": "bcb958b72a..6a2571198a: connector-text.helper.ts, accountNumberText.ts and their two tests",
+  "summary": "No HIGH. The earlier HIGH H1 is closed on all three journeys. One MEDIUM (older than this difference) and two LOW are listed and do not stop the merge. The merge into today's dev has conflicts that landing must resolve.",
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "where": "backend/src/common/connector-text.helper.ts:13-14; apps/portal/src/pages/finance/accountNumberText.ts:6-7",
+      "scenario": "Dingbat digits (U+2776 to U+277E) are numerals a reader sees as digits, but they are not decimal digits (Nd) even after NFKC. A nine-digit number written with them is accepted on J196, J197 and J201 and shown unmasked on the J197 and J201 lists.",
+      "why_not_high": "The ruled rule counts decimal digits after NFKC. bcb958b72a answers the same, and every earlier version of the matcher counted only Nd, so this difference neither adds it nor weakens a refusal. It needs a deliberate encoding by an admitted author, as writing a number in words would. PROVISIONAL: the owner may rule it HIGH.",
+      "smallest_repair": "Before counting, also count No characters with a digit value (dingbat and double-circled ranges), or refuse them in connector text. Add the same cases to both tests."
+    },
+    {
+      "severity": "LOW",
+      "where": "backend/src/common/connector-text.helper.ts:11-12,24-27; apps/portal/src/pages/finance/accountNumberText.ts:4-5,17-20",
+      "scenario": "97 letter code points (for example U+013F, U+037A, U+0958, U+FF9E) whose NFKC form is not a plain letter now count as document-number prefix letters. Two of them before -2026-123456 are accepted now and were refused at bcb958b72a. Some of them do not look like letters.",
+      "why_not_high": "The digits are still exactly the accepted shape (a 19xx or 20xx year and 1 to 6 digits), so no other account number gets through. The 193 newly accepted sweep strings are all of this form.",
+      "smallest_repair": "Require the prefix letters to stay letters under NFKC, or limit them to named scripts."
+    },
+    {
+      "severity": "LOW",
+      "where": "merge of the judged head into origin/dev (71 commits ahead of the head)",
+      "scenario": "git merge-tree reports content conflicts in 12 files: operation-catalogue.json, two census pin files, admission census (4 copies), wire inventory, portal-release-calls.json, PROFILE-R2-PER-ID-TRACEABILITY.md, run-preflight-g3-4-postgres.mjs, preflight-g3-4.helper.mjs.",
+      "smallest_repair": "At landing: take dev's generated files and rerun their writers; keep both sides of the union lists."
+    }
+  ],
+  "AC1": {
+    "result": "PASS",
+    "J196": {
+      "holder_admitted, missing step-up, support session, other school": "operation-decision.http.spec.ts 'J196: the gate admits only after a second person publishes, and denies after a revoke'",
+      "no grant, other tenant, support session": "same file, 'J196 reads: a grant holder sees its own school only; nobody else reads'",
+      "role label only": "own temporary probe, six role labels, six routes each: 'principal=403,403,403,403,403,403 ... accountant=403,403,403,403,403,403 revoked=false' (each label the same)"
+    },
+    "J197": "subscription-policy.route.repo-contract.test.ts 'J197: grant-only author and reviewer publish and withdraw a type' (no grant, role label, support session, tenant-bound session, missing and expired step-up)",
+    "J201": "same file: 'admits a granted, rostered, stepped-up operator and a second publishes', 'refuses %s', 'refuses a support session on writes and reads', 'refuses a write without a fresh step-up' (role label, tenant-bound session, expired proof)",
+    "limits": "These specs replace SupabaseGuard; the J196 spec also uses a fake store. Platform routes have no school of their own, so a tenant-bound session is the other-school case. The 17 global guards were not rebuilt; the earlier verdict ran them and no guard, controller or service changed since."
+  },
+  "AC2": "PASS on unchanged code: this difference touches no predicate or separation rule. The specs above refuse self-publication and self-review and the sibling school. The second-session and foreign-tenant write probes are the earlier verdict's, not rerun.",
+  "AC3": "PASS on unchanged code: the J201 spec reuses one intent after refusals and replays it (same id); the J197 journey repeats the source and the withdrawal with one effect. J196 spec replays a draft with the same id.",
+  "AC4": {
+    "J196": "FINAL yes",
+    "J197": "FINAL yes",
+    "J201": "FINAL yes",
+    "basis": "Menu, capability binding, product-route lists and grant admission have no change since the earlier verdict; FR-010.everyBoundScreenEntry and the screen tests pass. Release admission is not counted."
+  },
+  "AC5": {
+    "q1": "No account number of eight or more decimal digits gets through on J196, J197 or J201 except one written exactly as a real date or a document number. All code points were tried in 12 positions, and 2000000 random strings gave 0 accepted outside the two shapes. Through the routes: U+2F00, U+216B, filler, zero-width, doubled-space and fullwidth samples answered 400 on J196 account_ref and product_version, J197 reference and array element, and J201 reason and rights array. Non-decimal numerals: see the MEDIUM.",
+    "q2": "Yes: 0 server/screen mismatches in 13344768 sweep strings and 2000000 random strings, 36 of 36 named samples. Only the J196 form checks locally; J197 and J201 rely on the server's 400.",
+    "q3": "The difference is limited to the two matchers and their tests. Two samples moved from accepted to refused, and one portal sample likewise: stricter, no test or refusal removed.",
+    "q4": "J196 yes, J197 yes, J201 yes."
+  },
+  "AC6": "No red in what was run.",
+  "items": [
+    { "item": "J196", "final": "yes" },
+    { "item": "J197", "final": "yes" },
+    { "item": "J201", "final": "yes" }
+  ],
+  "commands": [
+    { "command": "jest: connector-text.helper, operation-decision.http, operation-decision-replay, webhook-event-type-catalogue, withdrawn-subscription specs", "last_line": "Test Suites: 5 passed, 5 total; Tests: 51 passed, 51 total" },
+    { "command": "jest -c jest.repo-contract.config.js subscription-policy.route.repo-contract.test.ts", "last_line": "Tests: 20 passed, 20 total (the local PGlite server logged a dropped idle connection)" },
+    { "command": "vitest: accountNumberText, connectors, SubscriptionPoliciesPage, FR-010.everyBoundScreenEntry", "last_line": "Test Files 4 passed (4); Tests 132 passed (132)" },
+    { "command": "temporary route probe J196 (deleted afterwards)", "last_line": "h1-u2f00 account_ref=400 product_version=400 rows=0; dingbat account_ref=201 rows=1" },
+    { "command": "temporary route probe J197 and J201 (deleted afterwards)", "last_line": "h1-u2f00 J197 ref=400 array=400 | J201 reason=400 rights=400; list dingbat: J197=true J201=true" },
+    { "command": "node --experimental-strip-types matcher sweep and fuzz", "last_line": "fuzz 2000000 mismatch 0 accepted>=8 37932 outside shape 0" },
+    { "command": "backend tsc --noEmit (8960 MB); apps/portal typecheck; eslint on the four changed files", "last_line": "backend tsc exit 0; portal typecheck: 0 errors, PASS; eslint 0 and 0" },
+    { "command": "modified or deleted migrations against origin/dev, changed lines", "last_line": "changed 24 non-comment 0" },
+    { "command": "git status --porcelain in the judged checkout", "last_line": "porcelain-lines 0 head 6a2571198a9d311c581b01dd1ab2720547456756" }
+  ],
+  "not_checked": [
+    "The full global guard chain, second-session and foreign-tenant writes: not rerun (code unchanged since the earlier verdict).",
+    "Independent PostgreSQL sessions under concurrency: the replay database serializes them.",
+    "The whole suite, release admission and any hosted service.",
+    "The merged result with dev: not built or tested."
+  ],
+  "provisional": [
+    "Non-decimal numerals (dingbats) are rated MEDIUM, not HIGH."
+  ]
+}

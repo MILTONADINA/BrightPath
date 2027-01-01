@@ -68,10 +68,11 @@ const NO_ENTRY: Record<string, string> = {
  * Plan features (feature 36 J091) is the same: its operation is not registered.
  */
 const NOT_IN_RELEASE_BUILD: readonly string[] = [
+  // J115/J165: pending school publication operations, not release screens.
   // Feature 24 LH-1: legal holds are on no release list.
   '/settings/locale-policy/legal-holds',
-  // J115: pending school publication operations, not release screens.
   '/admin/core-subjects',
+  '/admin/progression-policy',
   '/owner/billing',
   '/owner/schools/topology',
   '/owner/settings/cancellation',
@@ -97,6 +98,9 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/academic/selections',
   '/platform-admin/cohort-members',
   '/platform-admin/cancellation-terms',
+  // Feature 09 FR-024.a: the communication screens are on no release list.
+  '/communication/moderation',
+  '/communication/emergency',
 ];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */

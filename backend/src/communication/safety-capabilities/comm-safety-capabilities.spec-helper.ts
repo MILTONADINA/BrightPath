@@ -3,6 +3,8 @@
  * the exact tuple asked, so a dropped or wrong tenant, school, actor or
  * capability changes the answer instead of passing unnoticed.
  */
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
 import type { CommunicationCapability } from '../../common/capabilities/communication.capabilities';
 import type {
   CommEmergencyAdmissionRequest,
@@ -42,6 +44,34 @@ export class FakeGrants implements CommCapabilityGrantSource {
   /** Capability ids whose source call fails. */
   readonly broken = new Set<string>();
   readonly asked: CommCapabilityRequest[] = [];
+
+  /** Capability ids refused until the session has proven its second factor. */
+  readonly stepUp = new Set<string>();
+
+  /** The any-school question moderation operations ask (FR-024.b). */
+  schoolsGranted(
+    request: Omit<CommCapabilityRequest, 'organizationId'> & {
+      secondFactorVerified?: boolean;
+    },
+  ): Promise<string[]> {
+    this.asked.push(request as CommCapabilityRequest);
+    if (this.broken.has(request.capability)) {
+      return Promise.reject(new Error('grant source unavailable'));
+    }
+    const schools = [SCHOOL, SECOND_SCHOOL].filter((organizationId) =>
+      this.held.has(grantKey({ ...request, organizationId })),
+    );
+    if (
+      schools.length > 0 &&
+      this.stepUp.has(request.capability) &&
+      request.secondFactorVerified !== true
+    ) {
+      return Promise.reject(
+        new DomainException(ErrorCode.SECURITY_STEP_UP_REQUIRED, 'step up'),
+      );
+    }
+    return Promise.resolve(schools);
+  }
 
   grant(
     capability: CommunicationCapability,

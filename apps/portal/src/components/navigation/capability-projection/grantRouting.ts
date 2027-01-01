@@ -11,7 +11,7 @@
  * projections admit nothing. The backend still authorizes every call.
  */
 import type { CapabilityProjection } from './capabilityProjection.types';
-import { NAV_OPERATION_BINDINGS, opensRoute } from './navOperationBindings';
+import { opensByLink, NAV_OPERATION_BINDINGS, opensRoute } from './navOperationBindings';
 import { isProjectionStale } from './capabilityProjectionStore';
 import { portalRouteInBuild } from '@/routes/release-profile-routes';
 import { grantMayLand, grantMayOpen } from './teacherEntries';
@@ -105,6 +105,7 @@ export function routeAdmittedByGrant(
   const admitted = admittedSet(projection, nowMs);
   if (!admitted) return false;
   if (!portalRouteInBuild(path)) return false;
+  if (opensByLink(admitted, (route) => routeOwns(route, path))) return true;
   return Object.entries(bindings).some(
     // P1-56: a withheld teaching route is not opened by its address either.
     ([route, operationId]) => opensRoute(route, operationId, admitted) && routeOwns(route, path) && grantMayOpen(route, admitted),

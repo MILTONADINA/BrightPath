@@ -1,0 +1,138 @@
+{
+  "brief": "lead-b0101-j160-grants",
+  "branch": "feature/cloud-b0101-j160-grants",
+  "base": "origin/dev 487a994598",
+  "head": "a84b906ddcbae5094790ba7af4a6584127a53d55",
+  "head_note": "head is the last code commit; this report is the commit after it.",
+  "verdict": "PARTIAL",
+  "verdict_reason": "The brief's build items and rulings are done. The G3.3 catalogue census has no driven row for the 17 new rows, and the menu entry was not proved end to end with a signed release profile.",
+  "items": [
+    {
+      "item": "1. authorityDraftsApi mints one intent per content, with a receipt suite",
+      "final": true,
+      "where": [
+        "apps/portal/src/pages/tvet/authority-rules/authorityDraftsApi.ts",
+        "apps/portal/src/tests/receipts/j160-authority-drafts.g52.test.ts"
+      ]
+    },
+    {
+      "item": "2. Repeated-key publish answered 503",
+      "final": true,
+      "cause": "The embedded PGlite database closes its connection on the unique violation of the idempotency key. On a scratch PostgreSQL 16 the same key sent three times returned the stored answer and the handler ran once (scratch test, not committed). The code was not changed.",
+      "where": [
+        "backend/src/institution-rules/institution-rules-drafts.repo-contract.test.ts: 'service level: the second publication call returns the stored answer'"
+      ]
+    },
+    {
+      "item": "Ruling 1: second person rejects with a reason; author withdraws",
+      "final": true,
+      "where": [
+        "backend/src/institution-rules/institution-rules-drafts.repo-contract.test.ts: 'a second person rejects with a reason; only the author withdraws'"
+      ]
+    },
+    {
+      "item": "Ruling 2: certification rule versions, same two-person writer and screen, one migration",
+      "final": true,
+      "where": [
+        "supabase/migrations/20270101000000_tvet_rule_version_drafts.sql",
+        "apps/portal/src/pages/tvet/authority-rules/CertificationSection.tsx",
+        "apps/portal/src/pages/tvet/authority-rules/CertificationDraftForm.tsx"
+      ]
+    },
+    {
+      "item": "Ruling 3: stale draft cannot be published (409) and offers withdraw only",
+      "final": true,
+      "where": [
+        "backend/src/institution-rules/institution-rules-drafts.repo-contract.test.ts: 'publishes only the newest draft; an older or stale one can only be withdrawn'",
+        "apps/portal/src/pages/tvet/authority-rules/AuthorityDrafts.J160.test.tsx: 'shows a stale draft as out of date, with withdrawal as its only act'"
+      ]
+    },
+    {
+      "item": "Catalogue censuses",
+      "final": false,
+      "missing": [
+        "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:1397 names the 17 new ids (with other ids already missing there). The deciding class is the existing InstitutionRulesCapabilityGuard; no prover rows were added.",
+        "SingleWriterVersionRefusedGuard (backend/src/institution-rules/institution-rules-single-writer.guard.ts) is not registered as a decider: no catalogued route reaches it."
+      ]
+    },
+    {
+      "item": "Menu entry for a grant-only holder",
+      "final": false,
+      "missing": [
+        "backend/src/ux-journeys/verified-release-catalogue.adapter.ts:~215 admits a capability id only when the school's release profile lists its requirement. The four new ids are in the school capability catalogue, but no profile lists them, so on a release-restricted runtime the entry does not show yet. The portal menu test replaces /me/capabilities."
+      ]
+    }
+  ],
+  "tests": {
+    "whole_way_repo_contract": "Tests:       13 passed, 13 total (cd backend && npx jest src/institution-rules/institution-rules-drafts.repo-contract.test.ts --testRegex='.*\\.repo-contract\\.test\\.ts$')",
+    "refusals": "describe.each draft/publish/end: 'refuses no grant, a role label, other school, other tenant, support and no step-up'; same person in both halves: 'a second person rejects with a reason; only the author withdraws' and the publish tests. These refusals are driven on the regulator family; vocabulary and certification share the same code and are not each driven.",
+    "four_faults": "'reads the grant and the second factor again in the writing transaction' (live grant and factor re-read, provenNoEffect frees the key, stored answer re-checked); intent kept by the form: j160-authority-drafts.g52.test.ts 'keeps the intent of an undone edit...'",
+    "backend_last_run": "G3.3.first-half + dto-invariants + response-projection + institution-rules: Tests: 6 failed, 551 passed, 557 total",
+    "portal_last_run": "src/pages/tvet, src/tests/receipts, navigation: Tests 3 failed | 488 passed (491)",
+    "shared": "Tests 25 passed (25)",
+    "types_and_lint": "backend tsc: no errors; portal typecheck: 0 errors; eslint clean on src/institution-rules and src/pages/tvet"
+  },
+  "reds_by_name": {
+    "how_attributed": "Judged by the files and ids each failure names. Dev itself was not run for comparison.",
+    "moves_at_landing": [
+      "census pins compiledBindings 3472->3485, typedCatalogueBindings 441->458, cataloguedTenantRoutes 243->254, InstitutionRulesCapabilityGuard 3->14 (census-pins --check: 0 REFUSED); this also reds G5.5",
+      "migration number of 20270101000000"
+    ],
+    "ours_not_fixable_under_the_rules": [
+      "check-release-catalogue STALE_UNMAPPED_BASELINE for the 4 version list routes now catalogued (baseline edit forbidden)",
+      "check-restore-note-dependencies R1: 20261110124526_62_institution_model_records.sql needs 'revert first 20270101000000_tvet_rule_version_drafts' (dev migration edit forbidden)"
+    ],
+    "not_ours": [
+      "platform-authority-sites.INV-AUTHZ-355",
+      "role-grant-rebinding",
+      "role-grant.resolver.BP-REVOCATION-001",
+      "school-capability.sole-writer",
+      "G3.6.release-route-validation-census",
+      "api-dto-errors-fr-002",
+      "controller-response-schema-invariant (FR-001)",
+      "dto-invariants FR-003 and FR-004",
+      "response-projection-route-wide (3171 > 3151; all 13 new handlers declare ProjectedResponse)",
+      "separation-of-duty census: school.record_choices.read, transport.handover_authority.learner.list",
+      "G3.3: analytics.participation_definition.publish (422), students.picker.list, G3.3.wave-a2-routes.http",
+      "receipt census and intent-less writer lists (other files)",
+      "FR-010 list A bindings /admin/core-subjects, /university/dvc/dashboard, /admin/classes"
+    ],
+    "not_evaluated": [
+      "semgrep is not installed, so the invariant ratchet did not run",
+      "canonical Docker backend verification and coverage gate",
+      "Playwright"
+    ]
+  },
+  "provisional": [
+    "The stored grant source answers only the six J160 capabilities; curriculum rule and certification decision still refuse.",
+    "Reads as well as writes need the second factor.",
+    "Only the newest draft by creation order can be published, even after a newer one was ended. A stale draft can only be withdrawn by its author; nobody can reject it.",
+    "Withdrawal also needs a reason. Ending reasons are stored and not shown on screen.",
+    "Support sessions are refused for the six J160 capabilities only. The university programme routes on the same guard still admit a support session, as on dev: worth a security look.",
+    "Certification drafting also needs the regulator and vocabulary read capabilities, because both versions are picked from those lists.",
+    "The programme list is every programme of the school (written by POST academic/programs, role-gated ADMIN).",
+    "INV-AUTHZ-600 and its scenarios are carried over from the earlier lane.",
+    "17 catalogue rows are deny-only under BP-TVET-AUTHORITY-DATA-001 and BP-CURRICULUM-RULE-READ-001, on no release list.",
+    "Not carried over from the earlier branch: producer-choices change c170962aca, tertiary and rule-publication files, baseline and wire-contract edits."
+  ],
+  "who_writes_the_lists": {
+    "regulator and accreditor versions, certification rules": "this screen, two people",
+    "programmes": "POST academic/programs",
+    "capability grants": "the school's administrator, through the existing grant routes"
+  },
+  "notes": [
+    "backend/openapi.json came from a scratch copy of check-openapi-freshness.mjs with extra excludes: dev's script fails at build because src/auth/role-grants/guardian-routes.census.ts imports a jest spec helper. Paths and schemas changed are J160 only.",
+    "Dart clients not regenerated."
+  ],
+  "hand_written": {
+    "diff_without_generated_files": "70 files, 5670 insertions, 53 deletions against origin/dev",
+    "expectation_lists_edited": [
+      "receipt-census.json",
+      "the two FR-010 navigation lists",
+      "release-operation-disabled.census.G5.5 DENY_ONLY_BINDINGS",
+      "release-catalogue-us-39.3 retained list",
+      "release-catalogue-fr-007 PINNED",
+      "separation-of-duty.census rows"
+    ]
+  }
+}

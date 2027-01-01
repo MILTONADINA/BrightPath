@@ -8,6 +8,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
 import { useMutation } from '@tanstack/react-query';
+import { confirmSecondFactor, isSecondFactorRequired } from '@/lib/web-session/step-up-broker';
 import {
   classifyLifecycleError,
   formatExactAmount,
@@ -52,8 +53,16 @@ export function CancelSubscriptionFlow({ standing, isOnline, onDenied, onConflic
   const termEndsAt = standing.current_term?.ends_at ?? null;
 
   const mutation = useMutation({
-    mutationFn: (request: CancellationRequest) =>
-      requestCancellation(intentFor(request), request, standing.admitted_operations),
+    mutationFn: async (request: CancellationRequest) => {
+      const send = () => requestCancellation(intentFor(request), request, standing.admitted_operations);
+      try {
+        return await send();
+      } catch (error) {
+        if (!isSecondFactorRequired(error) || !(await confirmSecondFactor())) throw error;
+        // One retry with the same intent: the refusal wrote nothing.
+        return send();
+      }
+    },
     onSuccess: (record) => {
       setOpen(false);
       onCompleted(record);

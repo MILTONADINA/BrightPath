@@ -126,7 +126,6 @@ export class SaasCancellationService {
         const consequences = cancellationConsequences(
           await loadIntentFacts(tx, sub),
         );
-        wrote = true;
         const toVersion = await advanceSubscription(
           tx,
           sub,
@@ -139,6 +138,7 @@ export class SaasCancellationService {
           },
           now,
         );
+        wrote = true; // a stale version above changed no row
         const record = await tx.subscription_cancellations.create({
           data: {
             tenant_id: sub.tenant_id,

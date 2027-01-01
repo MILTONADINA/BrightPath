@@ -94,9 +94,6 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // owner confirms before main).
       // Feature 93 BPR-1 billing periods: CTO default 19, owner confirms before main.
       'platform.billing_period.list',
-      // Feature 93 BPR-6. Ledger BM-402; no accepted review on file.
-      'platform.billing_period.school_choices',
-      'platform.billing_period.tenant_choices',
       'platform.pricing.school_offer.approve',
       'platform.pricing.school_offer.draft',
       'platform.pricing.version.approve',

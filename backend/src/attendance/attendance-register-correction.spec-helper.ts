@@ -90,6 +90,7 @@ const UNIQUE: Record<string, string[][]> = {
     ['attendance_entry_id', 'version_no'],
   ],
   attendance_register_reopenings: [['tenant_id', 'intent_id']],
+  attendance_correction_requests: [['tenant_id', 'intent_id']],
 };
 
 interface Query {
@@ -162,6 +163,7 @@ function seed(): Record<string, Row[]> {
         tenant_id: ID.TENANT,
         organization_id: ID.SCHOOL,
         class_teacher_id: 'staff-teacher',
+        name: 'Grade 4',
       },
     ],
     staff: [
@@ -174,7 +176,17 @@ function seed(): Record<string, Row[]> {
       },
     ],
     class_sections: [],
-    students: [{ id: ID.STUDENT, tenant_id: ID.TENANT, deleted_at: null }],
+    timetable_entries: [],
+    students: [
+      {
+        id: ID.STUDENT,
+        tenant_id: ID.TENANT,
+        deleted_at: null,
+        profile_id: null,
+        first_name: 'Test',
+        last_name: 'Learner',
+      },
+    ],
     student_enrollments: [
       {
         student_id: ID.STUDENT,
@@ -232,6 +244,7 @@ function seed(): Record<string, Row[]> {
     ],
     attendance_entry_corrections: [],
     attendance_register_reopenings: [],
+    attendance_correction_requests: [],
     audit_logs: [],
     audit_facts: [],
     // The tenant-local day of the teaching-assignment rule (feature 31 FR-002).
@@ -291,11 +304,31 @@ export function correctionWorld() {
         if (name === 'attendance_register_reopenings') {
           row.reopened_at = new Date();
         }
-        const taken = (UNIQUE[name] ?? []).some((keys) =>
-          rowsOf(name).some((other) =>
-            keys.every((key) => other[key] === row[key]),
-          ),
-        );
+        if (name === 'attendance_correction_requests') {
+          Object.assign(row, {
+            requested_at: new Date(),
+            state: 'pending',
+            decided_by: null,
+            decision_intent_id: null,
+            decision_reason: null,
+          });
+        }
+        // The migration's partial index: one waiting request per mark.
+        const waiting =
+          name === 'attendance_correction_requests' &&
+          rowsOf(name).some(
+            (other) =>
+              other.state === 'pending' &&
+              other.attendance_record_id === row.attendance_record_id &&
+              other.student_id === row.student_id,
+          );
+        const taken =
+          waiting ||
+          (UNIQUE[name] ?? []).some((keys) =>
+            rowsOf(name).some((other) =>
+              keys.every((key) => other[key] === row[key]),
+            ),
+          );
         if (taken) {
           return Promise.reject(
             new Prisma.PrismaClientKnownRequestError('unique violation', {
@@ -364,10 +397,21 @@ export function correctionWorld() {
     }
   });
 
+  /** One more live school grant for a person of the world. */
+  const addGrant = (principal: string, organization: string, held: string) =>
+    tables.access_grants.push({
+      ...tables.access_grants[0],
+      id: randomUUID(),
+      principal_id: principal,
+      organization_id: organization,
+      role: held,
+    });
+
   return {
     prisma,
     tables,
     hooks,
+    grant: addGrant,
     register: () => tables.attendance_records[0],
     entry: () => tables.attendance_entries[0],
     corrections: () => tables.attendance_entry_corrections,

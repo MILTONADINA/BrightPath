@@ -1,5 +1,5 @@
 /**
- * The level-structure screen's two reads, under the rules of degradedRules.ts:
+ * The level-structure screen's three reads, under the rules of degradedRules.ts:
  * only an answer asked for in this online period is shown as current.
  */
 import {
@@ -8,6 +8,7 @@ import {
   localePolicyErrorKind,
 } from '@/lib/api/locale-policy';
 import { useCurrentRead, useOnlinePeriod } from './degradedRules';
+import { schoolVariants } from './schemaVariantsApi';
 
 export function useLevelReads(organizationId: string | null) {
   const connection = useOnlinePeriod();
@@ -26,6 +27,14 @@ export function useLevelReads(organizationId: string | null) {
     Boolean(organizationId),
   );
 
+  // Feature 24 SV-6: the choices are the published versions in force for this school.
+  const variants = useCurrentRead(
+    connection,
+    ['locale-level-variants', organizationId],
+    () => schoolVariants(organizationId as string, undefined, 100),
+    Boolean(organizationId),
+  );
+
   const answer = inForce.current ? inForce.query.data : undefined;
   const failed = online && inForce.query.isError && !inForce.query.isFetching;
   // A denied school keeps no protected rows on screen (feature 24, denied state).
@@ -38,6 +47,11 @@ export function useLevelReads(organizationId: string | null) {
     rows: denied ? [] : (list.query.data?.data ?? []),
     listCurrent: list.current,
     answer,
+    variants: variants.query,
+    choices: variants.current ? (variants.query.data?.data ?? []) : [],
+    variantsCurrent: variants.current,
+    institutionType: variants.current ? variants.query.data?.institution_type : undefined,
+    moreVariants: variants.current && Boolean(variants.query.data?.meta.nextCursor),
     checking: online && Boolean(organizationId) && !answer && !failed,
     failed,
   };

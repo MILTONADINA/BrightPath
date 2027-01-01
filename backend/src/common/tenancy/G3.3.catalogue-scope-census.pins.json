@@ -1,5 +1,5 @@
 {
-  "cataloguedTenantRoutes": 242,
+  "cataloguedTenantRoutes": 244,
   "deciderCounts": {
     "AcademicHandlerAdmission": 2,
     "AdmissionsNamedApproverHandler": 12,
@@ -16,7 +16,8 @@
     "InstitutionRulesCapabilityGuard": 3,
     "LegacyRefundDelegation": 1,
     "LinkedLearnerHandler": 2,
-    "LocalePolicyCapabilityGuard": 12,
+    "LmsGovernanceGuard": 1,
+    "LocalePolicyCapabilityGuard": 13,
     "NamedApproverOnWrite": 1,
     "NominationIssuerAuthority": 3,
     "OwnerContractAuthorityResolver": 1,

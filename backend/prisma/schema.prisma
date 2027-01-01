@@ -26907,6 +26907,30 @@ model lms_media_representations {
   @@schema("public")
 }
 
+/// Append-only school reviews; no release or runtime authority.
+model lms_governance_versions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  family          String
+  version_no      Int
+  intent_id       String   @db.Uuid
+  source_id       String   @db.Uuid
+  source_version  Int
+  source_label    String
+  profile_version String
+  operation_id    String
+  actor_id        String   @db.Uuid
+  author_id       String   @db.Uuid
+  reason          String
+  state           String
+  created_at      DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, family, version_no], map: "lms_governance_version_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "lms_governance_intent_key")
+  @@schema("public")
+}
+
 /// Feature 69: per-category transfer limit projected from the signed profile (FR-005).
 model lms_transfer_limits {
   version_no         Int      @default(1)

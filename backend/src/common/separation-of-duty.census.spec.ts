@@ -374,6 +374,13 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'learner.record.version.publish',
     proofs: ['src/students/learner-records/learner-record-achievement.spec.ts'],
   },
+  // J143/J144/J190: only another holder publishes or withdraws the draft.
+  // Review file: merge-receipts/verifier-codex-old-governance-land.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'lms.governance.record.publish',
+    proofs: ['src/lms/governance/lms-governance.route.spec.ts'],
+  },
   // Feature 96 FR-013: the drafter of a link cannot publish it.
   { id: 'enrolment.cohort_section_link.publish', proofs: [SECTION_LINK_PROOF] },
   // Feature 30 FR-082: nobody grants to, or withdraws from, themselves.
@@ -515,6 +522,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'tvet.competency.award.decision.list',
   'academic.options.list',
   'academic.options.mine',
+  // Feature 24 SV-8: the recorded owner alone reads and sets; no second actor.
+  'school.institution_type.list',
+  'school.institution_type.pick',
   // Feature 36 FR-018b reads.
   'saas.cancellation_terms.organizations',
   'saas.cancellation_terms.list',
@@ -760,6 +770,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'academic.level_structure.read',
   'academic.subject.read',
   'academic.locale_policy.read',
+  // Feature 24 SV-4: the school list of published schema choices; a read.
+  'locale.schema_variant.in_force_list',
   // BP-LEARNER-ONBOARD-001 names one school administrator, no second actor.
   'learner.onboard.create',
   'academic.cohort.publish',
@@ -856,6 +868,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'learner.certificate_record.version.draft',
   'learner.team_membership_record.version.draft',
   'learner.record.version.list',
+  // J143/J144/J190: reads; they confer nothing.
+  // Review file: merge-receipts/verifier-codex-old-governance-land.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'lms.governance.record.sources',
+  'lms.governance.record.history',
   // Wave c2 assignment history: reads by the school-named approver.
   'boarding.welfare_assignments.history',
   'boarding.placement_assignments.history',

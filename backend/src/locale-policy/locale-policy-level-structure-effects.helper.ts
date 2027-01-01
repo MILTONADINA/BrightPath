@@ -14,7 +14,7 @@ import {
   admittedVariant,
   insertStructureVersion,
   isoDate,
-  schoolInstitutionType,
+  levelInstitutionType,
   toStructureDto,
 } from './locale-policy-level-structure.helper';
 import {
@@ -39,7 +39,7 @@ export async function createStructureEffect(
   dto: LocalePolicyCreateLevelStructureDto,
   input: { levels: LevelInput[]; effectiveFrom: string },
 ): Promise<LocalePolicyLevelStructureDto> {
-  const institutionType = await schoolInstitutionType(
+  const institutionType = await levelInstitutionType(
     tx,
     scope.tenantId,
     scope.organizationId,
@@ -95,7 +95,7 @@ export async function supersedeStructureEffect(
     where: { id, ...where },
   });
   if (!current) throw localePolicyNotFound();
-  const institutionType = await schoolInstitutionType(
+  const institutionType = await levelInstitutionType(
     tx,
     scope.tenantId,
     scope.organizationId,

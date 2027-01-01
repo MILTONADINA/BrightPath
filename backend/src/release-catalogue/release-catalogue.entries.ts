@@ -1095,6 +1095,110 @@ const WAVE_A2_OPERATIONS: readonly WaveA2Operation[] = [
 const WAVE_A2_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
   WAVE_A2_OPERATIONS.map(waveA2Entry);
 
+// Feature 24 SV-5, DISABLED: BP-SCHEMA-VARIANT-LIST-001 is PENDING
+// REGISTRATION (ledger BM-242, supervisor ruling 2026-12-23, owner confirms
+// before main) and on no release list. No boot rule, so the release admission
+// gate refuses it in a restricted runtime. The four platform routes of SV-1
+// have no row: no platform execution identity resolves them.
+const SCHEMA_VARIANT_ENTRIES: readonly CatalogueEntry[] = [
+  {
+    catalogue_operation_id: 'locale.schema_variant.in_force_list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/institution-schema-variants/in-force',
+    client_versions: [],
+    requirement_id: 'BP-SCHEMA-VARIANT-LIST-001',
+    acceptance_ids: ['BP-SCHEMA-VARIANT-LIST-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'PLATFORM_LOCALE_CATALOGUE',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'locale-policy-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'list the published schema choices for one school academic setup',
+    resource_scope:
+      'published variants for the institution type of the one leaf school the caller grant covers',
+    duty_separation: 'read-only; no record is changed by this read',
+    projection:
+      'at most 100 choices: id, kind, code, name, version and effective date',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:locale.schema_variant.in_force_list',
+  },
+];
+
+// Feature 24 SV-10, DISABLED: both ids are PENDING REGISTRATION (ledger BM-242,
+// supervisor ruling 2026-12-23, owner confirms before main), on no release list.
+const SCHOOL_INSTITUTION_TYPE_ENTRIES: readonly CatalogueEntry[] = [
+  {
+    catalogue_operation_id: 'school.institution_type.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/organization/school-institution-types',
+    client_versions: [],
+    requirement_id: 'BP-SCHOOL-TYPE-LIST-001',
+    acceptance_ids: ['BP-SCHOOL-TYPE-LIST-AC-001'],
+    scope_kind: 'TENANT',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['supabase-session', 'read-only', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'list the schools of the owner with their institution type',
+    resource_scope:
+      'the active schools of the session tenant, for its live recorded owner',
+    duty_separation: 'read-only; no record is changed by this read',
+    projection: 'at most 100 schools: id, name and type',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:school.institution_type.list',
+  },
+  {
+    catalogue_operation_id: 'school.institution_type.pick',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/organization/school-institution-types/:id',
+    client_versions: [],
+    requirement_id: 'BP-SCHOOL-TYPE-PICK-001',
+    acceptance_ids: ['BP-SCHOOL-TYPE-PICK-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'mutation-and-denial-audited',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'the same intent replays; an already classified school is refused',
+    purpose: 'classify one unclassified school',
+    resource_scope:
+      'one active school of the session tenant, for its live recorded owner',
+    duty_separation: 'a set type is never rewritten by this operation',
+    projection: 'the school id, type and version number',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:school.institution_type.pick',
+  },
+];
+
 /** Feature 38 FR-015, pending registration (ledger BM-242): listed, never enabled. */
 function handoverAuthorityEntry(
   id: string,
@@ -1652,6 +1756,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     };
   }),
   ...HANDOVER_AUTHORITY_ENTRIES,
+  ...SCHEMA_VARIANT_ENTRIES,
+  ...SCHOOL_INSTITUTION_TYPE_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
     catalogue_operation_id: 'scheduler.jobs.drain',
@@ -8871,6 +8977,52 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:classes.class.create',
   },
   ...WAVE_A1_CATALOGUE_ENTRIES,
+  // J143/J144/J190: school review only, pending registration, no release list.
+  ...(['sources', 'history', 'publish'] as const).map(
+    (action): CatalogueEntry => {
+      const write = action === 'publish';
+      const id = `lms.governance.record.${action}`;
+      return {
+        catalogue_operation_id: id,
+        operation_class: 'BUSINESS_HTTP',
+        artifact_member: BACKEND_ARTIFACT_MEMBER,
+        binding: `${write ? 'POST' : 'GET'} /api/v1/lms/governance/:family/${action === 'sources' ? 'sources' : 'versions'}`,
+        client_versions: [],
+        requirement_id: id,
+        acceptance_ids: [id],
+        scope_kind: write ? 'TENANT_SCHOOL_RESOURCE' : 'TENANT_SCHOOL',
+        authentication_class: 'USER',
+        dependencies: [],
+        data_class: 'INSTITUTION_LMS_GOVERNANCE',
+        effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+        idempotency: write ? 'INTENT_ID' : 'NONE',
+        gates: [
+          'supabase-session',
+          'tenant-school-predicate',
+          'school-capability',
+          'manifest-admission',
+          ...(write ? ['intent-idempotency'] : []),
+        ],
+        audit_policy: write
+          ? 'atomic-record-version-and-audit'
+          : 'denial-audited-no-payload',
+        signals: [DENIAL_SIGNAL],
+        recovery_path: write ? 'repeat the same intent' : 'repeat the read',
+        purpose: write
+          ? 'record a school LMS review decision'
+          : `read school LMS review ${action}`,
+        resource_scope:
+          'one governance family of one school in the verified tenant',
+        duty_separation:
+          'only another named grant holder may publish or withdraw',
+        projection: write
+          ? 'one immutable review'
+          : 'at most fifty school records',
+        effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+        semantic_digest: `sem.v1:${id}`,
+      };
+    },
+  ),
   // Feature 96 FR-013: fragments/cohort-section-links.entries.ts, PENDING REGISTRATION.
   {
     operation_class: 'BUSINESS_HTTP',

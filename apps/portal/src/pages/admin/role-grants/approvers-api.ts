@@ -12,7 +12,7 @@ export interface Nomination {
   person_name: string | null;
   effective_from: string;
   effective_to: string | null;
-  state: 'SCHEDULED' | 'ACTIVE' | 'ENDED' | 'WITHDRAWN';
+  state: 'SCHEDULED' | 'ACTIVE' | 'ENDED' | 'WITHDRAWN' | 'NOT_ACTIVE';
 }
 interface NominationPage {
   families: string[];

@@ -1,3 +1,4 @@
+import { operatorRefusal } from '../auth/role-grants/authority-source.operator.helper';
 /**
  * Feature 41 FR-009b / INV-AUTHZ-045 (PROVISIONAL, ledger BM-072): what a
  * staging stack publishes to the platform operator, over the real
@@ -107,8 +108,11 @@ const BOOTSTRAP_OPERATOR = [
   'access.duty_rules.platform.draft_list',
   INVITE,
   // operator claims and signals: J023–J027, rostered operator with a live grant.
+  // J198, J202: governed retention.
+  'ops.job_retention.manage',
   'ops.signal_inventory.approve',
   'ops.signal_inventory.draft',
+  'ops.webhook_retention.manage',
   'profile.budget.record',
   'profile.claims.check',
   'profile.claims.tenant_read',
@@ -360,7 +364,9 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
           (id) =>
             id !== 'profile.claims.tenant_read' &&
             // Its duties admit only the recorded roster, like the read screen.
-            id !== 'release.cohort_membership.draft_list',
+            id !== 'release.cohort_membership.draft_list' &&
+            id !== 'ops.job_retention.manage' &&
+            id !== 'ops.webhook_retention.manage',
         ),
       );
       await expect(marks.read({} as never)).resolves.toBeNull();
@@ -512,6 +518,25 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
       Object.entries(OPERATOR_SCREEN_CAPABILITIES).map(([id, capability]) => [
         id,
         screen(capability as CohortProfileCapability),
+      ]),
+    ),
+    // J198, J202: GovernedStandingGuard's own question to the roster.
+    ...Object.fromEntries(
+      (
+        ['ops.webhook_retention.manage', 'ops.job_retention.manage'] as const
+      ).map((capability) => [
+        capability,
+        async (who: Who, world?: World) =>
+          (await operatorRefusal(
+            { roster: { current: () => Promise.resolve(roster) }, marks },
+            {
+              personId: who.sub,
+              capability,
+              now: new Date(),
+              tx: prisma(world),
+              records: false,
+            },
+          )) === null,
       ]),
     ),
     // FR-011: this screen's own check, the roster drafter or approver.

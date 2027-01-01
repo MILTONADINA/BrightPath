@@ -46,6 +46,7 @@ export const SETTINGS_DECLARATIONS: EntryDeclarations = {
       OrganizationSchoolController_updateSchool: null,
       PlanTemplatesController_findAll: null,
       PlatformAdminController_getTransferRequests: null,
+      SchoolRenameController_rename: null,
       SecurityController_terminateAllMySessions: null,
       SecurityController_terminateMyOtherSessions: null,
       SecurityController_terminateSession: null,

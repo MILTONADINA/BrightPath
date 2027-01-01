@@ -19,12 +19,10 @@ import { InstitutionRulesDraftListsController } from './institution-rules-draft-
 import { InstitutionRulesDraftPublicationsController } from './institution-rules-draft-publications.controller';
 import { InstitutionRulesDraftsController } from './institution-rules-drafts.controller';
 import { InstitutionRulesDraftsService } from './institution-rules-drafts.service';
-import { INSTITUTION_RULES_CAPABILITY_GRANTS } from '../common/capabilities/institution-model-rules.capabilities';
 import { StoredInstitutionRulesGrants } from './institution-rules-stored-grants';
 import { InstitutionRulesCurriculumService } from './institution-rules-curriculum.service';
 import { InstitutionRulesProgrammesController } from './institution-rules-programmes.controller';
 import { InstitutionRulesRegulatorService } from './institution-rules-regulator.service';
-import { StoredInstitutionRulesGrants } from './institution-rules-stored-grants';
 import { InstitutionRulesVocabularyService } from './institution-rules-vocabulary.service';
 import { TvetCertificationDecisionController } from '../tvet/tvet-certification-decision.controller';
 import { TvetCertificationDecisionService } from '../tvet/tvet-certification-decision.service';

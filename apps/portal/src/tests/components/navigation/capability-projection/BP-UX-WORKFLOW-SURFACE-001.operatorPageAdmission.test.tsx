@@ -90,7 +90,9 @@ describe('INV-AUTHZ-343 operator page grant admission', () => {
       'access.duty_rules.platform.draft_list', // feature 82 J168
       'profile.claims.tenant_read', 'profile.claims.check', 'profile.budget.record',
       'profile.locale.evidence_submit', 'profile.locale.admit',
-      'ops.signal_inventory.draft', 'ops.signal_inventory.approve',
+      'ops.signal_inventory.draft',
+      'ops.webhook_retention.manage', 'ops.job_retention.manage', // J198, J202
+      'ops.signal_inventory.approve',
       'release.cohort_membership.draft_list',
     ]);
     expect(NAV_OPERATION_BINDINGS[INVITE_PAGE]).toBe(INVITE_OPERATION);

@@ -72,6 +72,9 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   // supervisor ruling 2026-12-23, owner confirms before main
   '/platform-admin/duty-rules',
   '/admin/duty-rules',
+  // J198, J202: governed retention, deny-only until a release names it (ledger BM-242).
+  '/platform-admin/webhook-retention',
+  '/platform-admin/job-retention',
   // J115/J165: pending school publication operations, not release screens.
   '/admin/core-subjects',
   '/admin/progression-policy',

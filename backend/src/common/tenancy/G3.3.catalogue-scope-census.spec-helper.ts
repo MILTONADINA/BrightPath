@@ -4,7 +4,6 @@ import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catal
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
 import { StoredSchoolCapabilityGuard } from '../../auth/role-grants/stored-school-capability.guard';
 import { RetainedReportDataGuard } from '../../sync/retained-report-data.guard';
-import { StoredSchoolCapabilityGuard } from '../../auth/role-grants/stored-school-capability.guard';
 import { SCHOOL_GRANT_DOOR_KEY } from '../../auth/role-grants/school-grant-door.helper';
 import { ROLES_KEY } from '../../auth/roles.decorator';
 import { RolesGuard } from '../../auth/roles.guard';
@@ -75,7 +74,6 @@ export interface CatalogueScopeCensus {
 type Decider =
   | 'StoredSchoolCapabilityGuard'
   | 'RetainedReportDataGuard'
-  | 'StoredSchoolCapabilityGuard'
   | 'SchoolCapabilityGuard'
   // RolesGuard with no role declared: only its school-grant door admits.
   | 'SchoolGrantDoor'

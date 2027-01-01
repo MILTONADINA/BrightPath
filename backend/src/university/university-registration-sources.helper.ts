@@ -160,10 +160,14 @@ export async function loadRegistrationSources(
               ...leaf,
               student_id: studentId,
               course_key: { in: coreqKeys },
-              passed: true,
-              grade_state: 'published',
             },
-            select: { id: true, course_key: true },
+            select: {
+              id: true,
+              course_key: true,
+              achievement_version: true,
+              grade_state: true,
+              passed: true,
+            },
             orderBy: { id: 'asc' },
             take,
             ...idCursorArgs(cursorId),
@@ -191,7 +195,7 @@ export async function loadRegistrationSources(
     requested,
     rules,
     slots,
-    passedCodes: new Set(passed.map((p) => p.course_key)),
+    passedCodes: latestPassed(passed),
   };
 }
 
@@ -239,4 +243,27 @@ export async function loadSubmitRows(
         })
       : null;
   return { student, semester, offerings };
+}
+
+/** A correction supersedes: only the newest version of each course decides. */
+function latestPassed(
+  rows: {
+    course_key: string;
+    achievement_version: number;
+    grade_state: string;
+    passed: boolean;
+  }[],
+): Set<string> {
+  const latest = new Map<string, (typeof rows)[number]>();
+  for (const row of rows) {
+    const seen = latest.get(row.course_key);
+    if (!seen || row.achievement_version > seen.achievement_version) {
+      latest.set(row.course_key, row);
+    }
+  }
+  return new Set(
+    [...latest.values()]
+      .filter((r) => r.passed && r.grade_state === 'published')
+      .map((r) => r.course_key),
+  );
 }

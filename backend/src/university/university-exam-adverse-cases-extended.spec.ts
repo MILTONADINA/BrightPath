@@ -503,6 +503,7 @@ describe('FR-022 US-87.13 adverse cases', () => {
           .fn()
           .mockResolvedValue({ id: 'mark-2', registration_id: REG }),
       },
+      university_exam_registrations: { findFirst: jest.fn() },
       university_exam_grading_policies: {
         findFirst: jest.fn().mockResolvedValue({
           policy_version: 1,

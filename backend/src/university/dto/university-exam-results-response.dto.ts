@@ -131,6 +131,8 @@ export class UniversityExamGradingPolicyView {
   board_approval_required!: boolean;
   @ApiProperty({ type: Boolean })
   separation_required!: boolean;
+  @ApiProperty({ type: String, nullable: true })
+  pass_mark!: string | null;
   @ApiProperty({ type: String, format: 'uuid' })
   intent_id!: string;
   @ApiProperty({ type: String })

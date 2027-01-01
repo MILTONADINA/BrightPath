@@ -66,6 +66,7 @@ export class UniversityExamResultsService {
             moderation_required: dto.moderation_required,
             board_approval_required: dto.board_approval_required,
             separation_required: dto.separation_required,
+            pass_mark: dto.pass_mark ?? null,
             intent_id: dto.intent_id,
             configured_by: userId,
           },
@@ -92,7 +93,6 @@ export class UniversityExamResultsService {
       throw error;
     }
   }
-
   async approveMark(
     context: UniversityAuthorizationContext,
     markId: string,

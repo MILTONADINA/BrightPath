@@ -15,6 +15,7 @@ describe('UniversityExamResultsPublishService guards and replays', () => {
       create: jest.fn(),
     },
     university_exam_mark_entries: { findFirst: jest.fn() },
+    university_exam_registrations: { findFirst: jest.fn() },
     university_exam_grading_policies: { findFirst: jest.fn() },
     university_exam_result_approvals: { findMany: jest.fn() },
   };

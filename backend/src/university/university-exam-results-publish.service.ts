@@ -10,6 +10,7 @@ import {
   assertPolicyConfigured,
   assertPublishable,
 } from './university-exam-results.helper';
+import { writeCourseGradeEvidence } from './course-grade-evidence.helper';
 
 const isUniqueConflict = (error: unknown): boolean =>
   (error as { code?: unknown })?.code === 'P2002';
@@ -164,6 +165,12 @@ export class UniversityExamResultsPublishService {
             published_by: userId,
             intent_id: intentId,
           },
+        });
+        await writeCourseGradeEvidence(tx, {
+          tenantId,
+          publisherId: userId,
+          registrationId,
+          markId,
         });
         await tx.security_audit_log.create({
           data: {

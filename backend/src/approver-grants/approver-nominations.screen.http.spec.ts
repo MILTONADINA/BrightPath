@@ -12,6 +12,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { APPROVER_FAMILIES } from './approver-families';
+import { NamedApproverService } from './named-approver.service';
 import { ApproverGrantsHttpModule } from './approver-grants-http.module';
 import {
   ADMIN,
@@ -144,5 +145,43 @@ describe('the approvers screen over HTTP (FR-073)', () => {
     expect(after.body.items).toEqual([
       expect.objectContaining({ id: made.body.id, state: 'WITHDRAWN' }),
     ]);
+  });
+
+  it('shows a nomination as not active while its person holds no live staff grant', async () => {
+    await hire();
+    const made = await write(BASE, {
+      family: FAMILY,
+      person_id: PERSON,
+      effective_to: END.toISOString(),
+      reason: 'Appointed by the school board',
+    }).expect(201);
+    const check = new NamedApproverService(w.prisma, {
+      user: { tenant_id: TENANT },
+    });
+    const states = async () =>
+      ((await list()).body.items as { state: string }[]).map((n) => n.state);
+    const grant = w.db.access_grants.rows.find((row) => row.role === 'teacher');
+    if (!grant) throw new Error('the teacher grant was not written');
+
+    await request(app.getHttpServer())
+      .post(`/access/role-grants/${String(grant.id)}/revocations`)
+      .send({
+        intent_id: randomUUID(),
+        reason: 'Contract over',
+      })
+      .expect(201);
+    expect(await states()).toEqual(['NOT_ACTIVE']);
+    await expect(
+      check.requireNamedApprover(SCHOOL, FAMILY, PERSON),
+    ).rejects.toMatchObject({
+      response: { code: 'APPROVER_NOT_NAMED' },
+    });
+
+    await hire();
+    expect(await states()).toEqual(['ACTIVE']);
+    await expect(
+      check.requireNamedApprover(SCHOOL, FAMILY, PERSON),
+    ).resolves.toBeUndefined();
+    expect(made.body.state).toBe('ACTIVE');
   });
 });

@@ -19,7 +19,7 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 712,
+    "files": 713,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
@@ -27,7 +27,7 @@
       "kdf": 9,
       "key-storage": 3,
       "mac": 27,
-      "random": 526,
+      "random": 530,
       "signature": 17,
       "webcrypto": 50
     },
@@ -5490,6 +5490,22 @@
       "key_sources": []
     },
     {
+      "file": "backend/src/learner-membership/progression-policy-references.service.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            61
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "backend/src/learner-membership/progression-reentry-tx.helper.ts",
       "surface": "backend",
       "uses": [
@@ -10259,7 +10275,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            65
+            66
           ]
         }
       ],
@@ -11424,7 +11440,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            34
+            35
           ]
         }
       ],
@@ -11440,7 +11456,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            5
+            6
           ]
         }
       ],
@@ -11456,7 +11472,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            62
+            64
           ]
         }
       ],

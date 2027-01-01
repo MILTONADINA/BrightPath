@@ -45,11 +45,7 @@ export class CommDispatchCapabilityGuard implements CanActivate {
     if (typeof body.message_ref !== 'string' || !isUUID(body.message_ref))
       refuseDispatch();
     const audience = await this.prisma.comm_dispatch_audiences.findFirst({
-      where: {
-        id: body.audience_ref,
-        tenant_id: tenantId,
-        sender_principal_id: actorId,
-      },
+      where: { id: body.audience_ref, tenant_id: tenantId },
     });
     if (!audience) refuseDispatch();
     try {

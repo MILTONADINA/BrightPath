@@ -2,18 +2,15 @@ import {
   ConflictException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { Prisma as PrismaSql } from '@prisma/client';
 import { beforeWrite } from '../../common/errors/before-write.helper';
 import { ProvenNoEffectConflict } from '../../common/errors/proven-no-effect-conflict.exception';
 import { reviewedDispatchDigest } from './comm-dispatch-digest.helper';
-import type { CommDispatchLiveAuthority } from './comm-dispatch-live-authority';
-import {
-  requireCommCapability,
-  type CommCapabilityGrantSource,
-} from './comm-capability-grants';
+
+import { requireCommCapability } from './comm-capability-grants';
 import {
   resolveDispatchContext,
   refuseDispatch,
@@ -31,66 +28,18 @@ import {
 import {
   resolveDispatchAudience,
   recordedDispatchAudience,
-  type DispatchAudience,
 } from './comm-dispatch-audience.helper';
-import type {
-  CommDispatchDto,
-  CommDispatchResponseDto,
-} from '../dto/comm-dispatch.dto';
+import type { CommDispatchResponseDto } from '../dto/comm-dispatch.dto';
 
 /** Refusal labels of the conversation dispatch (FR-023). */
-export const DISPATCH_INTENT_REUSED = 'COMM_DISPATCH_INTENT_REUSED';
-export const DISPATCH_BODY_EMPTY = 'COMM_DISPATCH_BODY_EMPTY';
-export const DISPATCH_BODY_TOO_LONG = 'COMM_DISPATCH_BODY_TOO_LONG';
-export const DISPATCH_MIXED_SCHOOLS = 'COMM_DISPATCH_MIXED_SCHOOLS';
-
-export const DISPATCH_CONTENT_CHANGED = 'COMM_DISPATCH_CONTENT_CHANGED';
-
-export interface DispatchAcceptArgs {
-  tenantId: string;
-  actorId: string;
-  /** The provider session whose second factor is read again after the locks. */
-  sessionId: string | null;
-  authority: CommDispatchLiveAuthority;
-  dto: CommDispatchDto;
-  grants: CommCapabilityGrantSource;
-  now: Date;
-}
-
-/** Digest of the semantic request: a replayed intent must match it exactly. */
-export function dispatchDigest(
-  organizationId: string,
-  dto: CommDispatchDto,
-  body: string,
-): string {
-  return createHash('sha256')
-    .update(
-      JSON.stringify({
-        organization_id: organizationId,
-        body,
-        message_ref: dto.message_ref,
-        audience_ref: dto.audience_ref,
-        channels: [...new Set(dto.channels)].sort(),
-      }),
-    )
-    .digest('hex');
-}
-
-function respond(
-  messageId: string,
-  dto: CommDispatchDto,
-  replayed: boolean,
-  audience: DispatchAudience,
-  operationRefs: string[],
-): CommDispatchResponseDto {
-  return {
-    message_id: messageId,
-    intent_id: dto.intent_id,
-    replayed,
-    audience,
-    operation_refs: operationRefs,
-  };
-}
+import {
+  DISPATCH_INTENT_REUSED,
+  DISPATCH_CONTENT_CHANGED,
+  dispatchDigest,
+  respond,
+  type DispatchAcceptArgs,
+} from './comm-dispatch-response.helper';
+export * from './comm-dispatch-response.helper';
 
 /**
  * features/feature-09 FR-023 (BP-COMMS-PROVIDER-CHANNEL-001). One transaction accepts a

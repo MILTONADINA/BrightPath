@@ -85,22 +85,25 @@ describe('security record receipts (G5.2)', () => {
     api.get.mockResolvedValue(keyset([]));
   });
 
-  it.each(UNITS)('%s is sent with one intent through every unknown outcome', async (_n, ui, fill) => {
-    const user = userEvent.setup();
-    renderSecurityOps(ui);
-    await fill(user);
-    const name = screen.queryByRole('button', { name: 'Publish' }) ? 'Publish' : 'Save draft';
-    for (const [index, [, failure]] of FAILURES.entries()) {
-      api.post.mockRejectedValueOnce(failure());
-      await waitFor(() => expect(screen.getByRole('button', { name })).toBeEnabled());
-      await click(user, name);
-      await waitFor(() => expect(api.post).toHaveBeenCalledTimes(index + 1));
+  it.each(UNITS)(
+    '%s is sent with one intent through every unknown outcome',
+    async (_n, ui, fill) => {
+      const user = userEvent.setup();
+      renderSecurityOps(ui);
+      await fill(user);
+      const name = screen.queryByRole('button', { name: 'Publish' }) ? 'Publish' : 'Save draft';
+      for (const [index, [, failure]] of FAILURES.entries()) {
+        api.post.mockRejectedValueOnce(failure());
+        await waitFor(() => expect(screen.getByRole('button', { name })).toBeEnabled());
+        await click(user, name);
+        await waitFor(() => expect(api.post).toHaveBeenCalledTimes(index + 1));
+      }
+      const sent = api.post.mock.calls.map((call) => [
+        call[1].intent_id,
+        call[2].headers['Idempotency-Key'],
+      ]);
+      expect(new Set(sent.map(String)).size).toBe(1);
+      expect(sent[0][0]).toBe(sent[0][1]);
     }
-    const sent = api.post.mock.calls.map((call) => [
-      call[1].intent_id,
-      call[2].headers['Idempotency-Key'],
-    ]);
-    expect(new Set(sent.map(String)).size).toBe(1);
-    expect(sent[0][0]).toBe(sent[0][1]);
-  });
+  );
 });

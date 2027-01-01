@@ -35,8 +35,8 @@ export function EnrolApplicantForm({ organizationId, caseId, applicantRef, onEnr
 
   const save = useMutation({
     mutationFn: () => enrolApplicant(content, intentFor(content)),
+    // The id is kept after success: a second press is a replay, never a second write.
     onSuccess: (enrolment) => {
-      settle(content);
       setFailure(null);
       onEnrolled(enrolment.id);
       void queryClient.invalidateQueries({ queryKey: admissionsKeys.all });

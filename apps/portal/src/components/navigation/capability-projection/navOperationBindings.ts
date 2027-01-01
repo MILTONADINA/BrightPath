@@ -260,6 +260,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/university/research-catalogue': 'university.research_catalogue.activation_list',
   '/tertiary/academic-periods': 'tertiary.academic_period.draft',
   '/tertiary/enrolments': 'tertiary.enrolment.create',
+  // J148, J149: answered to the school-named rule approvers (FR-009e).
+  '/tertiary/attendance-rules': 'tertiary.attendance_rule.version_list',
+  '/tertiary/engagement-definitions': 'tertiary.attendance_rule.version_list',
   // J160-AUTHORITY-DATA: AuthorityRulesPage, for the people the school gave it.
   '/tvet/authority-rules': 'tvet.regulator_authority.read',
   // Feature 19 (J076): PaymentStatusPage reads GET /payments/initiations and

@@ -17,6 +17,18 @@ const TertiaryAttendanceDecisionsPage = lazyWithRetry(
   "TertiaryAttendanceDecisionsPage",
 );
 
+// J148, J149: pending operations, on no release list.
+const AttendanceRulesPage = lazyWithRetry(
+  () => import("@/pages/tertiary-attendance/rules/AttendanceRulesPage"),
+  "AttendanceRulesPage",
+);
+const EngagementDefinitionsPage = lazyWithRetry(
+  () => import("@/pages/tertiary-attendance/rules/EngagementDefinitionsPage"),
+  "EngagementDefinitionsPage",
+);
+
 export const tertiaryAttendanceRoutes: RouteObject[] = [
   rbacRoute(TERTIARY_ATTENDANCE_DECISIONS_PATH, TertiaryAttendanceDecisionsPage),
+  rbacRoute("/tertiary/attendance-rules", AttendanceRulesPage),
+  rbacRoute("/tertiary/engagement-definitions", EngagementDefinitionsPage),
 ];

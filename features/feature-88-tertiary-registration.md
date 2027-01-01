@@ -1106,3 +1106,17 @@ A disabled profile row, release guard or kill switch contains current risk but i
 - Counsel: legal matrix for learner and accommodation data.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+## Governed writers for registration sources (J153 to J157) - PROVISIONAL 2027-01-01, NOT BUILT
+
+`tertiary_section_policies` (J153), `tertiary_browse_policies` (J154), `tertiary_achievement_evidence` (J155), `tertiary_prerequisite_waivers` (J156) and `tertiary_waitlist_policies` (J157) are read by the registration routes and have no product writer. Until one exists, each reader keeps refusing or answering unavailable.
+
+Requirements for the writer, one chain for all five:
+
+- One person drafts and another publishes; the publisher names the draft they reviewed, and the base version is compared again under the publishing lock. Every author of a draft is refused as its publisher.
+- Publication appends a new row to the target table in the same transaction as the audit record; no published row is updated or deleted.
+- Admission is a stored school capability per family and act, with a proven second factor to publish; a role label admits nobody. The school is the record's own.
+- No value is defaulted: every column of the target row is what the draft states. A learner named by evidence or a waiver neither drafts nor publishes it.
+- Each operation cites its own pending requirement and is on no release list.
+
+Blocking need: a draft store with authors. None of the five tables has an author column, and `tertiary_rule_events` admits only `registration_policy` and `late_transition_policy`. One migration is needed: an append-only `tertiary_source_events` table (tenant, school, family of the five, subject key, version, action `draft` or `publish`, actor, intent, reason, typed-by-family payload, RLS deny to `anon` and `authenticated`, `SELECT, INSERT` to `service_role` only).

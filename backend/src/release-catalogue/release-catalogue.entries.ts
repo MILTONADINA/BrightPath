@@ -1775,49 +1775,116 @@ const ALUMNI_EVIDENCE_OPERATIONS: readonly AlumniEvidenceOperation[] = [
   ]),
 ];
 
-const ALUMNI_OUTCOMES_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
-  ALUMNI_EVIDENCE_OPERATIONS.map(([id, method, path, requirement, purpose]) => {
-    const write = method === 'POST';
-    return {
-      catalogue_operation_id: id,
-      operation_class: 'BUSINESS_HTTP',
-      artifact_member: 'backend',
-      binding: `${method} /api/v1/${path}`,
-      client_versions: [],
-      requirement_id: requirement,
-      acceptance_ids: [requirement.replace(/-001$/, '-AC-001')],
-      scope_kind: path.includes(':')
-        ? 'TENANT_SCHOOL_RESOURCE'
-        : 'TENANT_SCHOOL',
-      authentication_class: 'USER',
-      dependencies: [],
-      data_class: 'TENANT_RECORD',
-      effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
-      idempotency: write ? 'INTENT_ID' : 'NONE',
-      gates: [
-        'supabase-session',
-        'alumni-outcomes-activation',
-        ...(write ? ['intent-idempotency'] : []),
-        'manifest-admission',
-      ],
-      audit_policy: write
-        ? 'mutation-and-denial-audited'
-        : 'denial-audited-no-payload',
-      signals: ['operation_gate_denied_total'],
-      recovery_path: write
-        ? 'read the record, then repeat only if it did not change'
-        : 'repeat the read',
-      purpose,
-      resource_scope: 'the caller tenant and leaf school',
-      duty_separation: write
+// The other live feature 49 routes (ledger BM-242), pending ids on no release
+// list. The wire, retired report and regulator routes get no row, nor do chapter
+// approve, metric withdraw and kill switch, whose requests carry no intent id.
+// supervisor ruling 2026-12-23, owner confirms before main
+const ALUMNI_ROUTE_OPERATIONS: readonly (readonly [
+  ...AlumniEvidenceOperation,
+  intent: boolean,
+  duty: string,
+])[] = [
+  [
+    'alumni.outcome_chapter.create',
+    'POST',
+    'alumni/chapters',
+    'BP-ALUMNI-CHAPTER-001',
+    'create a chapter',
+    true,
+    'two distinct people: the creator never approves the chapter',
+  ],
+  [
+    'alumni.outcome_chapter.list',
+    'GET',
+    'alumni/chapters',
+    'BP-ALUMNI-CHAPTER-001',
+    'list the chapters of the school',
+    false,
+    'a read under one stored school capability; no second actor',
+  ],
+  [
+    'alumni.outcome_metric.activate',
+    'POST',
+    'alumni/outcomes/metrics',
+    'BP-ALUMNI-OUTCOME-METRIC-001',
+    'activate a metric definition',
+    true,
+    'one stored school capability; the text names no second person',
+  ],
+  [
+    'alumni.outcome_metric.read',
+    'GET',
+    'alumni/outcomes/metrics/:metricId',
+    'BP-ALUMNI-OUTCOME-METRIC-001',
+    'read one metric',
+    false,
+    'a read under one stored school capability; no second actor',
+  ],
+  [
+    'alumni.outcome_cohort.freeze',
+    'POST',
+    'alumni/outcomes/cohorts',
+    'BP-ALUMNI-OUTCOME-COHORT-001',
+    'freeze an outcome cohort',
+    true,
+    'one stored school capability; the text names no second person',
+  ],
+  [
+    'alumni.outcome_journey.list',
+    'GET',
+    'alumni/journeys',
+    'BP-ALUMNI-JOURNEY-READ-001',
+    'list journey evidence',
+    false,
+    'a read under one stored school capability; no second actor',
+  ],
+];
+
+const ALUMNI_OUTCOMES_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  ...ALUMNI_EVIDENCE_OPERATIONS.map((row) => [...row, true, ''] as const),
+  ...ALUMNI_ROUTE_OPERATIONS,
+].map(([id, method, path, requirement, purpose, intent, duty]) => {
+  const write = method === 'POST';
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: `${method} /api/v1/${path}`,
+    client_versions: [],
+    requirement_id: requirement,
+    acceptance_ids: [requirement.replace(/-001$/, '-AC-001')],
+    scope_kind: path.includes(':') ? 'TENANT_SCHOOL_RESOURCE' : 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_RECORD',
+    effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: write && intent ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      'alumni-outcomes-activation',
+      ...(write && intent ? ['intent-idempotency'] : []),
+      'manifest-admission',
+    ],
+    audit_policy: write
+      ? 'mutation-and-denial-audited'
+      : 'denial-audited-no-payload',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: write
+      ? 'read the record, then repeat only if it did not change'
+      : 'repeat the read',
+    purpose,
+    resource_scope: 'the caller tenant and leaf school',
+    duty_separation:
+      duty ||
+      (write
         ? 'two distinct people: the submitter never publishes the submission'
-        : 'a read under one stored school capability; no second actor',
-      projection: 'the stored record only; lists at most 100',
-      effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
-      semantic_digest: `sem.v1:${id}`,
-      deny_only: true,
-    };
-  });
+        : 'a read under one stored school capability; no second actor'),
+    projection: 'the stored record only; lists at most 100',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+    deny_only: true,
+  };
+});
 
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...[

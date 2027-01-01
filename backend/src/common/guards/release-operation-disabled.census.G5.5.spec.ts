@@ -121,6 +121,8 @@ const DENY_ONLY_BINDINGS = [
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft_list).
   'GET /api/v1/access/duty-rules/platform/drafts',
+  'GET /api/v1/alumni/chapters',
+  'GET /api/v1/alumni/journeys',
   // Feature 49 evidence routes (ledger BM-242): pending requirement ids on no
   // release list; supervisor ruling 2026-12-23, owner confirms before main.
   'GET /api/v1/alumni/outcomes/evidence/geography',
@@ -129,6 +131,7 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/alumni/outcomes/evidence/journeys/:subjectKey',
   'GET /api/v1/alumni/outcomes/evidence/metric-values',
   'GET /api/v1/alumni/outcomes/evidence/metric-values/:subjectKey',
+  'GET /api/v1/alumni/outcomes/metrics/:metricId',
   'GET /api/v1/alumni/outcomes/receipts',
   'GET /api/v1/alumni/outcomes/receipts/measures',
   // Control-plane row without an execution definition: refused in release
@@ -186,6 +189,8 @@ const DENY_ONLY_BINDINGS = [
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.publish).
   'POST /api/v1/access/duty-rules/platform/drafts/:id/publications',
+  'POST /api/v1/alumni/chapters',
+  'POST /api/v1/alumni/outcomes/cohorts',
   // Feature 49 evidence routes (ledger BM-242): pending requirement ids on no
   // release list; supervisor ruling 2026-12-23, owner confirms before main.
   'POST /api/v1/alumni/outcomes/evidence/geography',
@@ -194,6 +199,7 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/alumni/outcomes/evidence/journeys/:id/publish',
   'POST /api/v1/alumni/outcomes/evidence/metric-values',
   'POST /api/v1/alumni/outcomes/evidence/metric-values/:id/publish',
+  'POST /api/v1/alumni/outcomes/metrics',
   'POST /api/v1/alumni/outcomes/receipts',
   'POST /api/v1/alumni/outcomes/receipts/:id/verify',
   // Control-plane row without an execution definition: refused in release

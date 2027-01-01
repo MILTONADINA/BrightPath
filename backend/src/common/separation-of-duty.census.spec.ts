@@ -129,6 +129,12 @@ const EVIDENCE_PROOF =
 // FR-019 receipts. merge-receipts/verifier-b0101-alumni-outcomes.json;
 // supervisor ruling 2026-12-23, owner confirms before main
 const ALUMNI_EVIDENCE_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  ...['create'].map((act) => ({
+    id: `alumni.outcome_chapter.${act}`,
+    proofs: [
+      'src/alumni-outcomes/alumni-outcomes-stored-holder.repo-contract.test.ts',
+    ],
+  })),
   ...['enter', 'verify'].map((act) => ({
     id: `alumni.evidence_receipt.${act}`,
     proofs: [
@@ -591,6 +597,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'alumni.geography_evidence.read',
   'alumni.journey_evidence.list',
   'alumni.journey_evidence.read',
+  'alumni.outcome_chapter.list',
+  'alumni.outcome_metric.activate',
+  'alumni.outcome_metric.read',
+  'alumni.outcome_cohort.freeze',
+  'alumni.outcome_journey.list',
   'alumni.evidence_receipt.measures',
   'alumni.evidence_receipt.list',
   // FR-026 reads and authoring: the text names no second person.

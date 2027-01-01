@@ -93,6 +93,12 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'alumni.metric_values_evidence.publish',
       'alumni.metric_values_evidence.read',
       'alumni.metric_values_evidence.submit',
+      'alumni.outcome_chapter.create',
+      'alumni.outcome_chapter.list',
+      'alumni.outcome_cohort.freeze',
+      'alumni.outcome_journey.list',
+      'alumni.outcome_metric.activate',
+      'alumni.outcome_metric.read',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.

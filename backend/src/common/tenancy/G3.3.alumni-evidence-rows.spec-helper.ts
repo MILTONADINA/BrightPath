@@ -8,6 +8,10 @@
  * supervisor ruling 2026-12-23, owner confirms before main
  */
 import { AlumniEvidenceReceiptsController } from '../../alumni-outcomes/receipts/alumni-evidence-receipts.controller';
+import { AlumniChaptersController } from '../../alumni-outcomes/alumni-chapters.controller';
+import { AlumniInternationalController } from '../../alumni-outcomes/alumni-international.controller';
+import { AlumniMetricsController } from '../../alumni-outcomes/alumni-metrics.controller';
+import { AlumniOutcomeReportsController } from '../../alumni-outcomes/alumni-outcome-reports.controller';
 import { AlumniGeographyEvidenceController } from '../../alumni-outcomes/alumni-geography-evidence.controller';
 import { AlumniJourneyEvidenceController } from '../../alumni-outcomes/alumni-journey-evidence.controller';
 import { AlumniMetricValuesEvidenceController } from '../../alumni-outcomes/alumni-metric-values-evidence.controller';
@@ -62,6 +66,33 @@ const RETIRED_GEOGRAPHY_READ: Holding = {
   secondFactor: false,
 };
 
+/** The other live feature 49 handlers; a handler not named here gets no row. */
+const held = (capability: string, secondFactor = false): Holding => ({
+  capability: `alumni.${capability}`,
+  secondFactor,
+});
+const ROUTES = new Map<unknown, Record<string, Holding>>([
+  [
+    AlumniChaptersController,
+    {
+      create: held('chapters.create'),
+      list: held('chapters.read'),
+    },
+  ],
+  [
+    AlumniMetricsController,
+    {
+      activate: WRITE,
+      read: METRIC_READ,
+    },
+  ],
+  [
+    AlumniOutcomeReportsController,
+    { freezeCohort: held('outcomes.cohort.freeze') },
+  ],
+  [AlumniInternationalController, { listJourneys: JOURNEY_READ }],
+]);
+
 const ACTS = ['submit', 'publish', 'list', 'read'] as const;
 
 interface Attempt {
@@ -78,6 +109,7 @@ export const proveAlumniEvidence: Prover = async (route) => {
   requireGuard(route, StoredSchoolCapabilityGuard);
   const receipts = route.controller === AlumniEvidenceReceiptsController;
   const read = !receipts && ['list', 'read'].includes(route.handler.name);
+  const live = ROUTES.get(route.controller)?.[route.handler.name];
   let holding = WRITE;
   if (read && route.controller === AlumniMetricValuesEvidenceController)
     holding = METRIC_READ;
@@ -85,7 +117,10 @@ export const proveAlumniEvidence: Prover = async (route) => {
     holding = JOURNEY_READ;
   if (read && route.controller === AlumniGeographyEvidenceController)
     holding = RETIRED_GEOGRAPHY_READ;
-  if (receipts)
+  if (live) holding = live;
+  else if (ROUTES.has(route.controller))
+    throw new Error(`${route.binding}: no row for this handler`);
+  else if (receipts)
     requireHandler(
       route,
       AlumniEvidenceReceiptsController,

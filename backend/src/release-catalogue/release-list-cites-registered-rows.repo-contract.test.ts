@@ -236,6 +236,42 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-242',
   },
   {
+    operation: 'alumni.outcome_chapter.create',
+    requirement: 'BP-ALUMNI-CHAPTER-001',
+    binding: 'POST /api/v1/alumni/chapters',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.outcome_chapter.list',
+    requirement: 'BP-ALUMNI-CHAPTER-001',
+    binding: 'GET /api/v1/alumni/chapters',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.outcome_metric.activate',
+    requirement: 'BP-ALUMNI-OUTCOME-METRIC-001',
+    binding: 'POST /api/v1/alumni/outcomes/metrics',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.outcome_metric.read',
+    requirement: 'BP-ALUMNI-OUTCOME-METRIC-001',
+    binding: 'GET /api/v1/alumni/outcomes/metrics/:metricId',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.outcome_cohort.freeze',
+    requirement: 'BP-ALUMNI-OUTCOME-COHORT-001',
+    binding: 'POST /api/v1/alumni/outcomes/cohorts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.outcome_journey.list',
+    requirement: 'BP-ALUMNI-JOURNEY-READ-001',
+    binding: 'GET /api/v1/alumni/journeys',
+    ledger: 'BM-242',
+  },
+  {
     operation: 'alumni.evidence_receipt.measures',
     requirement: 'BP-ALUMNI-EVIDENCE-RECEIPT-001',
     binding: 'GET /api/v1/alumni/outcomes/receipts/measures',

@@ -65,6 +65,9 @@ export class AlumniOutcomesChapterViewDto {
 }
 
 export class AlumniOutcomesChapterPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [AlumniOutcomesChapterViewDto] })
   data!: AlumniOutcomesChapterViewDto[];
 
@@ -107,6 +110,9 @@ export class AlumniOutcomesClaimDecisionDto {
 }
 
 export class AlumniOutcomesJourneyPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [AlumniOutcomesJourneyRowDto] })
   data!: AlumniOutcomesJourneyRowDto[];
 

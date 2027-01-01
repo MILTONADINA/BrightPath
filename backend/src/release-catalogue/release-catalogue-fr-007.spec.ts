@@ -685,6 +685,12 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/alumni/international/wire-prerequisites/:id/publish',
   // Feature 49 evidence routes (ledger BM-242): pending requirement ids on no
   // release list; supervisor ruling 2026-12-23, owner confirms before main.
+  'alumni.outcome_chapter.create': 'POST /api/v1/alumni/chapters',
+  'alumni.outcome_chapter.list': 'GET /api/v1/alumni/chapters',
+  'alumni.outcome_metric.activate': 'POST /api/v1/alumni/outcomes/metrics',
+  'alumni.outcome_metric.read': 'GET /api/v1/alumni/outcomes/metrics/:metricId',
+  'alumni.outcome_cohort.freeze': 'POST /api/v1/alumni/outcomes/cohorts',
+  'alumni.outcome_journey.list': 'GET /api/v1/alumni/journeys',
   'alumni.geography_evidence.submit':
     'POST /api/v1/alumni/outcomes/evidence/geography',
   'alumni.geography_evidence.publish':

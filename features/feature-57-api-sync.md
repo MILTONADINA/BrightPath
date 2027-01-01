@@ -137,6 +137,16 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 
 ---
 
+### Register screen and stored attendance intents (P4-35)
+
+PROVISIONAL (the owner may change each before main).
+
+- Where the release profile admits `attendance_records.upsert`, the native register screen saves only through the typed intents: a new register as a mark, a register read from `GET /attendance/records` as a correction carrying that read's record id and version. Its marks come from that same read. Where the profile does not admit it (the shipped gate), the screen is unchanged and commits online through the configured session; no intent is stored.
+- A stored intent is never sent by another route. While the server answers "not configured" the phone keeps it and the screen says "Saved on this phone. It will be sent later."
+- A refused or conflicted intent keeps its marks on screen with its plain reason, and stays in the saved-work list. Once the server's register has moved on, the screen shows the server's marks beside the reason.
+- While an intent is unsettled the register is read-only, so one class and day has at most one waiting intent. After a commit it stays read-only until the register is read again.
+- A correction whose record id the phone does not hold is refused. The choices offered are present and absent only, because the school's policy cannot be read without a connection.
+
 ## Assumptions
 
 - Offline is per journey and per surface; these rows do not make every operation queueable (PRODUCT_SPEC offline table preface). Native Flutter with Drift/SQLite is the primary offline surface; PWA offline is supplemental and profile-scoped.

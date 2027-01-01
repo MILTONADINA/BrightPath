@@ -3,10 +3,10 @@
     "fields": 493,
     "decimal": 201,
     "date": 292,
-    "mappedFields": 45,
-    "mappings": 50,
-    "unmapped": 448,
-    "handlersWithResponseDto": 1059
+    "mappedFields": 48,
+    "mappings": 56,
+    "unmapped": 445,
+    "handlersWithResponseDto": 1064
   },
   "mapped": [
     {
@@ -260,6 +260,17 @@
     },
     {
       "model": "invoices",
+      "field": "amount_paid",
+      "kind": "Decimal",
+      "dto": "OwnRecordInvoiceDto",
+      "property": "amount_paid",
+      "dtoFile": "backend/src/own-records/dto/own-records.dto.ts",
+      "projected": true,
+      "handler": "backend/src/own-records/own-records.controller.ts:46",
+      "decimalScale": 2
+    },
+    {
+      "model": "invoices",
       "field": "balance",
       "kind": "Decimal",
       "dto": "StudentOutstandingInvoiceResponseDto",
@@ -273,11 +284,42 @@
       "model": "invoices",
       "field": "due_date",
       "kind": "Date",
+      "dto": "OwnRecordInvoiceDto",
+      "property": "due_date",
+      "dtoFile": "backend/src/own-records/dto/own-records.dto.ts",
+      "projected": true,
+      "handler": "backend/src/own-records/own-records.controller.ts:46"
+    },
+    {
+      "model": "invoices",
+      "field": "due_date",
+      "kind": "Date",
       "dto": "StudentOutstandingInvoiceResponseDto",
       "property": "due_date",
       "dtoFile": "backend/src/finance/dto/student-outstanding-invoice-response.dto.ts",
       "projected": false,
       "handler": "backend/src/finance/finance-student-unpaid-invoices.controller.ts:48"
+    },
+    {
+      "model": "invoices",
+      "field": "issue_date",
+      "kind": "Date",
+      "dto": "OwnRecordInvoiceDto",
+      "property": "issue_date",
+      "dtoFile": "backend/src/own-records/dto/own-records.dto.ts",
+      "projected": true,
+      "handler": "backend/src/own-records/own-records.controller.ts:46"
+    },
+    {
+      "model": "invoices",
+      "field": "total_amount",
+      "kind": "Decimal",
+      "dto": "OwnRecordInvoiceDto",
+      "property": "total_amount",
+      "dtoFile": "backend/src/own-records/dto/own-records.dto.ts",
+      "projected": true,
+      "handler": "backend/src/own-records/own-records.controller.ts:46",
+      "decimalScale": 2
     },
     {
       "model": "invoices",
@@ -355,12 +397,33 @@
       "model": "payments",
       "field": "amount",
       "kind": "Decimal",
+      "dto": "OwnRecordPaymentDto",
+      "property": "amount",
+      "dtoFile": "backend/src/own-records/dto/own-records.dto.ts",
+      "projected": true,
+      "handler": "backend/src/own-records/own-records.controller.ts:57",
+      "decimalScale": 2
+    },
+    {
+      "model": "payments",
+      "field": "amount",
+      "kind": "Decimal",
       "dto": "PaymentByReferenceResponseDto",
       "property": "amount",
       "dtoFile": "backend/src/finance/dto/payment-by-reference-response.dto.ts",
       "projected": false,
       "handler": "backend/src/finance/payments-gateway.controller.ts:60",
       "decimalScale": 2
+    },
+    {
+      "model": "payments",
+      "field": "payment_date",
+      "kind": "Date",
+      "dto": "OwnRecordPaymentDto",
+      "property": "payment_date",
+      "dtoFile": "backend/src/own-records/dto/own-records.dto.ts",
+      "projected": true,
+      "handler": "backend/src/own-records/own-records.controller.ts:57"
     },
     {
       "model": "progression_policy_intents",
@@ -1860,22 +1923,8 @@
     {
       "model": "invoices",
       "table": "invoices",
-      "field": "amount_paid",
-      "kind": "Decimal",
-      "serializer": "backend/src/admin/admin-cost-metrics.service.ts:98"
-    },
-    {
-      "model": "invoices",
-      "table": "invoices",
       "field": "discount_amount",
       "kind": "Decimal",
-      "serializer": "backend/src/admin/admin-cost-metrics.service.ts:98"
-    },
-    {
-      "model": "invoices",
-      "table": "invoices",
-      "field": "issue_date",
-      "kind": "Date",
       "serializer": "backend/src/admin/admin-cost-metrics.service.ts:98"
     },
     {
@@ -2423,13 +2472,6 @@
       "field": "amount",
       "kind": "Decimal",
       "serializer": "backend/src/finance/payment-reversal-core.helper.ts:163"
-    },
-    {
-      "model": "payments",
-      "table": "payments",
-      "field": "payment_date",
-      "kind": "Date",
-      "serializer": "backend/src/billing/bank-transfer-review-projection.helper.ts:74"
     },
     {
       "model": "payroll_calculations",

@@ -181,6 +181,9 @@ describe('FR-024.e participant writes under the stored message grant (J063)', ()
       await api.post('/communication/user-blocks').send(blockBody()),
       await api.post('/communication/message-reports').send(reportBody()),
       await api.post('/communication/preferences').send(preferenceBody()),
+      await api
+        .patch(`/communication/user-blocks/${randomUUID()}`)
+        .send({ intent_id: randomUUID(), base_version: 1 }),
     ];
   };
 
@@ -216,33 +219,85 @@ describe('FR-024.e participant writes under the stored message grant (J063)', ()
     expect(writes(w)).toEqual([]);
   });
 
-  it('writes nothing when the grant ends while the write waits', async () => {
-    const { w, grant } = await granted();
-    w.db.$executeRaw = () => {
-      w.revoke(grant);
-      return Promise.resolve(1);
-    };
-    const api = await over(w);
-    const res = await api.post('/communication/user-blocks').send(blockBody());
-    expect(res.status).toBe(403);
-    expect(writes(w)).toEqual([]);
+  const ownBlock = (): Row => ({
+    id: '72000000-0000-4000-8000-000000000001',
+    tenant_id: TENANT,
+    blocker_id: PERSON,
+    blockee_id: TARGET,
+    state: 'active',
+    version: 1,
   });
+  type Api = ReturnType<typeof request>;
+  const liftBody = () => ({ intent_id: randomUUID(), base_version: 1 });
+  const WRITES: [
+    string,
+    (intent: string) => object,
+    (api: Api, body: object) => request.Test,
+  ][] = [
+    [
+      'block',
+      (intent_id) => blockBody(intent_id),
+      (api, body) => api.post('/communication/user-blocks').send(body),
+    ],
+    [
+      'lift',
+      (intent_id) => ({ ...liftBody(), intent_id }),
+      (api, body) =>
+        api.patch(`/communication/user-blocks/${ownBlock().id}`).send(body),
+    ],
+    [
+      'report',
+      (intent_id) => ({ ...reportBody(), intent_id }),
+      (api, body) => api.post('/communication/message-reports').send(body),
+    ],
+    [
+      'preference',
+      (intent_id) => ({ ...preferenceBody(), intent_id }),
+      (api, body) => api.post('/communication/preferences').send(body),
+    ],
+  ];
 
-  it('refuses another person who repeats the intent', async () => {
-    const { w } = await granted();
-    w.rows('profiles').push(profile(OTHER_PERSON));
-    w.grant({ principal_id: OTHER_PERSON, role: 'teacher' });
-    w.named(SEND, { principal_id: OTHER_PERSON });
-    const body = blockBody();
-    const first = await over(w);
-    expect(
-      (await first.post('/communication/user-blocks').send(body)).status,
-    ).toBe(201);
-    const second = await over(w, { sub: OTHER_PERSON });
-    const res = await second.post('/communication/user-blocks').send(body);
-    expect(res.status).toBe(409);
-    expect(w.rows('comm_user_blocks')).toHaveLength(1);
-  });
+  it.each(WRITES)(
+    '%s writes nothing when the grant ends while the write waits',
+    async (name, body, send) => {
+      const { w, grant } = await granted();
+      if (name === 'lift') w.rows('comm_user_blocks').push(ownBlock());
+      const before = JSON.stringify(writes(w));
+      w.db.$executeRaw = () => {
+        w.revoke(grant);
+        return Promise.resolve(1);
+      };
+      const res = await send(await over(w), body(randomUUID()));
+      expect(res.status).toBe(403);
+      expect(JSON.stringify(writes(w))).toBe(before);
+    },
+  );
+
+  it.each(WRITES)(
+    '%s refuses another person who repeats the intent',
+    async (name, body, send) => {
+      const { w } = await granted();
+      if (name === 'lift') w.rows('comm_user_blocks').push(ownBlock());
+      w.rows('profiles').push(profile(OTHER_PERSON));
+      w.grant({ principal_id: OTHER_PERSON, role: 'teacher' });
+      w.named(SEND, { principal_id: OTHER_PERSON });
+      w.rows('conversation_participants').push({
+        id: randomUUID(),
+        tenant_id: TENANT,
+        conversation_id: CONVERSATION,
+        user_id: OTHER_PERSON,
+        left_at: null,
+        joined_at: new Date('2020-01-01'),
+      });
+      const sent = body(randomUUID());
+      expect((await send(await over(w), sent)).status).toBeLessThan(300);
+      const after = JSON.stringify(writes(w));
+      const res = await send(await over(w, { sub: OTHER_PERSON }), sent);
+      // Another's block is not found; a guardian record is the caller's own.
+      expect([403, 404, 409]).toContain(res.status);
+      expect(JSON.stringify(writes(w))).toBe(after);
+    },
+  );
 
   it('answers a stored key only while the grant is live', async () => {
     const { w, grant } = await granted();

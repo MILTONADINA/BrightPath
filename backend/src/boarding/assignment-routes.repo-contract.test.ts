@@ -439,6 +439,24 @@ function assignmentCases(entry: (typeof items)[number]): void {
     }
   });
 
+  it(`${entry.ac}-AC11: a school administrator label without a nomination is refused`, async () => {
+    caller = issuer;
+    for (const path of [
+      '',
+      '/options?kind=' + (entry.name === 'staff' ? 'employment' : 'dormitory'),
+    ]) {
+      const read = await request(app.getHttpServer()).get(
+        `${url(school)}${path}`,
+      );
+      expect(read.status).toBe(403);
+    }
+    const write = await request(app.getHttpServer())
+      .post(`${url(school)}/decisions`)
+      .set('X-Idempotency-Key', randomUUID())
+      .send(body());
+    expect(write.status).toBe(403);
+  });
+
   it(`${entry.ac}-AC12: the named person picks every reference from a list of this school and reads names in the history`, async () => {
     caller = named;
     const list = async (query: string) => {
@@ -889,14 +907,18 @@ describe('BP-BOARDING-CUSTODY-001 FR-014 J090 diet limit routes', () => {
     expect(picked.body).toMatchObject({
       data: { data: [{ id: learner, name: 'Synthetic Learner' }] },
     });
-    const declared = await request(app.getHttpServer())
-      .post('/api/v1/boarding/diet-limits')
-      .set('Idempotency-Key', randomUUID())
-      .send({
-        intent_id: randomUUID(),
-        learner_id: learner,
-        diet_limit: 'No pork',
-      });
+    const key = randomUUID();
+    const limit = {
+      intent_id: randomUUID(),
+      learner_id: learner,
+      diet_limit: 'No pork',
+    };
+    const declare = () =>
+      request(app.getHttpServer())
+        .post('/api/v1/boarding/diet-limits')
+        .set('X-Idempotency-Key', key)
+        .send(limit);
+    const declared = await declare();
     expect({ status: declared.status, body: declared.body }).toMatchObject({
       status: 201,
     });

@@ -35,6 +35,7 @@ type Row = Record<string, unknown>;
 
 interface Caller {
   students?: Row[];
+  guardians?: Row[];
   grants?: Row[];
   revoked?: boolean;
   actingAt?: string;
@@ -43,6 +44,7 @@ interface Caller {
 
 function database({
   students,
+  guardians,
   grants = [],
   revoked,
   actingAt = SCHOOL,
@@ -82,6 +84,7 @@ function database({
       findUnique: () => Promise.resolve({ status: 'active', is_active: true }),
     },
     students: listed(students ?? []),
+    student_guardians: listed(guardians ?? []),
     tenant_security_settings: none,
     public_users: none,
     user_sessions: none,
@@ -162,6 +165,39 @@ it('J081 publishes mine only to an active linked learner in their own session', 
       user: { impersonationSessionId: 'support' },
     }),
   ).not.toContain(mine);
+});
+
+it('J090 publishes the diet limits to a current guardian in their own session only', async () => {
+  const child = {
+    id: PERSON,
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+    first_name: 'Synthetic',
+    last_name: 'Learner',
+    deleted_at: null,
+    // The shape the double's matcher reads for a `some` relation filter.
+    student_guardians: {
+      some: {
+        tenant_id: TENANT,
+        guardians: { tenant_id: TENANT, user_id: PERSON },
+      },
+    },
+  };
+  const link = {
+    tenant_id: TENANT,
+    student_id: PERSON,
+    guardian_id: PERSON,
+    custody_rights: null,
+    guardians: { tenant_id: TENANT, user_id: PERSON },
+  };
+  const diet = 'boarding.diet_limit.list';
+  const held = { students: [child], guardians: [link] };
+  expect(await menu(held)).toContain(diet);
+  expect(await menu({ students: [child] })).not.toContain(diet);
+  expect(await menu({ ...held, actingAt: SIBLING })).not.toContain(diet);
+  expect(
+    await menu({ ...held, user: { impersonationSessionId: 'support' } }),
+  ).not.toContain(diet);
 });
 
 const day = 86_400_000;

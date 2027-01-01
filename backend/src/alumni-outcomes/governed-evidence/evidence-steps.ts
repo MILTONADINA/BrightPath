@@ -244,6 +244,13 @@ export async function readEvidence(
   if (!latest || latest.expires_at <= now) {
     unavailable('ALUMNI.EVIDENCE.NOT_IN_FORCE');
   }
+  // A record ended or withdrawn after publication stops being shown.
+  if (family === 'JOURNEY') {
+    const ended = await db.alumni_journey_record_endings.findFirst({
+      where: { ...leafWhere(ctx), record_id: latest.submission_id },
+    });
+    if (ended) unavailable('ALUMNI.EVIDENCE.NOT_IN_FORCE');
+  }
   if (family === 'METRIC_VALUES') {
     const definition = await db.alumni_metric_definitions.findFirst({
       where: { ...leafWhere(ctx), id: subjectKey },

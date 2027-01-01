@@ -268,6 +268,8 @@ export async function build(receipt: VerifiedEvidence | null = metric()) {
     alumni_journey_evidence: table([]),
     alumni_evidence_submissions: table([]),
     alumni_evidence_publications: table([]),
+    // FR-021: no journey evidence has ended.
+    alumni_journey_record_endings: table([]),
     audit_logs: table([]),
     alumni_wire_prerequisites: table([]),
     alumni_wire_attempts: table([]),

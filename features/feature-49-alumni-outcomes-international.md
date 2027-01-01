@@ -768,7 +768,7 @@ The employment report, the geography report and reads, and regulator submit and 
   3. **Verification.** A person other than the one who entered it, and other than the author of the definition, whom the school has named as approver for that family, verifies the newest receipt by its reviewed digest.
   4. **Use.** Submission and publication read only a verified receipt whose data still matches its digest. The publisher is neither the enterer nor the definition's author. A snapshot older than 90 days is stale.
   5. **Acts.** Each entry, verification, submission and publication stores one intent with the person, school, act and content in the writing transaction. The live grant and second factor are read again there, and on a replayed answer.
-  6. **Not built.** Journey evidence (FR-007) has no recorded source for its consent, privacy and recovery evidence, so no journey receipt is written and journey publication stays refused. Wire prerequisites (FR-018) and settlement are unchanged.
+  6. **Journey evidence** is a separate record (FR-021). Wire prerequisites (FR-018) and settlement are unchanged.
 
 ## Screens, picked lists and containment acts (FR-020, PROVISIONAL)
 
@@ -776,3 +776,13 @@ The employment report, the geography report and reads, and regulator submit and 
 - Metric definitions and frozen cohorts are picked from paged lists (at most 100) under `alumni.outcomes.metric.read` and `alumni.outcomes.cohort.freeze`. The cohort list carries no cohort size. The employment report, whose id is retired, stays refused.
 - The chapter, metric, cohort and journey screens open from the alumni outcomes section. No role label decides what they offer.
 - Not yet met: chapter creation, metric activation and cohort freeze keep one intent per content but do not re-read the grant and second factor inside the writing transaction.
+
+## Journey evidence records (FR-021, PROVISIONAL)
+
+- **FR-021** (BP-BLUEPRINT-0729-001; narrows FR-007): A journey MUST be published only from a stored record that carries a consent, a privacy and a recovery evidence statement, entered by one person and verified by another.
+  1. **Entry.** A holder of `alumni.outcomes.metric.activate` for the school enters one record for one journey of the closed list, with a validity end. A later record for the same journey supersedes the earlier one.
+  2. **Verification.** Another person, whom the school has named as `JOURNEY` approver, verifies the newest record by its reviewed digest.
+  3. **Use.** Submission and publication read only a verified record that carries all three statements, has not ended and has no evidence ended or withdrawn. The publisher is never the enterer. A published journey whose record has an evidence ended or withdrawn is no longer shown.
+  4. **Claims.** The record names the portal only, connected only. It carries no provider or merchant evidence, so it supports no provider, native, offline or mobile claim.
+  5. **Acts.** Each entry, verification and ending stores one intent and reads the live grant and second factor again in the writing transaction.
+

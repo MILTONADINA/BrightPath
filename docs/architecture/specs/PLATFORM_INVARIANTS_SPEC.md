@@ -21135,8 +21135,8 @@ purpose).
 ### INV-AUTHZ-613 — Alumni outcome evidence MUST come from the school's own records, through two people, for the school of the record
 
 **Applies to:** the alumni outcome routes and the evidence receipt routes under
-`backend/src/alumni-outcomes/` (feature 49 FR-019, and the containment acts of
-FR-020).
+`backend/src/alumni-outcomes/` (feature 49 FR-019 and FR-021, and the
+containment acts of FR-020).
 
 **Normative:** Each act MUST be admitted only by a stored grant at the school of
 the record, never by a role label. A published figure MUST come from a receipt

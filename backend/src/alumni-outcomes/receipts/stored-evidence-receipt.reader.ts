@@ -1,7 +1,8 @@
 /**
  * Feature 49 FR-019: the one receipt reader. A receipt counts only when a
  * second person verified it and the school's records still say what was
- * verified. Journey evidence has no recorded source, so there is none.
+ * verified. A journey receipt is the journey
+ * record (FR-021).
  */
 import type { Prisma } from '@prisma/client';
 import { leafWhere } from '../alumni-outcomes-scope.helper';
@@ -19,6 +20,7 @@ import {
   governingDefinition,
   receiptMembers,
 } from './receipt-data.helper';
+import { journeyEvidence } from './journey-record-evidence.helper';
 
 const DAY = 86_400_000;
 /** PROVISIONAL: a snapshot is in force 90 days, its verification 365. */
@@ -32,7 +34,7 @@ export class StoredEvidenceReceiptReader implements EvidenceReceiptReader {
     family: EvidenceFamily,
     receiptId: string,
   ): Promise<VerifiedEvidence | null> {
-    if (family === 'JOURNEY') return null;
+    if (family === 'JOURNEY') return journeyEvidence(tx, ctx, receiptId);
     const where = { ...leafWhere(ctx), id: receiptId, family };
     const row = await tx.alumni_evidence_receipts.findFirst({ where });
     const verified = await tx.alumni_evidence_receipt_verifications.findFirst({

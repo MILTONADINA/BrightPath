@@ -32173,6 +32173,48 @@ model alumni_outcome_act_intents {
   @@schema("public")
 }
 
+model alumni_journey_records {
+  id                       String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                String    @db.Uuid
+  organization_id          String    @db.Uuid
+  journey                  String    @db.VarChar(50)
+  consent_statement        String?   @db.VarChar(500)
+  privacy_statement        String?   @db.VarChar(500)
+  recovery_statement       String?   @db.VarChar(500)
+  valid_until              DateTime  @db.Timestamptz(6)
+  supersedes_submission_id String?   @db.Uuid
+  record_digest            String    @db.VarChar(64)
+  entered_by               String    @db.Uuid
+  created_at               DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id, entered_by], map: "alumni_journey_records_author_key")
+  @@schema("public")
+}
+
+model alumni_journey_record_verifications {
+  record_id       String   @id @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  entered_by      String   @db.Uuid
+  verified_by     String   @db.Uuid
+  verified_at     DateTime @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model alumni_journey_record_endings {
+  record_id       String   @db.Uuid
+  evidence        String   @db.VarChar(10)
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  reason          String   @db.VarChar(10)
+  ended_by        String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([record_id, evidence])
+  @@schema("public")
+}
+
 model lms_governed_records {
   operation_id    String
   id              String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

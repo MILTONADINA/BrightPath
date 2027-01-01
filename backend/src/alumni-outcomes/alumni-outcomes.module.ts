@@ -38,6 +38,7 @@ import { AlumniMetricValuesEvidenceController } from './alumni-metric-values-evi
 import { AlumniGeographyEvidenceController } from './alumni-geography-evidence.controller';
 import { AlumniJourneyEvidenceController } from './alumni-journey-evidence.controller';
 import { AlumniEvidenceReceiptsController } from './receipts/alumni-evidence-receipts.controller';
+import { AlumniJourneyRecordsController } from './receipts/alumni-journey-records.controller';
 import { AlumniEvidenceReceiptsService } from './receipts/alumni-evidence-receipts.service';
 import { StoredEvidenceReceiptReader } from './receipts/stored-evidence-receipt.reader';
 
@@ -62,6 +63,7 @@ import { StoredEvidenceReceiptReader } from './receipts/stored-evidence-receipt.
     AlumniGeographyEvidenceController,
     AlumniJourneyEvidenceController,
     AlumniEvidenceReceiptsController,
+    AlumniJourneyRecordsController,
   ],
   providers: [
     AlumniOutcomesActivationGuard,

@@ -9,6 +9,7 @@ import { leafWhere } from '../alumni-outcomes-scope.helper';
 import type { AlumniOutcomesContext } from '../alumni-outcomes-scope.helper';
 import type { EvidenceFamily } from '../governed-evidence/evidence-contract';
 import { EvidenceApprovalRefusal } from '../governed-evidence/evidence-guard';
+import { assertJourneyPublishable } from './journey-record-evidence.helper';
 import { actOnce, actRequest, refused } from './act-guard.helper';
 
 /** How a lifecycle step is run inside the transaction that writes it. */
@@ -67,6 +68,9 @@ async function assertPublishable(
   receiptId: string,
   { reviewed_digest }: { reviewed_digest: string },
 ): Promise<void> {
+  if (family === 'JOURNEY') {
+    return assertJourneyPublishable(tx, ctx, receiptId, reviewed_digest);
+  }
   const row = await tx.alumni_evidence_receipts.findFirst({
     where: { ...leafWhere(ctx), id: receiptId, family },
   });

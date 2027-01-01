@@ -1037,3 +1037,223 @@ describe('metric withdrawal and kill switch: one intent, authority read again', 
     await post(path('withdraw'), body, body.intent_id).expect(403);
   });
 });
+
+describe('FR-021 journey records: published only with three verified evidences', () => {
+  const base = '/alumni/outcomes/journey-records';
+  const evidence = '/alumni/outcomes/evidence/journeys';
+  let j: World;
+  let enterer: string;
+  let verifier: string;
+
+  const record = (journey: string, extra: object = {}) => ({
+    organization_id: j.a,
+    intent_id: randomUUID(),
+    journey,
+    consent_statement: 'consent form checked',
+    privacy_statement: 'privacy notice checked',
+    recovery_statement: 'restore rehearsed',
+    valid_until: new Date(Date.now() + 90 * DAY).toISOString(),
+    ...extra,
+  });
+  const act = (extra: object = {}) => ({
+    organization_id: j.a,
+    intent_id: randomUUID(),
+    ...extra,
+  });
+  const rows = () =>
+    prisma.alumni_journey_records.count({ where: { tenant_id: j.tenantId } });
+  const published = () =>
+    prisma.alumni_evidence_publications.count({
+      where: { tenant_id: j.tenantId, family: 'JOURNEY' },
+    });
+
+  beforeAll(async () => {
+    j = await world();
+    enterer = await person(j.tenantId, [j.a]);
+    verifier = await person(j.tenantId, [j.a]);
+    for (const holder of [enterer, verifier]) {
+      expect(
+        (await issue(j, 'alumni.outcomes.metric.activate', holder)).status,
+      ).toBe(201);
+    }
+    expect((await issue(j, 'alumni.journeys.read', enterer)).status).toBe(201);
+    await signIn(j.tenantId, j.admin);
+    await post(`/access/schools/${j.a}/approvers`, {
+      intent_id: randomUUID(),
+      family: 'JOURNEY',
+      person_id: verifier,
+      effective_to: new Date(Date.now() + 30 * DAY).toISOString(),
+      reason: 'Named by the head of school',
+    }).expect(201);
+  });
+
+  /** Enter, verify and submit; returns the record as entered. */
+  async function submitted(journey: string, extra: object = {}) {
+    as(j, enterer, true);
+    const made = await post(base, record(journey, extra)).expect(201);
+    const { id, record_digest } = made.body as {
+      id: string;
+      record_digest: string;
+    };
+    as(j, verifier, true);
+    await post(
+      `${base}/${id}/verify`,
+      act({ reviewed_digest: record_digest }),
+    ).expect(201);
+    as(j, enterer, true);
+    return { id, record_digest };
+  }
+  const publish = (id: string, digest: string) => {
+    as(j, verifier, true);
+    return post(`${evidence}/${id}/publish`, act({ reviewed_digest: digest }));
+  };
+
+  it('refuses entry without the grant, by label, other school, other tenant, support or step-up', async () => {
+    const labelled = await person(j.tenantId, [j.a]);
+    await prisma.user_roles.create({
+      data: {
+        user_id: labelled,
+        tenant_id: j.tenantId,
+        organization_id: j.a,
+        role: 'admin',
+      },
+    });
+    for (const who of [j.staff, labelled]) {
+      as(j, who, true);
+      await post(base, record('DIRECTORY')).expect(403);
+    }
+    as(j, enterer, true);
+    await post(base, record('DIRECTORY', { organization_id: j.b })).expect(403);
+    acting.actorSub = randomUUID();
+    await post(base, record('DIRECTORY')).expect(403);
+    const outsider = await person(w.tenantId, [w.a]);
+    expect(
+      (await issue(w, 'alumni.outcomes.metric.activate', outsider)).status,
+    ).toBe(201);
+    as(w, outsider, true);
+    await post(base, record('DIRECTORY')).expect(403);
+    as(j, enterer);
+    const unproven = await post(base, record('DIRECTORY')).expect(403);
+    expect(JSON.stringify(unproven.body)).toContain('STEP_UP');
+    expect(await rows()).toBe(0);
+  });
+
+  it('reads the authority again in the writing transaction and keeps one intent', async () => {
+    const body = record('DIRECTORY');
+    as(j, enterer, true);
+    acting.lapses = true;
+    await post(base, body, body.intent_id).expect(403);
+    const real = holding.holdsCapability;
+    const spy = jest
+      .spyOn(holding, 'holdsCapability')
+      .mockImplementation((...args) =>
+        args[5] === prisma ? real(...args) : Promise.resolve(false),
+      );
+    as(j, enterer, true);
+    await post(base, body, body.intent_id).expect(403);
+    spy.mockRestore();
+    expect(await rows()).toBe(0);
+    as(j, enterer, true);
+    const made = await post(base, body, body.intent_id).expect(201);
+    as(j, enterer, true);
+    const again = await request(app.getHttpServer())
+      .post(base)
+      .send(body)
+      .expect(201);
+    expect(again.body.id).toBe(made.body.id);
+    as(j, enterer, true);
+    await request(app.getHttpServer())
+      .post(base)
+      .send({ ...body, journey: 'CONTACT' })
+      .expect(409);
+    expect(await rows()).toBe(1);
+  });
+
+  it('never lets the enterer verify or publish their own record', async () => {
+    as(j, enterer, true);
+    const made = await post(base, record('CONTACT')).expect(201);
+    const path = `${base}/${String(made.body.id)}/verify`;
+    const reviewed_digest = String(made.body.record_digest);
+    as(j, enterer, true);
+    await post(path, act({ reviewed_digest })).expect(403);
+    as(j, verifier, true);
+    await post(path, act({ reviewed_digest: 'f'.repeat(64) })).expect(409);
+    const one = await submitted('APPLICATION');
+    await post(evidence, act({ receipt_id: one.id })).expect(201);
+    as(j, enterer, true);
+    await post(
+      `${evidence}/${one.id}/publish`,
+      act({ reviewed_digest: one.record_digest }),
+    ).expect(403);
+  });
+
+  it('refuses publication of an unverified or incomplete record', async () => {
+    as(j, enterer, true);
+    const unverified = await post(base, record('CAPACITY')).expect(201);
+    as(j, enterer, true);
+    await post(
+      evidence,
+      act({ receipt_id: String(unverified.body.id) }),
+    ).expect(503);
+    for (const missing of [
+      'consent_statement',
+      'privacy_statement',
+      'recovery_statement',
+    ]) {
+      const partial = await submitted('PAYMENT', { [missing]: undefined });
+      await post(evidence, act({ receipt_id: partial.id })).expect(503);
+    }
+    expect(await published()).toBe(0);
+  });
+
+  it.each([
+    ['CONSENT', 'WITHDRAWN'],
+    ['PRIVACY', 'ENDED'],
+    ['RECOVERY', 'WITHDRAWN'],
+  ])(
+    'refuses publication once %s is %s, also after submission',
+    async (kind, reason) => {
+      const one = await submitted('COMMUNICATION');
+      await post(evidence, act({ receipt_id: one.id })).expect(201);
+      as(j, enterer, true);
+      await post(
+        `${base}/${one.id}/end`,
+        act({ evidence: kind, reason }),
+      ).expect(201);
+      await publish(one.id, one.record_digest).expect(503);
+      expect(await published()).toBe(0);
+    },
+  );
+
+  it('publishes a complete record, and stops showing it once withdrawn', async () => {
+    const one = await submitted('CONTRIBUTION');
+    await post(evidence, act({ receipt_id: one.id })).expect(201);
+    await publish(one.id, one.record_digest).expect(201);
+    as(j, enterer, true);
+    const shown = await get(`/alumni/journeys?organization_id=${j.a}`).expect(
+      200,
+    );
+    expect(shown.body.data).toEqual([
+      expect.objectContaining({
+        journey: 'CONTRIBUTION',
+        surface: 'PORTAL',
+        effective_mode: 'CONNECTED_ONLY',
+      }),
+    ]);
+    expect(
+      shown.body.claims_on_page.filter(
+        (claim: { supported: boolean }) => claim.supported,
+      ),
+    ).toEqual([]);
+    as(j, enterer, true);
+    await post(
+      `${base}/${one.id}/end`,
+      act({ evidence: 'CONSENT', reason: 'WITHDRAWN' }),
+    ).expect(201);
+    as(j, enterer, true);
+    const after = await get(`/alumni/journeys?organization_id=${j.a}`).expect(
+      200,
+    );
+    expect(after.body.data).toEqual([]);
+  });
+});

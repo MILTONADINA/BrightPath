@@ -17,7 +17,12 @@ import { requestDigest } from './alumni-outcomes-intent.helper';
 import type { AlumniOutcomesContext } from './alumni-outcomes-scope.helper';
 
 export type OutcomeAct =
-  'CHAPTER_APPROVE' | 'METRIC_WITHDRAW' | 'METRIC_KILL_SWITCH';
+  | 'CHAPTER_APPROVE'
+  | 'METRIC_WITHDRAW'
+  | 'METRIC_KILL_SWITCH'
+  | 'JOURNEY_ENTER'
+  | 'JOURNEY_VERIFY'
+  | 'JOURNEY_END';
 
 export interface OutcomeWrite<T> {
   resultId: string;
@@ -40,6 +45,8 @@ export function outcomeRunner(
     capability: AlumniOutcomesCapability;
     intentId: string;
     content: unknown;
+    /** The journey record acts share the lock publication takes. */
+    lock?: 'alumni-evidence';
   },
 ): OutcomeRunner {
   const user = req.user as { sessionId?: string | null } | undefined;
@@ -47,7 +54,7 @@ export function outcomeRunner(
   const { act, capability, intentId } = request;
   const digest = requestDigest(request.content);
   return async (tx, write, replay) => {
-    const key = `alumni-outcomes:${ctx.tenantId}:${ctx.organizationId}`;
+    const key = `${request.lock ?? 'alumni-outcomes'}:${ctx.tenantId}:${ctx.organizationId}`;
     await tx.$executeRaw(
       Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`,
     );

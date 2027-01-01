@@ -107,7 +107,16 @@ describe('AC3 registered default bindings', () => {
       approvers.isNamedApprover(ctx.organizationId, 'JOURNEY', ctx.actorId),
     ).resolves.toBe(false);
     await expect(
-      reader.loadVerified(prismaTxDouble({}), ctx, 'JOURNEY', receiptId),
+      reader.loadVerified(
+        prismaTxDouble({
+          alumni_journey_records: {
+            findFirst: jest.fn().mockResolvedValue(null),
+          },
+        }),
+        ctx,
+        'JOURNEY',
+        receiptId,
+      ),
     ).resolves.toBeNull();
   });
 

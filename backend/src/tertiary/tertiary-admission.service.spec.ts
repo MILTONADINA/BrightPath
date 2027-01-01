@@ -1,3 +1,4 @@
+import { seedLearner, learnerId } from './programme-enrolment.spec-helper';
 import { createHash } from 'node:crypto';
 import { ErrorCode } from '../common/errors/error-codes';
 import { TertiaryAdmissionDecisionService } from './tertiary-admission-decision.service';
@@ -41,10 +42,11 @@ async function setup(
   const decisions = new TertiaryAdmissionDecisionService(...args);
   const offers = new TertiaryOfferResponseService(...args);
   const equivalency = new TertiaryEquivalencyService(...args);
+  seedLearner(w, 1);
   const submitted = await admission.submit(w.actor, {
     organization_id: SCHOOL,
     offering_id: offering.id,
-    applicant_ref: 'applicant-1',
+    applicant_ref: learnerId(1),
     ...caseOver,
     evidence: [
       {
@@ -274,7 +276,7 @@ describe('FR-003 / US-84.2 BP-BLUEPRINT-0546-001: decision record, offer respons
         organization_id: SCHOOL,
         response: 'ACCEPT',
         offer_version: 1,
-        applicant_ref: 'applicant-1',
+        applicant_ref: learnerId(1),
         intent_id: 'intent-offer-accept-1',
         ...over,
       } as never);
@@ -302,7 +304,7 @@ describe('FR-003 / US-84.2 BP-BLUEPRINT-0546-001: decision record, offer respons
       organization_id: SCHOOL,
       response: 'ACCEPT',
       offer_version: 1,
-      applicant_ref: 'applicant-1',
+      applicant_ref: learnerId(1),
       intent_id: 'intent-offer-x',
     } as const;
     await expect(
@@ -333,7 +335,7 @@ describe('FR-003 / US-84.2 BP-BLUEPRINT-0546-001: decision record, offer respons
         organization_id: SCHOOL,
         response: 'ACCEPT',
         offer_version: 1,
-        applicant_ref: 'applicant-1',
+        applicant_ref: learnerId(1),
         intent_id: 'intent-offer-late',
       }),
     ).rejects.toMatchObject(code(ErrorCode.TERTIARY_OFFER_EXPIRED));
@@ -365,7 +367,7 @@ describe('FR-003 / US-84.2 BP-BLUEPRINT-0546-001: decision record, offer respons
       organization_id: SCHOOL,
       response: 'REQUEST_CORRECTION',
       offer_version: 1,
-      applicant_ref: 'applicant-1',
+      applicant_ref: learnerId(1),
       intent_id: 'intent-offer-correct',
     });
     expect(w.db.rows('tertiary_admission_cases')[0].status).toBe(

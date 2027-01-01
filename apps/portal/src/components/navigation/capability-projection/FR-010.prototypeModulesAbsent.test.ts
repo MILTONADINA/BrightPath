@@ -57,6 +57,15 @@ describe('FR-010 prototype modules stay absent', () => {
     // Adding a route here without that review fails this exact snapshot.
     expect(Object.entries(NAV_OPERATION_BINDINGS)).toEqual([
       ['/admin/role-grants', 'BP-GRANT-REVOKE-001'],
+      // Core Subjects drafts under its own named school grant.
+      ['/admin/core-subjects', 'academic.subject.write'],
+      // Feature 55: the receipt read is @StoredSchoolCapability(
+      // 'provider.callback.receipt.read'), a named school grant.
+      ['/admin/integrations/callbacks', 'provider.callback.receipt.read'],
+      // Feature 17 CAP-READ, P5-40: EmploymentRecordsPage reads GET /hr/employment-choices,
+      // admitted by EmploymentCapabilityGuard on the stored hr.employment.read grant.
+      // Not yet reviewed by a verifier.
+      ['/hr/employment-records', 'hr.employment.read'],
       ['/attendance/policy', 'BP-ATTENDANCE-POLICY-001'],
       // Reviewed #678: roster-batch-access.ts names the operation; the learner-batch
       // controllers are @SchoolCapability('BP-LEARNER-ONBOARD-BATCH-001') (#683).
@@ -101,6 +110,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // GET /reports/:projection (feature 37, BP-REPORT-VIEW-001).
       ['/finance/collection/fee-items', 'BP-FEE-ITEM-001'],
       ['/finance/adjustments/reports', 'BP-FIN-VIEW-001'],
+      // J109/J110 school board reads, BM-061. No completion receipt yet.
+      ['/finance/suppliers', 'BP-FIN-VIEW-001'],
+      ['/finance/purchases', 'BP-FIN-VIEW-001'],
       // Reviewed (feature 01 FR-020): ReportProjectionView calls only GET
       // /reports/assessment-mean-scores, @SchoolCapability('BP-REPORT-VIEW-001').
       ['/principal/reports/projections/assessment-mean-scores', 'BP-REPORT-VIEW-001'],
@@ -122,11 +134,17 @@ describe('FR-010 prototype modules stay absent', () => {
       // Feature 36 J091: pages/platform/PlanFeatures.tsx; every route it calls is
       // behind PlatformOperatorGrantGuard (a live platform grant).
       ['/platform-admin/plan-features', 'platform.plan_entitlements.list'],
+      // J168: guarded list reads. no accepted review on file
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/platform-admin/duty-rules', 'access.duty_rules.platform.draft_list'],
+      ['/admin/duty-rules', 'access.duty_rules.school.draft_list'],
       ['/platform-admin/tenants/:id/restriction', 'BP-TENANT-RESTRICT-001'],
       ['/platform-admin/tenants/:id/lifecycle', 'BP-SAAS-ACTIVATE-001'],
       ['/platform-admin/signals', 'BP-OPS-SIGNAL-001'],
       ['/settings/locale-policy/schema-variants', 'academic.level.read'],
       ['/platform-admin/cancellation-terms', 'BP-SAAS-ACTIVATE-001'],
+      // Reviewed J056: PerformanceMetricsDashboard, the platform performance duty (CTO default 23).
+      ['/platform-admin/performance', 'platform.performance.read'],
       // Reviewed (list A academic setup, school_administrator): each screen calls only
       // its operation's routes — /academic/calendars, /academic/level-structures (+ the
       // locale-policy read of the same requirement), /academic/subject-versions,
@@ -174,12 +192,24 @@ describe('FR-010 prototype modules stay absent', () => {
       // three record screens call only their record routes and the record
       // choices; no role admits, each route asks the grant or nomination.
       ['/records/learners', 'activity.result.record'],
+      // J158/J159 BM-242: institution rules only, pending registration.
+      // Review: no accepted review on file
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/tertiary/registration-rules', 'tertiary.registration_policy.draft'],
       // J143/J144/J190 BM-242: LMS school reviews only; each family is guarded
       // by its own named school grant and factor. No release list changes.
       // Review: merge-receipts/verifier-codex-old-governance-a9a6d453e8.json
       // supervisor ruling 2026-12-23, owner confirms before main
       ['/records/lms-governance', 'lms.governance.lms_capability_profile.manage'],
       ['/records/staff', 'department.manage'],
+      // BM-242: the grant-only funds page in non-release builds.
+      // no accepted review on file
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/finance/funds', 'finance.fund.allocate'],
+      // J175: ContributionLinks calls only the finance-links routes of this grant.
+      // no accepted review on file
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/finance/contribution-links', 'alumni.contribution.link-finance'],
       ['/records/participation-indicators', 'analytics.participation_definition.version_list'],
       // Reviewed FR-009e (CTO ruling 2026-12-23): the tenant owner's screens.
       // SchoolTopologySettingsPage reads /organization/school-topology and calls the
@@ -201,6 +231,35 @@ describe('FR-010 prototype modules stay absent', () => {
       // Reviewed (feature 33 AC-MENU-IR): SecurityIncidentReview lists through
       // GET /security-ops/incidents, @RequireSecurityCapability('security.incident.review').
       ['/security/incidents', 'security.incident.review'],
+      // BM-242: pin school research routes pending registration, not release.
+      // no accepted review on file
+      // supervisor ruling 2026-12-23, owner confirms before main
+      // Reviewed (feature 77 FR-030): ResearchPoliciesPage reads
+      // GET /university/governance/research-policies/*, admitted by the stored
+      // school grant the three read controllers declare.
+      ['/university/governance/research', 'university.research_policy.read'],
+      // Reviewed (feature 77 FR-035): ResearchDecisionsPage reads
+      // GET /university/governance/research-decisions under the same-named
+      // school grant (@AdmitsSchoolGrant).
+      ['/university/governance/research-decisions', 'university.research_decision.read'],
+      ['/university/governance/research-supervisors', 'university.research_supervisor.record'],
+      // Feature 32, PROVISIONAL (owner confirms): the staff recruitment screens, each
+      // bound to the stored named school grant its act needs. Named grants only; no
+      // release runtime answers them.
+      ['/portal/staff/recruitment/policies', 'recruitment.policy.manage'],
+      ['/portal/staff/recruitment/requisitions', 'recruitment.requisition.publish'],
+      ['/portal/staff/recruitment/applications', 'recruitment.application.review'],
+      ['/portal/staff/recruitment/interviews', 'recruitment.interview.score'],
+      ['/portal/staff/recruitment/decisions', 'recruitment.decision.record'],
+      ['/portal/staff/recruitment/offers', 'recruitment.offer.issue'],
+      ['/portal/staff/recruitment/conversion', 'recruitment.conversion.complete'],
+      // Feature 09 J009/J010, PROVISIONAL (owner confirms): the audience and
+      // quiet-hours screens, bound to the drafter's stored named school grant.
+      ['/communication/audiences', 'communication.dispatch'],
+      ['/communication/quiet-hours', 'communication.dispatch'],
+      // J009: RecipientLinksPage calls only /communication/recipient-links routes,
+      // which admit the stored communication.dispatch grant.
+      ['/communication/recipient-links', 'communication.dispatch'],
       // Reviewed J041-J043 (tenant owner menu). DomainPage calls only the
       // /platform/tenants/:tenantId/domain-claims routes, which assert the
       // tenant.domain.claim grant (domain-claim.controller.ts).
@@ -212,8 +271,20 @@ describe('FR-010 prototype modules stay absent', () => {
       // /platform/tenants/:tenantId/cancellations, which asserts tenant.cancel with
       // the TENANT_LIFECYCLE step-up (tenant-cancellation.controller.ts).
       ['/owner/settings/cancellation', 'tenant.cancel'],
+      // Reason: feature 88 FR-025 (J103), the university course catalogue. The page
+      // calls only /university/course-catalogue routes, each behind a named
+      // school grant (university.course.draft / .publish). Not a list A operation:
+      // catalogued PENDING_REGISTRATION, on no release list.
+      // Ledger BM-242.
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/university/course-catalogue', 'university.course.draft'],
+      // BM-242 J103: scoped structure routes only. no accepted review on file
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/university/academic-structure', 'academic.structure.manage'],
       // Feature 24 SV-8: the school type pick asks the owner's school-record authority.
       ['/owner/schools/institution-type', 'school.rename'],
+      // The deputy vice-chancellor's thesis read.
+      ['/university/dvc/dashboard', 'university.research.thesis.read'],
       // operator claims and signals: J023–J027 exact operator routes, not school grants.
       ['/platform-admin/tenant-claims', 'profile.claims.tenant_read'],
       ['/platform-admin/check-claims', 'profile.claims.check'],
@@ -223,11 +294,44 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
       ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
       ['/platform-admin/cohort-members', 'release.cohort_membership.draft_list'],
+      // Reason: J160-AUTHORITY-DATA, the authority rules screen. The id is the
+      // school capability its reads are guarded by. Ledger BM-242.
+      // Review: docs/evidence/cloud-reports/b0101-j160-grants-report.json.
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/tvet/authority-rules', 'tvet.regulator_authority.read'],
+      // Reviewed J076: PaymentStatusPage reads stored payment status,
+      // payment-status.controller.ts @AdmitsSchoolGrant('finance.payment_status.read').
+      ['/finance/payment-status', 'finance.payment_status.read'],
+      // Reviewed J082: CurrentTransitionPage, @AdmitsSchoolGrant('employment.exit.read').
+      ['/employment/current-transition', 'employment.exit.read'],
+      // Feature 67 FR-013: the governed LMS records page.
+      ['/lms/governed-records', 'lms.discussion.hold.draft'],
+      // Feature 33 AC-J132-2 / AC-J133-2, PROVISIONAL: the facilities screens,
+      // bound to stored named school grants; reads only.
+      ['/security/work-order-types', 'facility.workorder.manage'],
+      ['/security/site-safety', 'facility.workorder.manage'],
+      // Feature 33 AC-J129-1 / AC-J130-2: the entry-procedure and round-assignment screens.
+      ['/security/entry-procedures', 'security.visitor.record'],
+      ['/security/round-appointments', 'security.round.record'],
+      ['/security/record-round', 'security.round.record'],
+      ['/security/retention-policies', 'security.visitor.record'],
       // Reviewed (feature 09 FR-024.a): the moderation list is opened by triage and
       // EmergencyConsolePage opens for any emergency duty; both are named school
       // grants the backend checks again on every call (StoredCommCapabilityGrants).
       ['/communication/moderation', 'communication.moderation.triage'],
       ['/communication/emergency', 'communication.emergency.initiate'],
+      // Reviewed (b0101): PaymentsReceipts reads only GET /finance/payments,
+      // admitted by the named school grant finance.report.view.
+      ['/finance/payments', 'finance.report.view'],
+      // P1-3: ClassesManagement's /classes/form reads and create.
+      ['/admin/classes', 'BP-ACADEMIC-COHORT-001'],
+      // Feature 30 AS-GL4: GradeLevelManagement's reads and create.
+      ['/admin/grade-levels', 'BP-ACADEMIC-LEVEL-001'],
+      // P5-44: each screen's read or write is guarded by the same stored school
+      // capability (institution and country-profile controllers).
+      ['/organization/institutions', 'institution_model.policy_version.read'],
+      ['/settings/country', 'settings.country_profile.select'],
+      ['/settings/locale', 'settings.labels.manage'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

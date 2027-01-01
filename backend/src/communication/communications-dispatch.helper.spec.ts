@@ -64,6 +64,7 @@ describe('dispatchCommunicationRecipients', () => {
 
   beforeEach(() => {
     prisma = {
+      $queryRaw: jest.fn().mockResolvedValue([]),
       communication_recipients: {
         findMany: jest.fn(),
         count: jest.fn().mockResolvedValue(1),

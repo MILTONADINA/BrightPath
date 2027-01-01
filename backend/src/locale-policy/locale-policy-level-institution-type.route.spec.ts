@@ -69,7 +69,7 @@ describe('level-structure write institution type (SV-7, SV-AC7)', () => {
 
   async function person(
     at: { tenantId: string; organizationId: string },
-    named: string[],
+    named: string[] | 'administrator-only',
   ) {
     const id = randomUUID();
     await db.seedPeople([id]);
@@ -96,11 +96,12 @@ describe('level-structure write institution type (SV-7, SV-AC7)', () => {
             grant_key: randomUUID().replace(/-/g, '').padEnd(64, '0'),
           },
         });
-      await grant('teacher', ['BP-ATTENDANCE-MARK-001']);
-      if (named.length) {
-        await grant('school_administrator', ['BP-ACADEMIC-LEVEL-001']);
+      if (named !== 'administrator-only') {
+        await grant('teacher', ['BP-ATTENDANCE-MARK-001']);
+        if (!named.length) return;
         await grant(null, named);
       }
+      await grant('school_administrator', ['BP-ACADEMIC-LEVEL-001']);
     });
     return id;
   }
@@ -153,7 +154,7 @@ describe('level-structure write institution type (SV-7, SV-AC7)', () => {
     const created = await school();
     fresh = {
       home: created,
-      holder: await person(created, ['academic.level.read']),
+      holder: await person(created, 'administrator-only'),
     };
     const first = seeded.refusals.home;
     staffOnly = await person(first, []);
@@ -310,15 +311,36 @@ describe('level-structure write institution type (SV-7, SV-AC7)', () => {
     ]);
   });
 
-  it('creates a first structure for the taxonomy type', async () => {
+  it('opens both lists and persists the first structure with just one administrator grant', async () => {
     const { home, holder } = fresh;
+    expect(
+      await db.sql(
+        'SELECT role, operations FROM public.access_grants WHERE principal_id = $1',
+        [holder],
+      ),
+    ).toEqual([
+      { role: 'school_administrator', operations: ['BP-ACADEMIC-LEVEL-001'] },
+    ]);
     signIn(home, holder);
+    const query = { organization_id: home.organizationId };
+    const http = request(app.getHttpServer() as never);
+    await http.get(LEVELS_PATH).query(query).expect(200);
+    const choices = await http.get(LIST).query(query).expect(200);
+    expect(choices.body.data).toEqual([
+      expect.objectContaining({ id: variants.primary }),
+    ]);
     await write(LEVELS_PATH, {
       organization_id: home.organizationId,
-      schema_variant_id: variants.primary,
+      schema_variant_id: choices.body.data[0].id,
       effective_from: today(),
     }).expect(201);
     expect(await stored(home)).toEqual(['1:current:PRIMARY']);
+    expect(
+      await db.sql(
+        'SELECT created_by FROM public.academic_level_structures WHERE tenant_id = $1 AND organization_id = $2',
+        [home.tenantId, home.organizationId],
+      ),
+    ).toEqual([{ created_by: holder }]);
   });
 
   it.each([

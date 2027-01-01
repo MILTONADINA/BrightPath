@@ -9,6 +9,7 @@ import {
   listLearnerBatchItems,
   type LearnerBatchItem,
 } from '@/lib/api/learner-batches';
+import { assertRowCeiling } from '@/lib/api/bounded-rows';
 
 const BASE = '/enrolment-batches';
 
@@ -57,6 +58,7 @@ export async function loadPublishedCohorts(): Promise<CohortVersion[]> {
       params: { limit: 100, ...(cursor ? { cursor } : {}) },
     });
     const page = unwrapEnvelope<VersionPage<CohortVersion>>(data);
+    assertRowCeiling('Cohorts', cohorts.length, page.data.length);
     cohorts.push(...page.data);
     cursor = page.meta?.nextCursor;
   } while (cursor);
@@ -104,6 +106,7 @@ export async function loadUnplaced(batchId: string): Promise<LearnerBatchItem[]>
       await backendApi.get(`${BASE}/${batchId}/items`, {
         params: { limit: 100, ...(after === null ? {} : { after }) },
       });
+    assertRowCeiling('Learners not placed', refused.length, data.data.length);
     refused.push(...data.data.filter((item) => item.outcome !== 'committed'));
     after = data.meta.nextAfter;
   } while (after !== null);

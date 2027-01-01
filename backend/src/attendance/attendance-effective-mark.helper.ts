@@ -15,6 +15,7 @@ import {
   REGISTER_CORRECTIONS_FEATURE,
   REGISTER_CORRECTIONS_MIGRATION,
 } from './attendance-register-correction.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 
 export const REGISTER_CORRECTIONS = [
   REGISTER_CORRECTIONS_FEATURE,
@@ -167,6 +168,11 @@ export async function correctedMarkShifts(
         orderBy: { id: 'asc' },
         take: SHIFT_PAGE,
       }),
+    );
+    assertMaterializationWithinLimit(
+      shifts.length,
+      page.length,
+      'Corrected attendance marks',
     );
     for (const row of page) {
       const { status } = effectiveEntry(row, row.organization_id);

@@ -1,7 +1,6 @@
 import {
   Body,
   Controller,
-  ForbiddenException,
   Get,
   Param,
   ParseUUIDPipe,
@@ -21,10 +20,14 @@ import { RolesGuard, type RoleScopedRequest } from '../../auth/roles.guard';
 import { SkipRoles } from '../../auth/skip-roles.decorator';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { ProjectedResponse } from '../../common/validation/response-projection';
-import { refuseResearchImpersonation } from '../research-impersonation.helper';
-import type { CatalogueActor } from './research-catalogue.helper';
+import { SchoolDutyFactorGuard } from '../../common/guards/school-duty-factor.guard';
+import {
+  catalogueActor,
+  CatalogueWriteGuard,
+} from './research-catalogue-write.guard';
 import { ResearchCatalogueService } from './research-catalogue.service';
 import {
+  ResearchCatalogueChoiceDto,
   ResearchCatalogueActivateDto,
   ResearchCatalogueActivationDto,
   ResearchCatalogueActivationPageDto,
@@ -34,17 +37,6 @@ import {
 
 const REFUSED =
   'RESEARCH.AUTHORITY.MISSING (not the named approver) or AUTH.IMPERSONATION.DENIED';
-
-/** Who is asking; refused before any read while impersonating (FR-025). */
-function catalogueActor(req: RoleScopedRequest): CatalogueActor {
-  refuseResearchImpersonation(req, 'research_route');
-  const tenantId = req.user?.tenant_id;
-  const userId = req.user?.sub;
-  if (!tenantId || !userId) {
-    throw new ForbiddenException('University authorization context is missing');
-  }
-  return { tenantId, userId };
-}
 
 /**
  * Feature 77 FR-025 to FR-028. The routes read no role: the school-named
@@ -73,7 +65,28 @@ export class ResearchCatalogueController {
     return this.service.list(catalogueActor(req), organizationId, query);
   }
 
+  @Post('drafts')
+  @UseGuards(SchoolDutyFactorGuard, CatalogueWriteGuard)
+  @SkipRoles()
+  @ApiOperation({
+    summary:
+      'Draft a school research family version for independent activation',
+  })
+  @ApiParam({ name: 'organizationId', format: 'uuid' })
+  @ProjectedResponse(ResearchCatalogueChoiceDto, { created: true })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 403, description: REFUSED })
+  @ApiResponse({ status: 409, description: 'Version or intent conflict' })
+  draft(
+    @Param('organizationId', ParseUUIDPipe) organizationId: string,
+    @Body() dto: ResearchCatalogueActivateDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.draft(catalogueActor(req), organizationId, dto);
+  }
+
   @Post()
+  @UseGuards(SchoolDutyFactorGuard, CatalogueWriteGuard)
   @SkipRoles()
   @ApiOperation({ summary: 'Activate a research family for a school' })
   @ApiParam({ name: 'organizationId', format: 'uuid' })
@@ -93,6 +106,7 @@ export class ResearchCatalogueController {
   }
 
   @Post(':activationId/revoke')
+  @UseGuards(SchoolDutyFactorGuard, CatalogueWriteGuard)
   @SkipRoles()
   @ApiOperation({ summary: 'Revoke an activation by appending a revocation' })
   @ApiParam({ name: 'organizationId', format: 'uuid' })

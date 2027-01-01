@@ -82,7 +82,12 @@ describe('RecruitmentRequisitionReadsService', () => {
       { ...actor, scope: { tenantWide: true, organizationIds: [] } },
       {},
     );
-    expect(page).toEqual({ data: [], has_more: false, next_after: null });
+    expect(page).toEqual({
+      pagination: 'LIVE_KEYSET',
+      data: [],
+      has_more: false,
+      next_after: null,
+    });
     expect(findMany.mock.calls[0][0].where.organization_id).toBeUndefined();
   });
 });

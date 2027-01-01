@@ -59,7 +59,12 @@ function make(
         students: { organization_id: ORG },
       })),
     },
-    alumni_contribution_families: { findFirst: jest.fn(async () => linked) },
+    // No stored row for this intent; `linked` answers the settlement look-up.
+    alumni_contribution_families: {
+      findFirst: jest.fn(async ({ where }: any) =>
+        where.link_intent_id === undefined ? linked : null,
+      ),
+    },
     $transaction: jest.fn(async (cb: any) => cb(tx)),
   };
   const audit = { logAwait: jest.fn(async () => undefined) };
@@ -99,7 +104,7 @@ describe('alumni finance link refusal and race branches', () => {
     expect(m.tx.alumni_contribution_families.create).not.toHaveBeenCalled();
   });
 
-  it('refuses a settlement already linked to another alumnus and replays for the same alumnus', async () => {
+  it('refuses a settlement already linked under another intent, whoever it names', async () => {
     const other = make(ports(), {
       id: 'f0',
       alumni_id: 'someone-else',
@@ -111,16 +116,6 @@ describe('alumni finance link refusal and race branches', () => {
     expect(refusalCodes(other.audit)).toEqual([
       expect.stringContaining('finance_reference_already_linked'),
     ]);
-    const same = make(ports(), {
-      id: 'f0',
-      alumni_id: ALUMNUS,
-      state: 'RECEIVED_SETTLED',
-    });
-    expect(await linkFinanceContribution(same.deps, ctx, body())).toEqual({
-      id: 'f0',
-      family: 'finance',
-      state: 'RECEIVED_SETTLED',
-    });
   });
 
   it('maps a concurrent unique violation to already-linked and rethrows other errors', async () => {

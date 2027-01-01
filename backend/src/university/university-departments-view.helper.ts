@@ -4,15 +4,6 @@ type CreatedDepartment = Prisma.academic_departmentsGetPayload<{
   include: { faculties: { select: { faculty_name: true } } };
 }>;
 
-type UpdatedDepartment = Prisma.academic_departmentsGetPayload<{
-  include: {
-    faculties: { select: { faculty_name: true } };
-    users_academic_departments_chair_idTousers: {
-      select: { first_name: true; last_name: true };
-    };
-  };
-}>;
-
 /** The response UniversityDepartmentsMutationsService.createDepartment returns. */
 export function createdDepartmentView(department: CreatedDepartment) {
   return {
@@ -32,26 +23,20 @@ export function createdDepartmentView(department: CreatedDepartment) {
   };
 }
 
-/** The response UniversityDepartmentsMutationsService.updateDepartment returns. */
-export function updatedDepartmentView(updated: UpdatedDepartment) {
+/**
+ * What a rename or move answers. FR-025-AC13: the structure duty appoints nobody
+ * and is not told who chairs, so the first answer and its replay name no person.
+ */
+export function updatedDepartmentView(updated: CreatedDepartment) {
   return {
     id: updated.id,
     name: updated.name,
     code: updated.code,
     description: updated.description,
     faculty_id: updated.faculty_id,
-    chair_id: updated.chair_id,
     is_active: updated.is_active,
     faculty: updated.faculties
       ? { name: updated.faculties.faculty_name }
-      : null,
-    chair: updated.users_academic_departments_chair_idTousers
-      ? {
-          first_name:
-            updated.users_academic_departments_chair_idTousers.first_name ?? '',
-          last_name:
-            updated.users_academic_departments_chair_idTousers.last_name ?? '',
-        }
       : null,
     created_at: updated.created_at,
     updated_at: updated.updated_at,

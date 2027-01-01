@@ -12,6 +12,7 @@ part 'establish_recipient_link_dto.g.dart';
 /// EstablishRecipientLinkDto
 ///
 /// Properties:
+/// * [organizationId] - The acting school; it narrows what may be changed
 /// * [intentId] - Idempotency key for this relationship
 /// * [learnerRef] - Learner (student id)
 /// * [personRef] - Guardian or payer (guardian id)
@@ -21,6 +22,10 @@ part 'establish_recipient_link_dto.g.dart';
 abstract class EstablishRecipientLinkDto
     implements
         Built<EstablishRecipientLinkDto, EstablishRecipientLinkDtoBuilder> {
+  /// The acting school; it narrows what may be changed
+  @BuiltValueField(wireName: r'organization_id')
+  String get organizationId;
+
   /// Idempotency key for this relationship
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -71,6 +76,11 @@ class _$EstablishRecipientLinkDtoSerializer
     EstablishRecipientLinkDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'organization_id';
+    yield serializers.serialize(
+      object.organizationId,
+      specifiedType: const FullType(String),
+    );
     yield r'intent_id';
     yield serializers.serialize(
       object.intentId,
@@ -121,6 +131,13 @@ class _$EstablishRecipientLinkDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'organization_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.organizationId = valueDes;
+          break;
         case r'intent_id':
           final valueDes = serializers.deserialize(
             value,

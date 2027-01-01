@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { LiveKeysetModeDto } from '../../common/dto/keyset-list-mode.dto';
 import { INVOICE_STATUSES } from '../invoice-status';
 import {
   FinanceGenerationPageMetaDto,
@@ -93,7 +94,7 @@ export class InvoiceListPageResponseDto {
   meta!: InvoiceListPageMetaResponseDto;
 }
 
-export class PaymentListPageResponseDto {
+export class PaymentListPageResponseDto extends LiveKeysetModeDto {
   @ApiProperty({ type: () => [PaymentExportPageItemDto] })
   data!: PaymentExportPageItemDto[];
   @ApiProperty({ type: FinanceGenerationPageMetaDto })

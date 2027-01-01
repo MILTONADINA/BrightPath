@@ -22,6 +22,16 @@ import {
   tertiaryPrisma,
 } from './university-tertiary.spec-fixture';
 
+jest.mock('../auth/role-grants/school-capability-schools.helper', () => ({
+  schoolsHolding: jest.fn(() =>
+    Promise.resolve([
+      jest.requireActual<{ SCHOOL_A: string }>(
+        './university-tertiary.spec-fixture',
+      ).SCHOOL_A,
+    ]),
+  ),
+}));
+
 describe('FR-015 tertiary records are predicated by tenant, leaf, resource and operation', () => {
   it('expands a legacy tenant-wide row to the concrete operational leaves, never {}', async () => {
     const prisma = tertiaryPrisma();

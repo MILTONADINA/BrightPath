@@ -5,6 +5,7 @@
  */
 
 export interface ResearchProjectFormData {
+  academic_program_id?: string;
   title: string;
   // Quoted, not decorative: a bare `abstract:` member is a MODIFIER to a
   // TSX parser, which makes this type-only module unparsable for every

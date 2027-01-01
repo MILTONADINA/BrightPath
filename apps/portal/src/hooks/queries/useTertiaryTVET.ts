@@ -4,7 +4,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
-import { fetchPrograms, fetchCourses, fetchCourseOfferings, fetchCourseOfferingPage, enrollStudentInProgram, registerStudentForCourse, fetchStudentCourseRegistrations, updateCourseGrade, generateTranscript, type CourseOfferingPageParams } from '@/lib/api/tertiary';
+import { fetchPrograms, fetchCourses, fetchCourseOfferings, fetchCourseOfferingPage, registerStudentForCourse, fetchStudentCourseRegistrations, updateCourseGrade, generateTranscript, type CourseOfferingPageParams } from '@/lib/api/tertiary';
 import { fetchCompetencyUnits, assessCompetency, fetchStudentCompetencies, createIndustryAttachment, approveIndustryAttachment, updateAttachmentStatus, gradeIndustryAttachment, fetchStudentAttachments, createLogbookEntry, fetchAttachmentLogbook, getCompetencyCompletionSummary, IndustryAttachment, CompetencyAssessment, AttachmentLogbook } from '@/lib/api/tvet';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
@@ -31,21 +31,6 @@ export function useAttachmentLogbook(attachmentId: string) { return useQuery({ q
 export function useCompetencyCompletion(studentId: string, programId: string) { return useQuery({ queryKey: tvetKeys.summary(studentId, programId), queryFn: () => getCompetencyCompletionSummary(studentId, programId), enabled: !!studentId && !!programId }); }
 
 // Tertiary Mutations
-export function useEnrollInProgram() {
-  const queryClient = useQueryClient();
-  const { profile } = useAuth();
-  return useMutation({
-    mutationFn: async (enrollment: Parameters<typeof enrollStudentInProgram>[0]) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      await requirePermission(profile.id, "create", "program_enrollments");
-      const result = await enrollStudentInProgram(enrollment);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "program.enrolled", entityType: "program_enrollment", entityId: result?.id, details: { studentId: enrollment.student_id, programId: enrollment.program_id } });
-      return result;
-    },
-    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: tertiaryKeys.all }); },
-  });
-}
-
 export function useRegisterForCourse() {
   const queryClient = useQueryClient();
   const { profile } = useAuth();

@@ -1,12 +1,12 @@
 import { requireActorId } from '../common/require-actor-id';
 import type { Prisma } from '@prisma/client';
 import { APP_ROLES, type AppRole } from '../auth/app-roles';
-import { PrismaService } from '../prisma/prisma.service';
+
 import {
   enrolledAudience,
   type MaterialAudience,
 } from './lms-material-audience.helper';
-import { guardianGrantedMaterialIds } from './lms-guardian-grant.helper';
+import { guardianApprovals } from './lms-guardian-grant.helper';
 import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
 import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
 
@@ -28,7 +28,7 @@ export function hasTenantMaterialAccess(roles: AppRole[]): boolean {
 }
 
 async function learnerStudentIds(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   userId: string,
   tenantId: string,
   roles: AppRole[],
@@ -48,7 +48,7 @@ async function learnerStudentIds(
 
 /** Null means tenant-wide staff access; an array is the learner class allowlist. */
 export async function resolveMaterialClassIdsForCaller(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   userId: string | undefined,
   tenantId: string,
   roles: AppRole[],
@@ -62,7 +62,7 @@ export async function resolveMaterialClassIdsForCaller(
 
 /** Resolve both secondary-class and tertiary-course learner audiences. */
 export async function resolveMaterialAudienceForCaller(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   userId: string | undefined,
   tenantId: string,
   roles: AppRole[],
@@ -93,11 +93,12 @@ export function materialAudienceWhere(
  * branch remains published-only instead of being widened by an unrelated role.
  */
 export async function materialAccessWhereForCaller(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   userId: string | undefined,
   tenantId: string,
   roles: AppRole[],
   staffCapabilityRoles: readonly string[] = LMS_MATERIAL_AUTHOR_ROLES,
+  projection: 'full-row' | 'redacted-detail' = 'full-row',
 ): Promise<Prisma.course_materialsWhereInput[]> {
   const branches: Prisma.course_materialsWhereInput[] = [];
   if (hasTenantMaterialAccess(roles)) {
@@ -120,10 +121,20 @@ export async function materialAccessWhereForCaller(
     }
   }
   if (userId && roles.includes(APP_ROLES.PARENT)) {
-    const granted = await guardianGrantedMaterialIds(prisma, tenantId, userId);
-    if (granted.length > 0) {
+    const granted = await guardianApprovals(prisma, tenantId, userId);
+    for (const [id, approval] of granted) {
+      if (projection === 'full-row' && approval.projection !== 'content')
+        continue;
+      if (!Number.isInteger(approval.publication_version_no)) continue;
       branches.push({
-        AND: [{ id: { in: granted } }, PUBLISHED_MATERIAL_WHERE],
+        AND: [
+          {
+            id: { in: [id] },
+            organization_id: approval.organization_id,
+            publication_version_no: approval.publication_version_no,
+          },
+          PUBLISHED_MATERIAL_WHERE,
+        ],
       });
     }
   }
@@ -132,7 +143,7 @@ export async function materialAccessWhereForCaller(
 
 /** Predicate used by progress writes so a tenant UUID alone never grants access. */
 export async function studentAccessibleMaterialWhere(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   tenantId: string,
   studentId: string,
   materialId: string,

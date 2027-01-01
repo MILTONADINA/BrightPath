@@ -14,6 +14,7 @@ part 'employment_relationships_linkage_page_dto.g.dart';
 /// EmploymentRelationshipsLinkagePageDto
 ///
 /// Properties:
+/// * [pagination]
 /// * [data]
 /// * [meta]
 @BuiltValue()
@@ -21,6 +22,10 @@ abstract class EmploymentRelationshipsLinkagePageDto
     implements
         Built<EmploymentRelationshipsLinkagePageDto,
             EmploymentRelationshipsLinkagePageDtoBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  EmploymentRelationshipsLinkagePageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<EmploymentRelationshipsLinkageViewDto> get data;
 
@@ -57,6 +62,12 @@ class _$EmploymentRelationshipsLinkagePageDtoSerializer
     EmploymentRelationshipsLinkagePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(EmploymentRelationshipsLinkagePageDtoPaginationEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -93,6 +104,14 @@ class _$EmploymentRelationshipsLinkagePageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+                EmploymentRelationshipsLinkagePageDtoPaginationEnum),
+          ) as EmploymentRelationshipsLinkagePageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -135,4 +154,23 @@ class _$EmploymentRelationshipsLinkagePageDtoSerializer
     );
     return result.build();
   }
+}
+
+class EmploymentRelationshipsLinkagePageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const EmploymentRelationshipsLinkagePageDtoPaginationEnum LIVE_KEYSET =
+      _$employmentRelationshipsLinkagePageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<EmploymentRelationshipsLinkagePageDtoPaginationEnum>
+      get serializer =>
+          _$employmentRelationshipsLinkagePageDtoPaginationEnumSerializer;
+
+  const EmploymentRelationshipsLinkagePageDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<EmploymentRelationshipsLinkagePageDtoPaginationEnum>
+      get values => _$employmentRelationshipsLinkagePageDtoPaginationEnumValues;
+  static EmploymentRelationshipsLinkagePageDtoPaginationEnum valueOf(
+          String name) =>
+      _$employmentRelationshipsLinkagePageDtoPaginationEnumValueOf(name);
 }

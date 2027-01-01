@@ -18,6 +18,7 @@ import {
 } from './university-research-defence.helper';
 import type { IssueDecisionDto } from './dto/university-research-defence.dto';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
+import { recordedPublication } from './examination-policies/published-policy.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -93,7 +94,6 @@ export class UniversityResearchDecisionService {
     isExaminer: boolean,
   ): Promise<Decision> {
     const { tenantId, userId } = context;
-    const now = new Date();
     await tx.$queryRaw`SELECT id FROM research_projects WHERE id = ${project.id}::uuid AND tenant_id = ${tenantId}::uuid FOR UPDATE`;
     const record = await tx.research_defence_records.findFirst({
       where: {
@@ -106,17 +106,25 @@ export class UniversityResearchDecisionService {
       await this.auditDenied(tx, project, userId, 'OUTCOME_NOT_ISSUED');
       return { kind: 'denied', code: 'OUTCOME_NOT_ISSUED' };
     }
-    const vocabulary = await tx.decision_vocabularies.findFirst({
+    const projection = await tx.decision_vocabularies.findFirst({
       where: {
         tenant_id: tenantId,
         organization_id: project.organizationId,
         programme_id: project.programId,
         version: record.vocabulary_version,
-        valid_from: { lte: now },
-        OR: [{ valid_to: null }, { valid_to: { gt: now } }],
       },
-      select: { version: true, labels: true },
+      select: { id: true, version: true, labels: true },
     });
+    const vocabulary =
+      projection &&
+      (await recordedPublication(
+        tx,
+        project,
+        'decision_vocabularies',
+        projection.id,
+      ))
+        ? projection
+        : null;
     const verdict = evaluateDefenceDecision({
       label: dto.label.trim(),
       vocabulary,

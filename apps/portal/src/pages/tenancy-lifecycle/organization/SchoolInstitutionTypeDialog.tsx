@@ -14,14 +14,9 @@ import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
-import {
-  INSTITUTION_TYPES,
-  INSTITUTION_TYPE_LABELS,
-  type InstitutionType,
-} from '@/pages/organization/institutions/institutionsApi';
 import { newIntentId, refusalCode, saveFailureMessage } from '../lifecycle-screen-shared';
 import { organizationRefusalMessage } from './organization-screen-shared';
-import { pickSchoolType, type SchoolTypeRow } from './schoolInstitutionTypeApi';
+import { pickSchoolType, type SchoolTypeChoice, type SchoolTypeRow } from './schoolInstitutionTypeApi';
 
 const target = { minHeight: 48 };
 
@@ -32,13 +27,15 @@ const describeRefusal = (error: unknown) =>
 
 interface Props {
   school: SchoolTypeRow;
+  choices: SchoolTypeChoice[];
   online: boolean;
   onClose: () => void;
-  onPicked: (type: InstitutionType) => void;
+  onPicked: (name: string) => void;
 }
 
-export default function SchoolInstitutionTypeDialog({ school, online, onClose, onPicked }: Props) {
-  const [type, setType] = useState<InstitutionType | ''>('');
+export default function SchoolInstitutionTypeDialog({ school, choices, online, onClose, onPicked }: Props) {
+  const [code, setCode] = useState('');
+  const type = choices.find((choice) => choice.code === code);
   const [reason, setReason] = useState('');
   const [confirming, setConfirming] = useState(false);
   const [intentId, setIntentId] = useState(newIntentId);
@@ -56,7 +53,7 @@ export default function SchoolInstitutionTypeDialog({ school, online, onClose, o
   const save = async () => {
     if (!type || pending.current || !online) return;
     pending.current = true;
-    const input = { organizationId: school.organization_id, institutionType: type, reason: reason.trim(), intentId };
+    const input = { organizationId: school.organization_id, institutionType: type.code, reason: reason.trim(), intentId };
     setSaving(true);
     setError(null);
     try {
@@ -68,7 +65,7 @@ export default function SchoolInstitutionTypeDialog({ school, online, onClose, o
         if (!(await requestStepUp('TENANT_LIFECYCLE'))) return;
         await pickSchoolType(input);
       }
-      onPicked(type);
+      onPicked(type.name);
     } catch (failure) {
       setError(saveFailureMessage(failure, describeRefusal));
     } finally {
@@ -83,7 +80,7 @@ export default function SchoolInstitutionTypeDialog({ school, online, onClose, o
       <DialogContent>
         {confirming && type ? (
           <DialogContentText>
-            Set {school.name} to {INSTITUTION_TYPE_LABELS[type]}? It is set once and cannot be changed here.
+            Set {school.name} to {type.name}? It is set once and cannot be changed here.
           </DialogContentText>
         ) : (
           <>
@@ -92,15 +89,15 @@ export default function SchoolInstitutionTypeDialog({ school, online, onClose, o
               fullWidth
               margin="dense"
               label="Institution type"
-              value={type}
+              value={type?.code ?? ''}
               onChange={(e) => {
-                setType(e.target.value as InstitutionType);
+                setCode(e.target.value);
                 edited();
               }}
             >
-              {INSTITUTION_TYPES.map((value) => (
-                <MenuItem key={value} value={value}>
-                  {INSTITUTION_TYPE_LABELS[value]}
+              {choices.map(({ code, name }) => (
+                <MenuItem key={code} value={code}>
+                  {name}
                 </MenuItem>
               ))}
             </TextField>

@@ -1,3 +1,4 @@
+import { academicProgramme } from './academic-programme.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
@@ -37,6 +38,7 @@ const project = {
   id: PROJECT,
   supervisor_id: 'staff-legacy',
   proposal_version: 2,
+  academic_programs: academicProgramme(PROGRAMME, TENANT, ORG),
   student_program_enrollments: {
     student_id: STUDENT,
     program_id: PROGRAMME,
@@ -56,7 +58,9 @@ describe('FR-018 / FR-022 / US-77.2 supervision read (UniversityResearchSupervis
   let service: UniversityResearchSupervisionReadService;
 
   const mockPrisma = {
+    research_policy_events: { findFirst: jest.fn(), count: jest.fn() },
     research_projects: { findFirst: jest.fn(), findMany: jest.fn() },
+    research_governance_decisions: { findFirst: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     staff: { findFirst: jest.fn(), findMany: jest.fn() },
     supervision_rules: { findFirst: jest.fn() },
@@ -72,6 +76,11 @@ describe('FR-018 / FR-022 / US-77.2 supervision read (UniversityResearchSupervis
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockPrisma.research_policy_events.findFirst.mockResolvedValue({
+      id: 'publication',
+      transition: 'publish',
+      valid_to: null,
+    });
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UniversityResearchSupervisionReadService,
@@ -249,7 +258,8 @@ describe('FR-018 / FR-022 / US-77.2 supervision read (UniversityResearchSupervis
           proposal_version: 2,
           proposal_date: null,
           submission_date: null,
-          student_program_enrollments: { program_id: PROGRAMME },
+          academic_program_id: PROGRAMME,
+          student_program_enrollments: { program_id: 'legacy-programme' },
         },
       ]);
       const page = await service.assigned(CONTEXT, { limit: 1 });

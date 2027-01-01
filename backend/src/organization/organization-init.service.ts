@@ -123,6 +123,7 @@ export class OrganizationInitService {
           fullName,
           userEmail,
           dto,
+          createdNow: !initData,
         });
         return ids;
       },

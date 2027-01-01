@@ -55,6 +55,7 @@ const wrap = (ui: React.ReactElement) =>
 
 const defaultProps = {
   pricing: { monthly: '50000.00', annual: '510000.00' },
+  currency: 'KES',
   cadence: 'monthly',
   planName: '',
   setPlanName: vi.fn(),
@@ -86,7 +87,13 @@ describe('OwnerPlanPricingSummary', () => {
 
   it('displays monthly pricing value', () => {
     wrap(<OwnerPlanPricingSummary {...defaultProps} />);
-    expect(screen.getByText('$ 50,000')).toBeTruthy();
+    expect(screen.getByText('KSh 50,000')).toBeTruthy();
+  });
+
+  it('names the currency of the plan and no other', () => {
+    const { container } = wrap(<OwnerPlanPricingSummary {...defaultProps} />);
+    expect(screen.getByText(/published KES catalog/)).toBeTruthy();
+    expect(container.textContent).not.toMatch(/USD|\$/);
   });
 
   it('shows Plan Template Name label', () => {

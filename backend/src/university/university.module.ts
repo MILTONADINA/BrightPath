@@ -1,6 +1,11 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { FamilyRouteAdmissionMiddleware } from '../common/family-route-admission.middleware';
 import { ACTIVE_RELEASE_PROFILE_PROVIDER } from '../common/active-release-profile';
+import { UniversityCourseCatalogueReadController } from './university-course-catalogue-read.controller';
+import { UniversityCourseCatalogueController } from './university-course-catalogue.controller';
+import { UniversityCourseCatalogueGuard } from './university-course-catalogue.guard';
+import { UniversityCourseCatalogueReadService } from './university-course-catalogue-read.service';
+import { UniversityCourseWriterService } from './university-course-writer.service';
 import { UniversityController } from './university.controller';
 import { UniversityFacultyController } from './university-faculty.controller';
 import { UniversityFacultyDirectoryController } from './university-faculty-directory.controller';
@@ -93,6 +98,15 @@ import { UniversityResearchReminderRuleService } from './university-research-rem
 import { UniversityResearchAccessService } from './university-research-access.service';
 import { UniversityResearchAccessController } from './university-research-access.controller';
 import { UniversityResearchCalendarService } from './university-research-calendar.service';
+import { ExaminationPoliciesService } from './examination-policies/examination-policies.service';
+import { ExaminationPolicyReadsService } from './examination-policies/policy-reads.service';
+import { ResearchGovernanceService } from './panels/research-governance.service';
+import { ResearchGovernanceQueryService } from './panels/research-governance-query.service';
+import { UniversityResearchPoliciesController } from './university-research-policies.controller';
+import { UniversityResearchPolicyReadsController } from './university-research-policy-reads.controller';
+import { UniversityResearchDecisionsController } from './university-research-decisions.controller';
+import { UniversityResearchDecisionListsController } from './university-research-decision-lists.controller';
+import { ResearchGovernanceListsService } from './panels/research-governance-lists.service';
 import { UniversityResearchCalendarController } from './university-research-calendar.controller';
 import { UniversityResearchTimePolicyService } from './university-research-time-policy.service';
 import { UniversityResearchProposalVersionService } from './university-research-proposal-version.service';
@@ -135,7 +149,15 @@ import { UniversityDashboardService } from './university-dashboard.service';
 import { UniversityRegistrarDashboardService } from './university-registrar-dashboard.service';
 import { UniversityStructurePagesService } from './university-structure-pages.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { RegistrationRulesModule } from './registration-rules/registration-rules.module';
 import { RoleGrantsModule } from '../auth/role-grants/role-grants.module';
+
+import { SupervisorProjectsController } from './university-research-supervisor-projects.controller';
+import { SupervisorProjectsService } from './university-research-supervisor-projects.service';
+import { UniversityResearchQualificationsController } from './university-research-qualifications.controller';
+import { UniversityResearchQualificationsService } from './university-research-qualifications.service';
+import { UniversityResearchConflictsController } from './university-research-conflicts.controller';
+import { UniversityResearchConflictsService } from './university-research-conflicts.service';
 
 const UNIVERSITY_CONTROLLERS = [
   UniversityController,
@@ -157,12 +179,20 @@ const UNIVERSITY_CONTROLLERS = [
   UniversityResearchGrantsController,
   UniversityResearchPublicationController,
   UniversityResearchReminderController,
+  // Register supervisor-choices before the project :id route.
+  SupervisorProjectsController,
+  UniversityResearchQualificationsController,
   UniversityResearchAccessController,
   UniversityResearchCalendarController,
+  UniversityResearchPoliciesController,
+  UniversityResearchPolicyReadsController,
+  UniversityResearchDecisionsController,
+  UniversityResearchDecisionListsController,
   UniversityResearchProposalVersionController,
   UniversityResearchEthicsController,
   UniversityResearchSupervisorController,
   UniversityResearchSupervisionReadController,
+  UniversityResearchConflictsController,
   UniversityResearchResultController,
   UniversityResearchExaminerController,
   UniversityResearchSubmissionController,
@@ -194,13 +224,18 @@ const UNIVERSITY_CONTROLLERS = [
   UniversityTertiaryWaitlistController,
   TertiaryRegistrationSubmitController,
   TertiaryWaitlistResponseController,
+  UniversityCourseCatalogueController,
+  UniversityCourseCatalogueReadController,
 ];
 
 @Module({
-  imports: [PrismaModule, RoleGrantsModule],
+  imports: [PrismaModule, RoleGrantsModule, RegistrationRulesModule],
   controllers: [...UNIVERSITY_CONTROLLERS],
   providers: [
     UniversityService,
+    UniversityCourseWriterService,
+    UniversityCourseCatalogueReadService,
+    UniversityCourseCatalogueGuard,
     UniversityChairSectionsService,
     UniversityCoursesReadService,
     UniversityWriteService,
@@ -216,11 +251,19 @@ const UNIVERSITY_CONTROLLERS = [
     UniversityResearchReminderRuleService,
     UniversityResearchAccessService,
     UniversityResearchCalendarService,
+    ExaminationPoliciesService,
+    ExaminationPolicyReadsService,
+    ResearchGovernanceService,
+    ResearchGovernanceQueryService,
+    ResearchGovernanceListsService,
     UniversityResearchTimePolicyService,
     UniversityResearchProposalVersionService,
     UniversityResearchEthicsService,
     UniversityResearchSupervisorService,
     UniversityResearchSupervisionReadService,
+    SupervisorProjectsService,
+    UniversityResearchQualificationsService,
+    UniversityResearchConflictsService,
     UniversityResearchResultService,
     UniversityResearchExaminerService,
     UniversityResearchSubmissionService,

@@ -11,11 +11,19 @@ export type ResearchCatalogueApproverDecision =
 /**
  * Feature 77 FR-025. Only the school-named approver answers here; a role name
  * never does. `decision` has the shape of the feature 30 school-named approver
- * adapter (`NamedApproverService.decision`, which is not on this base), so the
+ * adapter (`NamedApproverService.decision`), so the
  * binding is `useExisting`. A write passes its transaction, so a withdrawal of
  * the nomination is seen or waits.
  */
 export abstract class ResearchCatalogueApproverPort {
+  abstract requireNamedApproverForWork(
+    schoolId: string,
+    family: string,
+    personId: string,
+    authorIds: readonly string[],
+    tx: Prisma.TransactionClient,
+  ): Promise<void>;
+
   abstract decision(
     schoolId: string,
     family: string,
@@ -27,6 +35,9 @@ export abstract class ResearchCatalogueApproverPort {
 /** Fail closed until the feature 30 adapter is bound: nobody is the approver. */
 @Injectable()
 export class UnboundResearchCatalogueApprover extends ResearchCatalogueApproverPort {
+  requireNamedApproverForWork(): Promise<void> {
+    return Promise.reject(new Error('No approver binding'));
+  }
   decision(): Promise<ResearchCatalogueApproverDecision> {
     return Promise.resolve('APPROVER_NOT_NAMED');
   }

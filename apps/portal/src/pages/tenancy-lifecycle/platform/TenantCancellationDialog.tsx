@@ -19,6 +19,7 @@ import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
+import { CANCELLATION_PATHS } from '@/lib/api/cancellation';
 import ExactLiteralConfirm from '../ExactLiteralConfirm';
 import { OFFLINE_COPY, isOnline, literalMatches, localInputToIso, newIntentId } from '../lifecycle-screen-shared';
 import { useStepUpLapse } from '../organization/step-up-lapse';
@@ -27,6 +28,7 @@ import { UUID_PATTERN, mutationErrorMessage, nowLocalInput, postIntent } from '.
 export interface CancellationResult {
   id: string;
   state: string;
+  policy_version: number;
   notice_ends_at: string;
   appeal_ends_at: string;
   effective_at: string;
@@ -43,11 +45,13 @@ interface TenantCancellationDialogProps {
   review?: { version: number; earliest: string; noticeEnds: string; appealEnds: string; retained: string[] };
   onClose: () => void;
   onDone: (result: CancellationResult) => void;
+  /** One intent per content, kept by the page across reopenings. */
+  intentFor?: (content: object) => string;
 }
 
 /** Copy that must never describe cancellation as deletion (FR-018). */
 export const CANCELLATION_CONSEQUENCE =
-  'Cancelling ends the commercial service at the effective time the approved policy allows, after its notice and appeal periods. The school’s data is kept and nothing is removed; it can be reactivated within the policy window. Export is available until the effective date and is refused after it until retained export is available.';
+  'Cancelling ends the commercial service at the effective time the approved policy allows, after its notice and appeal periods. The school’s data is kept and nothing is removed; it can be reactivated within the policy window. Data export stays open, also after the effective date.';
 
 export default function TenantCancellationDialog({
   open,
@@ -57,6 +61,7 @@ export default function TenantCancellationDialog({
   review,
   onClose,
   onDone,
+  intentFor,
 }: TenantCancellationDialogProps) {
   const [subscriptionId, setSubscriptionId] = useState(initialSubscription ?? '');
   const approved = review?.version.toString() ?? '';
@@ -103,15 +108,16 @@ export default function TenantCancellationDialog({
     setSaving(true);
     setError(null);
     try {
+      const body = {
+        subscription_id: subscriptionId,
+        policy_version: version,
+        requested_effective_at: effectiveIso,
+        reason: reason.trim(),
+      };
       const result = await postIntent<CancellationResult>(
-        `/platform/tenants/${tenantId}/cancellations`,
-        {
-          subscription_id: subscriptionId,
-          policy_version: version,
-          requested_effective_at: effectiveIso,
-          reason: reason.trim(),
-        },
-        intentId,
+        CANCELLATION_PATHS.cancel(tenantId),
+        body,
+        intentFor?.({ tenantId, ...body }) ?? intentId,
       );
       markSaved(draft);
       onDone(result);
@@ -148,9 +154,8 @@ export default function TenantCancellationDialog({
                 {new Date(review.earliest).toLocaleString()} or your requested time, whichever is later.
                 If submitted now, notice ends {new Date(review.noticeEnds).toLocaleString()} and appeals close{' '}
                 {new Date(review.appealEnds).toLocaleString()}. We will show the final times after confirmation.
-                Export what you need before the effective date, no earlier than{' '}
-                {new Date(review.earliest).toLocaleString()}: from that date export is refused.
-                {review.retained.length > 0 && ` Retained access: ${review.retained.join(', ')}.`}
+                Data export stays open, also after that date.
+                {review.retained.length > 0 && ` The policy lists as retained: ${review.retained.join(', ')}.`}
               </Alert>
             ) : <TextField
               id="tenant-cancellation-policy-version"

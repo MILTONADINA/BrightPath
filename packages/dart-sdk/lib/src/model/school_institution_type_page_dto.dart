@@ -6,6 +6,7 @@
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/school_institution_type_meta_dto.dart';
 import 'package:brightpath_api/src/model/school_institution_type_item_dto.dart';
+import 'package:brightpath_api/src/model/school_institution_type_choice_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -14,6 +15,7 @@ part 'school_institution_type_page_dto.g.dart';
 /// SchoolInstitutionTypePageDto
 ///
 /// Properties:
+/// * [institutionTypes]
 /// * [data]
 /// * [meta]
 /// * [pagination]
@@ -22,6 +24,9 @@ abstract class SchoolInstitutionTypePageDto
     implements
         Built<SchoolInstitutionTypePageDto,
             SchoolInstitutionTypePageDtoBuilder> {
+  @BuiltValueField(wireName: r'institution_types')
+  BuiltList<SchoolInstitutionTypeChoiceDto> get institutionTypes;
+
   @BuiltValueField(wireName: r'data')
   BuiltList<SchoolInstitutionTypeItemDto> get data;
 
@@ -62,6 +67,12 @@ class _$SchoolInstitutionTypePageDtoSerializer
     SchoolInstitutionTypePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'institution_types';
+    yield serializers.serialize(
+      object.institutionTypes,
+      specifiedType:
+          const FullType(BuiltList, [FullType(SchoolInstitutionTypeChoiceDto)]),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -103,6 +114,14 @@ class _$SchoolInstitutionTypePageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'institution_types':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+                BuiltList, [FullType(SchoolInstitutionTypeChoiceDto)]),
+          ) as BuiltList<SchoolInstitutionTypeChoiceDto>;
+          result.institutionTypes.replace(valueDes);
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,

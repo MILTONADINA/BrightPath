@@ -6,6 +6,8 @@ import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/offline/connectivity_monitor.dart';
+import '../../../core/offline/intent/intent_catalogue.dart';
+import '../../../core/offline/intent/intent_providers.dart';
 import '../../../core/offline/sync_conflict_refresh.dart';
 import '../../../core/offline/sync_operation.dart';
 import '../../../core/offline/sync_service.dart';
@@ -17,6 +19,7 @@ import '../data/attendance_roster_loader.dart';
 import 'attendance_base_version.dart';
 import 'attendance_filter.dart';
 import 'attendance_header.dart';
+import 'attendance_intent_register.dart';
 import 'attendance_models.dart';
 import 'attendance_online_save.dart';
 import 'attendance_roster_conflict_banner.dart';
@@ -25,6 +28,7 @@ import 'attendance_save_service.dart';
 import 'attendance_student_row.dart';
 
 part 'attendance_marking_conflict_refresh.dart';
+part 'attendance_marking_intent.dart';
 part 'attendance_marking_loader.dart';
 part 'attendance_marking_save.dart';
 
@@ -64,6 +68,7 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
   List<AttendanceStudent> _students = [];
   String? _loadedCalendarDay;
   late final SyncConflictRefreshRegistry _conflictRefreshRegistry;
+  late final AttendanceIntentRegister? _register;
 
   /// Server-issued roster with its roster and policy version (FR-002).
   ConfiguredAttendanceRoster? _configured;
@@ -83,6 +88,7 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
         tables: const {'attendance_records'},
         callback: _refreshAcceptedConflict,
       );
+    _register = _createRegister();
     _loadStudents();
   }
 
@@ -90,15 +96,20 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
   void dispose() {
     _conflictRefreshRegistry.unregister(this);
     _searchController.dispose();
+    _register?.dispose();
     super.dispose();
   }
 
   int get _presentCount =>
       _attendance.values.where((v) => v == 'present').length;
   int get _absentCount => _attendance.values.where((v) => v == 'absent').length;
-  int get _unmarkedCount =>
-      _students.where((s) => _attendance[s.id] == null ||
-          _attendance[s.id] == attendanceUnmarked,).length;
+  int get _unmarkedCount => _students
+      .where(
+        (s) =>
+            _attendance[s.id] == null ||
+            _attendance[s.id] == attendanceUnmarked,
+      )
+      .length;
 
   List<AttendanceStudent> get _filteredStudents =>
       filterAttendanceStudents(_students, _searchQuery);
@@ -110,6 +121,10 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
     }
     if (_loadError != null) return _buildErrorState();
     final filtered = _filteredStudents;
+    final register = _register;
+    final locked = register?.locked ?? false;
+    final ready =
+        register != null ? !locked : _configured != null && _conflict == null;
 
     // Feature 40 FR-002: the summary, notices and search scroll with the
     // register so a 200 percent text scale never overflows; only the save bar
@@ -125,7 +140,10 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
               return AttendanceStudentRow(
                 student: s,
                 status: _attendance[s.id] ?? attendanceUnmarked,
-                enabledStatuses: _configured?.enabledStatuses ?? const [],
+                enabledStatuses: register != null
+                    ? attendanceIntentStatuses
+                    : _configured?.enabledStatuses ?? const [],
+                readOnly: locked,
                 onStatusSelected: (status) =>
                     setState(() => _attendance[s.id] = status),
               );
@@ -138,9 +156,11 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
           unmarkedCount: _unmarkedCount,
           isSaving: _isSaving,
           // Blocked while any learner is unmarked or the roster is unusable.
-          onSave: _configured == null || _unmarkedCount > 0 || _conflict != null
+          onSave: !ready || _unmarkedCount > 0
               ? null
-              : _save,
+              : register != null
+                  ? () => _saveAsIntent(register)
+                  : _save,
           useSafeArea: widget.useSafeArea,
         ),
       ],
@@ -159,6 +179,11 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
         ),
         if (_configuredError != null)
           AttendanceConfiguredNotice(message: _configuredError!),
+        if (_register?.notice case final notice?)
+          AttendanceConfiguredNotice(
+            key: const Key('attendance-intent-status'),
+            message: notice,
+          ),
         if (_conflict != null)
           AttendanceRosterConflictBanner(onReload: _reloadAfterConflict),
         AttendanceSearchBar(
@@ -166,34 +191,6 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
           onChanged: (v) => setState(() => _searchQuery = v),
         ),
       ],
-    );
-  }
-
-  Widget _buildErrorState() {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.error_outline,
-            size: 48,
-            color: Theme.of(context).colorScheme.error,
-          ),
-          const SizedBox(height: 16),
-          Text(context.l10n.failedLoadStudents),
-          const SizedBox(height: 8),
-          FilledButton(
-            onPressed: () {
-              setState(() {
-                _isLoadingStudents = true;
-                _loadError = null;
-              });
-              _loadStudents();
-            },
-            child: Text(context.l10n.retry),
-          ),
-        ],
-      ),
     );
   }
 }

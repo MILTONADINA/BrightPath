@@ -3,6 +3,8 @@
  * external-effect boundary. Every query carries tenant_id AND organization_id.
  */
 import type { Prisma } from '@prisma/client';
+import { isSendableEmail } from '../../communication/email/email-sandbox-transport';
+import { withholdDelivery } from '../../identity/guardian-hold-recipient.helper';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 
@@ -22,6 +24,25 @@ export interface ApiReplayEffectIntent {
 export interface ApiReplayInitiateResult {
   readonly state: 'INDETERMINATE';
   readonly reference?: string;
+  readonly withheld?: true;
+}
+
+/** Check the provider envelope, not the addresses used to reserve headroom. */
+export async function emailWithheld(
+  db: Pick<Prisma.TransactionClient, '$queryRaw' | 'audit_logs'>,
+  row: { tenant_id: string; id: string },
+  payload: unknown,
+  learner?: string,
+) {
+  if (!isSendableEmail(payload)) return false;
+  const addresses = [payload.to, payload.cc ?? [], payload.bcc ?? []].flat();
+  return withholdDelivery(
+    db,
+    row.tenant_id,
+    learner ?? null,
+    addresses,
+    row.id,
+  );
 }
 
 export type ApiReplayEffectEvent =
@@ -48,6 +69,7 @@ export async function loadApiReplayEffect(
     },
     select: {
       id: true,
+      tenant_id: true,
       intent_id: true,
       catalogue_operation_id: true,
       actor_id: true,

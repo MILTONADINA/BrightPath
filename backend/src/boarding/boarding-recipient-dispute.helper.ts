@@ -8,6 +8,7 @@ import {
 } from './boarding-organization-scope.helper';
 import type { DisputeRecipientAuthorizationDto } from './dto/boarding-handover.dto';
 import { refusal } from './boarding-recipient-authorization.helper';
+import { keepSuspended } from '../identity/guardian-hold-pickup.helper';
 
 /**
  * Disputes a recipient's authority. The authorization moves to 'disputed' and a
@@ -56,7 +57,8 @@ export async function disputeRecipientAuthorization(
         'Recipient authority is already disputed',
       );
     }
-    if (auth.status !== 'active') {
+    // A held one can be disputed too; the lift must then leave it alone.
+    if (auth.status !== 'active' && auth.status !== 'held') {
       throw refusal(
         'RECIPIENT_NOT_AUTHORIZED',
         'Recipient is not currently authorized',
@@ -64,7 +66,7 @@ export async function disputeRecipientAuthorization(
       );
     }
     const moved = await tx.boarding_recipient_authorizations.updateMany({
-      where: { id, tenant_id: tenantId, status: 'active', ...scopeWhere },
+      where: { id, tenant_id: tenantId, status: auth.status, ...scopeWhere },
       data: {
         status: 'disputed',
         disputed_by: actorId,
@@ -76,6 +78,9 @@ export async function disputeRecipientAuthorization(
         'ALREADY_DISPUTED',
         'Recipient authority is already disputed',
       );
+    }
+    if (auth.status === 'held') {
+      await keepSuspended(tx, tenantId, 'boarding', id);
     }
     const dispute = await tx.boarding_handover_disputes.create({
       data: {

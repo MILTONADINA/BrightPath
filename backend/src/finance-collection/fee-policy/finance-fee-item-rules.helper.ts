@@ -1,3 +1,4 @@
+import { LIVE_KEYSET } from '../../common/dto/keyset-list-mode.dto';
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -243,5 +244,6 @@ export async function listFeeItems(
       ? encodeListCursor(page[page.length - 1].id, binding)
       : null,
     complete: !hasMore,
+    pagination: LIVE_KEYSET,
   };
 }

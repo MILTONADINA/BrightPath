@@ -48,6 +48,7 @@ describe('BP-GRANT-REBIND-001 list A capability decisions come from the role-gra
       {
         organizationId: SCHOOL_A,
         role: 'teacher',
+        requiresFactor: true,
         capability: 'BP-ATTENDANCE-COMMIT-001',
       },
     ]);

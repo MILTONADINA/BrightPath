@@ -277,7 +277,7 @@ export function actorOf(
   schoolId = SCHOOL_A,
   tenantId = TENANT,
 ) {
-  return { userId, tenantId, schoolId };
+  return { userId, tenantId, schoolId, sessionId: `session-${userId}` };
 }
 
 /** Seed a profile so principalInSchool / resolveSecurityActor can find it. */

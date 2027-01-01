@@ -4,7 +4,7 @@
  * confirmation binds the exact school name and the consequence; the server
  * decides authority (leaf scope, grant and a fresh step-up).
  */
-import { useEffect, useState, type FormEvent } from 'react';
+import { useRef, useEffect, useState, type FormEvent } from 'react';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -46,6 +46,7 @@ export default function SchoolArchiveDialog({ open, school, onClose, onArchived 
   const [reason, setReason] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [intentId, setIntentId] = useState(newIntentId);
+  const pending = useRef(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -67,6 +68,8 @@ export default function SchoolArchiveDialog({ open, school, onClose, onArchived 
       setError(OFFLINE_COPY);
       return;
     }
+    if (pending.current) return;
+    pending.current = true;
     setSaving(true);
     setError(null);
     try {
@@ -80,6 +83,7 @@ export default function SchoolArchiveDialog({ open, school, onClose, onArchived 
       // Input and intent are preserved so the same request can be retried.
       setError(saveFailureMessage(err, organizationRefusalMessage));
     } finally {
+      pending.current = false;
       setSaving(false);
     }
   };

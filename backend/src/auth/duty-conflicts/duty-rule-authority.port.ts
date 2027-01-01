@@ -13,16 +13,23 @@ export const DUTY_RULE_APPROVER_FAMILY = 'access.duty_conflicts';
  */
 export interface DutyRuleAuthority {
   /** Standing only: a live platform operator. Never looks at a session. */
-  isPlatformOperator(personId: string): Promise<boolean>;
+  isPlatformOperator(
+    personId: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<boolean>;
   /**
    * A fresh step-up of the ACTING session, asked for platform writes: those
    * routes are tenantless, so the tenant step-up guard cannot cover them.
    */
-  hasFreshStepUp(actor: DutyRuleActor): Promise<boolean>;
+  hasFreshStepUp(
+    actor: DutyRuleActor,
+    tx?: Prisma.TransactionClient,
+  ): Promise<boolean>;
   /** Authority to draft a rule for this school. */
   mayDraftSchoolRules(
     organizationId: string,
     personId: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
   /**
    * A person the school named as approver for `family`. A caller that writes

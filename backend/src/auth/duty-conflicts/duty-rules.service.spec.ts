@@ -146,7 +146,11 @@ describe('J168 AC2 duty-rule lifecycle', () => {
       APPROVER,
       tx,
     );
-    expect(authority.mayDraftSchoolRules).toHaveBeenCalledWith(SCHOOL, DRAFTER);
+    expect(authority.mayDraftSchoolRules).toHaveBeenCalledWith(
+      SCHOOL,
+      DRAFTER,
+      tx,
+    );
     expect(authority.isPlatformOperator).not.toHaveBeenCalled();
   });
 
@@ -236,13 +240,31 @@ describe('J168 AC2 duty-rule lifecycle', () => {
     });
   });
 
+  it('AC-D only a pre-insert refusal proves no effect', async () => {
+    const { draft, repo } = await serviceHarness();
+    await expect(draft(SCHOOL_SCOPE, STRANGER)).rejects.toMatchObject({
+      provenNoEffect: true,
+    });
+    jest.spyOn(repo, 'insertDraft').mockRejectedValueOnce(new Error('lost'));
+    await expect(draft()).rejects.not.toHaveProperty('provenNoEffect');
+  });
+
   it('J168 AC2 a stale base version is refused at draft and at publication', async () => {
     const { service, draft, repo } = await serviceHarness();
-    const first = await draft();
     const second = await draft();
-    for (const d of [first, second]) {
-      await service.approve(ruleActor(APPROVER), SCHOOL_SCOPE, d.id, intent());
-    }
+    await service.approve(
+      ruleActor(APPROVER),
+      SCHOOL_SCOPE,
+      second.id,
+      intent(),
+    );
+    const first = await draft(SCHOOL_SCOPE, DRAFTER, { reason: 'Replacement' });
+    await service.approve(
+      ruleActor(APPROVER),
+      SCHOOL_SCOPE,
+      first.id,
+      intent(),
+    );
     await service.publish(
       ruleActor(PUBLISHER),
       SCHOOL_SCOPE,
@@ -252,7 +274,9 @@ describe('J168 AC2 duty-rule lifecycle', () => {
     await expect(
       service.publish(ruleActor(PUBLISHER), SCHOOL_SCOPE, second.id, intent()),
     ).rejects.toMatchObject(STALE);
-    await expect(draft()).rejects.toMatchObject(STALE);
+    await expect(
+      draft(SCHOOL_SCOPE, DRAFTER, { reason: 'New draft' }),
+    ).rejects.toMatchObject(STALE);
     expect(repo.publications).toHaveLength(1);
     await expect(
       draft(SCHOOL_SCOPE, DRAFTER, { base_version: 1 }),
@@ -298,7 +322,9 @@ describe('J168 AC2 duty-rule lifecycle', () => {
     const { service, draft, repo } = await serviceHarness();
     const d = await draft();
     jest.spyOn(repo, 'insertDraft').mockResolvedValueOnce(null);
-    await expect(draft()).rejects.toMatchObject(STALE);
+    await expect(
+      draft(SCHOOL_SCOPE, DRAFTER, { reason: 'Concurrent' }),
+    ).rejects.toMatchObject(STALE);
     jest.spyOn(repo, 'insertApproval').mockResolvedValueOnce(null);
     await expect(
       service.approve(ruleActor(APPROVER), SCHOOL_SCOPE, d.id, intent()),
@@ -369,7 +395,7 @@ describe('J168 AC2 duty-rule lifecycle', () => {
         { id: d.id, approval: { approved_by: APPROVER }, publication: null },
       ],
     });
-    await draft();
+    await draft(SCHOOL_SCOPE, DRAFTER, { reason: 'Another page' });
     const first = await service.list(ruleActor(DRAFTER), SCHOOL_SCOPE, {
       take: 1,
     });

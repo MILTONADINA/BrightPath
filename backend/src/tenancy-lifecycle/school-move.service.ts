@@ -1,3 +1,5 @@
+import { beforeWrite } from '../common/errors/before-write.helper';
+import { lockCurrentOwner } from './owner-lifecycle.helper';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -81,66 +83,78 @@ export class SchoolMoveService {
         'school-move',
         [tenantId, organizationId],
         async (tx) => {
-          const leaf = await loadTenantNode(
-            tx,
-            tenantId,
-            organizationId,
-            'School',
-          );
-          const replay = replayOrRefuse(
-            await tx.school_moves.findUnique({
-              where: {
-                tenant_id_intent_id: { tenant_id: tenantId, intent_id },
-              },
-            }),
-            digest,
-          );
-          if (replay) {
-            assertReplayAuthority(actorScope, replay);
-            return replay;
-          }
-          const destination = await loadTenantNode(
-            tx,
-            tenantId,
-            dto.destination_parent_id,
-            'Destination group',
-          );
-          // Authority before topology, so an unauthorized caller learns
-          // nothing about the tree. A parentless node is its own source.
-          assertSourceAndDestinationAuthority(
-            actorScope,
-            leaf.id,
-            leaf.parent_organization_id ?? leaf.id,
-            destination.id,
-          );
-          const sourceId = assertMovableTopology(
-            leaf,
-            destination,
-            dto.expected_parent_id,
-          );
-          await assertLeafPaired(tx, tenantId, leaf.id);
-          await reparentLeaf(tx, tenantId, leaf.id, sourceId, destination.id);
-          const fact = await tx.school_moves.create({
-            data: {
-              tenant_id: tenantId,
-              organization_id: leaf.id,
-              from_parent_id: sourceId,
-              to_parent_id: destination.id,
-              reason: dto.reason,
-              intent_id,
-              request_digest: digest,
-              actor_id: actorUserId,
-            },
+          const execute = await beforeWrite(async () => {
+            await lockCurrentOwner(tx, tenantId, actorUserId);
+            const leaf = await loadTenantNode(
+              tx,
+              tenantId,
+              organizationId,
+              'School',
+            );
+            const replay = replayOrRefuse(
+              await tx.school_moves.findUnique({
+                where: {
+                  tenant_id_intent_id: { tenant_id: tenantId, intent_id },
+                },
+              }),
+              digest,
+            );
+            if (replay) {
+              assertReplayAuthority(actorScope, replay);
+              return () => replay;
+            }
+            const destination = await loadTenantNode(
+              tx,
+              tenantId,
+              dto.destination_parent_id,
+              'Destination group',
+            );
+            // Authority before topology, so an unauthorized caller learns
+            // nothing about the tree. A parentless node is its own source.
+            assertSourceAndDestinationAuthority(
+              actorScope,
+              leaf.id,
+              leaf.parent_organization_id ?? leaf.id,
+              destination.id,
+            );
+            const sourceId = assertMovableTopology(
+              leaf,
+              destination,
+              dto.expected_parent_id,
+            );
+            await assertLeafPaired(tx, tenantId, leaf.id);
+            return async () => {
+              await reparentLeaf(
+                tx,
+                tenantId,
+                leaf.id,
+                sourceId,
+                destination.id,
+              );
+              const fact = await tx.school_moves.create({
+                data: {
+                  tenant_id: tenantId,
+                  organization_id: leaf.id,
+                  from_parent_id: sourceId,
+                  to_parent_id: destination.id,
+                  reason: dto.reason,
+                  intent_id,
+                  request_digest: digest,
+                  actor_id: actorUserId,
+                },
+              });
+              await writeLifecycleAudit(tx, {
+                tenantId,
+                actorUserId,
+                action: 'SCHOOL_MOVE',
+                resourceType: 'organization',
+                resourceId: leaf.id,
+                changes: { move_id: fact.id },
+              });
+              return fact;
+            };
           });
-          await writeLifecycleAudit(tx, {
-            tenantId,
-            actorUserId,
-            action: 'SCHOOL_MOVE',
-            resourceType: 'organization',
-            resourceId: leaf.id,
-            changes: { move_id: fact.id },
-          });
-          return fact;
+          return execute();
         },
       );
     } catch (error) {

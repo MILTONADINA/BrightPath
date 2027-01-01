@@ -24,6 +24,8 @@ part 'tenant_subscription_activation_view.g.dart';
 /// * [activatedBy]
 /// * [activatedAt]
 /// * [createdAt]
+/// * [heldReason] - A payment is held for reconciliation
+/// * [paidEvidenceAt]
 /// * [subscription]
 @BuiltValue()
 abstract class TenantSubscriptionActivationView
@@ -65,6 +67,13 @@ abstract class TenantSubscriptionActivationView
 
   @BuiltValueField(wireName: r'created_at')
   DateTime get createdAt;
+
+  /// A payment is held for reconciliation
+  @BuiltValueField(wireName: r'held_reason')
+  String? get heldReason;
+
+  @BuiltValueField(wireName: r'paid_evidence_at')
+  DateTime? get paidEvidenceAt;
 
   @BuiltValueField(wireName: r'subscription')
   ActivatedSubscriptionResponse? get subscription;
@@ -163,6 +172,20 @@ class _$TenantSubscriptionActivationViewSerializer
       object.createdAt,
       specifiedType: const FullType(DateTime),
     );
+    yield r'held_reason';
+    yield object.heldReason == null
+        ? null
+        : serializers.serialize(
+            object.heldReason,
+            specifiedType: const FullType.nullable(String),
+          );
+    yield r'paid_evidence_at';
+    yield object.paidEvidenceAt == null
+        ? null
+        : serializers.serialize(
+            object.paidEvidenceAt,
+            specifiedType: const FullType.nullable(DateTime),
+          );
     yield r'subscription';
     yield object.subscription == null
         ? null
@@ -281,6 +304,22 @@ class _$TenantSubscriptionActivationViewSerializer
             specifiedType: const FullType(DateTime),
           ) as DateTime;
           result.createdAt = valueDes;
+          break;
+        case r'held_reason':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.heldReason = valueDes;
+          break;
+        case r'paid_evidence_at':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
+          if (valueDes == null) continue;
+          result.paidEvidenceAt = valueDes;
           break;
         case r'subscription':
           final valueDes = serializers.deserialize(

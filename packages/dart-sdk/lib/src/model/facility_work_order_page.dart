@@ -16,6 +16,7 @@ part 'facility_work_order_page.g.dart';
 /// * [data]
 /// * [hasMore]
 /// * [nextCursor]
+/// * [pagination]
 @BuiltValue()
 abstract class FacilityWorkOrderPage
     implements Built<FacilityWorkOrderPage, FacilityWorkOrderPageBuilder> {
@@ -27,6 +28,10 @@ abstract class FacilityWorkOrderPage
 
   @BuiltValueField(wireName: r'next_cursor')
   String? get nextCursor;
+
+  @BuiltValueField(wireName: r'pagination')
+  FacilityWorkOrderPagePaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
 
   FacilityWorkOrderPage._();
 
@@ -75,6 +80,11 @@ class _$FacilityWorkOrderPageSerializer
             object.nextCursor,
             specifiedType: const FullType.nullable(String),
           );
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(FacilityWorkOrderPagePaginationEnum),
+    );
   }
 
   @override
@@ -123,6 +133,13 @@ class _$FacilityWorkOrderPageSerializer
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(FacilityWorkOrderPagePaginationEnum),
+          ) as FacilityWorkOrderPagePaginationEnum;
+          result.pagination = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -150,4 +167,20 @@ class _$FacilityWorkOrderPageSerializer
     );
     return result.build();
   }
+}
+
+class FacilityWorkOrderPagePaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const FacilityWorkOrderPagePaginationEnum LIVE_KEYSET =
+      _$facilityWorkOrderPagePaginationEnum_LIVE_KEYSET;
+
+  static Serializer<FacilityWorkOrderPagePaginationEnum> get serializer =>
+      _$facilityWorkOrderPagePaginationEnumSerializer;
+
+  const FacilityWorkOrderPagePaginationEnum._(String name) : super(name);
+
+  static BuiltSet<FacilityWorkOrderPagePaginationEnum> get values =>
+      _$facilityWorkOrderPagePaginationEnumValues;
+  static FacilityWorkOrderPagePaginationEnum valueOf(String name) =>
+      _$facilityWorkOrderPagePaginationEnumValueOf(name);
 }

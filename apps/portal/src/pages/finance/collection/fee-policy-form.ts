@@ -17,13 +17,14 @@ import type {
   FeePolicyVersion,
 } from './collection-types';
 import { DUE_OFFSET_MAX } from './collection-types';
-import { isUuid } from './collection-ids';
 import { isCurrencyCode } from './collection-money';
 
 export type CohortChoice = 'all_grades' | 'grade_level';
 
 export interface FeeDraftForm {
   name: string;
+  /** The school the lists are asked for; sent on a create only. */
+  organization_id: string;
   academic_year_id: string;
   cohort: CohortChoice;
   cohort_grade_level_id: string;
@@ -49,6 +50,7 @@ export function splitList(raw: string): string[] {
 export function initialFeeDraftForm(draft: FeePolicyVersion | null): FeeDraftForm {
   return {
     name: draft?.name ?? '',
+    organization_id: draft?.organization_id ?? '',
     academic_year_id: draft?.academic_year_id ?? '',
     cohort:
       draft && !draft.cohort_all_grades && draft.cohort_grade_level_id
@@ -58,18 +60,10 @@ export function initialFeeDraftForm(draft: FeePolicyVersion | null): FeeDraftFor
     currency: draft?.currency ?? '',
     due_rule: draft?.due_rule ?? '',
     due_offset:
-      draft?.due_offset === null || draft?.due_offset === undefined
-        ? ''
-        : String(draft.due_offset),
+      draft?.due_offset === null || draft?.due_offset === undefined ? '' : String(draft.due_offset),
     discount_precedence: draft?.discount_precedence.join(', ') ?? '',
     fee_structure_ids: draft?.fee_structure_ids.join(', ') ?? '',
   };
-}
-
-function uuidListError(raw: string): string | null {
-  const entries = splitList(raw);
-  if (entries.length === 0) return 'List at least one fee structure.';
-  return entries.every(isUuid) ? null : 'Enter each fee structure as a UUID.';
 }
 
 function pathError(raw: string): string | null {
@@ -92,9 +86,7 @@ function dueOffsetError(rule: FeePolicyDueRule | '', raw: string): string | null
   }
   const offset = Number.parseInt(raw.trim(), 10);
   const max = DUE_OFFSET_MAX[rule];
-  return offset >= 1 && offset <= max
-    ? null
-    : `Due offset must be between 1 and ${max}.`;
+  return offset >= 1 && offset <= max ? null : `Due offset must be between 1 and ${max}.`;
 }
 
 /**
@@ -103,23 +95,18 @@ function dueOffsetError(rule: FeePolicyDueRule | '', raw: string): string | null
  */
 export function validateFeeDraftForm(
   form: FeeDraftForm,
-  { creating }: { creating: boolean },
+  { creating }: { creating: boolean }
 ): Partial<Record<FeeDraftField, string>> {
   const errors: Partial<Record<FeeDraftField, string>> = {};
   if (!form.name.trim()) errors.name = 'Fee name is required.';
   if (creating) {
-    if (!form.academic_year_id.trim()) {
-      errors.academic_year_id = 'Academic year is required.';
-    } else if (!isUuid(form.academic_year_id)) {
-      errors.academic_year_id = 'Enter the academic year as a UUID.';
+    if (!form.organization_id) errors.organization_id = 'Choose the school.';
+    if (!form.academic_year_id) {
+      errors.academic_year_id = 'Choose the academic year.';
     }
   }
-  if (form.cohort === 'grade_level') {
-    if (!form.cohort_grade_level_id.trim()) {
-      errors.cohort_grade_level_id = 'Grade level is required.';
-    } else if (!isUuid(form.cohort_grade_level_id)) {
-      errors.cohort_grade_level_id = 'Enter the grade level as a UUID.';
-    }
+  if (form.cohort === 'grade_level' && !form.cohort_grade_level_id) {
+    errors.cohort_grade_level_id = 'Choose the grade level.';
   }
   if (!form.currency.trim()) {
     errors.currency = 'Currency code (3 letters) is required.';
@@ -130,8 +117,9 @@ export function validateFeeDraftForm(
   if (dueOffset) errors.due_offset = dueOffset;
   const discount = pathError(form.discount_precedence);
   if (discount) errors.discount_precedence = discount;
-  const structures = uuidListError(form.fee_structure_ids);
-  if (structures) errors.fee_structure_ids = structures;
+  if (splitList(form.fee_structure_ids).length === 0) {
+    errors.fee_structure_ids = 'Choose at least one fee structure.';
+  }
   return errors;
 }
 
@@ -157,6 +145,7 @@ function draftFields(form: FeeDraftForm) {
 export function toCreateInput(form: FeeDraftForm): FeePolicyCreateInput {
   return {
     name: form.name.trim(),
+    organization_id: form.organization_id,
     academic_year_id: form.academic_year_id.trim(),
     ...draftFields(form),
   };
@@ -175,10 +164,8 @@ export function toUpdateInput(form: FeeDraftForm): FeePolicyUpdateInput {
     name: form.name.trim(),
     ...draftFields(form),
     cohort_all_grades: form.cohort === 'all_grades',
-    cohort_grade_level_id:
-      form.cohort === 'grade_level' ? form.cohort_grade_level_id.trim() : null,
+    cohort_grade_level_id: form.cohort === 'grade_level' ? form.cohort_grade_level_id.trim() : null,
     due_rule: form.due_rule === '' ? null : form.due_rule,
-    due_offset:
-      form.due_rule === '' ? null : Number.parseInt(form.due_offset.trim(), 10),
+    due_offset: form.due_rule === '' ? null : Number.parseInt(form.due_offset.trim(), 10),
   };
 }

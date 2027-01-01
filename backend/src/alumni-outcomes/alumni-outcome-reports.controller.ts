@@ -20,9 +20,8 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { StoredSchoolCapabilityGuard } from '../auth/role-grants/stored-school-capability.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
 import { ALUMNI_OUTCOMES_CAPABILITIES as CAP } from '../common/capabilities/alumni-outcomes.capabilities';
 import {
   AlumniOutcomesActivationGuard,
@@ -49,7 +48,11 @@ import { AlumniOutcomesCohortFrozenDto } from './dto/alumni-outcomes-command-res
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @ApiNotFoundResponse({ description: 'RELEASE.OPERATION.DISABLED or not found' })
 @Controller('alumni/outcomes')
-@UseGuards(SupabaseGuard, RolesGuard, AlumniOutcomesActivationGuard)
+@UseGuards(
+  SupabaseGuard,
+  AlumniOutcomesActivationGuard,
+  StoredSchoolCapabilityGuard,
+)
 export class AlumniOutcomeReportsController {
   constructor(
     private readonly employment: AlumniEmploymentOutcomesService,
@@ -57,7 +60,6 @@ export class AlumniOutcomeReportsController {
   ) {}
 
   @Post('cohorts')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({
     row: 'BP-BLUEPRINT-0727-001',
     capability: CAP.COHORT_FREEZE,
@@ -80,7 +82,6 @@ export class AlumniOutcomeReportsController {
 
   @Get('employment')
   @Throttle(ALUMNI_REPORT_THROTTLE)
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({
     row: 'BP-BLUEPRINT-0727-001',
     capability: CAP.EMPLOYMENT_REPORT_READ,
@@ -103,7 +104,6 @@ export class AlumniOutcomeReportsController {
 
   @Get('geography')
   @Throttle(ALUMNI_REPORT_THROTTLE)
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({
     row: 'BP-BLUEPRINT-0728-001',
     capability: CAP.GEOGRAPHY_READ,

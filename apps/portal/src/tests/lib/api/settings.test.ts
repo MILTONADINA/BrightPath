@@ -313,8 +313,10 @@ describe('Settings API', () => {
   describe('updateSchool', () => {
     it('should patch school', async () => {
       mockPatch.mockResolvedValue({ data: undefined });
+      mockGet.mockResolvedValueOnce({ data: { name: 'Original' } });
+      mockPost.mockResolvedValueOnce({ data: {} });
       await updateSchool('s1', { name: 'Updated' });
-      expect(mockPatch).toHaveBeenCalledWith('/organization/schools/s1', { name: 'Updated' });
+      expect(mockPost).toHaveBeenCalledWith('/organization/schools/s1/name-versions', { display_name: 'Updated', base_version: 0, intent_id: expect.any(String) }, expect.any(Object));
     });
   });
 

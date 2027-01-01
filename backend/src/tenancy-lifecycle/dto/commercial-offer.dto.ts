@@ -16,7 +16,7 @@ import {
 } from 'class-validator';
 
 const INTENT_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
-const DECIMAL_PATTERN = /^\d{1,12}(\.\d{1,2})?$/;
+const DECIMAL_PATTERN = /^\d{1,12}(\.\d{1,3})?$/;
 const RATE_PATTERN = /^\d(\.\d{1,4})?$/;
 
 export const OFFER_BILLING_PERIODS = ['agreement', 'month', 'year'] as const;

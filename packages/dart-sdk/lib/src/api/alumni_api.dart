@@ -25,9 +25,10 @@ import 'package:brightpath_api/src/model/alumni_contribution_accept_request_dto.
 import 'package:brightpath_api/src/model/alumni_contribution_complete_request_dto.dart';
 import 'package:brightpath_api/src/model/alumni_contribution_custody_controller_complete200_response.dart';
 import 'package:brightpath_api/src/model/alumni_contribution_custody_controller_correct201_response.dart';
+import 'package:brightpath_api/src/model/alumni_contribution_finance_link_controller_link_finance201_response.dart';
 import 'package:brightpath_api/src/model/alumni_contribution_index_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/alumni_contribution_linkable_controller_payments200_response.dart';
 import 'package:brightpath_api/src/model/alumni_contribution_model_controller_accept200_response.dart';
-import 'package:brightpath_api/src/model/alumni_contribution_model_controller_link_finance201_response.dart';
 import 'package:brightpath_api/src/model/alumni_contribution_model_controller_offer201_response.dart';
 import 'package:brightpath_api/src/model/alumni_contribution_read_controller_get200_response.dart';
 import 'package:brightpath_api/src/model/alumni_contributions_controller_find_donations200_response.dart';
@@ -1273,6 +1274,114 @@ class AlumniApi {
     );
   }
 
+  /// Link a monetary contribution to one exact finance settlement (FR-005, US-44.3)
+  ///
+  ///
+  /// Parameters:
+  /// * [linkFinanceContributionDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AlumniContributionFinanceLinkControllerLinkFinance201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<
+          Response<
+              AlumniContributionFinanceLinkControllerLinkFinance201Response>>
+      alumniContributionFinanceLinkControllerLinkFinance({
+    required LinkFinanceContributionDto linkFinanceContributionDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/contributions/finance-links';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(LinkFinanceContributionDto);
+      _bodyData = _serializers.serialize(linkFinanceContributionDto,
+          specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AlumniContributionFinanceLinkControllerLinkFinance201Response?
+        _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AlumniContributionFinanceLinkControllerLinkFinance201Response),
+            ) as AlumniContributionFinanceLinkControllerLinkFinance201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+        AlumniContributionFinanceLinkControllerLinkFinance201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// List an alumnus contribution families with separate authoritative instants (US-44.1, FR-007)
   ///
   ///
@@ -1363,6 +1472,106 @@ class AlumniApi {
     }
 
     return Response<AlumniContributionIndexControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Collected payments not yet linked (keyset, &lt;&#x3D;100)
+  ///
+  ///
+  /// Parameters:
+  /// * [organizationId]
+  /// * [after]
+  /// * [limit]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AlumniContributionLinkableControllerPayments200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AlumniContributionLinkableControllerPayments200Response>>
+      alumniContributionLinkableControllerPayments({
+    required String organizationId,
+    String? after,
+    num? limit,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/contributions/finance-links/payments';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      r'organization_id': encodeQueryParameter(
+          _serializers, organizationId, const FullType(String)),
+      if (after != null)
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AlumniContributionLinkableControllerPayments200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AlumniContributionLinkableControllerPayments200Response),
+            ) as AlumniContributionLinkableControllerPayments200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniContributionLinkableControllerPayments200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1473,110 +1682,6 @@ class AlumniApi {
     }
 
     return Response<AlumniContributionModelControllerAccept200Response>(
-      data: _responseData,
-      headers: _response.headers,
-      isRedirect: _response.isRedirect,
-      requestOptions: _response.requestOptions,
-      redirects: _response.redirects,
-      statusCode: _response.statusCode,
-      statusMessage: _response.statusMessage,
-      extra: _response.extra,
-    );
-  }
-
-  /// Link a monetary contribution to one exact finance settlement (FR-005, US-44.3)
-  ///
-  ///
-  /// Parameters:
-  /// * [linkFinanceContributionDto]
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future] containing a [Response] with a [AlumniContributionModelControllerLinkFinance201Response] as data
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<AlumniContributionModelControllerLinkFinance201Response>>
-      alumniContributionModelControllerLinkFinance({
-    required LinkFinanceContributionDto linkFinanceContributionDto,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/alumni/contributions/finance-links';
-    final _options = Options(
-      method: r'POST',
-      headers: <String, dynamic>{
-        ...?headers,
-      },
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {
-            'type': 'http',
-            'scheme': 'bearer',
-            'name': 'supabase-jwt',
-          },
-        ],
-        ...?extra,
-      },
-      contentType: 'application/json',
-      validateStatus: validateStatus,
-    );
-
-    dynamic _bodyData;
-
-    try {
-      const _type = FullType(LinkFinanceContributionDto);
-      _bodyData = _serializers.serialize(linkFinanceContributionDto,
-          specifiedType: _type);
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _options.compose(
-          _dio.options,
-          _path,
-        ),
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    final _response = await _dio.request<Object>(
-      _path,
-      data: _bodyData,
-      options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    AlumniContributionModelControllerLinkFinance201Response? _responseData;
-
-    try {
-      final rawResponse = _response.data;
-      _responseData = rawResponse == null
-          ? null
-          : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                  AlumniContributionModelControllerLinkFinance201Response),
-            ) as AlumniContributionModelControllerLinkFinance201Response;
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _response.requestOptions,
-        response: _response,
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    return Response<AlumniContributionModelControllerLinkFinance201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

@@ -108,6 +108,7 @@ describe('BPB-LMS-CONTENT D4 joined journey', () => {
     };
     const links: Array<{ student_id: string }> = [{ student_id: 'stu1' }];
     const prisma: any = {
+      $transaction: (fn: (tx: object) => Promise<unknown>) => fn(prisma),
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
       },
@@ -118,6 +119,17 @@ describe('BPB-LMS-CONTENT D4 joined journey', () => {
       student_guardians: {
         findMany: jest.fn(() => Promise.resolve([...links])),
       },
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          id: 'grant-1',
+          projection: 'content',
+          state: 'approved',
+          publication_version: 1,
+          in_window: true,
+          verified: true,
+          held: false,
+        },
+      ]),
       lms_material_guardian_grants: {
         findMany: jest.fn().mockResolvedValue([
           {
@@ -125,6 +137,7 @@ describe('BPB-LMS-CONTENT D4 joined journey', () => {
             material_id: 'm1',
             student_id: 'stu1',
             guardian_user_id: 'g1',
+            id: 'grant-1',
             purpose: 'learning_content',
             projection: 'content',
             revoked_at: null,

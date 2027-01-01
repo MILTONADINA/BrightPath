@@ -35,8 +35,17 @@ export const RECORD_SCREEN_APPROVER_LISTS: Readonly<
   'security.retention_policy': 'security.retention_policy.draft.read',
   'security.round_assignments': 'security.round.assignment.read',
   'institution.programme': 'university.programme.draft_list',
+  'lms.guardian_access': 'lms.access.list',
+  'lms.accommodations': 'lms.access.list',
   'progression.policy': 'progression.policy.versions.list',
+  'university.research_catalogue':
+    'university.research_catalogue.activation_list',
+  'access.duty_conflicts': 'access.duty_rules.school.draft_list',
   'academic.subject_catalogue': 'academic.subject_catalogue.draft_list',
+  // Feature 67 FR-013, feature 69 FR-002.a: one records screen, three families.
+  'lms.discussion_holds': 'lms.governed.record.list',
+  'lms.discussion_retention': 'lms.governed.record.list',
+  'lms.offline_quiz_proofs': 'lms.governed.record.list',
 });
 
 const restricted = () => isReleaseRestrictedRuntime(process.env);
@@ -49,17 +58,28 @@ export function recordScreenVocabulary(): string[] {
     : [MINE, ...new Set(Object.values(RECORD_SCREEN_APPROVER_LISTS))];
 }
 
-/** Development/test only. The same live link as the own-record route. */
+/**
+ * Development/test only. The same live link as the own-record route. The
+ * acting school narrows it. PROVISIONAL (J081 AC1): a learner with no role row
+ * and no grant has no acting school, so the linked record itself names it.
+ */
 export async function ownOptionScreen(
   prisma: PrismaService,
   tenant: string,
   school: string | null,
   actor: string,
 ) {
-  if (restricted() || !tenant || !school || !actor) return [];
+  if (restricted() || !tenant || !actor) return [];
   try {
     const learner = await prisma.students.findFirst({
-      where: linkedLearner(tenant, school, actor),
+      where: school
+        ? linkedLearner(tenant, school, actor)
+        : {
+            tenant_id: tenant,
+            profile_id: actor,
+            current_status: 'active',
+            deleted_at: null,
+          },
       select: { id: true },
     });
     return learner ? [MINE] : [];

@@ -38,6 +38,8 @@ extension _AttendanceMarkingLoader on _AttendanceMarkingBodyState {
         _students = result.students;
         _loadedCalendarDay = result.calendarDay;
       });
+      final register = _register;
+      if (register != null) return await _openRegister(register, result);
       await _loadConfigured();
       if (!mounted) return;
       final server = {
@@ -88,7 +90,8 @@ extension _AttendanceMarkingLoader on _AttendanceMarkingBodyState {
         );
         final rosterIds = {for (final e in roster.entries) e.learnerId};
         final listed = {for (final s in _students) s.id};
-        if (rosterIds.length != listed.length || !listed.containsAll(rosterIds)) {
+        if (rosterIds.length != listed.length ||
+            !listed.containsAll(rosterIds)) {
           notice = 'The class list differs from the attendance roster on the '
               'server. Reload the class before marking.';
         }
@@ -102,5 +105,34 @@ extension _AttendanceMarkingLoader on _AttendanceMarkingBodyState {
       _configured = notice == null ? roster : null;
       _configuredError = notice;
     });
+  }
+
+  Widget _buildErrorState() {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.error_outline,
+            size: 48,
+            color: Theme.of(context).colorScheme.error,
+          ),
+          const SizedBox(height: 16),
+          Text(context.l10n.failedLoadStudents),
+          const SizedBox(height: 8),
+          FilledButton(
+            onPressed: () {
+              // ignore: invalid_use_of_protected_member
+              setState(() {
+                _isLoadingStudents = true;
+                _loadError = null;
+              });
+              _loadStudents();
+            },
+            child: Text(context.l10n.retry),
+          ),
+        ],
+      ),
+    );
   }
 }

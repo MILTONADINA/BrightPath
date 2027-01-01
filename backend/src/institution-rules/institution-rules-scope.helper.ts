@@ -6,6 +6,10 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  requireLiveRuleDuty,
+  type RuleDuty,
+} from './institution-rule-duty.helper';
 
 /**
  * Feature 62 FR-006/007/008 service primitives shared by the vocabulary,
@@ -27,8 +31,15 @@ export interface InstitutionRulesScope {
 }
 
 export interface InstitutionRulesRequest {
-  user?: { sub?: string | null; tenant_id?: string | null };
+  user?: {
+    sub?: string | null;
+    tenant_id?: string | null;
+    actorSub?: string;
+    impersonationSessionId?: string;
+  };
   headers?: Record<string, string | string[] | undefined>;
+  body?: { organization_id?: unknown };
+  organizationScope?: { tenantWide: false; organizationIds: string[] };
   institutionRulesScope?: InstitutionRulesScope;
 }
 
@@ -45,12 +56,13 @@ export interface InstitutionRulesContext {
  */
 export function rulesContextOf(
   req: InstitutionRulesRequest,
-  organizationId: string,
+  organizationId: unknown,
 ): InstitutionRulesContext {
   const tenantId = requireTenantId(req.user?.tenant_id);
   const userId = requireActorId(req.user?.sub);
   const scope = req.institutionRulesScope;
   if (
+    typeof organizationId !== 'string' ||
     !scope ||
     scope.tenantId !== tenantId ||
     !scope.organizationIds.includes(organizationId)
@@ -104,6 +116,7 @@ export interface VersionRow {
 }
 
 export interface AppendVersionInput<T extends VersionRow> {
+  ruleDuty?: RuleDuty;
   baseVersionNo: number;
   digest: string;
   findIntent: (db: Db) => Promise<T | null>;
@@ -151,13 +164,18 @@ export async function appendVersion<T extends VersionRow>(
   ctx: InstitutionRulesContext,
   input: AppendVersionInput<T>,
 ): Promise<AppendVersionResult<T>> {
+  const duty = input.ruleDuty;
+  const replay = async (row: T) => {
+    if (duty)
+      await prisma.$transaction((tx) => requireLiveRuleDuty(tx, ctx, duty));
+    if (row.intent_digest !== input.digest) intentConflict();
+    return { row, replayed: true };
+  };
   const prior = await input.findIntent(prisma);
-  if (prior) {
-    if (prior.intent_digest !== input.digest) intentConflict();
-    return { row: prior, replayed: true };
-  }
+  if (prior) return replay(prior);
   try {
     const row = await prisma.$transaction(async (tx) => {
+      if (duty) await requireLiveRuleDuty(tx, ctx, duty);
       const latest = await input.findLatest(tx);
       const current = latest?.version_no ?? 0;
       if (current !== input.baseVersionNo) versionConflict(current);
@@ -180,10 +198,7 @@ export async function appendVersion<T extends VersionRow>(
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
     const raced = await input.findIntent(prisma);
-    if (raced) {
-      if (raced.intent_digest !== input.digest) intentConflict();
-      return { row: raced, replayed: true };
-    }
+    if (raced) return replay(raced);
     const latest = await input.findLatest(prisma);
     return versionConflict(latest?.version_no ?? null);
   }

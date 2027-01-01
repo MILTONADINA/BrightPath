@@ -21,14 +21,20 @@ class AttendanceDailySnapshot {
   final String baseUpdatedAt;
   final Map<String, String> studentStatuses;
 
+  /// The server register's id. Null for a known-absent day and for a cache
+  /// written before the id was kept.
+  final String? recordId;
+
   const AttendanceDailySnapshot({
     required this.baseUpdatedAt,
     required this.studentStatuses,
+    this.recordId,
   });
 
   const AttendanceDailySnapshot.knownAbsent()
       : baseUpdatedAt = attendanceAbsentCreateFence,
-        studentStatuses = const {};
+        studentStatuses = const {},
+        recordId = null;
 
   static AttendanceDailySnapshot? fromRecord(Map<String, dynamic> record) {
     final base = record['updated_at']?.toString() ?? '';
@@ -45,6 +51,7 @@ class AttendanceDailySnapshot {
     return AttendanceDailySnapshot(
       baseUpdatedAt: base,
       studentStatuses: statuses,
+      recordId: record['id']?.toString(),
     );
   }
 }

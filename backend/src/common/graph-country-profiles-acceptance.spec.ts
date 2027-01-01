@@ -398,13 +398,19 @@ describe('country profiles acceptance', () => {
       refusal: 'VERIFIER_NOT_CONFIGURED',
       authority_unavailable: true,
     });
-    const service = new CountryProfilesService({} as unknown as PrismaService);
+    const saved = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    const service = new CountryProfilesService(
+      {} as unknown as PrismaService,
+      {} as never,
+    );
     await expect(
       service.select(
         { tenantId: 't', actorId: 'a', requestedOrganizationId: 'o' },
         { country_code: 'NG', version: 1, intent_id: 'i' } as never,
       ),
     ).rejects.toMatchObject({ code: ErrorCode.RELEASE_AUTHORITY_UNAVAILABLE });
+    process.env.NODE_ENV = saved;
   });
 
   it('BP-BLUEPRINT-0386-R02-AC-001: Remove operation metadata and revoke a profile during an initiated', () => {

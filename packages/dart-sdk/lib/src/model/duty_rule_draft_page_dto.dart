@@ -5,6 +5,7 @@
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/duty_rule_draft_item_dto.dart';
 import 'package:built_collection/built_collection.dart';
+import 'package:brightpath_api/src/model/duty_choice_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -13,6 +14,8 @@ part 'duty_rule_draft_page_dto.g.dart';
 /// DutyRuleDraftPageDto
 ///
 /// Properties:
+/// * [duties] - Every duty a school can grant by name, for the picker
+/// * [historicalDuties] - Display only: labels for retired duties in prior versions
 /// * [currentVersion] - The newest published version of this scope
 /// * [items]
 /// * [nextCursor]
@@ -20,6 +23,14 @@ part 'duty_rule_draft_page_dto.g.dart';
 @BuiltValue()
 abstract class DutyRuleDraftPageDto
     implements Built<DutyRuleDraftPageDto, DutyRuleDraftPageDtoBuilder> {
+  /// Every duty a school can grant by name, for the picker
+  @BuiltValueField(wireName: r'duties')
+  BuiltList<DutyChoiceDto> get duties;
+
+  /// Display only: labels for retired duties in prior versions
+  @BuiltValueField(wireName: r'historical_duties')
+  BuiltList<DutyChoiceDto> get historicalDuties;
+
   /// The newest published version of this scope
   @BuiltValueField(wireName: r'current_version')
   num get currentVersion;
@@ -63,6 +74,16 @@ class _$DutyRuleDraftPageDtoSerializer
     DutyRuleDraftPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'duties';
+    yield serializers.serialize(
+      object.duties,
+      specifiedType: const FullType(BuiltList, [FullType(DutyChoiceDto)]),
+    );
+    yield r'historical_duties';
+    yield serializers.serialize(
+      object.historicalDuties,
+      specifiedType: const FullType(BuiltList, [FullType(DutyChoiceDto)]),
+    );
     yield r'current_version';
     yield serializers.serialize(
       object.currentVersion,
@@ -111,6 +132,20 @@ class _$DutyRuleDraftPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'duties':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(DutyChoiceDto)]),
+          ) as BuiltList<DutyChoiceDto>;
+          result.duties.replace(valueDes);
+          break;
+        case r'historical_duties':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(DutyChoiceDto)]),
+          ) as BuiltList<DutyChoiceDto>;
+          result.historicalDuties.replace(valueDes);
+          break;
         case r'current_version':
           final valueDes = serializers.deserialize(
             value,

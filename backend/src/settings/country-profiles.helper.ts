@@ -6,15 +6,15 @@ import type {
   tenant_label_sets,
 } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
-import { withoutUnprovenPlatformLabels } from '../auth/platform-operator-authority.helper';
-import type { RoleGrantClient } from '../auth/role-grants/role-grant.resolver';
+import type { AuthoritySourceResolver } from '../auth/role-grants/authority-source.resolver';
+import {
+  holdsCapability,
+  isStaffMemberOfSchool,
+  type CapabilityHoldingClient,
+} from '../auth/role-grants/school-capability-holding.helper';
 import { DomainException, ErrorCode } from '../common/errors';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
-import {
-  COUNTRY_PROFILE_CAPABILITIES,
-  holdsCountryProfileCapability,
-  type CountryProfileRoleRow,
-} from '../common/capabilities/country-profiles.capabilities';
+import { COUNTRY_PROFILE_CAPABILITIES } from '../common/capabilities/country-profiles.capabilities';
 import { validateCountryProfileVersion } from '../common/country-profiles/profile-proposal.validator';
 import {
   parseLocaleRuleSet,
@@ -45,17 +45,50 @@ export interface CountryProfilePrincipal {
   readonly tenantId: string;
   readonly actorId: string;
   readonly organizationId: string;
-  readonly roleRows: readonly CountryProfileRoleRow[];
+  /** This session proved a second factor; absent counts as not proven. */
+  readonly secondFactorProven?: boolean;
 }
 
-type ScopeReader = Pick<PrismaService, 'user_roles' | 'organizations'>;
+type ScopeReader = CapabilityHoldingClient &
+  Pick<PrismaService, 'user_roles' | 'organizations'>;
+
+/** A read cut short can only hide a school, never add one. */
+const GRANT_SCHOOL_CAP = 200;
+
+/** Schools where the person is staff by stored grants alone (no label row). */
+async function grantSchools(
+  prisma: ScopeReader,
+  tenantId: string,
+  actorId: string,
+): Promise<string[]> {
+  const rows = await prisma.access_grants.findMany({
+    where: {
+      tenant_id: tenantId,
+      principal_id: actorId,
+      scope_kind: 'SCHOOL',
+      status: 'ACTIVE',
+    },
+    select: { organization_id: true },
+    distinct: ['organization_id'],
+    orderBy: { organization_id: 'asc' },
+    take: GRANT_SCHOOL_CAP,
+  });
+  const schools: string[] = [];
+  const now = new Date();
+  for (const { organization_id: id } of rows) {
+    if (id && (await isStaffMemberOfSchool(tenantId, id, actorId, now, prisma)))
+      schools.push(id);
+  }
+  return schools;
+}
 
 /**
  * Resolve the caller's leaf school from the verified principal. A requested
- * school (x-organization-id) must be one the caller holds a role row in (or the
- * caller holds a tenant-wide row) AND belong to the caller's tenant; otherwise
- * the scope is foreign and answers 404. Without a header the caller must hold
- * exactly one school-scoped row; anything else is ambiguous.
+ * school (x-organization-id) must be one the caller is staff of by stored grant
+ * or holds a role row in (or holds a tenant-wide row) AND belong to the
+ * caller's tenant; otherwise the scope is foreign and answers 404. Without a
+ * header exactly one such school must exist; anything else is ambiguous. This
+ * only finds the school: each act is then decided by its named capability.
  */
 export async function resolveCountryProfilePrincipal(
   prisma: ScopeReader,
@@ -73,9 +106,10 @@ export async function resolveCountryProfilePrincipal(
   const tenantWide = roleRows.some((row) => row.organization_id === null);
   const scoped = [
     ...new Set(
-      roleRows
-        .map((row) => row.organization_id)
-        .filter((id): id is string => !!id),
+      [
+        ...roleRows.map((row) => row.organization_id),
+        ...(await grantSchools(prisma, tenantId, actorId)),
+      ].filter((id): id is string => !!id),
     ),
   ];
   let organizationId: string | null = null;
@@ -93,7 +127,7 @@ export async function resolveCountryProfilePrincipal(
       organizationId = requestedOrganizationId;
   } else if (!tenantWide && scoped.length === 1) {
     organizationId = scoped[0];
-  } else if (roleRows.length > 0) {
+  } else if (roleRows.length > 0 || scoped.length > 0) {
     throw new DomainException(
       ErrorCode.COUNTRY_PROFILE_SCOPE_REQUIRED,
       'Choose the school this applies to.',
@@ -104,7 +138,7 @@ export async function resolveCountryProfilePrincipal(
       where: { id: organizationId, tenant_id: tenantId },
       select: { id: true },
     });
-    if (school) return { tenantId, actorId, organizationId, roleRows };
+    if (school) return { tenantId, actorId, organizationId };
   }
   logger.warn('country_profile.scope.denied scope_class=school');
   throw new DomainException(
@@ -113,20 +147,24 @@ export async function resolveCountryProfilePrincipal(
   );
 }
 
-/** Capability check at the leaf; deny-by-default (OWNER-GRANT-001 undecided). */
-export function assertCountryProfileCapability(
-  principal: Pick<CountryProfilePrincipal, 'roleRows' | 'organizationId'>,
+/** The named school capability at the resolved school, and nothing else. */
+export async function assertCountryProfileCapability(
+  prisma: CapabilityHoldingClient,
+  principal: CountryProfilePrincipal,
   capability: string,
-  operation: string,
-): void {
-  const allowed = holdsCountryProfileCapability({
+): Promise<void> {
+  const held = await holdsCapability(
+    principal.tenantId,
+    principal.organizationId,
     capability,
-    roleRows: principal.roleRows,
-    organizationId: principal.organizationId,
-  });
-  if (!allowed) {
+    principal.actorId,
+    new Date(),
+    prisma,
+    principal.secondFactorProven === true,
+  );
+  if (!held) {
     logger.warn(
-      `country_profile.capability.denied operation=${operation} scope_class=school`,
+      `country_profile.capability.denied operation=${capability} scope_class=school`,
     );
     throw new DomainException(
       ErrorCode.COUNTRY_PROFILE_CAPABILITY_REQUIRED,
@@ -135,28 +173,19 @@ export function assertCountryProfileCapability(
   }
 }
 
-/** Platform operator = holder of the catalogue capability on a global row. */
+/**
+ * Platform operator = the signed roster names the person for the catalogue duty
+ * and they hold a live platform_operator grant. A role label is never read.
+ */
 export async function isCatalogueOperator(
-  prisma: Pick<PrismaService, 'user_roles'> & RoleGrantClient,
+  sources: Pick<AuthoritySourceResolver, 'decide'>,
   actorId: string,
 ): Promise<boolean> {
-  const storedRows = await prisma.user_roles.findMany({
-    // prisma-scan-allow-unbounded: complete global role set for one decision.
-    where: { user_id: actorId, tenant_id: null, organization_id: null },
-    select: { role: true, organization_id: true },
-    distinct: ['role'],
-  });
-  // INV-AUTHZ-350: the platform label needs a live operator grant.
-  const globalRows = await withoutUnprovenPlatformLabels(
-    prisma,
-    actorId,
-    storedRows,
-  );
-  return holdsCountryProfileCapability({
+  const decision = await sources.decide({
     capability: COUNTRY_PROFILE_CAPABILITIES.CATALOGUE_PUBLISH,
-    roleRows: globalRows,
-    organizationId: null,
+    personId: actorId,
   });
+  return decision.granted;
 }
 
 type CatalogueRow = country_profile_versions;
@@ -246,6 +275,7 @@ export async function listCatalogue(
   const last = page[page.length - 1];
   return {
     items: page.map(toSummary),
+    pagination: 'LIVE_KEYSET' as const,
     next_cursor:
       rows.length > limit && last
         ? encodeCatalogueCursor(last.country_code, last.version)
@@ -678,8 +708,46 @@ export function sameContent(
 }
 
 /**
- * PUT /platform/country-profiles/:code. A PROPOSAL may be revised or promoted to
- * EVIDENCED; an EVIDENCED version may only be RETIRED with identical content;
+ * Two operators publish (CTO default 22): EVIDENCED only over a stored
+ * PROPOSAL, restated exactly, by an operator who never wrote that proposal.
+ * Runs under the version's lock, so the proposal cannot change underneath.
+ */
+async function assertSecondPublisher(
+  tx: Prisma.TransactionClient,
+  existing: CatalogueRow | null,
+  actorId: string,
+  code: string,
+  dto: CountryProfileUpsertDto,
+): Promise<void> {
+  const authored =
+    existing &&
+    (existing.created_by_operator === actorId ||
+      (await tx.country_profile_catalogue_events.findFirst({
+        where: {
+          country_code: code,
+          version: dto.version,
+          event: 'country_profile.version.proposed',
+          actor_user_id: actorId,
+        },
+        select: { id: true },
+      })) !== null);
+  if (!existing || authored) {
+    throw new DomainException(
+      ErrorCode.COUNTRY_PROFILE_CAPABILITY_REQUIRED,
+      'Another operator must publish a proposal you did not write.',
+    );
+  }
+  if (!sameContent(existing, code, dto)) {
+    throw new DomainException(
+      ErrorCode.COUNTRY_PROFILE_STALE_BASE,
+      'Someone changed this; review.',
+    );
+  }
+}
+
+/**
+ * PUT /platform/country-profiles/:code. A PROPOSAL may be revised, or published
+ * as EVIDENCED by a second operator; an EVIDENCED version may only be RETIRED with identical content;
  * RETIRED is terminal. Each change appends a catalogue event in the same
  * transaction (country_profile.version.published / .proposed / .retired).
  */
@@ -688,6 +756,8 @@ export function upsertCatalogueVersion(
   actorId: string,
   code: string,
   dto: CountryProfileUpsertDto,
+  /** The writer's authority, read again once the lock is held. */
+  recheck?: (tx: Prisma.TransactionClient) => Promise<void>,
 ) {
   const reasons = catalogueUpsertRefusals(code, dto);
   if (reasons.length > 0) {
@@ -702,6 +772,7 @@ export function upsertCatalogueVersion(
     'country_profile_version',
     [code, dto.version],
     async (tx) => {
+      await recheck?.(tx);
       const key = {
         country_code_version: { country_code: code, version: dto.version },
       };
@@ -716,7 +787,9 @@ export function upsertCatalogueVersion(
           replay.country_code !== code ||
           replay.version !== dto.version ||
           replay.to_status !== dto.status ||
-          !row
+          replay.actor_user_id !== actorId ||
+          !row ||
+          !sameContent(row, code, dto)
         ) {
           throw new DomainException(
             ErrorCode.COUNTRY_PROFILE_INTENT_CONFLICT,
@@ -728,6 +801,12 @@ export function upsertCatalogueVersion(
       const existing = await tx.country_profile_versions.findUnique({
         where: key,
       });
+      if (
+        dto.status === 'EVIDENCED' &&
+        (!existing || existing.status === 'PROPOSAL')
+      ) {
+        await assertSecondPublisher(tx, existing, actorId, code, dto);
+      }
       const now = new Date();
       let row: CatalogueRow;
       if (!existing) {

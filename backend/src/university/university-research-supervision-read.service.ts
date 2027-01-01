@@ -18,6 +18,7 @@ import {
   type UniversityResearchSupervisionCapacityQueryDto,
   type UniversityResearchSupervisionCapacityViewDto,
 } from './dto/university-research-supervision-read.dto';
+import { inForceRowId } from './examination-policies/published-policy.helper';
 
 /**
  * UniversityResearchSupervisionReadService - FR-018 / FR-022 / US-77.2.
@@ -83,6 +84,7 @@ export class UniversityResearchSupervisionReadService {
 
     const ruleRow = await this.prisma.supervision_rules.findFirst({
       where: {
+        id: await inForceRowId(this.prisma, project, 'supervision_rules', now),
         ...scope,
         programme_id: project.programId,
         AND: effectiveAt(now),

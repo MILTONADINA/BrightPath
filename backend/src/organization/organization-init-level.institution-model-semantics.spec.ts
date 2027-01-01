@@ -10,6 +10,11 @@ import { BrightPathValidationPipe } from '../common/validation/brightpath-valida
 import { InitializeOrgDto, SetupType } from './dto/initialize-org.dto';
 import { OrganizationInitService } from './organization-init.service';
 
+// The founding classification has its own spec and whole-way test.
+jest.mock('./organization-institution-founding.helper', () => ({
+  recordFoundingClassification: jest.fn(),
+}));
+
 jest.mock('./organization-init-authz.guard', () => ({
   resolveInitializationScope: jest
     .fn()

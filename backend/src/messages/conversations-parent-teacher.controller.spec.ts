@@ -1,3 +1,4 @@
+import { PrismaService } from '../prisma/prisma.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConversationsParentTeacherController } from './conversations-parent-teacher.controller';
 import { ConversationsParentTeacherService } from './conversations-parent-teacher.service';
@@ -19,6 +20,7 @@ describe('ConversationsParentTeacherController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ConversationsParentTeacherController],
       providers: [
+        { provide: PrismaService, useValue: {} },
         { provide: ConversationsParentTeacherService, useValue: service },
       ],
     })

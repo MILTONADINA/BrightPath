@@ -8,6 +8,11 @@ import type { UniversityAuthorizationContext } from './university-authorization-
 import { tertiaryOrganizationWhere } from './university-tertiary-scope.helper';
 import { assertDepartmentChairInOrganization } from './university-department-fk.helper';
 import {
+  lockDepartmentSchool,
+  lockFacultySchool,
+  managedStructureWrite,
+} from './university-structure-write.helper';
+import {
   createdDepartmentView,
   updatedDepartmentView,
 } from './university-departments-view.helper';
@@ -27,48 +32,47 @@ export class UniversityDepartmentsMutationsService {
     },
   ) {
     const { tenantId } = context;
-    const faculty = await this.prisma.faculties.findFirst({
-      where: {
-        id: data.faculty_id,
-        tenant_id: tenantId,
-        ...(await tertiaryOrganizationWhere(
-          this.prisma,
-          context,
-          'department.write',
-        )),
-      },
-      select: { id: true, organization_id: true },
-    });
-    if (!faculty)
-      throw new NotFoundException(
-        `Faculty with ID ${data.faculty_id} not found`,
+    return managedStructureWrite(this.prisma, context, async (tx, live) => {
+      await lockFacultySchool(tx, tenantId, data.faculty_id);
+      const faculty = await tx.faculties.findFirst({
+        where: {
+          id: data.faculty_id,
+          tenant_id: tenantId,
+          ...(await tertiaryOrganizationWhere(tx, live, 'department.write')),
+        },
+        select: { id: true, organization_id: true },
+      });
+      if (!faculty)
+        throw new NotFoundException(
+          `Faculty with ID ${data.faculty_id} not found`,
+        );
+      await assertDepartmentChairInOrganization(
+        tx,
+        tenantId,
+        faculty.organization_id,
+        data.chair_id,
       );
-    await assertDepartmentChairInOrganization(
-      this.prisma,
-      tenantId,
-      faculty.organization_id,
-      data.chair_id,
-    );
-    const existing = await this.prisma.academic_departments.findFirst({
-      where: { tenant_id: tenantId, code: data.code.toUpperCase() },
+      const existing = await tx.academic_departments.findFirst({
+        where: { tenant_id: tenantId, code: data.code.toUpperCase() },
+      });
+      if (existing)
+        throw new ConflictException(
+          `Department with code ${data.code} already exists`,
+        );
+      const department = await tx.academic_departments.create({
+        data: {
+          tenant_id: tenantId,
+          faculty_id: data.faculty_id,
+          name: data.name.trim(),
+          code: data.code.toUpperCase().trim(),
+          description: data.description?.trim() || null,
+          chair_id: data.chair_id || null,
+          is_active: true,
+        },
+        include: { faculties: { select: { faculty_name: true } } },
+      });
+      return createdDepartmentView(department);
     });
-    if (existing)
-      throw new ConflictException(
-        `Department with code ${data.code} already exists`,
-      );
-    const department = await this.prisma.academic_departments.create({
-      data: {
-        tenant_id: tenantId,
-        faculty_id: data.faculty_id,
-        name: data.name.trim(),
-        code: data.code.toUpperCase().trim(),
-        description: data.description?.trim() || null,
-        chair_id: data.chair_id || null,
-        is_active: true,
-      },
-      include: { faculties: { select: { faculty_name: true } } },
-    });
-    return createdDepartmentView(department);
   }
 
   async updateDepartment(
@@ -84,91 +88,85 @@ export class UniversityDepartmentsMutationsService {
     },
   ) {
     const { tenantId } = context;
-    const existing = await this.prisma.academic_departments.findFirst({
-      where: {
-        id,
-        tenant_id: tenantId,
-        faculties: {
-          tenant_id: tenantId,
-          ...(await tertiaryOrganizationWhere(
-            this.prisma,
-            context,
-            'department.write',
-          )),
-        },
-      },
-      include: { faculties: { select: { organization_id: true } } },
-    });
-    if (!existing)
-      throw new NotFoundException(`Department with ID ${id} not found`);
-    let destinationOrganizationId = existing.faculties.organization_id;
-    if (data.faculty_id) {
-      const faculty = await this.prisma.faculties.findFirst({
+    return managedStructureWrite(this.prisma, context, async (tx, live) => {
+      await lockDepartmentSchool(tx, tenantId, id);
+      if (data.faculty_id)
+        await lockFacultySchool(tx, tenantId, data.faculty_id);
+      const existing = await tx.academic_departments.findFirst({
         where: {
-          id: data.faculty_id,
+          id,
           tenant_id: tenantId,
-          ...(await tertiaryOrganizationWhere(
-            this.prisma,
-            context,
-            'department.write',
-          )),
+          faculties: {
+            tenant_id: tenantId,
+            ...(await tertiaryOrganizationWhere(tx, live, 'department.write')),
+          },
         },
-        select: { id: true, organization_id: true },
+        include: { faculties: { select: { organization_id: true } } },
       });
-      if (!faculty)
-        throw new NotFoundException(
-          `Faculty with ID ${data.faculty_id} not found`,
+      if (!existing)
+        throw new NotFoundException(`Department with ID ${id} not found`);
+      let destinationOrganizationId = existing.faculties.organization_id;
+      if (data.faculty_id) {
+        const faculty = await tx.faculties.findFirst({
+          where: {
+            id: data.faculty_id,
+            tenant_id: tenantId,
+            ...(await tertiaryOrganizationWhere(tx, live, 'department.write')),
+          },
+          select: { id: true, organization_id: true },
+        });
+        if (!faculty)
+          throw new NotFoundException(
+            `Faculty with ID ${data.faculty_id} not found`,
+          );
+        destinationOrganizationId = faculty.organization_id;
+      }
+      if (data.chair_id != null)
+        await assertDepartmentChairInOrganization(
+          tx,
+          tenantId,
+          destinationOrganizationId,
+          data.chair_id,
         );
-      destinationOrganizationId = faculty.organization_id;
-    }
-    if (data.chair_id != null)
-      await assertDepartmentChairInOrganization(
-        this.prisma,
-        tenantId,
-        destinationOrganizationId,
-        data.chair_id,
-      );
-    if (data.code && data.code.toUpperCase() !== existing.code) {
-      const duplicate = await this.prisma.academic_departments.findFirst({
+      if (data.code && data.code.toUpperCase() !== existing.code) {
+        const duplicate = await tx.academic_departments.findFirst({
+          where: {
+            tenant_id: tenantId,
+            code: data.code.toUpperCase(),
+            NOT: { id },
+          },
+        });
+        if (duplicate)
+          throw new ConflictException(
+            `Department with code ${data.code} already exists`,
+          );
+      }
+      // FR-015: the write repeats the tenant and the source leaf predicate.
+      const updated = await tx.academic_departments.update({
         where: {
+          id,
           tenant_id: tenantId,
-          code: data.code.toUpperCase(),
-          NOT: { id },
+          faculties: {
+            tenant_id: tenantId,
+            organization_id: existing.faculties.organization_id,
+          },
+        },
+        data: {
+          ...(data.name && { name: data.name.trim() }),
+          ...(data.code && { code: data.code.toUpperCase().trim() }),
+          ...(data.faculty_id && { faculty_id: data.faculty_id }),
+          ...(data.description !== undefined && {
+            description: data.description?.trim() || null,
+          }),
+          ...(data.chair_id !== undefined && { chair_id: data.chair_id }),
+          ...(data.is_active !== undefined && { is_active: data.is_active }),
+          updated_at: new Date(),
+        },
+        include: {
+          faculties: { select: { faculty_name: true } },
         },
       });
-      if (duplicate)
-        throw new ConflictException(
-          `Department with code ${data.code} already exists`,
-        );
-    }
-    // FR-015: the write repeats the tenant and the source leaf predicate.
-    const updated = await this.prisma.academic_departments.update({
-      where: {
-        id,
-        tenant_id: tenantId,
-        faculties: {
-          tenant_id: tenantId,
-          organization_id: existing.faculties.organization_id,
-        },
-      },
-      data: {
-        ...(data.name && { name: data.name.trim() }),
-        ...(data.code && { code: data.code.toUpperCase().trim() }),
-        ...(data.faculty_id && { faculty_id: data.faculty_id }),
-        ...(data.description !== undefined && {
-          description: data.description?.trim() || null,
-        }),
-        ...(data.chair_id !== undefined && { chair_id: data.chair_id }),
-        ...(data.is_active !== undefined && { is_active: data.is_active }),
-        updated_at: new Date(),
-      },
-      include: {
-        faculties: { select: { faculty_name: true } },
-        users_academic_departments_chair_idTousers: {
-          select: { first_name: true, last_name: true },
-        },
-      },
+      return updatedDepartmentView(updated);
     });
-    return updatedDepartmentView(updated);
   }
 }

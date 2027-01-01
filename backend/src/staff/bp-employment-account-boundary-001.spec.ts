@@ -1,5 +1,13 @@
 import { EmploymentRelationshipsTermsService } from './employment-relationships-terms.service';
 import { EmploymentRelationshipsExitService } from './employment-relationships-exit.service';
+// The live grant and own-record reads are proved at the routes
+// (employment-ruled-acts.spec.ts); this file is about the exit's own rules.
+jest.mock('./employment-write-fence.helper', () => ({
+  ...jest.requireActual('./employment-write-fence.helper'),
+  fenceEmploymentWrite: jest.fn().mockResolvedValue(undefined),
+  isOwnStaffRecord: jest.fn().mockResolvedValue(false),
+  ownCaseRefused: jest.fn(),
+}));
 
 const TENANT = '00000000-0000-4000-8000-000000000001';
 const LEAF = '00000000-0000-4000-8000-0000000000aa';

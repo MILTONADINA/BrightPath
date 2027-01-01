@@ -33,6 +33,7 @@ import {
 import { PaymentsExportQueryDto } from './dto/payments-export-query.dto';
 import { PaymentsExportQueryService } from './payments-export-query.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PaymentExportPageResponseDto } from './dto/finance-paged-response.dto';
@@ -68,6 +69,7 @@ export class FinancePaymentsExtraController {
     );
   }
   @Get('payments/export-page')
+  @AdmitsSchoolGrant('finance.export.generate')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'List a complete, cursor-paginated payment export' })
   @ApiOkResponse({ type: PaymentExportPageResponseDto })

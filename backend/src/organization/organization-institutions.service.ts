@@ -1,13 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  INSTITUTION_SETUP_AUTHORITY,
+  type InstitutionSetupAuthority,
+} from './organization-institutions-authority';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
   INSTITUTION_SETUP_CAPABILITIES as CAP,
-  INSTITUTION_SETUP_GRANTS,
   INSTITUTION_SETUP_OPERATION_ROW as ROW,
-  type InstitutionSetupGrants,
 } from '../common/capabilities/institution-model-setup.capabilities';
 import {
   INSTITUTION_ACTIVATION_SOURCE,
@@ -22,7 +24,6 @@ import {
 import {
   type SetupActor,
   type TaxonomyRow,
-  authorizeSetup,
   idempotencyConflict,
   institutionView,
   isUniqueViolation,
@@ -42,8 +43,8 @@ const [feature, migration] = INSTITUTION_SETUP_SCHEMA;
 export class OrganizationInstitutionsService {
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(INSTITUTION_SETUP_GRANTS)
-    private readonly grants: InstitutionSetupGrants,
+    @Inject(INSTITUTION_SETUP_AUTHORITY)
+    private readonly authority: InstitutionSetupAuthority,
     @Inject(INSTITUTION_ACTIVATION_SOURCE)
     private readonly activation: InstitutionActivationSource,
   ) {}
@@ -72,7 +73,7 @@ export class OrganizationInstitutionsService {
         { accepted: [INSTITUTION_LEAF_TYPE] },
       );
     }
-    await authorizeSetup(this.prisma, this.grants, actor, CAP.CREATE, null);
+    await this.authority.assert(actor, CAP.CREATE, null);
     const parentId = dto.parent_organization_id ?? null;
     const digest = semanticDigest(CAP.CREATE, {
       name: dto.name,

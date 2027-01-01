@@ -1,4 +1,5 @@
 import { prismaStub } from '../grades/prisma-stub.spec-helper';
+import * as duty from './institution-rule-duty.helper';
 
 /** In-memory tables for the academic-programme specs (STRUCT-PROG-001..004). */
 
@@ -118,6 +119,9 @@ const school = (id: string, tenant_id: string) => ({
 });
 
 export async function programmeDb(seed: Data = {}) {
+  // These domain tables have no grant store. The AppModule chain exercises
+  // the real locked duty with access_grants and withdrawal (FR-025 AC16).
+  jest.spyOn(duty, 'requireLiveRuleDuty').mockResolvedValue(undefined);
   const data: Data = {
     organizations: [
       school(SCHOOL_A, T1),
@@ -158,6 +162,7 @@ export async function programmeDb(seed: Data = {}) {
   );
   const client = {
     ...tables,
+    $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: (work: (tx: unknown) => Promise<unknown>): Promise<unknown> =>
       work(client),
   };

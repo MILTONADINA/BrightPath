@@ -20,6 +20,7 @@ function makeDb() {
   const schoolWrites: any[] = [];
   const audits: any[] = [];
   const tx: any = {
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'owner' }]),
     organizations: {
       findFirst: jest.fn(({ where }) =>
         Promise.resolve(
@@ -34,6 +35,7 @@ function makeDb() {
       }),
     },
     schools: {
+      count: jest.fn().mockResolvedValue(1),
       updateMany: jest.fn((args) => {
         schoolWrites.push(args);
         return Promise.resolve({ count: 1 });
@@ -67,6 +69,7 @@ function makeDb() {
     },
   };
   return {
+    tx,
     prisma: { $transaction: (fn: any) => fn(tx) } as any,
     versions,
     orgWrites,
@@ -99,7 +102,7 @@ describe('FR-016 school rename appends a display-name version', () => {
       organization_id: LEAF,
     });
     expect(db.orgWrites[0]).toEqual({
-      where: { id: LEAF, tenant_id: TENANT },
+      where: { id: LEAF, tenant_id: TENANT, type: 'school' },
       data: { name: 'New Name', updated_at: expect.any(Date) },
     });
     expect(Object.keys(db.schoolWrites[0].data).sort()).toEqual([
@@ -193,4 +196,49 @@ describe('FR-016 school rename appends a display-name version', () => {
       ),
     ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
   });
+});
+it('J033 refuses a lost owner after waiting without consuming the intent', async () => {
+  const db = makeDb();
+  db.tx.$queryRaw
+    .mockResolvedValueOnce([{ id: ACTOR }])
+    .mockResolvedValueOnce([{ id: 'record' }])
+    .mockResolvedValueOnce([]);
+  await expect(
+    new SchoolRenameService(db.prisma).rename(
+      TENANT,
+      LEAF,
+      ACTOR,
+      leafScope,
+      dto(),
+    ),
+  ).rejects.toMatchObject({
+    provenNoEffect: true,
+    code: ErrorCode.LIFECYCLE_OPERATION_NOT_GRANTED,
+  });
+  expect(db.tx.$queryRaw.mock.calls[1][0].sql).toContain('FOR UPDATE');
+  expect(db.tx.$queryRaw.mock.calls[2][0].sql).toContain('clock_timestamp()');
+  expect(db.versions).toHaveLength(0);
+});
+
+it('J033 rejects missing profiles before write and does not release uncertain writes', async () => {
+  const db = makeDb();
+  const send = () =>
+    new SchoolRenameService(db.prisma).rename(
+      TENANT,
+      LEAF,
+      ACTOR,
+      leafScope,
+      dto(),
+    );
+  db.tx.schools.count.mockResolvedValueOnce(0);
+  await expect(send()).rejects.toMatchObject({
+    provenNoEffect: true,
+    code: ErrorCode.RESOURCE_NOT_FOUND,
+  });
+  expect(db.versions).toHaveLength(0);
+  db.tx.schools.updateMany.mockResolvedValueOnce({ count: 0 });
+  const failure = await send().catch((error: Error) => error);
+  expect(failure).toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
+  expect(failure).not.toHaveProperty('provenNoEffect');
+  expect(db.audits).toHaveLength(0);
 });

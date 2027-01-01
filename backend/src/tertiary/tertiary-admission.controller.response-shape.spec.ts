@@ -4,6 +4,7 @@ import {
   SHAPE_NOW,
   admissionShapeWorld as setup,
 } from './tertiary-admission-shape.spec-helper';
+import { learnerId } from './programme-enrolment.spec-helper';
 import { tertiaryClock } from './tertiary-db.helper';
 import { SCHOOL } from './tertiary.spec-helper';
 
@@ -67,7 +68,7 @@ describe('INV-CONTRACT-023 tertiary admission responses match their published DT
       organization_id: SCHOOL,
       response: 'ACCEPT',
       offer_version: 1,
-      applicant_ref: 'applicant-1',
+      applicant_ref: learnerId(1),
       intent_id: 'intent-offer-accept-1',
     });
     const other = setup();

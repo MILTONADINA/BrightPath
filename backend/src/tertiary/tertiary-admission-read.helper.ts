@@ -1,3 +1,8 @@
+export const QUEUE_DUTIES = [
+  'tertiary.application.review',
+  'tertiary.enrolment.create',
+];
+export const OFFER_DUTIES = [...QUEUE_DUTIES, 'tertiary.offer.respond'];
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { AppRole } from '../auth/app-roles';
@@ -278,7 +283,12 @@ type ReadDb = Pick<
 export async function loadQueueCase(db: ReadDb, ctx: TertiaryCtx, id: string) {
   const row = await db.tertiary_admission_cases.findFirst({
     where: { id, ...scopeWhere(ctx) },
-    select: { id: true, status: true },
+    select: {
+      id: true,
+      status: true,
+      applicant_ref: true,
+      applicant_user_id: true,
+    },
   });
   if (!row) throw tertiaryNotFound('Application');
   return row;

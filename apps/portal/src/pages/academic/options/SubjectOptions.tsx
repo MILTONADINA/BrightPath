@@ -6,6 +6,14 @@ import { OptionPicker, Description, Rules, type Action, type Item } from './Opti
 import { subjectLabel } from './subject-label';
 import { OptionGroups } from './OptionGroups';
 
+/** The server's own words where it answered with a refusal body. */
+function refusalText(error: unknown): string {
+  const answered = (error as { response?: { data?: { error?: { message?: unknown } } } } | null)
+    ?.response?.data?.error?.message;
+  if (typeof answered === 'string' && answered) return answered;
+  return error instanceof Error ? error.message : 'Could not verify the result. Reload before retrying.';
+}
+
 function Selections({
   school,
   student,
@@ -111,8 +119,7 @@ function Workspace({ school, own, groups }: { school: string; own: boolean; grou
       await submitOption(path, { ...body, organizationId: school });
       refresh((n) => n + 1);
     } catch (e) {
-      const message =
-        e instanceof Error ? e.message : 'Could not verify the result. Reload before retrying.';
+      const message = refusalText(e);
       fail(
         message.includes('INVITE_AND_NAME_APPROVER')
           ? 'Invite and name a subject catalogue approver before publishing.'

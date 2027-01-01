@@ -1,4 +1,8 @@
 import {
+  RetiredSchoolRename,
+  RetiredSchoolDeletion,
+} from '../tenancy-lifecycle/retired-school-write.guard';
+import {
   Controller,
   Get,
   Post,
@@ -39,7 +43,6 @@ import { requireTenantId } from '../common/require-tenant-id';
 @UseGuards(SupabaseGuard, RolesGuard)
 export class OwnerSchoolsController {
   constructor(private readonly ownerService: OwnerService) {}
-  // ========== SCHOOLS DIRECTORY ==========
   @Get('schools')
   @ApiOperation({ summary: 'Search schools directory' })
   @Roles(UserRole.OWNER)
@@ -62,6 +65,7 @@ export class OwnerSchoolsController {
     return this.ownerService.findSchoolById(id, tenantId);
   }
   @Patch('schools/:id')
+  @UseGuards(RetiredSchoolRename)
   @ApiOperation({ summary: 'Update a school' })
   @Roles(UserRole.OWNER)
   updateSchool(
@@ -73,6 +77,7 @@ export class OwnerSchoolsController {
     return this.ownerService.updateSchool(id, dto, tenantId);
   }
   @Delete('schools/:id')
+  @UseGuards(RetiredSchoolDeletion)
   @ApiOperation({ summary: 'Delete a school' })
   @Roles(UserRole.OWNER)
   deleteSchool(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
@@ -90,7 +95,6 @@ export class OwnerSchoolsController {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.ownerService.assignPrincipal(id, dto.userId, tenantId);
   }
-
   @Post('schools/:id/invite-principal')
   @ApiOperation({ summary: 'Invite a principal to a school' })
   @Roles(UserRole.OWNER)
@@ -107,8 +111,6 @@ export class OwnerSchoolsController {
       requireTenantId(req.user?.tenant_id),
     );
   }
-  // ========== INSTITUTIONS ==========
-
   @Get('institutions')
   @ApiOperation({ summary: 'List institutions' })
   @Roles(UserRole.OWNER)
@@ -116,7 +118,6 @@ export class OwnerSchoolsController {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.ownerService.getInstitutions(tenantId);
   }
-
   @Post('institutions')
   @ApiOperation({ summary: 'Create an institution' })
   @Roles(UserRole.OWNER)
@@ -124,8 +125,6 @@ export class OwnerSchoolsController {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.ownerService.createInstitution(dto, tenantId);
   }
-
-  // ========== DASHBOARD ==========
 
   @Get('dashboard/schools')
   @ApiOperation({ summary: 'Get schools for the owner dashboard' })
@@ -139,7 +138,6 @@ export class OwnerSchoolsController {
       ...ownerDashboardSchoolArgs(query, req),
     );
   }
-
   @Get('dashboard/metrics')
   @ApiOperation({ summary: 'Get dashboard metrics' })
   @Roles(UserRole.OWNER)

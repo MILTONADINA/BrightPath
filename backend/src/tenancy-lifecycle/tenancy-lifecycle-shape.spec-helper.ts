@@ -29,8 +29,12 @@ export function offerShapeDb(
     cohort: null,
     approved_by: null,
     approved_at: null,
+    feature_versions: {},
   });
-  withDefaults(tx.tenant_subscription_terms.create, db.terms, {});
+  withDefaults(tx.tenant_subscription_terms.create, db.terms, {
+    held_reason: null,
+    paid_evidence_at: null,
+  });
   withDefaults(tx.tenant_trials.create, db.trials, {});
   return db;
 }

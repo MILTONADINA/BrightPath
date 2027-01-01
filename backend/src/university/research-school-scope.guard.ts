@@ -9,9 +9,11 @@ import {
   ExecutionContext,
   ForbiddenException,
   Injectable,
+  SetMetadata,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { schoolGrantsOf } from '../auth/leaf-school-resolution.helper';
 import { normalizeRole } from '../auth/app-roles';
 import {
   principalLivenessFailure,
@@ -24,6 +26,9 @@ import { scopeFromRoleRows } from '../common/organization-scope.helper';
 import { isImpersonatedRequest } from '../common/request-identity';
 import { PrismaService } from '../prisma/prisma.service';
 
+const EXAMINATION_SCOPE = Symbol('examination-scope');
+export const ExaminationGrantScope = () => SetMetadata(EXAMINATION_SCOPE, true);
+
 @Injectable()
 export class ResearchSchoolScopeGuard implements CanActivate {
   constructor(private readonly prisma: PrismaService) {}
@@ -33,7 +38,9 @@ export class ResearchSchoolScopeGuard implements CanActivate {
     const userId = request.user?.sub;
     // No rows are published for these; the handler's context refuses them
     // (impersonation with its own code, feature 77 FR-022).
-    if (!userId || isImpersonatedRequest(request)) return true;
+    const examination =
+      Reflect.getMetadata(EXAMINATION_SCOPE, context.getClass()) === true;
+    if (!userId || isImpersonatedRequest(request)) return !examination;
     const snapshot = await this.snapshotFor(request);
     if (
       snapshot?.subjectId !== userId ||
@@ -46,6 +53,19 @@ export class ResearchSchoolScopeGuard implements CanActivate {
       role: normalizeRole(row.role) ?? row.role,
       organization_id: row.organization_id ?? null,
     }));
+    // A complete remembered SCHOOL grant read may supply only the one verified
+    // leaf. The service still requires the appointment or research capability.
+    if (examination && !rows.length && snapshot.leafSchoolId) {
+      const grants = schoolGrantsOf(snapshot);
+      if (grants?.complete)
+        for (const grant of grants.rows) {
+          if (grant.organizationId === snapshot.leafSchoolId)
+            rows.push({
+              role: grant.role,
+              organization_id: grant.organizationId,
+            });
+        }
+    }
     request.roleRows = rows;
     request.authorizedRoleRows = rows;
     request.organizationScope = scopeFromRoleRows(rows);

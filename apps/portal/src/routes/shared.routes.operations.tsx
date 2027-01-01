@@ -8,7 +8,8 @@ import {
   TransportDashboard, TransportFleet, TransportRouteManagement, TransportCustodyOversight, TransportHandoverAuthorities,
   MedicalRecordsPage, ClinicVisitsPage,
   ReportTemplatesManager,
-  AlumniDonations, AlumniManager,
+  AlumniDonations, AlumniFunds,
+  ContributionLinks, AlumniManager,
   EventAttendeesPage,
   DormitoryManagement, BoardingDashboard, BOARDING_CUSTODY_ROUTES,
   SubjectCatalogManager, CourseMaterialsPage,
@@ -64,6 +65,8 @@ export const sharedRoutesOperations: RouteObject[] = [
   // Alumni: outside FIRST_SCHOOL_PORTAL_V1, absent from a release build (features 44-50).
   ...routesInBuild([
     rbacRoute("/alumni/donations", AlumniDonations),
+    rbacRoute("/finance/funds", AlumniFunds),
+    rbacRoute("/finance/contribution-links", ContributionLinks),
     rbacRoute("/alumni", AlumniManager),
   ]),
 

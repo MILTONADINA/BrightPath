@@ -15,10 +15,12 @@ import 'package:brightpath_api/src/model/block_user_dto.dart';
 import 'package:brightpath_api/src/model/broadcast_message_dto.dart';
 import 'package:brightpath_api/src/model/change_recipient_link_dto.dart';
 import 'package:brightpath_api/src/model/comm_audience_controller_draft200_response.dart';
+import 'package:brightpath_api/src/model/comm_audience_controller_list_candidates200_response.dart';
 import 'package:brightpath_api/src/model/comm_audience_controller_list_draft_members200_response.dart';
 import 'package:brightpath_api/src/model/comm_audience_controller_list_drafts200_response.dart';
 import 'package:brightpath_api/src/model/comm_audience_controller_list_published200_response.dart';
 import 'package:brightpath_api/src/model/comm_audience_controller_publish200_response.dart';
+import 'package:brightpath_api/src/model/comm_audience_conversations_controller_list_conversations200_response.dart';
 import 'package:brightpath_api/src/model/comm_create_announcement_dto.dart';
 import 'package:brightpath_api/src/model/comm_create_broadcast_dto.dart';
 import 'package:brightpath_api/src/model/comm_create_message_dto.dart';
@@ -42,6 +44,7 @@ import 'package:brightpath_api/src/model/comm_moderation_controller_view200_resp
 import 'package:brightpath_api/src/model/comm_moderation_decision_dto.dart';
 import 'package:brightpath_api/src/model/comm_moderation_decisions_controller_restore201_response.dart';
 import 'package:brightpath_api/src/model/comm_moderation_decisions_controller_restrict201_response.dart';
+import 'package:brightpath_api/src/model/comm_moderation_remedy_targets_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/comm_moderation_restore_dto.dart';
 import 'package:brightpath_api/src/model/comm_moderation_restrict_dto.dart';
 import 'package:brightpath_api/src/model/comm_moderation_triage_dto.dart';
@@ -83,6 +86,9 @@ import 'package:brightpath_api/src/model/mark_notifications_read_dto.dart';
 import 'package:brightpath_api/src/model/message_report_controller_create200_response.dart';
 import 'package:brightpath_api/src/model/parent_to_school_message_dto.dart';
 import 'package:brightpath_api/src/model/publish_comm_audience_dto.dart';
+import 'package:brightpath_api/src/model/recipient_link_candidates_controller_guardians200_response.dart';
+import 'package:brightpath_api/src/model/recipient_link_candidates_controller_learners200_response.dart';
+import 'package:brightpath_api/src/model/recipient_link_candidates_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/recipient_link_controller_dispatchable200_response.dart';
 import 'package:brightpath_api/src/model/recipient_link_controller_establish200_response.dart';
 import 'package:brightpath_api/src/model/review_approval_dto.dart';
@@ -614,6 +620,110 @@ class CommunicationApi {
     );
   }
 
+  /// List who a draft of one purpose may name
+  ///
+  ///
+  /// Parameters:
+  /// * [organizationId]
+  /// * [purpose]
+  /// * [cursor]
+  /// * [limit]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [CommAudienceControllerListCandidates200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<CommAudienceControllerListCandidates200Response>>
+      commAudienceControllerListCandidates({
+    required String organizationId,
+    required String purpose,
+    String? cursor,
+    int? limit = 25,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/communication/audiences/member-candidates';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (cursor != null)
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
+      r'organization_id': encodeQueryParameter(
+          _serializers, organizationId, const FullType(String)),
+      r'purpose':
+          encodeQueryParameter(_serializers, purpose, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    CommAudienceControllerListCandidates200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  CommAudienceControllerListCandidates200Response),
+            ) as CommAudienceControllerListCandidates200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CommAudienceControllerListCandidates200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// List the members of one draft
   ///
   ///
@@ -1022,6 +1132,110 @@ class CommunicationApi {
     }
 
     return Response<CommAudienceControllerPublish200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List the conversations a draft may name
+  ///
+  ///
+  /// Parameters:
+  /// * [organizationId]
+  /// * [cursor]
+  /// * [limit]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [CommAudienceConversationsControllerListConversations200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<
+          Response<
+              CommAudienceConversationsControllerListConversations200Response>>
+      commAudienceConversationsControllerListConversations({
+    required String organizationId,
+    String? cursor,
+    int? limit = 25,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/communication/audiences/conversation-candidates';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (cursor != null)
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
+      r'organization_id': encodeQueryParameter(
+          _serializers, organizationId, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    CommAudienceConversationsControllerListConversations200Response?
+        _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  CommAudienceConversationsControllerListConversations200Response),
+            ) as CommAudienceConversationsControllerListConversations200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+        CommAudienceConversationsControllerListConversations200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -2841,6 +3055,96 @@ class CommunicationApi {
     }
 
     return Response<CommModerationDecisionsControllerRestrict201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List the targets a restoration of this case may name
+  ///
+  ///
+  /// Parameters:
+  /// * [decisionId]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [CommModerationRemedyTargetsControllerList200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<CommModerationRemedyTargetsControllerList200Response>>
+      commModerationRemedyTargetsControllerList({
+    required String decisionId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path =
+        r'/api/v1/communication/moderation/decisions/{decisionId}/remedy-targets'
+            .replaceAll(
+                '{' r'decisionId' '}',
+                encodeQueryParameter(
+                        _serializers, decisionId, const FullType(String))
+                    .toString());
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    CommModerationRemedyTargetsControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  CommModerationRemedyTargetsControllerList200Response),
+            ) as CommModerationRemedyTargetsControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CommModerationRemedyTargetsControllerList200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -7523,6 +7827,301 @@ class CommunicationApi {
     }
 
     return Response<MessageReportControllerCreate200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List one learner&#39;s guardians to link
+  ///
+  ///
+  /// Parameters:
+  /// * [learnerRef]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [RecipientLinkCandidatesControllerGuardians200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<RecipientLinkCandidatesControllerGuardians200Response>>
+      recipientLinkCandidatesControllerGuardians({
+    required String learnerRef,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/communication/recipient-links/guardian-candidates';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      r'learner_ref': encodeQueryParameter(
+          _serializers, learnerRef, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    RecipientLinkCandidatesControllerGuardians200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  RecipientLinkCandidatesControllerGuardians200Response),
+            ) as RecipientLinkCandidatesControllerGuardians200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecipientLinkCandidatesControllerGuardians200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List the learners a link may be made for
+  ///
+  ///
+  /// Parameters:
+  /// * [organizationId] - The acting school; it narrows what may be changed
+  /// * [cursor]
+  /// * [limit]
+  /// * [search] - Part of a first or last name, or of an admission number
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [RecipientLinkCandidatesControllerLearners200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<RecipientLinkCandidatesControllerLearners200Response>>
+      recipientLinkCandidatesControllerLearners({
+    required String organizationId,
+    String? cursor,
+    int? limit = 25,
+    String? search,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/communication/recipient-links/learner-candidates';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (cursor != null)
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
+      r'organization_id': encodeQueryParameter(
+          _serializers, organizationId, const FullType(String)),
+      if (search != null)
+        r'search':
+            encodeQueryParameter(_serializers, search, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    RecipientLinkCandidatesControllerLearners200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  RecipientLinkCandidatesControllerLearners200Response),
+            ) as RecipientLinkCandidatesControllerLearners200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecipientLinkCandidatesControllerLearners200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List a school&#39;s recipient links
+  ///
+  ///
+  /// Parameters:
+  /// * [organizationId]
+  /// * [cursor]
+  /// * [limit]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [RecipientLinkCandidatesControllerList200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<RecipientLinkCandidatesControllerList200Response>>
+      recipientLinkCandidatesControllerList({
+    required String organizationId,
+    String? cursor,
+    int? limit = 25,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/communication/recipient-links';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (cursor != null)
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
+      r'organization_id': encodeQueryParameter(
+          _serializers, organizationId, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    RecipientLinkCandidatesControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  RecipientLinkCandidatesControllerList200Response),
+            ) as RecipientLinkCandidatesControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecipientLinkCandidatesControllerList200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

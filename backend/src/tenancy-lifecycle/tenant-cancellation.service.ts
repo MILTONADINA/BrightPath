@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import { cancellationReview } from './owner-cancellation-review.helper';
 import { Inject, Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -10,6 +11,7 @@ import {
   replayOrRefuse,
 } from './tenancy-lifecycle-intent.helper';
 import { lockTenantRow } from './tenant-restriction.helper';
+import { beforeWrite } from '../common/errors/before-write.helper';
 import {
   TENANT_BILLING_STOP,
   assertSubscriptionCancellable,
@@ -49,6 +51,8 @@ export class TenantCancellationService {
     tenantId: string,
     actorUserId: string,
     dto: TenancyLifecycleCancelServiceDto,
+    /** The live grant and step-up, read after the lock (FR-018c AC3). */
+    recheck: (tx: Prisma.TransactionClient) => Promise<void>,
     now = new Date(),
   ): Promise<TenantCancellationRow> {
     const digest = lifecycleRequestDigest('TENANT_CANCEL', {
@@ -59,40 +63,55 @@ export class TenantCancellationService {
       reason: dto.reason,
     });
     const row = await this.prisma.$transaction(async (tx) => {
-      await lockTenantRow(tx, tenantId);
-      const replay = replayOrRefuse(
-        await tx.tenant_cancellations.findUnique({
+      const planned = await beforeWrite(async () => {
+        await lockTenantRow(tx, tenantId);
+        await recheck(tx);
+        const held = await tx.tenant_cancellations.findUnique({
           where: {
             tenant_id_intent_id: {
               tenant_id: tenantId,
               intent_id: dto.intent_id,
             },
           },
-        }),
-        digest,
-      );
-      if (replay) return replay;
-
-      await assertSubscriptionCancellable(tx, tenantId, dto.subscription_id);
-      const open = await tx.tenant_cancellations.findFirst({
-        where: { tenant_id: tenantId, state: 'scheduled' },
-        select: { id: true, state: true },
-      });
-      if (open) {
-        throw new DomainException(
-          ErrorCode.TENANT_CANCELLATION_CONFLICT,
-          'A cancellation is already scheduled for this tenant',
-          { cancellation_id: open.id, state: open.state },
+        });
+        // One intent is one person's act (FR-018c AC4).
+        const replay = replayOrRefuse(
+          held && held.requested_by !== actorUserId
+            ? { ...held, request_digest: '' }
+            : held,
+          digest,
         );
-      }
-      const requested = new Date(dto.requested_effective_at);
-      const schedule = await scheduleFromPolicy(
-        tx,
-        tenantId,
-        dto.policy_version,
-        requested.getTime() < now.getTime() ? now : requested,
-        now,
-      );
+        if (replay) return { replay };
+
+        const paidThrough = await assertSubscriptionCancellable(
+          tx,
+          tenantId,
+          dto.subscription_id,
+        );
+        const open = await tx.tenant_cancellations.findFirst({
+          where: { tenant_id: tenantId, state: 'scheduled' },
+          select: { id: true, state: true },
+        });
+        if (open) {
+          throw new DomainException(
+            ErrorCode.TENANT_CANCELLATION_CONFLICT,
+            'A cancellation is already scheduled for this tenant',
+            { cancellation_id: open.id, state: open.state },
+          );
+        }
+        const requested = new Date(dto.requested_effective_at);
+        const schedule = await scheduleFromPolicy(
+          tx,
+          tenantId,
+          dto.policy_version,
+          requested.getTime() < now.getTime() ? now : requested,
+          now,
+          paidThrough,
+        );
+        return { replay: null, schedule };
+      });
+      if (planned.replay) return planned.replay;
+      const schedule = planned.schedule;
       const created = await tx.tenant_cancellations.create({
         data: {
           tenant_id: tenantId,

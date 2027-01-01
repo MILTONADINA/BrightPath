@@ -19,7 +19,7 @@
 --   alumni_identity_bindings, alumni_eligibility, then the functions
 --   bpb_alumni_fund_allocation_guard(), bpb_alumni_append_only_reject().
 --   Revert first the later migrations that mention these objects
---   (20261110124502_48_alumni_event_media_uniques).
+--   (20261230031324_restricted_fund_lifecycle, 20261110124502_48_alumni_event_media_uniques).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

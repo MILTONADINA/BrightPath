@@ -8,6 +8,7 @@ import { rbacRoute, createRBACRoute, RoleBasedLayout } from "./route-helpers";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
 // Platform Admin lazy imports
+const DutyRulesPage = lazyWithRetry(() => import("@/pages/duty-rules/DutyRulesPage"), "DutyRulesPage");
 const ReleaseActivationPage = lazyWithRetry(() => import("@/pages/platform/release-activation/ReleaseActivationPage"), "ReleaseActivationPage");
 const PlatformAdminDashboard = lazyWithRetry(() => import("@/pages/platform/PlatformDashboard"), "PlatformAdminDashboard");
 const Tenants = lazyWithRetry(() => import("@/pages/platform/TenantsManager"), "Tenants");
@@ -65,6 +66,7 @@ const DiagnosticsSettings = lazyWithRetry(() => import("@/pages/platform/diagnos
 const SystemHealthDashboard = lazyWithRetry(() => import("@/pages/platform/SystemHealthDashboard"), "SystemHealthDashboard");
 const SubscriptionPlans = lazyWithRetry(() => import("@/pages/platform/SubscriptionPlans"), "SubscriptionPlans");
 const PlanFeatures = lazyWithRetry(() => import("@/pages/platform/PlanFeatures"), "PlanFeatures");
+const FeatureCatalogue = lazyWithRetry(() => import("@/pages/platform/FeatureCatalogue"), "FeatureCatalogue");
 const Settings = lazyWithRetry(() => import("@/pages/Settings"), "Settings");
 const PricingTiersPage = lazyWithRetry(() => import("@/pages/platform/PricingTiersPage"), "PricingTiersPage");
 const SubscriptionPlansManager = lazyWithRetry(() => import("@/pages/platform/SubscriptionPlansManager"), "SubscriptionPlansManager");
@@ -85,9 +87,11 @@ const ReleaseOperationsViewer = lazyWithRetry(() => import("@/pages/platform/saa
 // page; the backend jobs.schedule.* capability check remains the authority.
 const JobSchedulesPage = lazyWithRetry(() => import("@/pages/platform/job-schedules/JobSchedulesPage"), "JobSchedulesPage");
 const CancellationTerms = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/platform/CancellationTermsPage"), "CancellationTermsPage");
+const CountryProfileCatalogue = lazyWithRetry(() => import("@/pages/platform/country-profiles/CountryProfileCataloguePage"), "CountryProfileCatalogue");
 const OperationEvidence = lazyWithRetry(() => import("@/pages/platform/operation-evidence/OperationEvidence"), "OperationEvidence");
 
 export const platformRoutes: RouteObject[] = [
+  rbacRoute("/platform-admin/country-profiles", CountryProfileCatalogue),
   // operator claims and signals
   rbacRoute("/platform-admin/tenant-claims", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "TenantClaims")),
   rbacRoute("/platform-admin/check-claims", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "CheckClaims")),
@@ -156,6 +160,8 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/invoices", InvoiceManagement),
   rbacRoute("/platform-admin/plans", SubscriptionPlans),
   rbacRoute("/platform-admin/plan-features", PlanFeatures),
+  rbacRoute("/platform-admin/duty-rules", DutyRulesPage),
+  rbacRoute("/platform-admin/feature-catalogue", FeatureCatalogue),
   rbacRoute("/platform-admin/profile-claims", ProfileClaimsPanel),
   rbacRoute("/platform-admin/signals", SignalDashboard),
   rbacRoute("/platform-admin/platform-grants", PlatformGrantsPage),

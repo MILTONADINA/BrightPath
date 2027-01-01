@@ -160,7 +160,15 @@ export function admissionsFrom(admissionsText) {
   const pending = entries(declared(ADMISSIONS, admissionsText, 'PENDING_SCHOOL_ADMISSIONS'), 'PENDING_SCHOOL_ADMISSIONS');
   // FR-009e: the approve duties published for named-approver families.
   const families = entries(declared(ADMISSIONS, admissionsText, 'APPROVER_DUTY_FAMILIES'), 'APPROVER_DUTY_FAMILIES');
+  // Feature 09 J010: the ids answered to a school-named signer, by family.
+  const signers = entries(declared(ADMISSIONS, admissionsText, 'NAMED_SIGNER_SCREENS'), 'NAMED_SIGNER_SCREENS');
   return {
+    named_signers: Object.fromEntries(
+      signers.map(([family, row]) => {
+        const id = Object.fromEntries(entries(row, family)).id;
+        return [family.replace(/^'|'$/g, ''), literal(id, family)];
+      }),
+    ),
     approver_duties: Object.fromEntries(
       families.map(([family, row]) => {
         const id = Object.fromEntries(entries(row, family)).id;
@@ -206,10 +214,13 @@ function schoolCapabilityIdsFrom(schoolText) {
   });
 }
 
-/** The list ids of the approver table: its values. */
+/** The list ids of the approver table: its values, and the linked learner's own id (J081). */
 function approverListIdsFrom(approversText) {
-  return entries(declared(RECORD_APPROVERS, approversText, 'RECORD_SCREEN_APPROVER_LISTS'), 'RECORD_SCREEN_APPROVER_LISTS')
-    .map(([family, value]) => literal(value, family));
+  return [
+    ...entries(declared(RECORD_APPROVERS, approversText, 'RECORD_SCREEN_APPROVER_LISTS'), 'RECORD_SCREEN_APPROVER_LISTS')
+      .map(([family, value]) => literal(value, family)),
+    literal(declared(RECORD_APPROVERS, approversText, 'MINE'), 'MINE'),
+  ];
 }
 
 /** The holder groups of the ids no role, route, admission or owner list declares. */
@@ -223,11 +234,14 @@ export function holderIdsFrom(read) {
     ),
     ...Object.values(admissions.pending_admissions).map((row) => row.id),
     ...Object.values(admissions.approver_duties),
+    ...Object.values(admissions.named_signers),
     ...ownerOperationIdsFrom(read(OWNER_OPERATIONS)),
   ]);
   const only = (ids) => [...new Set(ids)].filter((id) => !declaredElsewhere.has(id)).sort();
   return {
     school_grant_holder: only(schoolCapabilityIdsFrom(read(SCHOOL_CATALOGUE))),
+    // A person the school has named to sign (feature 09 J010), no role needed.
+    school_named_signer: Object.values(admissions.named_signers).sort(),
     school_named_approver: only(approverListIdsFrom(read(RECORD_APPROVERS))),
   };
 }
@@ -246,6 +260,7 @@ export function capabilityIdsFrom(catalogueText, routesText, admissionsText, own
   ids.push(...Object.values(admissions.pending_admissions).map((row) => row.id));
   ids.push(...ownerOperationIdsFrom(ownerText));
   ids.push(...Object.values(admissions.approver_duties));
+  ids.push(...Object.values(admissions.named_signers));
   ids.push(...schoolCapabilityIdsFrom(schoolText), ...approverListIdsFrom(approversText));
   if (ids.length === 0) throw new Error('no capability id found');
   return [...new Set(ids)].sort();

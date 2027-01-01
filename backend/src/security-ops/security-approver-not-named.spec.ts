@@ -19,7 +19,7 @@ const refusal = (code: string, family: string) => ({
 });
 
 describe('a school that has named nobody is told so (FR-027, feature 55 FR-018)', () => {
-  it('refuses both lifecycle writers with the operation to name someone for', async () => {
+  it('refuses both lifecycle writers with the family to name someone for', async () => {
     const f = lifecycleFixture();
     const source = {
       ...f.authority,
@@ -35,20 +35,20 @@ describe('a school that has named nobody is told so (FR-027, feature 55 FR-018)'
     ).rejects.toMatchObject(
       refusal(
         'SECURITY_LIFECYCLE_APPOINTEE_NOT_NAMED',
-        'facility.workorder_type.publish',
+        'security.work_order_types',
       ),
     );
     await expect(safety.record(ACTOR, decision, NOW)).rejects.toMatchObject(
       refusal(
         'SECURITY_LIFECYCLE_APPOINTEE_NOT_NAMED',
-        'facility.workorder.safety.record',
+        'security.facility_safety',
       ),
     );
     expect(source.hasNamedApprover).toHaveBeenCalledWith(
       ACTOR.schoolId,
-      'facility.workorder_type.publish',
-      undefined,
-      undefined,
+      'security.work_order_types',
+      ACTOR.userId,
+      expect.anything(),
     );
     expect(f.db.writtenTables()).toEqual([]);
   });

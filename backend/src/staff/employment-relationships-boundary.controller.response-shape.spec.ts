@@ -9,12 +9,23 @@ import {
   shapeEncryption,
 } from './employment-relationships-shape.spec-helper';
 import { ACTOR, ORG, TENANT, rowId } from './staff-memory-prisma.spec-helper';
+// The live grant and own-record reads are proved at the routes
+// (employment-ruled-acts.spec.ts); this file is about the exit's own rules.
+jest.mock('./employment-write-fence.helper', () => ({
+  ...jest.requireActual('./employment-write-fence.helper'),
+  fenceEmploymentWrite: jest.fn().mockResolvedValue(undefined),
+  isOwnStaffRecord: jest.fn().mockResolvedValue(false),
+  ownCaseRefused: jest.fn(),
+}));
 
 // Pinned instant handed to every exit call; the effective date is derived from it.
 const NOW = new Date('2026-12-01T00:00:00.000Z');
 const VERIFIER = '99999999-9999-4999-8999-999999999999';
 
 /** INV-CONTRACT-023: exits and linkages return stored rows; a partition read its rows. */
+/** CAP-EXIT: not the author of the employment. */
+const ENDER = '30000000-0000-4000-8000-0000000000ee';
+
 describe('INV-CONTRACT-023 employment boundary responses match their published DTOs', () => {
   it('scheduleExit and cancelExit: each write and its replay', async () => {
     const { db, create, newIntent } = employmentWorld();
@@ -31,7 +42,7 @@ describe('INV-CONTRACT-023 employment boundary responses match their published D
       SCOPE,
       id,
       schedule,
-      ACTOR,
+      ENDER,
       NOW,
     );
     const scheduleReplay = await exits.schedule(
@@ -39,7 +50,7 @@ describe('INV-CONTRACT-023 employment boundary responses match their published D
       SCOPE,
       id,
       schedule,
-      ACTOR,
+      ENDER,
       NOW,
     );
     for (const body of [scheduled, scheduleReplay]) {

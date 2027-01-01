@@ -44,7 +44,8 @@ describe('feature 19 FR-008 applicability and projections', () => {
       FinanceCollectionProviderModule,
     );
     const paths = featureApiPaths(controllers);
-    expect(paths.length).toBe(25);
+    // 30 = 25 + the five reads behind the fee screens' choices (finance/fee-choices/*).
+    expect(paths.length).toBe(30);
     // Every operation of the feature is in the generated TypeScript table with
     // the method, path, tags and x-* vocabulary of backend/openapi.json.
     const operations = featureOperations(controllers);

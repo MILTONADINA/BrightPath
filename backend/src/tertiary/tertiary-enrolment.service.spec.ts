@@ -1,3 +1,9 @@
+import { ForbiddenException } from '@nestjs/common';
+import {
+  learnerId,
+  seedLearner,
+  seedProgramme,
+} from './programme-enrolment.spec-helper';
 // INV-VERIFY-024-CLASS: Enumerates every tertiary controller and asserts none accepts an admission number as a route input.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -37,7 +43,7 @@ function setup(
 ) {
   const w = makeWorld();
   w.seedPolicies(policies);
-  const offering = w.seedOffering();
+  const offering = seedProgramme(w);
   const identifiers = new TertiaryIdentifierService(w.prisma, w.audit as never);
   const enrolments = new TertiaryEnrolmentService(
     w.prisma,
@@ -53,7 +59,7 @@ function setup(
       tenant_id: TENANT,
       organization_id: SCHOOL,
       offering_id: offering.id,
-      applicant_ref: `applicant-${n}`,
+      applicant_ref: seedLearner(w, n),
       applicant_user_id: null,
       declared_conflict_user_ids: [],
       status,
@@ -74,7 +80,7 @@ function setup(
     enrolments.enrol(who, {
       organization_id: SCHOOL,
       case_id: caseId,
-      learner_ref: `learner-${n}`,
+      learner_ref: learnerId(n),
       intent_id: `intent-enrol-${n}`,
     });
   return { w, offering, identifiers, enrolments, seedCase, enrol };
@@ -139,6 +145,9 @@ describe('FR-007 / US-84.6 BP-BLUEPRINT-0547-001: server-allocated, non-secret a
     await expect(s.enrol(caseId, 1)).rejects.toMatchObject(
       code(ErrorCode.TERTIARY_STATE_CONFLICT),
     );
+    await expect(s.enrol(caseId, 1)).rejects.toMatchObject({
+      provenNoEffect: true,
+    });
     await expect(
       s.identifiers.allocateFor(
         s.w.actor,
@@ -161,6 +170,13 @@ describe('FR-007 / US-84.6 BP-BLUEPRINT-0547-001: server-allocated, non-secret a
       replayed: false,
     });
     const replay = await s.enrol(caseId, 1);
+    expect(s.w.db.rows('student_program_enrollments')).toMatchObject([
+      {
+        student_id: learnerId(1),
+        status: 'active',
+        tertiary_enrolment_id: first.id,
+      },
+    ]);
     expect(replay).toMatchObject({
       id: first.id,
       admission_number: 'ABC/2026/000001',
@@ -194,7 +210,7 @@ describe('FR-007 / US-84.6 BP-BLUEPRINT-0547-001: server-allocated, non-secret a
           tenant_id: TENANT,
           organization_id: SCHOOL,
           case_id: s.seedCase(n + 100),
-          learner_ref: `l-${n}`,
+          learner_ref: learnerId(n + 100),
           state: 'COMMITTED',
           enrolled_by: ACTOR,
           intent_id: `intent-seed-enrol-${n}`,
@@ -265,6 +281,22 @@ describe('FR-007 / US-84.6 BP-BLUEPRINT-0547-001: server-allocated, non-secret a
       ['v1', a.admission_number],
       ['v2', 'XYZ-000001'],
     ]);
+  });
+
+  it('J094-AC3 never releases the request after membership committed', async () => {
+    const s = setup();
+    const id = s.seedCase(1);
+    jest
+      .spyOn(s.identifiers, 'allocate')
+      .mockRejectedValueOnce(
+        Object.assign(new ForbiddenException(), { provenNoEffect: true }),
+      );
+    const refused = s.enrol(id, 1);
+    await expect(refused).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(refused).rejects.not.toHaveProperty('provenNoEffect');
+    expect(s.w.db.rows('student_program_enrollments')).toHaveLength(1);
+    await expect(s.enrol(id, 1)).resolves.toMatchObject({ replayed: true });
+    expect(s.w.db.rows('tertiary_admission_identifiers')).toHaveLength(1);
   });
 
   it('FR-007: without an approved format the enrolment stands with the number pending, and a later retry allocates it', async () => {
@@ -390,7 +422,11 @@ describe('FR-007 / US-84.6 BP-BLUEPRINT-0547-001: server-allocated, non-secret a
       const s = setup(['programme', 'fee', 'accommodation']);
       const first = await s.enrol(s.seedCase(1), 1);
       s.w.seedPolicy('admission_number_format');
-      const tx = jest.fn().mockRejectedValueOnce(unique());
+      const tx = jest
+        .fn((work: (tx: object) => Promise<object>) =>
+          s.w.prisma.$transaction(work),
+        )
+        .mockRejectedValueOnce(unique());
       const svc = withPrisma(s, { $transaction: tx });
       await expect(allocWith(svc, s, first.id, 1)).rejects.toMatchObject(
         code(ErrorCode.TERTIARY_STATE_CONFLICT),
@@ -413,7 +449,17 @@ describe('FR-007 / US-84.6 BP-BLUEPRINT-0547-001: server-allocated, non-secret a
         .mockImplementation((a: never) => real.findFirst(a));
       const svc = withPrisma(s, {
         tertiary_admission_identifiers: wrap(real, { findFirst }),
-        $transaction: jest.fn().mockRejectedValueOnce(unique()),
+        $transaction: (work: (tx: object) => Promise<object>) =>
+          s.w.prisma.$transaction((tx) =>
+            work(
+              wrap(tx, {
+                tertiary_admission_identifiers: wrap(real, {
+                  findFirst,
+                  create: jest.fn().mockRejectedValueOnce(unique()),
+                }),
+              }),
+            ),
+          ),
       });
       await expect(allocWith(svc, s, first.id, 2)).resolves.toMatchObject({
         admission_number: winner.admission_number,
@@ -436,7 +482,16 @@ describe('FR-007 / US-84.6 BP-BLUEPRINT-0547-001: server-allocated, non-secret a
         .mockImplementation((x: never) => real.findFirst(x));
       const create = jest.fn().mockRejectedValueOnce(unique());
       const svc = withPrisma(s, {
-        tertiary_admission_sequences: wrap(real, { findFirst, create }),
+        $transaction: (
+          work: (tx: Prisma.TransactionClient) => Promise<unknown>,
+        ) =>
+          s.w.prisma.$transaction((tx) =>
+            work(
+              wrap(tx, {
+                tertiary_admission_sequences: wrap(real, { findFirst, create }),
+              }),
+            ),
+          ),
       });
       await expect(allocWith(svc, s, b.id, 2)).resolves.toMatchObject({
         admission_number: 'ABC/2026/000002',

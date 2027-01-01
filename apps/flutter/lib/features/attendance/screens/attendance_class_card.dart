@@ -57,8 +57,8 @@ class AttendanceClassCard extends StatelessWidget {
   }
 
   Widget _buildIcon(BuildContext context, ThemeData theme) {
-    final done = BrightPathStatusTokens.of(context)
-        .tokenFor(SemanticStatus.success);
+    final done =
+        BrightPathStatusTokens.of(context).tokenFor(SemanticStatus.success);
     // Decorative: the "Done" badge carries the meaning in text.
     return ExcludeSemantics(
       child: Container(

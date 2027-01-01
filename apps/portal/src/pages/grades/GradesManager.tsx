@@ -28,6 +28,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { useGradeScope } from "@/components/grades/lifecycle-publication/PublishedGradesTable.helpers";
 import { useGrades } from "@/hooks/useGrades";
 import type { Assessment } from "@/lib/api/grades";
 import {
@@ -85,12 +86,12 @@ export default function GradesManager() {
 }
 
 function AssessmentsOverview() {
-  const { data: grades, isLoading, error: gradesError } = useGrades();
   const [lifecycleAssessmentId, setLifecycleAssessmentId] = useState<string | null>(null);
   const leave = useGuardedLeave();
   // FR-021: the way into an assessment's approval screen, offered on the
   // admitted operation alone.
   const mayApprove = useIsOperationAdmitted("BP-GRADE-APPROVE-001");
+  const { data: grades, isLoading, error: gradesError } = useGrades(undefined, mayApprove ? "approve" : "publish", useGradeScope());
   // Deny by default: the Appeals tab exists only on an explicit server signal.
   const appealStageEnabled = isAppealStageEnabled(CURRENT_APPEAL_STAGE_SIGNAL);
 

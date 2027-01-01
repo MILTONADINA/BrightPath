@@ -57,7 +57,7 @@ const lockingTx = (waitMs: number) => ({
   ...authorityDb(),
   $queryRaw: jest.fn(async () => {
     jest.setSystemTime(new Date(T0.getTime() + waitMs));
-    return [];
+    return [{ id: 'student-1', ok: true }];
   }),
 });
 

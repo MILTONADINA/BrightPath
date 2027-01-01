@@ -1,3 +1,7 @@
+// Unit boundary: transaction admission is exercised by the HTTP specs.
+jest.mock('./restricted-fund-write.helper', () => ({
+  checkFundWrite: jest.fn(),
+}));
 import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { AlumniOecCapability } from '../common/capabilities/alumni-onboarding-events-contribution.capabilities';
@@ -46,7 +50,7 @@ function world(
   const sum = () =>
     rows.reduce((total, row) => total + (row.amount_minor as bigint), 0n);
   const prisma = {
-    $queryRaw: jest.fn(async () => [{ id: PAY }]),
+    $queryRaw: jest.fn(async (_sql: TemplateStringsArray) => [{ id: PAY }]),
     payments: {
       findFirst: jest.fn(async () => ({
         amount: new Prisma.Decimal('10000.00'),
@@ -64,6 +68,10 @@ function world(
           currency: 'KES',
         })),
       ),
+    },
+    collection_settlements: { findMany: jest.fn(async () => []) },
+    finance_payment_disputes: {
+      aggregate: jest.fn(async () => ({ _sum: { amount: null } })),
     },
     payment_reversals: {
       findMany: jest.fn(async () =>
@@ -284,7 +292,12 @@ describe('BP-BLUEPRINT-0710-FUND-ALLOCATE-001 FR-006 headroom conservation and l
       await codeOf(allocateToRestrictedFund(w.deps, ALLOCATE, body('100000'))),
     ).toBe(ErrorCode.FINANCE_FUND_HEADROOM_EXCEEDED);
     expect(w.rows).toHaveLength(1);
-    expect(w.prisma.$queryRaw).toHaveBeenCalledTimes(2);
+    expect(w.prisma.$queryRaw).toHaveBeenCalledTimes(4);
+    expect(
+      w.prisma.$queryRaw.mock.calls.filter(([sql]) =>
+        sql.join('?').includes('FOR UPDATE'),
+      ),
+    ).toHaveLength(2);
   });
 
   it('BP-BLUEPRINT-0710-FUND-ALLOCATE-001 FR-006: a correction appends a linked signed fact on the original fund, and the ledger projection equals the net of the facts', async () => {

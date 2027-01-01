@@ -3,6 +3,8 @@ import { FinanceCollectionOperationContractGuard } from './contracts/finance-col
 import { PrismaModule } from '../prisma/prisma.module';
 import { FinanceCollectionCapabilityGuard } from './finance-collection-capability.guard';
 import { FinanceCollectionCapabilityService } from './finance-collection-capability.service';
+import { FinanceFeeChoiceController } from './choices/finance-fee-choice.controller';
+import { FinanceFeeChoiceService } from './choices/finance-fee-choice.service';
 import { FinanceDisputeController } from './finance-dispute.controller';
 import { FinanceDisputeService } from './finance-dispute.service';
 import { FinanceWaiverController } from './finance-waiver.controller';
@@ -23,6 +25,7 @@ import { FinanceCollectionApplicabilityGuard } from './applicability/finance-col
     FinanceWaiverController,
     FinanceDisputeController,
     FinanceFeeItemController,
+    FinanceFeeChoiceController,
     FinanceObligationBatchController,
     FinanceDuePolicyController,
   ],
@@ -34,6 +37,7 @@ import { FinanceCollectionApplicabilityGuard } from './applicability/finance-col
     FinanceWaiverService,
     FinanceDisputeService,
     FinanceFeeItemService,
+    FinanceFeeChoiceService,
     FinanceObligationBatchService,
     FinanceObligationPayerSource,
     FinanceDuePolicyService,

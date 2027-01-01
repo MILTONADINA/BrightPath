@@ -27,6 +27,8 @@ function RecordCard({ row, operator, busy, publish }: {
           <Typography variant="body2">Drafted by {own ? 'you' : row.drafted_by} · {local(row.drafted_at)}</Typography>
           {row.published_by ? (
             <Typography variant="body2">Published by {row.published_by} {row.published_at && `· ${local(row.published_at)}`}</Typography>
+          ) : row.superseded ? (
+            <Typography variant="body2">A newer draft replaced this one.</Typography>
           ) : own ? (
             <Alert severity="info">A different operator must publish your draft.</Alert>
           ) : (
@@ -68,7 +70,7 @@ function Workspace({ actor }: { actor: string }) {
     try {
       if (typeof change === 'string') {
         const latest = await readFeature(change);
-        if (latest.id !== change || latest.published_by || latest.drafted_by.toLowerCase() === actor.toLowerCase()) {
+        if (latest.id !== change || latest.published_by || latest.superseded || latest.drafted_by.toLowerCase() === actor.toLowerCase()) {
           setError('This draft is no longer available for you to publish. Refresh the list.');
           void list.refetch();
           return false;

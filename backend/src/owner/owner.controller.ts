@@ -1,3 +1,4 @@
+import { RetiredSchoolRename } from '../tenancy-lifecycle/retired-school-write.guard';
 import {
   Controller,
   Get,
@@ -63,6 +64,7 @@ export class OwnerController {
   }
 
   @Patch('organizations/:id')
+  @UseGuards(RetiredSchoolRename)
   @ApiOperation({ summary: 'Update an organization profile' })
   @Roles(UserRole.OWNER)
   updateOrganization(

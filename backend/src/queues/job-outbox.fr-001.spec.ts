@@ -173,6 +173,7 @@ describe('FR-001 transactional outbox', () => {
     const db = transactionalDb();
     const prisma = {
       $transaction: db.$transaction,
+      $queryRaw: jest.fn().mockResolvedValue([{ guardian_hold: false }]),
       notification_preferences: {
         findFirst: jest.fn().mockResolvedValue(null),
       },
@@ -220,6 +221,7 @@ describe('FR-001 transactional outbox', () => {
     const db = transactionalDb();
     const prisma = {
       $transaction: db.$transaction,
+      $queryRaw: jest.fn().mockResolvedValue([{ guardian_hold: false }]),
       profiles: {
         findFirst: jest.fn().mockResolvedValue({ email: 'a@b.c', phone: null }),
       },

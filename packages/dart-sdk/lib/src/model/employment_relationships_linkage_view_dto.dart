@@ -19,6 +19,8 @@ part 'employment_relationships_linkage_view_dto.g.dart';
 /// * [rightRef]
 /// * [state]
 /// * [createdAt]
+/// * [leftName]
+/// * [rightName]
 @BuiltValue()
 abstract class EmploymentRelationshipsLinkageViewDto
     implements
@@ -47,6 +49,12 @@ abstract class EmploymentRelationshipsLinkageViewDto
 
   @BuiltValueField(wireName: r'created_at')
   DateTime? get createdAt;
+
+  @BuiltValueField(wireName: r'left_name')
+  String get leftName;
+
+  @BuiltValueField(wireName: r'right_name')
+  String get rightName;
 
   EmploymentRelationshipsLinkageViewDto._();
 
@@ -118,6 +126,16 @@ class _$EmploymentRelationshipsLinkageViewDtoSerializer
             object.createdAt,
             specifiedType: const FullType.nullable(DateTime),
           );
+    yield r'left_name';
+    yield serializers.serialize(
+      object.leftName,
+      specifiedType: const FullType(String),
+    );
+    yield r'right_name';
+    yield serializers.serialize(
+      object.rightName,
+      specifiedType: const FullType(String),
+    );
   }
 
   @override
@@ -195,6 +213,20 @@ class _$EmploymentRelationshipsLinkageViewDtoSerializer
           ) as DateTime?;
           if (valueDes == null) continue;
           result.createdAt = valueDes;
+          break;
+        case r'left_name':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.leftName = valueDes;
+          break;
+        case r'right_name':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.rightName = valueDes;
           break;
         default:
           unhandled.add(key);

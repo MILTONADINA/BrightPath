@@ -24,6 +24,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useGradeLevels, type GradeLevel, type CreateGradeLevelInput } from "@/hooks/useGradeLevels";
+import { useGradeLevelSetup } from "@/hooks/useGradeLevelSetup";
+import { SchoolPicker } from "@/pages/admin/grade-levels/SchoolPicker";
 
 import Box from "@mui/material/Box";
 
@@ -35,31 +37,82 @@ export default function GradeLevelManagement() {
     name: "", code: "", level: 1, education_level: "primary",
   });
 
-  const { gradeLevels, isLoading, createGradeLevel, isCreating, error } = useGradeLevels();
+  const setup = useGradeLevelSetup();
+  const { gradeLevels, isLoading, createGradeLevel, isCreating, error } = useGradeLevels(undefined, setup.listSchool);
 
   const handleCreate = () => {
-    createGradeLevel(newGrade, {
+    if (!setup.school) return;
+    const sent = { ...newGrade };
+    createGradeLevel({ ...sent, organization_id: setup.school, intent_id: setup.intentFor(sent) }, {
       onSuccess: () => {
+        setup.settle(sent);
         setShowCreateDialog(false);
         setNewGrade({ name: "", code: "", level: 1, education_level: "primary" });
       },
     });
   };
 
+  const dialog = setup.canAdd && (
+    <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Add Grade Level</DialogTitle></DialogHeader>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <SchoolPicker schools={setup.schools} value={setup.school} onChange={setup.setSchool} />
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Label htmlFor="name">Name</Label>
+              <Input id="name" value={newGrade.name} onChange={(e) => setNewGrade({ ...newGrade, name: e.target.value })} placeholder="e.g., Grade 1" />
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Label htmlFor="code">Code</Label>
+              <Input id="code" value={newGrade.code} onChange={(e) => setNewGrade({ ...newGrade, code: e.target.value })} placeholder="e.g., G1" />
+            </Box>
+          </Box>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Label htmlFor="level">Level Number</Label>
+              <Input id="level" type="number" value={newGrade.level} onChange={(e) => setNewGrade({ ...newGrade, level: parseInt(e.target.value) || 1 })} />
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Label htmlFor="education_level">Education Level</Label>
+              <Select value={newGrade.education_level} onValueChange={(value) => setNewGrade({ ...newGrade, education_level: value })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {educationLevels.map((l) => (
+                    <SelectItem key={l} value={l} sx={{ textTransform: 'capitalize' }}>{l}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Box>
+          </Box>
+        </Box>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setShowCreateDialog(false)}>Cancel</Button>
+          <Button onClick={handleCreate} disabled={!newGrade.name || !newGrade.code || !setup.school || isCreating}>
+            {isCreating ? "Adding..." : "Add Grade Level"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+
   if (isLoading) {
     return (
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-        <CircularProgress size={32} sx={{ color: 'primary.main' }} />
-      </Box>
+      <>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress size={32} sx={{ color: 'primary.main' }} />
+        </Box>
+        {dialog}
+      </>
     );
   }
 
 
   // Error state
-  if (error) {
+  if (error || setup.schoolsError) {
     return (
       <ErrorState
-        error={error}
+        error={(error ?? setup.schoolsError) as Error}
         title="Failed to load"
         message="Please try again or contact support."
       />
@@ -69,9 +122,14 @@ export default function GradeLevelManagement() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <PageHeader title="Grade Levels" description="Configure grade levels for the school" />
-        <Button onClick={() => setShowCreateDialog(true)}>
-          <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />Add Grade Level
-        </Button>
+        {setup.canAdd && (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <SchoolPicker schools={setup.schools} value={setup.school} onChange={setup.setSchool} />
+            <Button onClick={() => setShowCreateDialog(true)} disabled={!setup.school && setup.schools.length < 2}>
+              <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />Add Grade Level
+            </Button>
+          </Box>
+        )}
       </Box>
 
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
@@ -129,52 +187,13 @@ export default function GradeLevelManagement() {
           ) : (
             <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
               <SchoolIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
-              <p>No grade levels configured</p>
+              <p>{setup.listSchool === null ? 'Choose a school to see its grade levels.' : 'No grade levels configured'}</p>
             </Box>
           )}
         </CardContent>
       </Card>
 
-      <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Add Grade Level</DialogTitle></DialogHeader>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="name">Name</Label>
-                <Input id="name" value={newGrade.name} onChange={(e) => setNewGrade({ ...newGrade, name: e.target.value })} placeholder="e.g., Grade 1" />
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="code">Code</Label>
-                <Input id="code" value={newGrade.code} onChange={(e) => setNewGrade({ ...newGrade, code: e.target.value })} placeholder="e.g., G1" />
-              </Box>
-            </Box>
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="level">Level Number</Label>
-                <Input id="level" type="number" value={newGrade.level} onChange={(e) => setNewGrade({ ...newGrade, level: parseInt(e.target.value) || 1 })} />
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="education_level">Education Level</Label>
-                <Select value={newGrade.education_level} onValueChange={(value) => setNewGrade({ ...newGrade, education_level: value })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {educationLevels.map((l) => (
-                      <SelectItem key={l} value={l} sx={{ textTransform: 'capitalize' }}>{l}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Box>
-            </Box>
-          </Box>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowCreateDialog(false)}>Cancel</Button>
-            <Button onClick={handleCreate} disabled={!newGrade.name || !newGrade.code || isCreating}>
-              {isCreating ? "Adding..." : "Add Grade Level"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {dialog}
     </Box>
   );
 }

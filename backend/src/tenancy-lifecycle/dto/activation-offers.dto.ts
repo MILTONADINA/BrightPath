@@ -55,6 +55,13 @@ export class TenancyLifecycleActivationOfferDto {
   @ApiProperty({ type: Object })
   entitlements!: Record<string, unknown>;
 
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: true,
+    description: 'Feature key to the published feature version it names',
+  })
+  feature_versions!: Record<string, unknown>;
+
   @ApiProperty({ type: Number, nullable: true })
   trial_days!: number | null;
 

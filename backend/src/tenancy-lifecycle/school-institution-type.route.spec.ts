@@ -7,6 +7,9 @@
  */
 import { ExecutionContext, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { configureApp } from '../app-setup';
+import { SearchService } from '../search/search.service';
+import * as elevation from '../auth/web-credentials/purpose-elevation.helper';
 import {
   API_REPLAY_RETENTION_ENV,
   API_REPLAY_WINDOW_ENV,
@@ -27,6 +30,8 @@ import { RoleGrantResolver } from '../auth/role-grants/role-grant.resolver';
 import { SessionElevationTenantOwnerStepUp } from '../auth/role-grants/session-elevation-owner-step-up';
 import { PrismaTenantOwnerRecords } from '../auth/role-grants/tenant-owner-records.store';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { elevationPurposeFor } from '../auth/web-credentials/elevation-purpose-routes';
+import { INSTITUTION_TYPES } from '../organization/organization-institutions-taxonomy.constants';
 import { PurposeElevationVerifier } from '../auth/web-credentials/purpose-elevation.helper';
 import { ELEVATION_METHOD } from '../auth/web-credentials/session-elevation.policy';
 import { SessionElevationStore } from '../auth/web-credentials/session-elevation.store';
@@ -48,7 +53,8 @@ import {
 import { TenancyLifecycleModule } from './tenancy-lifecycle.module';
 
 jest.mock('../auth/bff-request-intake.guard', () => ({
-  hasValidatedBffPrincipal: () => true,
+  ...jest.requireActual('../auth/bff-request-intake.guard'),
+  hasValidatedBffPrincipal: (request: { user?: object }) => !!request.user,
 }));
 
 const PATH = '/organization/school-institution-types';
@@ -331,6 +337,11 @@ describe('the owner picks the institution type (SV-8, SV-AC9)', () => {
     ).map((r) => `${r.organization_id}:${r.version_no}:${r.institution_type}`);
 
   it('is registered in the tenancy lifecycle module', () => {
+    for (const handler of ['list', 'pick']) {
+      expect(
+        elevationPurposeFor(SchoolInstitutionTypeController.name, handler),
+      ).toBe('TENANT_LIFECYCLE');
+    }
     expect(
       Reflect.getMetadata('controllers', TenancyLifecycleModule),
     ).toContain(SchoolInstitutionTypeController);
@@ -369,6 +380,12 @@ describe('the owner picks the institution type (SV-8, SV-AC9)', () => {
   it('lists the schools and records the owner’s pick once', async () => {
     asOwner(home);
     const before = await server().get(PATH).query({ limit: 100 }).expect(200);
+    expect(before.body.institution_types).toEqual(
+      INSTITUTION_TYPES.map((code) => ({
+        code,
+        name: expect.stringMatching(/\S/),
+      })),
+    );
     expect(
       before.body.data
         .map((s: { name: string }) => s.name)
@@ -488,5 +505,72 @@ describe('the owner picks the institution type (SV-8, SV-AC9)', () => {
         [other.tenantId],
       ),
     ).toEqual([{ user_id: other.owner }]);
+  });
+
+  it('AppModule refuses a missing step-up and verifies the registered purpose before picking', async () => {
+    Object.assign(process.env, {
+      NODE_ENV: 'test',
+      DATABASE_URL: 'postgresql://localhost/fixture',
+      EVENT_FEED_CURSOR_SECRET: 'e'.repeat(40),
+      FRONTEND_URL: 'https://portal.example.invalid',
+      ENCRYPTION_KEY: 'x'.repeat(40),
+      SUPABASE_URL: 'https://identity.example.invalid',
+      SUPABASE_ANON_KEY: 'a'.repeat(32),
+      SUPABASE_SERVICE_ROLE_KEY: 'test-key-1',
+      SUPABASE_JWT_SECRET: 's'.repeat(40),
+    });
+    const { AppModule } =
+      jest.requireActual<typeof import('../app.module')>('../app.module');
+    const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(PrismaService)
+      .useValue(app.get(PrismaService))
+      .overrideProvider(SearchService)
+      .useValue({})
+      .overrideProvider(WEB_CEREMONIES_RUNTIME)
+      .useValue(app.get(WEB_CEREMONIES_RUNTIME))
+      .overrideGuard(SupabaseGuard)
+      .useValue({
+        canActivate(context: ExecutionContext) {
+          context.switchToHttp().getRequest<{ user: object }>().user = {
+            ...session.user,
+            id: home.owner,
+          };
+          return true;
+        },
+      })
+      .compile();
+    const full = module.createNestApplication({ rawBody: true, logger: false });
+    try {
+      configureApp(full, { skipCors: true });
+      await full.init();
+      const verify = jest.spyOn(elevation, 'requirePurposeElevation');
+      const intent = body();
+      const send = () =>
+        request(full.getHttpServer() as never)
+          .post(`/api/v1${PATH}/${second}`)
+          .set('idempotency-key', intent.intent_id)
+          .send(intent);
+      signIn(home.tenantId, home.owner, 'no-step-up');
+      const denied = await send().expect(403);
+      expect(denied.body).toMatchObject({ error: { code: NOT_GRANTED } });
+      asOwner(home);
+      const page = await request(full.getHttpServer() as never)
+        .get(`/api/v1${PATH}`)
+        .expect(200);
+      expect(page.body.data.institution_types).toContainEqual({
+        code: 'PRIMARY',
+        name: 'Primary',
+      });
+      verify.mockClear();
+      await send().expect(201);
+      expect(verify).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.anything(),
+        'TENANT_LIFECYCLE',
+      );
+      expect(await rows()).toContain(`${second}:1:PRIMARY`);
+    } finally {
+      await full.close();
+    }
   });
 });

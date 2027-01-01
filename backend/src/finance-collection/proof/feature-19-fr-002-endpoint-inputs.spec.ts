@@ -36,6 +36,7 @@ import { listAdjustments } from '../ledger/ledger-adjustment.helper';
 import { listSettlementAllocations } from '../ledger/ledger-allocation.helper';
 import { FinanceLedgerAdjustmentListQueryDto } from '../ledger/dto/ledger-credit.dto';
 import { FinanceLedgerAllocationListQueryDto } from '../ledger/dto/ledger-allocation.dto';
+import { FinanceFeeChoiceService } from '../choices/finance-fee-choice.service';
 import { listReconcileIntents } from '../provider/provider-reconcile.helper';
 import { FinanceCollectionProviderReconcileListQueryDto } from '../provider/dto/provider-reconcile.dto';
 
@@ -335,7 +336,58 @@ const reconcile: ListDriver = async (total, limit, cursor) => {
   return view(page.items, page, table.takes, 'id');
 };
 
+/** The fee-drafting pick lists (INV-AUTHZ-614): one model each. */
+const choices =
+  (
+    list: string,
+    model: string,
+    method:
+      'schools' | 'academicYears' | 'terms' | 'gradeLevels' | 'feeStructures',
+  ): ListDriver =>
+  async (total, limit, cursor) => {
+    const table = keysetTable(ids(total, { name: 'choice' }), 'id');
+    const byYear = method === 'terms' || method === 'feeStructures';
+    const binding = {
+      endpoint: `GET /finance/fee-choices/${list}`,
+      keyKind: 'id' as const,
+      filter: byYear ? { year: SCHOOL } : {},
+      tenantId: TENANT,
+      schoolIds: scope.organizationIds,
+    };
+    const service = new FinanceFeeChoiceService({
+      [model]: { findMany: table.findMany },
+    } as never);
+    const page = await service[method](TENANT, scope, {
+      organization_id: SCHOOL,
+      academic_year_id: SCHOOL,
+      limit,
+      cursor: sign(asString(cursor), binding),
+    });
+    return view(page.data, named(page, binding), table.takes, 'id');
+  };
+
 const DRIVEN: Record<string, ListDriver> = {
+  'FinanceFeeChoiceController.schools': choices(
+    'schools',
+    'organizations',
+    'schools',
+  ),
+  'FinanceFeeChoiceController.academicYears': choices(
+    'academic-years',
+    'academic_years',
+    'academicYears',
+  ),
+  'FinanceFeeChoiceController.terms': choices('terms', 'terms', 'terms'),
+  'FinanceFeeChoiceController.gradeLevels': choices(
+    'grade-levels',
+    'grade_levels',
+    'gradeLevels',
+  ),
+  'FinanceFeeChoiceController.feeStructures': choices(
+    'fee-structures',
+    'fee_structures',
+    'feeStructures',
+  ),
   'FinanceWaiverController.list': waivers,
   'FinanceDisputeController.list': disputes,
   'FinanceFeeItemController.list': feeItems,
@@ -365,9 +417,9 @@ describe('feature 19 BP-GLOBAL-AC-002 FR-002 finance-collection endpoint inputs'
       FinanceLedgerModule,
       FinanceCollectionProviderModule,
     );
-    expect(controllers.length).toBe(12);
+    expect(controllers.length).toBe(13);
     const { findings, routes, dtos } = await featureDtoFindings(controllers);
-    expect(routes.length).toBe(32);
+    expect(routes.length).toBe(37);
     expect(dtos.size).toBeGreaterThanOrEqual(30);
     // Census residue, closed below on the real service path: the per-currency
     // reconciliation aggregate (totals, not a record list) with its own

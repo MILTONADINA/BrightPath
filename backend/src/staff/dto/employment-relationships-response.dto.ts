@@ -127,6 +127,8 @@ export class EmploymentProjectionView {
 
 /** `EmploymentRelationshipsReadService.list`. */
 export class EmploymentProjectionPageView {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [EmploymentProjectionView] })
   data!: EmploymentProjectionView[];
   @ApiProperty({ type: EmploymentRelationshipsPageMetaDto })
@@ -226,6 +228,8 @@ export class EmploymentExitTransitionView {
   fencing_event_ref!: string | null;
   @ApiProperty({ type: String, format: 'date-time' })
   created_at!: string;
+  @ApiPropertyOptional({ type: String, format: 'uuid' })
+  acted_by?: string;
 }
 
 /** The stored `hr_linkages` row (`EmploymentRelationshipsLinkageService.record`). */

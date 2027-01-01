@@ -22,9 +22,8 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { StoredSchoolCapabilityGuard } from '../auth/role-grants/stored-school-capability.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
 import { ALUMNI_OUTCOMES_CAPABILITIES as CAP } from '../common/capabilities/alumni-outcomes.capabilities';
 import {
   AlumniOutcomesActivationGuard,
@@ -50,12 +49,15 @@ const ROW = 'BP-BLUEPRINT-0728-001' as const;
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @ApiNotFoundResponse({ description: 'RELEASE.OPERATION.DISABLED or not found' })
 @Controller('alumni/chapters')
-@UseGuards(SupabaseGuard, RolesGuard, AlumniOutcomesActivationGuard)
+@UseGuards(
+  SupabaseGuard,
+  AlumniOutcomesActivationGuard,
+  StoredSchoolCapabilityGuard,
+)
 export class AlumniChaptersController {
   constructor(private readonly chapters: AlumniChaptersService) {}
 
   @Post()
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.CHAPTER_CREATE })
   @ApiOperation({
     summary:
@@ -75,7 +77,6 @@ export class AlumniChaptersController {
   }
 
   @Post(':chapterId/approve')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.CHAPTER_APPROVE })
   @ApiOperation({
     summary: 'Approve a chapter (approver must differ from creator)',
@@ -92,7 +93,6 @@ export class AlumniChaptersController {
   }
 
   @Get()
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.CHAPTER_READ })
   @ApiOperation({ summary: 'List chapters (keyset, at most 100)' })
   @ApiOkResponse({ type: AlumniOutcomesChapterPageDto })

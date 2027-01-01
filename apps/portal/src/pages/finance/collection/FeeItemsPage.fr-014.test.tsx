@@ -21,6 +21,7 @@ vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: http }));
 import FeeItemsPage from './FeeItemsPage';
 import { createFeeItem, listFeeItems, supersedeFeeItem } from './fee-item-api';
 import type { FeeItem } from './fee-item-types';
+import { pick } from '@/tests/support/fee-choices';
 
 const SCHOOL = '5e1f0002-0000-4000-8000-000000000001';
 const YEAR = '5e1f0003-0000-4000-8000-000000000001';
@@ -85,7 +86,16 @@ describe('BP-FEE-ITEM-001 fee item API projection', () => {
 
 describe('BP-FEE-ITEM-001 fee item screen', () => {
   it('BP-FEE-ITEM-001 creates version 1 with exactly the declared create fields and reports it', async () => {
-    http.get.mockResolvedValue({ data: { data: [], next_cursor: null, complete: true } });
+    const named: Record<string, [string, string]> = {
+      schools: [SCHOOL, 'North'],
+      'academic-years': [YEAR, '2026'],
+      'grade-levels': [GRADE, 'Grade 4'],
+    };
+    http.get.mockImplementation(async (url: string) => {
+      const row = named[url.replace('/finance/fee-choices/', '')];
+      const data = row ? [{ id: row[0], name: row[1] }] : [];
+      return { data: { data, next_cursor: null, complete: true } };
+    });
     http.post.mockResolvedValue({ data: v1 });
     renderPage();
     expect(await screen.findByText('No fee items yet')).toBeInTheDocument();
@@ -96,9 +106,9 @@ describe('BP-FEE-ITEM-001 fee item screen', () => {
     await chooseDueRule('Day of the month (1-31)');
     await userEvent.type(screen.getByLabelText(/^Due offset/), '10');
     await userEvent.type(screen.getByLabelText(/^Currency code/), 'KES');
-    await userEvent.type(screen.getByLabelText(/^School \(UUID\)/), SCHOOL);
-    await userEvent.type(screen.getByLabelText(/^Academic year \(UUID\)/), YEAR);
-    await userEvent.type(screen.getByLabelText(/^Grade level \(UUID\)/), GRADE);
+    await pick(/^School/, 'North');
+    await pick(/Academic year/, '2026');
+    await pick(/Grade level/, 'Grade 4');
     await userEvent.click(screen.getByRole('button', { name: 'Save fee item' }));
 
     expect(await screen.findByText('Fee item saved as version 1.')).toBeInTheDocument();

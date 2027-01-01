@@ -19,6 +19,7 @@ part 'create_plan_template_dto.g.dart';
 /// * [features] - Feature flags and limits
 /// * [parameters] - Plan parameters
 /// * [pricing] - Pricing configuration
+/// * [currency] - Currency of the amounts. With features it is theirs; a plan priced by seats alone must name it.
 @BuiltValue()
 abstract class CreatePlanTemplateDto
     implements Built<CreatePlanTemplateDto, CreatePlanTemplateDtoBuilder> {
@@ -46,6 +47,10 @@ abstract class CreatePlanTemplateDto
   /// Pricing configuration
   @BuiltValueField(wireName: r'pricing')
   JsonObject? get pricing;
+
+  /// Currency of the amounts. With features it is theirs; a plan priced by seats alone must name it.
+  @BuiltValueField(wireName: r'currency')
+  String? get currency;
 
   CreatePlanTemplateDto._();
 
@@ -118,6 +123,13 @@ class _$CreatePlanTemplateDtoSerializer
         specifiedType: const FullType(JsonObject),
       );
     }
+    if (object.currency != null) {
+      yield r'currency';
+      yield serializers.serialize(
+        object.currency,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -184,6 +196,13 @@ class _$CreatePlanTemplateDtoSerializer
             specifiedType: const FullType(JsonObject),
           ) as JsonObject;
           result.pricing = valueDes;
+          break;
+        case r'currency':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.currency = valueDes;
           break;
         default:
           unhandled.add(key);

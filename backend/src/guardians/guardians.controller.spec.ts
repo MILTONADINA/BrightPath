@@ -1,6 +1,7 @@
 import { DomainException } from '../common/errors/domain.exception';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
 import { GuardiansController } from './guardians.controller';
 import { GuardiansLinksController } from './guardians-links.controller';
 import { GuardiansService } from './guardians.service';
@@ -31,6 +32,7 @@ describe('GuardiansController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [GuardiansController, GuardiansLinksController],
       providers: [
+        { provide: PrismaService, useValue: {} },
         { provide: GuardiansService, useValue: mockGuardiansService },
       ],
     })
@@ -177,6 +179,7 @@ describe('GuardiansController', () => {
       expect(mockGuardiansService.linkToStudent).toHaveBeenCalledWith(
         dto,
         ORGANIZATION_SCOPE,
+        'user-1',
       );
       return expect(result).resolves.toEqual({ id: 'link-1' });
     });
@@ -193,6 +196,7 @@ describe('GuardiansController', () => {
       expect(mockGuardiansService.linkToStudent).toHaveBeenCalledWith(
         dto,
         ORGANIZATION_SCOPE,
+        'user-1',
       );
       return expect(result).resolves.toEqual({ id: 'link-1' });
     });

@@ -23,6 +23,9 @@
  * e.g. POST /sync/intents keyed by `operation_id`); the value selects the
  * operation and an unlisted value is refused before any write.
  *
+ * A `perIntent` declaration wraps nothing here: the handler serves each intent
+ * through the primitive itself (api-replay-per-intent.helper.ts).
+ *
  * OPEN (ADR-007, not accepted): the catalogue_operation_id values in use are
  * typed placeholders until the operation catalogue assigns them; every declared
  * route also stays refused (IDEMPOTENCY.WINDOW.NOT_CONFIGURED) until the
@@ -52,6 +55,7 @@ import {
   type ApiReplayIntentClient,
 } from './api-replay-intent-transaction.helper';
 import { mapPossibleEffectTimeout } from './api-replay-timeout.helper';
+import { bindApiReplayRun } from './api-replay-per-intent.helper';
 import type { ApiReplayAdmittedConfig } from './api-replay-window.config';
 import {
   API_REPLAY_CONFIG,
@@ -89,6 +93,10 @@ export class ApiReplayDispatchInterceptor implements NestInterceptor {
     const http = context.switchToHttp();
     const request = http.getRequest<ApiReplayRequest>();
     const response = http.getResponse<Response>();
+    if ('perIntent' in declared && declared.perIntent) {
+      bindApiReplayRun(this.prisma, this.config, declared, request, response);
+      return next.handle();
+    }
     return from(this.dispatch(declared, request, response, next));
   }
 

@@ -4,7 +4,9 @@
  * absent here has no authority from this source. An entry is not a grant and
  * admits nothing to a release.
  */
+import type { COUNTRY_PROFILE_CAPABILITIES } from './country-profiles.capabilities';
 import type { CohortProfileCapability } from './cohort-profiles.capabilities';
+import type { PlatformOperationsCapability } from './platform-operations.capabilities';
 import type { ResearchCapabilityId } from './research-supervision.capabilities';
 import type { TenancyLifecycleCapability } from './tenancy-lifecycle.capabilities';
 
@@ -13,7 +15,11 @@ export type AuthorityHolderClass =
 export type AuthorityScope = 'SCHOOL' | 'TENANT' | 'PLATFORM';
 
 export type SourcedCapability =
-  CohortProfileCapability | ResearchCapabilityId | TenancyLifecycleCapability;
+  | CohortProfileCapability
+  | PlatformOperationsCapability
+  | ResearchCapabilityId
+  | TenancyLifecycleCapability
+  | (typeof COUNTRY_PROFILE_CAPABILITIES)['CATALOGUE_PUBLISH'];
 
 export interface AuthoritySourceEntry {
   holder: AuthorityHolderClass;
@@ -124,6 +130,11 @@ export const AUTHORITY_SOURCES: Readonly<
   },
   'release.manifest.read': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
   'release.cohort.read': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
+  // Feature 55 AC-J056-3: the two platform performance reads.
+  'ops.platform_performance.read': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+  },
   // The routes of these take the tenant from the verified principal.
   'school.rename': ownerOfCallerTenant,
   'school.create': ownerOfCallerTenant,
@@ -138,6 +149,15 @@ export const AUTHORITY_SOURCES: Readonly<
   // Authority only; the effect stays refused (FR-048).
   'tenant.delete': ownerOfNamedTenant,
   'saas.suspend': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
+  'saas.feature_catalog.draft': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+  },
+  'saas.feature_catalog.publish': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+    approves: true,
+  },
   'saas.trial.start': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
   'saas.catalog.manage': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
   'saas.catalog.approve': {
@@ -146,6 +166,13 @@ export const AUTHORITY_SOURCES: Readonly<
     approves: true,
   },
   'saas.cancellation_terms.draft': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+    writes: true,
+  },
+  // Feature 11: the platform country-profile catalogue. The two-operator rule
+  // is the catalogue writer's (it names the drafters from its own events).
+  'platform.country_profile.publish': {
     holder: 'PLATFORM_OPERATOR',
     scope: 'PLATFORM',
     writes: true,

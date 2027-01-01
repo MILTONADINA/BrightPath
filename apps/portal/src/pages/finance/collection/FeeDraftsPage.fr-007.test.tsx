@@ -22,6 +22,8 @@ const api = vi.hoisted(() => ({
   updateFeeDraft: vi.fn(),
 }));
 vi.mock('./collection-api', () => api);
+const choices = vi.hoisted(() => ({ listFeeChoices: vi.fn() }));
+vi.mock('./fee-choice-api', () => choices);
 
 import FeeDraftsPage from './FeeDraftsPage';
 
@@ -73,6 +75,7 @@ beforeEach(() => {
   online.value = true;
   Object.values(api).forEach((fn) => fn.mockReset());
   api.listPublishedVersions.mockResolvedValue(page([]));
+  choices.listFeeChoices.mockResolvedValue({ data: [], next_cursor: null });
 });
 
 describe('FR-007 FeeDraftsPage states', () => {
@@ -189,10 +192,11 @@ describe('FR-007 FeeDraftsPage states', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'New fee draft' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(screen.getByText('Fee name is required.')).toBeInTheDocument();
-    expect(screen.getByText('Academic year is required.')).toBeInTheDocument();
+    expect(screen.getByText('Choose the academic year.')).toBeInTheDocument();
     expect(screen.getByText('Currency code (3 letters) is required.')).toBeInTheDocument();
     expect(screen.getByText('List the discount order.')).toBeInTheDocument();
-    expect(screen.getByText('List at least one fee structure.')).toBeInTheDocument();
+    expect(screen.getByText('Choose at least one fee structure.')).toBeInTheDocument();
+    expect(screen.getByText('Choose the school.')).toBeInTheDocument();
     expect(api.createFeeDraft).not.toHaveBeenCalled();
   });
 });

@@ -10,6 +10,23 @@ import { DomainException } from '../common/errors';
 import type { PrismaService } from '../prisma/prisma.service';
 import { SERVICE_PAUSED_USER_STATE } from '../common/release-recovery/release-recovery.types';
 
+/** A roster that names nobody. */
+const nobody = {
+  decide: () =>
+    Promise.resolve({
+      granted: false as const,
+      reason: 'ROSTER_UNAVAILABLE' as const,
+    }),
+};
+/** Release admission is the second lock of a restricted runtime only. */
+function restrictedRuntime(): () => void {
+  const saved = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  return () => {
+    process.env.NODE_ENV = saved;
+  };
+}
+
 describe('SettingsSystemController', () => {
   let controller: SettingsSystemController;
 
@@ -93,6 +110,7 @@ describe('country profiles joined journey', () => {
           .mockResolvedValue([{ role: 'admin', organization_id: ORG }]),
       },
       organizations: { findFirst: jest.fn().mockResolvedValue({ id: ORG }) },
+      access_grants: { findMany: jest.fn().mockResolvedValue([]) },
       country_profile_versions: {
         findUnique: jest.fn().mockResolvedValue(null),
         findMany: jest.fn().mockResolvedValue([]),
@@ -116,10 +134,16 @@ describe('country profiles joined journey', () => {
       $transaction: jest.fn(),
     };
     const controller = new CountryProfilesController(
-      new CountryProfilesService(prisma as unknown as PrismaService),
+      new CountryProfilesService(prisma as unknown as PrismaService, nobody),
     );
     return { prisma, controller };
   }
+
+  let restore: () => void;
+  beforeEach(() => {
+    restore = restrictedRuntime();
+  });
+  afterEach(() => restore());
 
   async function denial(
     work: () => Promise<unknown>,

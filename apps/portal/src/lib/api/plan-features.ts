@@ -12,6 +12,7 @@ const fields = z.object({
 const version = fields.extend({
   id: z.string().min(1), drafted_by: z.string().min(1), drafted_at: instant,
   version: z.number().nullable(), published_by: z.string().nullable(), published_at: instant.nullable(),
+  superseded: z.boolean().optional(),
 });
 const cursor = z.string().nullable();
 const page = z.object({ operator_id: z.string().min(1), items: z.array(version), next_cursor: cursor });
@@ -20,6 +21,7 @@ const choices = z.object({
 });
 const owner = z.object({ contract: z.object({
   school: z.string(), plan_code: z.string().min(1), status: z.string(),
+  features: z.array(z.string()), features_next: cursor,
   started_at: instant, expires_at: instant, in_force: z.boolean(),
 }).nullable() });
 
@@ -31,8 +33,10 @@ function payload(body: unknown) {
   return body && typeof body === 'object' && 'success' in body && 'data' in body ? body.data : body;
 }
 
-export async function readContract() {
-  const { data } = await backendApi.get(path(ops.OwnerContractController_read));
+export async function readContract(after?: string) {
+  const { data } = await backendApi.get(path(ops.OwnerContractController_read), {
+    params: { features_after: after },
+  });
   return owner.parse(payload(data)).contract;
 }
 
@@ -75,6 +79,8 @@ export function planError(error: unknown, writing = false): string {
   if (codes.includes('SAAS.ENTITLEMENT.SECOND_OPERATOR_REQUIRED')) return 'A different operator must publish this draft.';
   if (codes.includes('AUTH.ELEVATION.REQUIRED')) return 'Verification was not completed. Try again to continue.';
   if (codes.includes('SAAS.ENTITLEMENT.NOT_FOUND')) return 'This draft could not be found. Refresh the list.';
+  const missing = codes.find(code => typeof code === 'string' && code.startsWith('SAAS.FEATURE.PRICE_REQUIRED: '));
+  if (missing) return `${String(missing).split(': ').slice(1).join(': ')}: no price yet or no longer available.`;
   if (codes.includes('SAAS.ENTITLEMENT.CONFLICT')) return 'The change conflicts with the catalogue. Check the approved pricing, active plan and effective time, then refresh for newer publications.';
   if (response && response.status < 500 && typeof message === 'string' && /[a-z] [a-z]/i.test(message)) return message;
   switch (response?.status) {

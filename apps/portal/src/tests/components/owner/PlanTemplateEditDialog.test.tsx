@@ -36,8 +36,38 @@ describe('PlanTemplateEditDialog currency contract', () => {
     expect(onSave).toHaveBeenCalledWith('plan-1', {
       name: 'Regional plan',
       status: 'draft',
-      pricing: { currency: 'USD', base_monthly: 200 },
+      currency: 'USD',
+      pricing: { currency: 'USD', base_monthly_minor: '20000' },
     });
+  });
+
+  it('J111: edits a TND price with its three decimals and sends integer millimes', () => {
+    const onSave = vi.fn();
+    render(
+      <PlanTemplateEditDialog
+        template={{ ...template, currency: 'TND', pricing: { base_monthly_minor: '2250765' } }}
+        open onOpenChange={vi.fn()} onSave={onSave} isSaving={false}
+      />,
+    );
+    const price = screen.getByLabelText('Base Price (Monthly, TND)') as HTMLInputElement;
+    expect(price.value).toBe('2250.765');
+    fireEvent.change(price, { target: { value: '1.2345' } });
+    expect(screen.getByText('Save Changes')).toHaveProperty('disabled', true);
+    fireEvent.change(price, { target: { value: '1.235' } });
+    fireEvent.click(screen.getByText('Save Changes'));
+    expect(onSave).toHaveBeenCalledWith('plan-1', {
+      name: 'Regional plan', status: 'draft', currency: 'TND',
+      pricing: { base_monthly_minor: '1235' },
+    });
+  });
+
+  it('J111: a change that leaves the price alone does not send it', () => {
+    const onSave = vi.fn();
+    render(
+      <PlanTemplateEditDialog template={template} open onOpenChange={vi.fn()} onSave={onSave} isSaving={false} />,
+    );
+    fireEvent.click(screen.getByText('Save Changes'));
+    expect(onSave).toHaveBeenCalledWith('plan-1', { name: 'Regional plan', status: 'draft' });
   });
 
   it('blocks price writes when the authoritative currency is absent', () => {

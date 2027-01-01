@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { platformOperatorAuthorityRead } from '../auth/role-grants/role-grant.resolver';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -47,14 +48,15 @@ export class OperatorGrantPriceListAuthority implements PriceListAuthorityPort {
   async assert(
     actorId: string,
     capability: PriceListCapability,
+    db: PrismaService | Prisma.TransactionClient = this.prisma,
   ): Promise<void> {
-    const live = await platformOperatorAuthorityRead(this.prisma, {
+    const live = await platformOperatorAuthorityRead(db, {
       principalId: actorId,
       now: new Date(),
     });
     if (live.rows.length === 0) throw refused(capability);
     // Only among the grants that are live: a revoked or ended row never counts.
-    const holding = await this.prisma.access_grants.findFirst({
+    const holding = await db.access_grants.findFirst({
       where: {
         id: { in: live.rows.map((grant) => grant.id) },
         tenant_id: null,

@@ -26,6 +26,7 @@ part 'tenancy_lifecycle_activation_offer_dto.g.dart';
 /// * [taxCode]
 /// * [taxRate] - Exact decimal string
 /// * [entitlements]
+/// * [featureVersions] - Feature key to the published feature version it names
 /// * [trialDays]
 /// * [trialConversion]
 /// * [termsRef] - Written-terms record the offer cites
@@ -85,6 +86,10 @@ abstract class TenancyLifecycleActivationOfferDto
 
   @BuiltValueField(wireName: r'entitlements')
   JsonObject get entitlements;
+
+  /// Feature key to the published feature version it names
+  @BuiltValueField(wireName: r'feature_versions')
+  BuiltMap<String, JsonObject?> get featureVersions;
 
   @BuiltValueField(wireName: r'trial_days')
   num? get trialDays;
@@ -220,6 +225,12 @@ class _$TenancyLifecycleActivationOfferDtoSerializer
     yield serializers.serialize(
       object.entitlements,
       specifiedType: const FullType(JsonObject),
+    );
+    yield r'feature_versions';
+    yield serializers.serialize(
+      object.featureVersions,
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'trial_days';
     yield object.trialDays == null
@@ -398,6 +409,14 @@ class _$TenancyLifecycleActivationOfferDtoSerializer
             specifiedType: const FullType(JsonObject),
           ) as JsonObject;
           result.entitlements = valueDes;
+          break;
+        case r'feature_versions':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
+          ) as BuiltMap<String, JsonObject?>;
+          result.featureVersions.replace(valueDes);
           break;
         case r'trial_days':
           final valueDes = serializers.deserialize(

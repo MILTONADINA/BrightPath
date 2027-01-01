@@ -7,6 +7,7 @@ import FormGroup from '@mui/material/FormGroup';
 import FormLabel from '@mui/material/FormLabel';
 import TextField from '@mui/material/TextField';
 import { mutationErrorMessage, postIntent } from './platform-lifecycle-shared';
+import type { useContentIntent } from '../useContentIntent';
 
 const PATHS = ['security', 'rights', 'billing_dispute', 'export', 'reconciliation', 'recovery', 'safety'];
 const PERIODS = [
@@ -17,17 +18,18 @@ const PERIODS = [
 
 interface Props {
   path: string;
+  /** Kept by the page, so one content keeps its intent for each school. */
+  intents: ReturnType<typeof useContentIntent>;
   disabled: boolean;
   onSaved: () => void;
   onFailed: (text: string) => void;
 }
 
-export default function CancellationTermsDraftForm({ path, disabled, onSaved, onFailed }: Props) {
+export default function CancellationTermsDraftForm({ path, intents, disabled, onSaved, onFailed }: Props) {
   const [days, setDays] = useState<Record<string, string>>({});
   const [kept, setKept] = useState<string[]>([]);
   const [source, setSource] = useState('');
   const [from, setFrom] = useState('');
-  const [intent, setIntent] = useState(() => crypto.randomUUID());
   const [busy, setBusy] = useState(false);
   const whole = (name: string, max: number) =>
     /^\d+$/.test(days[name] ?? '') && Number(days[name]) <= max;
@@ -38,13 +40,15 @@ export default function CancellationTermsDraftForm({ path, disabled, onSaved, on
     if (!ready) return;
     setBusy(true);
     try {
-      await postIntent(path, {
+      const body = {
         ...Object.fromEntries(PERIODS.map(([name]) => [name, Number(days[name])])),
-        retained_paths: kept,
+        // Ticking a box again is the same content.
+        retained_paths: PATHS.filter((item) => kept.includes(item)),
         source_ref: source.trim(),
         effective_from: new Date(from).toISOString(),
-      }, intent);
-      setIntent(crypto.randomUUID());
+      };
+      await postIntent(path, body, intents.intentFor({ path, ...body }));
+      intents.done({ path, ...body });
       onSaved();
     } catch (error) {
       onFailed(mutationErrorMessage(error));
@@ -53,11 +57,8 @@ export default function CancellationTermsDraftForm({ path, disabled, onSaved, on
     }
   };
 
-  // A changed value is a new request.
-  const edited = () => setIntent(crypto.randomUUID());
-
   return (
-    <Box component="form" onSubmit={save} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+    <Box component="form" onSubmit={(event: FormEvent) => { void save(event); }} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       {PERIODS.map(([name, label, max]) => (
         <TextField
           key={name}
@@ -66,7 +67,7 @@ export default function CancellationTermsDraftForm({ path, disabled, onSaved, on
           value={days[name] ?? ''}
           error={(days[name] ?? '') !== '' && !whole(name, max)}
           helperText={`Whole number from 0 to ${max}`}
-          onChange={(event) => { setDays({ ...days, [name]: event.target.value }); edited(); }}
+          onChange={(event) => { setDays({ ...days, [name]: event.target.value }); }}
         />
       ))}
       <FormGroup>
@@ -80,20 +81,19 @@ export default function CancellationTermsDraftForm({ path, disabled, onSaved, on
                 checked={kept.includes(path_)}
                 onChange={(_, checked) => {
                   setKept(checked ? [...kept, path_] : kept.filter((item) => item !== path_));
-                  edited();
                 }}
               />
             }
           />
         ))}
       </FormGroup>
-      <TextField label="Source of these terms" value={source} onChange={(e) => { setSource(e.target.value); edited(); }} />
+      <TextField label="Source of these terms" value={source} onChange={(e) => setSource(e.target.value)} />
       <TextField
         label="Effective from"
         type="datetime-local"
         InputLabelProps={{ shrink: true }}
         value={from}
-        onChange={(e) => { setFrom(e.target.value); edited(); }}
+        onChange={(e) => setFrom(e.target.value)}
       />
       <Button type="submit" variant="outlined" disabled={disabled || busy || !ready}>Save draft</Button>
     </Box>

@@ -188,7 +188,12 @@ describe('TertiaryAdmissionReadService', () => {
       ).rejects.toMatchObject({ message: 'Application not found' });
       expect(prisma.tertiary_admission_cases.findFirst).toHaveBeenCalledWith({
         where: { id: 'c1', ...SCOPE },
-        select: { id: true, status: true },
+        select: {
+          id: true,
+          status: true,
+          applicant_ref: true,
+          applicant_user_id: true,
+        },
       });
       expect(
         prisma.tertiary_admission_decisions.findMany,

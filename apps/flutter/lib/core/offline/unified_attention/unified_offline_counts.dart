@@ -1,6 +1,7 @@
 import 'dart:collection';
 
 import '../../database/daos/offline_operation_records_dao.dart';
+import '../intent/intent_record.dart';
 
 /// Feature 57 FR-024/FR-025, feature 27 US-27.4: the read-only value the native
 /// Offline section is fed from. Counts per operation id across every durable
@@ -28,6 +29,7 @@ class UnifiedOfflineCounts
     super.byOperation, {
     Map<String, Map<OfflineWorkState, int>> states = const {},
     this.items = const [],
+    this.stoppedIntents = const {},
     this.unreadable = const {},
     this.scopeUnknown = false,
   }) : _states = states;
@@ -36,6 +38,9 @@ class UnifiedOfflineCounts
 
   /// The logical operations behind the counts, for the attention list.
   final List<OfflineWorkRow> items;
+
+  /// Why each typed intent that needs a person was stopped, by intent id.
+  final Map<String, IntentState> stoppedIntents;
 
   /// Stores that exist but could not be read.
   final Set<OfflineWorkStore> unreadable;

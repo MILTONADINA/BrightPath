@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiPropertyOptional, ApiProperty } from '@nestjs/swagger';
 import {
   InstitutionRulesCompetencyDto,
   InstitutionRulesCompositionRuleDto,
@@ -50,6 +50,14 @@ export class InstitutionRulesVocabularyVersionResponseDto extends InstitutionRul
 
   @ApiProperty({ type: [InstitutionRulesResultTermDto] })
   result_terms!: InstitutionRulesResultTermDto[];
+
+  @ApiPropertyOptional({
+    format: 'date',
+    description: 'Date of the source document, as the school recorded it.',
+    nullable: true,
+    type: String,
+  })
+  source_document_date?: string | null;
 }
 
 export class InstitutionRulesRegulatorVersionResponseDto extends InstitutionRulesVersionBaseResponseDto {
@@ -64,6 +72,14 @@ export class InstitutionRulesRegulatorVersionResponseDto extends InstitutionRule
 
   @ApiProperty({ format: 'date' })
   effective_from!: string;
+
+  @ApiPropertyOptional({
+    format: 'date',
+    description: 'Date of the source document, as the school recorded it.',
+    nullable: true,
+    type: String,
+  })
+  source_document_date?: string | null;
 }
 
 export class InstitutionRulesCertificationVersionResponseDto extends InstitutionRulesVersionBaseResponseDto {
@@ -78,6 +94,14 @@ export class InstitutionRulesCertificationVersionResponseDto extends Institution
 
   @ApiProperty({ type: InstitutionRulesCompositionRuleDto })
   composition_rule!: InstitutionRulesCompositionRuleDto;
+
+  @ApiPropertyOptional({
+    format: 'date',
+    description: 'Date of the source document, as the school recorded it.',
+    nullable: true,
+    type: String,
+  })
+  source_document_date?: string | null;
 }
 
 export class InstitutionRulesCurriculumVersionResponseDto extends InstitutionRulesVersionBaseResponseDto {
@@ -106,6 +130,9 @@ export class InstitutionRulesVocabularyPageDto {
 
   @ApiProperty({ nullable: true, type: String })
   next_cursor!: string | null;
+
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 }
 
 export class InstitutionRulesRegulatorPageDto {
@@ -114,6 +141,9 @@ export class InstitutionRulesRegulatorPageDto {
 
   @ApiProperty({ nullable: true, type: String })
   next_cursor!: string | null;
+
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 }
 
 export class InstitutionRulesCertificationPageDto {
@@ -122,6 +152,9 @@ export class InstitutionRulesCertificationPageDto {
 
   @ApiProperty({ nullable: true, type: String })
   next_cursor!: string | null;
+
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 }
 
 export class InstitutionRulesCurriculumPageDto {
@@ -130,4 +163,7 @@ export class InstitutionRulesCurriculumPageDto {
 
   @ApiProperty({ nullable: true, type: String })
   next_cursor!: string | null;
+
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 }

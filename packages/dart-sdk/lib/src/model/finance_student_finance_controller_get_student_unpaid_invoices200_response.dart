@@ -4,8 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/student_outstanding_invoice_response_dto.dart';
-import 'package:built_collection/built_collection.dart';
+import 'package:brightpath_api/src/model/student_outstanding_invoice_page_response_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -28,7 +27,7 @@ abstract class FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Respons
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  BuiltList<StudentOutstandingInvoiceResponseDto> get data;
+  StudentOutstandingInvoicePageResponseDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -84,8 +83,7 @@ class _$FinanceStudentFinanceControllerGetStudentUnpaidInvoices200ResponseSerial
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-          BuiltList, [FullType(StudentOutstandingInvoiceResponseDto)]),
+      specifiedType: const FullType(StudentOutstandingInvoicePageResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -137,9 +135,9 @@ class _$FinanceStudentFinanceControllerGetStudentUnpaidInvoices200ResponseSerial
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-                BuiltList, [FullType(StudentOutstandingInvoiceResponseDto)]),
-          ) as BuiltList<StudentOutstandingInvoiceResponseDto>;
+            specifiedType:
+                const FullType(StudentOutstandingInvoicePageResponseDto),
+          ) as StudentOutstandingInvoicePageResponseDto;
           result.data.replace(valueDes);
           break;
         case r'message':

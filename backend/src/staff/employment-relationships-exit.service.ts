@@ -1,20 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { beforeWrite } from '../common/errors/before-write.helper';
 import {
-  type ActorOrganizationScope,
-  requiredOrganizationRecordScopeWhere,
-} from '../common/organization-scope.helper';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
-import { exitCancellable } from '../common/graph-employment-relationships-policy-helper';
-import {
-  loadScopedEmployment,
   mapEmploymentWriteError,
-  replayOrRefuse,
   SERIALIZABLE,
-  writeEmploymentAudit,
 } from './employment-relationships.helper';
-import { scheduleExitIn } from './employment-relationships-exit.helper';
+import {
+  type ExitRequest,
+  scheduleExitIn,
+} from './employment-relationships-exit.helper';
+import {
+  cancelExitIn,
+  decidableEmployment,
+} from './employment-exit-cancel.helper';
 import type {
   EmploymentRelationshipsCancelExitDto,
   EmploymentRelationshipsExitDto,
@@ -31,11 +30,12 @@ import type {
 export class EmploymentRelationshipsExitService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** The offboarding flow (feature 16) admits its own caller. */
   async schedule(
     tenantId: string,
     scope: ActorOrganizationScope,
     employmentId: string,
-    dto: EmploymentRelationshipsExitDto,
+    dto: ExitRequest,
     actorId: string,
     now: Date = new Date(),
   ) {
@@ -50,6 +50,39 @@ export class EmploymentRelationshipsExitService {
     }
   }
 
+  /** The HR route: a stored grant, read again under the school's lock. */
+  async scheduleGranted(
+    tenantId: string,
+    scope: ActorOrganizationScope,
+    employmentId: string,
+    dto: EmploymentRelationshipsExitDto,
+    actorId: string,
+    sessionId: string | null,
+    now: Date = new Date(),
+  ) {
+    const actor = { tenantId, actorId, sessionId };
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        await beforeWrite(() =>
+          decidableEmployment(tx, actor, scope, employmentId),
+        );
+        const row = await scheduleExitIn(
+          tx,
+          actor.tenantId,
+          scope,
+          employmentId,
+          dto,
+          actor.actorId,
+          now,
+        );
+        return { ...row, acted_by: actor.actorId };
+      }, SERIALIZABLE);
+    } catch (error) {
+      return mapEmploymentWriteError(error);
+    }
+  }
+
+  /** Cancelling gives access back: another person than the scheduler decides it. */
   async cancel(
     tenantId: string,
     scope: ActorOrganizationScope,
@@ -57,79 +90,16 @@ export class EmploymentRelationshipsExitService {
     dto: EmploymentRelationshipsCancelExitDto,
     actorId: string,
     now: Date = new Date(),
+    sessionId: string | null = null,
   ) {
-    return this.prisma.$transaction(async (tx) => {
-      const replay = await tx.hr_exit_transitions.findFirst({
-        where: {
-          tenant_id: tenantId,
-          cancel_intent_id: dto.intent_id,
-          ...requiredOrganizationRecordScopeWhere(scope),
-        },
-      });
-      if (replay)
-        return replayOrRefuse(replay, replay.employment_id === employmentId);
-
-      const employment = await loadScopedEmployment(
-        tx,
-        tenantId,
-        scope,
-        employmentId,
+    const actor = { tenantId, actorId, sessionId };
+    try {
+      return await this.prisma.$transaction(
+        (tx) => cancelExitIn(tx, actor, scope, employmentId, dto, now),
+        SERIALIZABLE,
       );
-      const scheduled = await tx.hr_exit_transitions.findFirst({
-        where: {
-          tenant_id: tenantId,
-          organization_id: employment.organization_id,
-          employment_id: employment.id,
-          state: 'scheduled',
-        },
-      });
-      if (
-        !scheduled ||
-        !exitCancellable(
-          { state: 'scheduled', effective_at: scheduled.effective_at },
-          now,
-        )
-      ) {
-        throw new DomainException(
-          ErrorCode.EMPLOYMENT_EXIT_NOT_CANCELLABLE,
-          'There is no scheduled exit that can still be cancelled',
-        );
-      }
-      const moved = await tx.hr_exit_transitions.updateMany({
-        where: {
-          id: scheduled.id,
-          tenant_id: tenantId,
-          organization_id: employment.organization_id,
-          state: 'scheduled',
-        },
-        data: {
-          state: 'cancelled',
-          cancelled_at: now,
-          cancelled_by: actorId,
-          cancel_intent_id: dto.intent_id,
-          cancel_reason: dto.reason,
-        },
-      });
-      if (moved.count !== 1) {
-        throw new DomainException(
-          ErrorCode.EMPLOYMENT_EXIT_NOT_CANCELLABLE,
-          'The exit changed; reload and try again',
-        );
-      }
-      await writeEmploymentAudit(tx, {
-        tenantId,
-        organizationId: employment.organization_id,
-        actorId,
-        action: 'employment.exit.cancel',
-        resourceType: 'hr_exit_transition',
-        resourceId: scheduled.id,
-      });
-      return {
-        ...scheduled,
-        state: 'cancelled',
-        cancelled_at: now,
-        cancelled_by: actorId,
-      };
-    }, SERIALIZABLE);
+    } catch (error) {
+      return mapEmploymentWriteError(error);
+    }
   }
 }

@@ -14,12 +14,17 @@ part 'fee_policy_page_response_dto.g.dart';
 /// FeePolicyPageResponseDto
 ///
 /// Properties:
+/// * [pagination]
 /// * [data]
 /// * [meta]
 @BuiltValue()
 abstract class FeePolicyPageResponseDto
     implements
         Built<FeePolicyPageResponseDto, FeePolicyPageResponseDtoBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  FeePolicyPageResponseDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<FeePolicyVersionReadResponseDto> get data;
 
@@ -56,6 +61,11 @@ class _$FeePolicyPageResponseDtoSerializer
     FeePolicyPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(FeePolicyPageResponseDtoPaginationEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -92,6 +102,14 @@ class _$FeePolicyPageResponseDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(FeePolicyPageResponseDtoPaginationEnum),
+          ) as FeePolicyPageResponseDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -134,4 +152,20 @@ class _$FeePolicyPageResponseDtoSerializer
     );
     return result.build();
   }
+}
+
+class FeePolicyPageResponseDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const FeePolicyPageResponseDtoPaginationEnum LIVE_KEYSET =
+      _$feePolicyPageResponseDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<FeePolicyPageResponseDtoPaginationEnum> get serializer =>
+      _$feePolicyPageResponseDtoPaginationEnumSerializer;
+
+  const FeePolicyPageResponseDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<FeePolicyPageResponseDtoPaginationEnum> get values =>
+      _$feePolicyPageResponseDtoPaginationEnumValues;
+  static FeePolicyPageResponseDtoPaginationEnum valueOf(String name) =>
+      _$feePolicyPageResponseDtoPaginationEnumValueOf(name);
 }

@@ -831,7 +831,7 @@ describe('BPA-TRANSPORT D3', () => {
       authorities,
       $transaction: jest.fn(async (work: (tx: unknown) => unknown) => work(db)),
       // The FOR SHARE authority lock taken inside the custody write transaction.
-      $queryRaw: jest.fn(async () => []),
+      $queryRaw: jest.fn(async () => [{ id: 'student', ok: true }]),
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
       },
@@ -1525,12 +1525,15 @@ describe('BPA-TRANSPORT D3', () => {
     // The mock revokes at the moment the lock statement runs, i.e. AFTER the
     // outer pre-transaction read judged the authority current.
     const revokeOnLock = (db: any) =>
-      db.$queryRaw.mockImplementationOnce(async () => {
-        for (const row of db.authorities) row.revoked_at = new Date();
-        return [];
-      });
+      db.$queryRaw
+        .mockResolvedValueOnce([{ id: 'student' }])
+        .mockImplementationOnce(async () => {
+          for (const row of db.authorities) row.revoked_at = new Date();
+          return [];
+        });
     const lockSql = (db: any) => {
-      const query = db.$queryRaw.mock.calls[0][0];
+      expect(db.$queryRaw.mock.calls[0][0].text).toContain('FOR UPDATE');
+      const query = db.$queryRaw.mock.calls[1][0];
       return { text: query.strings.join('?'), values: query.values };
     };
 
@@ -1592,7 +1595,7 @@ describe('BPA-TRANSPORT D3', () => {
           verification_ref: 'id-1',
         }),
       );
-      const released = release.$queryRaw.mock.calls[0][0];
+      const released = release.$queryRaw.mock.calls[1][0];
       expect(released.text.replace(/\s+/g, ' ')).toBe(
         'SELECT id FROM public.transport_handover_authorities WHERE tenant_id = $1::uuid AND organization_id = $2::uuid AND student_id = $3::uuid AND recipient_ref = $4 FOR SHARE',
       );
@@ -1609,7 +1612,7 @@ describe('BPA-TRANSPORT D3', () => {
         TRIP_ID,
         dto(),
       );
-      const boarded = boarding.$queryRaw.mock.calls[0][0];
+      const boarded = boarding.$queryRaw.mock.calls[1][0];
       expect(boarded.text).not.toContain('recipient_ref');
       expect(boarded.values).toEqual(['tenant-1', 'org-1', STUDENT]);
     });

@@ -88,6 +88,13 @@ export interface AuthorityFieldDeclaration {
 export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
   Record<string, AuthorityFieldDeclaration>
 > = {
+  // Feature 49 evidence routes (ledger BM-242); PROVISIONAL, owner confirms.
+  'alumni-outcomes/dto/alumni-outcomes-evidence.dto.ts::AlumniEvidenceSchoolDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'alumni-outcomes/alumni-outcomes-scope.helper.ts resolveAlumniOutcomesContext (line 27: the leaf is inside the schools StoredSchoolCapabilityGuard narrowed to), then every read and write is predicated on tenant + that leaf (tested: alumni-outcomes-stored-holder.repo-contract.test.ts)',
+    },
   'auth/role-grants/dto/role-grant-candidates.dto.ts::RoleGrantCandidatesQueryDto.schoolId':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
@@ -137,7 +144,7 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'communication/audiences/comm-lifecycle.helper.ts requireCommSchool (line 40: school of the session tenant) + requireCommAuthor (line 54: communication.dispatch at exactly this school; deny-all default) (tested: comm-audience.service.spec.ts FR-004)',
+        'communication/audiences/comm-lifecycle.helper.ts requireCommSchool (line 40: school of the session tenant) + requireCommAuthor (line 54: communication.dispatch at exactly this school) (tested: comm-audience.service.spec.ts FR-004)',
     },
   'communication/audiences/dto/comm-audience.dto.ts::PublishCommAudienceDto.organization_id':
     {
@@ -155,7 +162,7 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'communication/audiences/comm-lifecycle.helper.ts requireCommSchool (line 40) + requireCommAuthor (line 54: communication.dispatch at exactly this school; deny-all default) (tested: comm-quiet-hours-policy.service.spec.ts FR-004)',
+        'communication/audiences/comm-lifecycle.helper.ts requireCommSchool (line 40) + requireCommAuthor (line 54: communication.dispatch at exactly this school) (tested: comm-quiet-hours-policy.service.spec.ts FR-004)',
     },
   'communication/quiet-hours-policy/dto/comm-quiet-hours-policy.dto.ts::SignCommQuietHoursDto.organization_id':
     {

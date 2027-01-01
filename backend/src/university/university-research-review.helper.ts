@@ -1,3 +1,4 @@
+import { governanceResourceEnded } from './panels/research-governance-read.helper';
 import { createHash } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -91,7 +92,7 @@ export function reviewDenial(
  * The panel authority row in force for this staff member on this project at
  * the current instant, or null. Only rows inside the caller's school match.
  */
-export function findLivePanelRow(
+export async function findLivePanelRow(
   prisma: PrismaService,
   tenantId: string,
   organizationId: string,
@@ -99,17 +100,34 @@ export function findLivePanelRow(
   staffId: string,
 ) {
   const now = new Date();
-  return prisma.research_panel_members.findFirst({
-    where: {
-      tenant_id: tenantId,
-      organization_id: organizationId,
-      project_id: projectId,
-      staff_id: staffId,
-      valid_from: { lte: now },
-      OR: [{ valid_to: null }, { valid_to: { gt: now } }],
-    },
-    select: { id: true },
-  });
+  let after: string | undefined;
+  for (let count = 0; count < 100; count++) {
+    const row = await prisma.research_panel_members.findFirst({
+      where: {
+        ...(after ? { id: { gt: after } } : {}),
+        tenant_id: tenantId,
+        organization_id: organizationId,
+        project_id: projectId,
+        staff_id: staffId,
+        valid_from: { lte: now },
+        OR: [{ valid_to: null }, { valid_to: { gt: now } }],
+      },
+      orderBy: { id: 'asc' },
+      select: { id: true },
+    });
+    if (!row) return null;
+    // FR-031: a recorded ending is terminal for the seat it names.
+    const ended = await governanceResourceEnded(
+      prisma,
+      tenantId,
+      organizationId,
+      row.id,
+    );
+    if (!ended) return row;
+    after = row.id;
+  }
+  // An incomplete authority scan is unavailable, never an inferred grant.
+  return null;
 }
 
 export function intentConflict(): DomainException {

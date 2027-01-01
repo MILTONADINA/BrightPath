@@ -6,7 +6,7 @@
  * version is refused by the server; the dialog then shows the current version
  * and asks for a fresh confirmation (a new intent), never a silent overwrite.
  */
-import { useEffect, useState, type FormEvent } from 'react';
+import { useRef, useEffect, useState, type FormEvent } from 'react';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -44,6 +44,7 @@ export default function SchoolRenameDialog({ open, school, baseVersion = 0, onCl
   const [name, setName] = useState(school.name);
   const [base, setBase] = useState(baseVersion);
   const [intentId, setIntentId] = useState(newIntentId);
+  const pending = useRef(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<SchoolNameVersion | null>(null);
@@ -67,6 +68,8 @@ export default function SchoolRenameDialog({ open, school, baseVersion = 0, onCl
       setError(OFFLINE_COPY);
       return;
     }
+    if (pending.current) return;
+    pending.current = true;
     setSaving(true);
     setError(null);
     try {
@@ -85,6 +88,7 @@ export default function SchoolRenameDialog({ open, school, baseVersion = 0, onCl
         setIntentId(newIntentId());
       }
     } finally {
+      pending.current = false;
       setSaving(false);
     }
   };

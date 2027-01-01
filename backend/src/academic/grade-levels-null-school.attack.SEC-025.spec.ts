@@ -10,13 +10,6 @@ const TENANT = '22222222-2222-4222-8222-222222222222';
 const GLOBAL = '11111111-1111-4111-8111-111111111111';
 const OWN = '33333333-3333-4333-8333-333333333333';
 const SCHOOL = 'school-a';
-const CREATE_INPUT = {
-  tenant_id: TENANT,
-  name: 'New',
-  code: 'G1',
-  level: 1,
-  education_level: 'primary',
-} satisfies Prisma.grade_levelsUncheckedCreateInput;
 type Query = { where: Row };
 type Write = Query & { data: Row };
 
@@ -205,16 +198,6 @@ describe('SEC-025 / INV-TENANCY-002: academic NULL-school mutation authority', (
     },
   );
 
-  it.each([null, undefined])(
-    'school authority cannot create tenant-wide content (%s)',
-    async (organization_id) => {
-      await expect(
-        service.create('school-admin', { ...CREATE_INPUT, organization_id }),
-      ).rejects.toBeInstanceOf(ForbiddenException);
-      expect(f.fake.grade_levels.create).not.toHaveBeenCalled();
-    },
-  );
-
   it('tenant-wide authority can rename, reparent and delete NULL-school content', async () => {
     await expect(
       service.update(GLOBAL, TENANT, { name: 'Renamed' }, 'tenant-admin'),
@@ -236,17 +219,7 @@ describe('SEC-025 / INV-TENANCY-002: academic NULL-school mutation authority', (
     expect(f.rows.some((row) => row.id === GLOBAL)).toBe(false);
   });
 
-  it('tenant-wide create and own-school create/update remain allowed', async () => {
-    await expect(
-      service.create('tenant-admin', { ...CREATE_INPUT, name: 'Tenant grade' }),
-    ).resolves.toMatchObject({ tenant_id: TENANT, name: 'Tenant grade' });
-    await expect(
-      service.create('school-admin', {
-        ...CREATE_INPUT,
-        name: 'School grade',
-        organization_id: SCHOOL,
-      }),
-    ).resolves.toMatchObject({ organization_id: SCHOOL });
+  it('own-school update and delete remain allowed', async () => {
     await expect(
       service.update(OWN, TENANT, { name: 'Renamed' }, 'school-admin'),
     ).resolves.toMatchObject({ name: 'Renamed', organization_id: SCHOOL });

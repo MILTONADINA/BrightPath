@@ -378,6 +378,9 @@ class MemoryDb {
           ]
         : [];
     }
+    // No guardian hold exists for the learners of this world.
+    if (/guardian_link_cases/.test(text)) return [];
+    if (/bp_guardian_barred/.test(text)) return [{ guardian_hold: false }];
     if (/academic_years/.test(text)) {
       return this.rows('academic_years')
         .filter(

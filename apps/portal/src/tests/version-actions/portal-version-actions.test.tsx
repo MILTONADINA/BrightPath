@@ -14,12 +14,17 @@ vi.mock('@/components/navigation/capability-projection/useCapabilityProjection',
   useCapabilityProjection: () => ({ status: 'loading' }),
 }));
 
-import { NEXT, ORG, VIEW, scenarios, type Scenario } from './version-action-fixtures';
+import { NEXT, ORG, VARIANT, VIEW, scenarios, type Scenario } from './version-action-fixtures';
 
 function mount(scenario: Scenario) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   transport.get.mockImplementation((url: string) => Promise.resolve({ data:
     url === '/settings/locale-policy' ? VIEW
+      : url === '/academic/institution-schema-variants/in-force' ? {
+          institution_type: 'PRIMARY', meta: { complete: true, nextCursor: null },
+          data: [{ id: VARIANT, name: 'School variant', kind: 'curriculum', code: 'school', version: '1',
+            effective_from: '2027-01-01T00:00:00.000Z' }],
+        }
       : url.endsWith('/in-force') ? { on_date: '2027-01-01', version: scenario.row, data: [scenario.row], meta: { complete: true } }
         : { data: [scenario.row], meta: { complete: true, hasMore: false } },
   }));

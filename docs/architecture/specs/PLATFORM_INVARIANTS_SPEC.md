@@ -5697,6 +5697,29 @@ authority over that student with no second person.
 project records. Other writers of the same shape are separate pieces and are not
 yet proven by this clause.
 
+### INV-AUTHZ-564 — A commercial policy MUST be drafted by one person and published by another, as new records
+
+**Applies to:** a school's cancellation terms (`tenant_cancellation_policies`, BP-TENANT-CANCEL-001,
+feature 36 FR-018b and FR-018c), platform control-plane data.
+
+**Normative:** A platform operator holding the draft duty writes a new version, and a different
+person holding the publish duty MUST approve it, both after a second factor. Only the newest version,
+at the version number the publisher reviewed, MUST be publishable. Publishing approves that draft row
+and ends the earlier approved period at its start; it MUST NOT rewrite a term of any version, and no
+term is seeded or defaulted. A version MUST NOT be in force before it is published. The grant and the
+second factor MUST be read again in the writing transaction after the lock, and a refusal writes
+nothing. One intent is one person's one content: other content or another person MUST be refused.
+
+**Falsified by:** a drafter publishing their own draft; an older or changed version being published; a
+write after the grant or second factor was lost; a replay answering another person.
+
+**Why:** these terms decide when a school loses its service and what it may still take out, so one
+person must not set them alone or on a proof that has since been withdrawn.
+
+**Enforced by:**
+`backend/src/tenancy-lifecycle/cancellation-terms.FR-018b.spec.ts`,
+`backend/src/tenancy-lifecycle/cancellation-recheck.FR-018c.spec.ts`.
+
 ### INV-AUTHZ-566 — The release list and the release catalogue MUST cite registered release rows
 
 **Applies to:** `LIST_A_OPERATION_IDS` (requirement ids, despite the name) and every entry of
@@ -5727,6 +5750,25 @@ operations from hand-written lists and dependencies, not from the register.
 
 **Enforced by:**
 `backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts`.
+
+### INV-AUTHZ-597 — A stored offline intent MUST enter only through the replay dispatch
+
+**Applies to:** `POST /sync/intents` and `POST /sync/intents/batch`.
+
+**Normative:** Each intent, single or batch item, MUST be served by the replay dispatch under
+its own `intent_id` and `idempotency_key`, with a declared replay contract for its operation.
+The reservation, the effect and the completion record MUST commit in one transaction. A send
+with no intent id or key, or of an operation with no contract, MUST be refused with nothing
+written. A replay MUST NOT produce a second effect. A refused send MUST leave no reservation.
+
+**Falsified by:** an effect written by one of these routes with no replay record, a second
+effect from a resent intent, or a write from a send that names no intent id.
+
+**Why:** A device resends after a lost response. An entry that skips the dispatch has no
+stored identity to answer the resend with.
+
+**Enforced by:** `backend/src/sync/sync-intent-admission.postgres.repo-contract.test.ts`
+and `backend/src/sync/sync-intent-replay-policy.spec.ts`.
 
 ## INV-CONTRACT — agreement between two surfaces
 
@@ -20428,6 +20470,21 @@ a profile with a school, but nothing stopped the order being reversed.
 discovered by backend Jest. It commits a grant while the join waits for its
 lock; no test uses two database connections.
 
+### INV-AUTHZ-600 — Rule data copied from a regulator's or accreditor's document MUST take effect only through two people
+
+**Status:** PROVISIONAL (CTO default 24 under the owner's delegation, 2026-12-31; the owner confirms before main).
+
+**Applies to:** regulator authority versions, accreditor vocabulary versions and certification rule versions (feature 91 J160-AUTHORITY-DATA, J160-CERTIFICATION-SOURCE).
+
+**Normative:** A version MUST be drafted by one person holding the stored school capability with a proven second factor, and published by a different person holding the same. The draft MUST carry the source document's reference and date and MUST never change; the publication MUST name the draft the publisher reviewed and MUST refuse unless it is the newest draft of its subject and the latest published version is still its base. No route MUST publish such a version on one person's act. A screen that shows one MUST say it is recorded by the school and MUST NOT say it is verified by the issuer.
+
+**Falsified by:** one person both drafting and publishing a version; a publication of a draft other than the one reviewed or older than another draft of the same subject; a version drafted without a document reference or date.
+
+**Why:** the platform cannot check a regulator's document, so the only control on a mistyped or invented rule is that a second person of the school reads it against the document.
+
+**Enforced by:** `backend/src/institution-rules/institution-rules-drafts.repo-contract.test.ts`
+(backend repository-contract Jest).
+
 ### INV-AUTHZ-175 — Operator activation execution MUST be exact and manifest-gated
 
 **Applies to:** the installed execution registry for BP-SAAS-ACTIVATE-001.
@@ -21074,6 +21131,78 @@ knows are listed by name);
 `backend/src/auth/web-credentials/fr-009-elevation-enforced-on-routes.spec.ts`
 and `supabase/migrations/tests/session_elevations_school_duty.test.mjs` (the
 purpose).
+
+### INV-AUTHZ-613 — Alumni outcome evidence MUST come from the school's own records, through two people, for the school of the record
+
+**Applies to:** the alumni outcome routes and the evidence receipt routes under
+`backend/src/alumni-outcomes/` (feature 49 FR-019).
+
+**Normative:** Each act MUST be admitted only by a stored grant at the school of
+the record, never by a role label. A published figure MUST come from a receipt
+the server computed, one person entered and another verified, whose data still
+matches its digest. No person MUST verify or publish what they entered or whose
+measure they authored. The writing transaction MUST read the live grant and
+second factor again, and a replayed answer MUST pass the same read.
+
+**Falsified by:** a figure a client supplied, an unverified or changed receipt
+reaching publication, one person holding both halves, or an act admitted for
+another school, another tenant, a support session or a lapsed second factor.
+
+**Why:** the evidence ports had no writer, so the only ways forward were a
+stand-in or a figure typed by the person who wanted it published.
+
+**Enforced by:**
+`backend/src/alumni-outcomes/alumni-outcomes-stored-holder.repo-contract.test.ts`.
+
+### INV-AUTHZ-614 — A form's pick list MUST be read under the act's own stored grant, at one school that grant names
+
+**Applies to:** the pick lists of the fee-drafting forms
+(`GET /finance/fee-choices/*`): schools, academic years, terms, grade levels and
+fee structures.
+
+**Normative:** A list MUST be admitted by the stored grant of the act the form
+performs (`finance.fee.draft`) and MUST NOT widen another read to fill a form.
+A school the request names MUST be one that grant names, else it is refused; it
+is never authority of its own. A row MUST carry its id and name only, a page
+MUST hold at most 100, and the cursor MUST be bound to the list and the school.
+A role label without a stored grant, another school, another tenant and a
+support session MUST be refused.
+
+**Falsified by:** a pick list answered to a person with only a role label, to a
+support session, or for a school the grant does not name or another tenant; a row
+with more than an id and a name; a page above 100; or a cursor of one list or
+school accepted by another.
+
+**Why:** a form that cannot list its references asks the person to type an
+identifier, and widening an administrative read to fill it hands a preparer
+records the act does not need.
+
+**Enforced by:** `backend/src/finance-collection/choices/finance-fee-choices.admission.spec.ts`
+
+### INV-AUTHZ-615 — A grade level MUST be created only on a stored grant at its school, read again after the school's grant lock, with the intent stored in the same transaction
+
+**Applies to:** `POST /academic/grade-levels` and any later route that creates a
+grade level for the academic set-up screen.
+
+**Normative:** The route MUST admit only a current stored school grant holding
+`BP-ACADEMIC-LEVEL-001` at the active leaf school the request names; a role label
+MUST admit nobody. The writing transaction MUST take that school's grant lock,
+read the live grant again, and store one intent carrying person, school, act and
+content beside the row. A repeat MUST answer the stored result only after that
+same read; the same intent with another person, school or content MUST be refused
+and write nothing, with or without an `Idempotency-Key`. A refusal by the
+writing transaction before its first write MUST carry `provenNoEffect: true`.
+
+**Falsified by:** a grade level created by a person with only a role label, or with
+a grant of another school; one written after the grant ended while the request
+waited for the lock; a stored answer given to a person who no longer holds the
+grant; or one intent accepted for another person, school or content.
+
+**Why:** the route was admitted by role label, so a person could create a level
+without the school having given the duty to anyone, and a repeated request had
+no stored intent to be recognised by.
+
+**Enforced by:** `backend/src/academic/grade-level-create-grant.INV-AUTHZ-615.spec.ts`.
 
 ### INV-VERIFY-240 — The G5.5 and G3.3 census pins MUST live in their pin files, equal the measured values, and move only by the writer under a named pin
 

@@ -13,6 +13,7 @@ import {
   TENANT_WIDE_BOARDING_SCOPE,
 } from './boarding-organization-scope.helper';
 import type { CreateRecipientAuthorizationDto } from './dto/boarding-handover.dto';
+import { PICKUP_REVIEW_SENTENCE } from '../guardians/guardian-review-required';
 
 function digestOf(parts: unknown[]): string {
   return createHash('sha256').update(JSON.stringify(parts)).digest('hex');
@@ -66,7 +67,7 @@ export async function createRecipientAuthorization(
       },
     });
     if (replay) {
-      if (replay.intent_digest === digest) return replay;
+      if (replay.intent_digest === digest) return staffView(replay);
       throw refusal(
         'INTENT_CONFLICT',
         'Intent id was used for another recipient authorization',
@@ -100,6 +101,12 @@ export async function createRecipientAuthorization(
         status: 'success',
       },
     });
-    return row;
+    return staffView(row);
   });
 }
+
+/** The database may have suspended it: say why, naming nobody. */
+const staffView = <T extends { status: string }>(row: T) =>
+  row.status === 'held'
+    ? { ...row, suspended_reason: PICKUP_REVIEW_SENTENCE }
+    : row;

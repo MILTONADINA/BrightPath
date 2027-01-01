@@ -37,6 +37,10 @@
  * admission term answers 404 RELEASE.OPERATION.DISABLED before any grant read)
  * and again with ONLY its admission predicate held open.
  */
+import {
+  proveObservabilitySignals,
+  proveStoredSchoolDuty,
+} from './G3.3.observability-replay-rows.spec-helper';
 import { HttpException, Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
@@ -44,6 +48,7 @@ import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import { controlAuthorityMatrix } from '../testing/control-authority-matrix.spec-helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
+import { proveAccess } from './G3.3.access-rows.spec-helper';
 import { CronSecretGuard } from '../guards/cron-secret.guard';
 import { MFA_PROOF_MODE_KEY } from '../../auth/mfa-proof.decorator';
 import { RecentReauthGuard } from '../../auth/recent-reauth.guard';
@@ -117,12 +122,19 @@ import {
   proveTimetable,
 } from './G3.3.school-rows.spec-helper';
 import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
+import {
+  proveGuardianReview,
+  provePausedAccess,
+} from './G3.3.guardian-review-rows.spec-helper';
 import { proveProgressionPolicy } from './G3.3.progression-rows.spec-helper';
 import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper';
 import { proveOperatorChoices } from './G3.3.operator-choices-rows.spec-helper';
 import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
 import { proveAssignmentApprover } from './G3.3.assignment-rows.spec-helper';
 import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
+import { proveRecruitmentStoredGrant } from './G3.3.recruitment-rows.spec-helper';
+import { RECRUITMENT_STAFF_CATALOGUE_ENTRIES } from '../../release-catalogue/fragments/recruitment-staff.entries';
+import { proveEmploymentRecord } from './G3.3.employment-rows.spec-helper';
 import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import { proveLinkedOption } from './G3.3.option-rows.spec-helper';
@@ -133,6 +145,9 @@ import {
 import { proveResearchCatalogue } from './G3.3.research-catalogue-rows.spec-helper';
 import { proveSchoolTypeOwner } from './G3.3.school-type-rows.spec-helper';
 import { proveSchoolCapabilityRead } from './G3.3.school-capability-read-rows.spec-helper';
+import { proveRetainedReport } from './G3.3.retained-report-rows.spec-helper';
+import { proveRetentionRules } from './G3.3.retention-rule-rows.spec-helper';
+import { proveTertiarySchool } from './G3.3.tertiary-rows.spec-helper';
 import {
   proveLearnerRecord,
   proveSchoolRecord,
@@ -163,6 +178,7 @@ import {
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
 import { proveNamedSafetyRead } from './G3.3.named-read-rows.spec-helper';
+import { proveOperatorDutyRead } from './G3.3.performance-rows.spec-helper';
 import { proveNotificationInbox } from './G3.3.notification-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
 import {
@@ -182,32 +198,59 @@ import {
 import { proveTvetCompetencyRead } from './G3.3.tvet-competency-read-rows.spec-helper';
 import { proveTenantOwnerLifecycle } from './G3.3.tenant-owner-rows.spec-helper';
 import { proveOwnerContractRead } from './G3.3.owner-contract-rows.spec-helper';
+import { proveFeatureCatalogue } from './G3.3.feature-catalogue-rows.spec-helper';
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
+import { proveAlumniEvidence } from './G3.3.alumni-evidence-rows.spec-helper';
 import { proveAdmissionsPolicy } from './G3.3.admissions-policy-rows.spec-helper';
 import { proveDietLimit } from './G3.3.diet-limit-rows.spec-helper';
+import { proveRegistrationRules } from './G3.3.registration-rules.spec-helper';
 import { proveLmsGovernance } from './G3.3.governance-rows.spec-helper';
 import {
   proveEvidenceCollector,
   proveNamedApprover,
   proveRoundApprover,
   proveSecurityCapability,
+  proveSecurityRoundSchool,
 } from './G3.3.security-wave-rows.spec-helper';
 import {
   proveBoundaryPublicationRefusal,
   proveReportCardDelivery,
-  proveRetainedReportRefusal,
 } from './G3.3.delivery-wave-rows.spec-helper';
+import { proveUniversityCourse } from './G3.3.university-course-rows.spec-helper';
 import { proveRecordChoices } from './G3.3.choice-rows.spec-helper';
 import { proveSubjectDesignation } from './G3.3.subject-designation-rows.spec-helper';
 
 import { MODERATION_PROVERS } from './G3.3.moderation-rows.spec-helper';
 import { proveCohortHolderRead } from './G3.3.cohort-holder-rows.spec-helper';
+import {
+  proveClientSecurityEvent,
+  proveLevelByIdLabel,
+  proveLevelCreateDoor,
+  proveLevelHolderRead,
+  proveLevelSchoolsRead,
+} from './G3.3.grade-level-rows.spec-helper';
+import { proveLmsGoverned } from './G3.3.lms-governed-rows.spec-helper';
+import { proveRestrictedFund } from './G3.3.restricted-fund-rows.spec-helper';
+import { proveContributionLink } from './G3.3.contribution-link-rows.spec-helper';
+import { proveStoredSchoolCapability } from './G3.3.stored-school-rows.spec-helper';
+import {
+  proveCountryProfileRead,
+  proveCountryPublisher,
+  proveInstitutionCreate,
+} from './G3.3.institution-country-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
+  TERTIARY_SCHOOL: proveTertiarySchool,
   ...MODERATION_PROVERS,
+  RESTRICTED_FUND: proveRestrictedFund,
+  CONTRIBUTION_LINK: proveContributionLink,
   LINKED_OPTION: proveLinkedOption,
   SCHOOL_TYPE_OWNER: proveSchoolTypeOwner,
+  STORED_SCHOOL: proveStoredSchoolCapability,
+  INSTITUTION_CREATE: proveInstitutionCreate,
+  COUNTRY_PUBLISHER: proveCountryPublisher,
+  COUNTRY_PROFILE_READ: proveCountryProfileRead,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
@@ -215,28 +258,46 @@ const PROVERS = {
   DRAFTER_READ: proveDrafterRead,
   ROLE_GRANT: proveRoleGrant,
   APPROVER_NOMINATION: proveApproverNomination,
+  GUARDIAN_REVIEW: proveGuardianReview,
+  GUARDIAN_PAUSED: provePausedAccess,
   PROGRESSION_POLICY: proveProgressionPolicy,
   SUBJECT_DESIGNATION: proveSubjectDesignation,
   SCHOOL_RECORD: proveSchoolRecord,
   LEARNER_RECORD: proveLearnerRecord,
+  LMS_ACCESS: proveAccess,
   RECORD_CHOICES: proveRecordChoices,
   ASSIGNMENT_APPROVER: proveAssignmentApprover,
   HIRE_EXISTING_MEMBER: proveHireExistingMember,
+  EMPLOYMENT_RECORD: proveEmploymentRecord,
   SECTION_LINK: proveSectionLink,
+  // Review file: no accepted review on file.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  LMS_GOVERNED: proveLmsGoverned,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
   OWN_RESEARCH: proveOwnResearch,
+  RECRUITMENT_STORED_GRANT: proveRecruitmentStoredGrant,
   BODY_SCHOOL_GRANT: proveBodySchoolGrant,
   COHORT_HOLDER_READ: proveCohortHolderRead,
+  LEVEL_HOLDER_READ: proveLevelHolderRead,
+  LEVEL_SCHOOLS_READ: proveLevelSchoolsRead,
+  LEVEL_BY_ID_LABEL: proveLevelByIdLabel,
+  LEVEL_CREATE_DOOR: proveLevelCreateDoor,
+  CLIENT_SECURITY_EVENT: proveClientSecurityEvent,
   STUDENTS_LIST_READ: proveStudentsListRead,
   NAMED_SAFETY_READ: proveNamedSafetyRead,
   RESEARCH_CATALOGUE: proveResearchCatalogue,
   SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
+  RETAINED_REPORT: proveRetainedReport,
+  RETENTION_RULE: proveRetentionRules,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
+  OPERATOR_DUTY_READ: proveOperatorDutyRead,
   PLATFORM_INVITATION: provePlatformInvitation,
   OPS_SIGNAL: proveOpsSignal,
+  STORED_SCHOOL_DUTY: proveStoredSchoolDuty,
+  OBSERVABILITY_SIGNALS: proveObservabilitySignals,
   OPERATOR_DRAFT: proveOperatorDraft,
   OPERATOR_CLAIMS_READ: proveOperatorClaimsRead,
   OPERATOR_CHOICES: proveOperatorChoices,
@@ -260,21 +321,25 @@ const PROVERS = {
   TVET_REQUEST_LABEL_GATED: proveTvetRequest,
   TVET_REVIEW_LABEL_GATED: proveTvetReview,
   TVET_COMPETENCY_READ: proveTvetCompetencyRead,
+  REGISTRATION_RULES: proveRegistrationRules,
   LMS_GOVERNANCE: proveLmsGovernance,
   ALUMNI_POLICY: proveAlumniPolicy,
   WIRE_PREREQUISITE_ADMITS_NOBODY: proveWirePrerequisite,
+  ALUMNI_EVIDENCE: proveAlumniEvidence,
   GUARDIAN_DIET_LIMIT: proveDietLimit,
   // Wiring wave b.
   NAMED_APPROVER: proveNamedApprover,
   ROUND_APPROVER: proveRoundApprover,
   EVIDENCE_COLLECTOR: proveEvidenceCollector,
   SECURITY_CAPABILITY: proveSecurityCapability,
+  SECURITY_ROUND_SCHOOL: proveSecurityRoundSchool,
   REPORT_CARD_DELIVERY: proveReportCardDelivery,
   BOUNDARY_PUBLICATION_REFUSAL: proveBoundaryPublicationRefusal,
-  RETAINED_REPORT_REFUSAL: proveRetainedReportRefusal,
   ADMISSIONS_POLICY: proveAdmissionsPolicy,
   TENANT_OWNER_LIFECYCLE: proveTenantOwnerLifecycle,
+  UNIVERSITY_COURSE: proveUniversityCourse,
   OWNER_CONTRACT: proveOwnerContractRead,
+  FEATURE_CATALOGUE: proveFeatureCatalogue,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -291,6 +356,31 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  // J203, BM-242: stored grant and data scope. Review: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  RETAINED_REPORT: ['sync.retained_report.list', 'sync.retained_report.read'],
+  // J203 / BM-345: the rule lane and the create lane run on the stored grant.
+  RETENTION_RULE: [
+    'sync.retained_report.create',
+    'sync.retention_rule.state',
+    'sync.retention_rule.draft',
+    'sync.retention_rule.publish',
+    'sync.retention_rule.terminate',
+  ],
+  // J094 / BM-348: the stored school grant decides calendar and enrolment access.
+  // Review: no accepted review on file;
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  TERTIARY_SCHOOL: [
+    'tertiary.enrolment.offers',
+    'tertiary.enrolment.list',
+    'tertiary.enrolment.create',
+    'tertiary.enrolment.allocate',
+    'tertiary.academic_period.draft',
+    'tertiary.academic_period.drafts',
+    'tertiary.academic_period.publish',
+    'tertiary.academic_period.versions',
+    'tertiary.academic_period.effective',
+  ],
   // Feature 09 FR-024.b: the stored grant at the case's school, in the service.
   // no accepted review on file; supervisor ruling
   // 2026-12-23, owner confirms before main.
@@ -305,6 +395,60 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   MODERATION_RESTRICT: ['communication.moderation.decision.restrict'],
   MODERATION_RESTORE: ['communication.moderation.decision.restore'],
+  // no accepted review on file;
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  STORED_SCHOOL_DUTY: [
+    'provider.callback.receipt.list',
+    'provider.callback.receipt.read',
+    'provider.callback.reconcile',
+    'api.replay.status.read',
+    'api.replay.effect.indeterminate_list',
+    'api.replay.effect.reconcile',
+  ],
+  OBSERVABILITY_SIGNALS: ['ops.signals.read'],
+  // J175: the stored link grant at the contribution's school.
+  // no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  CONTRIBUTION_LINK: [
+    'alumni.contribution.linkable_payment.list',
+    'alumni.contribution.link-finance',
+  ],
+  RESTRICTED_FUND: [
+    'finance.restricted_fund.draft',
+    'finance.restricted_fund.update',
+    'finance.restricted_fund.approve',
+    'finance.restricted_fund.close',
+    'finance.restricted_fund.list',
+    'finance.restricted_fund.read',
+    'finance.fund_allocation.settlement.list',
+    'finance.fund_allocation.create',
+    'finance.fund_allocation.correct',
+  ],
+  // P5-44, feature 62 IS-AC1..7 and feature 11: the stored school capability.
+  // no accepted review on file; supervisor ruling
+  // 2026-12-23, owner confirms before main.
+  INSTITUTION_CREATE: ['institution.setup.create'],
+  COUNTRY_PUBLISHER: ['platform.country_profile.publish'],
+  COUNTRY_PROFILE_READ: [
+    'settings.country_profile.list',
+    'settings.country_profile.selection_read',
+    'settings.country_profile.version_read',
+    'settings.locale.contact_check',
+    'settings.locale.name_check',
+  ],
+  STORED_SCHOOL: [
+    'institution.operation_access.read',
+    'institution.policy_draft.read',
+    'institution.policy_draft.save',
+    'institution.policy_version.list',
+    'institution.policy_version.publish',
+    'institution.taxonomy_draft.read',
+    'institution.taxonomy_draft.save',
+    'institution.taxonomy_version.list',
+    'institution.taxonomy_version.publish',
+    'settings.country_profile.select',
+    'settings.labels.manage',
+  ],
   // Feature 24 SV-8: the recorded owner of the tenant, in the handler.
   SCHOOL_TYPE_OWNER: [
     'school.institution_type.list',
@@ -312,9 +456,16 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   STUDENTS_LIST_READ: ['students.picker.list'],
   // Feature 38 FR-015: no role; the stored named grant alone admits.
+  RECRUITMENT_STORED_GRANT: RECRUITMENT_STAFF_CATALOGUE_ENTRIES.map(
+    (e) => e.catalogue_operation_id,
+  ).filter((id, i, all) => all.indexOf(id) === i),
   // Feature 77 FR-025 to FR-028: the school-named approver, in the service.
   RESEARCH_CATALOGUE: [
     'university.research_catalogue.activation_list',
+    // J022 FR-029: the draft is proven by the same driven row.
+    // Review file: no accepted review on file.
+    // supervisor ruling 2026-12-23, owner confirms before main
+    'university.research_catalogue.draft',
     'university.research_catalogue.activate',
     'university.research_catalogue.revoke',
   ],
@@ -324,16 +475,72 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'university.research_thesis.submit',
     'university.research_thesis.own_project_list',
   ],
+  // Feature 49 evidence routes held by a stored school capability. Ledger
+  // BM-242. supervisor ruling 2026-12-23, owner confirms before main
+  ALUMNI_EVIDENCE: [
+    'alumni.metric_values_evidence.submit',
+    'alumni.metric_values_evidence.publish',
+    'alumni.metric_values_evidence.list',
+    'alumni.metric_values_evidence.read',
+    'alumni.geography_evidence.submit',
+    'alumni.geography_evidence.publish',
+    'alumni.geography_evidence.list',
+    'alumni.geography_evidence.read',
+    'alumni.journey_evidence.submit',
+    'alumni.journey_evidence.publish',
+    'alumni.journey_evidence.list',
+    'alumni.journey_evidence.read',
+    'alumni.evidence_receipt.measures',
+    'alumni.evidence_receipt.list',
+    'alumni.evidence_receipt.enter',
+    'alumni.evidence_receipt.verify',
+  ],
   SCHOOL_GRANT_DOOR: [
     'university.research_thesis.dvc_list',
     'university.research_thesis.dvc_stats',
     'university.research_thesis.dvc_pending_list',
+    'finance.payment_status.list',
+    'finance.payment_status.read',
+    'employment.exit.read',
+    'employment.exit_subject.list',
     'transport.handover_authority.issue',
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',
     'transport.handover_authority.learner.list',
   ],
   BODY_SCHOOL_GRANT: ['classes.class.create', 'academic.grade_level.create'],
+  // Feature 88 FR-025: only the stored named course grant admits.
+  UNIVERSITY_COURSE: [
+    // BM-242 same stored-grant guard; no accepted review on file
+    // supervisor ruling 2026-12-23, owner confirms before main
+    'academic.structure.faculties',
+    'academic.structure.departments',
+    'academic.structure.manage',
+    'academic.structure.faculty_rename',
+    'academic.structure.department_create',
+    'academic.structure.department_rename',
+    'academic.structure.department_end',
+    'university.course.list',
+    'university.course.draft_list',
+    'university.course.department_list',
+    'university.course.draft',
+    'university.course.draft_edit',
+    'university.course.draft_discard',
+    'university.course.publish',
+    'university.course.retire',
+  ],
+  // AS-GL1 to AS-GL4: the screen's own ids.
+  // Review file: no accepted review on file.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  LEVEL_HOLDER_READ: ['academic.grade_level.list'],
+  LEVEL_SCHOOLS_READ: ['academic.grade_level.schools'],
+  LEVEL_CREATE_DOOR: ['academic.grade_level.add'],
+  CLIENT_SECURITY_EVENT: ['security.client_event.record'],
+  LEVEL_BY_ID_LABEL: [
+    'academic.grade_level.read',
+    'academic.grade_level.update',
+    'academic.grade_level.delete',
+  ],
   COLLECTION: [
     'finance.fee_item.create',
     'finance.fee_item.supersede',
@@ -425,6 +632,16 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   LINKED_OPTION: ['academic.options.mine', 'academic.options.propose'],
   SCHOOL: [
+    // J109/J110: school grant routes; BM-242.
+    // No receipt for the completion yet. Earlier check: verifier-procurement-87db51c28f.json.
+    // Review: no accepted review on file
+    // supervisor ruling 2026-12-23, owner confirms before main
+    'finance.supplier.list',
+    'finance.supplier.change',
+    'finance.purchase_currency.change',
+    'finance.purchase.list',
+    'finance.purchase.submit',
+    'finance.purchase.decide',
     'academic.options.list',
     'academic.options.draft',
     'academic.options.publish',
@@ -580,10 +797,22 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'progression.policy.reference.add',
     'progression.policy.references.list',
   ],
+  // Review file: no accepted review on file.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  LMS_GOVERNED: [
+    'lms.discussion.hold.draft',
+    'lms.discussion.retention_plan.draft',
+    'lms.offline.quiz.proof.draft',
+    'lms.governed.record.publish',
+    'lms.governed.record.list',
+    'lms.governed.record.post_options',
+  ],
   SECTION_LINK: [
     'enrolment.cohort_section_link.publish',
     'enrolment.cohort_section_link.list',
   ],
+  GUARDIAN_REVIEW: ['guardian.review.list', 'guardian.review.decide'],
+  GUARDIAN_PAUSED: ['guardian.access.paused.list'],
   APPROVER_NOMINATION: [
     'access.named_approver.read',
     'access.named_approver.issue',
@@ -603,6 +832,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'institution.milestone_definition.version.publish',
     'institution.milestone_definition.version.list',
   ],
+  // J145/J146: exercise both nominees through every mounted operation.
+  // no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  LMS_ACCESS: ['lms.access.list', 'lms.access.draft', 'lms.access.publish'],
   LEARNER_RECORD: [
     'learner.achievement_record.version.draft',
     'learner.certificate_record.version.draft',
@@ -626,6 +859,26 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'access.school_capability.grant.read',
     'access.school_capability.grantee.read',
   ],
+  // Feature 17 employment records (G3.3.employment-rows.spec-helper.ts).
+  // Ledger BM-242. Review file: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  EMPLOYMENT_RECORD: [
+    'employment.record.choices_read',
+    'employment.record.create',
+    'employment.record.duplicate_list',
+    'employment.record.exit_cancel',
+    'employment.record.exit_schedule',
+    'employment.record.link_confirm',
+    'employment.record.link_list',
+    'employment.record.link_proposal_list',
+    'employment.record.link_propose',
+    'employment.record.link_record',
+    'employment.record.list',
+    'employment.record.partition_read',
+    'employment.record.partition_write',
+    'employment.record.read',
+    'employment.record.version',
+  ],
   HIRE_EXISTING_MEMBER: [
     'employment.existing_member.candidates.read',
     'employment.existing_member.hire',
@@ -643,6 +896,13 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   // Feature 36 J108 (G3.3.owner-contract-rows.spec-helper.ts).
   OWNER_CONTRACT: ['owner.billing.contract_read'],
+  // J111 (ledger BM-346). Review file: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  FEATURE_CATALOGUE: [
+    'platform.feature_catalogue.list',
+    'platform.feature_catalogue.draft',
+    'platform.feature_catalogue.publish',
+  ],
   SCHOOL_CAPABILITY_GRANT: [
     'access.school_capability.issue',
     'access.school_capability.withdraw',
@@ -654,6 +914,13 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   TENANT_RESTRICTION: [
     'platform.tenant.restrict',
     'platform.tenant.restriction_lift',
+  ],
+  // Feature 55 AC-J056-3 (ledger BM-242).
+  // Review file: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  OPERATOR_DUTY_READ: [
+    'platform.performance.read',
+    'platform.performance.database_size_read',
   ],
   RELEASE_CONTROL: [
     'release.control.admit_manifest',
@@ -736,6 +1003,12 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'tvet.assessor_qualification_request.review',
     'tvet.placement_record_request.review',
   ],
+  // J158/J159 school rule decisions: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  REGISTRATION_RULES: [
+    'tertiary.registration_rules.history',
+    'tertiary.registration_rules.record',
+  ],
   // J143/J144/J190: the real guard, each family, every mounted operation.
   // Review file: merge-receipts/verifier-codex-old-governance-land.json.
   // supervisor ruling 2026-12-23, owner confirms before main
@@ -799,6 +1072,12 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'security.round.assignment.read',
     'security.round.assignment.revoke',
     'security.round.assignment.reassign',
+    'security.round.assignment.officer_choices',
+    'security.round.assignment.round_choices',
+  ],
+  SECURITY_ROUND_SCHOOL: [
+    'security.round.school.read',
+    'security.round.school.record',
   ],
   EVIDENCE_COLLECTOR: [
     'audit.operation_evidence.publish',
@@ -806,7 +1085,12 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   SECURITY_CAPABILITY: [
     'facility.workorder_type.publish',
+    'facility.workorder_type.draft.create',
+    'facility.workorder_type.draft.publish',
+    'facility.workorder_type.draft.read',
     'facility.workorder_type.read',
+    // Ledger BM-242: the J133 screen's work-order list, own pending row.
+    'facility.workorder.read',
     'facility.workorder.safety.record',
     'facility.workorder.safety.read',
   ],
@@ -819,7 +1103,6 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'reportcard.delivery.observation.read',
   ],
   BOUNDARY_PUBLICATION_REFUSAL: ['offline.boundary.manifest.publish'],
-  RETAINED_REPORT_REFUSAL: ['sync.retained_report.create'],
 };
 
 /** Routes that declare RecentReauthGuard: their step-up is proven too. */
@@ -837,6 +1120,12 @@ const STEP_UP: readonly string[] = [
   'access.named_approver.withdraw',
   'access.school_capability.issue',
   'access.school_capability.withdraw',
+  'access.duty_rules.platform.draft',
+  'access.duty_rules.platform.approve',
+  'access.duty_rules.platform.publish',
+  'employment.record.exit_schedule',
+  'employment.record.exit_cancel',
+  'employment.record.link_confirm',
   'access.duty_rules.school.draft',
   'access.duty_rules.school.approve',
   'access.duty_rules.school.publish',
@@ -844,6 +1133,16 @@ const STEP_UP: readonly string[] = [
 
 /** Routes that declare @RequireMfaProof; the global MfaPolicyGuard enforces it. */
 const MFA_PROOF: readonly string[] = [
+  // J203, BM-242: retained metadata requires MFA. Review: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'sync.retained_report.list',
+  'sync.retained_report.read',
+  // J203 / BM-345: the keep and the publish carry a second factor.
+  'sync.retained_report.create',
+  'sync.retention_rule.draft',
+  'sync.retention_rule.publish',
+  'sync.retention_rule.state',
+  'sync.retention_rule.terminate',
   'platform.plan_entitlements.draft',
   'platform.plan_entitlements.publish',
   'platform.tenant.subscription_activate',

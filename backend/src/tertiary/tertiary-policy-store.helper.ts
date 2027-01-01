@@ -1,3 +1,4 @@
+import { beforeEffect } from './tertiary-authority.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -82,9 +83,11 @@ export async function requireTransitionPolicies(
     transition,
     `${verdict.reason}:${verdict.policy}`,
   );
-  throw new DomainException(
-    code,
-    `The ${verdict.policy} policy is ${verdict.reason} for ${transition}`,
-    { policy: verdict.policy, transition },
+  throw beforeEffect(
+    new DomainException(
+      code,
+      `The ${verdict.policy} policy is ${verdict.reason} for ${transition}`,
+      { policy: verdict.policy, transition },
+    ),
   );
 }

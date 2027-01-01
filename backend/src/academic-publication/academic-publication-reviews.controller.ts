@@ -20,6 +20,7 @@ import {
   SchoolCapability,
   SchoolCapabilityGuard,
 } from '../auth/role-grants/school-capability.guard';
+import { AcademicReplay } from './academic-replay.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ACADEMIC_PUBLICATION_OPERATIONS as OPS } from '../common/capabilities/academic-publication.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
@@ -82,6 +83,7 @@ export class AcademicPublicationReviewsController {
   }
 
   @Post(':versionId/decision')
+  @AcademicReplay(OPS.GRADE_DECIDE)
   @SchoolCapability('BP-GRADE-APPROVE-001')
   @Throttle(ACADEMIC_PUBLICATION_THROTTLES.lifecycle)
   @ApiOperation({

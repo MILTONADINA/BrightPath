@@ -66,6 +66,9 @@ export class RecruitmentOfferViewDto {
 
 /** One keyset page of offer versions; `has_more` declares completeness. */
 export class RecruitmentOfferPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [RecruitmentOfferViewDto] })
   data!: RecruitmentOfferViewDto[];
 

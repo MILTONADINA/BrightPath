@@ -85,8 +85,14 @@ export class InvoicesService {
     userId: string,
     studentId: string,
     actorScope?: ActorOrganizationScope,
+    page?: { limit?: number; after?: string },
   ) {
-    return this.queryService.findUnpaidByStudent(userId, studentId, actorScope);
+    return this.queryService.findUnpaidByStudent(
+      userId,
+      studentId,
+      actorScope,
+      page,
+    );
   }
 
   getStats(

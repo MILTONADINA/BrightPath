@@ -55,6 +55,8 @@ function makeTx(initial: Partial<Row> = {}) {
     ...initial,
   };
   const tx = {
+    // The future-date bound reads the school's own calendar in the transaction.
+    tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     attendance_records: {
       findFirst: jest.fn(async () => ({ ...row, attendance_entries: [] })),
       create: jest.fn(async ({ data }: any) => ({

@@ -1,5 +1,7 @@
 import {
+  CanActivate,
   Controller,
+  Injectable,
   Get,
   Post,
   Patch,
@@ -32,6 +34,21 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireActorId } from '../common/require-actor-id';
 
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+
+// FR-031.a: keep old client bindings and records, not an alternative
+// label-authorized purchase or supplier path. Refuse before any role read.
+@Injectable()
+class LegacyProcurementDisabledGuard implements CanActivate {
+  canActivate(): never {
+    throw new DomainException(
+      ErrorCode.RELEASE_OPERATION_DISABLED,
+      'Use the school purchasing workflow.',
+    );
+  }
+}
+
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
 @ApiTags('Finance')
@@ -39,7 +56,7 @@ const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance/procurement')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, LegacyProcurementDisabledGuard, RolesGuard)
 export class FinanceProcurementController {
   constructor(private readonly procurement: FinanceProcurementService) {}
 

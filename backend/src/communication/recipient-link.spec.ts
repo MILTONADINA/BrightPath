@@ -1,12 +1,25 @@
+import { SCHOOL_GRANT_DOOR_KEY } from '../auth/role-grants/school-grant-door.helper';
 import {
   fakeCommIntents,
   nextIntent,
 } from './comm-mutation-intent.spec-helper';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
-import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { ROLES_KEY } from '../auth/roles.decorator';
 import { RecipientLinkService } from './recipient-link.service';
 import { nextRecipientLinkState } from './recipient-link-rules.helper';
 import { RecipientLinkController } from './recipient-link.controller';
+
+// The grant re-read and the guardian-link rule are proved through the route in
+// recipient-link-stored-grant.FR-015.http.spec.ts; this file is about the rest.
+jest.mock('./recipient-link-grant.helper', () => ({
+  assertDispatchGrantNow: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock('./recipient-link-guardian.helper', () => ({
+  GUARDIAN_LIMIT: 100,
+  linkableGuardians: jest.fn((_db, _tenant, _learner) =>
+    Promise.resolve({ has: () => true }),
+  ),
+}));
 
 /**
  * features/feature-09 FR-015 (BP-COMMS-RECIPIENT-LINK-001, BP-COMMS-RECIPIENT-LINK-AC-001).
@@ -341,18 +354,18 @@ describe('BP-COMMS-RECIPIENT-LINK-001: transition rules and the controller', () 
     expect(nextRecipientLinkState('revoke', 'disputed')).toBe('revoked');
   });
 
-  it('limits the relationship routes to school administration roles', () => {
+  it('admits the relationship routes by the stored dispatch grant only', () => {
     const controller = RecipientLinkController.prototype;
     for (const handler of [
       controller.establish,
       controller.change,
       controller.dispatchable,
     ]) {
-      expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual([
-        UserRole.ADMIN,
-        UserRole.SCHOOL_ADMIN,
-        UserRole.PRINCIPAL,
-      ]);
+      // PROVISIONAL (b0101 ruling 2): the stored grant only; no role label.
+      expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual([]);
+      expect(Reflect.getMetadata(SCHOOL_GRANT_DOOR_KEY, handler)).toEqual(
+        'communication.dispatch',
+      );
     }
   });
 

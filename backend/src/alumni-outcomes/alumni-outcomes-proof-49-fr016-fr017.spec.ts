@@ -40,6 +40,15 @@ function guardContext(handler: () => void) {
 }
 
 describe('feature 49 FR-016 and FR-017 row proofs', () => {
+  // FR-016 refusal is a release-restricted runtime's answer (feature 49
+  // "Stored holders", PROVISIONAL).
+  beforeEach(() => {
+    process.env.VERCEL_ENV = 'production';
+  });
+  afterEach(() => {
+    delete process.env.VERCEL_ENV;
+  });
+
   it('BP-GLOBAL-AC-013 FR-016: PENDING cells 001..012 block activation of every owned row and the guard answers disabled before any capability check', () => {
     const rows = Object.keys(ALUMNI_OUTCOMES_REGISTER);
     expect(rows).toHaveLength(8);

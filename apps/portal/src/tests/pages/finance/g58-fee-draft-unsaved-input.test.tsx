@@ -14,8 +14,11 @@ const api = vi.hoisted(() => ({
   updateFeeDraft: vi.fn(),
 }));
 vi.mock('@/pages/finance/collection/collection-api', () => api);
+const choices = vi.hoisted(() => ({ listFeeChoices: vi.fn() }));
+vi.mock('@/pages/finance/collection/fee-choice-api', () => choices);
 
 import { FeeDraftEditor } from '@/pages/finance/collection/FeeDraftEditor';
+import { ChoiceProviders } from '@/tests/support/fee-choice-providers';
 
 const draft: FeePolicyVersion = {
   id: 'd1',
@@ -45,7 +48,9 @@ const draft: FeePolicyVersion = {
 
 function renderEditor(onSaved = vi.fn()) {
   return renderWithLeaveProbe(
-    <FeeDraftEditor draft={draft} onSaved={onSaved} onCancel={vi.fn()} />
+    <ChoiceProviders>
+      <FeeDraftEditor draft={draft} onSaved={onSaved} onCancel={vi.fn()} />
+    </ChoiceProviders>
   );
 }
 
@@ -56,6 +61,7 @@ function rename(value: string) {
 describe('G5.8 unsaved input: fee policy drafts', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    choices.listFeeChoices.mockResolvedValue({ data: [], next_cursor: null });
     online.value = true;
   });
 
@@ -115,7 +121,11 @@ describe('G5.8 unsaved input: fee policy drafts', () => {
 
   it('Cancel with an edited draft shows the dialog; Stay keeps the edit; Leave discards', async () => {
     const onCancel = vi.fn();
-    renderWithLeaveProbe(<FeeDraftEditor draft={draft} onSaved={vi.fn()} onCancel={onCancel} />);
+    renderWithLeaveProbe(
+      <ChoiceProviders>
+        <FeeDraftEditor draft={draft} onSaved={vi.fn()} onCancel={onCancel} />
+      </ChoiceProviders>
+    );
     rename('Tuition term 2');
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -132,7 +142,11 @@ describe('G5.8 unsaved input: fee policy drafts', () => {
 
   it('Cancel with an unedited draft closes at once, with no dialog', () => {
     const onCancel = vi.fn();
-    renderWithLeaveProbe(<FeeDraftEditor draft={draft} onSaved={vi.fn()} onCancel={onCancel} />);
+    renderWithLeaveProbe(
+      <ChoiceProviders>
+        <FeeDraftEditor draft={draft} onSaved={vi.fn()} onCancel={onCancel} />
+      </ChoiceProviders>
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onCancel).toHaveBeenCalledTimes(1);

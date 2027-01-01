@@ -14,7 +14,7 @@ import { PrismaService } from '../prisma/prisma.service';
  * neither service grows past the backend god-file limit.
  */
 export async function assertDeanInTenant(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, 'staff'>,
   tenantId: string,
   deanId?: string | null,
   organizationId?: string,

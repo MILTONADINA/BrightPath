@@ -1,0 +1,171 @@
+{
+ "verdict": "PARTIAL",
+ "base": "dev 7901315941. origin/dev moved to e2c85bb443 during the run; not merged (verdict first). Lane 2's security-ops work is not on that dev head.",
+ "head": "8a7004b42ffa1d27ba2b2d9f9a8a44279edad87b",
+ "head_note": "code head at first report; later commits add the J132 menu test and this report update",
+ "items": {
+  "J132": {
+   "done": [
+    "screen /security/work-order-types lists published versions (apps/portal/src/pages/support/security-ops/SecurityWorkOrderTypes.tsx:21)",
+    "admitted by a stored facility.workorder.manage grant (backend/src/security-ops/stored-security-capability-grants.ts, taken from lane 2)"
+   ],
+   "missing": [
+    "publishing: stays refused (503 SECURITY_LIFECYCLE_AUTHORITY_NOT_AVAILABLE); the screen says so (SecurityWorkOrderTypes.tsx:30)"
+   ],
+   "checks": {
+    "menu_entry": "yes, Work-Order Types; hidden in release builds (department family)",
+    "picked_from_lists": "yes, the screen takes no input",
+    "route_mounted": "yes, support.routes.tsx",
+    "stored_grant": "yes",
+    "catalogue_rows": "facility.workorder_type.read and .publish already existed; no new row",
+    "real_guard_chain_test": "security-screens.J132-J133.http.spec.ts: admit, no grant, other school, support session",
+    "menu_entry_test": "SecurityWorkOrderTypes.J132.test.tsx 'J132 menu entry' (holder and non-holder); 5 passed"
+   }
+  },
+  "J133": {
+   "done": [
+    "screen /security/site-safety picks a work order from a list and shows its decision history (SecuritySiteSafety.tsx:19, SecuritySafetyHistory.tsx:21)",
+    "new pending catalogue row facility.workorder.read for GET /api/v1/security-ops/work-orders (BP-FACILITY-WORKORDER-LIST-READ-001)"
+   ],
+   "missing": [
+    "recording a decision: stays refused (503); the screen says so (SecuritySiteSafety.tsx:31)"
+   ],
+   "checks": {
+    "menu_entry": "yes, Site Safety, for manage or complete; hidden in release builds",
+    "picked_from_lists": "yes",
+    "route_mounted": "yes",
+    "stored_grant": "yes",
+    "catalogue_rows": "facility.workorder.read new; safety.read and safety.record existed",
+    "real_guard_chain_test": "same spec as J132"
+   }
+  },
+  "J140": {
+   "done": [
+    "existing screen says publishing is not available and names the missing decision (apps/portal/src/pages/platform/operation-evidence/OperationEvidence.tsx:129)"
+   ],
+   "missing": [
+    "school-side publications list and publish screen not built: no capability id is emitted for a named evidence collector, so it could have no menu entry; the server pipeline is unbound"
+   ],
+   "checks": {
+    "menu_entry": "not applicable, no new screen",
+    "picked_from_lists": "not applicable",
+    "route_mounted": "unchanged",
+    "stored_grant": "not applicable",
+    "catalogue_rows": "the notice calls no route",
+    "real_guard_chain_test": "portal test of the notice only"
+   }
+  }
+ },
+ "spec_map": [
+  {
+   "criterion": "AC-J132-1",
+   "clause": "INV-TENANCY-099",
+   "test": "backend/src/security-ops/security-screens.J132-J133.http.spec.ts",
+   "red": "base: 7 failed, 22 passed (J132+J133)",
+   "green": "29 passed",
+   "code": "backend/src/security-ops/security-operations-capability.guard.ts"
+  },
+  {
+   "criterion": "AC-J132-2",
+   "clause": null,
+   "test": "SecurityWorkOrderTypes.J132.test.tsx",
+   "red": "4 failed",
+   "green": "4 passed",
+   "code": "SecurityWorkOrderTypes.tsx"
+  },
+  {
+   "criterion": "AC-J133-1",
+   "clause": "INV-TENANCY-099",
+   "test": "security-screens.J132-J133.http.spec.ts",
+   "red": "as AC-J132-1",
+   "green": "29 passed",
+   "code": "backend/src/security-ops/"
+  },
+  {
+   "criterion": "AC-J133-2",
+   "clause": null,
+   "test": "SecuritySiteSafety.J133.test.tsx",
+   "red": "4 failed",
+   "green": "5 passed",
+   "code": "SecuritySiteSafety.tsx, SecuritySafetyHistory.tsx"
+  },
+  {
+   "criterion": "AC-J133-3",
+   "clause": null,
+   "test": "fragments/facility-work-order-list.release.spec.ts",
+   "red": "not recorded",
+   "green": "run alone: Tests: 8 passed, 8 total",
+   "code": "fragments/facility-work-order-list.entries.ts"
+  },
+  {
+   "criterion": "AC-J140",
+   "clause": null,
+   "test": "OperationEvidence.test.tsx",
+   "red": "1 failed, 5 passed",
+   "green": "6 passed",
+   "code": "OperationEvidence.tsx"
+  }
+ ],
+ "changed_assertions": [
+  "wave-b-module-wiring.spec.ts: SecurityOpsModule now binds the stored grant source (lifecycle authority stays unbound)",
+  "FR-003.department-family-navigation.test.ts: bound family paths are allowed but must be hidden from release builds (was: none bound)",
+  "G3.3.security-wave-rows.spec-helper.ts: impersonated expectations are now refusals (lane 2 wording); one new row for facility.workorder.read",
+  "G3.3.first-half-operations.spec.ts and separation-of-duty.census.spec.ts: facility.workorder.read added",
+  "menu censuses and capability stand-in taken from lane 2; two reviewed lines in FR-010.prototypeModulesAbsent.test.ts",
+  "release-catalogue-fr-007.spec.ts PINNED line; PENDING_REGISTRATION entry; unmapped baseline shrank by one"
+ ],
+ "outside_lane": [
+  "apps/portal/tsconfig.app.json: one include line (lane 2's)",
+  "backend/src/auth/role-grants/named-grant-route.spec-helper.ts (from lane 2)"
+ ],
+ "design_choices": [
+  "PROVISIONAL: binding lane 2's stored grant source admits grant holders on every route behind SecurityOperationsCapabilityGuard, not only the reads these two screens use",
+  "lane 2 security-ops grant files reused as they are",
+  "POSTs keep refusing: the specs name no holder or appointment source",
+  "work-order list row is pending, on no release list"
+ ],
+ "join_steps": [
+  "census pins (not edited): G5.5 typedCatalogueBindings 296->297; G3.3 catalogue scope cataloguedTenantRoutes 206->207, SecurityOperationsCapabilityGuard 4->5 (recount after the join)",
+  "work-order list needs a declared paging mode on its response DTO, then openapi and client regeneration (INV-VERIFY-202 red on this head)",
+  "regenerate the production-mode admission census matrix (INV-AUTHZ-167 red on this head)",
+  "merge with dev e2c85bb443: one conflict, portal-capability-id-census.test.ts",
+  "lane 2 (not on dev) also changes security-ops.module.ts, wave-b-module-wiring.spec.ts, G3.3.security-wave-rows.spec-helper.ts (only part of its diff taken here), separation-of-duty.census.spec.ts and feature-33: reconcile when both join"
+ ],
+ "tests": {
+  "portal_whole": "head: Test Files 6 failed | 3441 passed (3447); Tests 13 failed | 30255 passed (30268). The 13 also fail on base (targeted base run: 13 failed | 149 passed)",
+  "backend_security_release": "head: Tests 6 failed, 3733 passed, 3739 total. 3 fail on base (TCB closure, rows 15-22 block, FR-007 ids), 1 round-observations fails on base, 2 are the paging and admission-matrix join steps",
+  "backend_common_grants_ux_audit": "head: Tests 36 failed, 13033 passed, 13069 total; base: 31 failed, 13037 passed. The 5 new are the census pin join steps",
+  "typecheck": "backend tsc: exit 0. portal: 0 errors (baseline 0)",
+  "gate_36": "PASS: 674 Flutter test files - 0 orphans",
+  "gate_43": "PASS",
+  "gate_44": "PASS (behavioural and cross-surface)",
+  "unbounded_queries": "PASS: 8968 backend files, 1885 findMany calls, zero unbounded",
+  "god_files": "PASS: 8464 source files scanned with four per-tree floors",
+  "release_catalogue_check": "17 failures on head and base (pricing UNMAPPED_ROUTE); unmapped total 3080->3079",
+  "wire_contract_check": "FAIL on hr_staff_assignments effective_from/effective_to baseline lines, not touched here",
+  "repo_contract_pending_list": "jest -c jest.repo-contract.config.js release-list-cites: Tests: 55 passed, 55 total",
+  "same_named_reds": "FR-007 ids: added lines are enrolment and research ids only, facility.workorder.read matches its pin. Portal capability-id census: same extra line on head and base (useListAdmission)",
+  "j132_after_menu_test": "portal J132 file: Tests 5 passed (5); portal typecheck 0 errors"
+ },
+ "commits": [
+  "68ae88513d fix(security-ops): admit security routes by stored named school grants",
+  "5cab8daa31 feat(security-ops): catalogue the work-order list and specify the J132, J133 and J140 screens",
+  "f2cd7baf40 feat(portal): work-order type and site-safety screens, and the publishing notices",
+  "8fdcf3ee17 test(portal): account for the two facility screens in the menu censuses",
+  "8a7004b42f test(security-ops): add the work-order list to the G3.3 and separation-of-duty rosters; security routes refuse an impersonated subject"
+ ],
+ "owner_must_add": [],
+ "migration_numbers_needed": 0,
+ "not_done": [
+  "J132 publish",
+  "J133 record",
+  "J140 school publications list and publish"
+ ],
+ "questions": [
+  "Which record is the school appointment for publishing a work-order type and recording a safety decision: issuer, delegation ceiling, validity window?",
+  "Who owns the server pipeline that supplies the build identity and validates a retained result (J140)?",
+  "Should a named evidence collector get a capability id so their screen can have a menu entry?",
+  "PROVISIONAL (from lane 2): the school of invited staff, feature 30 FR-073.",
+  "PROVISIONAL: confirm that stored grants now open all security-ops routes behind the capability guard."
+ ]
+}

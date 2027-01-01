@@ -22,6 +22,7 @@ import type {
   PlanTemplateRow,
   UpdatePlanTemplateInput,
 } from "@/lib/api/owner";
+import { templateMonthly, toMinor } from "./plan-money";
 
 interface PlanTemplateEditDialogProps {
   template: PlanTemplateRow | null;
@@ -29,25 +30,6 @@ interface PlanTemplateEditDialogProps {
   onOpenChange: (open: boolean) => void;
   onSave: (id: string, input: UpdatePlanTemplateInput) => void;
   isSaving: boolean;
-}
-
-function readMonthly(pricing: Record<string, unknown> | undefined): string {
-  if (
-    pricing &&
-    typeof pricing === "object" &&
-    "base_monthly" in pricing &&
-    pricing.base_monthly != null
-  ) {
-    return String(Number(pricing.base_monthly));
-  }
-  return "";
-}
-
-function readCurrency(pricing: Record<string, unknown> | undefined): string | null {
-  const value = pricing?.currency;
-  if (typeof value !== "string") return null;
-  const code = value.trim().toUpperCase();
-  return /^[A-Z]{3}$/.test(code) ? code : null;
 }
 
 export function PlanTemplateEditDialog({
@@ -60,22 +42,27 @@ export function PlanTemplateEditDialog({
   const [name, setName] = useState("");
   const [status, setStatus] = useState("draft");
   const [monthly, setMonthly] = useState("");
-  const currency = readCurrency(template?.pricing);
+  const stored = templateMonthly(template?.pricing, template?.currency);
+  const { currency } = stored;
+  const typedMinor = currency ? toMinor(monthly, currency) : null;
+  const badPrice = monthly !== "" && currency !== null && typedMinor === null;
 
   useEffect(() => {
     if (template) {
       setName(template.name);
       setStatus(template.status);
-      setMonthly(readMonthly(template.pricing));
+      setMonthly(templateMonthly(template.pricing, template.currency).amount ?? "");
     }
   }, [template]);
 
   const handleSave = () => {
     if (!template) return;
     const input: UpdatePlanTemplateInput = { name: name.trim(), status };
-    const parsed = Number(monthly);
-    if (monthly !== "" && !Number.isNaN(parsed)) {
-      input.pricing = { ...(template.pricing || {}), base_monthly: parsed };
+    // Only a changed price is sent: a rename never rewrites stored money.
+    if (currency && typedMinor !== null && monthly !== (stored.amount ?? "")) {
+      const { base_monthly: _old, ...kept } = template.pricing ?? {};
+      input.currency = currency;
+      input.pricing = { ...kept, base_monthly_minor: typedMinor.toString() };
     }
     onSave(template.id, input);
   };
@@ -117,12 +104,17 @@ export function PlanTemplateEditDialog({
             </Label>
             <Input
               id="plan-monthly"
-              type="number"
-              min={0}
+              inputMode="decimal"
+              aria-invalid={badPrice}
               value={monthly}
               onChange={(e) => setMonthly(e.target.value)}
             />
           </Box>
+          {badPrice && (
+            <Box role="alert" sx={{ color: "error.main", fontSize: "0.875rem" }}>
+              Enter digits only, no finer than the smallest unit of {currency}.
+            </Box>
+          )}
           {!currency && (
             <Box role="alert" sx={{ color: "error.main", fontSize: "0.875rem" }}>
               This template has no valid currency. Add one through the authoritative plan catalogue before changing its price.
@@ -137,7 +129,7 @@ export function PlanTemplateEditDialog({
           >
             Cancel
           </Button>
-          <Button onClick={handleSave} disabled={isSaving || !name.trim() || !currency}>
+          <Button onClick={handleSave} disabled={isSaving || !name.trim() || !currency || badPrice}>
             {isSaving ? "Saving..." : "Save Changes"}
           </Button>
         </DialogFooter>

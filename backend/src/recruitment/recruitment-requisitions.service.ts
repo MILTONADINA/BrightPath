@@ -12,14 +12,16 @@ import {
   approvedPolicyVersion,
   createDraftRow,
   editDraftRow,
-  markPublished,
   reloadScoped,
-  requirePublishable,
 } from './recruitment-requisition-write.helper';
 import {
   auditRecruitmentRow,
   runRecruitmentIntent,
 } from './recruitment-intent.helper';
+import {
+  publishReviewed,
+  publisherNow,
+} from './recruitment-requisition-publish.helper';
 import { supersedePublishedRow } from './recruitment-supersession.helper';
 import type {
   CreateRecruitmentRequisitionDto,
@@ -125,30 +127,9 @@ export class RecruitmentRequisitionsService {
         operation: 'requisition.publish',
         payload: { reviewed_revision },
         requisitionId: id,
+        beforeReplay: (tx, stored) => publisherNow(tx, actor, stored),
       },
-      async (tx) => {
-        const current = await reloadScoped(tx, actor, id);
-        const policy = await approvedPolicyVersion(
-          tx,
-          actor.tenantId,
-          current.organization_id,
-        );
-        const approved = requirePublishable(
-          actor,
-          current,
-          reviewed_revision,
-          policy,
-        );
-        const published = await markPublished(
-          tx,
-          actor,
-          current,
-          reviewed_revision,
-          approved,
-        );
-        await auditRecruitmentRow(this.audit, tx, actor, 'UPDATE', published);
-        return published;
-      },
+      (tx) => publishReviewed(this.audit, tx, actor, id, reviewed_revision),
     );
     return projectRequisition(row);
   }

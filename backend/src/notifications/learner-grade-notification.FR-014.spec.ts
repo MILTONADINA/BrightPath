@@ -297,6 +297,7 @@ describe('FR-014 / FR-009 POST /notifications/send-report-card: no report card o
     const prisma = {
       $transaction: jest.fn(),
       $executeRaw: jest.fn(),
+      $queryRaw: jest.fn().mockResolvedValue([]),
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T1 }) },
       students: {
         findFirst: jest.fn().mockResolvedValue({

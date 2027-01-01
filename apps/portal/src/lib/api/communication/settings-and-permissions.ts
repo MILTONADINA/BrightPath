@@ -106,9 +106,7 @@ export async function fetchCommunicationPermissions(
   _tenantId?: string
 ): Promise<CommunicationPermission[]> {
   try {
-    const { data } = await backendApi.get<CommunicationPermission[]>(
-      '/communication/permissions'
-    );
+    const { data } = await backendApi.get<CommunicationPermission[]>('/communication/permissions');
     return data;
   } catch (error) {
     // Same tenant-wide assertion as GET /communication/settings (ADR-006): a
@@ -132,9 +130,7 @@ export async function updateCommunicationPermission(
   return data;
 }
 
-export async function fetchAllowedRecipients(): Promise<
-  CommunicationOperationalPermission[]
-> {
+export async function fetchAllowedRecipients(): Promise<CommunicationOperationalPermission[]> {
   const { data } = await backendApi.get<CommunicationOperationalPermission[]>(
     '/communication/allowed-recipients'
   );
@@ -256,9 +252,7 @@ export interface DeliveryStatus {
 }
 
 export async function getDeliveryStatus(messageId: string): Promise<DeliveryStatus> {
-  const { data } = await backendApi.get<DeliveryStatus>(
-    `/communication/delivery/${messageId}`
-  );
+  const { data } = await backendApi.get<DeliveryStatus>(`/communication/delivery/${messageId}`);
   return data;
 }
 

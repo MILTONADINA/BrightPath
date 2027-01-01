@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import type { TenancyLifecycleCapability } from '../common/capabilities/tenancy-lifecycle.capabilities';
 import { DomainException } from '../common/errors/domain.exception';
@@ -30,6 +31,8 @@ export interface LifecycleActing {
   tenantId?: string;
   /** Set by `assert`, the write path (feature 30 FR-056). */
   records?: boolean;
+  /** The writing transaction, for the read after its lock (FR-018c AC3). */
+  tx?: Prisma.TransactionClient;
 }
 
 @Injectable()
@@ -54,6 +57,8 @@ export interface TenancyLifecycleStepUpPort {
     actorUserId: string,
     purpose: TenancyLifecycleCapability,
     request?: Request,
+    /** Asked again inside the writing transaction, after its locks. */
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
 }
 
@@ -104,12 +109,18 @@ export class TenancyLifecycleAuthority {
     capability: TenancyLifecycleCapability,
     request?: Request,
     tenantId?: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<void> {
-    const acting = { request, tenantId, records: true };
+    // The first read marked any newer roster; the read after the lock writes nothing.
+    const acting = { request, tenantId, records: !tx, tx };
     await this.requireGrant(actorUserId, capability, acting);
-    if (
-      !(await this.stepUp.hasFreshElevation(actorUserId, capability, request))
-    ) {
+    const proof: Parameters<TenancyLifecycleStepUpPort['hasFreshElevation']> = [
+      actorUserId,
+      capability,
+      request,
+    ];
+    if (tx) proof.push(tx);
+    if (!(await this.stepUp.hasFreshElevation(...proof))) {
       throw new StepUpRefusal(
         ErrorCode.LIFECYCLE_STEP_UP_REQUIRED,
         'A fresh step-up for this operation is required',

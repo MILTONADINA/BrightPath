@@ -11,6 +11,7 @@ import { fetchAssessments } from '@/lib/api/grades';
 import { useAssessmentAssignments } from '@/pages/academic/assessment-definition-queries';
 import { assignmentPairs, pairKey, type AssessmentDefinitionVersion } from '@/pages/academic/assessment-definition-draft';
 import type { KeysetPage } from '@/pages/academic/assessment-screen-shared';
+import { assertRowCeiling } from '@/lib/api/bounded-rows';
 
 async function fetchDefinitions(organizationId: string, periodId: string) {
   const rows: AssessmentDefinitionVersion[] = [];
@@ -19,6 +20,7 @@ async function fetchDefinitions(organizationId: string, periodId: string) {
     const { data }: { data: KeysetPage<AssessmentDefinitionVersion> } = await backendApi.get('/academic/assessments', {
       params: { organization_id: organizationId, period_id: periodId, limit: 100, ...(cursor ? { cursor } : {}) },
     });
+    assertRowCeiling('Assessments', rows.length, data.items.length);
     rows.push(...data.items);
     cursor = data.has_more ? data.next_cursor : null;
   } while (cursor);
@@ -39,7 +41,7 @@ export function useSubmittedGradeChoices() {
     enabled: Boolean(organizationId) && periodId !== '',
     queryFn: () => fetchDefinitions(organizationId as string, periodId),
   });
-  const records = useQuery({ queryKey: ['assessments', 'review-choice'], queryFn: () => fetchAssessments() });
+  const records = useQuery({ queryKey: ['assessments', 'review-choice', organizationId], queryFn: () => fetchAssessments(undefined, 'approve') });
 
   const choices = [
     ...(definitions.data ?? []).map((row) => {

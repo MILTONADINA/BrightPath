@@ -1,5 +1,7 @@
 import { Logger } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import { loadSessionElevation } from '../../auth/mfa-session-proof.helper';
+import { StepUpRefusal } from '../../common/errors/step-up-refusal.exception';
 import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -13,6 +15,8 @@ const logger = new Logger('ResearchCatalogue');
 export interface CatalogueActor {
   readonly tenantId: string;
   readonly userId: string;
+  /** The provider session whose second factor each write reads again. */
+  readonly sessionId: string | null;
 }
 
 /** The actor inside one school: every query and write predicates both. */
@@ -37,24 +41,52 @@ export async function requireCatalogueApprover(
   scope: CatalogueScope,
   tx?: Prisma.TransactionClient,
 ): Promise<void> {
-  const decision = await approver.decision(
-    scope.organizationId,
-    RESEARCH_CATALOGUE_APPROVER_FAMILY,
-    scope.userId,
-    tx,
-  );
+  let decision;
+  try {
+    decision = await approver.decision(
+      scope.organizationId,
+      RESEARCH_CATALOGUE_APPROVER_FAMILY,
+      scope.userId,
+      tx,
+    );
+  } catch {
+    decision = 'LOOKUP_FAILED';
+  }
   if (decision === 'NAMED_APPROVER') return;
   logger.warn(`research_catalogue_denied_total{reason=${decision}}`);
-  throw new DomainException(
+  const denial = new DomainException(
     ErrorCode.RESEARCH_AUTHORITY_MISSING,
     decision === 'APPROVER_NOT_NAMED_YET'
       ? 'No approver named yet. Invite a person and name them as the research catalogue approver.'
       : 'Only the named research catalogue approver can do this',
   );
+  throw Object.assign(denial, { provenNoEffect: true });
 }
 
+/** FR-029: the proof may have run out while the change waited for its locks. */
+export async function requireLiveFactor(
+  tx: Prisma.TransactionClient,
+  { userId, sessionId }: CatalogueScope,
+): Promise<void> {
+  if (await loadSessionElevation(tx, userId, sessionId)) return;
+  throw new StepUpRefusal(
+    ErrorCode.SECURITY_STEP_UP_REQUIRED,
+    'Verify your second factor before saving this school record.',
+  );
+}
+
+/** Thrown before the first write only, so the same key works once the cause is gone. */
+const beforeAnyWrite = (code: ErrorCode, message: string) =>
+  Object.assign(new DomainException(code, message), { provenNoEffect: true });
+
 export const catalogueConflict = (message: string) =>
-  new DomainException(ErrorCode.RESEARCH_VERSION_CONFLICT, message);
+  beforeAnyWrite(ErrorCode.RESEARCH_VERSION_CONFLICT, message);
+
+export const activationNotFound = () =>
+  beforeAnyWrite(
+    ErrorCode.RESOURCE_NOT_FOUND,
+    'Research family activation not found',
+  );
 
 export const catalogueIntentConflict = () =>
   new DomainException(
@@ -103,7 +135,10 @@ export function activationView(row: ActivationRow) {
 export async function auditCatalogueChange(
   tx: Prisma.TransactionClient,
   scope: CatalogueScope,
-  action: 'research.family.activated' | 'research.family.revoked',
+  action:
+    | 'research.family.drafted'
+    | 'research.family.activated'
+    | 'research.family.revoked',
   activation: { id: string; family: string; profile_version: string },
 ): Promise<void> {
   await writeAuditWithFact(tx, {
@@ -111,7 +146,10 @@ export async function auditCatalogueChange(
       tenant_id: scope.tenantId,
       user_id: scope.userId,
       action,
-      resource_type: 'research_family_activation',
+      resource_type:
+        action === 'research.family.drafted'
+          ? 'research_family_draft'
+          : 'research_family_activation',
       resource_id: activation.id,
       school_id: scope.organizationId,
       changes: {

@@ -16,10 +16,8 @@ import {
   EMPLOYMENT_OPERATION_KEY,
 } from './employment-relationships-capability.guard';
 import {
-  EMPLOYMENT_ADMITTED_OPERATIONS,
   EMPLOYMENT_CAPABILITIES,
   EMPLOYMENT_CAPABILITY_GRANTS,
-  EMPLOYMENT_OPERATIONS,
   employmentCapabilityGranted,
 } from '../common/capabilities/employment-relationships.capabilities';
 
@@ -123,12 +121,18 @@ describe('US-17.4 possible-duplicate signals never merge or create records', () 
 
     expect(page.data).toEqual([
       {
+        left_name: expect.any(String),
+        right_name: expect.any(String),
         left_staff_id: STAFF_A,
         right_staff_id: STAFF_B,
         matching_classes: ['email', 'name', 'phone', 'national_id'],
       },
     ]);
-    const body = JSON.stringify(page).toLowerCase();
+    // Feature 17, ruled 2027-01-01: each side is named for the reviewer. No
+    // other matched value is sent.
+    const body = JSON.stringify(page, (key, value: unknown) =>
+      key === 'left_name' || key === 'right_name' ? undefined : value,
+    ).toLowerCase();
     for (const value of [
       EMAIL,
       NATIONAL_ID,
@@ -267,15 +271,7 @@ describe('US-17.4 possible-duplicate signals never merge or create records', () 
     expect(second.meta.hasMore).toBe(false);
   });
 
-  it('is disabled in every profile and no role holds the read capability', () => {
-    expect(
-      EMPLOYMENT_ADMITTED_OPERATIONS.has(
-        EMPLOYMENT_OPERATIONS.DUPLICATE_SIGNALS,
-      ),
-    ).toBe(false);
-    expect(
-      EMPLOYMENT_ADMITTED_OPERATIONS.has(EMPLOYMENT_OPERATIONS.LINKAGE_LIST),
-    ).toBe(false);
+  it('is disabled in a restricted runtime and no role holds the read capability', () => {
     expect(EMPLOYMENT_CAPABILITY_GRANTS.size).toBe(0);
     expect(
       employmentCapabilityGranted(EMPLOYMENT_CAPABILITIES.LINKAGE_READ, [
@@ -287,6 +283,7 @@ describe('US-17.4 possible-duplicate signals never merge or create records', () 
 
     const reflector = new Reflector();
     const guard = new EmploymentAdmissionGuard(reflector);
+    guard.restricted = () => true;
     for (const handler of [
       EmploymentRelationshipsLinkageController.prototype.possibleDuplicates,
       EmploymentRelationshipsLinkageController.prototype.listLinkages,

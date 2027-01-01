@@ -70,9 +70,20 @@ describe('lms material audiences satisfy INV-TRUTH-004', () => {
     prisma.student_guardians.findMany.mockImplementation((query: any) =>
       cap(links, query),
     );
+    prisma.$queryRaw = jest.fn().mockResolvedValue([
+      {
+        id: 'grant-1',
+        projection: 'content',
+        state: 'approved',
+        in_window: true,
+        verified: true,
+        held: false,
+      },
+    ]);
     prisma.lms_material_guardian_grants = {
       findMany: jest.fn().mockResolvedValue([
         {
+          id: 'grant-1',
           organization_id: 'school-1',
           material_id: 'material-1',
           student_id: 'student-late',

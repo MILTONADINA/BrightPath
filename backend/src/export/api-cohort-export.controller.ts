@@ -40,6 +40,7 @@ import {
   CohortExportRetrievalDto,
   CohortExportRetrievalRequestDto,
 } from './dto/api-cohort-export.dto';
+import { SchoolDataExport } from '../common/decorators/school-data-export.decorator';
 
 /**
  * BPB-API-COHORT-EXPORT routes (feature 52), relative to /api/v1. Thin: DTO binding,
@@ -65,6 +66,7 @@ export class ApiCohortExportController {
   ) {}
 
   @Post()
+  @SchoolDataExport()
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOperation({
     summary: 'Request a purpose-specific export (FR-004, FR-005)',
@@ -105,6 +107,7 @@ export class ApiCohortExportController {
   }
 
   @Post(':id/retrievals')
+  @SchoolDataExport()
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOperation({
     summary: 'Obtain a one-purpose proxy retrieval grant (FR-011, FR-014)',

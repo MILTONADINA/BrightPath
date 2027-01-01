@@ -1,3 +1,6 @@
+import { requireOtherApplicant } from './applicant-identity.helper';
+import { loadCase } from './tertiary-case.helper';
+import { beforeEffect, requireTertiaryDuty } from './tertiary-authority.helper';
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -19,6 +22,7 @@ import {
 } from './tertiary-scope.helper';
 
 const RESPONSE_SELECT = {
+  note: true,
   id: true,
   decision_id: true,
   case_id: true,
@@ -62,9 +66,22 @@ export class TertiaryOfferResponseService {
           where: { ...scopeWhere(ctx), intent_id: dto.intent_id },
           select: RESPONSE_SELECT,
         }),
-      expected: { decision_id: decisionId, response: dto.response },
+      expected: {
+        responded_by: ctx.actorId,
+        note: dto.note ?? null,
+        decision_id: decisionId,
+        response: dto.response,
+      },
       create: () => this.write(ctx, decisionId, dto),
     });
+    if (replayed)
+      await this.prisma.$transaction(async (tx) => {
+        await requireTertiaryDuty(tx, ctx, 'tertiary.offer.respond');
+        const admission = await loadCase(tx, ctx, row.case_id);
+        if (admission.applicant_ref !== dto.applicant_ref)
+          throw beforeEffect(tertiaryNotFound('Offer'));
+        await requireOtherApplicant(tx, ctx, admission);
+      });
     return {
       id: row.id,
       decision_id: row.decision_id,
@@ -80,6 +97,7 @@ export class TertiaryOfferResponseService {
     dto: TertiaryOfferResponseDto,
   ) {
     const outcome = await this.prisma.$transaction(async (tx) => {
+      await requireTertiaryDuty(tx, ctx, 'tertiary.offer.respond');
       const decision = await tx.tertiary_admission_decisions.findFirst({
         where: { id: decisionId, ...scopeWhere(ctx), outcome: 'OFFER' },
         select: {
@@ -89,19 +107,28 @@ export class TertiaryOfferResponseService {
           offer_expires_at: true,
         },
       });
-      if (!decision) throw tertiaryNotFound('Offer');
+      if (!decision) throw beforeEffect(tertiaryNotFound('Offer'));
       const admissionCase = await tx.tertiary_admission_cases.findFirst({
         where: {
           id: decision.case_id,
           ...scopeWhere(ctx),
           applicant_ref: dto.applicant_ref,
         },
-        select: { id: true, status: true, version: true },
+        select: {
+          id: true,
+          status: true,
+          version: true,
+          applicant_ref: true,
+          applicant_user_id: true,
+        },
       });
       // The verified applicant for THIS offer: another applicant's ref is opaque.
-      if (!admissionCase) throw tertiaryNotFound('Offer');
+      if (!admissionCase) throw beforeEffect(tertiaryNotFound('Offer'));
+      await requireOtherApplicant(tx, ctx, admissionCase);
       if (decision.base_version !== dto.offer_version) {
-        throw stateConflict('This is not the current version of the offer');
+        throw beforeEffect(
+          stateConflict('This is not the current version of the offer'),
+        );
       }
       const expiresAt = decision.offer_expires_at;
       if (expiresAt && tertiaryClock.now().getTime() >= expiresAt.getTime()) {
@@ -117,7 +144,7 @@ export class TertiaryOfferResponseService {
         return 'expired' as const;
       }
       if (admissionCase.status !== 'OFFERED') {
-        throw stateConflict('This offer already has a response');
+        throw beforeEffect(stateConflict('This offer already has a response'));
       }
       const created = await tx.tertiary_offer_responses.create({
         data: {

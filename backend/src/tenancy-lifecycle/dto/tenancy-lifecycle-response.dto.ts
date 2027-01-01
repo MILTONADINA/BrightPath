@@ -33,6 +33,12 @@ export class CommercialOfferView {
   tax_rate!: string;
   @ApiProperty({ type: 'object', additionalProperties: true })
   entitlements!: Record<string, unknown>;
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: true,
+    description: 'Feature key to the published feature version it names',
+  })
+  feature_versions!: Record<string, unknown>;
   @ApiProperty({ type: 'integer', nullable: true }) trial_days!: number | null;
   @ApiProperty({ type: String, nullable: true })
   trial_conversion!: string | null;
@@ -127,6 +133,14 @@ export class TenantSubscriptionTermsView {
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   activated_at!: string | null;
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'A payment is held for reconciliation',
+  })
+  held_reason!: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  paid_evidence_at!: string | null;
 }
 
 /** The tenant_subscription row activation set (BP-SAAS-ACTIVATE row 3). */

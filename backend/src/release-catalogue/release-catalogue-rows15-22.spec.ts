@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { validateCatalogueEntry } from '../common/release-operation-catalogue.helper';
-import { AcademicGradeLevelsController } from '../academic-grade-levels.controller';
 import { AcademicAssessmentPolicyController } from '../academic/academic-assessment-policy.controller';
 import { AcademicEnrollmentCreateController } from '../academic/academic-enrollment-create.controller';
 import { AcademicPublicationPolicyController } from '../academic-publication/academic-publication-policy.controller';
@@ -59,7 +58,6 @@ const create = EnrolmentCreateController.prototype;
 const exit = EnrolmentExitController.prototype;
 const policies = AcademicAssessmentPolicyController.prototype;
 const publicationPolicies = AcademicPublicationPolicyController.prototype;
-const legacyLevels = AcademicGradeLevelsController.prototype;
 const classTeacher = MiscStaffClassTeacherController.prototype;
 const classTeachers = ClassTeacherController.prototype;
 const timetableTeacher = TimetableTeacherAssignmentController.prototype;
@@ -296,11 +294,9 @@ const PENDING_POLICY_WRITES = [
 ] as const;
 
 /** Writes near these rows that are not part of any row's catalogued effect. */
+// The legacy grade-level create left this list: brief b1231 lists it DISABLED
+// under its own pending id (release-catalogue-grade-levels.AS-GL.spec.ts).
 const UNCATALOGUED = [
-  {
-    controller: AcademicGradeLevelsController,
-    handler: legacyLevels.createGradeLevel,
-  },
   {
     controller: MiscStaffClassTeacherController,
     handler: classTeacher.assignClassTeacher,

@@ -40,6 +40,7 @@ vi.mock('@/lib/backend-api', () => ({
         items: [
           { id: 'tpl-1', name: 'Professional', pricing: { base_monthly: 5000, currency: 'USD' } },
           { id: 'tpl-2', name: 'Enterprise', pricing: { base_monthly: 15000 } },
+          { id: 'tpl-3', name: 'Tunis', currency: 'TND', pricing: { base_monthly_minor: '2250765' } },
         ],
         total: 2,
         hasMore: false,
@@ -276,5 +277,15 @@ describe('UpgradeRequestDialog', () => {
     await waitFor(() => expect(postMock).toHaveBeenCalledTimes(1));
     const body = postMock.mock.calls[0][1];
     expect(body.requested_template_id).toBe('tpl-1');
+  });
+
+  it('J111: shows a minor-unit TND price with three decimals', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <UpgradeRequestDialog open onOpenChange={vi.fn()} currentPlan={null} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole('option', { name: /TND 2,250\.765\/mo/ })).toBeTruthy();
   });
 });

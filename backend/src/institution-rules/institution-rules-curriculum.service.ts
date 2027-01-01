@@ -59,6 +59,7 @@ export class InstitutionRulesCurriculumService {
     };
     const json = (value: unknown) => value as Prisma.InputJsonValue;
     const { row, replayed } = await appendVersion(this.prisma, ctx, {
+      ruleDuty: 'university.curriculum_rule.version',
       baseVersionNo: dto.base_version_no,
       digest,
       findIntent: (db) =>
@@ -120,6 +121,7 @@ export class InstitutionRulesCurriculumService {
     return {
       items: page.items.map((row) => toCurriculumResponse(row)),
       next_cursor: page.next_cursor,
+      pagination: 'LIVE_KEYSET',
     };
   }
 }

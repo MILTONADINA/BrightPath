@@ -58,7 +58,7 @@ describe("Payment Providers", () => {
     it("should initiate M-Pesa payment successfully", async () => {
       mockPost.mockResolvedValue({
         data: {
-          CheckoutRequestID: "test-checkout-id",
+          checkoutRequestId: "test-checkout-id",
           success: true,
         },
         status: 200,
@@ -137,7 +137,7 @@ describe("Payment Providers", () => {
     it("should initiate MTN MoMo payment successfully", async () => {
       mockPost.mockResolvedValue({
         data: {
-          referenceId: "test-ref-id",
+          transaction_id: "test-ref-id",
           success: true,
         },
         status: 200,
@@ -205,7 +205,7 @@ describe("Payment Providers", () => {
       manager.registerProvider(mockProvider);
 
       mockPost.mockResolvedValue({
-        data: { CheckoutRequestID: "test-id" },
+        data: { checkoutRequestId: "test-id" },
         status: 200,
       });
 

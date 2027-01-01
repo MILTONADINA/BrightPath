@@ -5,7 +5,7 @@
  * session reuses the same intent, so a lost response never creates a second
  * school. Online-only: nothing is queued.
  */
-import { useEffect, useState, type FormEvent } from 'react';
+import { useRef, useEffect, useState, type FormEvent } from 'react';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -47,6 +47,7 @@ export default function SchoolCreateDialog({ open, groups, onClose, onCreated }:
   const [schoolType, setSchoolType] = useState('');
   const [level, setLevel] = useState<InstitutionLevel | ''>('');
   const [intentId, setIntentId] = useState(newIntentId);
+  const pending = useRef(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -73,6 +74,8 @@ export default function SchoolCreateDialog({ open, groups, onClose, onCreated }:
       setError(OFFLINE_COPY);
       return;
     }
+    if (pending.current) return;
+    pending.current = true;
     setSaving(true);
     setError(null);
     try {
@@ -87,6 +90,7 @@ export default function SchoolCreateDialog({ open, groups, onClose, onCreated }:
       // Input and intent are preserved so the same request can be retried.
       setError(saveFailureMessage(err, organizationRefusalMessage));
     } finally {
+      pending.current = false;
       setSaving(false);
     }
   };

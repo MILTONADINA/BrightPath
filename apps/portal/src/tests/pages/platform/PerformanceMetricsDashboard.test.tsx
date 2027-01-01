@@ -140,13 +140,44 @@ describe('PerformanceMetricsDashboard', () => {
     expect(within(pageRow).getByText('1900ms')).toBeInTheDocument();
   });
 
-  it('shows N/A and empty-table messages for an available but unmeasured hook state', async () => {
+  it('J056 says "not measured" with the reason for every figure nothing stores', async () => {
     state.data = { ...telemetry, endpoints: [], pageLoads: [], avgLatency: null, totalRequests: null, avgErrorRate: null, uptime: null };
     renderPage();
     expect(await screen.findByText('No endpoint telemetry available yet')).toBeInTheDocument();
-    expect(screen.getByText('No page-load telemetry available yet')).toBeInTheDocument();
-    ['Avg Latency', 'Total Requests (24h)', 'Error Rate', 'Uptime'].forEach((title) =>
-      expect(within(stat(title)).getByText('N/A')).toBeInTheDocument(),
-    );
+    expect(screen.getByText('Not measured: the platform stores no page-load timing.')).toBeInTheDocument();
+    expect(within(stat('Uptime')).getByText('Not measured')).toBeInTheDocument();
+    expect(within(stat('Uptime')).getByText('The platform stores no health-check history.')).toBeInTheDocument();
+    ['Avg Latency', 'Total Requests (24h)', 'Error Rate'].forEach((title) => {
+      expect(within(stat(title)).getByText('Not measured')).toBeInTheDocument();
+      expect(within(stat(title)).getByText('No request was recorded to measure.')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('N/A')).toBeNull();
+  });
+
+  it('J056 shows unmeasured percentiles as "not measured" with the reason, never a number', async () => {
+    state.data = { ...telemetry, endpoints: [{ endpoint: '/x', avg_latency_ms: 5, p95_latency_ms: null, p99_latency_ms: null, request_count: 1, error_rate: 0 }] };
+    renderPage();
+    const row = (await screen.findByText('/x')).closest('tr');
+    if (!row) throw new Error('missing row');
+    expect(within(row).getAllByText('Not measured')).toHaveLength(2);
+    expect(screen.getByText('P95 and P99 are not measured: the platform stores no latency distribution.')).toBeInTheDocument();
+  });
+
+  it('J056 shows a route with no sample as not measured, never 0ms or 0%', async () => {
+    state.data = { ...telemetry, endpoints: [{ endpoint: '/y', avg_latency_ms: null, p95_latency_ms: null, p99_latency_ms: null, request_count: 0, error_rate: null }] };
+    renderPage();
+    const row = (await screen.findByText('/y')).closest('tr');
+    if (!row) throw new Error('missing row');
+    expect(within(row).getAllByText('Not measured')).toHaveLength(4);
+    expect(within(row).queryByText(/0ms|0%/)).toBeNull();
+  });
+
+  it('J056 states a refusal as a refusal, not as a failed load or an unmeasured figure', async () => {
+    state.error = httpError(403);
+    renderPage();
+    expect(await screen.findByText(
+      'Your account is not allowed to see the performance figures. They stay refused until the signed operator roster has been recorded, which happens when the server starts or at an operator write.',
+    )).toBeInTheDocument();
+    expect(screen.queryByText('Not measured')).toBeNull();
   });
 });

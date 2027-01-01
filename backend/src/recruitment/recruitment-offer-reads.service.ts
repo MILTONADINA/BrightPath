@@ -73,6 +73,7 @@ export class RecruitmentOfferReadsService {
     const page = rows.slice(0, limit);
     return {
       data: page.map(projectOffer),
+      pagination: 'LIVE_KEYSET' as const,
       has_more: rows.length > limit,
       next_after: rows.length > limit ? page[page.length - 1].id : null,
     };

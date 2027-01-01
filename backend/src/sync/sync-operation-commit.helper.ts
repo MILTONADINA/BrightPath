@@ -26,6 +26,11 @@ import {
 
 export type SyncOperationResult = SyncUpsertResult | { success: true };
 
+/** Runs one intent's commit in the transaction that records its replay. */
+export type IntentDispatch = (
+  effect: (tx: JoinableDbClient) => Promise<SyncOperationResult>,
+) => Promise<SyncOperationResult>;
+
 export interface OperationCommitDeps {
   helper: SyncHelperService;
   upsertService: SyncUpsertService;
@@ -33,6 +38,7 @@ export interface OperationCommitDeps {
 }
 
 export interface Run extends ValidatedOperation {
+  captureSchool?: string;
   dto: SyncOperationRecordDto;
   userId: string;
   tenantId: string;
@@ -193,5 +199,6 @@ async function dispatchOperation(
     roles,
     tx,
     admitted,
+    ...(run.captureSchool ? [run.captureSchool] : []),
   );
 }

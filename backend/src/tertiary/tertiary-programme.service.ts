@@ -1,3 +1,5 @@
+import { OFFERING_SELECT, inquiryView } from './programme-inquiry.helper';
+import { requireTertiaryDuty } from './tertiary-authority.helper';
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -20,33 +22,6 @@ import {
   type TertiaryActor,
 } from './tertiary-scope.helper';
 
-const OFFERING_SELECT = {
-  id: true,
-  programme_ref: true,
-  title: true,
-  audience: true,
-  status: true,
-  published_from: true,
-  published_to: true,
-} as const;
-
-/** Minimum disclosure: the inquiry view carries no applicant, case or staff field. */
-function inquiryView(row: {
-  id: string;
-  programme_ref: string;
-  title: string;
-  published_from: Date;
-  published_to: Date | null;
-}) {
-  return {
-    id: row.id,
-    programme_ref: row.programme_ref,
-    title: row.title,
-    published_from: row.published_from.toISOString(),
-    published_to: row.published_to?.toISOString() ?? null,
-  };
-}
-
 /**
  * Published programme offerings and the audience-scoped inquiry over them
  * (FR-005, US-84.4). The inquiry is a read: it creates no application,
@@ -68,7 +43,11 @@ export class TertiaryProgrammeService {
     const { row, replayed } = await createIdempotent({
       find: () =>
         this.prisma.tertiary_programme_offerings.findFirst({
-          where: { ...scopeWhere(ctx), intent_id: dto.intent_id },
+          where: {
+            ...scopeWhere(ctx),
+            intent_id: dto.intent_id,
+            published_by: ctx.actorId,
+          },
           select: OFFERING_SELECT,
         }),
       expected: {
@@ -80,6 +59,7 @@ export class TertiaryProgrammeService {
       },
       create: () =>
         this.prisma.$transaction(async (tx) => {
+          await requireTertiaryDuty(tx, ctx, 'tertiary.programme.publish');
           const created = await tx.tertiary_programme_offerings.create({
             data: {
               ...scopeWhere(ctx),
@@ -104,6 +84,10 @@ export class TertiaryProgrammeService {
           return created;
         }),
     });
+    if (replayed)
+      await this.prisma.$transaction((tx) =>
+        requireTertiaryDuty(tx, ctx, 'tertiary.programme.publish'),
+      );
     return {
       ...inquiryView(row),
       audience: row.audience,
@@ -124,6 +108,7 @@ export class TertiaryProgrammeService {
       dto.organization_id,
     );
     return this.prisma.$transaction(async (tx) => {
+      await requireTertiaryDuty(tx, ctx, 'tertiary.programme.publish');
       const offering = await tx.tertiary_programme_offerings.findFirst({
         where: { id, ...scopeWhere(ctx) },
         select: OFFERING_SELECT,

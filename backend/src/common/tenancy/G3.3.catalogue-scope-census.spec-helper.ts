@@ -1,18 +1,34 @@
+import { LmsGovernedRecordsReadsController } from '../../lms/governed-records/lms-governed-records-reads.controller';
+import { LmsGovernedRecordsController } from '../../lms/governed-records/lms-governed-records.controller';
+import { SecurityGuardRoundsController } from '../../security-ops/security-guard-rounds.controller';
+import { SecurityRoundPickersController } from '../../security-ops/security-round-pickers.controller';
 import { TvetCompetencyReadGuard } from '../../tvet/competency/tvet-competency-read.guard';
 import { OptionsController } from '../../billing/options.controller';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
+import { RecruitmentCapabilityGuard } from '../../recruitment/recruitment-capability.guard';
+import { RecruitmentReadCapabilityGuard } from '../../recruitment/recruitment-read-capability.guard';
+import { StoredSchoolCapabilityGuard } from '../../auth/role-grants/stored-school-capability.guard';
+import { EmploymentCapabilityGuard } from '../../staff/employment-relationships-capability.guard';
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
+import { RetainedReportDataGuard } from '../../sync/retained-report-data.guard';
+import { FinanceStudentStatementGuard } from '../../finance/finance-student-statement.guard';
 import { SCHOOL_GRANT_DOOR_KEY } from '../../auth/role-grants/school-grant-door.helper';
 import { ROLES_KEY } from '../../auth/roles.decorator';
 import { RolesGuard } from '../../auth/roles.guard';
 import { RoleGrantsController } from '../../auth/role-grants/role-grants.controller';
 import { ApproverNominationsController } from '../../approver-grants/approver-nominations.controller';
 import { SchoolCapabilityReadsController } from '../../school-capability-grants/school-capability-reads.controller';
+import {
+  GuardianAccessPausedController,
+  GuardianReviewController,
+} from '../../identity/guardian-review.controller';
 import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
 import { HiringAdministratorGuard } from '../../staff/hire/hire-existing-member.authority';
 import { CohortSectionLinkController } from '../../enrolment-read/cohort-section-link.controller';
 import { SchoolCapabilityGrantsController } from '../../school-capability-grants/school-capability-grants.controller';
 import { FinanceCollectionCapabilityGuard } from '../../finance-collection/finance-collection-capability.guard';
+import { RestrictedFundStepUpGuard } from '../../finance/restricted-fund-access.helper';
+import { ContributionLinkGrantGuard } from '../../alumni/alumni-finance-link-access.guard';
 import { FinanceAdjustmentsAdmissionGuard } from '../../finance-adjustments/finance-adjustments-admission.guard';
 import { LocalePolicyCapabilityGuard } from '../../locale-policy/locale-policy-capability.guard';
 import { TimetableCapabilityGuard } from '../../timetable/timetable-capability.guard';
@@ -48,6 +64,7 @@ import {
   routeGuards,
   type CompiledRoute,
 } from '../testing/app-module-routes.spec-helper';
+import { CountryProfilesController } from '../../settings/country-profiles.controller';
 import { SecurityOperationsCapabilityGuard } from '../../security-ops/security-operations-capability.guard';
 import { SecurityRoundAssignmentsController } from '../../security-ops/security-round-assignments.controller';
 import { ReportCardDeliveryDraftController } from '../../record-boundaries/report-cards/report-card-delivery-draft.controller';
@@ -56,9 +73,19 @@ import { ReportCardDeliveryPolicyController } from '../../record-boundaries/repo
 import { DepartmentMembershipController } from '../../departments/school-records/department-membership.controller';
 import { SubjectAssignmentController } from '../../hod/subject-assignments/subject-assignment.controller';
 import { MilestoneDefinitionController } from '../../institution/services/milestone-definitions/milestone-definition.controller';
+import { LmsAccessGuard } from '../../lms/access-grants/access-guard';
+// J158/J159 school rule decisions: no accepted review on file
+// supervisor ruling 2026-12-23, owner confirms before main
+import { RegistrationRulesGuard } from '../../university/registration-rules/registration-rules.guard';
 import { LmsGovernanceGuard } from '../../lms/governance/lms-governance.guard';
 import { LearnerRecordController } from '../../students/learner-records/learner-record.controller';
+import { UniversityCourseCatalogueGuard } from '../../university/university-course-catalogue.guard';
 import { OwnerContractController } from '../../platform/owner-contract.controller';
+
+const COUNTRY_PROFILE_SCHOOL_READS: readonly string[] = [
+  'getSelection',
+  'validateContact',
+];
 
 /** The G3.3 census measurer, shared by the spec and scripts/census-pins.mjs. */
 export interface CatalogueScopeCensus {
@@ -68,18 +95,46 @@ export interface CatalogueScopeCensus {
 
 /** Which guard decides each catalogued tenant route's authority (pinned). */
 type Decider =
+  | 'StoredSchoolCapabilityGuard'
+  | 'RetainedReportDataGuard'
   | 'SchoolCapabilityGuard'
+  // Feature 17: the school's stored grant for the employment record routes.
+  | 'EmploymentCapabilityGuard'
   | 'ModerationCaseSchoolAuthority' // service: stored grant at the case's school (FR-024.b)
+  | 'StoredSchoolCapabilityGuard'
+  // RolesGuard's grant door, then the stored recruitment grant source.
+  | 'RecruitmentCapabilityGuard'
+  // Named stored grant; the guard sets the school scope the service queries.
+  // no accepted review on file;
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  | 'StoredSchoolCapabilityGuard'
   // RolesGuard with no role declared: only its school-grant door admits.
   | 'SchoolGrantDoor'
   | 'TvetCompetencyReadGuard'
+  // J145/J146: the school-named approver of the family at the acting school,
+  // asked again by the service after the school grant lock.
+  // Review file: no accepted review on file.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  | 'LmsAccessGuard'
   // J143/J144/J190: live capability and live second factor of the named school,
   // read again by the service after the school grant lock.
   // Review file: merge-receipts/verifier-codex-old-governance-land.json.
   // supervisor ruling 2026-12-23, owner confirms before main
   | 'LmsGovernanceGuard'
+  // The method guard asks the stored named grant at the route's own school.
+  | 'StoredSchoolCapabilityGuard'
+  // Reads of the caller's own school selection: the service resolves the school
+  // from current role and grant rows before any read (feature 11, P5-44).
+  | 'CountryProfileSchoolResolution'
+  // J158/J159 school rules: no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  | 'RegistrationRulesGuard'
   | 'FinanceCollectionCapabilityGuard'
   | 'FinanceAdjustmentsAdmissionGuard'
+  // J175: the stored fund grants at the named school (schoolsHolding).
+  | 'RestrictedFundStepUpGuard'
+  // J175: the stored link grant at the contribution's school.
+  | 'ContributionLinkGrantGuard'
   | 'LocalePolicyCapabilityGuard'
   // Versioned timetable (G2.1 slice B): the per-route grant proofs live in the timetable specs.
   | 'TimetableCapabilityGuard'
@@ -108,7 +163,14 @@ type Decider =
   // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
   // supervisor ruling 2026-12-23, owner confirms before main
   | 'HiringAdministratorGuard'
+  | 'GuardianReviewAuthority'
+  | 'SelfRead'
   | 'SectionLinkServiceAuthority'
+  // Governed LMS records (feature 67 FR-013, feature 69 FR-002.a): the named
+  // capability or the school-named approver, asked inside the service.
+  // Review file: no accepted review on file.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  | 'LmsGovernedRecordsAuthority'
   // Path school guard, then the live school_administrator grant at that school
   // re-read inside the grant transaction (capabilityIssuer).
   | 'CapabilityIssuerAuthority'
@@ -128,11 +190,17 @@ type Decider =
   | 'SecurityOperationsCapabilityGuard'
   // In-handler: the school-named round approver (security.round_assignments).
   | 'SecurityRoundApproverHandler'
+  // Sign-in only; the service admits by the stored security.round.record grant.
+  // b0101 facilities. Review file: no accepted review on file.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  | 'SecurityRoundSchoolGrant'
   // RolesGuard over record-boundary roles (no role holds them today), then the
   // one-school scope and, to publish or observe, the school-named approver.
   | 'ReportCardDeliveryRolesGuard'
   // requireNamedApprover / the publisher's naming grant, in all three methods:
   | 'AdmissionsNamedApproverHandler'
+  // Feature 88 FR-025: only the stored named course grant, read on every call.
+  | 'UniversityCourseCatalogueGuard'
   // In-handler: AuthoritySourceResolver with tenant.lifecycle.read (feature 36
   // J108), the current tenant owner of the session's tenant after step-up.
   | 'OwnerContractAuthorityResolver';
@@ -201,7 +269,24 @@ const MODERATION_CONTROLLERS: readonly unknown[] = [
 ];
 export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   const guards = routeGuards(r);
-  if (guards.includes(SchoolCapabilityGuard)) return 'SchoolCapabilityGuard';
+  if (guards.includes(StoredSchoolCapabilityGuard)) {
+    if (guards.includes(RetainedReportDataGuard))
+      return 'RetainedReportDataGuard';
+    return 'StoredSchoolCapabilityGuard';
+  }
+  // The statement guard is SchoolCapabilityGuard with the finance refusal shape.
+  if (
+    guards.includes(SchoolCapabilityGuard) ||
+    guards.includes(FinanceStudentStatementGuard)
+  )
+    return 'SchoolCapabilityGuard';
+  if (
+    guards.includes(RecruitmentCapabilityGuard) ||
+    guards.includes(RecruitmentReadCapabilityGuard)
+  )
+    return 'RecruitmentCapabilityGuard';
+  if (guards.includes(EmploymentCapabilityGuard))
+    return 'EmploymentCapabilityGuard';
   if (
     guards.includes(RolesGuard) &&
     Reflect.getMetadata(SCHOOL_GRANT_DOOR_KEY, r.handler) &&
@@ -211,11 +296,17 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'SchoolGrantDoor';
   if (guards.includes(TvetCompetencyReadGuard))
     return 'TvetCompetencyReadGuard';
+  if (guards.includes(LmsAccessGuard)) return 'LmsAccessGuard';
+  if (guards.includes(RegistrationRulesGuard)) return 'RegistrationRulesGuard';
   if (guards.includes(LmsGovernanceGuard)) return 'LmsGovernanceGuard';
   if (guards.includes(FinanceCollectionCapabilityGuard))
     return 'FinanceCollectionCapabilityGuard';
   if (guards.includes(FinanceAdjustmentsAdmissionGuard))
     return 'FinanceAdjustmentsAdmissionGuard';
+  if (guards.includes(RestrictedFundStepUpGuard))
+    return 'RestrictedFundStepUpGuard';
+  if (guards.includes(ContributionLinkGrantGuard))
+    return 'ContributionLinkGrantGuard';
   if (guards.includes(LocalePolicyCapabilityGuard))
     return 'LocalePolicyCapabilityGuard';
   if (guards.includes(TimetableCapabilityGuard))
@@ -230,6 +321,14 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     guards.includes(ApproverPathSchoolGuard)
   )
     return 'NominationIssuerAuthority';
+  // Feature 21 P3-34: the service asks the named guardian reviewer and the
+  // stored staff membership; the paused read is the caller's own.
+  if (
+    r.controller === GuardianReviewController &&
+    guards.includes(ApproverPathSchoolGuard)
+  )
+    return 'GuardianReviewAuthority';
+  if (r.controller === GuardianAccessPausedController) return 'SelfRead';
   // FR-013: the service asks the named approver (publish) or the current
   // grant (list) for the path school.
   if (
@@ -239,6 +338,13 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'SectionLinkServiceAuthority';
   if (ASSIGNMENT_CONTROLLERS.includes(r.controller))
     return 'AssignmentNamedApprover';
+  // Review file: no accepted review on file.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  if (
+    r.controller === LmsGovernedRecordsController ||
+    r.controller === LmsGovernedRecordsReadsController
+  )
+    return 'LmsGovernedRecordsAuthority';
   if (
     r.controller === SchoolCapabilityGrantsController &&
     guards.includes(ApproverPathSchoolGuard)
@@ -296,15 +402,34 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'GuardianLinkHandler';
   if (guards.includes(SecurityOperationsCapabilityGuard))
     return 'SecurityOperationsCapabilityGuard';
-  if (r.controller === SecurityRoundAssignmentsController)
+  if (r.controller === SecurityGuardRoundsController)
+    return 'SecurityRoundSchoolGrant';
+  if (
+    r.controller === SecurityRoundAssignmentsController ||
+    r.controller === SecurityRoundPickersController
+  )
     return 'SecurityRoundApproverHandler';
   if (
     REPORT_CARD_DELIVERY_CONTROLLERS.includes(r.controller) &&
     guards.includes(RolesGuard)
   )
     return 'ReportCardDeliveryRolesGuard';
+  if (guards.includes(UniversityCourseCatalogueGuard))
+    return 'UniversityCourseCatalogueGuard';
   if (r.handler === OwnerContractController.prototype.read)
     return 'OwnerContractAuthorityResolver';
+  // Feature 49 evidence routes: the stored school capability guard, driven by
+  // G3.3.alumni-evidence-rows.spec-helper.ts. Ledger BM-242.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  if (guards.includes(StoredSchoolCapabilityGuard))
+    return 'StoredSchoolCapabilityGuard';
+  if (guards.includes(StoredSchoolCapabilityGuard))
+    return 'StoredSchoolCapabilityGuard';
+  if (
+    r.controller === CountryProfilesController &&
+    COUNTRY_PROFILE_SCHOOL_READS.includes(r.handler.name)
+  )
+    return 'CountryProfileSchoolResolution';
   return namedApproverDeciderOf(r) ?? 'NONE';
 }
 

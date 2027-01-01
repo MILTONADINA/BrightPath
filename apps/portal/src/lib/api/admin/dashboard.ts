@@ -1,3 +1,4 @@
+import { patchSchoolProfile } from '../school-lifecycle';
 /**
  * Admin API - Dashboard, Users, Settings & Integrations
  */
@@ -185,7 +186,7 @@ export async function updateSchoolSettings(
   schoolId: string,
   settings: Partial<SchoolSettings>,
 ) {
-  await backendApi.patch(`/organization/schools/${schoolId}`, settings);
+  await patchSchoolProfile(schoolId, settings);
 }
 
 /**

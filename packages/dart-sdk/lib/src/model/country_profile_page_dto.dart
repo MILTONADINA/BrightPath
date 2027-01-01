@@ -14,12 +14,17 @@ part 'country_profile_page_dto.g.dart';
 ///
 /// Properties:
 /// * [items]
+/// * [pagination]
 /// * [nextCursor]
 @BuiltValue()
 abstract class CountryProfilePageDto
     implements Built<CountryProfilePageDto, CountryProfilePageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<CountryProfileSummaryDto> get items;
+
+  @BuiltValueField(wireName: r'pagination')
+  CountryProfilePageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
 
   @BuiltValueField(wireName: r'next_cursor')
   String? get nextCursor;
@@ -58,6 +63,11 @@ class _$CountryProfilePageDtoSerializer
       object.items,
       specifiedType:
           const FullType(BuiltList, [FullType(CountryProfileSummaryDto)]),
+    );
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(CountryProfilePageDtoPaginationEnum),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -99,6 +109,13 @@ class _$CountryProfilePageDtoSerializer
           ) as BuiltList<CountryProfileSummaryDto>;
           result.items.replace(valueDes);
           break;
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CountryProfilePageDtoPaginationEnum),
+          ) as CountryProfilePageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'next_cursor':
           final valueDes = serializers.deserialize(
             value,
@@ -134,4 +151,20 @@ class _$CountryProfilePageDtoSerializer
     );
     return result.build();
   }
+}
+
+class CountryProfilePageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const CountryProfilePageDtoPaginationEnum LIVE_KEYSET =
+      _$countryProfilePageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<CountryProfilePageDtoPaginationEnum> get serializer =>
+      _$countryProfilePageDtoPaginationEnumSerializer;
+
+  const CountryProfilePageDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<CountryProfilePageDtoPaginationEnum> get values =>
+      _$countryProfilePageDtoPaginationEnumValues;
+  static CountryProfilePageDtoPaginationEnum valueOf(String name) =>
+      _$countryProfilePageDtoPaginationEnumValueOf(name);
 }

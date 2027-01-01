@@ -1553,6 +1553,8 @@ describe('BPA-TRANSPORT D3', () => {
             );
             return receipt ? [receipt] : [];
           }
+          if (query.strings.join('?').includes('bp_guardian_barred'))
+            return [{ ok: true }];
           if (query.strings.join('?').includes('public.students'))
             return [{ id: query.values[0] }];
           const [id, tenant] = query.values;

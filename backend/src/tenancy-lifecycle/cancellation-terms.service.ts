@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import { beforeWrite } from '../common/errors/before-write.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -53,36 +55,52 @@ export class CancellationTermsService {
     actorUserId: string,
     tenantId: string,
     dto: CancellationTermsDraftDto,
+    recheck: (tx: Prisma.TransactionClient) => Promise<void>,
   ) {
     const { intent_id, ...terms } = dto;
     const digest = lifecycleRequestDigest('CANCELLATION_TERMS_DRAFT', terms);
     return this.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`cancellation-terms:${tenantId}`}))`;
-      const prior = await tx.tenant_cancellation_policies.findFirst({
-        where: { tenant_id: tenantId, intent_id },
+      const planned = await beforeWrite(async () => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`cancellation-terms:${tenantId}`}))`;
+        await recheck(tx);
+        const prior = await tx.tenant_cancellation_policies.findFirst({
+          where: { tenant_id: tenantId, intent_id },
+        });
+        if (prior) {
+          // One intent is one person's act (FR-018c AC4).
+          replayOrRefuse(
+            {
+              request_digest:
+                prior.drafted_by === actorUserId
+                  ? (prior.request_digest ?? '')
+                  : '',
+            },
+            digest,
+          );
+          return { replayOf: prior.id };
+        }
+        const tenant = await tx.tenants.findUnique({
+          where: { id: tenantId },
+          select: { id: true },
+        });
+        if (!tenant)
+          throw new DomainException(
+            ErrorCode.RESOURCE_NOT_FOUND,
+            'Organization not found',
+          );
+        const latest = await tx.tenant_cancellation_policies.findFirst({
+          where: { tenant_id: tenantId },
+          orderBy: { version: 'desc' },
+          select: { version: true },
+        });
+        return { version: (latest?.version ?? 0) + 1 };
       });
-      if (prior) {
-        replayOrRefuse({ request_digest: prior.request_digest ?? '' }, digest);
-        return readTermsVersion(tx, tenantId, prior.id);
-      }
-      const tenant = await tx.tenants.findUnique({
-        where: { id: tenantId },
-        select: { id: true },
-      });
-      if (!tenant)
-        throw new DomainException(
-          ErrorCode.RESOURCE_NOT_FOUND,
-          'Organization not found',
-        );
-      const latest = await tx.tenant_cancellation_policies.findFirst({
-        where: { tenant_id: tenantId },
-        orderBy: { version: 'desc' },
-        select: { version: true },
-      });
+      if (planned.replayOf)
+        return readTermsVersion(tx, tenantId, planned.replayOf);
       const row = await tx.tenant_cancellation_policies.create({
         data: {
           tenant_id: tenantId,
-          version: (latest?.version ?? 0) + 1,
+          version: planned.version!,
           notice_period_days: terms.notice_period_days,
           appeal_period_days: terms.appeal_period_days,
           reactivation_window_days: terms.reactivation_window_days,
@@ -113,6 +131,7 @@ export class CancellationTermsService {
     tenantId: string,
     versionId: string,
     reviewedVersion: number,
+    recheck: (tx: Prisma.TransactionClient) => Promise<void>,
     now = new Date(),
   ) {
     return publishCancellationTerms(
@@ -121,6 +140,7 @@ export class CancellationTermsService {
       tenantId,
       versionId,
       reviewedVersion,
+      recheck,
       now,
     );
   }

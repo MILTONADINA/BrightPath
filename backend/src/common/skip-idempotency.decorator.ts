@@ -22,6 +22,13 @@ export const SKIP_IDEMPOTENCY_KEY = 'skipIdempotency';
  *   provider event id unique keys; the provider sends no Idempotency-Key),
  *   lesson scheduling (replays current state from lms_lessons.intent_id plus
  *   request_digest, which binds the required header) and the join handoff
- *   (a one-time capability must never be cached in plain text).
+ *   (a one-time capability must never be cached in plain text);
+ * - feature 36 FR-018c (J136) cancel, terms draft and terms publish: a retry
+ *   must pass the live grant and step-up again, and each replays from its own
+ *   stored intent or version;
+ * - feature 33 security records (entry procedures, retention policies,
+ *   work-order type drafts, round assignments, guard rounds): each service
+ *   replays from its own stored intent, only after the live grant and factor
+ *   reads, so a stored answer never outlives the authority behind it.
  */
 export const SkipIdempotency = () => SetMetadata(SKIP_IDEMPOTENCY_KEY, true);

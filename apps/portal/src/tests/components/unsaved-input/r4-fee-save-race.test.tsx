@@ -6,6 +6,7 @@ import FeeItemsPage from '@/pages/finance/collection/FeeItemsPage';
 import type { FeePolicyVersion } from '@/pages/finance/collection/collection-types';
 import type { FeeItem } from '@/pages/finance/collection/fee-item-types';
 import { LEAVE_PROBE_NAME, renderWithLeaveProbe } from './guarded-screen-harness';
+import { choicePages, pick } from '@/tests/support/fee-choices';
 
 const api = vi.hoisted(() => ({
   listFeePolicies: vi.fn(),
@@ -20,8 +21,11 @@ const items = vi.hoisted(() => ({
 }));
 vi.mock('@/pages/finance/collection/collection-api', () => api);
 vi.mock('@/pages/finance/collection/fee-item-api', () => items);
+const choices = vi.hoisted(() => ({ listFeeChoices: vi.fn() }));
+vi.mock('@/pages/finance/collection/fee-choice-api', () => choices);
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 const UUID = '3f1c9a2e-8b4d-4f6a-9c1e-2d5b7a8c0e11';
+const NEW_YEAR = '6b2d7c11-4a3e-4c8f-9d10-58e2a9f4b6c3';
 const draft: FeePolicyVersion = {
   id: 'draft-1',
   tenant_id: 'tenant-1',
@@ -105,35 +109,48 @@ beforeEach(() => {
     meta: { hasMore: false, nextCursor: null },
   });
   items.listFeeItems.mockResolvedValue({ data: [item], next_cursor: null, complete: true });
+  choices.listFeeChoices.mockImplementation(
+    choicePages({
+      schools: [[UUID, 'North']],
+      'academic-years': [
+        [UUID, 'Year one'],
+        [NEW_YEAR, 'Year two'],
+      ],
+      'fee-structures': [[UUID, 'Tuition fee']],
+    })
+  );
 });
 
 describe('R4 real fee pages retain newer generations on save completion', () => {
   it('retains an immutable year edited during create as a new draft, not an ignored update field', async () => {
     const pending = deferred<FeePolicyVersion>();
-    const newYear = '6b2d7c11-4a3e-4c8f-9d10-58e2a9f4b6c3';
     api.createFeeDraft
       .mockReturnValueOnce(pending.promise)
-      .mockResolvedValueOnce({ ...draft, id: 'new-year', academic_year_id: newYear });
+      .mockResolvedValueOnce({ ...draft, id: 'new-year', academic_year_id: NEW_YEAR });
     page('draft');
     await screen.findByRole('button', { name: /Tuition Draft revision/ });
     fireEvent.click(screen.getByRole('button', { name: 'New fee draft' }));
     change(/^Fee name/, 'Newer unsaved input');
-    change(/Academic year/, UUID);
+    await pick(/^School/, 'North');
+    await pick(/Academic year/, 'Year one');
     change(/Currency code/, 'KES');
     change(/Discount order/, 'sibling');
-    change(/Fee structure IDs/, UUID);
+    await pick(/Fee structures/, 'Tuition fee');
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(api.createFeeDraft).toHaveBeenCalledTimes(1);
-    change(/Academic year/, newYear);
+    await pick(/Academic year/, 'Year two');
     await act(async () => pending.resolve(draft));
     await retained();
-    expect(screen.getByLabelText(/Academic year/)).toBeEnabled();
-    expect(screen.getByLabelText(/Academic year/)).toHaveValue(newYear);
+    const year = screen.getByRole('combobox', { name: /Academic year/ });
+    expect(year).not.toHaveAttribute('aria-disabled', 'true');
+    expect(year).toHaveTextContent('Year two');
+    // The fees of the earlier year were dropped with it; pick for the new one.
+    await pick(/Fee structures/, 'Tuition fee');
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     await waitFor(() => expect(api.createFeeDraft).toHaveBeenCalledTimes(2));
     expect(api.createFeeDraft).toHaveBeenLastCalledWith(
       expect.any(String),
-      expect.objectContaining({ academic_year_id: newYear })
+      expect.objectContaining({ academic_year_id: NEW_YEAR })
     );
     expect(api.updateFeeDraft).not.toHaveBeenCalled();
   });
@@ -172,10 +189,11 @@ describe('R4 real fee pages retain newer generations on save completion', () => 
         fireEvent.click(screen.getByRole('button', { name: 'Edit draft' }));
       } else {
         fireEvent.click(screen.getByRole('button', { name: 'New fee draft' }));
-        change(/Academic year/, UUID);
+        await pick(/^School/, 'North');
+        await pick(/Academic year/, 'Year one');
         change(/Currency code/, 'KES');
         change(/Discount order/, 'sibling');
-        change(/Fee structure IDs/, UUID);
+        await pick(/Fee structures/, 'Tuition fee');
       }
       change(/^Fee name/, 'Sent generation');
       fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));

@@ -91,7 +91,7 @@ describe('OrganizationSchool', () => {
       user('tenant-1') as any,
       'school-1',
       {
-        name: 'New',
+        city: 'New',
         logo_url: 'https://x/y.png',
       } as any,
       request(),
@@ -111,7 +111,7 @@ describe('OrganizationSchool', () => {
       id: 'school-1',
       tenant_id: 'tenant-1',
     });
-    expect(updateArg.data.name).toBe('New');
+    expect(updateArg.data.city).toBe('New');
     expect(updateArg.data).not.toHaveProperty('settings');
 
     // The branding merge is issued atomically, targeting organizations.settings
@@ -136,7 +136,7 @@ describe('OrganizationSchool', () => {
       user('tenant-1') as any,
       'school-1',
       {
-        name: 'New',
+        city: 'New',
         preferences: {
           academic_year: '2030/2031',
           terms_per_year: 4,
@@ -161,7 +161,7 @@ describe('OrganizationSchool', () => {
 
     // The scalar column still goes through prisma.organizations.update.
     const updateArg = prisma.organizations.update.mock.calls[0][0];
-    expect(updateArg.data.name).toBe('New');
+    expect(updateArg.data.city).toBe('New');
     expect(updateArg.data).not.toHaveProperty('settings');
   });
 
@@ -489,7 +489,7 @@ it('BP-BLUEPRINT-0496-001 BP-BLUEPRINT-0496-AC-001: A university is still one sc
     schools.updateSchool(
       user,
       leafId,
-      { name: 'Renamed' } as never,
+      { city: 'Renamed' } as never,
       scoped([F62.GROUP_ROOT]),
     ),
   ).rejects.toBeInstanceOf(ForbiddenException);
@@ -499,12 +499,12 @@ it('BP-BLUEPRINT-0496-001 BP-BLUEPRINT-0496-AC-001: A university is still one sc
     schools.updateSchool(
       user,
       leafId,
-      { name: 'Renamed' } as never,
+      { city: 'Renamed' } as never,
       scoped([leafId]),
     ),
   ).resolves.toEqual({ id: leafId });
   expect(prisma.organizations.update).toHaveBeenCalledWith({
     where: { id: leafId, tenant_id: F62.TENANT },
-    data: expect.objectContaining({ name: 'Renamed' }),
+    data: expect.objectContaining({ city: 'Renamed' }),
   });
 });

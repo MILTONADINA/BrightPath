@@ -1,3 +1,7 @@
+import { EmploymentLinkageProposalController } from './employment-linkage-proposal.controller';
+import { EmploymentLinkageProposalService } from './employment-linkage-proposal.service';
+import { EmploymentPartitionWriteController } from './employment-partition-write.controller';
+import { EmploymentPartitionWriteService } from './employment-partition-write.service';
 import { Module } from '@nestjs/common';
 import { StaffService } from './staff.service';
 import { StaffCoreService } from './staff-core.service';
@@ -36,6 +40,8 @@ import { EmploymentSafeguardingService } from './employment-safeguarding.service
 import { EmploymentSafeguardingController } from './employment-safeguarding.controller';
 import { EmploymentTransferService } from './employment-transfer.service';
 import { EmploymentTransferController } from './employment-transfer.controller';
+import { EmploymentChoicesController } from './employment-choices.controller';
+import { EmploymentChoicesService } from './employment-choices.service';
 import { EmploymentRelationshipsController } from './employment-relationships.controller';
 import { EmploymentRelationshipsBoundaryController } from './employment-relationships-boundary.controller';
 import { EmploymentRelationshipsTermsService } from './employment-relationships-terms.service';
@@ -131,6 +137,9 @@ import { EmploymentRestorationRemedyController } from './employment-restoration-
     EmploymentDecisionService,
     EmploymentSafeguardingService,
     EmploymentTransferService,
+    EmploymentChoicesService,
+    EmploymentPartitionWriteService,
+    EmploymentLinkageProposalService,
     EmploymentRelationshipsTermsService,
     EmploymentRelationshipsReadService,
     EmploymentRelationshipsExitService,
@@ -203,6 +212,9 @@ import { EmploymentRestorationRemedyController } from './employment-restoration-
     EmploymentRedundancyController,
     EmploymentDecisionController,
     EmploymentTransferController,
+    EmploymentChoicesController,
+    EmploymentPartitionWriteController,
+    EmploymentLinkageProposalController,
     EmploymentRelationshipsController,
     EmploymentRelationshipsBoundaryController,
     EmploymentRelationshipsLinkageController,

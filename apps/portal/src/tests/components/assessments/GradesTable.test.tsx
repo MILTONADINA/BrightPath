@@ -123,6 +123,21 @@ afterEach(() => {
 });
 
 describe('GradesTable — published grades (FR-019-AC-001)', () => {
+  it('AC2 refreshes a previously empty published tab after first publication', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, refetchOnMount: false } } });
+    const visit = () => render(<QueryClientProvider client={client}><MemoryRouter><GradesTable searchQuery="" /></MemoryRouter></QueryClientProvider>);
+    server({ published: async () => ({ data: page([]) }) });
+    const first = visit();
+    await choose('Midterm');
+    expect(await screen.findByText(/currently published/)).toBeInTheDocument();
+    first.unmount();
+    server();
+    visit();
+    await choose('Midterm');
+    expect(await screen.findByText(LEARNER_A)).toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith('/assessments', { params: { limit: 100, publication: 'publish' } });
+  });
+
   it('reads nothing but the published page of the chosen assessment', async () => {
     server();
     wrap(<GradesTable searchQuery="" />);
@@ -342,7 +357,7 @@ describe('GradesTable — student and guardian sessions (FR-019-AC-003)', () => 
     expect(screen.queryByText('Another Learner')).toBeNull();
     expect(screen.queryByText(/\/ 100/)).toBeNull();
     // The list names no learner, role or scope: only the session decides.
-    expect(get.mock.calls).toEqual([['/assessments', { params: { limit: 100 } }]]);
+    expect(get.mock.calls).toEqual([['/assessments', { params: { limit: 100, publication: 'publish' } }]]);
   });
 
   it('shows no grade row or value when the server refuses the published read', async () => {

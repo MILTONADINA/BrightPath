@@ -77,6 +77,7 @@ export class InstitutionRulesCertificationService {
       organization_id: ctx.organizationId,
     };
     const { row, replayed } = await appendVersion(this.prisma, ctx, {
+      ruleDuty: 'tvet.certification_rule.version',
       baseVersionNo: dto.base_version_no,
       digest,
       findIntent: (db) =>
@@ -136,6 +137,7 @@ export class InstitutionRulesCertificationService {
     return {
       items: page.items.map((row) => toCertificationResponse(row)),
       next_cursor: page.next_cursor,
+      pagination: 'LIVE_KEYSET',
     };
   }
 }

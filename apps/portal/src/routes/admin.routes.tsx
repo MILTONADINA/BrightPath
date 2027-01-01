@@ -119,6 +119,7 @@ const ConductCaseDetail = lazyWithRetry(() => import("@/pages/conduct/ConductCas
 const HearingScheduler = lazyWithRetry(() => import("@/pages/conduct/HearingScheduler"), "HearingScheduler");
 
 // HR
+const EmploymentRecordsPage = lazyWithRetry(() => import("@/pages/hr/EmploymentRecordsPage"), "EmploymentRecordsPage");
 const StaffDirectory = lazyWithRetry(() => import("@/pages/hr/StaffDirectory"), "StaffDirectory");
 const StaffAssignmentsPage = lazyWithRetry(() => import("@/pages/hr/StaffAssignmentsPage"), "StaffAssignmentsPage");
 // Feature 22 learner membership (server-gated; no role route list owns /learner-membership yet)
@@ -132,6 +133,7 @@ const TransferSagaDetailPage = lazyWithRetry(() => import("@/pages/learner-membe
 const TransferHandoverPacketPage = lazyWithRetry(() => import("@/pages/learner-membership/transfers/TransferHandoverPacketPage"), "TransferHandoverPacketPage");
 
 // Recruitment (feature 32): presentation-only routes; every backend operation stays capability-gated.
+const RecruitmentPolicies = lazyWithRetry(() => import("@/pages/staff/recruitment/RecruitmentPolicies"), "RecruitmentPolicies");
 const RecruitmentRequisitions = lazyWithRetry(() => import("@/pages/staff/recruitment/RequisitionPublish"), "RecruitmentRequisitions");
 const RecruitmentApplicantInbox = lazyWithRetry(() => import("@/pages/staff/recruitment/ApplicantInbox"), "RecruitmentApplicantInbox");
 const RecruitmentInterviewScorecard = lazyWithRetry(() => import("@/pages/staff/recruitment/InterviewScorecard"), "RecruitmentInterviewScorecard");
@@ -144,8 +146,11 @@ const ReportConcernPage = lazyWithRetry(() => import("@/pages/employment/ReportC
 const MyConcernsPage = lazyWithRetry(() => import("@/pages/employment/MyConcernsPage"), "MyConcernsPage");
 const CaseWorkspacePage = lazyWithRetry(() => import("@/pages/employment/CaseWorkspacePage"), "CaseWorkspacePage");
 const ExitChecklistPage = lazyWithRetry(() => import("@/pages/employment/ExitChecklistPage"), "ExitChecklistPage");
+const CurrentTransitionPage = lazyWithRetry(() => import("@/pages/employment/CurrentTransitionPage"), "CurrentTransitionPage");
 
+const DutyRulesPage = lazyWithRetry(() => import("@/pages/duty-rules/DutyRulesPage"), "DutyRulesPage");
 export const adminRoutes: RouteObject[] = [
+  rbacRoute("/admin/duty-rules", DutyRulesPage),
   // Admin Routes
   rbacRoute("/admin/dashboard", AdminDashboard),
   rbacRoute("/analytics/advanced", AdvancedAnalytics),
@@ -235,6 +240,7 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/hr/leave-requests", FeatureNotAvailablePage),
   rbacRoute("/hr/leave-balance", FeatureNotAvailablePage),
   rbacRoute("/hr/staff-directory", StaffDirectory),
+  rbacRoute("/hr/employment-records", EmploymentRecordsPage),
   rbacRoute("/hr/staff-assignments", StaffAssignmentsPage),
   rbacRoute("/hr/leave", FeatureNotAvailablePage),
   rbacRoute("/hr/leave-management", FeatureNotAvailablePage),
@@ -243,6 +249,7 @@ export const adminRoutes: RouteObject[] = [
   ...workLeaveRoutes,
 
   // Recruitment (feature 32, US-32.1..US-32.6)
+  rbacRoute("/portal/staff/recruitment/policies", RecruitmentPolicies),
   rbacRoute("/portal/staff/recruitment/requisitions", RecruitmentRequisitions),
   rbacRoute("/portal/staff/recruitment/applications", RecruitmentApplicantInbox),
   rbacRoute("/portal/staff/recruitment/interviews", RecruitmentInterviewScorecard),
@@ -254,6 +261,7 @@ export const adminRoutes: RouteObject[] = [
   // capability (useCapabilities) and server-side admission of each operation.
   rbacRoute("/employment/report-concern", ReportConcernPage),
   rbacRoute("/employment/my-concerns", MyConcernsPage),
+  rbacRoute("/employment/current-transition", CurrentTransitionPage),
   rbacRoute("/employment/cases/:caseId", CaseWorkspacePage),
   rbacRoute("/employment/staff/:staffId/exits/:transitionId", ExitChecklistPage),
 

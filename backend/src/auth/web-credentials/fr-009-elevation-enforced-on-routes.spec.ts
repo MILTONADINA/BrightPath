@@ -241,10 +241,26 @@ describe('FR-009 purpose-bound elevation is enforced on role-grant and tenant-li
       ([name, handlers]) =>
         Object.keys(handlers).map((handler) => ({ name, handler })),
     );
+    const own = routes.filter(
+      ({ name, handler }) =>
+        elevationPurposeFor(name, handler) === 'SCHOOL_DUTY',
+    );
+    // A closed list: a school's own duty rules (feature 82 FR-015).
+    expect(own).toEqual(
+      ['draft', 'approve', 'publish'].map((handler) => ({
+        name: 'SchoolDutyRulesController',
+        handler,
+      })),
+    );
+    for (const { name, handler } of own) {
+      await expect(
+        codeOf(guard.canActivate(http({ name }, handler, bffRequest()))),
+      ).resolves.toBe('ALLOWED');
+    }
     // Role grants, tenant acts and every other mapped route.
-    expect(routes.length).toBeGreaterThan(10);
-    for (const { name, handler } of routes) {
-      expect(elevationPurposeFor(name, handler)).not.toBe('SCHOOL_DUTY');
+    const others = routes.filter((route) => !own.includes(route));
+    expect(others.length).toBeGreaterThan(10);
+    for (const { name, handler } of others) {
       await expect(
         codeOf(guard.canActivate(http({ name }, handler, bffRequest()))),
       ).resolves.not.toBe('ALLOWED');

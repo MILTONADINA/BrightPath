@@ -18,6 +18,7 @@ import {
   PARTITION_ROW_SELECT,
   partitionDelegate,
 } from './employment-relationships-partition.helper';
+import { fromColumns, partitionSelect } from './employment-partition-values';
 import { staffTenantRelationWhere } from './staff-organization-scope.helper';
 import * as ending from './employment-relationships-endings.helper';
 import type { EmploymentRelationshipsListQueryDto } from './dto/employment-relationships.dto';
@@ -26,10 +27,8 @@ const DEFAULT_LIMIT = 25;
 const MAX_ROWS = 100;
 
 /**
- * BP-EMPLOYMENT-DATA-PURPOSE-001 reads. Employment reads return an allowlisted
- * assignment projection only; sensitive classes are reachable solely through
- * the one-partition endpoint, which needs that partition's own capability and
- * writes an audit fact with the declared purpose in the same transaction.
+ * BP-EMPLOYMENT-DATA-PURPOSE-001: projections only; sensitive values only
+ * through one partition, its own capability and an audited purpose.
  */
 @Injectable()
 export class EmploymentRelationshipsReadService {
@@ -108,6 +107,7 @@ export class EmploymentRelationshipsReadService {
     const page = rows.slice(0, limit);
     const held = heldPartitions(roles);
     return {
+      pagination: 'LIVE_KEYSET' as const,
       data: page.map((row) => projectEmployment(this.view(row), held)),
       meta: {
         limit,
@@ -153,8 +153,8 @@ export class EmploymentRelationshipsReadService {
           organization_id: staff.organization_id,
           employment_id: { in: employments.map((e) => e.id) },
         },
-        orderBy: { id: 'asc' },
-        select: PARTITION_ROW_SELECT,
+        orderBy: [{ created_at: 'desc' }, { id: 'asc' }],
+        select: { ...PARTITION_ROW_SELECT, ...partitionSelect(partition) },
         take: MAX_ROWS,
       });
       await writeEmploymentAudit(tx, {
@@ -172,9 +172,11 @@ export class EmploymentRelationshipsReadService {
           id: row.id,
           employment_id: row.employment_id,
           classification: row.classification,
-          payload: JSON.parse(
-            this.encryption.decrypt(row.payload_ciphertext),
-          ) as unknown,
+          payload: row.payload_ciphertext
+            ? (JSON.parse(
+                this.encryption.decrypt(row.payload_ciphertext),
+              ) as unknown)
+            : fromColumns(partition, row, this.encryption),
         })),
       };
     });

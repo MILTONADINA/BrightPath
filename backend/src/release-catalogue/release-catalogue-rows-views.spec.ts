@@ -310,7 +310,11 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 43-45, 50-54 (views) release-catalogue
           'GET /api/v1/auth/web-session/mfa/factors',
         ].includes(binding);
       expect(entry !== undefined).toBe(
-        schoolBff || handler === onboard.onboard || BATCH_HANDLERS.has(handler),
+        schoolBff ||
+          handler === onboard.onboard ||
+          BATCH_HANDLERS.has(handler) ||
+          // b0101 screens finance: a deny-only pending-id row (ruled).
+          handler === financeStudents.statement,
       );
       if (prerequisite) {
         expect(entry).toMatchObject({
@@ -323,13 +327,17 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 43-45, 50-54 (views) release-catalogue
         });
       }
       expect(registry.definitions.has(handler)).toBe(
-        schoolBff || handler === onboard.onboard || BATCH_HANDLERS.has(handler),
+        schoolBff ||
+          handler === onboard.onboard ||
+          BATCH_HANDLERS.has(handler) ||
+          // b0101 screens finance: a deny-only pending-id row (ruled).
+          handler === financeStudents.statement,
       );
     },
   );
 
-  it('the execution registry declares exactly the six SCHOOL BFF ceremonies, the single-learner onboarding handler and the five batch handlers, never other business rows', () => {
-    expect(registry.definitions.size).toBe(12);
+  it('the execution registry declares exactly the six SCHOOL BFF ceremonies, the single-learner onboarding handler the five batch handlers and the deny-only statement read, never other business rows', () => {
+    expect(registry.definitions.size).toBe(13);
     for (const handler of BATCH_HANDLERS)
       expect(registry.definitions.has(handler as never)).toBe(true);
     expect(registry.definitions.has(onboard.onboard)).toBe(true);

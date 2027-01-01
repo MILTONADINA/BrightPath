@@ -1,9 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import type {
-  GovernanceActor,
-  GovernanceFamily,
-} from './lms-policy.contract';
+import type { GovernanceActor, GovernanceFamily } from './lms-policy.contract';
 import { withValues } from './lms-policy-entries.helper';
 import type { GovernanceVersion } from './lms-policy-store.port';
 import { LmsPolicyService } from './lms-policy.service';
@@ -16,9 +13,7 @@ import {
 } from '../lms-history-page';
 
 /** Explicit projection: no actor, subject, reason, source or tenant column. */
-export function governanceView(
-  row: GovernanceVersion,
-): LmsPolicyVersionDto {
+export function governanceView(row: GovernanceVersion): LmsPolicyVersionDto {
   return {
     id: row.id,
     version: row.version_no,

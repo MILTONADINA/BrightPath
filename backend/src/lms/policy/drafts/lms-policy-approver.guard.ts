@@ -10,10 +10,7 @@ import type { AuthenticatedRequest } from '../../../auth/authenticated-request.i
 import { PrismaService } from '../../../prisma/prisma.service';
 import { LMS_APPROVER_FAMILIES } from '../../lms-approver-families';
 import { LmsLifecycleScope } from '../../lms-lifecycle-scope.service';
-import {
-  DRAFTABLE_FAMILIES,
-  requireSecondFactor,
-} from './lms-policy-bindings';
+import { DRAFTABLE_FAMILIES, requireSecondFactor } from './lms-policy-bindings';
 
 /** Marks a refusal raised before any write, so the request key is released. */
 export async function provenRefusal<T>(work: () => Promise<T>): Promise<T> {

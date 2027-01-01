@@ -2,10 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
-import type {
-  GovernanceActor,
-  GovernanceCommand,
-} from './lms-policy.contract';
+import type { GovernanceActor, GovernanceCommand } from './lms-policy.contract';
 import {
   entriesOf,
   storeEntries,

@@ -1,8 +1,5 @@
 import type { Prisma, lms_policy_versions } from '@prisma/client';
-import type {
-  GovernanceActor,
-  GovernanceCommand,
-} from './lms-policy.contract';
+import type { GovernanceActor, GovernanceCommand } from './lms-policy.contract';
 
 /** A stored version with the values its typed entry rows hold. */
 export type GovernanceVersion = Omit<lms_policy_versions, 'entry_count'> & {

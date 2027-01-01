@@ -2,10 +2,7 @@ import type { Prisma, lms_policy_drafts } from '@prisma/client';
 import { writeAuditWithFact } from '../../../audit/integrity/audit-legacy-with-fact.helper';
 import type { PrismaService } from '../../../prisma/prisma.service';
 import type { LifecycleActor } from '../../lms-lifecycle-scope.service';
-import {
-  draftView,
-  publishedVersion,
-} from './lms-policy-draft-view.helper';
+import { draftView, publishedVersion } from './lms-policy-draft-view.helper';
 import type { DraftFamily } from './lms-policy-drafts.service';
 
 const PAGE = 20;

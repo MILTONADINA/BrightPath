@@ -24,10 +24,7 @@ import type {
   LmsPolicyDraftDto,
   LmsPolicyReturnDto,
 } from './lms-policy-draft.dto';
-import {
-  draftView,
-  publishedVersion,
-} from './lms-policy-draft-view.helper';
+import { draftView, publishedVersion } from './lms-policy-draft-view.helper';
 import {
   auditDraft,
   draftScope,

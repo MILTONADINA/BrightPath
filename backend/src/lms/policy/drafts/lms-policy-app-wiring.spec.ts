@@ -5,10 +5,7 @@ import {
   LMS_POLICY_ADMISSION,
   LMS_POLICY_SOURCE,
 } from '../lms-policy.contract';
-import {
-  LmsDraftSource,
-  LmsNominationAdmission,
-} from './lms-policy-bindings';
+import { LmsDraftSource, LmsNominationAdmission } from './lms-policy-bindings';
 
 jest.setTimeout(120_000);
 
@@ -39,9 +36,9 @@ it('AC2 the application module resolves the real admission and source', async ()
     .overrideProvider(PrismaService)
     .useValue({})
     .compile();
-  expect(
-    module.get(LMS_POLICY_ADMISSION, { strict: false }),
-  ).toBeInstanceOf(LmsNominationAdmission);
+  expect(module.get(LMS_POLICY_ADMISSION, { strict: false })).toBeInstanceOf(
+    LmsNominationAdmission,
+  );
   expect(module.get(LMS_POLICY_SOURCE, { strict: false })).toBeInstanceOf(
     LmsDraftSource,
   );

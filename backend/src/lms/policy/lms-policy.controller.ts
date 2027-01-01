@@ -33,10 +33,7 @@ import {
   LmsPolicyVersionDto,
   PUBLISHABLE_GOVERNANCE_FAMILIES,
 } from './lms-policy.dto';
-import {
-  governanceView,
-  LmsPolicyReads,
-} from './lms-policy-reads.service';
+import { governanceView, LmsPolicyReads } from './lms-policy-reads.service';
 import {
   LmsPolicyApproverGuard,
   provenRefusal,

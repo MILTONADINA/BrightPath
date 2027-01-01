@@ -864,10 +864,8 @@ const PINNED: Record<string, string> = {
   'lms.policy.drafts.create': 'POST /api/v1/lms/policy/:family/drafts',
   'lms.policy.drafts.return':
     'POST /api/v1/lms/policy/:family/drafts/:draftId/return',
-  'lms.policy.record.history.read':
-    'GET /api/v1/lms/policy/:family/versions',
-  'lms.policy.record.publish':
-    'POST /api/v1/lms/policy/:family/versions',
+  'lms.policy.record.history.read': 'GET /api/v1/lms/policy/:family/versions',
+  'lms.policy.record.publish': 'POST /api/v1/lms/policy/:family/versions',
   'lms.policy.record.read': 'GET /api/v1/lms/policy/:family/current',
   'lms.policy.record.version.read':
     'GET /api/v1/lms/policy/:family/versions/:version',

@@ -1,7 +1,4 @@
-import {
-  lifecycleCases,
-  defaultCases,
-} from './lms-policy-cases.spec-helper';
+import { lifecycleCases, defaultCases } from './lms-policy-cases.spec-helper';
 import { fixture, actor, NOW, capability } from './lms-policy.spec-helper';
 lifecycleCases('lms_capability_profile');
 defaultCases();

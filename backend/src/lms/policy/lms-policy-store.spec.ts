@@ -28,10 +28,7 @@ async function storeFixture() {
     ),
   };
   const module = await Test.createTestingModule({
-    providers: [
-      LmsPolicyStore,
-      { provide: PrismaService, useValue: prisma },
-    ],
+    providers: [LmsPolicyStore, { provide: PrismaService, useValue: prisma }],
   }).compile();
   const store = module.get(LmsPolicyStore);
   const data = { ...f.row, values: {} };

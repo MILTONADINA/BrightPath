@@ -34,10 +34,7 @@ import {
   LmsPolicyDraftViewDto,
   LmsPolicyReturnDto,
 } from './lms-policy-draft.dto';
-import {
-  LmsPolicyDrafts,
-  type DraftFamily,
-} from './lms-policy-drafts.service';
+import { LmsPolicyDrafts, type DraftFamily } from './lms-policy-drafts.service';
 import {
   LmsPolicyApproverGuard,
   provenRefusal,

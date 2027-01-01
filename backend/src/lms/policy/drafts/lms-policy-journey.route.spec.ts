@@ -39,10 +39,7 @@ import {
   LMS_POLICY_SOURCE,
 } from '../lms-policy.contract';
 import { LmsPolicyModule } from '../lms-policy.module';
-import {
-  LmsDraftSource,
-  LmsNominationAdmission,
-} from './lms-policy-bindings';
+import { LmsDraftSource, LmsNominationAdmission } from './lms-policy-bindings';
 
 jest.mock('../../../audit/integrity/audit-legacy-with-fact.helper', () => ({
   writeAuditWithFact: jest.fn(),
@@ -295,8 +292,7 @@ const learner = async () => {
   return answer.body.external_resource_state as string;
 };
 const versions = () =>
-  (w.db as unknown as Record<string, { rows: Row[] }>).lms_policy_versions
-    .rows;
+  (w.db as unknown as Record<string, { rows: Row[] }>).lms_policy_versions.rows;
 
 it('AC2 the module resolves the real admission and source', async () => {
   expect(app.get(LMS_POLICY_ADMISSION, { strict: false })).toBeInstanceOf(

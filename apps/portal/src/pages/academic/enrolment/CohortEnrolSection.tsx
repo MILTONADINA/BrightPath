@@ -18,7 +18,8 @@ import { useActingSchool } from './useActingSchool';
 import { ENROLMENT_CREATE_OPERATION, readProblem } from './enrolment-acts.strings';
 
 type SectionProps = {
-  cohorts: CohortVersion[];
+  /** Omitted: the form pages the school's published cohorts itself. */
+  cohorts?: CohortVersion[];
   online: boolean;
   /** Shown above the members of the chosen cohort. */
   renderClass?: (cohortId: string, organizationId: string) => ReactNode;

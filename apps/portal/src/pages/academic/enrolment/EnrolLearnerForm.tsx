@@ -7,6 +7,8 @@
 import { useState } from 'react';
 import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
 import type { CohortVersion } from '@/lib/api/academic-versions';
+import { useCohortChoices } from '../versions/academic-choice-hooks';
+import { ServerChoiceField } from '../versions/ServerChoiceField';
 import { LearnerPicker, type PickedLearner } from './LearnerPicker';
 import { useEnrolmentWrite } from './useEnrolmentWrite';
 import { PREREQUISITE_UNUSABLE } from './enrolment-acts.strings';
@@ -29,7 +31,7 @@ export function EnrolLearnerForm({
   onEnrolled,
 }: {
   organizationId: string;
-  cohorts: CohortVersion[];
+  cohorts?: CohortVersion[];
   kinds: string[];
   online: boolean;
   cohortId: string;
@@ -49,7 +51,9 @@ export function EnrolLearnerForm({
   const offered = kindChosen && !kinds.includes(kindChosen) ? [...kinds, kindChosen] : kinds;
   const authorized = record && record.learnerId === learner?.id && record.kind === kindChosen ? record : null;
   const held = authorizing.state !== 'idle' || enrolling.state !== 'idle';
-  const open = cohorts.filter((cohort) => cohort.status === 'published');
+  const paged = cohorts === undefined;
+  const pages = useCohortChoices(online && paged);
+  const open = (cohorts ?? pages.rows).filter((cohort) => cohort.status === 'published');
 
   async function authorize() {
     if (!learner) return;
@@ -137,22 +141,36 @@ export function EnrolLearnerForm({
       >
         Authorize prerequisite
       </Button>
-      <TextField
-        select
-        SelectProps={{ native: true }}
-        InputLabelProps={{ shrink: true }}
-        label="Class or cohort"
-        value={cohortId}
-        onChange={(event) => onCohort(event.target.value)}
-        disabled={enrolling.state !== 'idle'}
-      >
-        <option value="">Choose a class or cohort</option>
-        {open.map((cohort) => (
-          <option key={cohort.id} value={cohort.id}>
-            {`${cohort.name} (${cohort.level_code})`}
-          </option>
-        ))}
-      </TextField>
+      {paged ? (
+        <ServerChoiceField
+          label="Class or cohort"
+          value={cohortId}
+          onChange={onCohort}
+          list={{
+            ...pages,
+            choices: open.map((cohort) => ({ value: cohort.id, label: `${cohort.name} (${cohort.level_code})` })),
+          }}
+          emptyText="No published cohort yet."
+          disabled={enrolling.state !== 'idle'}
+        />
+      ) : (
+        <TextField
+          select
+          SelectProps={{ native: true }}
+          InputLabelProps={{ shrink: true }}
+          label="Class or cohort"
+          value={cohortId}
+          onChange={(event) => onCohort(event.target.value)}
+          disabled={enrolling.state !== 'idle'}
+        >
+          <option value="">Choose a class or cohort</option>
+          {open.map((cohort) => (
+            <option key={cohort.id} value={cohort.id}>
+              {`${cohort.name} (${cohort.level_code})`}
+            </option>
+          ))}
+        </TextField>
+      )}
       <TextField
         type="date"
         InputLabelProps={{ shrink: true }}

@@ -1,8 +1,9 @@
 /**
  * The one sender of the enrolment writes (feature 31 FR-040, INV-VERIFY-191).
- * It mints the intent id and posts it. While an outcome is unknown the intent is
- * kept, so the same request sent again is answered with the first result; a
- * committed or refused request releases it. Online-only: nothing is queued.
+ * It mints the intent id and posts it. One content keeps one intent until it is
+ * saved: through a second-factor step, a refusal, a lost answer and an edit that
+ * is undone, so the same request sent again can never be done twice. A saved
+ * request releases its intent. Online-only: nothing is queued.
  */
 import { useRef, useState } from 'react';
 import { backendApi } from '@/lib/api/backend-api-client';
@@ -14,7 +15,7 @@ export type WriteState = 'idle' | 'busy' | 'unknown';
 export type WriteResult<T> = { saved: true; data: T } | { saved: false; problem: string };
 
 export function useEnrolmentWrite<T>() {
-  const kept = useRef<{ request: string; intent: string } | null>(null);
+  const kept = useRef(new Map<string, string>());
   const sending = useRef(false);
   const [state, setState] = useState<WriteState>('idle');
 
@@ -23,15 +24,15 @@ export function useEnrolmentWrite<T>() {
     if (sending.current) return null;
     sending.current = true;
     const request = JSON.stringify([path, body]);
-    const intent = kept.current?.request === request ? kept.current.intent : crypto.randomUUID();
-    kept.current = { request, intent };
+    const intent = kept.current.get(request) ?? crypto.randomUUID();
+    kept.current.set(request, intent);
     setState('busy');
     try {
       const payload = { ...body, intent_id: intent };
       const response = keyed
         ? await backendApi.post<T>(path, payload, { headers: { 'Idempotency-Key': intent } })
         : await backendApi.post<T>(path, payload);
-      kept.current = null;
+      kept.current.delete(request);
       setState('idle');
       return { saved: true, data: response.data };
     } catch (error) {
@@ -39,7 +40,6 @@ export function useEnrolmentWrite<T>() {
         setState('unknown');
         return { saved: false, problem: OUTCOME_UNKNOWN };
       }
-      kept.current = null;
       setState('idle');
       return { saved: false, problem: enrolmentRefusal(error) };
     } finally {

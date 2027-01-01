@@ -104,7 +104,7 @@ function Links({ online, canDraft }: { online: boolean; canDraft: boolean }) {
           {rows.map((link) => (
             <ListItem key={link.id} disableGutters sx={{ flexWrap: 'wrap', gap: 1 }}>
               <ListItemText primary={nameOf(link)} secondary={endedRecord(link) ?? STATUS[link.status]} />
-              {link.status === 'draft' && link.drafted_by !== personId && (
+              {link.publishable && link.drafted_by !== personId && (
                 <Button
                   variant="outlined"
                   disabled={!online || write.state === 'busy'}

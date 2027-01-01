@@ -12,6 +12,8 @@ export interface SectionLink {
   class_section_name: string | null;
   status: 'draft' | 'published' | 'superseded';
   drafted_by: string;
+  /** The newest draft of its cohort version: the only one the server publishes. */
+  publishable: boolean;
   ended_at?: string | null;
   ended_by_name?: string | null;
   end_reason?: string | null;

@@ -16,6 +16,7 @@ const REFUSALS: Record<string, string> = {
   ENROLMENT_SECTION_LINK_SECOND_PERSON_REQUIRED: 'A different person must publish the link.',
   ENROLMENT_SECTION_LINK_NOT_PUBLISHED: 'This link is not published, so there is nothing to end.',
   ENROLMENT_SECTION_LINK_NOT_DRAFT: 'This link is no longer a draft.',
+  ENROLMENT_SECTION_LINK_SUPERSEDED: 'A newer link of this class exists. Review that one.',
   ENROLMENT_SECTION_LINK_TARGET_INVALID: 'That section cannot take this cohort. Choose another section.',
   'RELEASE.OPERATION.DISABLED': RELEASE_UNAVAILABLE,
   ENROLMENT_POLICY_INTENT_REUSED: 'This draft was already saved with different kinds. Refresh and try again.',

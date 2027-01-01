@@ -30,6 +30,7 @@ const DRAFT = {
   class_section_name: 'East',
   status: 'draft',
   drafted_by: 'drafter',
+  publishable: true,
 };
 const page = (data: unknown[]) => ({ data: { data, meta: { limit: 50, hasMore: false, nextCursor: null } } });
 

@@ -65,10 +65,8 @@ describe('FR-013.d class placement screen', () => {
     show();
     expect(await screen.findByText('Grade 7 to East')).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Enrol a learner' })).toBeInTheDocument();
-    const cohortField = screen
-      .getAllByRole('combobox')
-      .find((box) => box.querySelector('option[value="cohort-1"]'));
-    fireEvent.change(cohortField as HTMLElement, { target: { value: 'cohort-1' } });
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: /Class or cohort/ }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Grade 7 (G7)' }));
     expect(await screen.findByText('Class: East')).toBeInTheDocument();
     const paths = api.get.mock.calls.map(([path]) => path);
     expect(paths).toContain('/enrolment/learners');

@@ -23,8 +23,7 @@ export default function LiftHoldForm({ organizationId, holdId, online, saved, cl
       setError('Give the reason and the evidence reference.');
       return;
     }
-    void submit([organizationId, holdId, reason, evidence],
-      intent => ({ lift: holdId, organizationId, reason, evidence, intent }), 'Hold lifted.');
+    void submit({ lift: holdId, organizationId, reason, evidence }, 'Hold lifted.');
   }
 
   return <Stack component="form" spacing={2} noValidate aria-label="Lift hold" onSubmit={send}>

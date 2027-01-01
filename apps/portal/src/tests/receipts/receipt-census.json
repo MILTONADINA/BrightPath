@@ -12,6 +12,12 @@
     "pages/settings/locale-policy/LocaleTransitionActions.tsx": {
       "suites": ["tests/receipts/subject-supersede.g52.test.tsx"]
     },
+    "pages/platform/jurisdiction-profiles/jurisdictionApi.ts": {
+      "suites": ["tests/receipts/jurisdiction-profile.g52.test.tsx"]
+    },
+    "pages/settings/legal-holds/legalHoldsApi.ts": {
+      "suites": ["tests/receipts/legal-hold.g52.test.tsx"]
+    },
     "lib/api/classes-create.ts": {
       "suites": ["tests/receipts/class-create.g52.test.ts"]
     },

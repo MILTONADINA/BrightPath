@@ -5,8 +5,7 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { writeOutcomeUnknown } from '@/pages/settings/locale-policy/degradedRules';
 import { localePolicyErrorKind } from '@/lib/api/locale-policy';
 import { NOT_AVAILABLE_YET, variantError } from '@/pages/settings/locale-policy/schemaVariantsApi';
-import { useContentIntent } from '@/pages/settings/locale-policy/useContentIntent';
-import { sendProfile, type ProfileContent, type ProfileDraft, type ProfilePublication } from './jurisdictionApi';
+import { useSendProfile, type ProfileContent, type ProfileDraft, type ProfilePublication } from './jurisdictionApi';
 
 export type Editor =
   | { kind: 'draft'; base?: ProfilePublication }
@@ -28,7 +27,7 @@ interface Props {
 /** One draft or one publication for the picked tenant. Nothing here is the text of a law. */
 export default function ProfileForm({ tenantId, editor, close, saved }: Props) {
   const online = useOnlineStatus();
-  const intentFor = useContentIntent();
+  const sendProfile = useSendProfile();
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState('');
   const [unconfirmed, setUnconfirmed] = useState(false);
@@ -41,9 +40,7 @@ export default function ProfileForm({ tenantId, editor, close, saved }: Props) {
   function action() {
     const decision = form.decision.trim();
     if (publish) {
-      return decision
-        ? { publish: publish.id, tenantId, decision, intent: intentFor([tenantId, publish.id, decision]) }
-        : undefined;
+      return decision ? { publish: publish.id, tenantId, decision } : undefined;
     }
     const date = new Date(form.effective);
     const content: ProfileContent = {
@@ -58,7 +55,7 @@ export default function ProfileForm({ tenantId, editor, close, saved }: Props) {
       ...(base && { supersedes_profile_id: base.profile_id }),
     };
     if (!Object.values(content).every(Boolean) || !/^[A-Z]{2}$/.test(content.country_code)) return;
-    return { draft: content, intent: intentFor(content) };
+    return { draft: content };
   }
 
   async function submit(event: FormEvent) {

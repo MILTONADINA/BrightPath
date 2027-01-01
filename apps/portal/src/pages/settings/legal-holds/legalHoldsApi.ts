@@ -1,7 +1,9 @@
 import { API_OPERATIONS } from '@brightpath/shared/api';
 import { isAxiosError } from 'axios';
+import { useCallback } from 'react';
 import { backendApi } from '@/lib/backend-api';
 import { NOT_AVAILABLE_YET } from '@/pages/settings/locale-policy/schemaVariantsApi';
+import { useContentIntent } from '@/pages/settings/locale-policy/useContentIntent';
 
 export type PersonKind = 'learner' | 'staff';
 export interface Person { subject_ref: string; name: string }
@@ -35,9 +37,9 @@ export interface HoldContent {
   expires_at?: string;
 }
 export type HoldAction =
-  | { draft: HoldContent; intent: string }
-  | { publish: string; organizationId: string; intent: string }
-  | { lift: string; organizationId: string; reason: string; evidence: string; intent: string };
+  | { draft: HoldContent }
+  | { publish: string; organizationId: string }
+  | { lift: string; organizationId: string; reason: string; evidence: string };
 
 type Envelope<T> = T | { success: true; data: T };
 const relative = (path: string) => path.replace('/api/v1', '');
@@ -71,7 +73,19 @@ export const holds = (organizationId: string) =>
 export const holdDrafts = (organizationId: string) =>
   every<HoldDraft>(API_OPERATIONS.LocalePolicyLegalHoldController_drafts.path, organizationId);
 
-export async function sendHold(action: HoldAction) {
+/**
+ * One intent id for one content until the server confirms it; the id is minted
+ * where it is sent.
+ */
+export function useSendHold() {
+  const intentFor = useContentIntent();
+  return useCallback(async (action: HoldAction) => {
+    await sendHold(action, intentFor(action));
+    intentFor.settled(action);
+  }, [intentFor]);
+}
+
+async function sendHold(action: HoldAction, intent: string) {
   const ops = API_OPERATIONS;
   const call = 'draft' in action
     ? { path: ops.LocalePolicyLegalHoldController_draft.path, body: action.draft, school: undefined }
@@ -80,9 +94,9 @@ export async function sendHold(action: HoldAction) {
         body: {}, school: action.organizationId }
       : { path: ops.LocalePolicyLegalHoldController_lift.path.replace('{id}', encodeURIComponent(action.lift)),
         body: { reason: action.reason, evidence_ref: action.evidence }, school: action.organizationId };
-  await backendApi.post(relative(call.path), { ...call.body, intent_id: action.intent }, {
+  await backendApi.post(relative(call.path), { ...call.body, intent_id: intent }, {
     ...(call.school && { params: { organization_id: call.school } }),
-    headers: { 'Idempotency-Key': action.intent },
+    headers: { 'Idempotency-Key': intent },
     ownOutcomeNotice: true,
   });
 }

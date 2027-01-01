@@ -57,8 +57,7 @@ function SchoolHolds({ organizationId, me }: { organizationId: string; me?: stri
         {draft.drafted_by === me
           ? <Typography>You drafted this. Another named person publishes it.</Typography>
           : <Button disabled={!online || publishing.saving} onClick={() => void publishing.submit(
-            [organizationId, draft.id],
-            intent => ({ publish: draft.id, organizationId, intent }), 'Hold published. It is now in force.')}>
+            { publish: draft.id, organizationId }, 'Hold published. It is now in force.')}>
             Publish hold
           </Button>}
       </Paper>)}

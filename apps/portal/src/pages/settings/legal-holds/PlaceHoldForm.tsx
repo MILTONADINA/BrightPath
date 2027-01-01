@@ -39,7 +39,7 @@ export default function PlaceHoldForm({ organizationId, online, saved }: Props) 
       setError('Pick a person and give the ground, the authority and the reason.');
       return;
     }
-    if (await submit(content, intent => ({ draft: content, intent }),
+    if (await submit({ draft: content },
       'Saved. Another named person must publish it before it takes effect.')) {
       markSaved(form);
     }

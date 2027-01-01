@@ -1,23 +1,22 @@
 import { useRef, useState } from 'react';
-import { useContentIntent } from '@/pages/settings/locale-policy/useContentIntent';
 import { writeOutcomeUnknown } from '@/pages/settings/locale-policy/degradedRules';
-import { holdError, sendHold, type HoldAction } from './legalHoldsApi';
+import { holdError, useSendHold, type HoldAction } from './legalHoldsApi';
 
-/** One send at a time; one intent id for one content while the form lives. */
+/** One send at a time; the sender keeps one intent id for one content. */
 export function useHoldSubmit(done: (message: string) => void) {
-  const intentFor = useContentIntent();
+  const sendHold = useSendHold();
   const busy = useRef(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [unconfirmed, setUnconfirmed] = useState(false);
 
-  async function submit(content: unknown, build: (intent: string) => HoldAction, message: string) {
+  async function submit(action: HoldAction, message: string) {
     if (busy.current) return false;
     busy.current = true;
     setSaving(true);
     setError('');
     try {
-      await sendHold(build(intentFor(content)));
+      await sendHold(action);
       setUnconfirmed(false);
       done(message);
       return true;

@@ -7,6 +7,7 @@ export function seedLearner(w: TertiaryWorld, n: number) {
     id,
     tenant_id: TENANT,
     organization_id: SCHOOL,
+    profile_id: '88888888-8888-4888-8888-888888888888',
     current_status: 'active',
     deleted_at: null,
     first_name: 'Test',

@@ -1,3 +1,8 @@
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { IdempotencyInterceptor } from '../common/interceptors/idempotency.interceptor';
+import { idempotencyKeyStore } from '../common/testing/idempotency-key-store.spec-helper';
+import { TertiaryAdmissionReadController } from './tertiary-admission-read.controller';
+import { TertiaryAdmissionReadService } from './tertiary-admission-read.service';
 import type { ExecutionContext } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { ValidationPipe } from '@nestjs/common';
@@ -30,16 +35,24 @@ it('J094-AC7 only the named duty admits each prerequisite up to an accepted offe
   let duty = '';
   let proven = true;
   let withdrawn = false;
+  let expired = false;
+  const keys = idempotencyKeyStore();
   let tenant = TENANT;
   let support = false;
   const store = new Proxy(w.prisma, {
     get(target, field): unknown {
+      if (field === 'idempotency_keys') return keys;
       if (field === '$transaction')
         return (work: (tx: object) => Promise<object>) =>
           target.$transaction((tx) =>
             work(
               new Proxy(tx, {
                 get(client, key): unknown {
+                  if (key === '$queryRaw' && expired)
+                    return (q: { sql: string }) =>
+                      q.sql.includes('auth.mfa_factors')
+                        ? []
+                        : [{ now: new Date() }];
                   if (key === 'access_grants')
                     return withdrawn
                       ? { findMany: () => [] }
@@ -78,13 +91,16 @@ it('J094-AC7 only the named duty admits each prerequisite up to an accepted offe
       TertiaryPolicyController,
       TertiaryProgrammeController,
       TertiaryAdmissionController,
+      TertiaryAdmissionReadController,
     ],
     providers: [
       TertiaryPolicyService,
       TertiaryProgrammeService,
       TertiaryAdmissionService,
+      TertiaryAdmissionReadService,
       TertiaryAdmissionDecisionService,
       TertiaryOfferResponseService,
+      { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
       { provide: PrismaService, useValue: store },
       { provide: AuditService, useValue: w.audit },
     ],
@@ -95,6 +111,7 @@ it('J094-AC7 only the named duty admits each prerequisite up to an accepted offe
         const req = context.switchToHttp().getRequest();
         req.user = {
           sub: ACTOR,
+          sessionId: 'session-1',
           tenant_id: tenant,
           actorSub: support ? 'support' : undefined,
         };
@@ -139,10 +156,58 @@ it('J094-AC7 only the named duty admits each prerequisite up to an accepted offe
       await post().expect(403);
       proven = true;
     }
+    const keyed = () => post().set('Idempotency-Key', `idem-${operation}`);
+    if (operation !== 'application.review') {
+      expired = true;
+      await keyed().expect(403);
+      expired = false;
+    }
     withdrawn = true;
+    await keyed().expect(403);
     await post().expect(403);
     withdrawn = false;
-    const result = await post().expect(201);
+    if (operation === 'application.review' || operation === 'offer.respond') {
+      const path = `/tertiary/admissions/cases`;
+      const read = (endpoint: string) =>
+        http.get(endpoint).query({ organization_id: SCHOOL });
+      const id = w.db.rows('tertiary_admission_cases')[0].id;
+      const packet = `/tertiary/applications/${id}/packet`;
+      const offer = `${path}/${id}/offer`;
+      if (operation === 'application.review') await read(path).expect(200);
+      else await read(offer).expect(200);
+      for (const link of [null, ACTOR]) {
+        w.db.rows('tertiary_admission_cases')[0].applicant_user_id = link;
+        w.db.rows('students')[0].profile_id = ACTOR;
+        if (operation === 'application.review')
+          expect((await read(packet).expect(200)).body).toMatchObject({
+            reviewer_conflicted: true,
+            evidence: [],
+          });
+        else await read(offer).expect(403);
+        await post().expect(403);
+      }
+      w.db.rows('tertiary_admission_cases')[0].applicant_user_id = null;
+      w.db.rows('students')[0].profile_id = null;
+      if (operation === 'application.review') {
+        await read(packet).expect(200);
+        await post().expect(409);
+      }
+      w.db.rows('students')[0].profile_id = SIBLING_SCHOOL;
+      w.db.seed('learner_relationships', {
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        learner_id: learner,
+        party_id: ACTOR,
+        party_type: 'principal',
+      });
+      await keyed().expect(403);
+      w.db.rows('learner_relationships').pop();
+    }
+    const result = await keyed().expect(201);
+    withdrawn = true;
+    await keyed().expect(403);
+    withdrawn = false;
+    expect((await keyed().expect(201)).body.id).toBe(result.body.id);
     expect((await post().expect(201)).body.id).toBe(result.body.id);
     return result.body.id as string;
   };

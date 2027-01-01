@@ -111,6 +111,7 @@ export function actorFor(
     actorId: ACTOR,
     scope: { tenantWide, organizationIds },
     secondFactorVerified: true,
+    sessionId: 'session-1',
   };
 }
 
@@ -124,6 +125,17 @@ function grantStore(prisma: PrismaService) {
           work(
             new Proxy(tx, {
               get(client, field): unknown {
+                if (field === '$queryRaw')
+                  return (query: { sql: string }) =>
+                    query.sql.includes('auth.mfa_factors')
+                      ? [
+                          {
+                            factor_id: 'factor',
+                            elevated_at: new Date(),
+                            principal_epoch: 1,
+                          },
+                        ]
+                      : [{ now: new Date() }];
                 if (field === '$executeRaw') return () => Promise.resolve(1);
                 if (field === 'profiles')
                   return {

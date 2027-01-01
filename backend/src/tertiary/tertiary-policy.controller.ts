@@ -1,3 +1,4 @@
+import { replayDuty } from './tertiary-replay.helper';
 import {
   Body,
   Controller,
@@ -48,6 +49,7 @@ export class TertiaryPolicyController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @StoredSchoolCapability('tertiary.policy.publish')
+  @replayDuty('tertiary.policy.publish')
   @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({
     summary:

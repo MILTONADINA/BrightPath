@@ -1,3 +1,4 @@
+import { replayDuty } from './tertiary-replay.helper';
 import {
   Body,
   Controller,
@@ -56,6 +57,7 @@ export class TertiaryProgressionController {
   @HttpCode(HttpStatus.CREATED)
   @UseGuards(StoredSchoolCapabilityGuard)
   @StoredSchoolCapability('tertiary.progression.decide')
+  @replayDuty('tertiary.progression.decide')
   @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({
     summary:
@@ -84,6 +86,7 @@ export class TertiaryProgressionController {
   @HttpCode(HttpStatus.CREATED)
   @UseGuards(StoredSchoolCapabilityGuard)
   @StoredSchoolCapability('tertiary.progression.discontinue')
+  @replayDuty('tertiary.progression.discontinue')
   @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({
     summary: 'Record a discontinuation decision (its own authority)',

@@ -9,6 +9,15 @@ import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { universityTestRequest } from './university-test-context.spec-helper';
 
+it('documents retirement, not creation', () => {
+  const responses = Reflect.getMetadata(
+    'swagger/apiResponse',
+    UniversityWriteController.prototype.createEnrollment,
+  );
+  expect(responses).toHaveProperty('410');
+  expect(responses).not.toHaveProperty('201');
+});
+
 it('J094-AC5 refuses legacy enrolment before the writer even for a registrar', async () => {
   const createEnrollment = jest.fn();
   const module = await Test.createTestingModule({

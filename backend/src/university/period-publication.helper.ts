@@ -1,3 +1,4 @@
+import { findSemester, institutionCalendar } from './school-semester.helper';
 import {
   beforeEffect,
   requireTertiaryDuty,
@@ -26,6 +27,7 @@ export function periodContext(
     tenantId: requestTenantId(req),
     userId: requestActorId(req),
     roleRows: [],
+    sessionId: req.user?.sessionId,
     secondFactorVerified: secondFactorProven(req),
     organizationScope: requestRoleScope(req),
   };
@@ -53,7 +55,7 @@ export function requireCalendarDuty(
       tenantId: ctx.tenantId,
       actorId: ctx.userId,
       organizationId,
-      secondFactorVerified: ctx.secondFactorVerified,
+      sessionId: ctx.sessionId,
     },
     `tertiary.academic_period.${action}`,
   );
@@ -83,14 +85,18 @@ export async function checkDraft(
   };
   const draft = await tx.tertiary_period_drafts.findFirst({ where });
   if (!draft?.author_id || draft.author_id === ctx.userId)
-    throw new ForbiddenException('A different person must publish the draft.');
+    throw beforeEffect(
+      new ForbiddenException('A different person must publish the draft.'),
+    );
   if (
     !isDeepStrictEqual(
       JSON.parse(draft.payload),
       JSON.parse(JSON.stringify(dto)),
     )
   )
-    throw new ConflictException('Review the saved draft before publishing.');
+    throw beforeEffect(
+      new ConflictException('Review the saved draft before publishing.'),
+    );
   if (replay) return;
   const latest = await latestDraft(
     tx,
@@ -98,12 +104,15 @@ export async function checkDraft(
     dto.period_key,
   );
   if (latest?.intent_id !== dto.intent_id || latest.published)
-    throw new ConflictException('Review the newest draft before publishing.');
+    throw beforeEffect(
+      new ConflictException('Review the newest draft before publishing.'),
+    );
   const claimed = await tx.tertiary_period_drafts.updateMany({
     where: { ...where, published: false },
     data: { published: true },
   });
-  if (claimed.count !== 1) throw new ConflictException('Draft changed.');
+  if (claimed.count !== 1)
+    throw beforeEffect(new ConflictException('Draft changed.'));
 }
 
 /** Validate year coverage before claiming the draft or appending a version. */
@@ -161,16 +170,14 @@ export async function projectSemester(
   const where = { ...scope, period_key };
   const link = await tx.tertiary_semester_links.findFirst({ where });
   const previous = link
-    ? await tx.semesters.findFirst({
-        where: { tenant_id, id: link.semester_id },
+    ? await findSemester(tx, tenant_id, organization_id, {
+        id: link.semester_id,
       })
     : null;
   if (link && !previous)
     throw new ConflictException('Semester reference is not valid.');
-  const last = await tx.semesters.findFirst({
-    where: { tenant_id, academic_year_id },
-    orderBy: { semester_number: 'desc' },
-    select: { semester_number: true },
+  const last = await findSemester(tx, tenant_id, institutionCalendar, {
+    academic_year_id,
   });
   const today = new Date(tenantCalendarDate(row.timezone));
   const data = {

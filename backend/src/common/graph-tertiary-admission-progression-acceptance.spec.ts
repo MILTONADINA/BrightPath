@@ -117,7 +117,7 @@ async function admissionWorld(
   const submitted = await admission.submit(w.actor, {
     organization_id: SCHOOL,
     offering_id: offering.id,
-    applicant_ref: 'applicant-1',
+    applicant_ref: seedLearner(w, 1),
     ...caseOver,
     evidence: [
       {
@@ -150,7 +150,7 @@ async function admissionWorld(
       organization_id: SCHOOL,
       response: 'ACCEPT',
       offer_version: 1,
-      applicant_ref: 'applicant-1',
+      applicant_ref: learnerId(1),
       intent_id: 'intent-offer-accept-1',
       ...over,
     } as never);

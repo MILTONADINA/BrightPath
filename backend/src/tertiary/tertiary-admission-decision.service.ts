@@ -1,4 +1,8 @@
-import { requireTertiaryDuty } from './tertiary-authority.helper';
+import {
+  applicantIdentity,
+  requireOtherApplicant,
+} from './applicant-identity.helper';
+import { beforeEffect, requireTertiaryDuty } from './tertiary-authority.helper';
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
@@ -8,8 +12,11 @@ import {
   DECIDABLE_CASE_STATUSES,
   OUTCOME_CASE_STATUS,
 } from './tertiary-admission-rules.helper';
-import { resolveDecisionOutcome } from './tertiary-admission-decision.helper';
-import { addDays, CASE_SELECT } from './tertiary-case.helper';
+import {
+  decisionView,
+  resolveDecisionOutcome,
+} from './tertiary-admission-decision.helper';
+import { loadCase, addDays, CASE_SELECT } from './tertiary-case.helper';
 import {
   auditTertiary,
   createIdempotent,
@@ -26,6 +33,8 @@ import {
 } from './tertiary-scope.helper';
 
 const DECISION_SELECT = {
+  reviewer_id: true,
+  criteria_version_id: true,
   id: true,
   case_id: true,
   base_version: true,
@@ -35,26 +44,6 @@ const DECISION_SELECT = {
   appeal_until: true,
   offer_expires_at: true,
 } as const;
-
-function decisionView(row: {
-  id: string;
-  case_id: string;
-  base_version: number;
-  outcome: string;
-  notice_ref: string;
-  appeal_until: Date;
-  offer_expires_at: Date | null;
-}) {
-  return {
-    id: row.id,
-    case_id: row.case_id,
-    base_version: row.base_version,
-    outcome: row.outcome,
-    notice_ref: row.notice_ref,
-    appeal_until: row.appeal_until.toISOString(),
-    offer_expires_at: row.offer_expires_at?.toISOString() ?? null,
-  };
-}
 
 /**
  * Human admission decisions (FR-002, FR-003). A decision is a conflict-checked
@@ -86,12 +75,20 @@ export class TertiaryAdmissionDecisionService {
           select: DECISION_SELECT,
         }),
       expected: {
+        reviewer_id: ctx.actorId,
+        criteria_version_id: dto.criteria_version_id,
+        outcome: dto.outcome,
         case_id: caseId,
         base_version: dto.base_version,
         reason: dto.reason,
       },
       create: () => this.decide(ctx, caseId, dto),
     });
+    if (replayed)
+      await this.prisma.$transaction(async (tx) => {
+        await requireTertiaryDuty(tx, ctx, 'tertiary.application.review');
+        await requireOtherApplicant(tx, ctx, await loadCase(tx, ctx, caseId));
+      });
     return { ...decisionView(row), replayed };
   }
 
@@ -125,6 +122,13 @@ export class TertiaryAdmissionDecisionService {
       ) {
         throw stateConflict('This application is not awaiting a decision');
       }
+      const identity = await applicantIdentity(tx, ctx, found);
+      if (identity === 'missing')
+        throw beforeEffect(
+          stateConflict(
+            'The applicant is missing a matching learner or profile link in this school.',
+          ),
+        );
       const latestEquivalency =
         await tx.tertiary_equivalency_decisions.findFirst({
           where: { case_id: caseId, ...scopeWhere(ctx) },
@@ -134,7 +138,9 @@ export class TertiaryAdmissionDecisionService {
       const { outcome, reason } = await resolveDecisionOutcome(
         this.audit,
         ctx,
-        found,
+        identity === 'self'
+          ? { ...found, applicant_user_id: ctx.actorId }
+          : found,
         dto,
         latestEquivalency?.outcome ?? null,
       );

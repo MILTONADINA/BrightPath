@@ -59,7 +59,11 @@ export class TertiaryPolicyService {
     const { row, replayed } = await createIdempotent({
       find: () =>
         this.prisma.tertiary_policy_versions.findFirst({
-          where: { ...scopeWhere(ctx), intent_id: dto.intent_id },
+          where: {
+            ...scopeWhere(ctx),
+            intent_id: dto.intent_id,
+            published_by: ctx.actorId,
+          },
           select: POLICY_SELECT,
         }),
       expected: { policy_kind: dto.policy_kind, body: dto.body },
@@ -104,6 +108,10 @@ export class TertiaryPolicyService {
           return created;
         }),
     });
+    if (replayed)
+      await this.prisma.$transaction((tx) =>
+        requireTertiaryDuty(tx, ctx, 'tertiary.policy.publish'),
+      );
     return { ...row, replayed };
   }
 

@@ -1,3 +1,4 @@
+import { replayDuty } from './tertiary-replay.helper';
 import {
   Body,
   Controller,
@@ -72,6 +73,7 @@ export class TertiaryProgrammeController {
   @Post('programme-offerings')
   @HttpCode(HttpStatus.CREATED)
   @StoredSchoolCapability('tertiary.programme.publish')
+  @replayDuty('tertiary.programme.publish')
   @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({ summary: 'Publish a programme offering to one audience' })
   @ApiCreatedResponse({ type: TertiaryOfferingView })
@@ -85,6 +87,7 @@ export class TertiaryProgrammeController {
   @Post('programme-offerings/:id/withdraw')
   @HttpCode(HttpStatus.OK)
   @StoredSchoolCapability('tertiary.programme.publish')
+  @replayDuty('tertiary.programme.publish')
   @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({ summary: 'Withdraw a published programme offering' })
   @ApiOkResponse({ type: TertiaryOfferingView })

@@ -1,4 +1,4 @@
-import { schoolSemester } from './school-semester.helper';
+import { findSemester } from './school-semester.helper';
 import { UnprocessableEntityException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { readCompleteSet } from '../common/complete-read.helper';
@@ -58,20 +58,6 @@ export async function loadTransitionState(
   },
 ): Promise<TransitionState> {
   const tenantId = context.tenantId;
-  const semester = await tx.semesters.findFirst({
-    where: {
-      tenant_id: tenantId,
-      academic_year_id: input.academicYearId,
-      semester_number: input.semester,
-    },
-    select: { id: true, registration_start: true, add_drop_deadline: true },
-  });
-  if (!semester) {
-    throw new UnprocessableEntityException({
-      code: 'REGISTRATION_PERIOD_NOT_FOUND',
-      message: 'The academic period is not defined for this tenant',
-    });
-  }
   const ids = input.offeringIds;
   await tx.$queryRaw`SELECT id FROM public.course_offerings WHERE tenant_id = ${tenantId}::uuid AND id = ANY(${ids}::uuid[]) ORDER BY id FOR UPDATE`;
   const offerings = (await tx.course_offerings.findMany({
@@ -96,9 +82,11 @@ export async function loadTransitionState(
     context.organizationScope,
   );
   if (!scope.ok) throw registrationScopeError(scope.refusal);
-  if (
-    !(await schoolSemester(tx, tenantId, scope.organizationId, semester.id))
-  ) {
+  const semester = await findSemester(tx, tenantId, scope.organizationId, {
+    academic_year_id: input.academicYearId,
+    semester_number: input.semester,
+  });
+  if (!semester) {
     throw new UnprocessableEntityException({
       code: 'REGISTRATION_PERIOD_NOT_FOUND',
       message: 'The academic period is not defined for this tenant',

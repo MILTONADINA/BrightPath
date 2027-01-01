@@ -1,3 +1,5 @@
+import { applicantIdentity } from './applicant-identity.helper';
+import { ForbiddenException } from '@nestjs/common';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { TertiaryAdmissionOfferView } from './dto/tertiary-admission-read.dto';
@@ -22,6 +24,8 @@ export async function readCaseOffer(
   caseId: string,
 ): Promise<TertiaryAdmissionOfferView> {
   const admissionCase = await loadQueueCase(prisma, ctx, caseId);
+  if ((await applicantIdentity(prisma, ctx, admissionCase)) === 'self')
+    throw new ForbiddenException();
   const [decisionsDesc, responsesDesc, timezone] = await Promise.all([
     prisma.tertiary_admission_decisions.findMany({
       where: { ...scopeWhere(ctx), case_id: caseId, outcome: 'OFFER' },

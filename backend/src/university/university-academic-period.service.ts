@@ -1,3 +1,4 @@
+import { beforeEffect } from '../tertiary/tertiary-authority.helper';
 import { requireCalendarDuty } from './period-publication.helper';
 import { resultOf, calendarYear } from './period-publication.helper';
 import { saveDraft } from './period-draft.helper';
@@ -73,11 +74,13 @@ export class UniversityAcademicPeriodService {
         error instanceof Prisma.PrismaClientKnownRequestError &&
         (error.code === 'P2034' || error.code === 'P2002')
       ) {
-        throw new ConflictException({
-          code: 'ACADEMIC_PERIOD_CHANGED_CONCURRENTLY',
-          message:
-            'The academic period changed concurrently; re-read and retry',
-        });
+        throw beforeEffect(
+          new ConflictException({
+            code: 'ACADEMIC_PERIOD_CHANGED_CONCURRENTLY',
+            message:
+              'The academic period changed concurrently; re-read and retry',
+          }),
+        );
       }
       throw error;
     }
@@ -98,6 +101,7 @@ export class UniversityAcademicPeriodService {
     });
     if (prior) {
       if (
+        prior.actor_id !== context.userId ||
         prior.period_key !== dto.period_key ||
         prior.organization_id !== dto.organization_id
       ) {

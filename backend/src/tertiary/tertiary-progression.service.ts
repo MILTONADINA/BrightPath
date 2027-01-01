@@ -16,7 +16,10 @@ import {
   stateConflict,
   tertiaryClock,
 } from './tertiary-db.helper';
-import { progressionView } from './tertiary-progression-view.helper';
+import {
+  progressionSelect as SELECT,
+  progressionView,
+} from './tertiary-progression-view.helper';
 import {
   isStandingPolicyBody,
   policyUnusable,
@@ -36,20 +39,6 @@ import {
   type TertiaryActor,
   type TertiaryCtx,
 } from './tertiary-scope.helper';
-
-const SELECT = {
-  id: true,
-  learner_ref: true,
-  kind: true,
-  outcome_code: true,
-  version_no: true,
-  notice_ref: true,
-  appeal_until: true,
-  support_start: true,
-  support_end: true,
-  supersedes_id: true,
-  reason: true,
-} as const;
 
 /** FR-008: a human decision under a published rule; discontinuation has its own duty. */
 @Injectable()
@@ -88,6 +77,10 @@ export class TertiaryProgressionService {
           select: SELECT,
         }),
       expected: {
+        decided_by: ctx.actorId,
+        rule_version_id: dto.rule_version_id,
+        evidence: dto.evidence,
+        supersedes_id: dto.supersedes_id ?? null,
         learner_ref: dto.learner_ref,
         kind: dto.kind,
         outcome_code: dto.outcome_code,

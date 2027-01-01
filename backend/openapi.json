@@ -161675,14 +161675,14 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Program enrollment created"
-          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "410": {
+            "description": "Retired. Use POST /tertiary/enrolments."
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -161693,7 +161693,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Enroll a student into a degree program",
+        "summary": "Retired: use Programme enrolments with an accepted offer",
         "tags": [
           "University"
         ]

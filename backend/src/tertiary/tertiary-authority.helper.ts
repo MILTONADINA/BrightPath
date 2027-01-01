@@ -1,5 +1,7 @@
+import { loadSessionAssurance } from '../auth/mfa-session-proof.helper';
+import { DomainException } from '../common/errors/domain.exception';
 import { ForbiddenException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { lockSchoolGrants } from '../auth/role-grants/role-grant-rules.helper';
 import { holdsCapability } from '../auth/role-grants/school-capability-holding.helper';
 import type { TertiaryCtx } from './tertiary-scope.helper';
@@ -16,15 +18,26 @@ export async function requireTertiaryDuty(
   capability: string,
 ) {
   await lockSchoolGrants(tx, ctx.tenantId, ctx.organizationId);
+  const [{ now }] = await tx.$queryRaw<{ now: Date }[]>(
+    Prisma.sql`SELECT clock_timestamp() AS now`,
+  );
+  const { elevation } = await loadSessionAssurance(
+    tx,
+    ctx.actorId,
+    ctx.sessionId ?? null,
+  );
   const held = await holdsCapability(
     ctx.tenantId,
     ctx.organizationId,
     capability,
     ctx.actorId,
-    new Date(),
+    now,
     tx,
-    ctx.secondFactorVerified,
-  );
+    elevation !== null,
+  ).catch((error: unknown) => {
+    if (error instanceof DomainException) throw beforeEffect(error);
+    throw error;
+  });
   if (!held)
     throw beforeEffect(new ForbiddenException('School duty not granted.'));
 }

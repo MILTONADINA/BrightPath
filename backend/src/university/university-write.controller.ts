@@ -67,8 +67,13 @@ export class UniversityWriteController {
     },
   })
   @Roles(...TERTIARY_WRITE_ROLES)
-  @ApiOperation({ summary: 'Enroll a student into a degree program' })
-  @ApiResponse({ status: 201, description: 'Program enrollment created' })
+  @ApiOperation({
+    summary: 'Retired: use Programme enrolments with an accepted offer',
+  })
+  @ApiResponse({
+    status: 410,
+    description: 'Retired. Use POST /tertiary/enrolments.',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   createEnrollment(
     @Body() dto: CreateProgramEnrollmentDto,

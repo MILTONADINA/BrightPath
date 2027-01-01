@@ -1,5 +1,5 @@
 import { ConflictException } from '@nestjs/common';
-import { schoolSemester } from '../university/school-semester.helper';
+import { findSemester } from '../university/school-semester.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
@@ -73,7 +73,10 @@ async function linkedTerm(
     where: { id: studentId, tenant_id: tenantId, deleted_at: null },
     select: { organization_id: true },
   });
-  return schoolSemester(prisma, tenantId, student?.organization_id, termId);
+  return (
+    student?.organization_id &&
+    findSemester(prisma, tenantId, student.organization_id, { id: termId })
+  );
 }
 
 /** The term columns for a new enrolment of `courseId`. */
@@ -88,11 +91,7 @@ export async function termBinding(
   academic_period_version_id?: string | null;
 }> {
   if (!termId) return { semester_id: null };
-  const semester = await prisma.semesters.findFirst({
-    where: { id: termId, tenant_id: tenantId },
-    select: { id: true },
-  });
-  if (semester && (await linkedTerm(prisma, tenantId, studentId, termId)))
+  if (await linkedTerm(prisma, tenantId, studentId, termId))
     return { semester_id: termId };
   const versionId = await inForceVersionId(prisma, tenantId, studentId, termId);
   if (!versionId) return { semester_id: null };

@@ -1,3 +1,4 @@
+import { replayDuty } from '../tertiary/tertiary-replay.helper';
 import {
   Body,
   Controller,
@@ -43,7 +44,6 @@ import {
 const DRAFT = 'tertiary.academic_period.draft';
 const PUBLISH = 'tertiary.academic_period.publish';
 
-/** FR-002: calendar publication never releases results. */
 @ApiTags('Tertiary Academic Periods')
 @ApiBearerAuth('supabase-jwt')
 @Controller('tertiary/academic-periods')
@@ -56,6 +56,7 @@ export class TertiaryAcademicPeriodController {
 
   @Post('drafts')
   @StoredSchoolCapability(DRAFT)
+  @replayDuty(DRAFT)
   @ApiOperation({ summary: 'Save a calendar for independent publication' })
   @ApiResponse({ status: 201, type: PeriodDraftView })
   draft(
@@ -75,6 +76,7 @@ export class TertiaryAcademicPeriodController {
 
   @Post('versions')
   @StoredSchoolCapability(PUBLISH)
+  @replayDuty(PUBLISH)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:

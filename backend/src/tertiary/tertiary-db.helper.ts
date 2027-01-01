@@ -1,3 +1,4 @@
+import { beforeEffect } from './tertiary-authority.helper';
 import { createHash } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import type { AuditService } from '../audit/audit.service';
@@ -113,7 +114,8 @@ export async function createIdempotent<T extends object>(args: {
   conflictMessage?: string;
 }): Promise<IdempotentResult<T>> {
   const settle = (row: T): IdempotentResult<T> => {
-    if (!intentMatches(row, args.expected)) throw intentConflict();
+    if (!intentMatches(row, args.expected))
+      throw beforeEffect(intentConflict());
     return { row, replayed: true };
   };
   const existing = await args.find();
@@ -124,9 +126,11 @@ export async function createIdempotent<T extends object>(args: {
     if (!isUniqueViolation(error)) throw error;
     const raced = await args.find();
     if (raced) return settle(raced);
-    throw stateConflict(
-      args.conflictMessage ??
-        'The record changed concurrently; reload and retry',
+    throw beforeEffect(
+      stateConflict(
+        args.conflictMessage ??
+          'The record changed concurrently; reload and retry',
+      ),
     );
   }
 }

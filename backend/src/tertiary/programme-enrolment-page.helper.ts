@@ -1,3 +1,4 @@
+import { applicantIdentity } from './applicant-identity.helper';
 import { ApiProperty } from '@nestjs/swagger';
 import type { PrismaService } from '../prisma/prisma.service';
 import { TertiaryPageQueryDto } from './dto/tertiary-base.dto';
@@ -68,16 +69,21 @@ export async function programmePage(
         evidence_status: true,
       },
     });
+    if (admission && (await applicantIdentity(db, ctx, admission)) === 'self')
+      continue;
     const pair =
       admission && admission.evidence_status === 'VALID'
         ? await resolvePair(db, ctx, admission)
         : { reason: 'The evidence is not valid.' };
-    const identifier = enrolment
-      ? await db.tertiary_admission_identifiers.findFirst({
-          where: { ...scope, enrolment_id: enrolment.id },
-          select: { admission_number: true },
-        })
-      : null;
+    const identifier =
+      enrolment &&
+      pair.reason === null &&
+      pair.learner.id === enrolment.learner_ref
+        ? await db.tertiary_admission_identifiers.findFirst({
+            where: { ...scope, enrolment_id: enrolment.id },
+            select: { admission_number: true },
+          })
+        : null;
     const refusal =
       pair.reason !== null
         ? pair.reason

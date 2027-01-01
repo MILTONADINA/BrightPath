@@ -57,6 +57,7 @@ it('BM-348-AC1 opens offers, commits and allocates only under a stored school gr
       : [],
   );
   let withdrawAfter = 0;
+  let expired = false;
   const keys = idempotencyKeyStore();
   const store = new Proxy(w.prisma, {
     get(target, name) {
@@ -68,6 +69,11 @@ it('BM-348-AC1 opens offers, commits and allocates only under a stored school gr
             return work(
               new Proxy(tx, {
                 get(client, field) {
+                  if (field === '$queryRaw' && expired)
+                    return (q: { sql: string }) =>
+                      q.sql.includes('auth.mfa_factors')
+                        ? []
+                        : [{ now: new Date() }];
                   if (field === 'access_grants') return { findMany: grants };
                   return Reflect.get(client, field);
                 },
@@ -111,6 +117,7 @@ it('BM-348-AC1 opens offers, commits and allocates only under a stored school gr
         const req = ctx.switchToHttp().getRequest();
         req.user = {
           sub: ACTOR,
+          sessionId: 'session-1',
           tenant_id: tenantId,
           actorSub: impersonated ? 'support' : undefined,
         };
@@ -174,13 +181,24 @@ it('BM-348-AC1 opens offers, commits and allocates only under a stored school gr
     w.db.rows('students')[0].profile_id = ACTOR;
     await http.post(base).send(body).expect(403);
     row.applicant_user_id = null;
-    w.db.rows('students')[0].profile_id = null;
+    await http.post(base).send(body).expect(403);
+    w.db.rows('students')[0].profile_id = SIBLING_SCHOOL;
     expect(w.db.rows('tertiary_enrolments')).toHaveLength(0);
     const keyed = () =>
       http.post(base).set('Idempotency-Key', 'idem-enrol-1').send(body);
     w.db.rows('tertiary_admission_cases')[0].status = 'OFFERED';
     await keyed().expect(409);
     w.db.rows('tertiary_admission_cases')[0].status = 'OFFER_ACCEPTED';
+    expired = true;
+    await keyed().expect(403);
+    expired = false;
+    const fee = w.db
+      .rows('tertiary_policy_versions')
+      .find((p) => p.policy_kind === 'fee')!;
+    fee.status = 'retired';
+    await keyed().expect(409);
+    expect(JSON.stringify(w.db.auditCalls)).toContain('missing:fee');
+    w.seedPolicy('fee');
     withdrawAfter = 1;
     await keyed().expect(403);
     expect(w.db.rows('tertiary_enrolments')).toHaveLength(0);
@@ -201,6 +219,25 @@ it('BM-348-AC1 opens offers, commits and allocates only under a stored school gr
     expect((await keyed().expect(201)).body.id).toBe(result.body.id);
     expect(w.db.rows('student_program_enrollments')).toHaveLength(1);
     expect((await offers()).body.data).toEqual([]);
+    const allocate = () =>
+      http
+        .post(`${base}/${result.body.id}/admission-identifier`)
+        .set('Idempotency-Key', 'idem-alloc-1')
+        .send({ organization_id: SCHOOL, intent_id: 'allocate-1' });
+    expired = true;
+    await keyed().expect(403);
+    await allocate().expect(403);
+    expired = false;
+    withdrawAfter = 1;
+    await allocate().expect(403);
+    held = true;
+    w.db.rows('students')[0].profile_id = ACTOR;
+    await allocate().expect(403);
+    w.db.rows('students')[0].profile_id = SIBLING_SCHOOL;
+    w.db.rows('students')[0].organization_id = SIBLING_SCHOOL;
+    await allocate().expect(409);
+    w.db.rows('students')[0].organization_id = SCHOOL;
+    await allocate().expect(200);
     const allocated = await http
       .post(`${base}/${result.body.id}/admission-identifier`)
       .send({ organization_id: SCHOOL, intent_id: 'allocate-1' })

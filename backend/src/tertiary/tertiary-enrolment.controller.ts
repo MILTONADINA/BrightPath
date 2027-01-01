@@ -1,3 +1,4 @@
+import { replayDuty } from './tertiary-replay.helper';
 import {
   Body,
   Controller,
@@ -55,6 +56,7 @@ export class TertiaryEnrolmentController {
   @Post('enrolments')
   @HttpCode(HttpStatus.CREATED)
   @StoredSchoolCapability('tertiary.enrolment.create')
+  @replayDuty('tertiary.enrolment.create')
   @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({
     summary:
@@ -71,6 +73,7 @@ export class TertiaryEnrolmentController {
   @Post('enrolments/:id/admission-identifier')
   @HttpCode(HttpStatus.OK)
   @StoredSchoolCapability('tertiary.enrolment.create')
+  @replayDuty('tertiary.enrolment.create')
   @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({
     summary:

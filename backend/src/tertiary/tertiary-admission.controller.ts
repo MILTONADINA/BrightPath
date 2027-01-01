@@ -1,3 +1,4 @@
+import { replayDuty } from './tertiary-replay.helper';
 import {
   Body,
   Controller,
@@ -66,6 +67,7 @@ export class TertiaryAdmissionController {
   @Post('applications')
   @HttpCode(HttpStatus.CREATED)
   @StoredSchoolCapability('tertiary.application.submit')
+  @replayDuty('tertiary.application.submit')
   @Throttle(TERTIARY_RESPONDER_THROTTLE)
   @ApiOperation({
     summary: 'Record a tertiary application (idempotent by intent_id)',
@@ -102,6 +104,7 @@ export class TertiaryAdmissionController {
   @Post('applications/:id/decisions')
   @HttpCode(HttpStatus.CREATED)
   @StoredSchoolCapability('tertiary.application.review')
+  @replayDuty('tertiary.application.review')
   @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({
     summary: 'Record a conflict-checked, reasoned admission decision',
@@ -118,6 +121,7 @@ export class TertiaryAdmissionController {
   @Post('offers/:id/responses')
   @HttpCode(HttpStatus.CREATED)
   @StoredSchoolCapability('tertiary.offer.respond')
+  @replayDuty('tertiary.offer.respond')
   @Throttle(TERTIARY_RESPONDER_THROTTLE)
   @ApiOperation({
     summary: 'Respond to an exact offer version (idempotent; 409 when expired)',

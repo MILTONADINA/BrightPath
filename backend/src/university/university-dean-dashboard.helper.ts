@@ -1,3 +1,4 @@
+import { findSemester, institutionCalendar } from './school-semester.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorRoleRow } from '../common/organization-scope.helper';
 import {
@@ -158,14 +159,20 @@ export async function deanSections(
   });
   if (!currentYear) return { items: [], total: 0, period: null };
 
-  const currentSemester = await prisma.semesters.findFirst({
-    where: {
-      tenant_id: tenantId,
-      academic_year_id: currentYear.id,
-      is_current: true,
-    },
-    select: { semester_name: true, semester_number: true },
-  });
+  const schools = new Set(
+    roles.flatMap((role) =>
+      typeof role === 'string' ? [] : (role.organization_id ?? []),
+    ),
+  );
+  const [school] = schools;
+  if (!scope.tenantWide && schools.size !== 1)
+    return { items: [], total: 0, period: null };
+  const currentSemester = await findSemester(
+    prisma,
+    tenantId,
+    scope.tenantWide ? institutionCalendar : school,
+    { academic_year_id: currentYear.id, is_current: true },
+  );
   if (!currentSemester) return { items: [], total: 0, period: null };
 
   const semesterValues = [

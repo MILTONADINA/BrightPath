@@ -1,3 +1,4 @@
+import { requireOtherApplicant } from './applicant-identity.helper';
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { openMembership } from './programme-membership.helper';
 import { AuditService } from '../audit/audit.service';
@@ -22,6 +23,7 @@ import {
 } from './tertiary-scope.helper';
 
 const ENROLMENT_SELECT = {
+  enrolled_by: true,
   id: true,
   case_id: true,
   learner_ref: true,
@@ -55,7 +57,11 @@ export class TertiaryEnrolmentService {
           where: { ...scopeWhere(ctx), intent_id: dto.intent_id },
           select: ENROLMENT_SELECT,
         }),
-      expected: { case_id: dto.case_id, learner_ref: dto.learner_ref },
+      expected: {
+        enrolled_by: ctx.actorId,
+        case_id: dto.case_id,
+        learner_ref: dto.learner_ref,
+      },
       create: () => this.commit(ctx, dto),
     });
     let admissionNumber: string | null = null;
@@ -72,7 +78,11 @@ export class TertiaryEnrolmentService {
         error instanceof DomainException &&
         (error.code === ErrorCode.TERTIARY_POLICY_MISSING ||
           error.code === ErrorCode.TERTIARY_POLICY_INVALID);
-      if (!pending) throw error;
+      if (!pending) {
+        if (error instanceof DomainException)
+          throw new DomainException(error.code, error.message, error.details);
+        throw error;
+      }
     }
     return {
       id: row.id,
@@ -105,6 +115,7 @@ export class TertiaryEnrolmentService {
             ),
           );
         }
+        await requireOtherApplicant(tx, ctx, admissionCase);
         const created = await tx.tertiary_enrolments.create({
           data: {
             ...scopeWhere(ctx),

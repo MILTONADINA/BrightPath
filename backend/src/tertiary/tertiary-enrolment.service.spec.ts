@@ -210,7 +210,7 @@ describe('FR-007 / US-84.6 BP-BLUEPRINT-0547-001: server-allocated, non-secret a
           tenant_id: TENANT,
           organization_id: SCHOOL,
           case_id: s.seedCase(n + 100),
-          learner_ref: `l-${n}`,
+          learner_ref: learnerId(n + 100),
           state: 'COMMITTED',
           enrolled_by: ACTOR,
           intent_id: `intent-seed-enrol-${n}`,
@@ -422,7 +422,11 @@ describe('FR-007 / US-84.6 BP-BLUEPRINT-0547-001: server-allocated, non-secret a
       const s = setup(['programme', 'fee', 'accommodation']);
       const first = await s.enrol(s.seedCase(1), 1);
       s.w.seedPolicy('admission_number_format');
-      const tx = jest.fn().mockRejectedValueOnce(unique());
+      const tx = jest
+        .fn((work: (tx: object) => Promise<object>) =>
+          s.w.prisma.$transaction(work),
+        )
+        .mockRejectedValueOnce(unique());
       const svc = withPrisma(s, { $transaction: tx });
       await expect(allocWith(svc, s, first.id, 1)).rejects.toMatchObject(
         code(ErrorCode.TERTIARY_STATE_CONFLICT),
@@ -445,7 +449,17 @@ describe('FR-007 / US-84.6 BP-BLUEPRINT-0547-001: server-allocated, non-secret a
         .mockImplementation((a: never) => real.findFirst(a));
       const svc = withPrisma(s, {
         tertiary_admission_identifiers: wrap(real, { findFirst }),
-        $transaction: jest.fn().mockRejectedValueOnce(unique()),
+        $transaction: (work: (tx: object) => Promise<object>) =>
+          s.w.prisma.$transaction((tx) =>
+            work(
+              wrap(tx, {
+                tertiary_admission_identifiers: wrap(real, {
+                  findFirst,
+                  create: jest.fn().mockRejectedValueOnce(unique()),
+                }),
+              }),
+            ),
+          ),
       });
       await expect(allocWith(svc, s, first.id, 2)).resolves.toMatchObject({
         admission_number: winner.admission_number,

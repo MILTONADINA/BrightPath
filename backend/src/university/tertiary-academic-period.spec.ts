@@ -69,6 +69,7 @@ function sorted(rows: Row[], orderBy?: Record<string, 'asc' | 'desc'>): Row[] {
 
 function publisherRequest(school: string | null = null) {
   const req = universityTestRequest(TENANT, 'user-1', 'registrar', school);
+  Object.assign(req.user!, { sessionId: 'session-1' });
   req.organizationScope = {
     tenantWide: false,
     organizationIds: [school ?? SCHOOL],
@@ -119,6 +120,10 @@ function buildPrisma(state: State, seeded = true) {
       : [],
   });
   const tx = {
+    $queryRaw: (query: { sql: string }) =>
+      query.sql.includes('auth.mfa_factors')
+        ? [{ factor_id: 'factor', elevated_at: new Date(), principal_epoch: 1 }]
+        : [{ now: new Date() }],
     $executeRaw: async () => 1,
     profiles: { findFirst: () => ({ status: 'active', archived_at: null }) },
     access_grants: {
@@ -259,6 +264,7 @@ it('J094-AC1 admits stored school grants only and separates draft and publicatio
     return [{ id: 'grant', organization_id: SCHOOL, mfa_condition: 'NONE' }];
   });
   let revoked = false;
+  let expired = false;
   const store = {
     ...db,
     idempotency_keys: idempotencyKeyStore(),
@@ -266,6 +272,10 @@ it('J094-AC1 admits stored school grants only and separates draft and publicatio
       db.$transaction(async (tx) =>
         work({
           ...tx,
+          $queryRaw: (query: { sql: string }) =>
+            expired && query.sql.includes('auth.mfa_factors')
+              ? []
+              : tx.$queryRaw(query),
           $executeRaw: async () => 1,
           organizations: { findFirst: () => ({ id: SCHOOL }) },
           profiles: {
@@ -295,6 +305,7 @@ it('J094-AC1 admits stored school grants only and separates draft and publicatio
         const req = ctx.switchToHttp().getRequest();
         req.user = {
           sub: subjectId,
+          sessionId: 'session-1',
           tenant_id: tenantId,
           actorSub: impersonate ? 'support' : undefined,
         };
@@ -342,6 +353,16 @@ it('J094-AC1 admits stored school grants only and separates draft and publicatio
     await list().expect(403);
     operation = 'tertiary.academic_period.draft';
     await publish().expect(403);
+    const keyed = () =>
+      http
+        .post(`${base}/versions`)
+        .set('Idempotency-Key', 'idem-calendar-1')
+        .send(semesterBody());
+    operation = 'tertiary.academic_period.publish';
+    subjectId = 'publisher';
+    await keyed().expect(403);
+    subjectId = 'author';
+    operation = 'tertiary.academic_period.draft';
     const older = semesterBody({ intent_id: 'earlier' });
     await http.post(`${base}/drafts`).send(older).expect(201);
     await http.post(`${base}/drafts`).send(semesterBody()).expect(201);
@@ -358,11 +379,10 @@ it('J094-AC1 admits stored school grants only and separates draft and publicatio
     expect(state.versions).toHaveLength(0);
     expect(db.semesters).toHaveLength(0);
     revoked = false;
-    const keyed = () =>
-      http
-        .post(`${base}/versions`)
-        .set('Idempotency-Key', 'idem-calendar-1')
-        .send(semesterBody());
+    expired = true;
+    await keyed().expect(403);
+    expect(db.semesters).toHaveLength(0);
+    expired = false;
     jest.spyOn(db.tx.academic_years, 'findMany').mockReturnValueOnce([]);
     await keyed().expect(409);
     expect(state.versions).toHaveLength(0);
@@ -374,6 +394,9 @@ it('J094-AC1 admits stored school grants only and separates draft and publicatio
     await keyed().expect(403);
     proven = true;
     await keyed().expect(200);
+    expired = true;
+    await keyed().expect(403);
+    expired = false;
     await publish().expect(200);
     expect(state.versions).toHaveLength(1);
     expect(db.semesters).toMatchObject([{ semester_name: PERIOD }]);
@@ -510,6 +533,7 @@ describe('FR-002 academic period versions (BP-BLUEPRINT-0504-001, US-88.2)', () 
           roleRows: [],
           organizationScope: { tenantWide: false, organizationIds: [SCHOOL] },
           secondFactorVerified: true,
+          sessionId: 'session-1',
         },
         plainToInstance(CreateAcademicPeriodVersionDto, semesterBody()),
       );
@@ -684,6 +708,7 @@ describe('US-88.2 academic periods are an effective-dated model (BP-BLUEPRINT-05
 
   it('US-88.2 switching from semesters to blocks keeps history, infers no dates and publishes no results', async () => {
     const req = publisherRequest();
+    Object.assign(req.user!, { sessionId: 'session-1' });
     req.organizationScope = { tenantWide: false, organizationIds: [SCHOOL] };
     const first = await controller.createVersion(
       plainToInstance(CreateAcademicPeriodVersionDto, semesterBody()),

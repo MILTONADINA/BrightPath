@@ -61,10 +61,11 @@ async function admissionSetup(
   const decisions = new TertiaryAdmissionDecisionService(...args);
   const offers = new TertiaryOfferResponseService(...args);
   const equivalency = new TertiaryEquivalencyService(...args);
+  seedLearner(w, 1);
   const submitted = await admission.submit(w.actor, {
     organization_id: SCHOOL,
     offering_id: offering.id,
-    applicant_ref: 'applicant-1',
+    applicant_ref: learnerId(1),
     ...caseOver,
     evidence: [
       {
@@ -280,7 +281,7 @@ describe('Feature 84 admission rows', () => {
         organization_id: SCHOOL,
         response: 'ACCEPT',
         offer_version: 1,
-        applicant_ref: 'applicant-1',
+        applicant_ref: learnerId(1),
         intent_id: 'intent-offer-accept-1',
         ...over,
       } as never);
@@ -307,7 +308,7 @@ describe('Feature 84 admission rows', () => {
         organization_id: SCHOOL,
         response: 'DECLINE',
         offer_version: 1,
-        applicant_ref: 'applicant-1',
+        applicant_ref: learnerId(1),
         intent_id: 'intent-offer-decline-1',
       } as never,
     );
@@ -325,7 +326,7 @@ describe('Feature 84 admission rows', () => {
         organization_id: SCHOOL,
         response: 'REQUEST_CORRECTION',
         offer_version: 1,
-        applicant_ref: 'applicant-1',
+        applicant_ref: learnerId(1),
         intent_id: 'intent-offer-correct-1',
       } as never,
     );

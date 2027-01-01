@@ -4,7 +4,8 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
 import type { Prisma } from '@prisma/client';
-import { requireTertiaryDuty } from './tertiary-authority.helper';
+import { eligibleEnrolment } from './identifier-eligibility.helper';
+import { beforeEffect, requireTertiaryDuty } from './tertiary-authority.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { isUniqueViolation } from '../attendance/attendance-intent.helper';
 import { TertiaryAllocateIdentifierDto } from './dto/tertiary-enrolment.dto';
@@ -79,43 +80,35 @@ export class TertiaryIdentifierService {
   }
 
   async allocate(ctx: TertiaryCtx, enrolmentId: string, intentId: string) {
-    const existing = await this.find(ctx, enrolmentId);
-    if (existing) return view(existing, true);
-
-    const enrolment = await this.prisma.tertiary_enrolments.findFirst({
-      where: { id: enrolmentId, ...scopeWhere(ctx), state: 'COMMITTED' },
-      select: { id: true, state: true },
-    });
-    if (!enrolment) {
-      throw new DomainException(
-        ErrorCode.TERTIARY_ENROLMENT_NOT_COMMITTED,
-        'An admission number is allocated only after the enrolment has committed',
-      );
-    }
-    const policies = await requireTransitionPolicies(
-      { prisma: this.prisma, audit: this.audit },
-      ctx,
-      'enrolment.identifier',
-    );
-    const format = policies.admission_number_format.body;
-    if (
-      !isAdmissionNumberFormat(format) ||
-      !admissionIdentifierAllowed(enrolment, format)
-    ) {
-      throw new DomainException(
-        ErrorCode.TERTIARY_POLICY_INVALID,
-        'The admission number format policy is not usable',
-        { policy: 'admission_number_format' },
-      );
-    }
-    const formatVersion = `v${policies.admission_number_format.version_no}`;
-    const year = schoolLocalYear(
-      tertiaryClock.now(),
-      await resolveTenantTimezone(this.prisma, ctx.tenantId),
-    );
     try {
-      const created = await this.prisma.$transaction(async (tx) => {
+      return await this.prisma.$transaction(async (tx) => {
         await requireTertiaryDuty(tx, ctx, 'tertiary.enrolment.create');
+        const enrolment = await eligibleEnrolment(tx, ctx, enrolmentId);
+        const existing = await this.find(tx, ctx, enrolmentId);
+        if (existing) return view(existing, true);
+        const policies = await requireTransitionPolicies(
+          { prisma: tx, audit: this.audit },
+          ctx,
+          'enrolment.identifier',
+        );
+        const format = policies.admission_number_format.body;
+        if (
+          !isAdmissionNumberFormat(format) ||
+          !admissionIdentifierAllowed(enrolment, format)
+        ) {
+          throw beforeEffect(
+            new DomainException(
+              ErrorCode.TERTIARY_POLICY_INVALID,
+              'The admission number format policy is not usable',
+              { policy: 'admission_number_format' },
+            ),
+          );
+        }
+        const formatVersion = `v${policies.admission_number_format.version_no}`;
+        const year = schoolLocalYear(
+          tertiaryClock.now(),
+          await resolveTenantTimezone(tx, ctx.tenantId),
+        );
         const sequenceId = await this.ensureSequence(tx, ctx, formatVersion);
         const bumped = await tx.tertiary_admission_sequences.update({
           where: { id: sequenceId, ...scopeWhere(ctx) },
@@ -145,19 +138,28 @@ export class TertiaryIdentifierService {
             format_version: formatVersion,
           },
         );
-        return row;
+        return view(row, false);
       });
-      return view(created, false);
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
-      const raced = await this.find(ctx, enrolmentId);
+      const raced = await this.prisma.$transaction(async (tx) => {
+        await requireTertiaryDuty(tx, ctx, 'tertiary.enrolment.create');
+        await eligibleEnrolment(tx, ctx, enrolmentId);
+        return this.find(tx, ctx, enrolmentId);
+      });
       if (raced) return view(raced, true);
-      throw stateConflict('The admission number changed concurrently; retry');
+      throw beforeEffect(
+        stateConflict('The admission number changed concurrently; retry'),
+      );
     }
   }
 
-  private find(ctx: TertiaryCtx, enrolmentId: string) {
-    return this.prisma.tertiary_admission_identifiers.findFirst({
+  private find(
+    tx: Prisma.TransactionClient,
+    ctx: TertiaryCtx,
+    enrolmentId: string,
+  ) {
+    return tx.tertiary_admission_identifiers.findFirst({
       where: { enrolment_id: enrolmentId, ...scopeWhere(ctx) },
       select: IDENTIFIER_SELECT,
     });

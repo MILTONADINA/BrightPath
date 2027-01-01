@@ -586,6 +586,7 @@ Anchors named in the Test Coverage Map are `JEST-CASE <file>::<describe> <it>` s
 *   **J094-AC2** Registration sources, windows and grade terms treat a semester without a link to the same tenant and school as absent.
 *   **J094-AC3** Only the newest unchanged draft for that school and period may be published. Recheck authority in the transaction. Missing or ambiguous year refuses before any write and allows retry with the same intent.
 *   **J094-AC4** Derive the key from the selected academic year and period name. Keep the same intent through retries and reverted edits in the same school.
+*   **J094-R2 (PROVISIONAL)** Dean sections read only the acting school’s linked semester. Publication and replay require live session assurance after the school lock. A missing draft releases the request key.
 
 #### Scenario: Switching from semesters to blocks keeps history and infers no dates (BP-BLUEPRINT-0504-AC-001 / BP-BLUEPRINT-0504-001)
 *   **Given** a profile switching from semesters to blocks across an effective date

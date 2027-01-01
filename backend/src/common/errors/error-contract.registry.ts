@@ -45,7 +45,6 @@ import {
   WAVE_A2_ERROR_ROWS,
   WAVE_A2_LEGACY_ALIASES,
 } from './error-contract-wave-a2-rows';
-import { WAVE_F_ERROR_ROWS } from './error-contract-wave-f-rows';
 import {
   WAVE_C1_ERROR_ROWS,
   WAVE_C1_LEGACY_ALIASES,

@@ -394,6 +394,8 @@ describe('SEC-045/046 ledger settlement against stale legacy invoice over HTTP',
       expect.objectContaining({
         text: 'Reminder: Invoice INV-ATTACK for Test Learner has an outstanding balance of KES 60.00.',
       }),
+      // P3-34: the learner whose guardian hold is asked again before sending.
+      STUDENT,
     );
   });
 

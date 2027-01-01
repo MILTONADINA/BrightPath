@@ -128,6 +128,14 @@ describe.each(['registration_policy', 'late_transition_policy'])(
           }),
         },
         tertiary_offering_publications: { findMany: () => [], count: () => 0 },
+        // The semester belongs to this school (feature 88, the semester fence).
+        tertiary_semester_links: table([
+          {
+            tenant_id: TENANT,
+            organization_id: schoolId,
+            semester_id: 'semester',
+          },
+        ]),
         tertiary_course_reservations: table([]),
         tertiary_course_versions: table([]),
         tertiary_catalogue_publications: table([]),
@@ -211,6 +219,7 @@ describe.each(['registration_policy', 'late_transition_policy'])(
             latePermissionId: 'permission',
             offeringIds: ['course'],
             windowSemester: {
+              id: 'semester',
               registration_start: new Date(0),
               add_drop_deadline: new Date(1),
             },

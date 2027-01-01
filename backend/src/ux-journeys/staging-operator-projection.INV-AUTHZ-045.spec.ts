@@ -118,12 +118,12 @@ const BOOTSTRAP_OPERATOR = [
   'ops.signal_inventory.approve',
   'ops.signal_inventory.draft',
   'ops.webhook_retention.manage',
-  // J056: the platform performance duty.
-  'platform.performance.read',
-  // J111: rostered for either catalogue duty, with a live grant.
-  'platform.feature_catalogue.list',
   // P5-44: the country profile catalogue, roster duty plus live grant.
   'platform.country_profile.publish',
+  // J111: rostered for either catalogue duty, with a live grant.
+  'platform.feature_catalogue.list',
+  // J056: the platform performance duty.
+  'platform.performance.read',
   'profile.budget.record',
   'profile.claims.check',
   'profile.claims.tenant_read',

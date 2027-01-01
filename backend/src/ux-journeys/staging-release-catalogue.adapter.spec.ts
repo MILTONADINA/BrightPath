@@ -126,10 +126,10 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
         'BP-SAAS-ACTIVATE-001',
         'BP-TENANT-PROVISION-001',
         'BP-TENANT-RESTRICT-001',
-        // J168: the operator's own duty rules, by the live grant alone.
-        'access.duty_rules.platform.draft_list',
         // J111: no release row; answered to the holder of its stored duty.
         'platform.plan_entitlements.list',
+        // J168: the operator's own duty rules, by the live grant alone.
+        'access.duty_rules.platform.draft_list',
         // Operator screens (J023-J027): vocabulary; answered per person only.
         'profile.claims.tenant_read',
         'profile.claims.check',

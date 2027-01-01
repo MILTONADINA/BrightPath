@@ -28,6 +28,7 @@ describe('FR-002 attendance capture grant', () => {
         organizationId: 'org-A',
         role: 'teacher',
         capability: ATTENDANCE_CAPTURE_CAPABILITY,
+        requiresFactor: true,
       },
     ]);
     expect(store.access_grants.findMany).toHaveBeenCalledWith(

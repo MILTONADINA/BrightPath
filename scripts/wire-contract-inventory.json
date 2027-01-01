@@ -1,12 +1,12 @@
 {
   "totals": {
-    "fields": 501,
-    "decimal": 201,
-    "date": 300,
-    "mappedFields": 50,
-    "mappings": 55,
-    "unmapped": 451,
-    "handlersWithResponseDto": 1165
+    "fields": 511,
+    "decimal": 204,
+    "date": 307,
+    "mappedFields": 54,
+    "mappings": 59,
+    "unmapped": 457,
+    "handlersWithResponseDto": 1220
   },
   "mapped": [
     {
@@ -152,7 +152,7 @@
       "dtoFile": "backend/src/tenancy-lifecycle/dto/activation-offers.dto.ts",
       "projected": true,
       "handler": "backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts:72",
-      "decimalScale": 2
+      "decimalScale": 3
     },
     {
       "model": "commercial_offers",
@@ -280,13 +280,24 @@
     },
     {
       "model": "invoices",
+      "field": "amount_paid",
+      "kind": "Decimal",
+      "dto": "StudentOutstandingInvoiceResponseDto",
+      "property": "amount_paid",
+      "dtoFile": "backend/src/finance/dto/student-outstanding-invoice-response.dto.ts",
+      "projected": true,
+      "handler": "backend/src/finance/finance-student-unpaid-invoices.controller.ts:51",
+      "decimalScale": 2
+    },
+    {
+      "model": "invoices",
       "field": "balance",
       "kind": "Decimal",
       "dto": "StudentOutstandingInvoiceResponseDto",
       "property": "balance",
       "dtoFile": "backend/src/finance/dto/student-outstanding-invoice-response.dto.ts",
-      "projected": false,
-      "handler": "backend/src/finance/finance-student-unpaid-invoices.controller.ts:48",
+      "projected": true,
+      "handler": "backend/src/finance/finance-student-unpaid-invoices.controller.ts:51",
       "decimalScale": 2
     },
     {
@@ -296,8 +307,8 @@
       "dto": "StudentOutstandingInvoiceResponseDto",
       "property": "due_date",
       "dtoFile": "backend/src/finance/dto/student-outstanding-invoice-response.dto.ts",
-      "projected": false,
-      "handler": "backend/src/finance/finance-student-unpaid-invoices.controller.ts:48"
+      "projected": true,
+      "handler": "backend/src/finance/finance-student-unpaid-invoices.controller.ts:51"
     },
     {
       "model": "invoices",
@@ -306,8 +317,8 @@
       "dto": "StudentOutstandingInvoiceResponseDto",
       "property": "total_amount",
       "dtoFile": "backend/src/finance/dto/student-outstanding-invoice-response.dto.ts",
-      "projected": false,
-      "handler": "backend/src/finance/finance-student-unpaid-invoices.controller.ts:48",
+      "projected": true,
+      "handler": "backend/src/finance/finance-student-unpaid-invoices.controller.ts:51",
       "decimalScale": 2
     },
     {
@@ -381,6 +392,39 @@
       "projected": false,
       "handler": "backend/src/finance/payments-gateway.controller.ts:60",
       "decimalScale": 2
+    },
+    {
+      "model": "procurement_lines",
+      "field": "amount",
+      "kind": "Decimal",
+      "dto": "PurchaseLineViewDto",
+      "property": "amount",
+      "dtoFile": "backend/src/purchases/purchases.dto.ts",
+      "projected": true,
+      "handler": "backend/src/purchases/purchases.controller.ts:59",
+      "decimalScale": 4
+    },
+    {
+      "model": "procurement_order_lines",
+      "field": "amount",
+      "kind": "Decimal",
+      "dto": "PurchaseLineViewDto",
+      "property": "amount",
+      "dtoFile": "backend/src/purchases/purchases.dto.ts",
+      "projected": true,
+      "handler": "backend/src/purchases/purchases.controller.ts:87",
+      "decimalScale": 4
+    },
+    {
+      "model": "procurement_orders",
+      "field": "total",
+      "kind": "Decimal",
+      "dto": "IssuedPurchaseDto",
+      "property": "total",
+      "dtoFile": "backend/src/purchases/purchases.dto.ts",
+      "projected": true,
+      "handler": "backend/src/purchases/purchases.controller.ts:87",
+      "decimalScale": 4
     },
     {
       "model": "progression_policy_intents",
@@ -1198,7 +1242,7 @@
       "table": "collection_settlements",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance-adjustments/finance-corrections-headroom.helper.ts:58"
+      "serializer": "backend/src/alumni/alumni-finance-linkable.helper.ts:19"
     },
     {
       "model": "comm_outbox",
@@ -1506,14 +1550,14 @@
       "table": "finance_fee_items",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance-collection/fee-policy/finance-fee-item-rules.helper.ts:102"
+      "serializer": "backend/src/finance-collection/fee-policy/finance-fee-item-rules.helper.ts:103"
     },
     {
       "model": "finance_obligation_batch_items",
       "table": "finance_obligation_batch_items",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance-collection/fee-policy/finance-fee-item-rules.helper.ts:150"
+      "serializer": "backend/src/finance-collection/fee-policy/finance-fee-item-rules.helper.ts:151"
     },
     {
       "model": "finance_obligation_batches",
@@ -1737,21 +1781,21 @@
       "table": "hr_employment_versions",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/staff/employment-relationships-terms.helper.ts:165"
+      "serializer": "backend/src/staff/employment-relationships-exit.helper.ts:139"
     },
     {
       "model": "hr_employment_versions",
       "table": "hr_employment_versions",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/staff/employment-relationships-terms.helper.ts:165"
+      "serializer": "backend/src/staff/employment-relationships-exit.helper.ts:139"
     },
     {
       "model": "hr_employment_versions",
       "table": "hr_employment_versions",
       "field": "proof_date",
       "kind": "Date",
-      "serializer": "backend/src/staff/employment-relationships-terms.helper.ts:165"
+      "serializer": "backend/src/staff/employment-relationships-exit.helper.ts:139"
     },
     {
       "model": "hr_employments",
@@ -1766,6 +1810,48 @@
       "field": "effective_to",
       "kind": "Date",
       "serializer": "backend/src/attendance/attendance-commit-actor/staff-exit-instant.helper.ts:25"
+    },
+    {
+      "model": "hr_partition_conduct",
+      "table": "hr_partition_conduct",
+      "field": "occurred_on",
+      "kind": "Date",
+      "serializer": "NONE"
+    },
+    {
+      "model": "hr_partition_health",
+      "table": "hr_partition_health",
+      "field": "review_on",
+      "kind": "Date",
+      "serializer": "NONE"
+    },
+    {
+      "model": "hr_partition_identity",
+      "table": "hr_partition_identity",
+      "field": "expires_on",
+      "kind": "Date",
+      "serializer": "NONE"
+    },
+    {
+      "model": "hr_partition_performance",
+      "table": "hr_partition_performance",
+      "field": "reviewed_on",
+      "kind": "Date",
+      "serializer": "NONE"
+    },
+    {
+      "model": "hr_partition_qualifications",
+      "table": "hr_partition_qualifications",
+      "field": "awarded_on",
+      "kind": "Date",
+      "serializer": "NONE"
+    },
+    {
+      "model": "hr_partition_safeguarding",
+      "table": "hr_partition_safeguarding",
+      "field": "checked_on",
+      "kind": "Date",
+      "serializer": "NONE"
     },
     {
       "model": "identifier_mappings",
@@ -1906,13 +1992,6 @@
       "field": "unit_price",
       "kind": "Decimal",
       "serializer": "backend/src/finance/fee-structure-update.helper.ts:89"
-    },
-    {
-      "model": "invoices",
-      "table": "invoices",
-      "field": "amount_paid",
-      "kind": "Decimal",
-      "serializer": "backend/src/admin/admin-cost-metrics.service.ts:98"
     },
     {
       "model": "invoices",
@@ -2115,7 +2194,7 @@
       "table": "ledger_allocations",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance-collection/ledger/ledger-allocation.helper.ts:142"
+      "serializer": "backend/src/finance-collection/ledger/ledger-allocation.helper.ts:143"
     },
     {
       "model": "library_books",
@@ -2472,14 +2551,14 @@
       "table": "payment_reversals",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance/payment-reversal-core.helper.ts:163"
+      "serializer": "backend/src/finance-collection/ledger/ledger-headroom.helper.ts:552"
     },
     {
       "model": "payments",
       "table": "payments",
       "field": "payment_date",
       "kind": "Date",
-      "serializer": "backend/src/billing/bank-transfer-review-projection.helper.ts:74"
+      "serializer": "backend/src/alumni/alumni-finance-linkable.helper.ts:34"
     },
     {
       "model": "payroll_calculations",
@@ -2640,7 +2719,7 @@
       "table": "plan_addon_catalog",
       "field": "price",
       "kind": "Decimal",
-      "serializer": "backend/src/billing/billing-catalog.service.ts:34"
+      "serializer": "backend/src/billing/billing-catalog.service.ts:45"
     },
     {
       "model": "plan_definitions",
@@ -2661,7 +2740,7 @@
       "table": "plan_feature_catalog",
       "field": "base_price",
       "kind": "Decimal",
-      "serializer": "backend/src/billing/billing-catalog.service.ts:16"
+      "serializer": "backend/src/billing/billing-catalog.service.ts:17"
     },
     {
       "model": "plan_instances",
@@ -2829,7 +2908,7 @@
       "table": "recruitment_employment_relationships",
       "field": "start_date",
       "kind": "Date",
-      "serializer": "backend/src/recruitment/recruitment-conversion.service.ts:59"
+      "serializer": "backend/src/recruitment/recruitment-conversion.service.ts:61"
     },
     {
       "model": "recruitment_offers",
@@ -3487,7 +3566,14 @@
       "table": "tertiary_registration_policies",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/university/university-course-draft.helper.ts:134"
+      "serializer": "backend/src/university/registration-rules/registration-rules.terms.ts:114"
+    },
+    {
+      "model": "tertiary_rule_events",
+      "table": "tertiary_rule_events",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/university/registration-rules/registration-rules.service.ts:44"
     },
     {
       "model": "tertiary_section_policies",

@@ -1862,6 +1862,21 @@
       "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
     },
     {
+      "handler": "EmploymentRelationshipsBoundaryController.scheduleExit",
+      "purpose": "ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "EmploymentRelationshipsBoundaryController.cancelExit",
+      "purpose": "ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "EmploymentLinkageProposalController.confirm",
+      "purpose": "ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
       "handler": "ApproverNominationsController.name",
       "purpose": "ROLE_GRANT",
       "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"

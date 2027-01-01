@@ -135,6 +135,9 @@ PurposeElevationGuard uses password + TOTP, purpose, session and BFF generation.
 - RoleGrantsController.revoke: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - RoleGrantsController.issuePlatform: PLATFORM_ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - RoleGrantsController.revokePlatform: PLATFORM_ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- EmploymentRelationshipsBoundaryController.scheduleExit: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- EmploymentRelationshipsBoundaryController.cancelExit: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- EmploymentLinkageProposalController.confirm: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - ApproverNominationsController.name: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - ApproverNominationsController.withdraw: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - SchoolCapabilityGrantsController.grant: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF

@@ -12,7 +12,8 @@
 --   hr_partition_contact, hr_linkages, hr_exit_transitions, hr_staff_assignments,
 --   hr_employment_versions, hr_employments, then the function bp_hr_append_only_guard().
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261229224300_hr_staff_assignment_lifecycle,
+--   (20261230031359_17_employment_linkage_and_partition_values,
+--   20261229224300_hr_staff_assignment_lifecycle,
 --   20261229224200_boarding_placement_assignment_lifecycle,
 --   20261229224100_boarding_welfare_assignment_lifecycle,
 --   20261126235000_scoped_access_path_indexes).

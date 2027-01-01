@@ -1,6 +1,6 @@
 {
  "verdict": "PARTIAL",
- "head": "5220f65d64d16730e7ca3a46dd1e3fbcb3ea1a35 (code head; the commit after it adds only this report)",
+ "head": "695bf069ca001637df81a83748312e8d4411e628 (code head; the commit after it adds only this report)",
  "branch": "feature/cloud-b0101-offerings-j086",
  "base": "origin/feature/base-offerings-j086-20261231 de4b49412a, with origin/dev dddcf09693 merged once (419b1664d1). Generated files taken from dev and rewritten by their writers.",
  "items": [
@@ -37,22 +37,22 @@
   {
    "item": "portal screen",
    "final": "no",
-   "missing": "/tertiary/offering-approvals works and is tested (apps/portal/src/tests/pages/FR-021.offering-approvals.test.tsx), but apps/portal/src/tests/receipts/g52-receipt-census.test.ts (already red on dev) now also lists pages/tertiary/offering-approvals/DraftForm.tsx, OfferingApprovalsPage.tsx, pages/tertiary/offering-section-mappings/MappingForm.tsx, OfferingSectionMappingsPage.tsx and, as intent-less writers, lib/api/tertiary-offering-drafts.ts and tertiary-offering-section-mappings.ts. No receipt suite written and neither census ledger edited"
+   "missing": "/tertiary/offering-approvals works and is tested (apps/portal/src/tests/pages/FR-021.offering-approvals.test.tsx), but (a) fault 4's step-up case is not driven on either screen: they use the shared transport retry and keep one intent id per content, tested for a lost answer and an undone edit only; (b) apps/portal/src/tests/receipts/g52-receipt-census.test.ts, already red on dev, also lists files of this branch: added by this brief pages/tertiary/offering-approvals/DraftForm.tsx, OfferingApprovalsPage.tsx and (intent-less writer) lib/api/tertiary-offering-drafts.ts; already on the base branch pages/tertiary/offering-section-mappings/MappingForm.tsx, OfferingSectionMappingsPage.tsx and lib/api/tertiary-offering-section-mappings.ts. No receipt suite written, neither census ledger edited"
   }
  ],
  "tests": {
-  "offering_route_spec": "Tests: 24 passed, 24 total",
+  "offering_route_spec": "jest src/university/FR-021: Tests: 93 passed, 93 total",
   "backend": "jest src/university src/timetable src/release-catalogue src/release-authority src/common: Test Suites: 23 failed, 1211 passed, 1234 total; Tests: 45 failed, 17932 passed, 17977 total (before the last four route tests). No failing name that origin/dev dddcf09693 or the merge 419b1664d1 lacks",
   "portal": "vitest run: Test Files 14 failed | 3518 passed (3532); Tests 41 failed | 31098 passed (31139). The same 14 files on origin/dev: 41 failed, and no failing name that dev lacks",
-  "types_lint": "backend tsc --noEmit 0 errors; portal typecheck 0 errors; eslint clean on changed files",
+  "types_lint": "backend tsc --noEmit 0 errors and eslint clean on the last changed files at head; portal typecheck 0 errors",
   "pins": "node scripts/census-pins.mjs --check: PASS, no REFUSED line",
-  "gitleaks": "gitleaks git --log-opts=origin/dev..HEAD: no leaks found, exit 0, before each push"
+  "gitleaks": "gitleaks git --log-opts=origin/dev..HEAD: no leaks found, exit 0, before each push",
+  "backend_touched_folders": "jest on the folders of every backend file changed after the merge, plus src/lms src/course-enrolments src/auth/role-grants: Test Suites: 23 failed, 1333 passed, 1356 total; Tests: 44 failed, 18753 passed, 18797 total. Names new against the saved dev and merge lists are five in src/auth/role-grants (listed under reds_by_name.role_grants), seen red on origin/dev earlier in this session"
  },
  "not_run": [
   "migration 20270101090000 against a real PostgreSQL",
   "Dart client regeneration (left to landing by the rules)",
-  "full backend suite and the canonical Docker verification",
-  "step-up retry driven on the two screens (shared transport, not re-tested here)"
+  "full backend suite and the canonical Docker verification"
  ],
  "landing": [
   "Renumber 20261229225700 (sorts before dev's newest) and 20270101090000",
@@ -69,7 +69,8 @@
   "A stored offering with no school can be claimed by a school holder through draft and publish",
   "The older FR-016 tertiary offering publication is unchanged",
   "Mapping create and end stay with academic.timetable.manage",
-  "The offering operations are pending, on no release list; the page is in NOT_IN_RELEASE_BUILD"
+  "The offering operations are pending, on no release list; the page is in NOT_IN_RELEASE_BUILD",
+  "A stored answer is read only in the school the repeating request names"
  ],
  "changed_existing_tests": [
   "createCourseOffering cases removed with the legacy route (backend university-write.service and controller specs) and the unused portal client (apps/portal/src/tests/lib/api/tertiary.test.ts)",
@@ -78,9 +79,9 @@
  ],
  "process_notes": [
   "A repository hook refused git checkout during the merge; conflicts were resolved by editing content, and generated files were written from git show origin/dev:<path>",
-  "The clone is shallow: the four banned commits were not found in it, which does not prove their absence beyond it"
+  "GitHub compare of each banned commit (012b1416b8, 2b1a9d22df, a432f79de9, fd6f990fd5) against this branch answers 'diverged': none is an ancestor of it"
  ],
- "hand_written_lines": "about 2700 inserted, 400 deleted after the merge, excluding generated files",
+ "hand_written_lines": "about 2800 inserted, 400 deleted after the merge, excluding generated files",
  "reds_by_name": {
   "backend": [
    "ADR-007 TCB measurement import closure › a measured module value-imports no unmeasured module outside the allowlist",
@@ -171,6 +172,13 @@
    "src/tests/version-actions/portal-version-actions.test.tsx > J049 > freezes indeterminate entries and retries the identical intent and payload",
    "src/tests/version-actions/portal-version-actions.test.tsx > J049 > sends the DTO shape; stale refusal keeps the draft, success shows new and original versions",
    "src/tests/wave-e/attendance-wrappers.openapi.test.ts > attendance wrappers against the published contract > covers every backend-calling export of the two wrapper modules"
+  ],
+  "role_grants": [
+   "INV-AUTHZ-355 every writer of a profile row › is in the closed list, the stated number of times",
+   "OWNER-GRANT-001 DenyAll grant-source rebinding › BP-GRANT-REBIND-RATCHET: label-gated list A controllers only shrink",
+   "OWNER-GRANT-001 DenyAll grant-source rebinding › DenyAllCommCapabilityGrants gives way to the stored named grants in exactly its bound modules",
+   "OWNER-GRANT-001 DenyAll grant-source rebinding › enumerates every DenyAll* source definition (a new or removed one fails here)",
+   "OWNER-GRANT-001 closed catalogue › the @Roles rank map is never the grant source (gate [37])"
   ]
  }
 }

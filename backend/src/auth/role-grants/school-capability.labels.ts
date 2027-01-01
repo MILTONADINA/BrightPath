@@ -335,6 +335,12 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'lms.unlocking.graph.write': 'Set the order in which content unlocks',
     'lms.unlocking.override': 'Unlock content early for a learner',
     'lms.unlocking.state.read': "View learners' unlocking progress",
+    'lms.governance.lms_capability_profile.manage':
+      'Review online learning capabilities',
+    'lms.governance.lms_external_resource_registry.manage':
+      'Review external learning resources',
+    'lms.governance.lms_transfer_limits.manage':
+      'Review learning transfer limits',
     'lms.assignment.author': 'Write online assignments',
     'lms.quiz.accommodation.record': 'Record quiz accommodations for learners',
   },

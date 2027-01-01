@@ -9445,6 +9445,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/lms/forums/{forumId}/posts',
     tags: ['LMS'],
   },
+  LmsGovernanceController_history: {
+    method: 'GET',
+    path: '/api/v1/lms/governance/{family}/versions',
+    tags: ['LMS Governance'],
+  },
+  LmsGovernanceController_publish: {
+    method: 'POST',
+    path: '/api/v1/lms/governance/{family}/versions',
+    tags: ['LMS Governance'],
+  },
+  LmsGovernanceController_sources: {
+    method: 'GET',
+    path: '/api/v1/lms/governance/{family}/sources',
+    tags: ['LMS Governance'],
+  },
   LmsMaterialContentController_read: {
     method: 'GET',
     path: '/api/v1/lms/materials/{id}/content',
@@ -9748,6 +9763,11 @@ export const API_OPERATIONS = {
   LocalePolicyRightsController_read: {
     method: 'GET',
     path: '/api/v1/privacy/rights-cases/{id}',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicySchoolVariantsController_list: {
+    method: 'GET',
+    path: '/api/v1/academic/institution-schema-variants/in-force',
     tags: ['Locale Policy'],
   },
   LocalePolicySettingsController_view: {
@@ -12237,6 +12257,26 @@ export const API_OPERATIONS = {
       'x-brightpath-operation': 'PROGRESSION_POLICY_READ',
     },
   },
+  ProgressionPolicyReferencesController_add: {
+    method: 'POST',
+    path: '/api/v1/progression/policy-references',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'ZERO_OR_ONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_REFERENCE_ADD',
+    },
+  },
+  ProgressionPolicyReferencesController_list: {
+    method: 'GET',
+    path: '/api/v1/progression/policy-references',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'NONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_REFERENCE_LIST',
+    },
+  },
   ProviderCallbackController_receive: {
     method: 'POST',
     path: '/api/v1/integrations/callbacks/{providerOperation}',
@@ -13312,6 +13352,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/access/duty-rules/school/drafts/{id}/publications',
     tags: ['Access - Duty rules'],
   },
+  SchoolInstitutionTypeController_list: {
+    method: 'GET',
+    path: '/api/v1/organization/school-institution-types',
+    tags: ['Organization'],
+  },
+  SchoolInstitutionTypeController_pick: {
+    method: 'POST',
+    path: '/api/v1/organization/school-institution-types/{id}',
+    tags: ['Organization'],
+  },
   SchoolMoveController_move: {
     method: 'POST',
     path: '/api/v1/organization/schools/{id}/move',
@@ -14311,6 +14361,21 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/staffing/schools/{organizationId}/subject-assignments/versions/{versionId}/publication',
     tags: ['HOD'],
+  },
+  SubjectCatalogueController_draft: {
+    method: 'POST',
+    path: '/api/v1/subject-catalogue/drafts',
+    tags: ['Subject catalogue'],
+  },
+  SubjectCatalogueController_list: {
+    method: 'GET',
+    path: '/api/v1/subject-catalogue/drafts',
+    tags: ['Subject catalogue'],
+  },
+  SubjectCatalogueController_publish: {
+    method: 'POST',
+    path: '/api/v1/subject-catalogue/drafts/{draftId}/publish',
+    tags: ['Subject catalogue'],
   },
   SubjectsAdminController_create: {
     method: 'POST',

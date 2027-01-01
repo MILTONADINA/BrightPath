@@ -16,6 +16,14 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  // J143/J144/J190 BM-242: pending registration, no release admission.
+  // merge-receipts/verifier-codex-old-governance-a9a6d453e8.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'lms.governance.record.sources': 'GET /api/v1/lms/governance/:family/sources',
+  'lms.governance.record.history':
+    'GET /api/v1/lms/governance/:family/versions',
+  'lms.governance.record.publish':
+    'POST /api/v1/lms/governance/:family/versions',
   'platform.plan_entitlements.list': 'GET /api/v1/platform/plan-entitlements',
   'platform.plan_entitlements.choices':
     'GET /api/v1/platform/plan-entitlements/choices',
@@ -331,6 +339,10 @@ const PINNED: Record<string, string> = {
   'progression.policy.versions.list': 'GET /api/v1/progression/policy-versions',
   'progression.policy.version.read':
     'GET /api/v1/progression/policy-versions/:id',
+  'progression.policy.reference.add':
+    'POST /api/v1/progression/policy-references',
+  'progression.policy.references.list':
+    'GET /api/v1/progression/policy-references',
   'academic.assessment_definition.list': 'GET /api/v1/academic/assessments',
   'academic.assessment_assignment.list_school':
     'GET /api/v1/academic/assessment-assignments/school',
@@ -442,6 +454,14 @@ const PINNED: Record<string, string> = {
   'academic.level_structure.read': 'GET /api/v1/academic/level-structures/:id',
   'academic.subject.list': 'GET /api/v1/academic/subject-versions',
   'academic.subject.read': 'GET /api/v1/academic/subject-versions/:id',
+  // J115, BM-242: pin the three new core designation bindings, not release admission.
+  // Review: merge-receipts/verifier-old-academic-1fb8975992.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'academic.subject_catalogue.draft': 'POST /api/v1/subject-catalogue/drafts',
+  'academic.subject_catalogue.draft_list':
+    'GET /api/v1/subject-catalogue/drafts',
+  'academic.subject_catalogue.publish':
+    'POST /api/v1/subject-catalogue/drafts/:draftId/publish',
   'academic.locale_policy.read': 'GET /api/v1/settings/locale-policy',
   'academic.cohort.publish': 'POST /api/v1/academic/cohorts',
   'academic.cohort.supersede':
@@ -558,6 +578,14 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/timetables/student/:studentId/projection',
   'timetable.version.withdraw': 'POST /api/v1/timetables/versions/:id/withdraw',
   // Feature 38 FR-015 (ledger BM-242): pinned as new ids.
+  // Feature 24 SV-10 (ledger BM-242): pinned as new ids.
+  'school.institution_type.list':
+    'GET /api/v1/organization/school-institution-types',
+  'school.institution_type.pick':
+    'POST /api/v1/organization/school-institution-types/:id',
+  // Feature 24 SV-5 (ledger BM-242): pinned as a new id.
+  'locale.schema_variant.in_force_list':
+    'GET /api/v1/academic/institution-schema-variants/in-force',
   'transport.handover_authority.issue':
     'POST /api/v1/transport/handover-authorities',
   'transport.handover_authority.revoke':

@@ -21,13 +21,13 @@ import { LmsRecordGuard, RecordAccess } from './lms-record-authority.service';
 import { LmsRecordChoices } from './lms-record-choices.service';
 import { LmsRecordService } from './lms-record.service';
 import {
-  MediaDraftDto,
-  PublishRecordDto,
-  RecordChoicePageDto,
-  RecordChoicesDto,
-  RecordDraftReceiptDto,
-  RecordPageDto,
-  RecordWindowDto,
+  LmsMediaDraftDto,
+  LmsPublishRecordDto,
+  LmsRecordChoicePageDto,
+  LmsRecordChoicesDto,
+  LmsRecordDraftReceiptDto,
+  LmsRecordPageDto,
+  LmsRecordWindowDto,
 } from './lms-record.dto';
 import { LmsEvidenceReceiptDto } from './lms-measurement.dto';
 
@@ -46,24 +46,26 @@ export class LmsMediaRecordsController {
   @Get()
   @RecordAccess('media', 'read')
   @ApiOperation({ summary: 'Drafts and published history, newest first' })
-  @ProjectedResponse(RecordPageDto)
-  list(@Query() query: RecordWindowDto): Promise<RecordPageDto> {
+  @ProjectedResponse(LmsRecordPageDto)
+  list(@Query() query: LmsRecordWindowDto): Promise<LmsRecordPageDto> {
     return this.records.list('media', query.after);
   }
 
   @Get('choices')
   @RecordAccess('media', 'draft')
   @ApiOperation({ summary: 'One page of what a draft can name' })
-  @ProjectedResponse(RecordChoicePageDto)
-  options(@Query() query: RecordChoicesDto): Promise<RecordChoicePageDto> {
+  @ProjectedResponse(LmsRecordChoicePageDto)
+  options(
+    @Query() query: LmsRecordChoicesDto,
+  ): Promise<LmsRecordChoicePageDto> {
     return this.choices.list(query);
   }
 
   @Post('drafts')
   @RecordAccess('media', 'draft')
   @ApiOperation({ summary: 'Draft a record or its withdrawal' })
-  @ProjectedResponse(RecordDraftReceiptDto, { created: true })
-  draft(@Body() body: MediaDraftDto): Promise<RecordDraftReceiptDto> {
+  @ProjectedResponse(LmsRecordDraftReceiptDto, { created: true })
+  draft(@Body() body: LmsMediaDraftDto): Promise<LmsRecordDraftReceiptDto> {
     return this.records.draft('media', {
       intentId: body.intentId,
       action: body.action,
@@ -82,11 +84,11 @@ export class LmsMediaRecordsController {
 
   @Post('drafts/:draftId/publish')
   @RecordAccess('media', 'publish')
-  @ApiOperation({ summary: 'Publish another person\'s newest draft' })
+  @ApiOperation({ summary: "Publish another person's newest draft" })
   @ProjectedResponse(LmsEvidenceReceiptDto, { created: true })
   publish(
     @Param('draftId', ParseUUIDPipe) draftId: string,
-    @Body() body: PublishRecordDto,
+    @Body() body: LmsPublishRecordDto,
   ): Promise<LmsEvidenceReceiptDto> {
     return this.records.publish(
       'media',

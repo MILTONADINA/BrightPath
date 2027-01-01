@@ -21,13 +21,13 @@ import { LmsRecordGuard, RecordAccess } from './lms-record-authority.service';
 import { LmsRecordChoices } from './lms-record-choices.service';
 import { LmsRecordService } from './lms-record.service';
 import {
-  CompletionDraftDto,
-  PublishRecordDto,
-  RecordChoicePageDto,
-  RecordChoicesDto,
-  RecordDraftReceiptDto,
-  RecordPageDto,
-  RecordWindowDto,
+  LmsCompletionDraftDto,
+  LmsPublishRecordDto,
+  LmsRecordChoicePageDto,
+  LmsRecordChoicesDto,
+  LmsRecordDraftReceiptDto,
+  LmsRecordPageDto,
+  LmsRecordWindowDto,
 } from './lms-record.dto';
 import { LmsEvidenceReceiptDto } from './lms-measurement.dto';
 
@@ -46,41 +46,49 @@ export class LmsCompletionRecordsController {
   @Get()
   @RecordAccess('completion', 'read')
   @ApiOperation({ summary: 'Drafts and published history, newest first' })
-  @ProjectedResponse(RecordPageDto)
-  list(@Query() query: RecordWindowDto): Promise<RecordPageDto> {
+  @ProjectedResponse(LmsRecordPageDto)
+  list(@Query() query: LmsRecordWindowDto): Promise<LmsRecordPageDto> {
     return this.records.list('completion', query.after);
   }
 
   @Get('choices')
   @RecordAccess('completion', 'draft')
   @ApiOperation({ summary: 'One page of what a draft can name' })
-  @ProjectedResponse(RecordChoicePageDto)
-  options(@Query() query: RecordChoicesDto): Promise<RecordChoicePageDto> {
+  @ProjectedResponse(LmsRecordChoicePageDto)
+  options(
+    @Query() query: LmsRecordChoicesDto,
+  ): Promise<LmsRecordChoicePageDto> {
     return this.choices.list(query);
   }
 
   @Post('drafts')
   @RecordAccess('completion', 'draft')
   @ApiOperation({ summary: 'Draft a record or its withdrawal' })
-  @ProjectedResponse(RecordDraftReceiptDto, { created: true })
-  draft(@Body() body: CompletionDraftDto): Promise<RecordDraftReceiptDto> {
+  @ProjectedResponse(LmsRecordDraftReceiptDto, { created: true })
+  draft(
+    @Body() body: LmsCompletionDraftDto,
+  ): Promise<LmsRecordDraftReceiptDto> {
     return this.records.draft('completion', {
       intentId: body.intentId,
       action: body.action,
       reason: body.reason,
       evidenceRef: body.evidenceRef,
       targetDraftId: body.targetDraftId,
-      content: { course_id: body.courseId, module_id: body.moduleId, learner_id: body.learnerId },
+      content: {
+        course_id: body.courseId,
+        module_id: body.moduleId,
+        learner_id: body.learnerId,
+      },
     });
   }
 
   @Post('drafts/:draftId/publish')
   @RecordAccess('completion', 'publish')
-  @ApiOperation({ summary: 'Publish another person\'s newest draft' })
+  @ApiOperation({ summary: "Publish another person's newest draft" })
   @ProjectedResponse(LmsEvidenceReceiptDto, { created: true })
   publish(
     @Param('draftId', ParseUUIDPipe) draftId: string,
-    @Body() body: PublishRecordDto,
+    @Body() body: LmsPublishRecordDto,
   ): Promise<LmsEvidenceReceiptDto> {
     return this.records.publish(
       'completion',

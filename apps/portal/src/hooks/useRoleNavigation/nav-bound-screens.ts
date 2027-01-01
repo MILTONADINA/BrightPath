@@ -68,6 +68,9 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Operator Signals", href: "/platform-admin/signals", icon: MonitorHeartIcon },
   { label: "Incident Review", href: "/security/incidents", icon: FactCheckIcon },
   { label: "Measurement evidence", href: "/lms/measurement-evidence", icon: FactCheckIcon },
+  { label: "Discussion policy", href: "/lms/discussion-policy", icon: RuleIcon },
+  { label: "Completion records", href: "/lms/completion-records", icon: AssignmentTurnedInIcon },
+  { label: "Lesson media versions", href: "/lms/media-versions", icon: ListAltIcon },
   // operator claims and signals
   { label: "Tenant claims", href: "/platform-admin/tenant-claims", icon: ManageSearchIcon },
   { label: "Check claims", href: "/platform-admin/check-claims", icon: FactCheckIcon },

@@ -9255,6 +9255,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/lms/assignments/{id}',
     tags: ['LMS'],
   },
+  LmsCompletionRecordsController_draft: {
+    method: 'POST',
+    path: '/api/v1/lms/completion-records/drafts',
+    tags: ['LMS governed records'],
+  },
+  LmsCompletionRecordsController_list: {
+    method: 'GET',
+    path: '/api/v1/lms/completion-records',
+    tags: ['LMS governed records'],
+  },
+  LmsCompletionRecordsController_options: {
+    method: 'GET',
+    path: '/api/v1/lms/completion-records/choices',
+    tags: ['LMS governed records'],
+  },
+  LmsCompletionRecordsController_publish: {
+    method: 'POST',
+    path: '/api/v1/lms/completion-records/drafts/{draftId}/publish',
+    tags: ['LMS governed records'],
+  },
   LmsContentConfigController_capabilities: {
     method: 'GET',
     path: '/api/v1/lms/capabilities',
@@ -9309,6 +9329,21 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/lms/topics/{id}/reopen',
     tags: ['LMS Discussion'],
+  },
+  LmsDiscussionRecordsController_draft: {
+    method: 'POST',
+    path: '/api/v1/lms/discussion-policies/drafts',
+    tags: ['LMS governed records'],
+  },
+  LmsDiscussionRecordsController_list: {
+    method: 'GET',
+    path: '/api/v1/lms/discussion-policies',
+    tags: ['LMS governed records'],
+  },
+  LmsDiscussionRecordsController_publish: {
+    method: 'POST',
+    path: '/api/v1/lms/discussion-policies/drafts/{draftId}/publish',
+    tags: ['LMS governed records'],
   },
   LmsDiscussionThreadController_correct: {
     method: 'POST',
@@ -9504,6 +9539,26 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/lms/measurement-evidence',
     tags: ['LMS measurement evidence'],
+  },
+  LmsMediaRecordsController_draft: {
+    method: 'POST',
+    path: '/api/v1/lms/media-representations/drafts',
+    tags: ['LMS governed records'],
+  },
+  LmsMediaRecordsController_list: {
+    method: 'GET',
+    path: '/api/v1/lms/media-representations',
+    tags: ['LMS governed records'],
+  },
+  LmsMediaRecordsController_options: {
+    method: 'GET',
+    path: '/api/v1/lms/media-representations/choices',
+    tags: ['LMS governed records'],
+  },
+  LmsMediaRecordsController_publish: {
+    method: 'POST',
+    path: '/api/v1/lms/media-representations/drafts/{draftId}/publish',
+    tags: ['LMS governed records'],
   },
   LmsOfflineClaimsController_claims: {
     method: 'GET',

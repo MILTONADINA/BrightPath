@@ -16,6 +16,26 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  // J183 J186 J189 / BM-242: two-person LMS records, disabled.
+  // Review: merge-receipts/verifier-b0101-old-evidence.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'lms.discussion.policy.list': 'GET /api/v1/lms/discussion-policies',
+  'lms.discussion.policy.draft': 'POST /api/v1/lms/discussion-policies/drafts',
+  'lms.discussion.policy.publish':
+    'POST /api/v1/lms/discussion-policies/drafts/:draftId/publish',
+  'lms.completion.evidence.list': 'GET /api/v1/lms/completion-records',
+  'lms.completion.evidence.choices':
+    'GET /api/v1/lms/completion-records/choices',
+  'lms.completion.evidence.draft': 'POST /api/v1/lms/completion-records/drafts',
+  'lms.completion.evidence.record':
+    'POST /api/v1/lms/completion-records/drafts/:draftId/publish',
+  'lms.media.representation.list': 'GET /api/v1/lms/media-representations',
+  'lms.media.representation.choices':
+    'GET /api/v1/lms/media-representations/choices',
+  'lms.media.representation.draft':
+    'POST /api/v1/lms/media-representations/drafts',
+  'lms.media.representation.record':
+    'POST /api/v1/lms/media-representations/drafts/:draftId/publish',
   // J188 / BM-242: retained measurement review, disabled pending registration.
   // Review: merge-receipts/verifier-j188-b4c62eb839.json
   // supervisor ruling 2026-12-23, owner confirms before main

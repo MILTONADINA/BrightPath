@@ -33,6 +33,75 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // J183 J186 J189 / BM-242: two-person LMS records, disabled.
+  // Review: merge-receipts/verifier-b0101-old-evidence.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'lms.discussion.policy.list',
+    requirement: 'BP-LMS-DISCUSSION-POLICY-RECORD-001',
+    binding: 'GET /api/v1/lms/discussion-policies',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.discussion.policy.draft',
+    requirement: 'BP-LMS-DISCUSSION-POLICY-RECORD-001',
+    binding: 'POST /api/v1/lms/discussion-policies/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.discussion.policy.publish',
+    requirement: 'BP-LMS-DISCUSSION-POLICY-RECORD-001',
+    binding: 'POST /api/v1/lms/discussion-policies/drafts/:draftId/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.completion.evidence.list',
+    requirement: 'BP-LMS-COMPLETION-RECORD-001',
+    binding: 'GET /api/v1/lms/completion-records',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.completion.evidence.choices',
+    requirement: 'BP-LMS-COMPLETION-RECORD-001',
+    binding: 'GET /api/v1/lms/completion-records/choices',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.completion.evidence.draft',
+    requirement: 'BP-LMS-COMPLETION-RECORD-001',
+    binding: 'POST /api/v1/lms/completion-records/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.completion.evidence.record',
+    requirement: 'BP-LMS-COMPLETION-RECORD-001',
+    binding: 'POST /api/v1/lms/completion-records/drafts/:draftId/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.media.representation.list',
+    requirement: 'BP-LMS-MEDIA-RECORD-001',
+    binding: 'GET /api/v1/lms/media-representations',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.media.representation.choices',
+    requirement: 'BP-LMS-MEDIA-RECORD-001',
+    binding: 'GET /api/v1/lms/media-representations/choices',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.media.representation.draft',
+    requirement: 'BP-LMS-MEDIA-RECORD-001',
+    binding: 'POST /api/v1/lms/media-representations/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.media.representation.record',
+    requirement: 'BP-LMS-MEDIA-RECORD-001',
+    binding: 'POST /api/v1/lms/media-representations/drafts/:draftId/publish',
+    ledger: 'BM-242',
+  },
   // J188 / BM-242: no registered row covers delegated retained-run review.
   // Review: merge-receipts/verifier-j188-b4c62eb839.json
   // supervisor ruling 2026-12-23, owner confirms before main

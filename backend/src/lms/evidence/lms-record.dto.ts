@@ -49,7 +49,7 @@ class DraftBaseDto {
 
 const whenSet = ValidateIf((dto: DraftBaseDto) => dto.action === 'set');
 
-export class DiscussionPolicyDraftDto extends DraftBaseDto {
+export class LmsDiscussionPolicyDraftDto extends DraftBaseDto {
   @ApiPropertyOptional({ minimum: 1 })
   @whenSet
   @IsInt()
@@ -62,14 +62,20 @@ export class DiscussionPolicyDraftDto extends DraftBaseDto {
   quarantineHidesDescendants?: boolean;
 }
 
-export class CompletionDraftDto extends DraftBaseDto {
+export class LmsCompletionDraftDto extends DraftBaseDto {
   @ApiPropertyOptional({ format: 'uuid' }) @whenSet @IsUUID() courseId?: string;
   @ApiPropertyOptional({ format: 'uuid' }) @whenSet @IsUUID() moduleId?: string;
-  @ApiPropertyOptional({ format: 'uuid' }) @whenSet @IsUUID() learnerId?: string;
+  @ApiPropertyOptional({ format: 'uuid' })
+  @whenSet
+  @IsUUID()
+  learnerId?: string;
 }
 
-export class MediaDraftDto extends DraftBaseDto {
-  @ApiPropertyOptional({ format: 'uuid' }) @whenSet @IsUUID() materialId?: string;
+export class LmsMediaDraftDto extends DraftBaseDto {
+  @ApiPropertyOptional({ format: 'uuid' })
+  @whenSet
+  @IsUUID()
+  materialId?: string;
   @ApiPropertyOptional({ format: 'uuid' })
   @whenSet
   @IsUUID()
@@ -88,7 +94,7 @@ export class MediaDraftDto extends DraftBaseDto {
   alternativeMaterialId?: string;
 }
 
-export class PublishRecordDto {
+export class LmsPublishRecordDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() intentId!: string;
   @ApiProperty({ minimum: 0 })
   @IsInt()
@@ -97,14 +103,14 @@ export class PublishRecordDto {
   baseVersion!: number;
 }
 
-export class RecordWindowDto {
+export class LmsRecordWindowDto {
   @ApiPropertyOptional()
   @IsOptional()
   @Matches(/^[0-9]{1,18}$/)
   after?: string;
 }
 
-export class RecordChoicesDto {
+export class LmsRecordChoicesDto {
   @ApiProperty({
     enum: ['course', 'module', 'learner', 'material', 'measurement'],
   })
@@ -120,7 +126,7 @@ export class RecordChoicesDto {
   after?: string;
 }
 
-export class RecordRowDto {
+export class LmsRecordRowDto {
   @ApiProperty() id!: string;
   @ApiProperty() action!: string;
   @ApiProperty() summary!: string;
@@ -131,21 +137,21 @@ export class RecordRowDto {
   @ApiProperty() draftedByMe!: boolean;
   @ApiProperty() newest!: boolean;
 }
-export class RecordPageDto {
+export class LmsRecordPageDto {
   @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
-  @ApiProperty({ type: [RecordRowDto] }) items!: RecordRowDto[];
+  @ApiProperty({ type: [LmsRecordRowDto] }) items!: LmsRecordRowDto[];
   @ApiProperty({ nullable: true, type: String }) nextAfter!: string | null;
 }
-export class RecordChoiceDto {
+export class LmsRecordChoiceDto {
   @ApiProperty() id!: string;
   @ApiProperty() label!: string;
 }
-export class RecordChoicePageDto {
+export class LmsRecordChoicePageDto {
   @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
-  @ApiProperty({ type: [RecordChoiceDto] }) items!: RecordChoiceDto[];
+  @ApiProperty({ type: [LmsRecordChoiceDto] }) items!: LmsRecordChoiceDto[];
   @ApiProperty({ nullable: true, type: String }) nextAfter!: string | null;
 }
-export class RecordDraftReceiptDto {
+export class LmsRecordDraftReceiptDto {
   @ApiProperty() id!: string;
   @ApiProperty() baseVersion!: number;
 }

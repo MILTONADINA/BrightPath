@@ -75,11 +75,26 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'access.duty_rules.platform.draft',
       'access.duty_rules.platform.draft_list',
       'access.duty_rules.platform.publish',
+      // J183 J186 J189 / BM-242: two-person LMS records, disabled.
+      // Review: merge-receipts/verifier-b0101-old-evidence.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'lms.completion.evidence.choices',
+      'lms.completion.evidence.draft',
+      'lms.completion.evidence.list',
+      'lms.completion.evidence.record',
+      'lms.discussion.policy.draft',
+      'lms.discussion.policy.list',
+      'lms.discussion.policy.publish',
       // J188 / BM-242: no trusted device bundle or release execution definition.
       // Review: merge-receipts/verifier-j188-b4c62eb839.json
       // supervisor ruling 2026-12-23, owner confirms before main
       'lms.measurement.evidence.record',
       'lms.measurement.runs.list',
+      // J183 J186 J189: see the note above.
+      'lms.media.representation.choices',
+      'lms.media.representation.draft',
+      'lms.media.representation.list',
+      'lms.media.representation.record',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.

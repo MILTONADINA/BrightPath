@@ -171,6 +171,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/settings/billing/standing': TENANT_OWNER_OPERATIONS['tenant.lifecycle.read'],
   '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
   '/lms/measurement-evidence': 'lms.measurement.evidence.record',
+  // J183 J186 J189: the drafter's grant; the publisher's opens it too (below).
+  '/lms/discussion-policy': 'lms.discussion.policy.draft',
+  '/lms/completion-records': 'lms.completion.evidence.draft',
+  '/lms/media-versions': 'lms.media.representation.draft',
   // Feature 33 AC-MENU-IR: SecurityIncidentReview lists incidents through
   // GET /security-ops/incidents, @RequireSecurityCapability('security.incident.review').
   '/security/incidents': 'security.incident.review',
@@ -200,6 +204,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]>> = Object.freeze({
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
+  '/lms/discussion-policy': 'lms.discussion.policy.publish',
+  '/lms/completion-records': 'lms.completion.evidence.record',
+  '/lms/media-versions': 'lms.media.representation.record',
   // The other drafting grants, and the named approvers (FR-019, SR-010).
   '/records/learners': [
     'activity.participation.record',

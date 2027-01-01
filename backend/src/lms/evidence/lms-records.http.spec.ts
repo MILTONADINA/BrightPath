@@ -22,8 +22,10 @@ import {
 
 jest.mock('../../audit/integrity/audit-legacy-with-fact.helper', () => ({
   writeAuditWithFact: jest.fn(
-    async (tx: { audit_logs: { create: (a: object) => unknown } }, args: object) =>
-      tx.audit_logs.create(args),
+    async (
+      tx: { audit_logs: { create: (a: object) => unknown } },
+      args: object,
+    ) => tx.audit_logs.create(args),
   ),
 }));
 

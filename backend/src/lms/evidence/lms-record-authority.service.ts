@@ -53,7 +53,11 @@ export class LmsRecordAuthority {
     return this.authorized;
   }
 
-  async admit(request: AuthenticatedRequest, family: RecordFamily, act: RecordAct) {
+  async admit(
+    request: AuthenticatedRequest,
+    family: RecordFamily,
+    act: RecordAct,
+  ) {
     const personId = requestGrantPrincipalId(request);
     const tenantId = requestTenantId(request);
     const schoolId = await this.school.actingSchoolId(tenantId, personId);
@@ -77,10 +81,7 @@ export class LmsRecordAuthority {
     if (!(await this.holds(capability, db))) this.deny();
   }
 
-  private async holds(
-    capability: string,
-    db: Db,
-  ) {
+  private async holds(capability: string, db: Db) {
     const { tenantId, schoolId, personId } = this.scope();
     const proven = !!(await loadSessionElevation(db, personId, this.sessionId));
     try {

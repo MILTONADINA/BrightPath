@@ -70,24 +70,31 @@ function table(rows: Row[]) {
   };
   return {
     rows,
-    findMany: async (query: Parameters<typeof find>[0]) => find(query),
-    findFirst: async (query: Parameters<typeof find>[0]) =>
-      find(query)[0] ?? null,
-    create: async ({ data }: { data: Row }) => {
+    findMany: (query: Parameters<typeof find>[0]) =>
+      Promise.resolve(find(query)),
+    findFirst: (query: Parameters<typeof find>[0]) =>
+      Promise.resolve(find(query)[0] ?? null),
+    create: ({ data }: { data: Row }) => {
       const row = { id: randomUUID(), seq: ++seq, ...data };
       rows.push({ published_at: null, published_by: null, ...row });
-      return rows[rows.length - 1];
+      return Promise.resolve(rows[rows.length - 1]);
     },
-    update: async ({ where, data }: { where: Row; data: Row }) =>
-      Object.assign(rows.find((row) => hit(row, where))!, data),
-    groupBy: async ({ where }: { where: Row }) => {
+    update: ({ where, data }: { where: Row; data: Row }) =>
+      Promise.resolve(
+        Object.assign(
+          rows.find((r) => hit(r, where))!,
+          data,
+        ),
+      ),
+    groupBy: ({ where }: { where: Row }) => {
       const found = rows.filter((row) => hit(row, where));
-      return [...new Set(found.map((r) => r.subject_key))].map((key) => ({
-        subject_key: key,
-        _max: {
-          seq: found.filter((r) => r.subject_key === key).at(-1)?.seq,
-        },
-      }));
+      const keys = [...new Set(found.map((r) => r.subject_key))];
+      return Promise.resolve(
+        keys.map((key) => ({
+          subject_key: key,
+          _max: { seq: found.filter((r) => r.subject_key === key).at(-1)?.seq },
+        })),
+      );
     },
   };
 }
@@ -174,8 +181,8 @@ export function world(grants: Row[]) {
     audit_logs: table([]),
     audit_facts: table([]),
     tenant_owner_records: table([]),
-    $executeRaw: async () => 1,
-    $queryRaw: async () => [{ now: new Date() }],
+    $executeRaw: () => Promise.resolve(1),
+    $queryRaw: () => Promise.resolve([{ now: new Date() }]),
     $transaction: (work: (db: object) => Promise<unknown>) => work(store),
   });
   withPrincipalReads(store);

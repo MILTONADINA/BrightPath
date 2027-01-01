@@ -188,6 +188,12 @@ describe('FR-010 prototype modules stay absent', () => {
       // Review: merge-receipts/verifier-j188-b4c62eb839.json
       // supervisor ruling 2026-12-23, owner confirms before main
       ['/lms/measurement-evidence', 'lms.measurement.evidence.record'],
+      // J183 J186 J189 / BM-242: stored school grant on every route.
+      // Review: merge-receipts/verifier-b0101-old-evidence.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/lms/discussion-policy', 'lms.discussion.policy.draft'],
+      ['/lms/completion-records', 'lms.completion.evidence.draft'],
+      ['/lms/media-versions', 'lms.media.representation.draft'],
       // Reviewed (feature 33 AC-MENU-IR): SecurityIncidentReview lists through
       // GET /security-ops/incidents, @RequireSecurityCapability('security.incident.review').
       ['/security/incidents', 'security.incident.review'],

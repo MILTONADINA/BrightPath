@@ -19,6 +19,7 @@
  * the Nest runtime.
  */
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
+import { LMS_RECORD_ENTRIES } from './release-catalogue.lms-record.entries';
 
 /** The only artifact member this backend build can bind (ADR-007-A2). */
 export const BACKEND_ARTIFACT_MEMBER = 'backend';
@@ -1598,6 +1599,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       semantic_digest: `sem.v1:${id}`,
     };
   }),
+  ...LMS_RECORD_ENTRIES,
   ...HANDOVER_AUTHORITY_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {

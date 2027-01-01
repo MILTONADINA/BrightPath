@@ -8,6 +8,9 @@ import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
 // Dashboard & monitoring
 export const DashboardPage = lazyWithRetry(() => import("@/pages/Dashboard"), "DashboardPage");
+export const DiscussionPolicyRecords = lazyWithRetry(() => import("@/pages/lms/records/DiscussionPolicyRecords"), "DiscussionPolicyRecords");
+export const CompletionRecords = lazyWithRetry(() => import("@/pages/lms/records/CompletionRecords"), "CompletionRecords");
+export const MediaRecords = lazyWithRetry(() => import("@/pages/lms/records/MediaRecords"), "MediaRecords");
 export const MeasurementReview = lazyWithRetry(() => import("@/pages/lms/MeasurementReview"), "MeasurementReview");
 export const MonitoringDashboardDirect = lazyWithRetry(
   () => import("@/pages/MonitoringDashboard"),

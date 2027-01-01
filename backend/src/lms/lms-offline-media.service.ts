@@ -46,17 +46,20 @@ export class LmsOfflineMediaService {
     decoders: readonly string[],
   ): Promise<LmsOfflineRepresentationsDto> {
     await this.requireMaterial(actor, materialId, organizationId, READ);
-    const rows = await this.prisma.lms_media_representations.findMany({
+    const versions = await this.prisma.lms_media_representations.findMany({
       where: {
         tenant_id: actor.tenantId,
         organization_id: organizationId,
         material_id: materialId,
         profile_id: this.profile.id,
       },
-      // One chain per profile: only its newest version speaks (a withdrawal).
-      orderBy: { version_no: 'desc' },
-      take: 1,
+      orderBy: [{ version_no: 'desc' }, { byte_size: 'asc' }],
+      take: 100,
     });
+    // One chain per profile: only its newest version speaks (a withdrawal).
+    const rows = versions.filter(
+      (r) => r.version_no === versions[0].version_no,
+    );
     const selection = selectMediaRepresentation(
       rows.map(representationFacts),
       { decoders },

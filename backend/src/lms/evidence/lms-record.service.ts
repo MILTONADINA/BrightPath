@@ -1,9 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  Scope,
-} from '@nestjs/common';
-import type { lms_evidence_drafts } from '@prisma/client';
+import { Injectable, NotFoundException, Scope } from '@nestjs/common';
 import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 import { idempotencyFingerprint } from '../../common/idempotency-fingerprint.helper';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -15,10 +10,9 @@ import {
   recordRefused,
   type RecordFamily,
 } from './lms-record.family';
+import { recordHistory } from './lms-record-history.helper';
 import { RECORD_RULES } from './lms-record.rules';
 import type { RecordDraftInput } from './lms-record.dto';
-
-const PAGE = 25;
 
 @Injectable({ scope: Scope.REQUEST })
 export class LmsRecordService {
@@ -186,49 +180,7 @@ export class LmsRecordService {
     }
   }
 
-  /** Drafts and published history of the acting school, newest first. */
-  async list(family: RecordFamily, after?: string) {
-    const scope = this.authority.scope();
-    const school = {
-      tenant_id: scope.tenantId,
-      organization_id: scope.schoolId,
-      family,
-    };
-    return this.prisma.$transaction(async (tx) => {
-      const probe: lms_evidence_drafts[] = await tx.lms_evidence_drafts.findMany({
-        where: { ...school, seq: after ? { lt: BigInt(after) } : undefined },
-        orderBy: { seq: 'desc' },
-        take: PAGE + 1,
-      });
-      const rows = probe.slice(0, PAGE);
-      const newest = await tx.lms_evidence_drafts.groupBy({
-        by: ['subject_key'],
-        where: {
-          ...school,
-          subject_key: { in: rows.map((r) => r.subject_key) },
-        },
-        _max: { seq: true },
-      });
-      const labels = await RECORD_RULES[family].labels(tx, scope, rows);
-      return {
-        pagination: 'LIVE_KEYSET' as const,
-        items: rows.map((row, index) => ({
-          id: row.id,
-          action: row.action,
-          summary: labels[index],
-          reason: row.reason,
-          evidenceRef: row.evidence_ref,
-          baseVersion: row.base_version,
-          version: row.result_version,
-          draftedByMe: row.drafted_by === scope.personId,
-          newest: newest.some(
-            (n) => n.subject_key === row.subject_key && n._max.seq === row.seq,
-          ),
-        })),
-        nextAfter:
-          probe.length > PAGE ? String(rows[rows.length - 1].seq) : null,
-      };
-    });
+  list(family: RecordFamily, after?: string) {
+    return recordHistory(this.prisma, this.authority.scope(), family, after);
   }
-
 }

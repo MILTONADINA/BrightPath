@@ -78,7 +78,10 @@ export interface FamilyRules {
 const logger = new Logger('LmsRecord');
 
 /** A refusal before the first write: the same intent runs once the cause is gone. */
-export function recordRefused(code: string, status = HttpStatus.CONFLICT): never {
+export function recordRefused(
+  code: string,
+  status = HttpStatus.CONFLICT,
+): never {
   logger.warn(`lms_record_refused code=${code}`);
   throw Object.assign(
     new HttpException({ code, message: 'Not available.' }, status),

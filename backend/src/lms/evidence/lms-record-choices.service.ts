@@ -1,7 +1,7 @@
 import { Injectable, Scope } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LmsRecordAuthority } from './lms-record-authority.service';
-import type { RecordChoicesDto } from './lms-record.dto';
+import type { LmsRecordChoicesDto } from './lms-record.dto';
 
 const PAGE = 100;
 
@@ -13,7 +13,7 @@ export class LmsRecordChoices {
     private readonly prisma: PrismaService,
   ) {}
 
-  async list({ kind, courseId, after }: RecordChoicesDto) {
+  async list({ kind, courseId, after }: LmsRecordChoicesDto) {
     const { tenantId: tenant_id, schoolId } = this.authority.scope();
     const school = { tenant_id, organization_id: schoolId };
     const window = {

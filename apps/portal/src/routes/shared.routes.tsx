@@ -39,6 +39,9 @@ import {
   ModerationWorkspacePage, EmergencyConsolePage, DispatchStatusPage, CommunicationPreferencesPage,
   IntegrationsSettings, LearnerOnboardPage,
   MeasurementReview,
+  DiscussionPolicyRecords,
+  CompletionRecords,
+  MediaRecords,
 } from "./shared.routes.imports";
 
 // Universal route: RoleBasedLayout + Suspense, deliberately NO RBACRoute.
@@ -50,6 +53,9 @@ const universalRoute = (path: string, Page: typeof MFASettingsPage): RouteObject
 
 export const sharedRoutes: RouteObject[] = [
   rbacRoute("/lms/measurement-evidence", MeasurementReview),
+  rbacRoute("/lms/discussion-policy", DiscussionPolicyRecords),
+  rbacRoute("/lms/completion-records", CompletionRecords),
+  rbacRoute("/lms/media-versions", MediaRecords),
   // Monitoring & Dashboard
   {
     path: "/monitoring",

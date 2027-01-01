@@ -77,9 +77,23 @@ export class SyncRetainedReportAccessService {
       select: { id: true, report_kind: true, as_of_observed_at: true },
       take: limit + 1,
     });
+    // PROVISIONAL: picker shows the 100 most recent readable exports.
+    const exports = await this.prisma.finance_exports.findMany({
+      where: {
+        tenant_id: actor.tenantId,
+        organization_id: { in: actor.scope.organizationIds },
+        created_by: actor.userId,
+        revoked_at: null,
+        download_expires_at: { gt: new Date() },
+      },
+      orderBy: [{ as_of: 'desc' }, { id: 'desc' }],
+      select: { id: true, as_of: true },
+      take: 100,
+    });
     const items = rows.slice(0, limit);
     return {
       pagination: 'LIVE_KEYSET' as const,
+      exports,
       items,
       nextCursor: rows.length > limit ? items[items.length - 1].id : null,
     };

@@ -194088,7 +194088,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -194157,7 +194157,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -194215,7 +194215,36 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RetentionRuleStateDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -194254,7 +194283,36 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RetentionRuleViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -194293,7 +194351,36 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RetentionRuleViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -194332,7 +194419,36 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RetentionRuleStateDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -363723,6 +363839,23 @@
           "retentionRuleVersion"
         ]
       },
+      "ReadableExportDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "as_of": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "as_of"
+        ]
+      },
       "SyncRetainedReportListItemDto": {
         "type": "object",
         "properties": {
@@ -363747,6 +363880,13 @@
       "SyncRetainedReportPageDto": {
         "type": "object",
         "properties": {
+          "exports": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadableExportDto"
+            }
+          },
           "pagination": {
             "type": "string",
             "enum": [
@@ -363766,9 +363906,113 @@
           }
         },
         "required": [
+          "exports",
           "pagination",
           "items",
           "nextCursor"
+        ]
+      },
+      "RetentionRuleViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "live",
+              "ended"
+            ]
+          },
+          "period_days": {
+            "type": "number"
+          },
+          "lawful_basis": {
+            "type": "string"
+          },
+          "basis_reason": {
+            "type": "string"
+          },
+          "drafted_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "approved_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "approved_at": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "valid_from": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "valid_to": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "terminated_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "terminate_reason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "state",
+          "period_days",
+          "lawful_basis",
+          "basis_reason",
+          "drafted_by",
+          "approved_by",
+          "approved_at",
+          "valid_from",
+          "valid_to",
+          "terminated_by",
+          "terminate_reason"
+        ]
+      },
+      "RetentionRuleStateDto": {
+        "type": "object",
+        "properties": {
+          "live": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RetentionRuleViewDto"
+              }
+            ]
+          },
+          "versions": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RetentionRuleViewDto"
+            }
+          }
+        },
+        "required": [
+          "live",
+          "versions"
         ]
       },
       "DraftRetentionRuleDto": {

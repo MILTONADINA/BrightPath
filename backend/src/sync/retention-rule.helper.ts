@@ -102,6 +102,28 @@ export function ruleView(row: RuleRow) {
   };
 }
 
+export async function retentionState(
+  db: Pick<Prisma.TransactionClient, 'sync_retention_rules'>,
+  actor: RuleActor,
+  schoolId: string,
+) {
+  const at = { tenant_id: actor.tenantId, organization_id: schoolId };
+  const [versions, live] = await Promise.all([
+    db.sync_retention_rules.findMany({
+      where: at,
+      orderBy: { version: 'desc' },
+      take: 100,
+    }),
+    db.sync_retention_rules.findFirst({
+      where: { ...at, state: 'live' },
+    }),
+  ]);
+  return {
+    live: live ? ruleView(live) : null,
+    versions: versions.map(ruleView),
+  };
+}
+
 export function writeRuleAudit(
   tx: Prisma.TransactionClient,
   actor: RuleActor,

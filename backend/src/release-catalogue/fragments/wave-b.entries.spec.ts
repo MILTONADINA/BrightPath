@@ -36,9 +36,7 @@ const CONTROLLERS: Type<object>[] = [
   SecurityRoundAssignmentsController,
 ];
 /** Added to controllers that already existed. */
-const ADDED = [
-  'POST /api/v1/offline/boundaries',
-];
+const ADDED = ['POST /api/v1/offline/boundaries'];
 
 function bindingsOf(controller: Type<object>): string[] {
   const base = String(Reflect.getMetadata(PATH_METADATA, controller));

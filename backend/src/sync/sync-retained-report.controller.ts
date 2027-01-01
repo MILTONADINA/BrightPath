@@ -13,7 +13,6 @@ import {
 import {
   ApiBearerAuth,
   ApiNotFoundResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -27,6 +26,9 @@ import {
 import { requireRequestSnapshot } from '../auth/request-authorization-snapshot.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ruleSchool } from './retention-rule.helper';
+import { RetentionSchoolGuard } from './retention-school.guard';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { reportReplay } from './retention-replay.helper';
 import { schoolGrantActor } from '../common/school-grant-actor.helper';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import { SyncRetainedReportCreateDto } from './dto/sync-retained-report-create.dto';
@@ -56,7 +58,12 @@ export class SyncRetainedReportController {
    * the write; without a published rule the refusal precedes any write.
    */
   @Post()
-  @UseGuards(StoredSchoolCapabilityGuard, RetainedReportDataGuard)
+  @ReplayedThrough(reportReplay)
+  @UseGuards(
+    StoredSchoolCapabilityGuard,
+    RetentionSchoolGuard,
+    RetainedReportDataGuard,
+  )
   @StoredSchoolCapability('reports.retained.read')
   @RequireMfaProof()
   @ProjectedResponse(SyncRetainedReportViewDto, { created: true })
@@ -80,11 +87,15 @@ export class SyncRetainedReportController {
   }
 
   @Get()
-  @UseGuards(StoredSchoolCapabilityGuard, RetainedReportDataGuard)
+  @UseGuards(
+    StoredSchoolCapabilityGuard,
+    RetentionSchoolGuard,
+    RetainedReportDataGuard,
+  )
   @StoredSchoolCapability('reports.retained.read')
   @RequireMfaProof()
   @ApiOperation({ summary: 'List the caller retained reports (max 100)' })
-  @ApiOkResponse({ type: SyncRetainedReportPageDto })
+  @ProjectedResponse(SyncRetainedReportPageDto)
   list(
     @Req() req: SchoolCapabilityRequest,
     @Query() query: SyncRetainedReportListQueryDto,
@@ -93,7 +104,12 @@ export class SyncRetainedReportController {
   }
 
   @Get(':reportId')
-  @UseGuards(StoredSchoolCapabilityGuard, RetainedReportDataGuard)
+  @ReplayedThrough(reportReplay)
+  @UseGuards(
+    StoredSchoolCapabilityGuard,
+    RetentionSchoolGuard,
+    RetainedReportDataGuard,
+  )
   @StoredSchoolCapability('reports.retained.read')
   @RequireMfaProof()
   @ApiOperation({
@@ -101,7 +117,7 @@ export class SyncRetainedReportController {
       'Read a retained offline report as-of identity; lock and purge at expiry or revocation (FR-005)',
   })
   @ApiParam({ name: 'reportId', format: 'uuid' })
-  @ApiOkResponse({ type: SyncRetainedReportViewDto })
+  @ProjectedResponse(SyncRetainedReportViewDto)
   read(
     @Req() req: SchoolCapabilityRequest,
     @Param() params: SyncRetainedReportParamsDto,

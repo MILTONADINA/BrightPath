@@ -110,20 +110,22 @@ it('AC2 clears the picker on refusal', async () => {
   expect(screen.queryByText(/Finance export/)).toBeNull();
 });
 it('AC2 keeps a report for offline reading and says when the school has no rule', async () => {
-  http.get.mockResolvedValue({ data: { items: [row], nextCursor: null } });
+  http.get.mockResolvedValue({ data: { items: [row], exports: [{ id, as_of: row.as_of_observed_at }], nextCursor: null } });
   http.post.mockRejectedValueOnce({ response: { status: 404 } });
   await open();
+  await userEvent.selectOptions(await screen.findByLabelText('Export to keep'), id);
   await userEvent.click(await screen.findByRole('button', { name: 'Keep for offline reading' }));
   expect(await screen.findByText(/no published retention rule/)).toBeInTheDocument();
   const [url, body, config] = http.post.mock.calls[0];
   expect(url).toBe(api);
-  expect(body).toMatchObject({ report_kind: 'finance.export' });
+  expect(body).toMatchObject({ report_kind: 'finance.export', as_of_identity: id });
   expect(config.headers['Idempotency-Key']).toBe(body.intent_id);
 });
 it('AC2 confirms a successful keep', async () => {
-  http.get.mockResolvedValue({ data: { items: [row], nextCursor: null } });
+  http.get.mockResolvedValue({ data: { items: [row], exports: [{ id, as_of: row.as_of_observed_at }], nextCursor: null } });
   http.post.mockResolvedValueOnce({ data: { reportId: id } });
   await open();
+  await userEvent.selectOptions(await screen.findByLabelText('Export to keep'), id);
   await userEvent.click(await screen.findByRole('button', { name: 'Keep for offline reading' }));
   expect(await screen.findByText(/kept for offline reading/)).toBeInTheDocument();
 });

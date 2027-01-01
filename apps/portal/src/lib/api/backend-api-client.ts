@@ -39,8 +39,12 @@ function redirectToMfa(): void {
 
 /** Only the BFF step-up dialog can take over from the two-step sign-in page. */
 function staysForSecondFactor(error: unknown): boolean {
-    const config = (error as { config?: { ownSecondFactorStep?: boolean } } | null)?.config;
-    return config?.ownSecondFactorStep === true && isBffSessionMode();
+    const config = (error as { config?: InternalAxiosRequestConfig } | null)?.config;
+    return (config?.ownSecondFactorStep === true || retentionRequest(config)) && isBffSessionMode();
+}
+
+function retentionRequest(config?: InternalAxiosRequestConfig): boolean {
+    return /^\/sync\/(?:retention-rules|retained-reports)(?:\/|$)/.test(config?.url ?? '');
 }
 
 function hasCanonicalMfaError(error: unknown): boolean {
@@ -200,8 +204,10 @@ backendApi.interceptors.response.use(
     (error: unknown) => {
         const config = (error as { config?: InternalAxiosRequestConfig } | null)?.config;
         // A screen owning its confirmation also owns cancellation and the retry limit.
-        if (isSecondFactorRequired(error) && config?.ownSecondFactorStep) return Promise.reject(error);
-        if (isSecondFactorRequired(error) && config && !config.secondFactorResent && !isSentAsAnotherPrincipal(config)) {
+        const retentionMfa = retentionRequest(config) && isBffSessionMode() && hasCanonicalMfaError(error);
+        const needsFactor = isSecondFactorRequired(error) || retentionMfa;
+        if (needsFactor && config?.ownSecondFactorStep) return Promise.reject(error);
+        if (needsFactor && config && !config.secondFactorResent && !isSentAsAnotherPrincipal(config)) {
             return confirmSecondFactor().then((given) => {
                 if (isSentAsAnotherPrincipal(config)) throw error;
                 if (given && maySendAgain(config)) return backendApi.request({ ...config, secondFactorResent: true });

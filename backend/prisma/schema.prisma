@@ -30042,8 +30042,22 @@ model sync_retained_reports {
   @@schema("public")
 }
 
+/// FR-035: outcome_id identifies the rule version or report to project live.
+model sync_retention_intents {
+  tenant_id       String @db.Uuid
+  organization_id String @db.Uuid
+  principal_id    String @db.Uuid
+  intent_id       String @db.Uuid
+  operation       String @db.VarChar(16)
+  request_digest  String @db.Char(64)
+  outcome_id      String @db.Uuid
+
+  @@id([tenant_id, intent_id])
+  @@schema("public")
+}
+
 /// J203 / BM-345 (FR-032, addition). Mirrors
-/// supabase/migrations/20261230030200_retention_rules.sql. The two-person
+/// supabase/migrations/20261230031135_sync_retention_rules.sql. The two-person
 /// check, the append-only trigger and RLS live in the migration. PROVISIONAL
 /// until owner review of the lawful-basis list.
 model sync_retention_rules {

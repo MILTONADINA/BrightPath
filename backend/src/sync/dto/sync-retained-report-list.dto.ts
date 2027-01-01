@@ -23,7 +23,14 @@ export class SyncRetainedReportListItemDto {
   @ApiProperty({ format: 'date-time' }) as_of_observed_at!: Date;
 }
 
+export class ReadableExportDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'date-time' }) as_of!: Date;
+}
+
 export class SyncRetainedReportPageDto {
+  @ApiProperty({ type: [ReadableExportDto], maxItems: 100 })
+  exports!: ReadableExportDto[];
   @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [SyncRetainedReportListItemDto], maxItems: 100 })
   items!: SyncRetainedReportListItemDto[];

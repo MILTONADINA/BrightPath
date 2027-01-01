@@ -287,10 +287,7 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   // J203, BM-242: stored grant and data scope. Review: merge-receipts/verifier-j203-a0f5c956d8.json
   // supervisor ruling 2026-12-23, owner confirms before main
-  RETAINED_REPORT: [
-    'sync.retained_report.list',
-    'sync.retained_report.read',
-  ],
+  RETAINED_REPORT: ['sync.retained_report.list', 'sync.retained_report.read'],
   // J203 / BM-345: the rule lane and the create lane run on the stored grant.
   RETENTION_RULE: [
     'sync.retained_report.create',

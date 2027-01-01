@@ -35,6 +35,8 @@ let holder: string,
   dataOnly: string,
   namedOnly: string,
   split: string;
+let leaf: string | null;
+let exportId: string;
 let caller: { sub: string; tenant_id: string; actorSub?: string },
   proven = true;
 const id = randomUUID();
@@ -194,7 +196,7 @@ beforeAll(async () => {
       kind: 'request',
       subjectId: sub,
       tenantId: tenant,
-      leafSchoolId: school,
+      leafSchoolId: leaf,
       userActive: true,
       tenantActive: true,
       subscriptionActive: true,
@@ -202,7 +204,7 @@ beforeAll(async () => {
       revoked: false,
       capabilities: new Set(),
       takenAt: new Date().toISOString(),
-      sessionId: null,
+      sessionId: randomUUID(),
       principalTenantId: tenant,
       profile: {
         found: true,
@@ -243,10 +245,7 @@ afterAll(async () => {
 beforeEach(async () => {
   caller = { sub: holder, tenant_id: tenantId };
   proven = true;
-  // The rule lane is append-only; each act starts from a school with no rule.
-  await prisma.sync_retention_rules.deleteMany({
-    where: { tenant_id: tenantId },
-  });
+  leaf = school;
 });
 async function get(report?: string) {
   // Pace requests under the real short-window throttle.
@@ -260,6 +259,7 @@ it('AC1 lists only live own reports and persists a READ for each open without ro
     200,
     {
       pagination: 'LIVE_KEYSET',
+      exports: [],
       items: [
         {
           id,
@@ -352,13 +352,32 @@ let ruleDrafts = '';
 let rulePublish = '';
 
 async function rulePeople() {
-  if (!ruleDrafts) {
-    ruleDrafts = await staff(
-      'reports.retention.draft',
-      'reports.retention.publish',
-    );
-  }
-  if (!rulePublish) rulePublish = await staff('reports.retention.publish');
+  school = (await seedSchool(prisma, tenantId)).schoolId;
+  leaf = school;
+  holder = await staff(permission, underlying);
+  exportId = (
+    await prisma.finance_exports.create({
+      data: {
+        tenant_id: tenantId,
+        organization_id: school,
+        created_by: holder,
+        kind: 'settlements',
+        as_of: new Date(),
+        cohort_digest: 'a'.repeat(64),
+        row_count: 0,
+        purpose: 'Audit',
+        snapshot: { rows: [] },
+        download_expires_at: new Date(Date.now() + DAY),
+        intent_id: randomUUID(),
+        request_digest: 'b'.repeat(64),
+      },
+    })
+  ).id;
+  ruleDrafts = await staff(
+    'reports.retention.draft',
+    'reports.retention.publish',
+  );
+  rulePublish = await staff('reports.retention.publish');
 }
 
 async function postTo(url: string, body: unknown) {
@@ -454,15 +473,15 @@ it('AC2 the create reads the live rule in one transaction and stores its version
   const draft = await draftRule(ruleDrafts, 7);
   await publishRule(draft.body.data.id, 1);
   const intent = randomUUID();
-  const kept = await keepReport('finance-q4', intent);
+  const kept = await keepReport(exportId, intent);
   expect(kept.status).toBe(201);
   expect(kept.body.data).toMatchObject({
     reportKind: 'finance.export',
-    asOfIdentity: 'finance-q4',
+    asOfIdentity: exportId,
     readAuthority: 'NOT_RENEWED',
     retentionRuleVersion: 1,
   });
-  const replay = await keepReport('finance-q4', intent);
+  const replay = await keepReport(exportId, intent);
   expect(replay.status).toBe(201);
   expect(replay.body.data.reportId).toBe(kept.body.data.reportId);
   const conflict = await keepReport('finance-q3', intent);
@@ -477,12 +496,12 @@ it('AC2 a refusal before the first write carries provenNoEffect, so the key work
   caller = { sub: holder, tenant_id: tenantId };
   proven = true;
   const dead = randomUUID();
-  const refused = await keepReport('finance-q1', dead);
+  const refused = await keepReport(exportId, dead);
   expect(refused.status).toBe(404);
   expect(refused.body.error.code).toBe('RELEASE.OPERATION.DISABLED');
   const draft = await draftRule(ruleDrafts, 7);
   await publishRule(draft.body.data.id, 1);
-  const kept = await keepReport('finance-q1', dead);
+  const kept = await keepReport(exportId, dead);
   expect(kept.status).toBe(201);
 });
 
@@ -550,7 +569,9 @@ it('AC2 the same draft intent sent again writes one version, other content is re
   expect([first.status, again.status, other.status]).toEqual([201, 201, 409]);
   expect(again.body.data.id).toBe(first.body.data.id);
   expect(
-    await prisma.sync_retention_rules.count({ where: { tenant_id: tenantId } }),
+    await prisma.sync_retention_rules.count({
+      where: { tenant_id: tenantId, organization_id: school },
+    }),
   ).toBe(1);
 });
 
@@ -561,7 +582,7 @@ it('AC2 a newer rule ends the live one, and an unseen version is never ended', a
   const two = await draftRule(ruleDrafts, 9);
   expect((await publishRule(two.body.data.id, 2)).status).toBe(201);
   const rows = await prisma.sync_retention_rules.findMany({
-    where: { tenant_id: tenantId },
+    where: { tenant_id: tenantId, organization_id: school },
     orderBy: { version: 'asc' },
     select: { state: true },
   });
@@ -594,7 +615,7 @@ it('AC2 a keep without the header is still kept once for its intent', async () =
   caller = { sub: holder, tenant_id: tenantId };
   const body = {
     report_kind: 'finance.export',
-    as_of_identity: 'body-intent',
+    as_of_identity: exportId,
     intent_id: randomUUID(),
   };
   const first = await postTo(path, body);
@@ -613,22 +634,19 @@ it('AC-D.3 a grant that ends after the guard, before the lock, writes nothing', 
     .mockImplementationOnce(async (tx) => {
       // The one database connection is the writer's: end the grant on it. The
       // refusal rolls this back with the rest, so the grant is there again.
-      await (tx as unknown as PrismaService).access_grants.updateMany({
-        where: { tenant_id: tenantId, principal_id: holder },
-        data: { status: 'REVOKED' },
-      });
+      await tx.$executeRaw`UPDATE public.access_grants SET status='REVOKED' WHERE tenant_id=${tenantId}::uuid AND organization_id=${school}::uuid AND principal_id=${holder}::uuid`;
     });
   const intent = randomUUID();
   try {
-    expect((await keepReport('finance-race', intent)).status).toBe(403);
+    expect((await keepReport(exportId, intent)).status).toBe(403);
     expect(lock).toHaveBeenCalledTimes(1);
   } finally {
     lock.mockRestore();
   }
-  const where = { as_of_identity: 'finance-race' };
+  const where = { as_of_identity: exportId };
   expect(await prisma.sync_retained_reports.count({ where })).toBe(0);
   // Nothing was written, so the same intent works once the grant is back.
-  expect((await keepReport('finance-race', intent)).status).toBe(201);
+  expect((await keepReport(exportId, intent)).status).toBe(201);
 });
 
 async function regrantHolder() {
@@ -659,10 +677,10 @@ it('AC-D.2 a person who lost the grant gets the refusal on replay, not the old a
   const draft = await draftRule(ruleDrafts, 7);
   await publishRule(draft.body.data.id, 1);
   const intent = randomUUID();
-  const kept = await keepReport('finance-replay', intent);
+  const kept = await keepReport(exportId, intent);
   expect(kept.status).toBe(201);
   await revokeGrant(holder);
-  const replay = await keepReport('finance-replay', intent);
+  const replay = await keepReport(exportId, intent);
   expect(replay.status).toBe(403);
   await regrantHolder();
 });
@@ -678,4 +696,161 @@ it('AC3 the rule catalogue rows validate beside the retained reads', () => {
     'sync.retention_rule.terminate',
   ]);
   for (const row of rows) expect(validateCatalogueEntry(row)).toEqual([]);
+});
+
+it('AC2 refuses stale publication even in a race and protects lifecycle evidence', async () => {
+  await rulePeople();
+  const one = await draftRule(ruleDrafts);
+  const two = await draftRule(ruleDrafts);
+  caller.sub = rulePublish;
+  const publish = (rule_id: string, reviewed_version: number) =>
+    postTo(`${rulePath}/publish`, {
+      rule_id,
+      reviewed_version,
+      intent_id: randomUUID(),
+    });
+  const race = await Promise.all([
+    publish(one.body.data.id, 1),
+    publish(two.body.data.id, 2),
+  ]);
+  expect(race.map((res) => res.status)).toEqual([409, 201]);
+  expect((await publish(one.body.data.id, 1)).status).toBe(409);
+  const newest = await prisma.sync_retention_rules.findFirstOrThrow({
+    where: { tenant_id: tenantId, organization_id: school, state: 'live' },
+  });
+  expect(newest.version).toBe(2);
+  await expect(
+    prisma.sync_retention_rules.create({
+      data: {
+        ...newest,
+        organization_id: sibling,
+        id: randomUUID(),
+        intent_id: randomUUID(),
+        approved_by: null,
+      },
+    }),
+  ).rejects.toThrow();
+  await expect(
+    prisma.sync_retention_rules.delete({ where: { id: one.body.data.id } }),
+  ).rejects.toThrow();
+  await expect(
+    prisma.sync_retention_rules.update({
+      where: { id: two.body.data.id },
+      data: { state: 'ended' },
+    }),
+  ).rejects.toThrow();
+});
+
+it('AC1 binds all seven repeated routes to the acting school before reservation', async () => {
+  await rulePeople();
+  const duties = ['reports.retention.draft', 'reports.retention.publish'];
+  for (const op of duties) await grant(holder, school, null, [op]);
+  await grant(holder, sibling, 'teacher', ['BP-ATTENDANCE-COMMIT-001']);
+  for (const op of [permission, underlying, ...duties])
+    await grant(holder, sibling, null, [op]);
+  caller.sub = holder;
+  const send = async (url: string, body: { intent_id: string }) => {
+    await settled(300);
+    return request(app.getHttpServer())
+      .post(url)
+      .set('Idempotency-Key', body.intent_id)
+      .send(body);
+  };
+  const draft = {
+    period_days: 7,
+    lawful_basis: 'CONSENT',
+    basis_reason: 'Audit',
+    intent_id: randomUUID(),
+  };
+  const draftUrl = `${rulePath}/draft`;
+  leaf = null;
+  expect((await send(draftUrl, draft)).status).toBe(403);
+  leaf = school;
+  expect((await send(draftUrl, draft)).status).toBe(201);
+  const second = await draftRule(ruleDrafts);
+  caller.sub = holder;
+  const publish = {
+    rule_id: second.body.data.id,
+    reviewed_version: 2,
+    intent_id: randomUUID(),
+  };
+  const keep = {
+    report_kind: 'finance.export',
+    as_of_identity: exportId,
+    intent_id: randomUUID(),
+  };
+  const end = { reason: 'Done', reviewed_version: 2, intent_id: randomUUID() };
+  const writes = [
+    [draftUrl, draft],
+    [`${rulePath}/publish`, publish],
+    [path, keep],
+    [`${rulePath}/terminate`, end],
+  ] as const;
+  let report = '';
+  for (const [url, body] of writes) {
+    for (let n = 0; n < 2; n++) {
+      const res = await send(url, body);
+      expect(res.status).toBe(201);
+      if (url === path) report = res.body.data.reportId;
+    }
+    expect((await postTo(url, body)).status).toBe(201);
+  }
+  expect(
+    (await postTo(draftUrl, { ...draft, intent_id: end.intent_id })).status,
+  ).toBe(409);
+  expect(
+    (await postTo(`${rulePath}/terminate`, { ...end, reason: 'Changed' }))
+      .status,
+  ).toBe(409);
+  for (const acting of [school, sibling]) {
+    leaf = acting;
+    for (let n = 0; n < 2; n++) {
+      const list = await get();
+      expect(list.body.data.items).toHaveLength(acting === school ? 1 : 0);
+      expect(list.body.data.exports).toHaveLength(acting === school ? 1 : 0);
+      expect((await get(report)).status).toBe(acting === school ? 200 : 404);
+      await settled(300);
+      const state = await request(app.getHttpServer()).get(rulePath);
+      expect(state.body.data.versions).toHaveLength(acting === school ? 2 : 0);
+    }
+  }
+  for (const [url, body] of writes)
+    expect((await send(url, body)).status).toBe(409);
+  leaf = school;
+  await prisma.sync_retained_reports.update({
+    where: { id: report },
+    data: { revoked_at: new Date() },
+  });
+  expect((await send(path, keep)).status).toBe(403);
+  expect((await postTo(path, keep)).status).toBe(403);
+  await prisma.sync_retained_reports.update({
+    where: { id: report, tenant_id: tenantId, organization_id: school },
+    data: {
+      revoked_at: null,
+      as_of_observed_at: new Date(0),
+      expires_at: new Date(1),
+    },
+  });
+  expect((await send(path, keep)).status).toBe(410);
+  expect((await postTo(path, keep)).status).toBe(410);
+});
+
+it('AC1 refuses nonexistent and foreign exports and requires fresh proof', async () => {
+  await rulePeople();
+  const draft = await draftRule(ruleDrafts);
+  await publishRule(draft.body.data.id, 1);
+  expect((await keepReport(randomUUID())).status).toBe(404);
+  caller.sub = await staff(permission, underlying);
+  expect(
+    (
+      await postTo(path, {
+        report_kind: 'finance.export',
+        as_of_identity: exportId,
+        intent_id: randomUUID(),
+      })
+    ).status,
+  ).toBe(404);
+  caller.sub = ruleDrafts;
+  proven = false;
+  expect((await request(app.getHttpServer()).get(rulePath)).status).toBe(403);
 });

@@ -3,10 +3,8 @@ import type { schoolGrantActor } from '../common/school-grant-actor.helper';
 import { beforeWrite } from '../common/errors/before-write.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import {
-  lifecycleRequestDigest,
-  replayOrRefuse,
-} from '../tenancy-lifecycle/tenancy-lifecycle-intent.helper';
+import { randomUUID } from 'node:crypto';
+import { retentionIntent } from './retention-intent.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   DraftRetentionRuleDto,
@@ -15,6 +13,7 @@ import {
 } from './dto/retention-rule.dto';
 import {
   lockStillHolding,
+  retentionState,
   ruleView,
   writeRuleAudit,
 } from './retention-rule.helper';
@@ -37,37 +36,29 @@ export class RetentionRuleService {
   constructor(private readonly prisma: PrismaService) {}
 
   async draft(dto: DraftRetentionRuleDto, actor: RuleActor, schoolId: string) {
-    // The person and the school are part of what the intent is bound to.
-    const digest = lifecycleRequestDigest('sync.retention_rule.draft', {
-      school: schoolId,
-      person: actor.userId,
-      period_days: dto.period_days,
-      lawful_basis: dto.lawful_basis,
-      basis_reason: dto.basis_reason,
-    });
     const at = { tenant_id: actor.tenantId, organization_id: schoolId };
     return this.prisma.$transaction(async (tx) => {
       await lockStillHolding(tx, actor, schoolId, DRAFT);
-      const { stored, latest } = await beforeWrite(async () => {
-        const prior = await tx.sync_retention_rules.findFirst({
-          where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
+      const intent = await retentionIntent(tx, actor, schoolId, 'draft', dto);
+      if (intent.prior) {
+        const row = await tx.sync_retention_rules.findFirstOrThrow({
+          where: { ...at, id: intent.prior, drafted_by: actor.userId },
         });
-        return {
-          stored: replayOrRefuse(
-            prior && { ...prior, request_digest: prior.request_digest ?? '' },
-            digest,
-          ),
-          latest: await tx.sync_retention_rules.findFirst({
-            where: at,
-            orderBy: { version: 'desc' },
-            select: { version: true },
-          }),
-        };
-      });
-      if (stored) return ruleView(stored);
+        return ruleView(row);
+      }
+      const latest = await beforeWrite(async () =>
+        tx.sync_retention_rules.findFirst({
+          where: at,
+          orderBy: { version: 'desc' },
+          select: { version: true },
+        }),
+      );
+      const id = randomUUID();
+      await intent.record(id);
       const row = await tx.sync_retention_rules.create({
         data: {
           ...at,
+          id,
           version: (latest?.version ?? 0) + 1,
           period_days: dto.period_days,
           lawful_basis: dto.lawful_basis,
@@ -75,7 +66,7 @@ export class RetentionRuleService {
           state: 'draft',
           drafted_by: actor.userId,
           intent_id: dto.intent_id,
-          request_digest: digest,
+          request_digest: intent.digest,
         },
       });
       await writeRuleAudit(tx, actor, row, 'CREATE');
@@ -91,30 +82,36 @@ export class RetentionRuleService {
     const at = { tenant_id: actor.tenantId, organization_id: schoolId };
     return this.prisma.$transaction(async (tx) => {
       const now = await lockStillHolding(tx, actor, schoolId, PUBLISH);
+      const intent = await retentionIntent(tx, actor, schoolId, 'publish', dto);
+      if (intent.prior) {
+        const published = await tx.sync_retention_rules.findFirstOrThrow({
+          where: { ...at, id: intent.prior, approved_by: actor.userId },
+        });
+        return ruleView(published);
+      }
       const row = await beforeWrite(async () => {
         const found = await tx.sync_retention_rules.findFirst({
-          where: { ...at, id: dto.rule_id },
+          where: at,
+          orderBy: { version: 'desc' },
         });
         if (!found) throw new NotFoundException('Record not found');
-        if (found.drafted_by === actor.userId)
+        if (!found.drafted_by || found.drafted_by === actor.userId)
           throw changed('Another person must publish this draft');
-        const mine =
-          found.state === 'live' && found.approved_by === actor.userId;
         if (
+          found.id !== dto.rule_id ||
           found.version !== dto.reviewed_version ||
-          (found.state !== 'draft' && !mine)
+          found.state !== 'draft'
         )
           throw changed('The rule changed since it was reviewed');
         return found;
       });
-      // The same publication sent again: the rule this person made live.
-      if (row.state === 'live') return ruleView(row);
       const live = await tx.sync_retention_rules.findFirst({
         where: { ...at, state: 'live' },
       });
+      await intent.record(row.id);
       if (live) {
         const ended = await tx.sync_retention_rules.update({
-          where: { id: live.id },
+          where: { ...at, id: live.id, state: 'live' },
           data: {
             state: 'ended',
             valid_to: now,
@@ -125,7 +122,12 @@ export class RetentionRuleService {
         await writeRuleAudit(tx, actor, ended, 'UPDATE');
       }
       const updated = await tx.sync_retention_rules.update({
-        where: { id: row.id },
+        where: {
+          ...at,
+          id: row.id,
+          state: 'draft',
+          version: dto.reviewed_version,
+        },
         data: {
           state: 'live',
           approved_by: actor.userId,
@@ -143,15 +145,20 @@ export class RetentionRuleService {
     actor: RuleActor,
     schoolId: string,
   ) {
-    await this.prisma.$transaction(async (tx) => {
+    const at = { tenant_id: actor.tenantId, organization_id: schoolId };
+    return this.prisma.$transaction(async (tx) => {
       const now = await lockStillHolding(tx, actor, schoolId, DRAFT);
+      const intent = await retentionIntent(
+        tx,
+        actor,
+        schoolId,
+        'terminate',
+        dto,
+      );
+      if (intent.prior) return retentionState(tx, actor, schoolId);
       const row = await beforeWrite(async () => {
         const live = await tx.sync_retention_rules.findFirst({
-          where: {
-            tenant_id: actor.tenantId,
-            organization_id: schoolId,
-            state: 'live',
-          },
+          where: { ...at, state: 'live' },
         });
         if (!live) throw changed('No published rule to end');
         // The version the person saw: a newer rule is never ended unseen.
@@ -159,8 +166,14 @@ export class RetentionRuleService {
           throw changed('The rule changed since it was reviewed');
         return live;
       });
+      await intent.record(row.id);
       const updated = await tx.sync_retention_rules.update({
-        where: { id: row.id },
+        where: {
+          ...at,
+          id: row.id,
+          state: 'live',
+          version: dto.reviewed_version,
+        },
         data: {
           state: 'ended',
           valid_to: now,
@@ -169,25 +182,11 @@ export class RetentionRuleService {
         },
       });
       await writeRuleAudit(tx, actor, updated, 'UPDATE');
+      return retentionState(tx, actor, schoolId);
     });
-    return this.stateView(actor, schoolId);
   }
 
   async stateView(actor: RuleActor, schoolId: string) {
-    const at = { tenant_id: actor.tenantId, organization_id: schoolId };
-    const [versions, live] = await Promise.all([
-      this.prisma.sync_retention_rules.findMany({
-        where: at,
-        orderBy: { version: 'desc' },
-        take: 100,
-      }),
-      this.prisma.sync_retention_rules.findFirst({
-        where: { ...at, state: 'live' },
-      }),
-    ]);
-    return {
-      live: live ? ruleView(live) : null,
-      versions: versions.map(ruleView),
-    };
+    return retentionState(this.prisma, actor, schoolId);
   }
 }

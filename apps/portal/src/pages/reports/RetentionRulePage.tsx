@@ -34,6 +34,7 @@ const ruleSchema = z.object({
   period_days: z.number(),
   lawful_basis: z.enum(LAWFUL_BASES),
   basis_reason: z.string(),
+  drafted_by: z.string().nullish(),
 });
 const stateSchema = z.object({
   live: ruleSchema.nullable(),
@@ -52,6 +53,8 @@ function refusal(error: unknown) {
 }
 
 function RuleScreen() {
+  const { user } = useAuth();
+  const generation = useRef(0);
   const [state, setState] = useState<RuleState>();
   const [note, setNote] = useState<{ done: boolean; text: string }>();
   const [busy, setBusy] = useState(false);
@@ -63,13 +66,21 @@ function RuleScreen() {
   const { intentFor, taken } = useContentIntent();
 
   function load() {
+    const request = ++generation.current;
+    setState(undefined);
     return backendApi
       .get<unknown>(path)
-      .then((response) => setState(stateSchema.parse(response.data)))
-      .catch((error: unknown) => setNote({ done: false, text: refusal(error) }));
+      .then((response) => {
+        if (request === generation.current) setState(stateSchema.parse(response.data));
+      })
+      .catch((error: unknown) => {
+        if (request === generation.current) setNote({ done: false, text: refusal(error) });
+      });
   }
   useEffect(() => {
     void load();
+    const next = generation.current + 1;
+    return () => { generation.current = next; };
   }, []);
 
   async function act(
@@ -101,10 +112,14 @@ function RuleScreen() {
     setBusy(false);
   }
 
-  const draft = state?.versions.find((version) => version.state === 'draft');
+  const latest = state?.versions[0];
+  const draft = latest?.state === 'draft' && latest.version > (state?.live?.version ?? 0)
+    && state?.versions.every((row) => row.version <= latest.version) ? latest : undefined;
 
   return (
     <Stack spacing={3}>
+      {!state && !note && <Typography role="status">Loading retention rule…</Typography>}
+      {!state && note && !busy && <Button onClick={() => { setNote(undefined); void load(); }}>Try again</Button>}
       {note && (
         <Alert severity={note.done ? 'success' : 'error'} role="status">
           {note.text}
@@ -170,7 +185,7 @@ function RuleScreen() {
           <Button
             variant="outlined"
             disabled={
-              busy ||
+              busy || !state ||
               !basisReason.trim() ||
               !Number.isInteger(periodDays) ||
               periodDays < 1 ||
@@ -196,7 +211,7 @@ function RuleScreen() {
                 Version {draft.version} waits for a second person: {draft.period_days} days,{' '}
                 {BASIS_NAMES[draft.lawful_basis]}. {draft.basis_reason}
               </Typography>
-              <Button
+              {draft.drafted_by && draft.drafted_by !== user?.id && <Button
                 disabled={busy}
                 onClick={() => {
                   void act(
@@ -207,7 +222,7 @@ function RuleScreen() {
                 }}
               >
                 Publish version {draft.version}
-              </Button>
+              </Button>}
             </Stack>
           )}
         </Stack>

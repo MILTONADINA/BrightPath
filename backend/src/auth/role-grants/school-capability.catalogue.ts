@@ -253,9 +253,8 @@ export const SCHOOL_CAPABILITIES: Readonly<
     requirement: 'BP-FIN-EXPORT-001',
   },
   'reports.retained.read': { spec: '57:FR-035', mfa: 'REQUIRED' },
-  // J203 / BM-345 (FR-032, addition): the school retention rule lane. Only
-  // the publish carries the second factor; the end authority is PROVISIONAL.
-  'reports.retention.draft': { spec: '57:FR-032', mfa: 'NONE' },
+  // J203 / BM-345: all rule acts require proof; end authority is PROVISIONAL.
+  'reports.retention.draft': { spec: '57:FR-032', mfa: 'REQUIRED' },
   'reports.retention.publish': { spec: '57:FR-032', mfa: 'REQUIRED' },
   'finance.fund.allocate': { spec: '48:210', mfa: 'REQUIRED' },
   'finance.fund.correct': { spec: '48:211', mfa: 'REQUIRED' },

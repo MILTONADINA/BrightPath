@@ -1,11 +1,5 @@
 import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiCreatedResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { RequireMfaProof } from '../auth/mfa-proof.decorator';
 import type { SchoolCapabilityRequest } from '../auth/role-grants/school-capability.guard';
 import {
@@ -22,6 +16,14 @@ import {
 } from './dto/retention-rule.dto';
 import { ruleSchool } from './retention-rule.helper';
 import { RetentionRuleService } from './retention-rule.service';
+import { RetentionSchoolGuard } from './retention-school.guard';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { ruleReplay, stateReplay } from './retention-replay.helper';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import {
+  RetentionRuleStateDto,
+  RetentionRuleViewDto,
+} from './dto/retention-rule-view.dto';
 
 /** The admitted person and the school their session acts in. */
 function acting(req: SchoolCapabilityRequest) {
@@ -38,28 +40,31 @@ function acting(req: SchoolCapabilityRequest) {
 @ApiTags('Sync')
 @ApiBearerAuth('supabase-jwt')
 @Controller('sync/retention-rules')
+@RequireMfaProof()
 @UseGuards(SupabaseGuard)
 export class RetentionRuleController {
   constructor(private readonly rules: RetentionRuleService) {}
 
   /** Either duty reads the rule: the drafter must see what was drafted. */
   @Get()
-  @UseGuards(StoredSchoolCapabilityGuard)
+  @ReplayedThrough(stateReplay)
+  @UseGuards(StoredSchoolCapabilityGuard, RetentionSchoolGuard)
   @StoredSchoolCapability(
     'reports.retention.draft',
     'reports.retention.publish',
   )
   @ApiOperation({ summary: 'Read the school retention rule state (FR-032)' })
-  @ApiOkResponse()
+  @ProjectedResponse(RetentionRuleStateDto)
   state(@Req() req: SchoolCapabilityRequest) {
     return this.rules.stateView(...acting(req));
   }
 
   @Post('draft')
-  @UseGuards(StoredSchoolCapabilityGuard)
+  @ReplayedThrough(ruleReplay)
+  @UseGuards(StoredSchoolCapabilityGuard, RetentionSchoolGuard)
   @StoredSchoolCapability('reports.retention.draft')
   @ApiOperation({ summary: 'Draft a retention rule version (FR-032)' })
-  @ApiCreatedResponse()
+  @ProjectedResponse(RetentionRuleViewDto, { created: true })
   draft(
     @Req() req: SchoolCapabilityRequest,
     @Body() dto: DraftRetentionRuleDto,
@@ -68,13 +73,14 @@ export class RetentionRuleController {
   }
 
   @Post('publish')
-  @UseGuards(StoredSchoolCapabilityGuard)
+  @ReplayedThrough(ruleReplay)
+  @UseGuards(StoredSchoolCapabilityGuard, RetentionSchoolGuard)
   @StoredSchoolCapability('reports.retention.publish')
   @RequireMfaProof()
   @ApiOperation({
     summary: 'Publish a drafted rule; a different person, with a second factor',
   })
-  @ApiCreatedResponse()
+  @ProjectedResponse(RetentionRuleViewDto, { created: true })
   publish(
     @Req() req: SchoolCapabilityRequest,
     @Body() dto: PublishRetentionRuleDto,
@@ -83,10 +89,11 @@ export class RetentionRuleController {
   }
 
   @Post('terminate')
-  @UseGuards(StoredSchoolCapabilityGuard)
+  @ReplayedThrough(stateReplay)
+  @UseGuards(StoredSchoolCapabilityGuard, RetentionSchoolGuard)
   @StoredSchoolCapability('reports.retention.draft')
   @ApiOperation({ summary: 'End the published rule with a reason (FR-032)' })
-  @ApiCreatedResponse()
+  @ProjectedResponse(RetentionRuleStateDto, { created: true })
   terminate(
     @Req() req: SchoolCapabilityRequest,
     @Body() dto: TerminateRetentionRuleDto,

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Button, Paper, Stack, TextField, Typography } from '@mui/material';
 import { z } from 'zod';
 import { useAuth } from '@/contexts/AuthContext';
 import { backendApi } from '@/lib/api/backendApi';
@@ -8,6 +8,7 @@ import { namedPermissionLabels } from '@/pages/admin/role-grants/named-permissio
 
 const path = '/sync/retained-reports';
 const pageSchema = z.object({
+  exports: z.array(z.object({ id: z.uuid(), as_of: z.iso.datetime() })).max(100).default([]),
   items: z
     .array(
       z.object({
@@ -62,13 +63,9 @@ function timestamp(value: string) {
   return <time dateTime={value}>{new Date(value).toLocaleString()}</time>;
 }
 
-// The kept kind is the one the service already names; the as-of identity is
-// PROVISIONAL until the owner rules on how a kept export is named.
-const KEEP_CONTENT = { report_kind: 'finance.export', as_of_identity: 'finance-export' };
-
 function keepRefusal(status?: number) {
   if (status === 403) return 'Access denied. Keeping a report needs both report grants.';
-  if (status === 404) return 'The school has no published retention rule yet.';
+  if (status === 404) return 'The school has no published retention rule or the export is no longer available.';
   if (status === 409) return 'This report could not be kept. Reload the page and try again.';
   return 'Could not keep the report. Check your connection.';
 }
@@ -78,10 +75,12 @@ function Picker() {
   const [selection, setSelection] = useState<Selection>({});
   const [result, setResult] = useState<Result>();
   const [keeping, setKeeping] = useState(false);
+  const [exportId, setExportId] = useState('');
   const sending = useRef(false);
   const [keepNote, setKeepNote] = useState<{ kept: boolean; text: string }>();
   const { intentFor, taken } = useContentIntent();
   function select(next: Selection) {
+    setExportId('');
     setResult(undefined);
     setSelection(next);
   }
@@ -107,18 +106,20 @@ function Picker() {
   }, [selection]);
 
   async function keep() {
-    if (sending.current) return;
+    if (sending.current || !result || !('page' in result) ||
+        !result.page.exports.some((item) => item.id === exportId)) return;
+    const content = { report_kind: 'finance.export', as_of_identity: exportId };
     sending.current = true;
-    const intentId = intentFor(KEEP_CONTENT);
+    const intentId = intentFor(content);
     setKeeping(true);
     setKeepNote(undefined);
     try {
       await backendApi.post(
         path,
-        { ...KEEP_CONTENT, intent_id: intentId },
+        { ...content, intent_id: intentId },
         { headers: { 'Idempotency-Key': intentId } }
       );
-      taken(KEEP_CONTENT);
+      taken(content);
       setKeepNote({ kept: true, text: 'Report kept for offline reading.' });
       select({});
     } catch (error: unknown) {
@@ -160,7 +161,17 @@ function Picker() {
           {keepNote.text}
         </Alert>
       )}
-      <Button variant="outlined" disabled={keeping} onClick={() => { void keep(); }}>
+      {result.page.exports.length ? (
+        <TextField select label="Export to keep" value={exportId} disabled={keeping}
+          slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}
+          onChange={(event) => setExportId(event.target.value)}>
+          <option value="">Choose a recent export</option>
+          {result.page.exports.map((item) => (
+            <option key={item.id} value={item.id}>{new Date(item.as_of).toLocaleString()}</option>
+          ))}
+        </TextField>
+      ) : <Typography>No readable exports available to keep.</Typography>}
+      <Button variant="outlined" disabled={keeping || !exportId} onClick={() => { void keep(); }}>
         Keep for offline reading
       </Button>
       {items.length === 0 && <Typography role="status">No retained reports available.</Typography>}

@@ -134,3 +134,22 @@ it('AC2 ends the version on the screen, with a reason', async () => {
   expect(http.post.mock.calls[0][0]).toBe(`${api}/terminate`);
   expect(http.post.mock.calls[0][1]).toMatchObject({ reason: 'Counsel', reviewed_version: 1 });
 });
+it('AC3 never offers an older draft or a self-authored draft', async () => {
+  const older = { ...liveRule, state: 'draft', drafted_by: 'other' };
+  const newest = { ...older, version: 2, drafted_by: 'person-1' };
+  http.get.mockResolvedValue({ data: { live: null, versions: [newest, older] } });
+  await open();
+  expect(await screen.findByText(/2 versions on record/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Publish version/ })).toBeNull();
+});
+it('AC3 clears publication when the refresh fails', async () => {
+  const draft = { ...liveRule, state: 'draft', drafted_by: 'other' };
+  http.get.mockResolvedValueOnce({ data: { live: null, versions: [draft] } })
+    .mockRejectedValueOnce({ response: { status: 403 } });
+  http.post.mockResolvedValue({ data: {} });
+  await open();
+  await userEvent.click(await screen.findByRole('button', { name: 'Publish version 1' }));
+  expect(await screen.findByText(/Access denied/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Publish version/ })).toBeNull();
+  expect(http.post.mock.calls[0][1]).toMatchObject({ rule_id: draft.id, reviewed_version: 1 });
+});

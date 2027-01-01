@@ -1,4 +1,7 @@
-import { ConflictException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { isUUID } from 'class-validator';
+import { retentionIntent } from './retention-intent.helper';
 import type { Prisma } from '@prisma/client';
 import { beforeWrite } from '../common/errors/before-write.helper';
 import { DomainException } from '../common/errors/domain.exception';
@@ -28,58 +31,60 @@ export async function keepRetainedReport(
   schoolId: string,
 ) {
   const now = await lockStillHolding(tx, actor, schoolId, KEEP);
-  const { kept, rule } = await beforeWrite(async () => {
-    const prior = await tx.sync_retained_reports.findFirst({
-      where: {
-        tenant_id: actor.tenantId,
-        principal_id: actor.userId,
-        intent_id: dto.intent_id,
-      },
-    });
-    if (
-      prior &&
-      (prior.organization_id !== schoolId ||
-        prior.report_kind !== dto.report_kind ||
-        prior.as_of_identity !== dto.as_of_identity ||
-        prior.revoked_at !== null)
-    ) {
-      throw new ConflictException({
-        code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
-        message: 'This intent is already bound to another kept report.',
+  const intent = await retentionIntent(tx, actor, schoolId, 'keep', dto);
+  const at = { tenant_id: actor.tenantId, organization_id: schoolId };
+  if (intent.prior)
+    return beforeWrite(async () => {
+      const kept = await tx.sync_retained_reports.findFirst({
+        where: {
+          ...at,
+          principal_id: actor.userId,
+          id: intent.prior,
+          report_kind: dto.report_kind,
+          as_of_identity: dto.as_of_identity,
+        },
       });
-    }
-    const live = await tx.sync_retention_rules.findFirst({
-      where: {
-        tenant_id: actor.tenantId,
-        organization_id: schoolId,
-        state: 'live',
-      },
+      if (!kept) throw new NotFoundException();
+      return retainedReportView(kept, now);
     });
-    return { kept: prior, rule: live };
+  const { rule, source } = await beforeWrite(async () => {
+    const rule = await tx.sync_retention_rules.findFirst({
+      where: { ...at, state: 'live' },
+    });
+    if (!rule)
+      throw new DomainException(
+        ErrorCode.RELEASE_OPERATION_DISABLED,
+        'Not available: the school has no published retention rule.',
+        {
+          operation: 'sync.retained-report.create',
+          reason: 'COUNSEL_POLICY_REQUIRED',
+        },
+      );
+    if (!isUUID(dto.as_of_identity)) throw new NotFoundException();
+    const source = await tx.finance_exports.findFirst({
+      where: {
+        ...at,
+        id: dto.as_of_identity,
+        created_by: actor.userId,
+        revoked_at: null,
+        download_expires_at: { gt: now },
+      },
+      select: { as_of: true },
+    });
+    if (!source) throw new NotFoundException('Export not available');
+    return { rule, source };
   });
-  if (kept) return retainedReportView(kept, now);
-  if (!rule) {
-    return beforeWrite(() =>
-      Promise.reject(
-        new DomainException(
-          ErrorCode.RELEASE_OPERATION_DISABLED,
-          'Not available: the school has no published retention rule.',
-          {
-            operation: 'sync.retained-report.create',
-            reason: 'COUNSEL_POLICY_REQUIRED',
-          },
-        ),
-      ),
-    );
-  }
+  const id = randomUUID();
+  await intent.record(id);
   const row = await tx.sync_retained_reports.create({
     data: {
+      id,
       tenant_id: actor.tenantId,
       organization_id: schoolId,
       principal_id: actor.userId,
       report_kind: dto.report_kind,
       as_of_identity: dto.as_of_identity,
-      as_of_observed_at: now,
+      as_of_observed_at: source.as_of,
       expires_at: new Date(now.getTime() + rule.period_days * DAY_MS),
       retention_rule_version: rule.version,
       intent_id: dto.intent_id,

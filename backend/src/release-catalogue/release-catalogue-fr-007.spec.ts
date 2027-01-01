@@ -696,6 +696,17 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/university/research-catalogue/:organizationId/activations',
   'university.research_catalogue.draft':
     'POST /api/v1/university/research-catalogue/:organizationId/activations/drafts',
+  'university.records.choices': 'GET /api/v1/university/records/choices',
+  'university.records.draft': 'POST /api/v1/university/records/drafts',
+  'university.records.drafts': 'GET /api/v1/university/records/drafts',
+  'university.records.end':
+    'POST /api/v1/university/records/drafts/:draftId/endings',
+  'university.records.list': 'GET /api/v1/university/records',
+  'university.records.publish':
+    'POST /api/v1/university/records/drafts/:draftId/publications',
+  'university.records.schools': 'GET /api/v1/university/records/schools',
+  'university.records.withdraw':
+    'POST /api/v1/university/records/:recordId/withdrawals',
   'university.research_catalogue.activate':
     'POST /api/v1/university/research-catalogue/:organizationId/activations',
   'university.research_catalogue.revoke':

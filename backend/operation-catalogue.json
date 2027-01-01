@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:968ab0a00cd34d5738ab03633573d460746c3690cc84cd3f4cb58cd189dadbb4",
-  "count": 3714,
+  "digest": "sha256:a22fc1ef8dbcf24928e864bfc1fc689eb00d1a4a213e5a7754f6111b29d089a4",
+  "count": 3722,
   "unclassified_count": 67,
   "operations": [
     {
@@ -23892,6 +23892,62 @@
       "source": "backend/src/institution-rules/academic-programme.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/university/records",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/records",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "UniversityRecordsGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/records/records.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/records/choices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/records/choices",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "UniversityRecordsGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/records/records.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/records/drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/records/drafts",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "UniversityRecordsGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/records/records.drafts.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/records/schools",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/records/schools",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "UniversityRecordsGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/records/records.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/university/registrar/stats",
       "surface": "backend-http",
       "method": "GET",
@@ -27399,7 +27455,6 @@
       "auth_class": "supabase-session",
       "guards": [
         "PlatformOperatorGrantGuard",
-        "RecentReauthGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -27414,7 +27469,6 @@
       "auth_class": "supabase-session",
       "guards": [
         "PlatformOperatorGrantGuard",
-        "RecentReauthGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -27429,7 +27483,6 @@
       "auth_class": "supabase-session",
       "guards": [
         "PlatformOperatorGrantGuard",
-        "RecentReauthGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -49912,6 +49965,62 @@
       ],
       "public_marker": false,
       "source": "backend/src/institution-rules/academic-programme.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/records/:recordId/withdrawals",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/records/:recordId/withdrawals",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "UniversityRecordsGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/records/records.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/records/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/records/drafts",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "UniversityRecordsGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/records/records.drafts.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/records/drafts/:draftId/endings",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/records/drafts/:draftId/endings",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "UniversityRecordsGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/records/records.drafts.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/records/drafts/:draftId/publications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/records/drafts/:draftId/publications",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "UniversityRecordsGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/records/records.drafts.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/university/registration/coverage/classify",

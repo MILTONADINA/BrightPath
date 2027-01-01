@@ -3692,9 +3692,78 @@ function purchaseEntry(
   };
 }
 
+/**
+ * J150, J151, J155, J156: the two-person university records. Each route cites
+ * its own pending requirement id and is on no release list.
+ */
+function universityRecordEntries(): CatalogueEntry[] {
+  const routes = [
+    ['schools', 'SCHOOLS', 'GET', '/schools', 'list the named schools'],
+    ['choices', 'CHOICES', 'GET', '/choices', 'pick a record reference'],
+    ['drafts', 'DRAFTLIST', 'GET', '/drafts', 'list drafts awaiting a person'],
+    ['draft', 'DRAFT', 'POST', '/drafts', 'draft a record'],
+    [
+      'publish',
+      'PUBLISH',
+      'POST',
+      '/drafts/:draftId/publications',
+      'publish a record another person drafted',
+    ],
+    [
+      'end',
+      'END',
+      'POST',
+      '/drafts/:draftId/endings',
+      'reject or withdraw a record draft',
+    ],
+    ['list', 'LIST', 'GET', '', 'list published records'],
+    [
+      'withdraw',
+      'WITHDRAW',
+      'POST',
+      '/:recordId/withdrawals',
+      'withdraw a published record with a reason',
+    ],
+  ] as const;
+  return routes.map(([name, code, method, suffix, purpose]) => {
+    const writes = method === 'POST';
+    const id = `university.records.${name}`;
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+      binding: `${method} /api/v1/university/records${suffix}`,
+      client_versions: [],
+      requirement_id: `BP-TERTIARY-RECORD-${code}-001`,
+      acceptance_ids: [`BP-TERTIARY-RECORD-${code}-AC-001`],
+      scope_kind: 'TENANT_SCHOOL_RESOURCE',
+      authentication_class: 'USER',
+      dependencies: [],
+      data_class: 'TENANT_RECORD',
+      effect_class: writes ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: writes ? 'INTENT_ID' : 'NONE',
+      gates: writes
+        ? ['supabase-session', 'intent-idempotency', 'manifest-admission']
+        : ['supabase-session', 'manifest-admission'],
+      audit_policy: writes ? 'mutation-and-denial-audited' : 'denial-audited',
+      signals: ['operation_gate_denied_total'],
+      recovery_path: writes
+        ? 'repeat the same intent; a correction is a new draft'
+        : 'repeat the read',
+      purpose,
+      resource_scope: 'caller tenant and leaf school',
+      duty_separation: 'the drafter of a record never publishes it',
+      projection: writes ? 'the stored record only' : 'one scoped page',
+      effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  });
+}
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...retainedReportEntries(),
   ...retentionRuleEntries(),
+  ...universityRecordEntries(),
   ...RESEARCH_GOVERNANCE_ENTRIES,
   ...RESEARCH_STAFF_RECORD_ENTRIES,
   tertiarySchoolEntry(

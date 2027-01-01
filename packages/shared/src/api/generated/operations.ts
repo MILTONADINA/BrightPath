@@ -17904,6 +17904,46 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/professional-registration/cases/{id}/readiness',
     tags: ['University professional registration preparation'],
   },
+  UniversityRecordDraftsController_draft: {
+    method: 'POST',
+    path: '/api/v1/university/records/drafts',
+    tags: ['University records'],
+  },
+  UniversityRecordDraftsController_end: {
+    method: 'POST',
+    path: '/api/v1/university/records/drafts/{draftId}/endings',
+    tags: ['University records'],
+  },
+  UniversityRecordDraftsController_pending: {
+    method: 'GET',
+    path: '/api/v1/university/records/drafts',
+    tags: ['University records'],
+  },
+  UniversityRecordDraftsController_publish: {
+    method: 'POST',
+    path: '/api/v1/university/records/drafts/{draftId}/publications',
+    tags: ['University records'],
+  },
+  UniversityRecordsController_list: {
+    method: 'GET',
+    path: '/api/v1/university/records',
+    tags: ['University records'],
+  },
+  UniversityRecordsController_pickList: {
+    method: 'GET',
+    path: '/api/v1/university/records/choices',
+    tags: ['University records'],
+  },
+  UniversityRecordsController_schools: {
+    method: 'GET',
+    path: '/api/v1/university/records/schools',
+    tags: ['University records'],
+  },
+  UniversityRecordsController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/university/records/{recordId}/withdrawals',
+    tags: ['University records'],
+  },
   UniversityRegistrarController_getLecturerCourses: {
     method: 'GET',
     path: '/api/v1/university/lecturer/courses',

@@ -129,6 +129,17 @@ const WIRE_PREREQUISITE_PROOF =
   'src/alumni-outcomes/alumni-wire-prerequisites.spec.ts';
 const EVIDENCE_PROOF =
   'src/alumni-outcomes/governed-evidence/evidence-lifecycle.spec.ts';
+// J150-J156 university records: no accepted review on file; ledger BM-402.
+// supervisor ruling 2026-12-23, owner confirms before main
+const UNIVERSITY_RECORD_PROOF = 'src/university/records/records.http.spec.ts';
+const UNIVERSITY_RECORD_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  'draft',
+  'publish',
+  'end',
+].map((act) => ({
+  id: `university.records.${act}`,
+  proofs: [UNIVERSITY_RECORD_PROOF],
+}));
 /** Feature 49 evidence routes (ledger BM-242). */
 // FR-019 receipts. no accepted review on file;
 // supervisor ruling 2026-12-23, owner confirms before main
@@ -432,6 +443,7 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: [PARTICIPATION_PROOF],
   },
   ...WAVE_C1_TWO_ACTOR_ENTRIES,
+  ...UNIVERSITY_RECORD_TWO_ACTOR_ENTRIES,
   // Feature 88 FR-025: a drafter never publishes.
   ...[
     'university.course.draft',
@@ -794,6 +806,14 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // University records: the reads, and the one-person withdrawal. Review file:
+  // no accepted review on file; ledger BM-402.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'university.records.schools',
+  'university.records.choices',
+  'university.records.drafts',
+  'university.records.list',
+  'university.records.withdraw',
   // J160 authority data reads.
   'tvet.regulator_authority_draft.list',
   'tvet.accreditor_vocabulary_draft.list',

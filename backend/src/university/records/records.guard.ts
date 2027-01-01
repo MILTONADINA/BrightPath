@@ -51,10 +51,7 @@ export class UniversityRecordsGuard implements CanActivate {
     if (typeof school !== 'string' || !isRecordFamily(family)) denyRecords();
     if (!(await isNamedFor(this.prisma, request.user, school, family)))
       denyRecords();
-    if (
-      request.method !== 'GET' &&
-      !sessionSecondFactorProven(request as never, actor)
-    )
+    if (request.method !== 'GET' && !sessionSecondFactorProven(request, actor))
       stepUpRecords();
     return true;
   }

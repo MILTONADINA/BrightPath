@@ -81,6 +81,7 @@ import { LmsGovernanceGuard } from '../../lms/governance/lms-governance.guard';
 import { LearnerRecordController } from '../../students/learner-records/learner-record.controller';
 import { UniversityCourseCatalogueGuard } from '../../university/university-course-catalogue.guard';
 import { OwnerContractController } from '../../platform/owner-contract.controller';
+import { UniversityRecordsGuard } from '../../university/records/records.guard';
 
 const COUNTRY_PROFILE_SCHOOL_READS: readonly string[] = [
   'getSelection',
@@ -101,13 +102,13 @@ type Decider =
   // Feature 17: the school's stored grant for the employment record routes.
   | 'EmploymentCapabilityGuard'
   | 'ModerationCaseSchoolAuthority' // service: stored grant at the case's school (FR-024.b)
-  | 'StoredSchoolCapabilityGuard'
+
   // RolesGuard's grant door, then the stored recruitment grant source.
   | 'RecruitmentCapabilityGuard'
   // Named stored grant; the guard sets the school scope the service queries.
   // no accepted review on file;
   // supervisor ruling 2026-12-23, owner confirms before main.
-  | 'StoredSchoolCapabilityGuard'
+
   // RolesGuard with no role declared: only its school-grant door admits.
   | 'SchoolGrantDoor'
   | 'TvetCompetencyReadGuard'
@@ -122,7 +123,7 @@ type Decider =
   // supervisor ruling 2026-12-23, owner confirms before main
   | 'LmsGovernanceGuard'
   // The method guard asks the stored named grant at the route's own school.
-  | 'StoredSchoolCapabilityGuard'
+
   // Reads of the caller's own school selection: the service resolves the school
   // from current role and grant rows before any read (feature 11, P5-44).
   | 'CountryProfileSchoolResolution'
@@ -199,6 +200,10 @@ type Decider =
   | 'ReportCardDeliveryRolesGuard'
   // requireNamedApprover / the publisher's naming grant, in all three methods:
   | 'AdmissionsNamedApproverHandler'
+  // J150-J156: the school-named approver of the record's family, read again in
+  // the writing transaction. Review file: no accepted review on file; ledger
+  // BM-402. supervisor ruling 2026-12-23, owner confirms before main
+  | 'UniversityRecordsGuard'
   // Feature 88 FR-025: only the stored named course grant, read on every call.
   | 'UniversityCourseCatalogueGuard'
   // In-handler: AuthoritySourceResolver with tenant.lifecycle.read (feature 36
@@ -297,6 +302,7 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   if (guards.includes(TvetCompetencyReadGuard))
     return 'TvetCompetencyReadGuard';
   if (guards.includes(LmsAccessGuard)) return 'LmsAccessGuard';
+  if (guards.includes(UniversityRecordsGuard)) return 'UniversityRecordsGuard';
   if (guards.includes(RegistrationRulesGuard)) return 'RegistrationRulesGuard';
   if (guards.includes(LmsGovernanceGuard)) return 'LmsGovernanceGuard';
   if (guards.includes(FinanceCollectionCapabilityGuard))

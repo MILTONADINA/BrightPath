@@ -148,6 +148,7 @@ import { proveSchoolCapabilityRead } from './G3.3.school-capability-read-rows.sp
 import { proveRetainedReport } from './G3.3.retained-report-rows.spec-helper';
 import { proveRetentionRules } from './G3.3.retention-rule-rows.spec-helper';
 import { proveTertiarySchool } from './G3.3.tertiary-rows.spec-helper';
+import { proveUniversityRecord } from './G3.3.university-record-rows.spec-helper';
 import {
   proveLearnerRecord,
   proveSchoolRecord,
@@ -267,6 +268,8 @@ const PROVERS = {
   LMS_ACCESS: proveAccess,
   RECORD_CHOICES: proveRecordChoices,
   ASSIGNMENT_APPROVER: proveAssignmentApprover,
+  // Review file: no accepted review on file; ledger BM-402.
+  UNIVERSITY_RECORD: proveUniversityRecord,
   HIRE_EXISTING_MEMBER: proveHireExistingMember,
   EMPLOYMENT_RECORD: proveEmploymentRecord,
   SECTION_LINK: proveSectionLink,
@@ -842,6 +845,18 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'learner.team_membership_record.version.draft',
     'learner.record.version.publish',
     'learner.record.version.list',
+  ],
+  // Review file: no accepted review on file; ledger BM-402.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  UNIVERSITY_RECORD: [
+    'university.records.schools',
+    'university.records.choices',
+    'university.records.drafts',
+    'university.records.draft',
+    'university.records.publish',
+    'university.records.end',
+    'university.records.list',
+    'university.records.withdraw',
   ],
   ASSIGNMENT_APPROVER: [
     'boarding.welfare_assignments.decide',

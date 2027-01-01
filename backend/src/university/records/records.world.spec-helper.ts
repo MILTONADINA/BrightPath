@@ -22,7 +22,15 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { RECORD_APPROVERS, type RecordFamily } from './records.families';
 import { UniversityRecordsModule } from './records.module';
 
-export type Row = Record<string, any>;
+export type Row = Record<string, unknown>;
+
+type Comparable = number | string | Date;
+interface Query {
+  where?: Row;
+  orderBy?: Row | Row[];
+  distinct?: string[];
+  take?: number;
+}
 
 export const TENANT = 'a0000000-0000-4000-8000-00000000000a';
 export const OTHER_TENANT = 'a0000000-0000-4000-8000-0000000000ff';
@@ -30,13 +38,17 @@ export const SCHOOL = 'b0000000-0000-4000-8000-00000000000b';
 export const SIBLING = 'c0000000-0000-4000-8000-00000000000c';
 export const DRAFTER = 'd0000000-0000-4000-8000-00000000000d';
 export const APPROVER = 'd0000000-0000-4000-8000-00000000000e';
+export const SESSION = 'f0000000-0000-4000-8000-000000000001';
 export const STAFF = 'e0000000-0000-4000-8000-000000000001';
 export const STUDENT = 'e0000000-0000-4000-8000-000000000002';
 export const COURSE_VERSION = 'e0000000-0000-4000-8000-000000000003';
 
-const compare = (a: any, b: any) => (a < b ? -1 : a > b ? 1 : 0);
+const compare = (a: unknown, b: unknown) => {
+  const [x, y] = [a as Comparable, b as Comparable];
+  return x < y ? -1 : x > y ? 1 : 0;
+};
 
-function matches(row: Row, where: Row = {}): boolean {
+function matches(row: Row, where: object = {}): boolean {
   return Object.entries(where).every(([key, condition]) => {
     if (condition === undefined) return true;
     if (key === 'AND')
@@ -44,7 +56,7 @@ function matches(row: Row, where: Row = {}): boolean {
     if (key === 'OR')
       return (condition as Row[]).some((part) => matches(row, part));
     if (key === 'NOT') return !matches(row, condition as Row);
-    const value = row[key] ?? null;
+    const value: unknown = row[key] ?? null;
     if (
       condition === null ||
       typeof condition !== 'object' ||
@@ -55,22 +67,31 @@ function matches(row: Row, where: Row = {}): boolean {
     const isRelation =
       value !== null && typeof value === 'object' && !Array.isArray(value);
     if (isRelation && !(value instanceof Date) && !('equals' in condition))
-      return matches(value as Row, (condition as Row).is ?? condition);
+      return matches(
+        value as Row,
+        ((condition as Row).is ?? condition) as object,
+      );
     return Object.entries(condition as Row).every(([op, bound]) => {
       if (bound === undefined) return true;
       if (op === 'equals')
         return JSON.stringify(value) === JSON.stringify(bound);
       if (op === 'in') return (bound as unknown[]).includes(value);
       if (op === 'not') return value !== bound;
-      if (op === 'lte') return value !== null && value <= bound;
-      if (op === 'gt') return value !== null && value > bound;
-      if (op === 'isEmpty') return ((value ?? []).length === 0) === bound;
+      if (op === 'lte') return value !== null && compare(value, bound) <= 0;
+      if (op === 'gt') return value !== null && compare(value, bound) > 0;
+      const list = (value ?? []) as unknown[];
+      if (op === 'isEmpty') return (list.length === 0) === bound;
       if (op === 'hasSome')
-        return (bound as unknown[]).some((b) => value.includes(b));
-      if (op === 'has') return value.includes(bound);
+        return (bound as unknown[]).some((b) => list.includes(b));
+      if (op === 'has') return list.includes(bound);
       throw new Error(`unmodelled operator ${op}`);
     });
   });
+}
+
+interface Write {
+  where: Row;
+  data: Row;
 }
 
 let made = 0;
@@ -78,7 +99,7 @@ const newId = () =>
   `f0000000-0000-4000-8000-${String(++made).padStart(12, '0')}`;
 
 export function table(rows: Row[] = [], unique: string[] = []) {
-  const found = (q: Row = {}) => {
+  const found = (q: Query = {}) => {
     let out = rows.filter((row) => matches(row, q.where));
     const order = [q.orderBy ?? []].flat();
     for (const by of [...order].reverse()) {
@@ -87,10 +108,10 @@ export function table(rows: Row[] = [], unique: string[] = []) {
         (a, b) => compare(a[key], b[key]) * (dir === 'desc' ? -1 : 1),
       );
     }
-    if (q.distinct)
+    const distinct = q.distinct?.[0];
+    if (distinct)
       out = out.filter(
-        (row, i) =>
-          out.findIndex((o) => o[q.distinct[0]] === row[q.distinct[0]]) === i,
+        (row, i) => out.findIndex((o) => o[distinct] === row[distinct]) === i,
       );
     return out.slice(0, q.take);
   };
@@ -99,10 +120,10 @@ export function table(rows: Row[] = [], unique: string[] = []) {
     rows.some((row) => unique.every((key) => row[key] === data[key]));
   return {
     rows,
-    findMany: (q?: Row) => Promise.resolve(found(q)),
-    findFirst: (q?: Row) => Promise.resolve(found(q)[0] ?? null),
-    findUnique: (q?: Row) => Promise.resolve(found(q)[0] ?? null),
-    count: (q?: Row) => Promise.resolve(found(q).length),
+    findMany: (q?: Query) => Promise.resolve(found(q)),
+    findFirst: (q?: Query) => Promise.resolve(found(q)[0] ?? null),
+    findUnique: (q?: Query) => Promise.resolve(found(q)[0] ?? null),
+    count: (q?: Query) => Promise.resolve(found(q).length),
     create: ({ data }: { data: Row }) => {
       if (duplicate(data))
         return Promise.reject(
@@ -112,17 +133,17 @@ export function table(rows: Row[] = [], unique: string[] = []) {
       rows.push(row);
       return Promise.resolve(row);
     },
-    update: ({ where, data }: Row) => {
+    update: ({ where, data }: Write) => {
       const row = rows.find((r) => matches(r, where))!;
       Object.assign(row, data);
       return Promise.resolve(row);
     },
-    updateMany: ({ where, data }: Row) => {
+    updateMany: ({ where, data }: Write) => {
       const hit = rows.filter((row) => matches(row, where));
       hit.forEach((row) => Object.assign(row, data));
       return Promise.resolve({ count: hit.length });
     },
-    deleteMany: ({ where }: Row) => {
+    deleteMany: ({ where }: { where: Row }) => {
       const hit = rows.filter((row) => matches(row, where));
       hit.forEach((row) => rows.splice(rows.indexOf(row), 1));
       return Promise.resolve({ count: hit.length });
@@ -179,8 +200,48 @@ export interface World {
   elevated: boolean;
   /** Runs while the writing transaction waits for the school lock. */
   onLock: (() => void) | null;
-  prisma: any;
+  prisma: PrismaDouble;
 }
+
+type Table = ReturnType<typeof table>;
+
+export interface PrismaDouble
+  extends
+    Omit<
+      ReturnType<typeof requestSnapshotReads>,
+      'profiles' | '$queryRaw' | TableName
+    >,
+    Record<TableName, Table> {
+  profiles: ReturnType<typeof requestSnapshotReads>['profiles'] & {
+    findFirst: () => Promise<Row>;
+    findMany: () => Promise<Row[]>;
+  };
+  $executeRaw: () => Promise<number>;
+  $queryRaw: (query: RawQuery, ...rest: unknown[]) => unknown;
+  $transaction: (run: (tx: unknown) => Promise<unknown>) => Promise<unknown>;
+}
+
+type RawQuery = TemplateStringsArray | { strings: string[]; values: unknown[] };
+
+type TableName =
+  | 'user_roles'
+  | 'access_grants'
+  | 'access_grant_revocations'
+  | 'access_duty_conflicts'
+  | 'organizations'
+  | 'staff'
+  | 'students'
+  | 'tertiary_programme_versions'
+  | 'tertiary_course_versions'
+  | 'tertiary_lecturer_qualifications'
+  | 'tertiary_delivery_providers'
+  | 'tertiary_achievement_evidence'
+  | 'tertiary_prerequisite_waivers'
+  | 'tvet_rule_drafts'
+  | 'tvet_rule_draft_endings'
+  | 'tvet_rule_draft_intents'
+  | 'audit_logs'
+  | 'idempotency_keys';
 
 export function world(): World {
   const state = {
@@ -189,7 +250,7 @@ export function world(): World {
     onLock: null,
   } as World;
   const reads = requestSnapshotReads({ tenantId: TENANT });
-  const prisma: any = {
+  const prisma = {
     ...reads,
     user_roles: table(),
     access_grants: table([
@@ -253,7 +314,7 @@ export function world(): World {
     tvet_rule_draft_intents: table([], ['tenant_id', 'intent_id']),
     audit_logs: table(),
     idempotency_keys: table([], ['key', 'tenant_id']),
-  };
+  } as unknown as PrismaDouble;
   let drafted = 0;
   const createDraft = prisma.tvet_rule_drafts.create;
   prisma.tvet_rule_drafts.create = ({ data }: { data: Row }) =>
@@ -262,8 +323,11 @@ export function world(): World {
     state.onLock?.();
     return Promise.resolve(1);
   };
-  prisma.$queryRaw = (query: any, ...rest: any[]) => {
-    const text: string = (query?.strings ?? query).join('?');
+  prisma.$queryRaw = (query, ...rest) => {
+    const text = ('strings' in query ? query.strings : query).join('?');
+    // The provider's session row, which production reads on every request.
+    if (text.includes('auth.sessions'))
+      return Promise.resolve([{ not_after: null }]);
     // No published duty-pair rule.
     if (text.includes('access_duty_')) return Promise.resolve([]);
     if (text.includes('auth_mfa_elevations'))
@@ -284,8 +348,11 @@ export function world(): World {
         { epoch_ms: Date.now(), isolation: 'read committed' },
       ]);
     if (text.includes('FROM public.tvet_rule_drafts d'))
-      return Promise.resolve(pending(prisma, query.values));
-    return (reads.$queryRaw as any)(query, ...rest);
+      return Promise.resolve(
+        pending(prisma, 'strings' in query ? query.values : rest),
+      );
+    const double = reads as unknown as Pick<PrismaDouble, '$queryRaw'>;
+    return double.$queryRaw(query, ...rest);
   };
   // A transaction client has no $connect; the writes are not rolled back.
   prisma.$transaction = (run: (tx: unknown) => Promise<unknown>) => run(prisma);
@@ -294,17 +361,17 @@ export function world(): World {
 }
 
 /** The pending-drafts statement, answered from the same rows. */
-function pending(prisma: any, values: unknown[]): Row[] {
+function pending(prisma: PrismaDouble, values: unknown[]): Row[] {
   const [tenant, school, family] = values.filter(
-    (v) => typeof v === 'string',
-  ) as string[];
-  const versions: Record<string, string> = {
+    (v): v is string => typeof v === 'string',
+  );
+  const versions: Record<string, TableName> = {
     lecturer_qualification: 'tertiary_lecturer_qualifications',
     delivery_provider: 'tertiary_delivery_providers',
     achievement_evidence: 'tertiary_achievement_evidence',
     prerequisite_waiver: 'tertiary_prerequisite_waivers',
   };
-  const published: Row[] = prisma[versions[family]].rows;
+  const published = prisma[versions[family]].rows;
   return prisma.tvet_rule_drafts.rows
     .filter(
       (d: Row) =>
@@ -322,10 +389,10 @@ function pending(prisma: any, values: unknown[]): Row[] {
         0,
         ...published
           .filter((v) => v.subject_id === d.subject_id)
-          .map((v) => v.version_no ?? v.achievement_version),
+          .map((v) => Number(v.version_no ?? v.achievement_version)),
       ),
       superseded: prisma.tvet_rule_drafts.rows.some(
-        (n: Row) => n.subject_id === d.subject_id && n.seq > d.seq,
+        (n: Row) => n.subject_id === d.subject_id && compare(n.seq, d.seq) > 0,
       ),
     }));
 }
@@ -344,12 +411,12 @@ export async function appOf(state: World): Promise<INestApplication> {
     .overrideGuard(SupabaseGuard)
     .useValue({
       canActivate: async (context: ExecutionContext) => {
-        const req = context.switchToHttp().getRequest();
+        const req = context.switchToHttp().getRequest<{ user?: object }>();
         const { sub, tenant, support } = state.who;
         req.user = {
           sub,
           tenant_id: tenant,
-          sessionId: 'session-1',
+          sessionId: SESSION,
           ...(support ? { actorSub: 'support-person' } : {}),
         };
         state.prisma.profiles.findUnique.mockResolvedValue({
@@ -361,7 +428,7 @@ export async function appOf(state: World): Promise<INestApplication> {
         });
         await requestAuthorizationSnapshot(state.prisma as never, req, {
           subjectId: sub,
-          sessionId: 'session-1',
+          sessionId: SESSION,
         });
         return true;
       },

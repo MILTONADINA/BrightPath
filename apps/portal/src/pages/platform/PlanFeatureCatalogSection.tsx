@@ -13,8 +13,8 @@ import { planError } from '@/lib/api/plan-features';
 const EMPTY = { feature_key: '', name: '', description: '', is_active: true, reason: '' };
 const KEY = /^[a-z0-9][a-z0-9._-]{0,99}$/;
 
-function EntryCard({ row, own, busy, publish }: {
-  row: FeatureEntry; own: boolean; busy: boolean; publish: () => void;
+function EntryCard({ row, own, busy, publish, change }: {
+  row: FeatureEntry; own: boolean; busy: boolean; publish: () => void; change: () => void;
 }) {
   return (
     <Card variant="outlined" component="article" sx={{ overflowWrap: 'anywhere' }}>
@@ -22,6 +22,9 @@ function EntryCard({ row, own, busy, publish }: {
         <Stack spacing={1} alignItems="flex-start">
           <Typography component="h3" variant="subtitle1">{row.name} ({row.feature_key})</Typography>
           <Typography>{row.is_active ? 'Offered' : 'Withdrawn'} · Reason: {row.reason}</Typography>
+          {row.newest && (
+            <Button disabled={busy} onClick={change} aria-label={`Change feature ${row.feature_key}`}>Change</Button>
+          )}
           {row.published_by ? (
             <Typography variant="body2">Published</Typography>
           ) : !row.newest ? (
@@ -50,6 +53,8 @@ export function PlanFeatureCatalogSection({ actor }: { actor: string }) {
   });
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
+  // An existing feature is picked from the list, so its key is never typed again.
+  const [picked, setPicked] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   // One intent for one content, kept through step-up, a lost answer and an undone edit.
@@ -73,6 +78,7 @@ export function PlanFeatureCatalogSection({ actor }: { actor: string }) {
         void client.invalidateQueries({ queryKey: ['plan-choices'] });
       } else {
         setForm(EMPTY);
+        setPicked(false);
         setNotice('Draft saved. A different operator must publish it.');
       }
       void list.refetch();
@@ -96,8 +102,8 @@ export function PlanFeatureCatalogSection({ actor }: { actor: string }) {
     <Stack spacing={2} component="section" aria-label="Feature list">
       <Typography component="h2" variant="h6">Feature list</Typography>
       <Stack component="form" spacing={2} onSubmit={send}>
-        <TextField label="New or changed feature key" required disabled={busy} value={form.feature_key}
-          helperText="Lower case, for example fees.sms. An existing key changes that feature."
+        <TextField label="New feature key" required disabled={busy || picked} value={form.feature_key}
+          helperText="Lower case, for example fees.sms. To change a feature, use Change on its entry."
           onChange={(e) => setForm({ ...form, feature_key: e.target.value })} />
         <TextField label="Feature name" required disabled={busy} value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })} />
@@ -109,6 +115,9 @@ export function PlanFeatureCatalogSection({ actor }: { actor: string }) {
         <TextField label="Why this change" required multiline disabled={busy} value={form.reason}
           onChange={(e) => setForm({ ...form, reason: e.target.value })} />
         <Button type="submit" variant="contained" disabled={!ready}>Save feature draft</Button>
+        {picked && (
+          <Button disabled={busy} onClick={() => { setForm(EMPTY); setPicked(false); }}>Start a new feature</Button>
+        )}
       </Stack>
       {error && <Alert severity="error">{error}</Alert>}
       {notice && <Alert severity="success">{notice}</Alert>}
@@ -123,7 +132,14 @@ export function PlanFeatureCatalogSection({ actor }: { actor: string }) {
           {!page.items.length && <Typography>No feature drafts on this page.</Typography>}
           {page.items.map((row) => (
             <EntryCard key={row.id} row={row} busy={busy} publish={() => void submit(row.id)}
-              own={row.drafted_by.toLowerCase() === actor.toLowerCase()} />
+              own={row.drafted_by.toLowerCase() === actor.toLowerCase()}
+              change={() => {
+                setPicked(true);
+                setForm({
+                  feature_key: row.feature_key, name: row.name, description: row.description ?? '',
+                  is_active: row.is_active, reason: '',
+                });
+              }} />
           ))}
           <Stack direction="row" justifyContent="space-between">
             <Button disabled={!cursor || busy} onClick={() => setCursors(cursors.slice(0, -1))}>Earlier features</Button>

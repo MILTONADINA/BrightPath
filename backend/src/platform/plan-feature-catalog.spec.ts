@@ -70,6 +70,8 @@ describe('feature 36 J135 the plan feature list is written by two operators', ()
   let unrostered: string;
   let tenant: string;
   let schooled: string;
+  let labelled: string;
+  let service: PlanFeatureCatalogService;
 
   const http = () => request(app.getHttpServer());
   const as = (sub: string, extra: Partial<Caller> = {}) => {
@@ -141,6 +143,11 @@ describe('feature 36 J135 the plan feature list is written by two operators', ()
     tenant = await seedTenant(prisma);
     // Rostered and holding a platform grant, but an account of a school.
     schooled = await operator(tenant);
+    // Rostered and wearing the role label, with no grant.
+    labelled = await person();
+    await prisma.user_roles.create({
+      data: { user_id: labelled, role: 'platform_admin' },
+    });
     const module = await Test.createTestingModule({
       controllers: [
         PlanFeatureCatalogController,
@@ -154,7 +161,7 @@ describe('feature 36 J135 the plan feature list is written by two operators', ()
           useFactory: () =>
             rosteredAuthority(
               () => prisma,
-              () => [maker, checker, nobody, schooled],
+              () => [maker, checker, nobody, schooled, labelled],
             ),
         },
         { provide: PrismaService, useValue: prisma },
@@ -180,6 +187,7 @@ describe('feature 36 J135 the plan feature list is written by two operators', ()
     );
     app.useGlobalPipes(new BrightPathValidationPipe());
     await app.init();
+    service = module.get(PlanFeatureCatalogService);
   }, 600_000);
 
   afterAll(async () => {
@@ -224,6 +232,7 @@ describe('feature 36 J135 the plan feature list is written by two operators', ()
   it.each([
     ['no roster entry', () => ({ sub: unrostered })],
     ['rostered with no grant', () => ({ sub: nobody })],
+    ['the role label and no grant', () => ({ sub: labelled })],
     ['a school account', () => ({ sub: schooled, tenant_id: tenant })],
     ['a support session', () => ({ sub: maker, actorSub: checker })],
     ['no second factor', () => ({ sub: maker, sessionId: 'none' })],
@@ -253,6 +262,16 @@ describe('feature 36 J135 the plan feature list is written by two operators', ()
       .set('Idempotency-Key', intent)
       .send(sent)
       .expect(201);
+  });
+
+  it('proves no effect on a refusal before the first write', async () => {
+    const id = await draft({ feature_key: 'fees.proof' });
+    await expect(
+      service.publish(maker, id, randomUUID(), 'stepped-up'),
+    ).rejects.toMatchObject({ provenNoEffect: true });
+    await expect(
+      service.draft(maker, body({ feature_key: 'fees.proof2' }), 'lapsed'),
+    ).rejects.toMatchObject({ provenNoEffect: true });
   });
 
   it('refuses the same intent with other content', async () => {

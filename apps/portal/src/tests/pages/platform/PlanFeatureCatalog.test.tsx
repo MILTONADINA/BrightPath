@@ -81,4 +81,13 @@ describe('plan feature list section', () => {
     expect(other).not.toBe(first);
     expect(again).toBe(first);
   });
+
+  it('changes a listed feature without typing its key', async () => {
+    get.mockResolvedValue(answer([row({ published_by: 'x' })]));
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Change feature fees.sms' }));
+    const key = screen.getByRole('textbox', { name: /feature key/ });
+    expect(key).toBeDisabled();
+    expect(key).toHaveValue('fees.sms');
+  });
 });

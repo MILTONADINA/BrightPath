@@ -55,7 +55,7 @@ function source(a: AccessActor, q: AccessPageQuery) {
       d.release_profile_version AS "releaseProfileVersion",pub.id IS NOT NULL AS published,
       (CASE WHEN pub.id IS NULL THEN ${newest} ELSE ${newestPublished} END) AS current, (${newest} AND pub.id IS NULL AND d.drafter_id<>${a.userId}::uuid
         AND d.effective_until>statement_timestamp()) AS reviewable
-      FROM public.lms_access_drafts d LEFT JOIN ${decisions} pub ON pub.tenant_id=d.tenant_id AND pub.organization_id=d.organization_id AND pub.draft_id=d.id
+      FROM public.lms_access_drafts d LEFT JOIN (${decisions}) pub ON pub.tenant_id=d.tenant_id AND pub.organization_id=d.organization_id AND pub.draft_id=d.id
       LEFT JOIN public.students s ON s.tenant_id=d.tenant_id AND s.organization_id=d.organization_id AND s.id=d.student_id
       LEFT JOIN public.course_materials m ON m.tenant_id=d.tenant_id AND m.organization_id=d.organization_id AND m.id=d.material_id
       LEFT JOIN LATERAL (SELECT first_name,last_name FROM public.guardians x JOIN public.student_guardians sg ON sg.tenant_id=x.tenant_id AND sg.guardian_id=x.id

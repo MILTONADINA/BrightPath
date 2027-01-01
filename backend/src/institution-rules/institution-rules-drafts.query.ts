@@ -12,10 +12,10 @@ export type PendingDraftRow = PresentableDraft & {
 };
 
 /** Per family: the version table and the column naming its subject. */
-const VERSIONS = {
-  regulator_authority: Prisma.raw('public.regulator_authority_versions'),
-  accreditor_vocabulary: Prisma.raw('public.accreditor_vocabulary_versions'),
-  certification_rule: Prisma.raw('public.certification_rule_versions'),
+const FROM_VERSIONS = {
+  regulator_authority: Prisma.sql`FROM public.regulator_authority_versions v`,
+  accreditor_vocabulary: Prisma.sql`FROM public.accreditor_vocabulary_versions v`,
+  certification_rule: Prisma.sql`FROM public.certification_rule_versions v`,
 };
 const SUBJECT = {
   regulator_authority: Prisma.raw('regulator_id'),
@@ -38,9 +38,9 @@ export function pendingDrafts(
     SELECT d.id, d.subject_id, d.subject_name, d.source_document_ref,
       d.source_document_date, d.content, d.draft_digest, d.author_id,
       d.base_version_no, d.created_at,
-      COALESCE((SELECT max(l.version_no) FROM ${VERSIONS[family]} l
-        WHERE l.tenant_id=d.tenant_id AND l.organization_id=d.organization_id
-          AND l.${SUBJECT[family]}=d.subject_id), 0)::int AS latest_version_no,
+      COALESCE((SELECT max(v.version_no) ${FROM_VERSIONS[family]}
+        WHERE v.tenant_id=d.tenant_id AND v.organization_id=d.organization_id
+          AND v.${SUBJECT[family]}=d.subject_id), 0)::int AS latest_version_no,
       EXISTS(SELECT 1 FROM public.tvet_rule_drafts n
         WHERE n.tenant_id=d.tenant_id AND n.organization_id=d.organization_id
           AND n.family=d.family AND n.subject_id=d.subject_id
@@ -49,7 +49,7 @@ export function pendingDrafts(
     WHERE d.tenant_id=${ctx.tenantId}::uuid
       AND d.organization_id=${ctx.organizationId}::uuid
       AND d.family=${family}
-      AND NOT EXISTS(SELECT 1 FROM ${VERSIONS[family]} v
+      AND NOT EXISTS(SELECT 1 ${FROM_VERSIONS[family]}
         WHERE v.tenant_id=d.tenant_id AND v.organization_id=d.organization_id
           AND v.intent_id=d.id)
       AND NOT EXISTS(SELECT 1 FROM public.tvet_rule_draft_endings e

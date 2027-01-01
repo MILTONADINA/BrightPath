@@ -25,7 +25,7 @@ export async function requireReadableReceipt(
       : Prisma.sql`pub.id=${id}::uuid AND pub.actor_id=${actor.userId}::uuid`;
   const [row] = await tx.$queryRaw<{ readable: boolean }[]>(Prisma.sql`
     SELECT true AS readable FROM public.lms_access_drafts d
-    LEFT JOIN ${decisions} pub ON pub.tenant_id=d.tenant_id AND pub.organization_id=d.organization_id AND pub.draft_id=d.id
+    LEFT JOIN (${decisions}) pub ON pub.tenant_id=d.tenant_id AND pub.organization_id=d.organization_id AND pub.draft_id=d.id
     WHERE ${scoped(actor)} AND ${match} AND ${newestPublished}
       AND (d.state='revoked' OR d.effective_until>statement_timestamp()) LIMIT 1`);
   if (!row?.readable) refuse('NAMED_APPROVER_REQUIRED');

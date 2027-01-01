@@ -118,7 +118,7 @@ export class LmsAccessDecisions {
         const [draft] = await tx.$queryRaw<Review[]>(Prisma.sql`
         SELECT d.*, ${newest} AS latest, d.effective_until<=statement_timestamp() AS expired,
           pub.id AS published,(pub.actor_id=${a.userId}::uuid AND pub.intent_id=${p.intentId} AND pub.draft_id=d.id) AS replay
-        FROM public.lms_access_drafts d LEFT JOIN ${decisions} pub ON pub.tenant_id=d.tenant_id AND pub.organization_id=d.organization_id
+        FROM public.lms_access_drafts d LEFT JOIN (${decisions}) pub ON pub.tenant_id=d.tenant_id AND pub.organization_id=d.organization_id
           AND (pub.draft_id=d.id OR pub.intent_id=${p.intentId})
         WHERE ${scoped(a)} AND d.id=${p.draftId}::uuid LIMIT 1`);
         if (!draft) refuse('BASE_VERSION_STALE');

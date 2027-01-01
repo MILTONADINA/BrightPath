@@ -44,13 +44,13 @@ const laterVersion = Prisma.sql`
     AND newer.guardian_user_id IS NOT DISTINCT FROM d.guardian_user_id
     AND newer.version_no>d.version_no`;
 export const newest = Prisma.sql`NOT EXISTS (SELECT 1 FROM public.lms_access_drafts newer ${laterVersion})`;
-export const decisions = Prisma.sql`(
+export const decisions = Prisma.sql`
   SELECT tenant_id,organization_id,draft_id,actor_id,intent_id,id FROM public.lms_access_policy_versions
   UNION ALL SELECT tenant_id,organization_id,draft_id,actor_id,intent_id,id FROM public.lms_guardian_grant_decisions
   UNION ALL SELECT tenant_id,organization_id,draft_id,actor_id,intent_id,id FROM public.lms_accommodation_decisions
-)`;
+`;
 export const newestPublished = Prisma.sql`NOT EXISTS (
-  SELECT 1 FROM public.lms_access_drafts newer JOIN ${decisions} issued
+  SELECT 1 FROM public.lms_access_drafts newer JOIN (${decisions}) issued
     ON issued.tenant_id=newer.tenant_id AND issued.organization_id=newer.organization_id AND issued.draft_id=newer.id
   ${laterVersion})`;
 export function draftInput(a: AccessActor, p: AccessProposal) {

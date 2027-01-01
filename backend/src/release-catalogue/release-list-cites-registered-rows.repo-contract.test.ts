@@ -240,6 +240,41 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/organization/staff-transfers/candidates',
     ledger: 'BM-074',
   },
+  // PENDING REGISTRATION: the redirect allowlist lifecycle (feature 33 FR-032,
+  // J199). Reason: no register row names publishing the redirect allowlist.
+  // Ledger BM-242. Review: verifier report to be named at the join (this cloud
+  // build: docs/evidence/cloud-reports/b1231-j199-redirect-allowlist-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'platform.redirect_allowlist.draft.create',
+    requirement: 'BP-REDIRECT-ALLOWLIST-PUBLISH-001',
+    binding: 'POST /api/v1/platform/redirect-allowlist/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.redirect_allowlist.publish',
+    requirement: 'BP-REDIRECT-ALLOWLIST-PUBLISH-001',
+    binding: 'POST /api/v1/platform/redirect-allowlist/drafts/:draftId/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.redirect_allowlist.draft.read',
+    requirement: 'BP-REDIRECT-ALLOWLIST-PUBLISH-001',
+    binding: 'GET /api/v1/platform/redirect-allowlist/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.redirect_allowlist.version.read',
+    requirement: 'BP-REDIRECT-ALLOWLIST-PUBLISH-001',
+    binding: 'GET /api/v1/platform/redirect-allowlist/versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.redirect_allowlist.in_force.read',
+    requirement: 'BP-REDIRECT-ALLOWLIST-PUBLISH-001',
+    binding: 'GET /api/v1/platform/redirect-allowlist/in-force',
+    ledger: 'BM-242',
+  },
   {
     operation: 'identity.invitation.reissue',
     requirement: 'BP-INVITATION-REISSUE-001',

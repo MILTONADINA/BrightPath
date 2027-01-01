@@ -1,19 +1,31 @@
 import { Module } from '@nestjs/common';
-import { PrismaModule } from '../../prisma/prisma.module';
 import {
-  PLATFORM_OPERATORS,
-  REFUSING_PLATFORM_OPERATORS,
-} from './governed-record.helper';
+  OPERATOR_ROSTER_MARK,
+  OPERATOR_ROSTER_SOURCE,
+} from '../../auth/role-grants/authority-source.ports';
+import { PrismaOperatorRosterMark } from '../../auth/role-grants/operator-roster-mark.store';
+import { InstalledOperatorRosterSource } from '../../auth/role-grants/operator-roster.source';
+import { PrismaModule } from '../../prisma/prisma.module';
+import { PLATFORM_OPERATORS } from './governed-record.helper';
+import { RedirectAllowlistLifecycleController } from './redirect-allowlist-lifecycle.controller';
 import { RedirectAllowlistLifecycleService } from './redirect-allowlist-lifecycle.service';
+import { OperatorGrantPlatformOperators } from './redirect-allowlist-operators';
 
 /**
- * Feature 33 FR-032. The platform operator port refuses until bound. No route:
- * it ships with an execution identity and a live operator grant check.
+ * Feature 33 FR-032: the platform operator port is the signed roster duty plus
+ * the live platform-operator grant. The routes are catalogued under a pending requirement on no release
+ * list, so a release-restricted runtime refuses them.
  */
 @Module({
   imports: [PrismaModule],
+  controllers: [RedirectAllowlistLifecycleController],
   providers: [
-    { provide: PLATFORM_OPERATORS, useValue: REFUSING_PLATFORM_OPERATORS },
+    {
+      provide: OPERATOR_ROSTER_SOURCE,
+      useClass: InstalledOperatorRosterSource,
+    },
+    { provide: OPERATOR_ROSTER_MARK, useClass: PrismaOperatorRosterMark },
+    { provide: PLATFORM_OPERATORS, useClass: OperatorGrantPlatformOperators },
     RedirectAllowlistLifecycleService,
   ],
 })

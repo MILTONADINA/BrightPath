@@ -218,6 +218,9 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
       ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
       ['/platform-admin/cohort-members', 'release.cohort_membership.draft_list'],
+      // Feature 33 FR-032: RedirectAllowlistPage calls only the
+      // /platform/redirect-allowlist routes (PlatformOperatorGrantGuard).
+      ['/platform-admin/redirect-allowlist', 'BP-OPS-SIGNAL-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

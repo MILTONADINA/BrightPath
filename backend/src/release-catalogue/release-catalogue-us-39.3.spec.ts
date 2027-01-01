@@ -81,6 +81,8 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'ops.signal_inventory.draft',
       // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
       // owner confirms before main).
+      // Feature 93 BPR-1 billing periods: CTO default 19, owner confirms before main.
+      'platform.billing_period.list',
       'platform.pricing.school_offer.approve',
       'platform.pricing.school_offer.draft',
       'platform.pricing.version.approve',

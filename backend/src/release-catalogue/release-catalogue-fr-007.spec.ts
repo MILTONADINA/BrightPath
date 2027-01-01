@@ -119,6 +119,8 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/staff/schools/:schoolId/hr-assignments',
   'platform.tenant.subscription_activate':
     'POST /api/v1/platform/tenants/:tenantId/subscriptions',
+  'platform.billing_period.list':
+    'GET /api/v1/platform/tenants/:tenantId/schools/:schoolId/billing-periods',
   'platform.pricing.version.list': 'GET /api/v1/platform/pricing/versions',
   'platform.pricing.version.in_force_read':
     'GET /api/v1/platform/pricing/versions/in-force',

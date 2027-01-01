@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:5d6bf519e79fdc1dc35c3b119e62d7421ce6bc258c6a1093a8f2ee7e283cf148",
-  "count": 3557,
+  "digest": "sha256:c5e4bb9f09c62e066d9012942dd4f962694d889981c51cb40f8a32100a741aa7",
+  "count": 3558,
   "unclassified_count": 67,
   "operations": [
     {
@@ -16866,6 +16866,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/tenancy-lifecycle/lifecycle-timeline.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/tenants/:tenantId/schools/:schoolId/billing-periods",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/tenants/:tenantId/schools/:schoolId/billing-periods",
+      "owning_module": "platform-billing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform-billing/platform-billing-periods.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/tenants/:tenantId/slug-claims",

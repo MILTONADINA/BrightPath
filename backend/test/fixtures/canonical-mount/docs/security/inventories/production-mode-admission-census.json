@@ -1,12 +1,12 @@
 {
   "schema": "brightpath.production-mode-admission-census.v1",
   "runtime": "production",
-  "catalogue_entries": 448,
-  "request_count": 886,
+  "catalogue_entries": 449,
+  "request_count": 888,
   "summary": {
     "ADMITTED/OK": 361,
     "REFUSED/EXECUTION_IDENTITY_UNRESOLVED": 361,
-    "REFUSED/RELEASE.OPERATION.DISABLED": 150,
+    "REFUSED/RELEASE.OPERATION.DISABLED": 152,
     "REFUSED/NOT_ENABLED": 14
   },
   "rows": [
@@ -9603,6 +9603,42 @@
       "classification": "DESIGNED",
       "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:9550-9552 (INV-SEC-077)",
       "refusal_site": "backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235; backend/src/release-authority/release-authority-execution-registry.helper.ts:161-163"
+    },
+    {
+      "operation": "platform.billing_period.list",
+      "operation_class": "BUSINESS_HTTP",
+      "scope": "PUBLICATION",
+      "binding": "GET /api/v1/platform/tenants/:tenantId/schools/:schoolId/billing-periods",
+      "requirement": "BP-BILLING-PERIOD-READ-001",
+      "first_release": false,
+      "channel": "BFF_SESSION",
+      "principal": "SCHOOL_LEAF",
+      "observed": "REFUSED",
+      "status": 404,
+      "response_code": "RELEASE.OPERATION.DISABLED",
+      "reason": "RELEASE.OPERATION.DISABLED",
+      "expected": "REFUSED",
+      "classification": "DESIGNED",
+      "citation": "docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.md:232-234 (OD-RUNTIME-4)",
+      "refusal_site": "backend/src/common/guards/release-operation.guard.ts:100-109; backend/src/release-catalogue/release-catalogue-gate.service.ts:44-51"
+    },
+    {
+      "operation": "platform.billing_period.list",
+      "operation_class": "BUSINESS_HTTP",
+      "scope": "PUBLICATION",
+      "binding": "GET /api/v1/platform/tenants/:tenantId/schools/:schoolId/billing-periods",
+      "requirement": "BP-BILLING-PERIOD-READ-001",
+      "first_release": false,
+      "channel": "BEARER",
+      "principal": "SCHOOL_LEAF",
+      "observed": "REFUSED",
+      "status": 404,
+      "response_code": "RELEASE.OPERATION.DISABLED",
+      "reason": "RELEASE.OPERATION.DISABLED",
+      "expected": "REFUSED",
+      "classification": "DESIGNED",
+      "citation": "docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.md:232-234 (OD-RUNTIME-4)",
+      "refusal_site": "backend/src/common/guards/release-operation.guard.ts:100-109; backend/src/release-catalogue/release-catalogue-gate.service.ts:44-51"
     },
     {
       "operation": "platform.plan_entitlements.choices",

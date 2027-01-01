@@ -4590,6 +4590,40 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:platform.tenant.activation_offers_read',
   },
+  // Feature 93 BPR-1: the operator read of stored billing periods. Listed, never
+  // enabled; its requirement id is PENDING REGISTRATION and on no release list.
+  {
+    catalogue_operation_id: 'platform.billing_period.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding:
+      'GET /api/v1/platform/tenants/:tenantId/schools/:schoolId/billing-periods',
+    client_versions: [],
+    requirement_id: 'BP-BILLING-PERIOD-READ-001',
+    acceptance_ids: ['BP-BILLING-PERIOD-READ-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'live-platform-grant',
+      'read-only',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: "list one school's stored billing periods",
+    resource_scope: 'one tenant and one school, keyset paged at 100 at most',
+    duty_separation: 'only a live platform-operator grant',
+    projection: 'the declared billing period page fields only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
+    semantic_digest: 'sem.v1:platform.billing_period.list',
+  },
   // The six platform pricing routes (FR-031, FR-032, FR-034), all DISABLED:
   // listing is not enabling. PlatformPricingModule serves them; a release
   // runtime refuses all six. Each cites its OWN requirement id, PENDING

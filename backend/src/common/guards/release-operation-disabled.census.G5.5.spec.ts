@@ -144,11 +144,14 @@ const DENY_ONLY_BINDINGS = [
   // owner confirms before main).
   'GET /api/v1/platform/pricing/versions',
   'GET /api/v1/platform/pricing/versions/in-force',
+  // Feature 93 BPR-1 stored billing periods: no release may run it (CTO default
+  // 19, owner confirms before main).
   // J035/J041/J042 owner acts (feature 36 FR-017b): deny-only, no release identity.
   'GET /api/v1/platform/tenants/:tenantId/cancellations',
   'GET /api/v1/platform/tenants/:tenantId/domain-claims',
   // Feature 36 tenant lifecycle rows (J035/J036/J041-J043): deny-only.
   'GET /api/v1/platform/tenants/:tenantId/lifecycle',
+  'GET /api/v1/platform/tenants/:tenantId/schools/:schoolId/billing-periods',
   'GET /api/v1/platform/tenants/:tenantId/slug-claims',
   // Control-plane row without an execution definition: refused in release
   // runtimes (profile.cells.draft_list).

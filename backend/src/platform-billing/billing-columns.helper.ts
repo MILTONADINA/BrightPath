@@ -183,5 +183,5 @@ export function factsFromRow(row: Row): EventFacts {
     facts[name] =
       column === 'due_at' || column === 'effective_at' ? iso(value) : value;
   }
-  return facts as EventFacts;
+  return facts;
 }

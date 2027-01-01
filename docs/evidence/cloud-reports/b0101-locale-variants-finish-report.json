@@ -1,0 +1,127 @@
+{
+  "brief": "b0101-locale-variants-finish",
+  "verdict": "PARTIAL",
+  "base": "origin/feature/cloud-b0101-locale-variants with origin/dev c0a36773e2 merged once (d98ef8bf36)",
+  "head": "de7512b20c (code head; this report is the one commit after it)",
+  "items": {
+    "J126": {
+      "final": true,
+      "done": [
+        "Portal tests for the variant form's intent id and the hidden older draft (apps/portal/src/pages/platform/schema-variants/SchemaVariantsPage.test.tsx).",
+        "Menu walk as a holder of only the operator grant (apps/portal/src/tests/components/navigation/capability-projection/J126-J128.menuWalk.test.tsx)."
+      ],
+      "missing": [],
+      "notes": [
+        "No red-before for the base's is_newest mark, provenNoEffect and replay tests.",
+        "Its two /platform/institution-schema-variants route groups are unlisted in the INV-AUTHZ-350 and G2.5 lists, which are red on dev for them too."
+      ]
+    },
+    "J127": {
+      "final": false,
+      "done": [
+        "Cells PENDING, routes refused in every runtime.",
+        "Screen says not available yet.",
+        "Five deny_only catalogue rows and their census entries.",
+        "Menu walk."
+      ],
+      "missing": [
+        "Owner's signature: every cell of BP-JURISDICTION-PROFILE-PUBLISH-001 (backend/src/locale-policy/locale-policy-operations.catalogue.ts).",
+        "Requirement registration: its five operations are not in PENDING_REGISTRATION (backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:35), an exception list.",
+        "The five routes are not in the closed platform-route list (backend/src/auth/platform-routes-outside-roles-guard.spec-helper.ts, INV-AUTHZ-350) or public-surface-enumeration.json (G2.5); both lists need a review or ledger entry that does not exist.",
+        "pages/platform/jurisdiction-profiles/jurisdictionApi.ts is not in apps/portal/src/tests/receipts/intentless-writers.json (INV-VERIFY-217).",
+        "No dedicated provenNoEffect assertion per refusal; the free key after a refusal is proved by retrying it (locale-policy-jurisdiction-fence.repo-contract.test.ts:198).",
+        "No red-before: the routes were new on the base."
+      ]
+    },
+    "J128": {
+      "final": false,
+      "done": [
+        "Cells PENDING, routes refused in every runtime.",
+        "Screen says not available yet.",
+        "Hold rows carry the person's name from the school's records (no first-page limit).",
+        "Intent-id tests for place, publish and lift.",
+        "Six deny_only catalogue rows and their census entries.",
+        "Menu walk."
+      ],
+      "missing": [
+        "Owner's signature: every cell of BP-PRIVACY-LEGAL-HOLD-001.",
+        "Requirement registration: its six operations are not in PENDING_REGISTRATION (release-list-cites-registered-rows.repo-contract.test.ts:35).",
+        "LocalePolicyHoldPeopleQueryDto.organization_id (backend/src/locale-policy/dto/locale-policy-legal-hold-people.dto.ts) is not in the FR-004 authority-field list.",
+        "The routes are not in public-surface-enumeration.json (G2.5).",
+        "pages/settings/legal-holds/legalHoldsApi.ts is not in intentless-writers.json (INV-VERIFY-217).",
+        "A successful replay of a stored answer under the same Idempotency-Key cannot be driven in the PGlite harness (connection drops on the duplicate key); only the refusal after losing nomination or proof is tested.",
+        "No dedicated provenNoEffect assertion per refusal."
+      ]
+    },
+    "J050": {
+      "final": false,
+      "done": [
+        "Create and archive re-read proof and role grant in the writing transaction, as supersede does (feature-24 LC-009a).",
+        "HTTP tests with the real guard chain, interceptor and fence: run-out proof (same key then works), ended grant, no grant, label only, sibling school, other tenant, support session, domain replay, other content, replay without proof (backend/src/locale-policy/locale-policy-subject-writes.repo-contract.test.ts).",
+        "Subject supersede keeps one intent id through a step-up, a lost answer and an undone edit."
+      ],
+      "missing": [
+        "Owner's signature: BP-GLOBAL-AC-005 and AC-006 cells of BP-ACADEMIC-SUBJECT-001 stay PENDING, so the routes stay refused.",
+        "pages/settings/locale-policy/LocaleTransitionActions.tsx now mints an intent, so INV-VERIFY-217 asks for an entry in apps/portal/src/tests/receipts/receipt-census.json with a G5.2 receipt suite. Neither is added. This red is new from this session."
+      ]
+    }
+  },
+  "cells_waiting_for_signature": [
+    "BP-JURISDICTION-PROFILE-PUBLISH-001: all",
+    "BP-PRIVACY-LEGAL-HOLD-001: all",
+    "BP-ACADEMIC-SUBJECT-001: BP-GLOBAL-AC-005 and AC-006"
+  ],
+  "tests": {
+    "backend jest, whole suite": "Tests: 232 failed, 86254 passed, 86486 total (65 suites)",
+    "the same 65 suites on a dev c0a36773e2 checkout": "Tests: 227 failed, 1405 passed, 1632 total; the 5 names only on head are pin counts",
+    "portal vitest, whole suite": "Test Files 14 failed | 3520 passed; Tests 41 failed | 31113 passed; the same 14 files give 41 failures on dev",
+    "repo-contract src/release-catalogue and src/locale-policy": "Tests: 1 failed, 297 passed, 298 total (INV-AUTHZ-566)",
+    "backend jest src/locale-policy": "Tests: 408 passed, 408 total",
+    "production-mode admission census": "Tests: 3 passed, 3 total",
+    "backend tsc": "0 errors",
+    "portal typecheck": "0 diagnostics, PASS",
+    "red before": [
+      "unsigned cells: 4 failed (201 instead of 404)",
+      "legal hold names: Expected 'Held Learner', Received undefined",
+      "portal names and not-available screens: 3 failed",
+      "J050 create with a run-out proof: 201 instead of 403",
+      "J050 portal intent: the id changed after an undone edit"
+    ],
+    "mutation proofs": [
+      "portal intent, hidden draft and operator links broken: 8 failed, then restored",
+      "archive call without the re-read: 3 failed, then restored"
+    ],
+    "not run": "scripts/ci-local-gates.sh and the canonical Docker verification"
+  },
+  "reds_by_name": [
+    "New, not a pin: INV-AUTHZ-566 'every catalogue entry cites a register row' (11 unregistered operations).",
+    "New, not a pin: INV-VERIFY-217 'lists every effectful save unit' gains LocaleTransitionActions.tsx (the test is already red on dev).",
+    "Already red on dev, now with entries from this lane: INV-VERIFY-217 intentless writers, INV-AUTHZ-350, G2.5 operation census, FR-004 authority fields.",
+    "Pins only, no REFUSED line from scripts/census-pins.mjs: compiledBindings 3478->3489, typedCatalogueBindings 455->466 (G5.5), cataloguedTenantRoutes 255->261, deciderCounts.LocalePolicyHoldAuthorityGuard 0->6 (G3.3).",
+    "scripts/check-wire-contract-roundtrip.mjs: the inventory was rewritten; its floor and baseline messages are the same on dev and were not updated.",
+    "scripts/check-openapi-freshness.mjs stops on dev's missing jest types; exported with the types added in a scratch copy.",
+    "Every other backend and portal failure has the same test name on dev. SEC-F18 'ICT reference secret check' is a timing assertion."
+  ],
+  "provisional": [
+    "The 11 catalogue rows are deny_only, cite BP-JURISDICTION-PROFILE-PUBLISH-001 or BP-PRIVACY-LEGAL-HOLD-001, and are on no release list; hold rows are TENANT_SCHOOL_RESOURCE.",
+    "Subject create and archive now demand a second factor and the live role grant in the transaction.",
+    "The refusal of a disabled operation is dev's byte-identical body. The guard refuses before any intent is reserved, so the key stays free.",
+    "Tests supply signed cells as a fixture for their own run (locale-policy-signed-cells.spec-helper.ts); the shipped table is unchanged by it.",
+    "Hold people's names are resolved by the server from the school's records.",
+    "J127 and J128 choices of the base report still stand (duties, hold operations under BP-PRIVACY-LEGAL-HOLD-001, stored nomination privacy.legal_hold, newest-draft scope)."
+  ],
+  "lists_extended_by_hand": [
+    "US-39.3 retained deny-only list",
+    "G5.5 DENY_ONLY_BINDINGS",
+    "FR-007 PINNED",
+    "G3.3 MFA_PROOF, rows and decider",
+    "separation-of-duty census entries"
+  ],
+  "changed_assertions": [
+    "ADM-1 and FR-008 repo-contract restored to dev",
+    "FR-008 spec: dev's, plus the two keys in the expected list",
+    "two jurisdiction and hold route specs and the fence spec supply signed cells",
+    "subject controller cov spec and role-grant subject-guard spec follow the new write check"
+  ],
+  "hand_written_lines": "whole branch against dev, generated files and reports excluded: 92 files, +4257 -170"
+}

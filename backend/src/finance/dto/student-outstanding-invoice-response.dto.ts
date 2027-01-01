@@ -26,6 +26,13 @@ export class StudentOutstandingInvoiceResponseDto {
   })
   balance!: string | null;
 
+  @ApiProperty({
+    description: 'Amount already paid, decimal string',
+    nullable: true,
+    type: String,
+  })
+  amount_paid!: string | null;
+
   @ApiProperty({ nullable: true, type: String, example: 'KES' })
   currency!: string | null;
 

@@ -968,6 +968,114 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/classes/grade-levels',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the finance screens' reads. Ledger BM-242. Reason:
+  // no registered id covers these reads on their own, and citing a list A row
+  // would grow a release list. Review: verifier report to be named at the join
+  // (this cloud build:
+  // docs/evidence/cloud-reports/b1231-screens-finance-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'finance.fee_draft.read',
+    requirement: 'BP-FEE-DRAFT-READ-001',
+    binding: 'GET /api/v1/finance/fee-policy-drafts/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.obligation_batch.read',
+    requirement: 'BP-INVOICE-BATCH-READ-001',
+    binding: 'GET /api/v1/finance/obligation-batches/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.fee_draft.list',
+    requirement: 'BP-FEE-DRAFT-LIST-001',
+    binding: 'GET /api/v1/finance/fee-policy-drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.fee_item.list',
+    requirement: 'BP-FEE-ITEM-LIST-001',
+    binding: 'GET /api/v1/finance/fee-items',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.obligation_batch_item.list',
+    requirement: 'BP-INVOICE-BATCH-ITEM-LIST-001',
+    binding: 'GET /api/v1/finance/obligation-batches/:id/items',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.settlement_allocation.list',
+    requirement: 'BP-PAYMENT-ALLOCATION-LIST-001',
+    binding: 'GET /api/v1/finance/settlements/:id/allocations',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.outstanding_invoice.list',
+    requirement: 'BP-PAYMENT-OUTSTANDING-LIST-001',
+    binding: 'GET /api/v1/finance/students/:studentId/invoices/unpaid',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.statement_student.list',
+    requirement: 'BP-STATEMENT-STUDENT-LIST-001',
+    binding: 'GET /api/v1/finance/students/list-for-statements',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.payment.list',
+    requirement: 'BP-PAYMENT-LIST-001',
+    binding: 'GET /api/v1/finance/payments',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.payment_export.list',
+    requirement: 'BP-PAYMENT-EXPORT-LIST-001',
+    binding: 'GET /api/v1/finance/payments/export-page',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.invoice_export.read',
+    requirement: 'BP-INVOICE-EXPORT-READ-001',
+    binding: 'GET /api/v1/finance/invoices/export',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.statement.read',
+    requirement: 'BP-STATEMENT-READ-001',
+    binding: 'GET /api/v1/finance/students/:studentId/statement',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.fee_choice_school.list',
+    requirement: 'BP-FEE-CHOICE-SCHOOL-001',
+    binding: 'GET /api/v1/finance/fee-choices/schools',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.fee_choice_academic_year.list',
+    requirement: 'BP-FEE-CHOICE-ACADEMIC-YEAR-001',
+    binding: 'GET /api/v1/finance/fee-choices/academic-years',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.fee_choice_term.list',
+    requirement: 'BP-FEE-CHOICE-TERM-001',
+    binding: 'GET /api/v1/finance/fee-choices/terms',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.fee_choice_grade_level.list',
+    requirement: 'BP-FEE-CHOICE-GRADE-LEVEL-001',
+    binding: 'GET /api/v1/finance/fee-choices/grade-levels',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.fee_choice_fee_structure.list',
+    requirement: 'BP-FEE-CHOICE-FEE-STRUCTURE-001',
+    binding: 'GET /api/v1/finance/fee-choices/fee-structures',
+    ledger: 'BM-242',
+  },
   {
     operation: 'classes.class.create',
     requirement: 'BP-SCHOOL-CLASS-CREATE-001',

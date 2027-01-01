@@ -172,7 +172,12 @@ export async function fetchUnpaidInvoices(_tenantId?: string): Promise<UnpaidInv
 }
 
 export async function fetchStudentInvoicesForMatch(studentId: string): Promise<StudentInvoiceForMatch[]> {
-  const { data } = await backendApi.get<StudentInvoiceForMatch[]>(`/finance/students/${studentId}/invoices/unpaid`); return data;
+  return fetchAllRows<StudentInvoiceForMatch>(
+    (after) => backendApi.get<StudentInvoiceForMatch[]>(`/finance/students/${studentId}/invoices/unpaid`, {
+      params: { limit: 100, ...(after ? { after } : {}) },
+    }),
+    { resource: 'Unpaid invoices' },
+  );
 }
 
 export async function matchPaymentToInvoice(paymentId: string, invoiceId: string): Promise<void> {

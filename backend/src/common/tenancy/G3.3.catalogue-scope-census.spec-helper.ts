@@ -2,6 +2,7 @@ import { TvetCompetencyReadGuard } from '../../tvet/competency/tvet-competency-r
 import { OptionsController } from '../../billing/options.controller';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
+import { FinanceStudentStatementGuard } from '../../finance/finance-student-statement.guard';
 import { SCHOOL_GRANT_DOOR_KEY } from '../../auth/role-grants/school-grant-door.helper';
 import { ROLES_KEY } from '../../auth/roles.decorator';
 import { RolesGuard } from '../../auth/roles.guard';
@@ -183,7 +184,12 @@ function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {
 }
 export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   const guards = routeGuards(r);
-  if (guards.includes(SchoolCapabilityGuard)) return 'SchoolCapabilityGuard';
+  // The statement guard is SchoolCapabilityGuard with the finance refusal shape.
+  if (
+    guards.includes(SchoolCapabilityGuard) ||
+    guards.includes(FinanceStudentStatementGuard)
+  )
+    return 'SchoolCapabilityGuard';
   if (
     guards.includes(RolesGuard) &&
     Reflect.getMetadata(SCHOOL_GRANT_DOOR_KEY, r.handler) &&

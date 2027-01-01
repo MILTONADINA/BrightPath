@@ -3,10 +3,10 @@
     "fields": 493,
     "decimal": 201,
     "date": 292,
-    "mappedFields": 45,
-    "mappings": 50,
-    "unmapped": 448,
-    "handlersWithResponseDto": 1059
+    "mappedFields": 46,
+    "mappings": 51,
+    "unmapped": 447,
+    "handlersWithResponseDto": 1064
   },
   "mapped": [
     {
@@ -260,13 +260,24 @@
     },
     {
       "model": "invoices",
+      "field": "amount_paid",
+      "kind": "Decimal",
+      "dto": "StudentOutstandingInvoiceResponseDto",
+      "property": "amount_paid",
+      "dtoFile": "backend/src/finance/dto/student-outstanding-invoice-response.dto.ts",
+      "projected": true,
+      "handler": "backend/src/finance/finance-student-unpaid-invoices.controller.ts:51",
+      "decimalScale": 2
+    },
+    {
+      "model": "invoices",
       "field": "balance",
       "kind": "Decimal",
       "dto": "StudentOutstandingInvoiceResponseDto",
       "property": "balance",
       "dtoFile": "backend/src/finance/dto/student-outstanding-invoice-response.dto.ts",
-      "projected": false,
-      "handler": "backend/src/finance/finance-student-unpaid-invoices.controller.ts:48",
+      "projected": true,
+      "handler": "backend/src/finance/finance-student-unpaid-invoices.controller.ts:51",
       "decimalScale": 2
     },
     {
@@ -276,8 +287,8 @@
       "dto": "StudentOutstandingInvoiceResponseDto",
       "property": "due_date",
       "dtoFile": "backend/src/finance/dto/student-outstanding-invoice-response.dto.ts",
-      "projected": false,
-      "handler": "backend/src/finance/finance-student-unpaid-invoices.controller.ts:48"
+      "projected": true,
+      "handler": "backend/src/finance/finance-student-unpaid-invoices.controller.ts:51"
     },
     {
       "model": "invoices",
@@ -286,8 +297,8 @@
       "dto": "StudentOutstandingInvoiceResponseDto",
       "property": "total_amount",
       "dtoFile": "backend/src/finance/dto/student-outstanding-invoice-response.dto.ts",
-      "projected": false,
-      "handler": "backend/src/finance/finance-student-unpaid-invoices.controller.ts:48",
+      "projected": true,
+      "handler": "backend/src/finance/finance-student-unpaid-invoices.controller.ts:51",
       "decimalScale": 2
     },
     {
@@ -1456,14 +1467,14 @@
       "table": "finance_fee_items",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance-collection/fee-policy/finance-fee-item-rules.helper.ts:102"
+      "serializer": "backend/src/finance-collection/fee-policy/finance-fee-item-rules.helper.ts:103"
     },
     {
       "model": "finance_obligation_batch_items",
       "table": "finance_obligation_batch_items",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance-collection/fee-policy/finance-fee-item-rules.helper.ts:150"
+      "serializer": "backend/src/finance-collection/fee-policy/finance-fee-item-rules.helper.ts:151"
     },
     {
       "model": "finance_obligation_batches",
@@ -1860,13 +1871,6 @@
     {
       "model": "invoices",
       "table": "invoices",
-      "field": "amount_paid",
-      "kind": "Decimal",
-      "serializer": "backend/src/admin/admin-cost-metrics.service.ts:98"
-    },
-    {
-      "model": "invoices",
-      "table": "invoices",
       "field": "discount_amount",
       "kind": "Decimal",
       "serializer": "backend/src/admin/admin-cost-metrics.service.ts:98"
@@ -2065,7 +2069,7 @@
       "table": "ledger_allocations",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance-collection/ledger/ledger-allocation.helper.ts:142"
+      "serializer": "backend/src/finance-collection/ledger/ledger-allocation.helper.ts:143"
     },
     {
       "model": "library_books",

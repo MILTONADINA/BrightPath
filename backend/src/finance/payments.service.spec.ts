@@ -201,6 +201,7 @@ describe('PaymentsService', () => {
         nextCursor: null,
         generation: '0'.repeat(32),
       },
+      pagination: 'LIVE_KEYSET',
     });
   });
 

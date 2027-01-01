@@ -22,6 +22,7 @@ import { FinanceInvoiceOpsService } from './finance-invoice-ops.service';
 import { BulkInvoiceDto } from './dto/bulk-invoice.dto';
 import { InvoiceExportQueryDto } from './dto/invoice-export-query.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -50,6 +51,7 @@ export class FinanceInvoiceOpsController {
   }
 
   @Get('invoices/export')
+  @AdmitsSchoolGrant('finance.export.generate')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Invoice rows for CSV export' })
   @ApiQuery({ name: 'fromDate', required: false })

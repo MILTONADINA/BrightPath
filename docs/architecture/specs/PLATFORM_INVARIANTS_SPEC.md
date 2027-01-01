@@ -21075,6 +21075,26 @@ knows are listed by name);
 and `supabase/migrations/tests/session_elevations_school_duty.test.mjs` (the
 purpose).
 
+### INV-AUTHZ-614 — A form's pick list MUST be read under the act's own stored grant, at one school that grant names
+
+**Applies to:** the pick lists of the fee-drafting forms
+(`GET /finance/fee-choices/*`): schools, academic years, terms, grade levels and
+fee structures.
+
+**Normative:** A list MUST be admitted by the stored grant of the act the form
+performs (`finance.fee.draft`) and MUST NOT widen another read to fill a form.
+A school the request names MUST be one that grant names, else it is refused; it
+is never authority of its own. A row MUST carry its id and name only, a page
+MUST hold at most 100, and the cursor MUST be bound to the list and the school.
+A role label without a stored grant, another school, another tenant and a
+support session MUST be refused.
+
+**Why:** a form that cannot list its references asks the person to type an
+identifier, and widening an administrative read to fill it hands a preparer
+records the act does not need.
+
+**Enforced by:** `backend/src/finance-collection/choices/finance-fee-choices.admission.spec.ts`
+
 ### INV-VERIFY-240 — The G5.5 and G3.3 census pins MUST live in their pin files, equal the measured values, and move only by the writer under a named pin
 
 **Applies to:** the compiled and typed binding counts of the G5.5 census

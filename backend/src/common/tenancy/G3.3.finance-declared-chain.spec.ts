@@ -282,6 +282,36 @@ const PINNED: ReadonlyArray<readonly [string, string, string, string]> = [
     'A',
     '404 RELEASE.OPERATION.DISABLED',
   ],
+  [
+    'FinanceFeeChoiceController',
+    'GET /api/v1/finance/fee-choices/schools',
+    'B',
+    '404 RELEASE.OPERATION.DISABLED',
+  ],
+  [
+    'FinanceFeeChoiceController',
+    'GET /api/v1/finance/fee-choices/academic-years',
+    'B',
+    '404 RELEASE.OPERATION.DISABLED',
+  ],
+  [
+    'FinanceFeeChoiceController',
+    'GET /api/v1/finance/fee-choices/terms',
+    'B',
+    '404 RELEASE.OPERATION.DISABLED',
+  ],
+  [
+    'FinanceFeeChoiceController',
+    'GET /api/v1/finance/fee-choices/grade-levels',
+    'B',
+    '404 RELEASE.OPERATION.DISABLED',
+  ],
+  [
+    'FinanceFeeChoiceController',
+    'GET /api/v1/finance/fee-choices/fee-structures',
+    'B',
+    '404 RELEASE.OPERATION.DISABLED',
+  ],
 ];
 
 /** Empty grant store: every capability read returns no grant (the capability refusal). */

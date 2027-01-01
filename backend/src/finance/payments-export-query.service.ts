@@ -1,3 +1,4 @@
+import { LIVE_KEYSET } from '../common/dto/keyset-list-mode.dto';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -50,6 +51,7 @@ export class PaymentsExportQueryService {
           nextCursor: null,
           generation: EMPTY_EXPORT_GENERATION,
         },
+        pagination: LIVE_KEYSET,
       };
     }
     const tenantId = profile.tenant_id;
@@ -128,7 +130,10 @@ export class PaymentsExportQueryService {
             : null;
           return { ...row, students: student, invoices: invoice };
         });
-        return toGenerationBoundPage(safeRows, limit, total, generation);
+        return {
+          ...toGenerationBoundPage(safeRows, limit, total, generation),
+          pagination: LIVE_KEYSET,
+        };
       },
       {
         isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,

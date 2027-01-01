@@ -3,10 +3,17 @@ import { IsInt, IsOptional, Max, Min } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { queryInt } from './query-int.transform';
 
-export const PAGE_WINDOW_DEFAULT_LIMIT = 100;
-export const PAGE_WINDOW_MAX_LIMIT = 100;
-/** Cap on `page` so a huge value cannot emit an unbounded SQL OFFSET. */
-export const PAGE_WINDOW_MAX_PAGE = 100000;
+import {
+  PAGE_WINDOW_DEFAULT_LIMIT,
+  PAGE_WINDOW_MAX_LIMIT,
+  PAGE_WINDOW_MAX_PAGE,
+} from './page-window-limits';
+
+export {
+  PAGE_WINDOW_DEFAULT_LIMIT,
+  PAGE_WINDOW_MAX_LIMIT,
+  PAGE_WINDOW_MAX_PAGE,
+};
 
 /**
  * Page window for plain-array list routes whose response is not an envelope.

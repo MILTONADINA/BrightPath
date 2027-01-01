@@ -1749,12 +1749,20 @@ describe('InvoicesService', () => {
         deleted_at: null,
       });
       expect(where.status.in).toEqual(['pending', 'partial', 'overdue']);
-      expect(res).toEqual([{ id: 'inv-1' }]);
+      expect(res).toMatchObject({
+        data: [{ id: 'inv-1' }],
+        meta: { limit: 100, hasMore: false, nextCursor: null },
+        pagination: 'LIVE_KEYSET',
+      });
     });
 
-    it('findUnpaidByStudent returns [] without a tenant', async () => {
+    it('findUnpaidByStudent returns an empty keyset page without a tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(null);
-      expect(await service.findUnpaidByStudent('u-1', 'stu-1')).toEqual([]);
+      expect(await service.findUnpaidByStudent('u-1', 'stu-1')).toEqual({
+        data: [],
+        meta: { total: 0, limit: 100, hasMore: false, nextCursor: null },
+        pagination: 'LIVE_KEYSET',
+      });
     });
 
     it('getSummaryStats aggregates into the FinanceSummaryStats shape', async () => {

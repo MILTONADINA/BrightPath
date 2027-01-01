@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:5d6bf519e79fdc1dc35c3b119e62d7421ce6bc258c6a1093a8f2ee7e283cf148",
-  "count": 3557,
+  "digest": "sha256:83dfb5b026104b07d907a65ee94f7263aead359a7d035bb1051954d44a9fa06b",
+  "count": 3562,
   "unclassified_count": 67,
   "operations": [
     {
@@ -8970,6 +8970,81 @@
       "guards": [],
       "public_marker": false,
       "source": "backend/src/finance-adjustments/finance-ledger-reports.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/finance/fee-choices/academic-years",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/fee-choices/academic-years",
+      "owning_module": "finance-collection",
+      "auth_class": "supabase-session",
+      "guards": [
+        "FinanceCollectionApplicabilityGuard",
+        "FinanceCollectionCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance-collection/choices/finance-fee-choice.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/finance/fee-choices/fee-structures",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/fee-choices/fee-structures",
+      "owning_module": "finance-collection",
+      "auth_class": "supabase-session",
+      "guards": [
+        "FinanceCollectionApplicabilityGuard",
+        "FinanceCollectionCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance-collection/choices/finance-fee-choice.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/finance/fee-choices/grade-levels",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/fee-choices/grade-levels",
+      "owning_module": "finance-collection",
+      "auth_class": "supabase-session",
+      "guards": [
+        "FinanceCollectionApplicabilityGuard",
+        "FinanceCollectionCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance-collection/choices/finance-fee-choice.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/finance/fee-choices/schools",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/fee-choices/schools",
+      "owning_module": "finance-collection",
+      "auth_class": "supabase-session",
+      "guards": [
+        "FinanceCollectionApplicabilityGuard",
+        "FinanceCollectionCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance-collection/choices/finance-fee-choice.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/finance/fee-choices/terms",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/fee-choices/terms",
+      "owning_module": "finance-collection",
+      "auth_class": "supabase-session",
+      "guards": [
+        "FinanceCollectionApplicabilityGuard",
+        "FinanceCollectionCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance-collection/choices/finance-fee-choice.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/finance/fee-items",

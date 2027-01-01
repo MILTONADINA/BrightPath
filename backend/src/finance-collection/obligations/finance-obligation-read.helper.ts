@@ -1,3 +1,4 @@
+import { LIVE_KEYSET } from '../../common/dto/keyset-list-mode.dto';
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
@@ -150,5 +151,6 @@ export async function listBatchItems(
       ? encodeListCursor(page[page.length - 1].sequence, binding)
       : null,
     complete: !hasMore,
+    pagination: LIVE_KEYSET,
   };
 }

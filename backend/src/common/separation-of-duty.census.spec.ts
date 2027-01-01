@@ -521,6 +521,24 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // Feature 36 FR-018b reads.
   'saas.cancellation_terms.organizations',
   'saas.cancellation_terms.list',
+  // Finance screen reads (B1231): read-only; no second actor.
+  'finance.fee_draft.read',
+  'finance.obligation_batch.read',
+  'finance.fee_draft.list',
+  'finance.fee_item.list',
+  'finance.obligation_batch_item.list',
+  'finance.settlement_allocation.list',
+  'finance.outstanding_invoice.list',
+  'finance.statement_student.list',
+  'finance.payment.list',
+  'finance.payment_export.list',
+  'finance.invoice_export.read',
+  'finance.statement.read',
+  'finance.fee_choice_school.list',
+  'finance.fee_choice_academic_year.list',
+  'finance.fee_choice_term.list',
+  'finance.fee_choice_grade_level.list',
+  'finance.fee_choice_fee_structure.list',
   // Feature 77 FR-032: the enrolled student alone; no second actor.
   'university.research_thesis.submit',
   // Supporting reads of the thesis screens: read-only; no second actor.

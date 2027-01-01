@@ -135,6 +135,57 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/control/manifests',
+  // b0101 screens finance (ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/fee-choices/academic-years',
+  // b0101 screens finance (ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/fee-choices/fee-structures',
+  // b0101 screens finance (ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/fee-choices/grade-levels',
+  // b0101 screens finance (ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/fee-choices/schools',
+  // b0101 screens finance (ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/fee-choices/terms',
+  // Finance screen read (B1231, ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/fee-items',
+  // Finance screen read (B1231, ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/fee-policy-drafts',
+  // Finance screen read (B1231, ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/fee-policy-drafts/:id',
+  // b0101 screens finance (ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/invoices/export',
+  // Finance screen read (B1231, ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/obligation-batches/:id',
+  // Finance screen read (B1231, ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/obligation-batches/:id/items',
+  // b0101 screens finance (ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/payments',
+  // b0101 screens finance (ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/payments/export-page',
+  // Finance screen read (B1231, ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/settlements/:id/allocations',
+  // Finance screen read (B1231, ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/students/:studentId/invoices/unpaid',
+  // b0101 screens finance (ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/students/:studentId/statement',
+  // Finance screen read (B1231, ledger BM-242), deny-only; supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/finance/students/list-for-statements',
   'GET /api/v1/platform/cancellation-terms/:tenantId/versions',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.

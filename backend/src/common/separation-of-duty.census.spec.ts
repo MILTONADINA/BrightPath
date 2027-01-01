@@ -548,6 +548,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'transport.handover_authority.issue',
   'transport.handover_authority.revoke',
   'transport.handover_authority.list',
+  // Feature 83 FR-020: reads under one named school grant; they write nothing.
+  'consent.class_status.class.list',
+  'consent.class_status.purpose.list',
+  'consent.class_status.check',
   // Feature 31 FR-041/FR-042/FR-021: reads under the enrolment capability of
   // one school; they write nothing and name no second actor.
   'enrolment.prerequisite-policy.read',

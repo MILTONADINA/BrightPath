@@ -223,6 +223,9 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
       ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
       ['/platform-admin/cohort-members', 'release.cohort_membership.draft_list'],
+      // Reviewed (feature 83 FR-020): ClassConsentCheck calls only
+      // /consents/schools/:schoolId/class-check routes, each @AdmitsSchoolGrant of this named grant.
+      ['/consents/class-check', 'consent.class_status.read'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

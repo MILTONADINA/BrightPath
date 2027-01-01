@@ -194,6 +194,8 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'boarding.welfare.record': { spec: '06:120', mfa: 'REQUIRED' },
   'clinical.billing_catalogue.configure': { spec: '07:109', mfa: 'REQUIRED' },
   'clinical.billing_payer.record': { spec: '07:109', mfa: 'REQUIRED' },
+  // feature 83 FR-020 (PROVISIONAL, J074): named-only yes/no consent check of one class.
+  'consent.class_status.read': { spec: '83:145', mfa: 'REQUIRED' },
   'communication.dispatch': { spec: '09:215', mfa: 'REQUIRED' },
   'communication.emergency.cancel': { spec: '09:38', mfa: 'REQUIRED' },
   'communication.emergency.close': { spec: '09:38', mfa: 'REQUIRED' },

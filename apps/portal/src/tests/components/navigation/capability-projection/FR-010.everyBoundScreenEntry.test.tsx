@@ -96,6 +96,8 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/academic/selections',
   '/platform-admin/cohort-members',
   '/platform-admin/cancellation-terms',
+  // Feature 83 FR-020 (J074): pending operations, on no release list.
+  '/consents/class-check',
 ];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */

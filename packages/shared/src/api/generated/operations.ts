@@ -4405,6 +4405,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/disciplinary/conduct/cases/{id}/witness-statements',
     tags: ['Disciplinary'],
   },
+  ConsentClassCheckController_check: {
+    method: 'POST',
+    path: '/api/v1/consents/schools/{schoolId}/class-check',
+    tags: ['Consents'],
+  },
+  ConsentClassCheckController_classes: {
+    method: 'GET',
+    path: '/api/v1/consents/schools/{schoolId}/class-check/classes',
+    tags: ['Consents'],
+  },
+  ConsentClassCheckController_purposes: {
+    method: 'GET',
+    path: '/api/v1/consents/schools/{schoolId}/class-check/purposes',
+    tags: ['Consents'],
+  },
   ConsentScopeController_check: {
     method: 'POST',
     path: '/api/v1/consents/scoped/check',

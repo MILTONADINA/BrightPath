@@ -75,6 +75,8 @@ const GRANT_ONLY_ROUTES: readonly string[] = [
   '/platform-admin/administrator-invitations',
   // Feature 38 FR-015: no role label admits the named grant.
   '/transport/handover-authorities',
+  // Feature 83 FR-020: no role label admits the named grant.
+  '/consents/class-check',
   '/platform-admin/tenants/provisioning/schema-variants',
   '/settings/locale-policy/schema-variants',
 ];

@@ -592,6 +592,12 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/transport/handover-authorities/:id/revocation',
   'transport.handover_authority.list':
     'GET /api/v1/transport/handover-authorities',
+  'consent.class_status.class.list':
+    'GET /api/v1/consents/schools/:schoolId/class-check/classes',
+  'consent.class_status.purpose.list':
+    'GET /api/v1/consents/schools/:schoolId/class-check/purposes',
+  'consent.class_status.check':
+    'POST /api/v1/consents/schools/:schoolId/class-check',
   'transport.handover_authority.learner.list':
     'GET /api/v1/transport/handover-authorities/learners',
   'timetable.policy.create': 'POST /api/v1/timetables/policies',

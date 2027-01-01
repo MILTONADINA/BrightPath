@@ -1280,6 +1280,66 @@ const HANDOVER_AUTHORITY_ENTRIES: readonly CatalogueEntry[] = [
   },
 ];
 
+// Feature 83 FR-020 (J074): three reads, each under its own pending id.
+function consentClassCheckEntry(
+  id: string,
+  binding: string,
+  purpose: string,
+  projection: string,
+): CatalogueEntry {
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: id,
+    acceptance_ids: [id],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_LEARNER_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'named-school-grant',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read',
+    purpose,
+    resource_scope: 'one class of a school the named grant covers',
+    duty_separation: 'holders of the named grant with a second factor only',
+    projection,
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
+const CONSENT_CLASS_CHECK_ENTRIES: readonly CatalogueEntry[] = [
+  consentClassCheckEntry(
+    'consent.class_status.class.list',
+    'GET /api/v1/consents/schools/:schoolId/class-check/classes',
+    'list the classes a consent check may be run for',
+    'at most 100 classes: id and name',
+  ),
+  consentClassCheckEntry(
+    'consent.class_status.purpose.list',
+    'GET /api/v1/consents/schools/:schoolId/class-check/purposes',
+    'list the consent purposes recorded at the school',
+    'at most 100 purpose codes',
+  ),
+  consentClassCheckEntry(
+    'consent.class_status.check',
+    'POST /api/v1/consents/schools/:schoolId/class-check',
+    'answer yes or no per learner and purpose for one class',
+    'at most 100 learners: id, name, admission number, yes or no',
+  ),
+];
+
 // Literal copy of fragments/enrolment-prerequisite-reads.entries.ts (the build
 // check refuses a runtime import here); its spec holds the two equal.
 // PENDING REGISTRATION (ledger BM-041, PROVISIONAL): the reads' own id. Not
@@ -1756,6 +1816,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     };
   }),
   ...HANDOVER_AUTHORITY_ENTRIES,
+  ...CONSENT_CLASS_CHECK_ENTRIES,
   ...SCHEMA_VARIANT_ENTRIES,
   ...SCHOOL_INSTITUTION_TYPE_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.

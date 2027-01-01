@@ -381,6 +381,8 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'placement.supervisor.assign': 'Assign placement supervisors',
   },
   'Privacy and safeguarding': {
+    'consent.class_status.read':
+      'Check which learners of a class have consent recorded',
     'privacy.case.read': 'View privacy rights cases',
     'privacy.erasure.approve': 'Approve erasure requests',
     'privacy.erasure.execute': 'Carry out approved erasures',

@@ -28,6 +28,7 @@ function RedirectPreservingQuery({ to }: { to: string }) {
 }
 
 const RoleGrantsPage = lazyWithRetry(() => import("@/pages/admin/role-grants/RoleGrantsPage"), "RoleGrantsPage");
+const SubjectDesignationPage = lazyWithRetry(() => import("@/pages/admin/academic-catalogues/SubjectDesignationPage"), "SubjectDesignationPage");
 
 // Admin lazy imports
 const AdminDashboard = lazyWithRetry(() => import("@/pages/AdminDashboardRoute"), "AdminDashboard");
@@ -151,6 +152,7 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/admin/role-grants", RoleGrantsPage),
   rbacRoute("/admin/school-settings", SchoolSettings),
   rbacRoute("/admin/academic-structure", AcademicStructure),
+  rbacRoute("/admin/core-subjects", SubjectDesignationPage),
   rbacRoute("/admin/enrollment", Enrollment),
   rbacRoute("/admin/integrations", Integrations),
   rbacRoute("/admin/integrations/video", VideoProviderProfile),

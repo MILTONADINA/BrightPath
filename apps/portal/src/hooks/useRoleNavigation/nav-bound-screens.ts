@@ -9,6 +9,7 @@ import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
 import AddBusinessIcon from "@mui/icons-material/AddBusiness";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import DomainIcon from "@mui/icons-material/Domain";
+import EscalatorWarningIcon from "@mui/icons-material/EscalatorWarning";
 import AssignmentIndIcon from "@mui/icons-material/AssignmentInd";
 import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
@@ -35,8 +36,10 @@ import UndoIcon from "@mui/icons-material/Undo";
 import type { AddItemFn, CanAccessRouteFn, NavItem } from "./types";
 
 const BOUND_SCREENS: readonly NavItem[] = [
+  { label: "Core Subjects", href: "/admin/core-subjects", icon: MenuBookIcon },
   { label: "Academic Calendar", href: "/academic/calendar-versions", icon: CalendarMonthIcon },
   { label: "Class Levels", href: "/settings/locale-policy/level-structures", icon: LayersIcon },
+  { label: "School schema variants", href: "/settings/locale-policy/schema-variants", icon: ListAltIcon },
   { label: "Subject Versions", href: "/settings/locale-policy/subjects", icon: MenuBookIcon },
   // Listed once: an administrator's dashboard block adds "Classes" first.
   { label: "Classes", href: "/admin/classes", icon: GroupsIcon },
@@ -71,6 +74,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Plan features", href: "/platform-admin/plan-features", icon: ListAltIcon },
   { label: "Administrator Invitations", href: "/platform-admin/administrator-invitations", icon: ForwardToInboxIcon },
   { label: "Operator Signals", href: "/platform-admin/signals", icon: MonitorHeartIcon },
+  // Feature 38 FR-015.b: the named handover-authority grant.
+  { label: "Handover Authorities", href: "/transport/handover-authorities", icon: EscalatorWarningIcon },
   { label: "Incident Review", href: "/security/incidents", icon: FactCheckIcon },
   // operator claims and signals
   { label: "Tenant claims", href: "/platform-admin/tenant-claims", icon: ManageSearchIcon },
@@ -84,6 +89,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Cancellation terms", href: "/platform-admin/cancellation-terms", icon: RuleIcon },
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
+  { label: "School types", href: "/owner/schools/institution-type", icon: AccountBalanceIcon },
   { label: "Billing", href: "/owner/billing", icon: ReceiptLongIcon },
   { label: "Subscription standing", href: "/settings/billing/standing", icon: ReceiptLongIcon },
   { label: "Web address", href: "/owner/settings/domain", icon: DomainIcon },

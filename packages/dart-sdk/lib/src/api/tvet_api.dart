@@ -57,6 +57,9 @@ import 'package:brightpath_api/src/model/tvet_competency_create_programme_refere
 import 'package:brightpath_api/src/model/tvet_competency_create_unit_version_dto.dart';
 import 'package:brightpath_api/src/model/tvet_competency_open_attempt_dto.dart';
 import 'package:brightpath_api/src/model/tvet_competency_programmes_controller_create_reference201_response.dart';
+import 'package:brightpath_api/src/model/tvet_competency_reads_controller_attempts200_response.dart';
+import 'package:brightpath_api/src/model/tvet_competency_reads_controller_award_decisions200_response.dart';
+import 'package:brightpath_api/src/model/tvet_competency_reads_controller_rule_version200_response.dart';
 import 'package:brightpath_api/src/model/tvet_competency_record_outcome_dto.dart';
 import 'package:brightpath_api/src/model/tvet_competency_units_controller_create_version201_response.dart';
 import 'package:brightpath_api/src/model/tvet_competency_units_controller_list_unit_versions200_response.dart';
@@ -2370,6 +2373,331 @@ class TVETApi {
 
     return Response<
         TvetCompetencyProgrammesControllerCreateReference201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Attempts of a learner for a unit version, newest first
+  ///
+  ///
+  /// Parameters:
+  /// * [studentId]
+  /// * [unitKey]
+  /// * [organizationId] - Leaf school the request is scoped to
+  /// * [unitVersionId]
+  /// * [limit]
+  /// * [after]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TvetCompetencyReadsControllerAttempts200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TvetCompetencyReadsControllerAttempts200Response>>
+      tvetCompetencyReadsControllerAttempts({
+    required String studentId,
+    required String unitKey,
+    required String organizationId,
+    required String unitVersionId,
+    num? limit = 50,
+    String? after,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/tvet/students/{studentId}/units/{unitKey}/attempts'
+        .replaceAll(
+            '{' r'studentId' '}',
+            encodeQueryParameter(
+                    _serializers, studentId, const FullType(String))
+                .toString())
+        .replaceAll(
+            '{' r'unitKey' '}',
+            encodeQueryParameter(_serializers, unitKey, const FullType(String))
+                .toString());
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      r'organization_id': encodeQueryParameter(
+          _serializers, organizationId, const FullType(String)),
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
+      if (after != null)
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
+      r'unit_version_id': encodeQueryParameter(
+          _serializers, unitVersionId, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TvetCompetencyReadsControllerAttempts200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  TvetCompetencyReadsControllerAttempts200Response),
+            ) as TvetCompetencyReadsControllerAttempts200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetCompetencyReadsControllerAttempts200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Award decisions of a learner, newest first
+  ///
+  ///
+  /// Parameters:
+  /// * [studentId]
+  /// * [organizationId] - Leaf school the request is scoped to
+  /// * [programId]
+  /// * [limit]
+  /// * [after]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TvetCompetencyReadsControllerAwardDecisions200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TvetCompetencyReadsControllerAwardDecisions200Response>>
+      tvetCompetencyReadsControllerAwardDecisions({
+    required String studentId,
+    required String organizationId,
+    required String programId,
+    num? limit = 50,
+    String? after,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/tvet/students/{studentId}/awards/decisions'
+        .replaceAll(
+            '{' r'studentId' '}',
+            encodeQueryParameter(
+                    _serializers, studentId, const FullType(String))
+                .toString());
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      r'organization_id': encodeQueryParameter(
+          _serializers, organizationId, const FullType(String)),
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
+      if (after != null)
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
+      r'program_id':
+          encodeQueryParameter(_serializers, programId, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TvetCompetencyReadsControllerAwardDecisions200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  TvetCompetencyReadsControllerAwardDecisions200Response),
+            ) as TvetCompetencyReadsControllerAwardDecisions200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetCompetencyReadsControllerAwardDecisions200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// One approved competency rule version
+  ///
+  ///
+  /// Parameters:
+  /// * [ruleVersionId]
+  /// * [organizationId] - Leaf school the request is scoped to
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TvetCompetencyReadsControllerRuleVersion200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TvetCompetencyReadsControllerRuleVersion200Response>>
+      tvetCompetencyReadsControllerRuleVersion({
+    required String ruleVersionId,
+    required String organizationId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/tvet/competency-rule-versions/{ruleVersionId}'
+        .replaceAll(
+            '{' r'ruleVersionId' '}',
+            encodeQueryParameter(
+                    _serializers, ruleVersionId, const FullType(String))
+                .toString());
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      r'organization_id': encodeQueryParameter(
+          _serializers, organizationId, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TvetCompetencyReadsControllerRuleVersion200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  TvetCompetencyReadsControllerRuleVersion200Response),
+            ) as TvetCompetencyReadsControllerRuleVersion200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetCompetencyReadsControllerRuleVersion200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

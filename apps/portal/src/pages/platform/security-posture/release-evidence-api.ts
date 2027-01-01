@@ -71,13 +71,3 @@ export const fetchEvidenceRecords = (cursor: string | null) =>
 
 export const fetchPublishedReleases = (cursor: string | null) =>
   readPage<PublishedRelease>('/security/release-evidence/releases', cursor);
-
-/** Idempotency-Key equals intent_id, so a retry cannot add a second record. */
-export function recordEvidence(body: RecordEvidenceBody): Promise<void> {
-  return withCorrelation(async (headers) => {
-    await backendApi.post('/security/release-evidence', body, {
-      headers: { ...headers, 'Idempotency-Key': body.intent_id },
-      ownSecondFactorStep: true,
-    });
-  });
-}

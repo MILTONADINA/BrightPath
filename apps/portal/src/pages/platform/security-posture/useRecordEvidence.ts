@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { useStepUp } from '@/components/web-session/useStepUp';
-import { OPERATOR_STEP_UP, recordEvidence, type RecordEvidenceBody } from './release-evidence-api';
-import { CODES, asPostureError } from './security-posture-api';
+import { backendApi } from '@/lib/api/backend-api-client';
+import { OPERATOR_STEP_UP, type RecordEvidenceBody } from './release-evidence-api';
+import { CODES, asPostureError, withCorrelation, type PostureRequestError } from './security-posture-api';
 
 const REFUSALS: Readonly<Record<string, string>> = {
   [CODES.capabilityDenied]: 'You may not record release evidence.',
@@ -12,6 +13,21 @@ const REFUSALS: Readonly<Record<string, string>> = {
   'SECURITY.RECORD.NOT_FOUND': 'The record to correct does not exist.',
   'IDEMPOTENCY.KEY.REUSED_WITH_DIFFERENT_REQUEST': 'This conflicts with an earlier submission. Check the records.',
 };
+
+/** No answer, a timeout or a server failure says nothing about the write. */
+function outcomeUnknown(failure: PostureRequestError | null): boolean {
+  return !!failure && (failure.networkLost || failure.status === 408 || (failure.status ?? 0) >= 500);
+}
+
+/** Idempotency-Key equals intent_id, so a retry cannot add a second record. */
+function recordEvidence(body: RecordEvidenceBody): Promise<void> {
+  return withCorrelation(async (headers) => {
+    await backendApi.post('/security/release-evidence', body, {
+      headers: { ...headers, 'Idempotency-Key': body.intent_id },
+      ownSecondFactorStep: true,
+    });
+  });
+}
 
 /**
  * One intent id for one content, through step-up, a lost answer and an undone
@@ -46,8 +62,8 @@ export function useRecordEvidence() {
     } catch (reason) {
       const failure = asPostureError(reason);
       setError(
-        failure?.networkLost
-          ? 'The answer was lost. Send the same content again; it cannot be recorded twice.'
+        outcomeUnknown(failure)
+          ? 'It is not known whether this was recorded. Send the same content again; it cannot be recorded twice.'
           : (REFUSALS[failure?.code ?? ''] ?? 'This was not recorded. Try again.'),
       );
       return false;

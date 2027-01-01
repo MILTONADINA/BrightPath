@@ -101,7 +101,7 @@ describe('FR-023.c release evidence screen', () => {
     await user.type(screen.getByLabelText('Population checked'), '7');
     const submit = screen.getByRole('button', { name: 'Record evidence' });
     await user.click(submit);
-    expect(await screen.findByText(/The answer was lost/)).toBeInTheDocument();
+    expect(await screen.findByText(/It is not known whether this was recorded/)).toBeInTheDocument();
     // An undone edit is the same content.
     await user.type(screen.getByLabelText('Population checked'), '1{Backspace}');
     await user.click(submit);
@@ -119,6 +119,24 @@ describe('FR-023.c release evidence screen', () => {
       headers: { 'Idempotency-Key': first.intent_id },
       ownSecondFactorStep: true,
     });
+  });
+
+  it.each([
+    ['a 5xx', refusal(503, 'INTERNAL_SERVER_ERROR'), /It is not known whether this was recorded/],
+    ['a 408', refusal(408, 'REQUEST_TIMEOUT'), /It is not known whether this was recorded/],
+    ['a lost answer', {}, /It is not known whether this was recorded/],
+    ['a coded 4xx refusal', refusal(409, 'RELEASE.STATE.CONFLICT'), /already been replaced/],
+  ])('INV-VERIFY-191 after %s the same content is sent under the same intent', async (_case, failure, words) => {
+    const user = userEvent.setup();
+    mockPost.mockRejectedValueOnce(failure);
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Correct this record' }));
+    const submit = screen.getByRole('button', { name: 'Record correction' });
+    await user.click(submit);
+    expect(await screen.findByText(words)).toBeInTheDocument();
+    await user.click(submit);
+    await waitFor(() => expect(sent()).toHaveLength(2));
+    expect(sent()[1]).toEqual(sent()[0]);
   });
 
   it('a correction names its target and keeps its surface, kind, artifact and release', async () => {

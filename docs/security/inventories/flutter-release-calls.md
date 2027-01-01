@@ -107,6 +107,8 @@ Operations: 92; catalogued: 19; uncatalogued: 73.
 The four modelled business calls have no purpose-bound step-up. MfaPolicyGuard still requires the same live provider-session elevation (15 minutes) for MFA-gated principals over either channel. A JWT aal claim or biometric is not proof.
 PurposeElevationGuard uses password + TOTP, purpose, session and BFF generation. There is no equivalent native purpose proof. The following mapped handlers remain refused over BEARER even if a profile names it; RecentReauthGuard handlers are also refused.
 
+- SchoolInstitutionTypeController.list: TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- SchoolInstitutionTypeController.pick: TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - RoleGrantsController.issue: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - RoleGrantsController.revoke: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - RoleGrantsController.issuePlatform: PLATFORM_ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF

@@ -22,6 +22,8 @@ import {
   type Row,
 } from './comm-outbox-fake.spec-helper';
 
+/** The audience's drafter and the message's author; ACTOR dispatches. */
+export const AUTHOR = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeef1';
 export const MESSAGE_REF = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
 export const AUDIENCE_REF = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeef';
 export const CONVERSATION_REF = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeef0';
@@ -55,7 +57,7 @@ export async function referenceFixture() {
       id: AUDIENCE_REF,
       tenant_id: TENANT,
       organization_id: SCHOOL,
-      sender_principal_id: ACTOR,
+      sender_principal_id: AUTHOR,
       conversation_id: CONVERSATION_REF,
       purpose: 'guardian_messaging',
       locale: 'en',
@@ -67,7 +69,7 @@ export async function referenceFixture() {
     {
       id: MESSAGE_REF,
       tenant_id: TENANT,
-      sender_id: ACTOR,
+      sender_id: AUTHOR,
       conversation_id: CONVERSATION_REF,
       is_deleted: false,
       content: 'Meeting tomorrow',
@@ -79,7 +81,7 @@ export async function referenceFixture() {
     organization_id: SCHOOL,
     recipient_relationship_id: id,
   }));
-  const participants: Row[] = [ACTOR, USER_A, USER_B].map((id) => ({
+  const participants: Row[] = [AUTHOR, USER_A, USER_B, ACTOR].map((id) => ({
     id,
     tenant_id: TENANT,
     conversation_id: CONVERSATION_REF,

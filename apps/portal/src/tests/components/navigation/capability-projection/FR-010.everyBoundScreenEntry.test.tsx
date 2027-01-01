@@ -68,6 +68,8 @@ const NO_ENTRY: Record<string, string> = {
  * Plan features (feature 36 J091) is the same: its operation is not registered.
  */
 const NOT_IN_RELEASE_BUILD: readonly string[] = [
+  // Feature 24 LH-1: legal holds are on no release list.
+  '/settings/locale-policy/legal-holds',
   // J115: pending school publication operations, not release screens.
   '/admin/core-subjects',
   '/owner/billing',

@@ -78,6 +78,8 @@ const GRANT_ONLY_ROUTES: readonly string[] = [
   '/platform-admin/tenants/provisioning/schema-variants',
   '/settings/locale-policy/schema-variants',
   '/platform-admin/tenants/provisioning/jurisdiction-profiles',
+  // Feature 24 LH-2: no role label admits the school's nomination.
+  '/settings/locale-policy/legal-holds',
 ];
 
 export function isGrantOnlyRoute(path: string): boolean {

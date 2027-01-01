@@ -68,6 +68,7 @@ const CASES: Array<[string, string]> = [
   [LOCALE_POLICY_PATHS.subjects, 'Subjects'],
   [LOCALE_POLICY_PATHS.privacyRights, 'Privacy requests'],
   [LOCALE_POLICY_PATHS.safeguarding, 'Safeguarding'],
+  [LOCALE_POLICY_PATHS.legalHolds, 'Legal holds'],
 ];
 
 describe('FR-007 locale policy routes', () => {
@@ -79,7 +80,7 @@ describe('FR-007 locale policy routes', () => {
     );
   });
 
-  it('mounts exactly the six feature 24 screens under /settings/locale-policy', () => {
+  it('mounts exactly the seven feature 24 screens under /settings/locale-policy', () => {
     expect(localePolicyRoutes.map((r) => r.path)).toEqual(CASES.map(([path]) => path));
   });
 

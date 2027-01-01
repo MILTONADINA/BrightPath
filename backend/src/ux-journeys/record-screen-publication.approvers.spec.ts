@@ -183,6 +183,7 @@ const TABLE = Object.entries({
   'security.round_assignments': 'security.round.assignment.read',
   'institution.programme': 'university.programme.draft_list',
   'academic.subject_catalogue': 'academic.subject_catalogue.draft_list',
+  'privacy.legal_hold': 'privacy.legal_hold.list',
 });
 
 beforeAll(() => {

@@ -41,6 +41,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Class Levels", href: "/settings/locale-policy/level-structures", icon: LayersIcon },
   { label: "School schema variants", href: "/settings/locale-policy/schema-variants", icon: ListAltIcon },
   { label: "Subject Versions", href: "/settings/locale-policy/subjects", icon: MenuBookIcon },
+  // Feature 24 LH-2: the people the school named for legal holds.
+  { label: "Legal holds", href: "/settings/locale-policy/legal-holds", icon: RuleIcon },
   // Listed once: an administrator's dashboard block adds "Classes" first.
   { label: "Classes", href: "/admin/classes", icon: GroupsIcon },
   { label: "Classes and Cohorts", href: "/academic/cohort-versions", icon: GroupsIcon },

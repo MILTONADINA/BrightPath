@@ -5,6 +5,7 @@ import {
   IsInt,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
   ValidateIf,
@@ -36,17 +37,26 @@ export class DraftConductAssignmentDto {
   principal_id!: string;
 
   @ApiPropertyOptional({ enum: CONDUCT_PARTITIONS })
-  @ValidateIf((d: DraftConductAssignmentDto) => d.kind === 'PURPOSE')
+  @ValidateIf(
+    (d: DraftConductAssignmentDto, value) =>
+      d.kind === 'PURPOSE' || value !== undefined,
+  )
   @IsIn(CONDUCT_PARTITIONS)
   partition?: ConductPartition;
 
   @ApiPropertyOptional({ format: 'date-time' })
-  @ValidateIf((d: DraftConductAssignmentDto) => d.kind === 'PURPOSE')
+  @ValidateIf(
+    (d: DraftConductAssignmentDto, value) =>
+      d.kind === 'PURPOSE' || value !== undefined,
+  )
   @IsDateString({ strict: true })
   expires_at?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })
-  @ValidateIf((d: DraftConductAssignmentDto) => d.kind === 'MEASURE')
+  @ValidateIf(
+    (d: DraftConductAssignmentDto, value) =>
+      d.kind === 'MEASURE' || value !== undefined,
+  )
   @IsUUID()
   measure_id?: string;
 
@@ -61,9 +71,14 @@ export class DecideConductAssignmentDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ minimum: 1, description: 'The version the person read' })
+  @ApiProperty({
+    minimum: 1,
+    maximum: 2147483647,
+    description: 'The version the person read',
+  })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 }
 

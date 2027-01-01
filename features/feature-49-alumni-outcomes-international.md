@@ -740,3 +740,20 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
   4. **Reading.** Wire initiation uses only the latest published version, read in the attempt's transaction. A lapsed latest version is reported stale and no older version takes its place. A draft, a row without a publication and another school's or tenant's version are never used. With no published version the denial is the one given when no prerequisite exists (`UNKNOWN_COUNTRY`, `UNKNOWN_ACCOUNT`).
   5. **Release.** Draft, publish and list refuse until release admission is bound and the operation is catalogued. Settlement stays independently disabled (FR-008) whatever is published.
   6. **School proof.** The school named by the request is proven by the server. Draft, publish and list MUST refuse, before any read or write of this lifecycle, an organization id that is not an operational school of the caller's tenant (INV-TENANCY-009), however wide the caller's role scope, with `ALUMNI.EVIDENCE.UNAVAILABLE`: the answer publish gives for a draft that is not there, so a refusal never tells whether that school holds one. A refused draft stores nothing. The approver check of point 2 is a separate question (who may publish) and does not replace this proof.
+
+---
+
+## Stored holders of the outcome operations (PROVISIONAL, ledger BM-242)
+
+The empty role table is retired (cloud defaults 20 and 21): a role label admits nobody. Each act below is held only through a named school grant the school's administrator issues, and is admitted only for the school of the record. PROVISIONAL: the owner confirms before main. Clause id needed.
+
+- `alumni.outcomes.metric.activate`: activate a metric definition, and submit or publish governed evidence; second factor.
+- `alumni.outcomes.metric.read`: read a metric and metric value evidence.
+- `alumni.outcomes.metric.withdraw`: withdraw a metric claim; second factor.
+- `alumni.outcomes.metric.kill_switch`: engage a metric kill switch; second factor.
+- `alumni.outcomes.cohort.freeze`: freeze an outcome cohort.
+- `alumni.chapters.approve`: approve a chapter another person created; second factor.
+- `alumni.chapters.read`: list the chapters of the school.
+- `alumni.journeys.read`: read journey evidence.
+
+The employment report, the geography report and reads, and regulator submit and correct stay refused: their ids were retired (feature 30 FR-089) and are not issued again. Wire initiation, wire reconciliation and the wire prerequisite lifecycle stay refused in every runtime (FR-008, FR-018). The `BP_GLOBAL_AC` register cells stay `PENDING` (FR-016): a release-restricted runtime answers the disabled-operation response, and release admission of governed evidence stays closed there; only a runtime that is not release-restricted admits the stored holder.

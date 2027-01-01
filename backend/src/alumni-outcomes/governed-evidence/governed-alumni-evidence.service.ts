@@ -96,6 +96,29 @@ export class GovernedAlumniEvidenceService {
     return versions.flatMap((version) => version ?? []);
   }
 
+  /** One keyset page of the versions in force, by subject key, at most 100. */
+  async pageInForce(
+    ctx: AlumniOutcomesContext,
+    family: EvidenceFamily,
+    { limit = 25, after }: { limit?: number; after?: string },
+  ) {
+    await this.admit(ctx, family);
+    const subjects = await publishedSubjects(this.prisma, ctx, family);
+    const rest = subjects.filter((key) => !after || key > after);
+    const page = rest.slice(0, Math.min(limit, 100));
+    const versions = await Promise.all(
+      page.map(async (subjectKey) => {
+        const version = await this.findInForce(ctx, family, subjectKey);
+        return version && { subject_key: subjectKey, ...version };
+      }),
+    );
+    return {
+      pagination: 'LIVE_KEYSET' as const,
+      data: versions.flatMap((version) => version ?? []),
+      next_cursor: rest.length > page.length ? page[page.length - 1] : null,
+    };
+  }
+
   private bindings() {
     return {
       reader: this.reader,

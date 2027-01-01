@@ -88,6 +88,13 @@ export interface AuthorityFieldDeclaration {
 export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
   Record<string, AuthorityFieldDeclaration>
 > = {
+  // Feature 49 evidence routes (ledger BM-242); PROVISIONAL, owner confirms.
+  'alumni-outcomes/dto/alumni-outcomes-evidence.dto.ts::AlumniEvidenceSchoolDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'alumni-outcomes/alumni-outcomes-scope.helper.ts resolveAlumniOutcomesContext (line 27: the leaf is inside the schools StoredSchoolCapabilityGuard narrowed to), then every read and write is predicated on tenant + that leaf (tested: alumni-outcomes-stored-holder.repo-contract.test.ts)',
+    },
   'auth/role-grants/dto/role-grant-candidates.dto.ts::RoleGrantCandidatesQueryDto.schoolId':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',

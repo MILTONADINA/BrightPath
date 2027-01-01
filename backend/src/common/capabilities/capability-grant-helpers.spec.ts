@@ -50,31 +50,10 @@ const JUNK_ROLES = ['TECHNICIAN', '*', 'ADMIN_LOOKALIKE', ''];
 describe('injected grant tables are the only authority', () => {
   const table = { 'cap.a': ['teacher'], 'cap.empty': [] as string[] };
 
-  it('alumni outcomes', () => {
-    const fn = alumniOutcomes.rolesHoldAlumniOutcomesCapability as (
-      r: string[] | undefined,
-      c: string,
-      g: Record<string, string[]>,
-    ) => boolean;
-    const g = { teacher: ['cap.a'], __proto__x: ['cap.a'] };
-    expect(fn(['teacher'], 'cap.a', g)).toBe(true);
-    expect(fn(['teacher'], 'cap.b', g)).toBe(false);
-    expect(fn(['student'], 'cap.a', g)).toBe(false);
-    expect(fn(undefined, 'cap.a', g)).toBe(false);
-    expect(fn([], 'cap.a', g)).toBe(false);
-    // an inherited key is not a grant
-    expect(fn(['constructor'], 'cap.a', g)).toBe(false);
-    expect(fn(['teacher', 'student'], 'cap.a', g)).toBe(true);
-    // the shipped table is deny-by-default: no role holds any alumni-outcomes capability
-    for (const cap of ids(alumniOutcomes.ALUMNI_OUTCOMES_CAPABILITIES)) {
-      expect(
-        fn(
-          ['admin', 'owner', 'platform_admin', ...JUNK_ROLES],
-          cap,
-          alumniOutcomes.ALUMNI_OUTCOMES_GRANTS as never,
-        ),
-      ).toBe(false);
-    }
+  it('alumni outcomes has no role grant table to inject', () => {
+    expect(Object.keys(alumniOutcomes)).toEqual([
+      'ALUMNI_OUTCOMES_CAPABILITIES',
+    ]);
   });
 
   it('cohort export', () => {

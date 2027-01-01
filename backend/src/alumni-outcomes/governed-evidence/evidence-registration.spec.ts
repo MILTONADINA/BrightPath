@@ -63,6 +63,14 @@ async function registered(h: Harness, replaced: [string, unknown][] = []) {
 }
 
 describe('AC3 registered default bindings', () => {
+  // Release admission stays closed in a release-restricted runtime.
+  beforeEach(() => {
+    process.env.VERCEL_ENV = 'production';
+  });
+  afterEach(() => {
+    delete process.env.VERCEL_ENV;
+  });
+
   it.each(families)(
     'refuse every %s step before any access',
     async (family) => {

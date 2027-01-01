@@ -55,6 +55,15 @@ describe('FR-012 completion follows evidence; routes stay denied', () => {
     ).toBe('SUPPORTED');
   });
 
+  // FR-016 refusal is a release-restricted runtime's answer (feature 49
+  // "Stored holders", PROVISIONAL).
+  beforeEach(() => {
+    process.env.VERCEL_ENV = 'production';
+  });
+  afterEach(() => {
+    delete process.env.VERCEL_ENV;
+  });
+
   it('every feature-49 route answers RELEASE.OPERATION.DISABLED before any domain read', () => {
     const { ctx, reflector } = context({
       row: 'BP-BLUEPRINT-0732-001',

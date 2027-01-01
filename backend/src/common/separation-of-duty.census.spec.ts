@@ -165,6 +165,13 @@ const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
 
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  // J203: another person than the drafter publishes the retention rule.
+  // Review: merge-receipts/verifier-j203-land.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'sync.retention_rule.publish',
+    proofs: ['src/sync/retained-reports.route.repo-contract.test.ts'],
+  },
   ...['draft', 'publish', 'propose', 'confirm', 'select', 'withdraw'].map(
     (act) => ({
       id: `academic.options.${act}`,
@@ -882,6 +889,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'platform.pricing.school_offer.draft',
   // J203, BM-242: single-actor retention. Review: merge-receipts/verifier-j203-a0f5c956d8.json
   // supervisor ruling 2026-12-23, owner confirms before main
+  'sync.retained_report.create',
+  'sync.retention_rule.state',
+  'sync.retention_rule.draft',
+  'sync.retention_rule.terminate',
   'sync.retained_report.list',
   'sync.retained_report.read',
   // Plan features: one operator drafts or reads; publishing is above.

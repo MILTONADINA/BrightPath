@@ -66,7 +66,7 @@ async function setup() {
   const draft = await (
     await service(ADMIN)
   ).draft(
-    { userId: ADMIN, tenantId: TENANT },
+    { userId: ADMIN, tenantId: TENANT, authorize: () => Promise.resolve() },
     {
       organization_id: SCHOOL,
       subject_code: 'MATH',

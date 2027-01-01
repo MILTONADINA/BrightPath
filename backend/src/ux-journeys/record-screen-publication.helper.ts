@@ -35,6 +35,7 @@ export const RECORD_SCREEN_APPROVER_LISTS: Readonly<
   'institution.programme': 'university.programme.draft_list',
   'lms.guardian_access': 'lms.access.list',
   'lms.accommodations': 'lms.access.list',
+  'academic.subject_catalogue': 'academic.subject_catalogue.draft_list',
 });
 
 const restricted = () => isReleaseRestrictedRuntime(process.env);

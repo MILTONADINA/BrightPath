@@ -45,6 +45,7 @@ import { LmsGovernedRecordsController } from '../../lms/governed-records/lms-gov
 import { LmsGovernedRecordsModule } from '../../lms/governed-records/lms-governed-records.module';
 import { LmsGovernedRecordsReadsController } from '../../lms/governed-records/lms-governed-records-reads.controller';
 import { governedWorld } from '../../lms/governed-records/lms-governed-records.spec-helper';
+import { memoryTable } from '../../lms/lms-lifecycle.spec-helper';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   routeContext,
@@ -131,6 +132,8 @@ export function school() {
     user_roles: approvers.db.user_roles,
     $queryRaw: queryRaw,
   };
+  // Nothing is published: every governed-version read finds no row.
+  client.lms_governance_versions = memoryTable([]);
   client.audit_facts = {
     findFirst: () => Promise.resolve(null),
     create: ({ data }: { data: unknown }) => Promise.resolve(data),
@@ -454,7 +457,23 @@ export const proveLmsRefusal: Prover = async (route) => {
       actual,
       expected: {
         positive: '404',
-        namedPerson: route.handler.name === 'history' ? 'ADMIT' : '404',
+        namedPerson:
+          {
+            history: 'ADMIT',
+            current: '409 GOVERNANCE_POLICY_NOT_PUBLISHED',
+          }[route.handler.name] ?? '404',
+        siblingSchool: '404',
+        foreignTenant: '404',
+        impersonated: '403',
+      },
+    };
+  // Publication is bound: the named approver passes, and no draft is stored.
+  if (route.controller === LmsGovernanceController)
+    return {
+      actual,
+      expected: {
+        positive: '403 APPROVER_NOT_NAMED',
+        namedPerson: '409 PUBLISHED_SOURCE_REQUIRED',
         siblingSchool: '404',
         foreignTenant: '404',
         impersonated: '403',
@@ -462,9 +481,7 @@ export const proveLmsRefusal: Prover = async (route) => {
     };
   const closed = area.startsWith('LmsAccess')
     ? '409 LMS.ACCESS.OPERATION_NOT_AVAILABLE'
-    : area.startsWith('LmsGovernance')
-      ? '409 RELEASE_OPERATION_NOT_AVAILABLE'
-      : '409 LMS_EVIDENCE_OPERATION_NOT_AVAILABLE';
+    : '409 LMS_EVIDENCE_OPERATION_NOT_AVAILABLE';
   return {
     actual,
     expected: {
@@ -579,17 +596,19 @@ export const proveLmsGoverned: Prover = async (route) => {
   // The queue hides itself from anyone not named, as the school scope does.
   const hidden = method === 'pending';
   const unnamed = hidden ? '404' : '403 APPROVER_NOT_NAMED';
-  const gone = drafting || hidden ? '404' : '403 APPROVER_NOT_NAMED_YET';
+  const gone = hidden ? '404' : '403 APPROVER_NOT_NAMED_YET';
+  // A drafter is refused by the teaching check before the school is resolved.
+  const outsider = drafting ? '403 LMS.GOVERNED.DRAFTER_NOT_AUTHORISED' : '404';
   return {
     actual,
     expected: {
       positive: 'ADMIT',
-      stranger: '404',
-      siblingSchool: '404',
-      foreignTenant: '404',
+      stranger: outsider,
+      siblingSchool: outsider,
+      foreignTenant: outsider,
       impersonated: '403',
       ...(drafting ? {} : { staffNotNamed: unnamed }),
-      afterRevocation: gone,
+      afterRevocation: drafting ? outsider : gone,
       ...(method === 'publish'
         ? { ownDraft: '403 LMS.GOVERNED.SELF_APPROVAL_DENIED' }
         : {}),

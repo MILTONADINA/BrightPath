@@ -2,7 +2,6 @@
  * the route's guards run in lms-governance-journey.route.spec.ts. */
 import { randomUUID } from 'node:crypto';
 import {
-  ADMIN,
   FOREIGN,
   OTHER,
   PERSON,
@@ -42,6 +41,7 @@ async function draftCall(
   route: CompiledRoute,
   caller: Caller,
   revoked = false,
+  author: Caller = {},
 ): Promise<string> {
   const data = school();
   const client = data.prisma as unknown as Record<string, unknown>;
@@ -68,7 +68,7 @@ async function draftCall(
   const method = route.handler.name;
   const stored =
     method === 'sendBack'
-      ? await drafts.draft(as({}), FAMILY, draftBody(SCHOOL))
+      ? await drafts.draft(as(author), FAMILY, draftBody(SCHOOL))
       : undefined;
   if (revoked) data.approvers.db.access_grants.rows.splice(0);
   const calls: Record<string, () => Promise<unknown>> = {
@@ -109,10 +109,11 @@ export const proveLmsDrafts: Prover = async (route) => {
     actual.afterRevocation = await draftCall(route, allowed, true);
     // The author is never their own approver.
     if (method === 'sendBack')
-      actual.author = await draftCall(route, { person: ADMIN });
+      actual.author = await draftCall(route, allowed, false, allowed);
     const refused = drafting
       ? '403 LMS.GOVERNED.DRAFTER_NOT_AUTHORISED'
       : '404';
+    const unnamed = method === 'sendBack' ? '403 APPROVER_NOT_NAMED' : '404';
     return {
       actual,
       expected: {
@@ -121,9 +122,12 @@ export const proveLmsDrafts: Prover = async (route) => {
         siblingSchool: refused,
         foreignTenant: refused,
         impersonated: '403',
-        ...(drafting ? {} : { staffNotNamed: '404' }),
-        afterRevocation: refused,
-        ...(method === 'sendBack' ? { author: '404' } : {}),
+        ...(drafting ? {} : { staffNotNamed: unnamed }),
+        afterRevocation:
+          method === 'sendBack' ? '403 APPROVER_NOT_NAMED_YET' : refused,
+        ...(method === 'sendBack'
+          ? { author: '403 LMS.GOVERNANCE.OWN_DRAFT' }
+          : {}),
       },
     };
   } finally {

@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { hasRunningTrial } from '../common/guards/subscription-read-only.helper';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 import {
   decideGate,
@@ -112,9 +113,18 @@ async function entitlementOpen(
   if (!tenantId) return true;
   const sub = await prisma.tenant_subscription.findUnique({
     where: { tenant_id: tenantId },
-    select: { status: true, current_period_end: true },
+    select: { status: true, current_period_end: true, trial_ends_at: true },
   });
-  if (!sub) return false;
+  // Feature 36 J135 (PROVISIONAL ruling 3): SubscriptionGuard parity. No row,
+  // an expired one or a lapsed trial runs only inside a recorded running trial.
+  if (!sub) return hasRunningTrial(prisma, tenantId);
+  const lapsedTrial =
+    (sub.status === 'trial' || sub.status === 'trialing') &&
+    !!sub.trial_ends_at &&
+    sub.trial_ends_at <= now;
+  if (sub.status === 'expired' || lapsedTrial) {
+    return hasRunningTrial(prisma, tenantId);
+  }
   if (OPEN_SUBSCRIPTION_STATUSES.has(sub.status)) return true;
   if (sub.status === 'past_due' && sub.current_period_end) {
     return (

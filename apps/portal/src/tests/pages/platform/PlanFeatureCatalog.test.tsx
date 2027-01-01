@@ -57,4 +57,28 @@ describe('plan feature list section', () => {
     await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
     expect(post.mock.calls[1][1].intent_id).toBe(post.mock.calls[0][1].intent_id);
   });
+
+  it('keeps the intent when an edit is undone, and takes a new one for other content', async () => {
+    get.mockResolvedValue(answer([]));
+    post.mockRejectedValue(new Error('lost'));
+    show();
+    await screen.findByText('No feature drafts on this page.');
+    type(/feature key/, 'fees.sms');
+    type(/Feature name/, 'SMS');
+    type(/Why this change/, 'Paid');
+    const save = screen.getByRole('button', { name: 'Save feature draft' });
+    const send = async (times: number) => {
+      await waitFor(() => expect(save).toBeEnabled());
+      fireEvent.click(save);
+      await waitFor(() => expect(post).toHaveBeenCalledTimes(times));
+    };
+    await send(1);
+    type(/Feature name/, 'SMS reminders');
+    await send(2);
+    type(/Feature name/, 'SMS');
+    await send(3);
+    const [first, other, again] = post.mock.calls.map((call) => call[1].intent_id);
+    expect(other).not.toBe(first);
+    expect(again).toBe(first);
+  });
 });

@@ -24,7 +24,12 @@ const job: LeasedJob = {
 };
 
 function prismaWith(
-  over: { org?: unknown; role?: unknown; sub?: unknown } = {},
+  over: {
+    org?: unknown;
+    role?: unknown;
+    sub?: unknown;
+    trial?: unknown;
+  } = {},
 ) {
   const tx = {
     $queryRaw: jest.fn().mockResolvedValue([{ id: 'j1' }]),
@@ -53,6 +58,9 @@ function prismaWith(
               ? over.sub
               : { status: 'active', current_period_end: null },
           ),
+      },
+      tenant_trials: {
+        findFirst: jest.fn().mockResolvedValue(over.trial ?? null),
       },
       $transaction: jest.fn(async (fn: (t: unknown) => Promise<unknown>) =>
         fn(tx),
@@ -104,6 +112,26 @@ describe('FR-004 pre-effect gate recheck', () => {
     await expect(recheckGateOrBlock(prisma, job)).resolves.toMatchObject({
       gate: 'entitlement',
     });
+  });
+
+  it.each([
+    ['no subscription row', null],
+    ['an expired row', { status: 'expired', current_period_end: null }],
+    [
+      'a trial past its date',
+      {
+        status: 'trialing',
+        current_period_end: null,
+        trial_ends_at: new Date(Date.now() - 1000),
+      },
+    ],
+  ])('J135 %s runs a job only inside a running trial', async (_name, sub) => {
+    await expect(
+      recheckGateOrBlock(prismaWith({ sub }).prisma, job),
+    ).resolves.toMatchObject({ open: false, gate: 'entitlement' });
+    await expect(
+      recheckGateOrBlock(prismaWith({ sub, trial: { id: 'tr1' } }).prisma, job),
+    ).resolves.toEqual({ open: true });
   });
 
   it('FR-004 an open gate lets the effect run', async () => {

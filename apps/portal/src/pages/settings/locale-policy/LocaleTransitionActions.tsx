@@ -25,8 +25,9 @@ const reportingUnknown = (onUnknown?: () => void) => (error: unknown) => {
   return outcome;
 };
 
-interface CommonProps { organizationId: string; online: boolean; variants: LocalePolicyVariant[]; onUnknown?: () => void; onConfirmed?: (row: { version_no: number }) => void }
-const variantField = (value: string, variants: LocalePolicyVariant[]) => ({
+interface CommonProps { organizationId: string; online: boolean; variants: VariantChoice[]; onUnknown?: () => void; onConfirmed?: (row: { version_no: number }) => void }
+type VariantChoice = Pick<LocalePolicyVariant, 'id' | 'name' | 'version'>;
+const variantField = (value: string, variants: VariantChoice[]) => ({
   name: 'schema_variant_id', label: 'New adopted variant', value,
   options: variants.map((v) => ({ value: v.id, label: `${v.name} (version ${v.version})` })),
 });
@@ -36,7 +37,8 @@ export function LevelSupersedeAction({ row, organizationId, online, variants, on
   return <VersionTransitionAction operation="BP-ACADEMIC-LEVEL-001" label="Supersede level structure"
     online={online} baseVersion={row.version_no} newIntent={newLocalePolicyIntentId} failure={reportingUnknown(onUnknown)} onConfirmed={onConfirmed}
     fields={[
-      variantField(row.schema_variant_id, variants),
+      // A version no longer in force is not offered, so it is not preselected either.
+      variantField(variants.some((v) => v.id === row.schema_variant_id) ? row.schema_variant_id : '', variants),
       { name: 'effective_from', label: 'New effective from (YYYY-MM-DD)', value: '' },
       { name: 'levels', label: 'New levels, one per line as CODE, Name', multiline: true,
         value: row.levels.map((l) => `${l.code}, ${l.name}`).join('\n') },

@@ -52,7 +52,8 @@ describe('feature 24 FR-008 applicability and projections', () => {
     const paths = featureApiPaths(controllers);
     // 12 until BP-GLOBAL-AC-006 added the two school-date reads (level-structures/in-force,
     // subject-versions/in-force).
-    expect(paths.length).toBe(14);
+    // 15 with the SV-4 school list of published schema choices.
+    expect(paths.length).toBe(15);
     // Every operation of the feature is in the generated TypeScript table with
     // the method, path, tags and x-* vocabulary of backend/openapi.json.
     const operations = featureOperations(controllers);

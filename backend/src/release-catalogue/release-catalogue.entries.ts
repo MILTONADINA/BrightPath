@@ -1095,6 +1095,110 @@ const WAVE_A2_OPERATIONS: readonly WaveA2Operation[] = [
 const WAVE_A2_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
   WAVE_A2_OPERATIONS.map(waveA2Entry);
 
+// Feature 24 SV-5, DISABLED: BP-SCHEMA-VARIANT-LIST-001 is PENDING
+// REGISTRATION (ledger BM-242, supervisor ruling 2026-12-23, owner confirms
+// before main) and on no release list. No boot rule, so the release admission
+// gate refuses it in a restricted runtime. The four platform routes of SV-1
+// have no row: no platform execution identity resolves them.
+const SCHEMA_VARIANT_ENTRIES: readonly CatalogueEntry[] = [
+  {
+    catalogue_operation_id: 'locale.schema_variant.in_force_list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/institution-schema-variants/in-force',
+    client_versions: [],
+    requirement_id: 'BP-SCHEMA-VARIANT-LIST-001',
+    acceptance_ids: ['BP-SCHEMA-VARIANT-LIST-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'PLATFORM_LOCALE_CATALOGUE',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'locale-policy-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'list the published schema choices for one school academic setup',
+    resource_scope:
+      'published variants for the institution type of the one leaf school the caller grant covers',
+    duty_separation: 'read-only; no record is changed by this read',
+    projection:
+      'at most 100 choices: id, kind, code, name, version and effective date',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:locale.schema_variant.in_force_list',
+  },
+];
+
+// Feature 24 SV-10, DISABLED: both ids are PENDING REGISTRATION (ledger BM-242,
+// supervisor ruling 2026-12-23, owner confirms before main), on no release list.
+const SCHOOL_INSTITUTION_TYPE_ENTRIES: readonly CatalogueEntry[] = [
+  {
+    catalogue_operation_id: 'school.institution_type.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/organization/school-institution-types',
+    client_versions: [],
+    requirement_id: 'BP-SCHOOL-TYPE-LIST-001',
+    acceptance_ids: ['BP-SCHOOL-TYPE-LIST-AC-001'],
+    scope_kind: 'TENANT',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['supabase-session', 'read-only', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'list the schools of the owner with their institution type',
+    resource_scope:
+      'the active schools of the session tenant, for its live recorded owner',
+    duty_separation: 'read-only; no record is changed by this read',
+    projection: 'at most 100 schools: id, name and type',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:school.institution_type.list',
+  },
+  {
+    catalogue_operation_id: 'school.institution_type.pick',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/organization/school-institution-types/:id',
+    client_versions: [],
+    requirement_id: 'BP-SCHOOL-TYPE-PICK-001',
+    acceptance_ids: ['BP-SCHOOL-TYPE-PICK-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'mutation-and-denial-audited',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'the same intent replays; an already classified school is refused',
+    purpose: 'classify one unclassified school',
+    resource_scope:
+      'one active school of the session tenant, for its live recorded owner',
+    duty_separation: 'a set type is never rewritten by this operation',
+    projection: 'the school id, type and version number',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:school.institution_type.pick',
+  },
+];
+
 /** Feature 38 FR-015, pending registration (ledger BM-242): listed, never enabled. */
 function handoverAuthorityEntry(
   id: string,
@@ -1652,6 +1756,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     };
   }),
   ...HANDOVER_AUTHORITY_ENTRIES,
+  ...SCHEMA_VARIANT_ENTRIES,
+  ...SCHOOL_INSTITUTION_TYPE_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
     catalogue_operation_id: 'scheduler.jobs.drain',
@@ -8768,6 +8874,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:tvet.competency.award.decision.list',
   },
+  ...subjectDesignationEntries(),
   ...admissionsPolicySetUpEntries(),
   ...tenantOwnerLifecycleEntries(),
   // Feature 30 FR-096 and FR-097: the school set-up doors, DISABLED (pending
@@ -10197,6 +10304,88 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,
   ...thesisCatalogueEntries(),
 ];
+
+// J115, BM-242: DISABLED, pending a requirement for subject designation.
+// supervisor ruling 2026-12-23, owner confirms before main
+// Review: merge-receipts/verifier-old-academic-1fb8975992.json
+function pendingRow(row: {
+  id: string;
+  binding: string;
+  requirement: string;
+  gates: string[];
+  purpose: string;
+  duty: string;
+  data: string;
+  scope: CatalogueEntry['scope_kind'];
+  resource: string;
+}): CatalogueEntry {
+  const write = row.binding.startsWith('POST ');
+  return {
+    catalogue_operation_id: row.id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: row.binding,
+    client_versions: [],
+    requirement_id: `BP-${row.requirement}-001`,
+    acceptance_ids: [`BP-${row.requirement}-AC-001`],
+    scope_kind: row.scope,
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: row.data,
+    effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: write ? 'INTENT_ID' : 'NONE',
+    gates: ['supabase-session', ...row.gates, 'manifest-admission'],
+    signals: ['operation_gate_denied_total'],
+    audit_policy: write
+      ? 'append-only-record-and-audit-fact'
+      : 'denial-audited-no-payload',
+    recovery_path: write
+      ? 'intent replay returns the first answer'
+      : 'stateless read; no effect to replay',
+    purpose: row.purpose,
+    duty_separation: row.duty,
+    projection: 'declared response fields only',
+    resource_scope: row.resource,
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${row.id}`,
+  };
+}
+
+function subjectDesignationEntries(): CatalogueEntry[] {
+  const path = '/api/v1/subject-catalogue/drafts';
+  const of = (act: string, binding: string, gate: string, purpose: string) =>
+    pendingRow({
+      id: `academic.subject_catalogue.${act}`,
+      binding,
+      requirement: 'SUBJECT-DESIGNATION',
+      gates: [gate, 'tenant-school-predicate'],
+      purpose,
+      duty: 'the school-named approver publishes, never the drafter',
+      data: 'TENANT_ACADEMIC_RECORD',
+      scope: 'TENANT_SCHOOL',
+      resource: 'the core-subject designations of one school',
+    });
+  return [
+    of(
+      'draft',
+      `POST ${path}`,
+      'school-subject-write-grant',
+      'draft a core-subject designation',
+    ),
+    of(
+      'publish',
+      `POST ${path}/:draftId/publish`,
+      'school-named-approver',
+      "publish another person's designation draft",
+    ),
+    of(
+      'draft_list',
+      `GET ${path}`,
+      'school-subject-grant-or-named-approver',
+      'list the designation drafts of one school',
+    ),
+  ];
+}
 
 /**
  * Feature 77 FR-032: the thesis routes, each on its own pending requirement id

@@ -52,7 +52,7 @@ test('J145: a hold, changed publication or newer withdrawal denies the real gran
   const db = new PGlite();
   t.after(() => db.close());
   await db.exec(schema);
-  for (const name of ['20261230031140_lms_access_decisions','20261230031141_lms_access_drafts']) {
+  for (const name of ['20261230031143_lms_access_decisions','20261230031144_lms_access_drafts']) {
     await db.exec(await readFile(new URL(`../${name}.sql`,import.meta.url),'utf8'));
   }
   const client = {

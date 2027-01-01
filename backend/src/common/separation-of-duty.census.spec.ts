@@ -348,6 +348,10 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   // Operator drafts (feature 30 FR-063): these rows are the first actor's half,
   // as finance.correction.prepare is; the drafter never admits or approves.
   {
+    id: 'academic.subject_catalogue.publish',
+    proofs: ['src/billing/subject-catalogue.http.spec.ts'],
+  },
+  {
     id: 'progression.policy.version.approve',
     proofs: ['src/learner-membership/progression-policies.http.spec.ts'],
   },
@@ -611,6 +615,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // Supporting read of a screen: read-only; no second actor.
   'academic.level_structure.list',
   // Supporting read of a screen: read-only; no second actor.
+  // STRUCT-SUBJ-002: publication alone is the second person's act.
+  'academic.subject_catalogue.draft',
+  'academic.subject_catalogue.draft_list',
   'academic.subject.list',
   // Supporting read of a screen: read-only; no second actor.
   // Supporting read of a screen: read-only; no second actor.

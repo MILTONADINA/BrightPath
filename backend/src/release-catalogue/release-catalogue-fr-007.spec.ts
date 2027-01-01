@@ -16,6 +16,15 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  'platform.plan_entitlements.list': 'GET /api/v1/platform/plan-entitlements',
+  'platform.plan_entitlements.choices':
+    'GET /api/v1/platform/plan-entitlements/choices',
+  'platform.plan_entitlements.read':
+    'GET /api/v1/platform/plan-entitlements/:id',
+  'platform.plan_entitlements.draft': 'POST /api/v1/platform/plan-entitlements',
+  'platform.plan_entitlements.publish':
+    'POST /api/v1/platform/plan-entitlements/:id/publish',
+  'owner.billing.contract_read': 'GET /api/v1/owner/billing/contract',
   // J035/J041/J042: pending registration, no release admission.
   // merge-receipts/verifier-owner-claims-ee215018e4.json
   // supervisor ruling 2026-12-23, owner confirms before main
@@ -61,8 +70,6 @@ const PINNED: Record<string, string> = {
   'organization.staff.transfer': 'POST /api/v1/organization/staff-transfers',
   'organization.staff.transfer_candidates_read':
     'GET /api/v1/organization/staff-transfers/candidates',
-  'publication.grade.awaiting.read':
-    'GET /api/v1/academic-publication/grades/awaiting-publication',
   // Operator-roster operations (ledger BM-242, order O97).
   'saas.cancellation_terms.organizations':
     'GET /api/v1/platform/cancellation-terms/organizations',
@@ -324,10 +331,24 @@ const PINNED: Record<string, string> = {
   'progression.policy.versions.list': 'GET /api/v1/progression/policy-versions',
   'progression.policy.version.read':
     'GET /api/v1/progression/policy-versions/:id',
-  // Feature 04 FR-026 school policy set-up, listed and on no release list.
   'academic.assessment_definition.list': 'GET /api/v1/academic/assessments',
+  'academic.assessment_assignment.list_school':
+    'GET /api/v1/academic/assessment-assignments/school',
   'academic.assessment_assignment.list_mine':
     'GET /api/v1/academic/assessment-assignments',
+  'students.picker.list': 'GET /api/v1/students/picker',
+  'publication.policy.template.read':
+    'GET /api/v1/academic-publication/policy/template',
+  'publication.policy.draft.read':
+    'GET /api/v1/academic-publication/policy/drafts/open',
+  'publication.policy.draft.create':
+    'POST /api/v1/academic-publication/policy/drafts',
+  'publication.policy.sign':
+    'POST /api/v1/academic-publication/policy/drafts/:id/sign',
+  'classes.class.read': 'GET /api/v1/classes/:id',
+  'identity.session.principal.revoke_all':
+    'POST /api/v1/security/sessions/:userId/revoke-all',
+  // Feature 04 FR-026 school policy set-up, listed and on no release list.
   'classes.class_form.class_list': 'GET /api/v1/classes/form/classes',
   'classes.class_form.grade_level_list':
     'GET /api/v1/classes/form/grade-levels',
@@ -369,6 +390,14 @@ const PINNED: Record<string, string> = {
   'access.named_approver.withdraw':
     'POST /api/v1/access/schools/:organizationId/approvers/:id/withdrawals',
   // Feature 30 FR-086 school capability grants, listed and on no release list.
+  'profile.operator_choices.schools':
+    'GET /api/v1/profile/operator-choices/schools',
+  'profile.operator_choices.profiles':
+    'GET /api/v1/profile/operator-choices/profiles',
+  'profile.operator_choices.cohorts':
+    'GET /api/v1/profile/operator-choices/cohorts',
+  'release.cohort_membership.signed_change_list':
+    'GET /api/v1/control/cohort-memberships/drafts/:draftId/signed-changes',
   'access.school_capability.issue':
     'POST /api/v1/access/schools/:organizationId/capabilities',
   'access.school_capability.withdraw':
@@ -413,6 +442,14 @@ const PINNED: Record<string, string> = {
   'academic.level_structure.read': 'GET /api/v1/academic/level-structures/:id',
   'academic.subject.list': 'GET /api/v1/academic/subject-versions',
   'academic.subject.read': 'GET /api/v1/academic/subject-versions/:id',
+  // J115, BM-242: pin the three new core designation bindings, not release admission.
+  // Review: merge-receipts/verifier-old-academic-1fb8975992.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'academic.subject_catalogue.draft': 'POST /api/v1/subject-catalogue/drafts',
+  'academic.subject_catalogue.draft_list':
+    'GET /api/v1/subject-catalogue/drafts',
+  'academic.subject_catalogue.publish':
+    'POST /api/v1/subject-catalogue/drafts/:draftId/publish',
   'academic.locale_policy.read': 'GET /api/v1/settings/locale-policy',
   'academic.cohort.publish': 'POST /api/v1/academic/cohorts',
   'academic.cohort.supersede':
@@ -465,6 +502,16 @@ const PINNED: Record<string, string> = {
   'enrolment.membership.list': 'GET /api/v1/enrolment-memberships',
   'enrolment.prerequisite-policy.read':
     'GET /api/v1/enrolment-prerequisite-policies/published',
+  // J081 BM-242: new bindings, no release admission.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'academic.options.list': 'GET /api/v1/subject-options',
+  'academic.options.draft': 'POST /api/v1/subject-options/draft',
+  'academic.options.publish': 'POST /api/v1/subject-options/publish',
+  'academic.options.select': 'POST /api/v1/subject-options/select',
+  'academic.options.confirm': 'POST /api/v1/subject-options/confirm',
+  'academic.options.withdraw': 'POST /api/v1/subject-options/withdraw',
+  'academic.options.mine': 'GET /api/v1/subject-options/mine',
+  'academic.options.propose': 'POST /api/v1/subject-options/propose',
   'progression.enrolment.withdraw': 'POST /api/v1/enrollments/:id/withdraw',
   // Attendance (FIRST_SCHOOL_PORTAL_V1 rows 23, 24, 26, 27).
   'attendance.register.mark.correct':
@@ -519,12 +566,22 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/timetables/student/:studentId/projection',
   'timetable.version.withdraw': 'POST /api/v1/timetables/versions/:id/withdraw',
   // Feature 38 FR-015 (ledger BM-242): pinned as new ids.
+  // Feature 24 SV-10 (ledger BM-242): pinned as new ids.
+  'school.institution_type.list':
+    'GET /api/v1/organization/school-institution-types',
+  'school.institution_type.pick':
+    'POST /api/v1/organization/school-institution-types/:id',
+  // Feature 24 SV-5 (ledger BM-242): pinned as a new id.
+  'locale.schema_variant.in_force_list':
+    'GET /api/v1/academic/institution-schema-variants/in-force',
   'transport.handover_authority.issue':
     'POST /api/v1/transport/handover-authorities',
   'transport.handover_authority.revoke':
     'POST /api/v1/transport/handover-authorities/:id/revocation',
   'transport.handover_authority.list':
     'GET /api/v1/transport/handover-authorities',
+  'transport.handover_authority.learner.list':
+    'GET /api/v1/transport/handover-authorities/learners',
   'timetable.policy.create': 'POST /api/v1/timetables/policies',
   'timetable.policy.current_read': 'GET /api/v1/timetables/policies/current',
   'timetable.version.exception_record':
@@ -595,6 +652,12 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/tvet/assessor-qualification-requests',
   'tvet.assessor_qualification_request.review':
     'POST /api/v1/tvet/assessor-qualification-requests/:requestId/review',
+  'tvet.competency.attempt.list':
+    'GET /api/v1/tvet/students/:studentId/units/:unitKey/attempts',
+  'tvet.competency.award.decision.list':
+    'GET /api/v1/tvet/students/:studentId/awards/decisions',
+  'tvet.competency.rule_version.read':
+    'GET /api/v1/tvet/competency-rule-versions/:ruleVersionId',
   'tvet.placement_record_request.create':
     'POST /api/v1/tvet/placement-record-requests',
   'tvet.placement_record_request.list':

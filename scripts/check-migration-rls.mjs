@@ -89,8 +89,10 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // (access_duty_platform_rule_drafts and _draft_pairs, profile_cell_drafts and _draft_cells), all four ENTRY OK in the
 // second round of review-platform-tables-1230b.md with these reason texts; PROVISIONAL, owner confirms before main -> 135.
 // Join of the two sides (wave b +4 on one, +7 on the other, no entry new or changed at the join): 128+4+7 -> 139.
-export const ALLOWLIST_SIZE = 139;
-export const ALLOWLIST_SHA256 = '38fa81d7da2906b21001e4facb83e73a18c164e4d288fd84c6114f02b403216a';
+// Join with the plan screens (+1, plan_entitlement_drafts, feature 36 J091; review
+// merge-receipts/review-platform-tables-1231.md, provisional until the owner confirms): 139+1 -> 140.
+export const ALLOWLIST_SIZE = 140;
+export const ALLOWLIST_SHA256 = '1228345edb03ab8e37b2f87dba522e8d9a013422aa45c0181dfef802464e5c98';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

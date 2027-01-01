@@ -26,6 +26,13 @@ export class AcademicPublicationAwaitingItemDto {
   @ApiProperty({ type: String, nullable: true })
   subject_name!: string | null;
 
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Name, else admission number, of the learner of this school',
+  })
+  learner_name!: string | null;
+
   @ApiProperty({ type: AcademicPublicationReviewVersionDto })
   version!: AcademicPublicationReviewVersionDto;
 }

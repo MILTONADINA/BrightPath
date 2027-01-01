@@ -199,8 +199,11 @@ backendApi.interceptors.response.use(
     (response) => response,
     (error: unknown) => {
         const config = (error as { config?: InternalAxiosRequestConfig } | null)?.config;
+        // A screen owning its confirmation also owns cancellation and the retry limit.
+        if (isSecondFactorRequired(error) && config?.ownSecondFactorStep) return Promise.reject(error);
         if (isSecondFactorRequired(error) && config && !config.secondFactorResent && !isSentAsAnotherPrincipal(config)) {
             return confirmSecondFactor().then((given) => {
+                if (isSentAsAnotherPrincipal(config)) throw error;
                 if (given && maySendAgain(config)) return backendApi.request({ ...config, secondFactorResent: true });
                 if (given) toast.info(PRESS_AGAIN_NOTICE);
                 throw error;

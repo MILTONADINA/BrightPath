@@ -119,16 +119,19 @@ import {
 import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
 import { proveProgressionPolicy } from './G3.3.progression-rows.spec-helper';
 import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper';
+import { proveOperatorChoices } from './G3.3.operator-choices-rows.spec-helper';
 import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
 import { proveAssignmentApprover } from './G3.3.assignment-rows.spec-helper';
 import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
 import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
+import { proveLinkedOption } from './G3.3.option-rows.spec-helper';
 import {
   proveBodySchoolGrant,
   proveSchoolGrantDoor,
 } from './G3.3.grant-door-rows.spec-helper';
 import { proveResearchCatalogue } from './G3.3.research-catalogue-rows.spec-helper';
+import { proveSchoolTypeOwner } from './G3.3.school-type-rows.spec-helper';
 import { proveSchoolCapabilityRead } from './G3.3.school-capability-read-rows.spec-helper';
 import {
   proveLearnerRecord,
@@ -165,6 +168,7 @@ import { proveNotificationInbox } from './G3.3.notification-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
 import {
   proveAssessmentListRead,
+  proveStudentsListRead,
   proveTeacherGrantRead,
 } from './G3.3.teacher-grant-rows.spec-helper';
 import {
@@ -176,7 +180,9 @@ import {
   proveTvetRequest,
   proveTvetReview,
 } from './G3.3.tvet-rows.spec-helper';
+import { proveTvetCompetencyRead } from './G3.3.tvet-competency-read-rows.spec-helper';
 import { proveTenantOwnerLifecycle } from './G3.3.tenant-owner-rows.spec-helper';
+import { proveOwnerContractRead } from './G3.3.owner-contract-rows.spec-helper';
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
 import { proveAdmissionsPolicy } from './G3.3.admissions-policy-rows.spec-helper';
 import { proveDietLimit } from './G3.3.diet-limit-rows.spec-helper';
@@ -192,9 +198,14 @@ import {
   proveRetainedReportRefusal,
 } from './G3.3.delivery-wave-rows.spec-helper';
 import { proveRecordChoices } from './G3.3.choice-rows.spec-helper';
+import { proveSubjectDesignation } from './G3.3.subject-designation-rows.spec-helper';
+
+import { proveCohortHolderRead } from './G3.3.cohort-holder-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
+  LINKED_OPTION: proveLinkedOption,
+  SCHOOL_TYPE_OWNER: proveSchoolTypeOwner,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
@@ -203,6 +214,7 @@ const PROVERS = {
   ROLE_GRANT: proveRoleGrant,
   APPROVER_NOMINATION: proveApproverNomination,
   PROGRESSION_POLICY: proveProgressionPolicy,
+  SUBJECT_DESIGNATION: proveSubjectDesignation,
   SCHOOL_RECORD: proveSchoolRecord,
   LEARNER_RECORD: proveLearnerRecord,
   RECORD_CHOICES: proveRecordChoices,
@@ -213,6 +225,8 @@ const PROVERS = {
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
   OWN_RESEARCH: proveOwnResearch,
   BODY_SCHOOL_GRANT: proveBodySchoolGrant,
+  COHORT_HOLDER_READ: proveCohortHolderRead,
+  STUDENTS_LIST_READ: proveStudentsListRead,
   NAMED_SAFETY_READ: proveNamedSafetyRead,
   RESEARCH_CATALOGUE: proveResearchCatalogue,
   SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
@@ -225,6 +239,7 @@ const PROVERS = {
   OPS_SIGNAL: proveOpsSignal,
   OPERATOR_DRAFT: proveOperatorDraft,
   OPERATOR_CLAIMS_READ: proveOperatorClaimsRead,
+  OPERATOR_CHOICES: proveOperatorChoices,
   PLATFORM_PRICING: provePlatformPricing,
   OFFLINE_RECOVERY: proveOfflineRecovery,
   ASSET_ALERTS: proveAssetAlerts,
@@ -244,6 +259,7 @@ const PROVERS = {
   PARTICIPATION_DEFINITION: proveWaveDefinition,
   TVET_REQUEST_LABEL_GATED: proveTvetRequest,
   TVET_REVIEW_LABEL_GATED: proveTvetReview,
+  TVET_COMPETENCY_READ: proveTvetCompetencyRead,
   ALUMNI_POLICY: proveAlumniPolicy,
   WIRE_PREREQUISITE_ADMITS_NOBODY: proveWirePrerequisite,
   GUARDIAN_DIET_LIMIT: proveDietLimit,
@@ -257,6 +273,7 @@ const PROVERS = {
   RETAINED_REPORT_REFUSAL: proveRetainedReportRefusal,
   ADMISSIONS_POLICY: proveAdmissionsPolicy,
   TENANT_OWNER_LIFECYCLE: proveTenantOwnerLifecycle,
+  OWNER_CONTRACT: proveOwnerContractRead,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -273,6 +290,12 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  // Feature 24 SV-8: the recorded owner of the tenant, in the handler.
+  SCHOOL_TYPE_OWNER: [
+    'school.institution_type.list',
+    'school.institution_type.pick',
+  ],
+  STUDENTS_LIST_READ: ['students.picker.list'],
   // Feature 38 FR-015: no role; the stored named grant alone admits.
   // Feature 77 FR-025 to FR-028: the school-named approver, in the service.
   RESEARCH_CATALOGUE: [
@@ -280,6 +303,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'university.research_catalogue.activate',
     'university.research_catalogue.revoke',
   ],
+  COHORT_HOLDER_READ: ['classes.class.read'],
   // Feature 77 FR-032: the student's own thesis routes.
   OWN_RESEARCH: [
     'university.research_thesis.submit',
@@ -292,6 +316,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'transport.handover_authority.issue',
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',
+    'transport.handover_authority.learner.list',
   ],
   BODY_SCHOOL_GRANT: ['classes.class.create', 'academic.grade_level.create'],
   COLLECTION: [
@@ -383,10 +408,24 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   PROVISION: ['platform.tenant.provision'],
   TEACHER_GRANT_READ: ['assessments.assessment.read'],
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
+  LINKED_OPTION: ['academic.options.mine', 'academic.options.propose'],
   SCHOOL: [
-    'academic.institution_level.set',
-    'academic.assessment_definition.list',
+    'academic.options.list',
+    'academic.options.draft',
+    'academic.options.publish',
+    'academic.options.select',
+    'academic.options.confirm',
+    'academic.options.withdraw',
+    'academic.cohort.list',
+    'publication.policy.template.read',
+    'publication.policy.draft.read',
+    'publication.policy.draft.create',
+    'publication.policy.sign',
+    'identity.session.principal.revoke_all',
     'academic.assessment_assignment.list_mine',
+    'academic.assessment_assignment.list_school',
+    'academic.assessment_definition.list',
+    'academic.institution_level.set',
     'classes.class_form.class_list',
     'classes.class_form.grade_level_list',
     'enrolment.batch.create',
@@ -426,7 +465,6 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'academic.assignment.staff_choices',
     'academic.calendar.list',
     'academic.calendar.validation',
-    'academic.cohort.list',
     'academic.assignment.list',
     'academic.class_teacher.list',
     'academic.class_teacher.assign',
@@ -476,13 +514,14 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'enrolment.existing_batch.cancel',
   ],
   LOCALE: [
+    'academic.subject.list',
+    'academic.level_structure.list',
     'academic.level_structure.in_force',
     'academic.subject.in_force',
-    'academic.level_structure.list',
     'academic.level_structure.read',
-    'academic.subject.list',
     'academic.subject.read',
     'academic.locale_policy.read',
+    'locale.schema_variant.in_force_list',
     'academic.level_structure.create',
     'academic.level_structure.supersede',
     'academic.subject.create',
@@ -513,6 +552,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   // supervisor ruling 2026-12-23, owner confirms before main
   DRAFTER_READ: ['publication.grade.draft.assessments.read'],
   ROLE_GRANT: ['access.role_grant.issue', 'access.role_grant.revoke'],
+  SUBJECT_DESIGNATION: [
+    'academic.subject_catalogue.draft',
+    'academic.subject_catalogue.draft_list',
+    'academic.subject_catalogue.publish',
+  ],
   PROGRESSION_POLICY: [
     'progression.policy.version.draft',
     'progression.policy.version.approve',
@@ -622,6 +666,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'organization.staff.transfer',
     'organization.staff.transfer_candidates_read',
   ],
+  // Feature 36 J108 (G3.3.owner-contract-rows.spec-helper.ts).
+  OWNER_CONTRACT: ['owner.billing.contract_read'],
   SCHOOL_CAPABILITY_GRANT: [
     'access.school_capability.issue',
     'access.school_capability.withdraw',
@@ -645,6 +691,12 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   OPS_SIGNAL: ['operations.signal.journey.read'],
   OPERATOR_DRAFT: ['profile.locale.evidence_submit', 'release.manifest.draft'],
   OPERATOR_CLAIMS_READ: ['profile.claims.tenant_read'],
+  OPERATOR_CHOICES: [
+    'profile.operator_choices.schools',
+    'profile.operator_choices.profiles',
+    'profile.operator_choices.cohorts',
+    'release.cohort_membership.signed_change_list',
+  ],
   PLATFORM_PRICING: [
     'platform.pricing.version.list',
     'platform.pricing.version.in_force_read',
@@ -652,6 +704,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'platform.pricing.version.approve',
     'platform.pricing.school_offer.draft',
     'platform.pricing.school_offer.approve',
+    'platform.plan_entitlements.list',
+    'platform.plan_entitlements.choices',
+    'platform.plan_entitlements.read',
+    'platform.plan_entitlements.draft',
+    'platform.plan_entitlements.publish',
   ],
   OFFLINE_RECOVERY: [
     'sync.reconciliation.conflict_read',
@@ -703,6 +760,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   TVET_REVIEW_LABEL_GATED: [
     'tvet.assessor_qualification_request.review',
     'tvet.placement_record_request.review',
+  ],
+  TVET_COMPETENCY_READ: [
+    'tvet.competency.rule_version.read',
+    'tvet.competency.attempt.list',
+    'tvet.competency.award.decision.list',
   ],
   ALUMNI_POLICY: [
     'alumni.directory_disclosure_policy.draft',
@@ -799,6 +861,8 @@ const STEP_UP: readonly string[] = [
 
 /** Routes that declare @RequireMfaProof; the global MfaPolicyGuard enforces it. */
 const MFA_PROOF: readonly string[] = [
+  'platform.plan_entitlements.draft',
+  'platform.plan_entitlements.publish',
   'platform.tenant.subscription_activate',
   'platform.tenant.activation_offers_read',
   'identity.platform_administrator.invitation_issue',

@@ -41,6 +41,16 @@ function expectNoTransport() {
   expect(api.request).not.toHaveBeenCalled();
 }
 
+/** The server's refusal of a read the person holds no grant for. */
+const refused = () => Object.assign(new Error('Not found'), { response: { status: 404 } });
+
+function expectOnlyRead(path: string) {
+  expect(new Set(api.get.mock.calls.map(([url]) => url))).toEqual(new Set([path]));
+  expect(api.get).toHaveBeenCalledTimes(2);
+  expect(api.post).not.toHaveBeenCalled();
+  expect(api.request).not.toHaveBeenCalled();
+}
+
 describe('portal bindings part 1: unavailable is not empty, zero or success', () => {
   it('J056 exposes unavailable telemetry without requesting a speculative producer', async () => {
     const { result } = renderHook(usePlatformPerformance, { wrapper });
@@ -54,22 +64,22 @@ describe('portal bindings part 1: unavailable is not empty, zero or success', ()
     expectNoTransport();
   });
 
-  it('J058 refuses attempt history, including manual retry, without a GET', async () => {
+  it('J058 a refused attempt history stays unknown, including after a retry', async () => {
+    api.get.mockRejectedValue(refused());
     const { result } = renderHook(() => useCompetencyAttempts('school-1', 'learner-1', 'unit-1', 'version-1'), { wrapper });
     await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(result.current.error?.message).toMatch(/not available/i);
-    expect(result.current.data).toBeUndefined();
     await result.current.refetch();
-    expectNoTransport();
+    expect(result.current.data).toBeUndefined();
+    expectOnlyRead('/tvet/students/learner-1/units/unit-1/attempts');
   });
 
-  it('J060 refuses award decision history rather than substituting eligibility', async () => {
+  it('J060 a refused decision history stays unknown and is not replaced by eligibility', async () => {
+    api.get.mockRejectedValue(refused());
     const { result } = renderHook(() => useCompetencyAwardDecisions({ organizationId: 'school-1', studentId: 'learner-1', programId: 'program-1' }), { wrapper });
     await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(result.current.error?.message).toMatch(/not available/i);
-    expect(result.current.data).toBeUndefined();
     await result.current.refetch();
-    expectNoTransport();
+    expect(result.current.data).toBeUndefined();
+    expectOnlyRead('/tvet/students/learner-1/awards/decisions');
   });
 
   it.each([

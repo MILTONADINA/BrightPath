@@ -106,9 +106,7 @@ DELETE /api/v1/university/departments/:id
 DELETE /api/v1/university/faculties/:id
 DELETE /api/v1/users/:id
 GET /api/v1
-GET /api/v1/academic-publication/policy/template
 GET /api/v1/academic/assessment-assignments/holders
-GET /api/v1/academic/assessment-assignments/school
 GET /api/v1/academic/assessment-policies
 GET /api/v1/academic/assessment-policies/:id
 GET /api/v1/academic/assessments/:id/versions
@@ -381,11 +379,9 @@ GET /api/v1/calendar/events/upcoming
 GET /api/v1/calendar/export/ical
 GET /api/v1/calendar/settings
 GET /api/v1/classes
-GET /api/v1/classes/:id
 GET /api/v1/classes/:id/student-count
 GET /api/v1/classes/:id/subjects
 GET /api/v1/classes/:id/timetable
-GET /api/v1/classes/grade-levels
 GET /api/v1/classes/sections
 GET /api/v1/clinic-visits
 GET /api/v1/clinic-visits/statistics
@@ -1625,8 +1621,6 @@ POST /api/v1/academic-publication/grades/:versionId/moderation
 POST /api/v1/academic-publication/grades/appeals/:appealId/resolution
 POST /api/v1/academic-publication/grades/drafts/:assessmentId/bulk-transform
 POST /api/v1/academic-publication/grades/drafts/:assessmentId/bulk-transform/preview
-POST /api/v1/academic-publication/policy/drafts
-POST /api/v1/academic-publication/policy/drafts/:id/sign
 POST /api/v1/academic-years
 POST /api/v1/academic/assessment-policies
 POST /api/v1/academic/assessment-policies/:id/supersede
@@ -2622,7 +2616,6 @@ POST /api/v1/security/mfa/methods/:mfaId/verify
 POST /api/v1/security/sensitive-action-log
 POST /api/v1/security/sessions/:sessionId/activity
 POST /api/v1/security/sessions/:userId/delete
-POST /api/v1/security/sessions/:userId/revoke-all
 POST /api/v1/security/sessions/:userId/sign-out-all
 POST /api/v1/security/sessions/:userId/terminate-others
 POST /api/v1/security/sessions/me/terminate-all

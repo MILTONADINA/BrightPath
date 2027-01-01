@@ -14,7 +14,7 @@ import {
   type CompetencyAwardDecision,
   type CompetencyAwardDecisionKind,
   type CompetencyAwardEligibility,
-  type Paged,
+  type KeysetPage,
 } from '@/pages/tvet/competency-attempts/competency-contract';
 
 export interface CompetencyAwardScope {
@@ -48,16 +48,18 @@ export function useCompetencyAwardEligibility(scope: CompetencyAwardScope) {
 }
 
 /**
- * A5: decision-history disclosure is deferred. Eligibility is not a substitute
- * for history and an unavailable read must never supply an empty base decision.
+ * GET /tvet/students/:studentId/awards/decisions, newest first, at most 100. The newest row is the base for the next decision.
  */
 export function useCompetencyAwardDecisions(scope: CompetencyAwardScope) {
   return useQuery({
     queryKey: COMPETENCY_AWARD_KEYS.decisions(scope),
     enabled: ready(scope),
     retry: false,
-    queryFn: async (): Promise<Paged<CompetencyAwardDecision>> => {
-      throw new Error('Competency award decision history is not available. Its authorized reader contract has not been approved.');
+    queryFn: async () => {
+      const res = await backendApi.get(`/tvet/students/${scope.studentId}/awards/decisions`, {
+        params: { organization_id: scope.organizationId, program_id: scope.programId, limit: 100 },
+      });
+      return unwrapCompetency<KeysetPage<CompetencyAwardDecision>>(res.data);
     },
   });
 }

@@ -8,6 +8,7 @@
  * Keyboard operable (native MUI controls); MUI returns focus to the trigger.
  */
 
+import { useSingleFlightMutation } from '@/hooks/useSingleFlightMutation';
 import { useRef, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -53,6 +54,7 @@ export function OverrideDialog({ open, onClose, courseId, organizationId, module
   const intent = useRef<{ key: string; id: string } | null>(null);
   const online = useLmsOnline();
   const record = useRecordLmsUnlockOverride();
+  const send = useSingleFlightMutation(record.mutate);
   const failure = record.error ? describeLmsFailure(record.error) : null;
 
   const versionNumber = Number(version);
@@ -93,7 +95,7 @@ export function OverrideDialog({ open, onClose, courseId, organizationId, module
     if (!intent.current || intent.current.key !== key) {
       intent.current = { key, id: newLmsIntentId() };
     }
-    record.mutate({ ...input, intentId: intent.current.id }, { onSuccess: setReceipt });
+    send({ ...input, intentId: intent.current.id }, { onSuccess: setReceipt });
   };
 
   return (
@@ -109,7 +111,7 @@ export function OverrideDialog({ open, onClose, courseId, organizationId, module
             You are offline. Overrides are recorded online only; nothing is queued.
           </Alert>
         )}
-        <FormControl component="fieldset" sx={{ mb: 2 }} disabled={Boolean(receipt)}>
+        <FormControl component="fieldset" sx={{ mb: 2 }} disabled={record.isPending || Boolean(receipt)}>
           <FormLabel component="legend">What is being corrected</FormLabel>
           <RadioGroup
             value={kind}
@@ -126,7 +128,7 @@ export function OverrideDialog({ open, onClose, courseId, organizationId, module
             value={version}
             onChange={(e) => setVersion(e.target.value)}
             required
-            disabled={Boolean(receipt)}
+            disabled={record.isPending || Boolean(receipt)}
             error={version !== '' && !versionValid}
             helperText={version !== '' && !versionValid ? 'Enter a whole number of 1 or more.' : ' '}
             slotProps={{ htmlInput: { min: 1, step: 1, inputMode: 'numeric' } }}
@@ -149,7 +151,7 @@ export function OverrideDialog({ open, onClose, courseId, organizationId, module
               value={learnerId}
               onChange={(e) => setLearnerId(e.target.value)}
               required
-              disabled={Boolean(receipt)}
+              disabled={record.isPending || Boolean(receipt)}
               error={learnerId !== '' && !learnerValid}
               helperText={learnerId !== '' && !learnerValid ? 'Enter the learner profile ID.' : ' '}
             />
@@ -161,7 +163,7 @@ export function OverrideDialog({ open, onClose, courseId, organizationId, module
             required
             multiline
             minRows={3}
-            disabled={Boolean(receipt)}
+            disabled={record.isPending || Boolean(receipt)}
             error={reason.length > LMS_REASON_MAX}
             helperText={`${reason.length} of ${LMS_REASON_MAX} characters. A reason is required and is kept with the record.`}
           />

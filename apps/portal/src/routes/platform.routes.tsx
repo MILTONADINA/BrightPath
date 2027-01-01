@@ -15,6 +15,7 @@ const TenantProvisioningStatus = lazyWithRetry(() => import("@/pages/platform/te
 const TenantLifecycle = lazyWithRetry(() => import("@/pages/platform/tenant-lifecycle/TenantLifecyclePage"), "TenantLifecycle");
 const Subscriptions = lazyWithRetry(() => import("@/pages/platform/PlatformSubscriptions"), "Subscriptions");
 const Transfers = lazyWithRetry(() => import("@/pages/platform/PlatformTransfers"), "Transfers");
+const SchemaVariantsPage = lazyWithRetry(() => import("@/pages/platform/schema-variants/SchemaVariantsPage"), "SchemaVariantsPage");
 const Presets = lazyWithRetry(() => import("@/pages/platform/CountryPresets"), "Presets");
 const FeatureFlags = lazyWithRetry(() => import("@/pages/platform/PlatformFeatureFlags"), "FeatureFlags");
 // Feature 28 FR-006: read-only operator view of offline-recovery admission.
@@ -63,6 +64,7 @@ const OperatorControlPlaneAuditSearch = lazyWithRetry(() => import("@/pages/plat
 const DiagnosticsSettings = lazyWithRetry(() => import("@/pages/platform/diagnostics/DiagnosticsSettings"), "DiagnosticsSettings");
 const SystemHealthDashboard = lazyWithRetry(() => import("@/pages/platform/SystemHealthDashboard"), "SystemHealthDashboard");
 const SubscriptionPlans = lazyWithRetry(() => import("@/pages/platform/SubscriptionPlans"), "SubscriptionPlans");
+const PlanFeatures = lazyWithRetry(() => import("@/pages/platform/PlanFeatures"), "PlanFeatures");
 const Settings = lazyWithRetry(() => import("@/pages/Settings"), "Settings");
 const PricingTiersPage = lazyWithRetry(() => import("@/pages/platform/PricingTiersPage"), "PricingTiersPage");
 const SubscriptionPlansManager = lazyWithRetry(() => import("@/pages/platform/SubscriptionPlansManager"), "SubscriptionPlansManager");
@@ -92,12 +94,14 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/record-budget", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "RecordBudget")),
   rbacRoute("/platform-admin/submit-locale", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "SubmitLocale")),
   rbacRoute("/platform-admin/admit-locale", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "AdmitLocale")),
+  rbacRoute("/platform-admin/cohort-members", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/MembershipChanges"), "MembershipChanges")),
   rbacRoute("/platform-admin/draft-inventory", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "DraftInventory")),
   rbacRoute("/platform-admin/approve-inventory", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "ApproveInventory")),
   rbacRoute("/platform-admin", PlatformAdminDashboard),
   rbacRoute("/platform-admin/dashboard", PlatformAdminDashboard),
   rbacRoute("/platform-admin/tenants", Tenants),
   rbacRoute("/platform-admin/tenants/provisioning", TenantProvisioningStatus),
+  rbacRoute("/platform-admin/tenants/provisioning/schema-variants", SchemaVariantsPage),
   rbacRoute("/platform-admin/tenants/lifecycle", TenantLifecycle),
   rbacRoute("/platform-admin/tenants/:id", TenantDetailPage),
   rbacRoute("/platform-admin/tenants/:id/restriction", PlatformTenantRestriction),
@@ -151,6 +155,7 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/crm", TenantNotesCRM),
   rbacRoute("/platform-admin/invoices", InvoiceManagement),
   rbacRoute("/platform-admin/plans", SubscriptionPlans),
+  rbacRoute("/platform-admin/plan-features", PlanFeatures),
   rbacRoute("/platform-admin/profile-claims", ProfileClaimsPanel),
   rbacRoute("/platform-admin/signals", SignalDashboard),
   rbacRoute("/platform-admin/platform-grants", PlatformGrantsPage),

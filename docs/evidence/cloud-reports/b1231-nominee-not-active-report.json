@@ -1,0 +1,63 @@
+{
+  "verdict": "DONE",
+  "head": "ed821d1184b19a3dda073ddd465d9dd02eeccf16",
+  "base": "origin/dev fbcd9cab08. Built on origin/feature/cloud-b1231-lift-p5-42, then only this item's own change was lifted onto newest dev; no lift-branch commit is in this branch.",
+  "hand_written_lines": 111,
+  "already_on_dev": "The act was already refused for a nominee without a live membership: backend/src/approver-grants/named-approver.service.ts:101 (FR-022). The panel showed the nomination as current.",
+  "spec_map": [
+    {
+      "criterion": "panel read reports NOT_ACTIVE; act refused; active again once membership returns",
+      "clause": "features/feature-30-principal-capabilities.md FR-073",
+      "test": "backend/src/approver-grants/approver-nominations.screen.http.spec.ts: shows a nomination as not active while its person holds no live staff grant",
+      "red": "expected [\"NOT_ACTIVE\"], received [\"ACTIVE\"]",
+      "green": "Tests: 2 passed, 2 total",
+      "code": "backend/src/approver-grants/approver-nominations-read.helper.ts:78"
+    },
+    {
+      "criterion": "the tab shows Not active and still offers withdrawal",
+      "clause": "FR-073",
+      "test": "apps/portal/src/tests/pages/admin/role-grants/FR-073.approvers-panel.test.tsx: a nominee the server reports as not active is shown as such and can be withdrawn",
+      "red": "Unable to find an element with the text: Not active",
+      "green": "Tests 6 passed (6)",
+      "code": "apps/portal/src/pages/admin/role-grants/ApproversPanel.tsx:129"
+    }
+  ],
+  "tests_on_head_ed821d11_tree": {
+    "backend jest src/approver-grants src/release-catalogue src/departments/school-records/approver-recheck": "1 failed, 1005 passed, 1006 total",
+    "portal vitest src/tests/pages/admin/role-grants": "71 passed (71)",
+    "backend tsc --noEmit -p tsconfig.json": "exit 0",
+    "portal typecheck": "PASS, 0 errors",
+    "god-files": "PASS: 8587 source files scanned with four per-tree floors",
+    "unbounded-queries": "PASS: 9146 backend files, 1948 findMany calls, zero unbounded",
+    "openapi": "swagger:export leaves backend/openapi.json unchanged",
+    "gitleaks v8.28.0 origin/dev..HEAD": "no leaks found"
+  },
+  "red_not_from_this_branch": [
+    "approver-family-census.spec.ts (FR-029): 1 failing test listing 5 entries: audit/operation-evidence-collectors.helper.ts:39, security-ops/security-approver-bindings.helper.ts:26 and :46, security-ops/security-governed-lifecycle.helper.ts:86, university/research-catalogue/research-catalogue.helper.ts:40. None of these files is in this diff. Not run on untouched dev.",
+    "node scripts/check-openapi-freshness.mjs fails at its nest build: common/testing/app-module-routes.spec-helper.ts:64 and :69 Cannot find name 'jest'. Not in this diff. Not run on untouched dev."
+  ],
+  "self_check": {
+    "1_menu": "existing School access entry, Approvers tab; no new screen",
+    "2_picked_from_lists": "unchanged: person picked from the school's staff list, withdrawal from the row",
+    "3_route_mounted": "yes, /access/schools/:organizationId/approvers",
+    "4_stored_grant": "school administrator grant",
+    "5_catalogue_rows": "existing rows for GET, POST and withdrawals (release-catalogue.entries.ts:4505-4575); no route added",
+    "6_real_guard_chain": "only SupabaseGuard is stubbed in the screen and http specs; admits: screen spec; other school and support session: approver-nominations.http.spec.ts:184-193, :289, :436, :458 (existing cases)",
+    "7_type_checks": "pass",
+    "8_no_key_like_values": "yes"
+  },
+  "who_writes": "access_grants nominations: the Approvers tab naming and withdrawal acts (step-up). Staff list and membership: role grants issued on School access.",
+  "generated_files_changed": ["backend/openapi.json", "packages/dart-sdk/lib/src/model/approver_nomination_dto.dart (by regenerate_contract_apis.sh --write, Dart 3.14.0)"],
+  "provisional": [
+    "Membership is the test the act already uses (FR-022), so a transitional role label row at the school still counts as membership.",
+    "A scheduled nomination of a non-member also reads NOT_ACTIVE.",
+    "A forbidden duty (FR-037) still refuses the act but does not change the panel state; default 15 speaks of membership only.",
+    "Nominations of non-members still count in duty-conflict checks (the refusing side)."
+  ],
+  "changed_assertions": [],
+  "commits": ["ed821d1184b19a3dda073ddd465d9dd02eeccf16"],
+  "owner_must_add": [],
+  "not_done": [
+    "approver-nomination.helper.ts:82-96: when the caller's own nomination is self-issued or second-factor and the only other nominee is not a member, the refusal code is APPROVER_NOT_NAMED rather than APPROVER_NOT_NAMED_YET. The act is refused either way."
+  ]
+}

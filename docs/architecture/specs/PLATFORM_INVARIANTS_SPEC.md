@@ -20461,6 +20461,27 @@ tenant's offers.
 **Enforced by:** `backend/src/release-authority/first-school-entitlement-registry.spec.ts`
 and `backend/src/release-authority/first-school-entitlement.http.spec.ts`.
 
+### INV-AUTHZ-567 — Operator plan-entitlement execution MUST be exact and manifest-gated
+
+**Applies to:** the installed execution registry for feature 36 J091.
+
+**Normative:** The operator platform adapter MUST match a plan-entitlement operation by catalogue
+operation id, HTTP method and binding, operation class, scope kind and authentication class. Only the
+five `platform.plan_entitlements.*` tuples (list, choices, read, draft, publish) may use it for J091.
+It MUST resolve only a live, tenantless, school-less BFF principal that is not a support session,
+against the installed deployment-target publication. Installing it MUST NOT enable an operation: the
+verified signed manifest must publish it. The handlers' live platform grant and second-factor proof
+stay independent checks.
+
+**Falsified by:** tuple drift still installing a definition; a Bearer, tenant, school or support
+session principal resolving; an operation the manifest omits reaching its handler.
+
+**Why:** Without an installed definition a signed manifest naming these routes would refuse the
+operator, so the screen could never be released; a wider match would admit a route nobody reviewed.
+
+**Enforced by:**
+`backend/src/release-authority/first-school-platform-execution.spec.ts`.
+
 ### INV-AUTHZ-190 — A manifest-enabled operation MUST NOT be refused by a second, hard-coded admission list
 
 **Applies to:** every controller-, guard- or helper-level release check that
@@ -21027,7 +21048,7 @@ discovered by backend Jest.
 **Applies to:** every NestJS reader of stored school grants under `backend/src/`,
 and every write route behind one.
 
-A reader left without an explicit proof MUST take it from the session of the
+**Normative:** A reader left without an explicit proof MUST take it from the session of the
 running request, for that same person only: never outside a request, for another
 person or in an impersonated session. A holder who lacks only the factor MUST be
 refused with `SECURITY.STEP_UP.REQUIRED`, never as a missing grant and never
@@ -21037,6 +21058,15 @@ of held ids, the id is left out instead. A refusal thrown after an
 
 The factor is confirmed under its own step-up purpose, `SCHOOL_DUTY`, which is
 tenant-bound and MUST satisfy no guard that asks for another purpose.
+
+**Falsified by:** a reader of stored school grants that answers a capability
+which needs the factor when the session has no proof, an expired one, or the
+proof of another person or purpose; or a refusal before any write that leaves
+its `Idempotency-Key` reserved.
+
+**Why:** the need for the factor was decided by each caller. A reader that
+forgot to ask admitted the holder without one, and a reader that refused said
+"no grant", so the portal never offered the step that would have helped.
 
 **Enforced by:** `backend/src/auth/role-grants/second-factor-readers.INV-AUTHZ-610.spec.ts`
 (every catalogued REQUIRED id against every reader; the ids no module reader

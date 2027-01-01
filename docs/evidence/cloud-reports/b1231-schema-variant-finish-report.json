@@ -1,0 +1,80 @@
+{
+  "verdict": "PARTIAL",
+  "head": "a5b44287b07b1f401c9d199df0cc982c7d96ddd2",
+  "head_note": "last code commit; the commit that adds this report follows it",
+  "branch": "feature/cloud-b1229-b3-schema-variant-screens",
+  "done": [
+    "Step 1: merged f52c2315db. Both capability generators answer --check fresh. The two tests that hand-named academic.level.read now use the generated school_grant_holder group.",
+    "Step 2 (J049): the level-structure supersede picker reads GET /academic/institution-schema-variants/in-force (limit 100) under academic.level.read. No new holder, guard or route.",
+    "Step 3: level-structure create and supersede compare the variant with the school's latest feature-62 taxonomy, the same reader the school list uses. organizations.type is the leaf marker (feature 62 FR-004), so the spec settles the source."
+  ],
+  "missing": [
+    "A school with no institution_taxonomy_versions row is refused LOCALE.INSTITUTION_TYPE_MISMATCH and its school list answers not found. Operator provisioning writes no such row: backend/src/domain-persistence/tenant-provisioning-aggregate.helper.ts:95 creates only the schools row. Nothing is guessed from schools.type.",
+    "Subject writes still compare with organizations.type: backend/src/locale-policy/locale-policy-subject-effects.helper.ts:43 and :95. Held with the school subject list (AC-005/AC-006).",
+    "The subject screen picker and the institution-type banner still read GET /settings/locale-policy: apps/portal/src/pages/settings/locale-policy/SubjectVersionsPage.tsx:99 and LevelStructuresPage.tsx (view query).",
+    "In a release build the school list is disabled (on no release list), so J049 completes only in a non-release build.",
+    "The supersede button now waits for the school list, so in a release-restricted runtime it stays disabled; before, a levels-only supersede keeping the current variant could be sent."
+  ],
+  "design_choices": [
+    "The create-first-version form shares the picker variable with supersede, so it moved to the school list too.",
+    "A current variant that is no longer in force is not preselected in the supersede form.",
+    "The school list carries all three variant kinds; the picker offers all, as the write admits any kind.",
+    "The school list's failure alert is not shown when the level list itself fails, as for the in-force read; FR-007.every-screen passes unchanged."
+  ],
+  "tests": {
+    "backend_new": "locale-policy-level-institution-type.route.spec.ts. Red before the code: 'expected 201 \"Created\", got 422 \"Unprocessable Entity\"' (published version, create and supersede) and 'expected 422, got 201' (no taxonomy, variant naming school); 'Tests: 3 failed, 2 passed, 5 total'. Green: 5 of 5. The refusals for no grant, other school and support session passed before the change: they pin existing guards. A sibling school of the same tenant was added to the refusals afterwards (404, nothing written); it was not run red.",
+    "portal_new": "LevelStructures.variant-picker.test.tsx. Red: 'Tests 4 failed (4)'. Green: 4 of 4.",
+    "backend_folders": "src/locale-policy with release-catalogue rows15-22: 'Tests: 1 failed, 358 passed, 359 total'. src/common/graph-locale, pending-school-stays-closed, src/settings/locale-policy, src/release-catalogue, src/common/validation: 'Tests: 7 failed, 1050 passed, 1057 total'; on 7b2c4d52aa the same 7 names fail, 1050 of 1057.",
+    "portal_folders": "locale-policy (both), unsaved-input, capability-projection, capability-ids, routes: 'Tests 1 failed | 408 passed (409)'.",
+    "repo_contract": "jest.repo-contract.config.js, src/locale-policy and academic-versions/FR-005: 'Tests: 1 failed, 70 passed, 71 total'. The one failure (FR-008 applicability and projections) also fails on 7b2c4d52aa, where src/locale-policy alone is 1 failed, 62 passed of 63. The first code commit turned 6 FR-001 cases red (no taxonomy in their fixtures); fixed here.",
+    "base_counts": "No separate base run of src/locale-policy (spec) or the portal folders. The two portal and backend failures named under red_on_base were run on origin/dev."
+  },
+  "red_on_base": [
+    "portal-capability-id-census.test.ts: useListAdmission.ts is not in PASSED_THROUGH; fails on origin/dev 9f402f1494 too.",
+    "release-catalogue-rows15-22 contiguous block: fails on origin/dev 9f402f1494 too."
+  ],
+  "changed_assertions": [
+    {
+      "file": "locale-policy-fixtures.spec-helper.ts",
+      "old": "school type mocked on organizations only",
+      "new": "also mocks the latest taxonomy version with the same type; no assertion changed"
+    },
+    {
+      "file": "BP-ACADEMIC-LEVEL-001.AC-005.degraded, LocalePolicy.AC-005, empty-and-supersede-reread, unconfirmed-create-warning, locale-round2, pending-snapshots-round2",
+      "old": "variants came from the locale-policy view",
+      "new": "the transport stub also answers the school list (tests/support/school-variants-stub.ts); no assertion changed"
+    },
+    {
+      "file": "FR-010.everyBoundScreenEntry and FR-010.schemaVariantEntries",
+      "old": "academic.level.read named by hand, plus a test that the backend catalogue declares it",
+      "new": "generated NAMED_ONLY_CAPABILITY_IDS; the catalogue check is dropped because the generator's freshness test reads that catalogue"
+    },
+    {
+      "file": "common/testing/whole-chain-school.spec-helper.ts, FR-001.derived-rows and FR-001.level-structure-write repo-contract tests",
+      "old": "fixture variant admitted for 'school'; schools without a taxonomy",
+      "new": "variant admitted for PRIMARY and school; level-writing schools carry a PRIMARY taxonomy (new classifySchool); no assertion changed"
+    }
+  ],
+  "checks": {
+    "backend_tsc": "exit 0",
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
+    "unbounded_queries": "PASS: 8833 backend files, 1846 findMany calls, zero unbounded",
+    "god_files": "PASS: 8412 source files scanned with four per-tree floors",
+    "not_run": "ci-local-gates sections (owner order of 2026-12-23)"
+  },
+  "six_points": {
+    "J049": {
+      "1": "holds: real write route and routed screen",
+      "2": "holds: stored access_grants rows on the real guards, identity stubbed",
+      "3": "not called: GET /me/capabilities was not exercised",
+      "4": "not proven: grants, taxonomy and publications are seeded; the seeded administrator grant carries BP-ACADEMIC-LEVEL-001 in operations (the table's check requires a value)",
+      "5": "holds: the level screen keeps its existing menu entry",
+      "6": "not proven for an operator-provisioned school: no taxonomy row is written for it"
+    }
+  },
+  "questions": [],
+  "owner_questions": [
+    "PROVISIONAL (feature 24 SV-7): a school with no taxonomy version stays refused. Should operator provisioning write the first taxonomy version, and from which value?"
+  ],
+  "migration_numbers_needed": 0
+}

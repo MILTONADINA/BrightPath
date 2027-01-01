@@ -65,17 +65,27 @@ const NO_ENTRY: Record<string, string> = {
  * Bound screens that are not in a production build: no release requirement names
  * a tenant owner capability (feature 41 FR-009d/e), so the release runtime refuses
  * their routes. Enabling one fails the check below and takes it off this list.
+ * Plan features (feature 36 J091) is the same: its operation is not registered.
  */
 const NOT_IN_RELEASE_BUILD: readonly string[] = [
   // P5-42 BM-242: offline proof review is pending registration, not release authority.
   // merge-receipts/verifier-p5-42-0211749f9c.json
   // supervisor ruling 2026-12-23, owner confirms before main
   '/records/lms-approvals',
+  // J115: pending school publication operations, not release screens.
+  '/admin/core-subjects',
+  '/owner/billing',
   '/owner/schools/topology',
-  '/owner/settings/domain',
-  '/owner/settings/custom-domain',
-  '/owner/settings/lifecycle',
   '/owner/settings/cancellation',
+  // Feature 24 SV-8, SV-10: the school type pick is on no release list.
+  '/owner/schools/institution-type',
+  // Feature 24 SV-5: the school variant list is on no release list.
+  '/settings/locale-policy/schema-variants',
+  '/owner/settings/custom-domain',
+  '/owner/settings/domain',
+  '/owner/settings/lifecycle',
+  '/platform-admin/plan-features',
+  '/settings/billing/standing',
   // Operator claims and signals (J023-J027): no release requirement names them.
   '/platform-admin/tenant-claims',
   '/platform-admin/check-claims',
@@ -84,6 +94,10 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/platform-admin/admit-locale',
   '/platform-admin/draft-inventory',
   '/platform-admin/approve-inventory',
+  // Option groups (J081): their operations are on no release list.
+  '/academic/options',
+  '/academic/selections',
+  '/platform-admin/cohort-members',
   '/platform-admin/cancellation-terms',
 ];
 
@@ -121,7 +135,7 @@ function signIn(href: string) {
 }
 
 function serves(grants: string[]) {
-  const ids = emittable(grants);
+  const ids = new Set([...emittable(grants), ...grants.filter((id) => NAMED_ONLY_CAPABILITY_IDS.has(id))]);
   expect([...ids].sort()).toEqual([...grants].sort());
   state.get.mockImplementation(async (url: string) => {
     if (url !== '/me/capabilities') throw new Error(`unexpected ${url}`);

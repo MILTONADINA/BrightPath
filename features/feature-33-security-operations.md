@@ -675,4 +675,5 @@ The appointment source for FR-016 is the school's named-approver nomination; the
 - **AC-J130-6**: a guard whose grant was withdrawn is offered by no list, and an assignment, revocation or observation is neither written nor replayed once the authority behind it is withdrawn (PROVISIONAL).
 - **AC-J130-7**: after a save is confirmed, the same observation entered again is a new record (PROVISIONAL).
 - **AC-J132-6**: a publication is neither written nor replayed once the publisher's authority is withdrawn (PROVISIONAL).
+- **AC-J133-5**: a safety decision is neither written nor replayed once the appointee's naming is withdrawn (PROVISIONAL).
 - **AC-J132-5**: the guard-round, round-list and guard-list routes are catalogued under pending requirements, on no release list, and refused in a release-restricted runtime (PROVISIONAL).

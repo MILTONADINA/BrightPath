@@ -456,7 +456,8 @@ export bytes to a later caller. Redemption itself refuses a spent capability
 for those routes are empty until OWNER-GRANT-001.
 
 Security-record exemption (feature 33, PROVISIONAL). The writes of entry
-procedures, retention policies, work-order type drafts, round assignments and
+procedures, retention policies, work-order type drafts, round assignments,
+`POST /security-ops/work-orders/:id/safety-decisions` and
 `POST /security-ops/guard-rounds/schools/:schoolId` carry `@SkipIdempotency()`.
 A replay view has no actor, so a cached answer could outlive the grant, naming
 or second factor that admitted it. Each service instead reads the live authority

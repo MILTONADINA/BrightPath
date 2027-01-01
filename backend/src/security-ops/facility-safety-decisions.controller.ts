@@ -33,6 +33,7 @@ import {
 } from './dto/security-governed.dto';
 import { safetyView } from './security-governed-views.helper';
 import { ProjectedResponse } from '../common/validation/response-projection';
+import { SkipIdempotency } from '../common/skip-idempotency.decorator';
 
 /**
  * Site-safety decisions (feature 33 FR-018, FR-024, FR-025). Recording needs
@@ -50,6 +51,7 @@ export class FacilitySafetyDecisionsController {
   ) {}
 
   @Post()
+  @SkipIdempotency() // replayed by the service, after the live appointment read
   @ApiOperation({ summary: 'Record or correct a site-safety decision' })
   @ProjectedResponse(SafetyDecisionRecorded, { created: true })
   @ApiResponse({ status: 403, description: 'Not appointed, or own work' })

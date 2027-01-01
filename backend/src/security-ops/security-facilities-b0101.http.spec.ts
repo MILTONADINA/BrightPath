@@ -445,6 +445,43 @@ describe('AC a step-up refusal says nothing had an effect', () => {
   });
 });
 
+describe('AC a safety decision after the naming is withdrawn', () => {
+  const ORDER = '50000000-0000-4000-8000-000000000001';
+  const url = `/security-ops/work-orders/${ORDER}/safety-decisions`;
+  const decisions = () => records.rows('facility_work_order_safety_decisions');
+
+  it('writes nothing during the wait, replays nothing after it, and refuses another tenant', async () => {
+    records.rows('facility_work_orders').push({
+      id: ORDER,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      created_by: ADMIN,
+      assignee_id: null,
+      completed_by: null,
+      linked_security_incident_id: null,
+    });
+    await name('security.facility_safety', PERSON);
+    caller = PERSON;
+    const body = { id: randomUUID(), decision: 'not_safe' };
+
+    session = { tenant_id: '20000000-0000-4000-8000-000000000009' };
+    const foreign = await post(url, body);
+    expect([403, 404]).toContain(foreign.status);
+    session = {};
+
+    whileWaiting = () => withdraw(PERSON);
+    await post(url, body, body.id).expect(403);
+    expect(decisions()).toHaveLength(0);
+
+    whileWaiting = () => undefined;
+    (w.db.access_grant_revocations.rows as unknown[]).length = 0;
+    await post(url, body, body.id).expect(201);
+    withdraw(PERSON);
+    await post(url, body, body.id).expect(403);
+    expect(decisions()).toHaveLength(1);
+  });
+});
+
 describe('AC newest draft only', () => {
   it('refuses the older of two drafts of one version', async () => {
     holds(PERSON, 'security.visitor.record');

@@ -1113,3 +1113,27 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
    - Nothing here may be reported FIXED-NOT-LIVE without a named owner action; the owner-action items are listed in Release Status and in Dependencies, Risks & Open Questions.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+### Closed catalogue class: CONTROL_PLANE plan_feature_drafts
+
+`plan_feature_drafts` holds the platform's drafts of its plan feature list. It
+has no tenant or school column: only a rostered platform operator with a live
+grant reads it through NestJS, and client roles have no access. PROVISIONAL,
+owner confirms before main.
+
+### Acceptance scenarios: plans and entitlements (J135, PROVISIONAL)
+
+- Given a school with no paid plan and no running trial, when it reads or
+  exports, then it is answered; when it writes, then it is refused with the
+  reason and nothing is stored.
+- Given a school in its 30-day trial, when it uses any mapped operation, then it
+  is admitted.
+- Given an offer that names no published plan, when it is drafted, approved or
+  activated, then it is refused and nothing changes.
+- Given a draft that a later draft of the same tier and feature supersedes, when
+  another operator publishes it, then it is refused.
+- Given a feature list entry drafted by one operator, when the same operator
+  publishes it, then it is refused; when a second operator publishes it, then
+  the entry can be picked in a plan draft and an operation map.
+- Given the operator plan, operation-map and feature-list operations, when no
+  release list names them, then they are deny-only.

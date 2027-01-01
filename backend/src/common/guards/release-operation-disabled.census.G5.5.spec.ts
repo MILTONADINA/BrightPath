@@ -152,6 +152,8 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/platform/plan-entitlements/:id',
   // Feature 36 J135, CTO ruling 1 of b0101: on no release list.
   'GET /api/v1/platform/plan-entitlements/choices',
+  // Feature 36 J135: on no release list.
+  'GET /api/v1/platform/plan-features',
   // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
   // owner confirms before main).
   'GET /api/v1/platform/pricing/versions',
@@ -225,6 +227,10 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/platform/plan-entitlements',
   // Feature 36 J135, CTO ruling 1 of b0101: on no release list.
   'POST /api/v1/platform/plan-entitlements/:id/publish',
+  // Feature 36 J135: on no release list.
+  'POST /api/v1/platform/plan-features',
+  // Feature 36 J135: on no release list.
+  'POST /api/v1/platform/plan-features/:id/publish',
   // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
   // owner confirms before main).
   'POST /api/v1/platform/pricing/school-offers/:offerId/approve',

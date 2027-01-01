@@ -7,6 +7,8 @@ import { PlanEntitlementController } from './plan-entitlement.controller';
 import { PlanEntitlementService } from './plan-entitlement.service';
 import { EntitlementOperationMapController } from './entitlement-operation-map.controller';
 import { EntitlementOperationMapService } from './entitlement-operation-map.service';
+import { PlanFeatureCatalogController } from './plan-feature-catalog.controller';
+import { PlanFeatureCatalogService } from './plan-feature-catalog.service';
 import { FullPlatformCoverageController } from './full-platform-coverage.controller';
 import {
   FULL_PLATFORM_COVERAGE_REGISTER_PROVIDER,
@@ -68,6 +70,7 @@ import { PlatformTenantLifecycleModule } from './tenant-lifecycle/platform-tenan
     PlatformSettingsItemsController,
     PlanEntitlementController,
     EntitlementOperationMapController,
+    PlanFeatureCatalogController,
     OwnerContractController,
     PlatformController,
     PlatformPoliciesController,
@@ -85,6 +88,7 @@ import { PlatformTenantLifecycleModule } from './tenant-lifecycle/platform-tenan
     PlanCatalogueAuthority,
     PlanEntitlementService,
     EntitlementOperationMapService,
+    PlanFeatureCatalogService,
     PlatformService,
     PlatformStatsService,
     PlatformInsightsService,

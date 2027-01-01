@@ -958,6 +958,58 @@ function planEntitlementEntries(): CatalogueEntry[] {
   });
 }
 
+/** Feature 36 J135: the operator's feature list, on no release list. */
+function planFeatureEntries(): CatalogueEntry[] {
+  const operations = [
+    ['list', 'GET', '', 'list plan feature drafts'],
+    ['draft', 'POST', '', 'draft a plan feature list entry'],
+    ['publish', 'POST', '/:id/publish', 'publish a separately drafted feature'],
+  ] as const;
+  return operations.map(([action, method, path, purpose]): CatalogueEntry => {
+    const id = `platform.plan_features.${action}`;
+    const write = method === 'POST';
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+      binding: `${method} /api/v1/platform/plan-features${path}`,
+      client_versions: [],
+      requirement_id: id,
+      acceptance_ids: [id],
+      scope_kind: 'PUBLICATION',
+      authentication_class: 'CONTROL_PLANE',
+      dependencies: [],
+      data_class: 'PLAN_FEATURE_CATALOGUE',
+      effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: write ? 'INTENT_ID' : 'NONE',
+      gates: [
+        'supabase-session',
+        'live-platform-grant',
+        ...(write ? ['aal2'] : []),
+        'manifest-admission',
+      ],
+      audit_policy: write
+        ? 'immutable-draft-or-publication-fact'
+        : 'denial-audited-no-payload',
+      signals: [DENIAL_SIGNAL],
+      recovery_path: write
+        ? 'retry the same actor and intent'
+        : 'repeat the read',
+      purpose,
+      resource_scope:
+        'deployment catalogue only; no tenant activation or school data',
+      duty_separation: write
+        ? 'a different live platform operator must publish the draft'
+        : 'read only; no second actor',
+      projection:
+        'feature key, name, state and publication facts; no intent keys',
+      effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+      deny_only: true,
+      semantic_digest: `sem.v1:${id}`,
+    };
+  });
+}
+
 /** Feature 36 J135: the operator's operation-map lifecycle, on no release list. */
 function entitlementMapEntries(): CatalogueEntry[] {
   const operations = [
@@ -4862,6 +4914,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   ...planEntitlementEntries(),
   ...entitlementMapEntries(),
+  ...planFeatureEntries(),
   {
     catalogue_operation_id: 'owner.billing.contract_read',
     operation_class: 'BUSINESS_HTTP',

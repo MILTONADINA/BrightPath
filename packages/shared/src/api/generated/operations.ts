@@ -11490,6 +11490,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/plan-entitlements/{id}',
     tags: ['Platform Pricing'],
   },
+  PlanFeatureCatalogController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/plan-features',
+    tags: ['Platform Pricing'],
+  },
+  PlanFeatureCatalogController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/plan-features',
+    tags: ['Platform Pricing'],
+  },
+  PlanFeatureCatalogController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/plan-features/{id}/publish',
+    tags: ['Platform Pricing'],
+  },
   PlanTemplatesController_create: {
     method: 'POST',
     path: '/api/v1/plan-templates',

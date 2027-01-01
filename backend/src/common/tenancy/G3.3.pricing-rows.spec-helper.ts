@@ -10,6 +10,8 @@ import {
   seedOperator,
 } from '../../auth/role-grants/role-grants.spec-helper';
 import { SupabaseGuard } from '../../auth/supabase.guard';
+import { PlanFeatureCatalogController } from '../../platform/plan-feature-catalog.controller';
+import { PlanFeatureCatalogService } from '../../platform/plan-feature-catalog.service';
 import { PlanEntitlementController } from '../../platform/plan-entitlement.controller';
 import { PlanEntitlementService } from '../../platform/plan-entitlement.service';
 import { EntitlementOperationMapController } from '../../platform/entitlement-operation-map.controller';
@@ -48,13 +50,18 @@ function servePlanRoute(
     entitlement_operation_maps: { findMany: () => Promise.resolve([]) },
   };
   const maps = route.controller === EntitlementOperationMapController;
-  const controller = maps
-    ? new EntitlementOperationMapController(
-        new EntitlementOperationMapService(prisma as never, authority),
+  const features = route.controller === PlanFeatureCatalogController;
+  const controller = features
+    ? new PlanFeatureCatalogController(
+        new PlanFeatureCatalogService(prisma as never, authority),
       )
-    : new PlanEntitlementController(
-        new PlanEntitlementService(prisma as never, authority),
-      );
+    : maps
+      ? new EntitlementOperationMapController(
+          new EntitlementOperationMapService(prisma as never, authority),
+        )
+      : new PlanEntitlementController(
+          new PlanEntitlementService(prisma as never, authority),
+        );
   const handler = route.handler as (...args: unknown[]) => Promise<unknown>;
   const id = maps ? 1 : row.id;
   const args: Record<string, unknown[]> = {
@@ -72,18 +79,19 @@ export const provePlatformPricing: Prover = async (route) => {
   requireGuard(route, PlatformOperatorGrantGuard);
   const plans =
     route.controller === PlanEntitlementController ||
-    route.controller === EntitlementOperationMapController;
-  if (plans)
+    route.controller === EntitlementOperationMapController ||
+    route.controller === PlanFeatureCatalogController;
+  if (plans) {
+    const handlers =
+      route.controller === PlanFeatureCatalogController
+        ? ['list', 'draft', 'publish']
+        : ['list', 'choices', 'read', 'draft', 'publish'];
     requireHandler(
       route,
       route.controller as typeof PlanEntitlementController,
-      'list',
-      'choices',
-      'read',
-      'draft',
-      'publish',
+      ...(handlers as ['list']),
     );
-  else if (route.controller === PriceListController)
+  } else if (route.controller === PriceListController)
     requireHandler(
       route,
       PriceListController,

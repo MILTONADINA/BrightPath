@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:71a2ddb7621ce98f1b56974dcc19a5ffa670fe3f94bf03eca5da273a76e4d425",
-  "count": 3562,
+  "digest": "sha256:6eec0b3a42684c4e4a1a1b744ffbdc633a24415069272ad9858a13458adb055d",
+  "count": 3565,
   "unclassified_count": 67,
   "operations": [
     {
@@ -16365,6 +16365,21 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/plan-entitlement.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/plan-features",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/plan-features",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlanDutyGuard",
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/plan-feature-catalog.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/plans",
@@ -40697,6 +40712,36 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/plan-entitlement.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/plan-features",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/plan-features",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlanDutyGuard",
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/plan-feature-catalog.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/plan-features/:id/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/plan-features/:id/publish",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlanDutyGuard",
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/plan-feature-catalog.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/platform/policies",

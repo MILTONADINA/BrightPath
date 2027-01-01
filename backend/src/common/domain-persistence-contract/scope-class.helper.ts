@@ -161,6 +161,15 @@ export const PLAN_ENTITLEMENT_CONTRACTS: readonly ReviewedClosedCatalogueContrac
         'merge-receipts/review-platform-tables-1231.md; PROVISIONAL, owner confirms before main',
       reviewedOn: '2026-12-31',
     },
+    {
+      table: 'plan_feature_drafts',
+      scopeClass: 'CONTROL_PLANE',
+      contract:
+        'features/feature-36-tenancy-lifecycle.md#closed-catalogue-class-control_plane-plan_feature_drafts',
+      reviewedBy:
+        'merge-receipts/verifier-b0101-j135-plans.json (no review has run); PROVISIONAL, owner confirms before main',
+      reviewedOn: '2027-01-01',
+    },
   ];
 
 /**

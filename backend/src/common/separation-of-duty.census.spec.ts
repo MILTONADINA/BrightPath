@@ -188,6 +188,14 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: ['src/platform/entitlement-operation-maps.spec.ts'],
   },
   {
+    id: 'platform.plan_features.draft',
+    proofs: ['src/platform/plan-feature-catalog.spec.ts'],
+  },
+  {
+    id: 'platform.plan_features.publish',
+    proofs: ['src/platform/plan-feature-catalog.spec.ts'],
+  },
+  {
     id: 'platform.entitlement_maps.publish',
     proofs: ['src/platform/entitlement-operation-maps.spec.ts'],
   },
@@ -543,6 +551,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'platform.entitlement_maps.list',
   'platform.entitlement_maps.choices',
   'platform.entitlement_maps.read',
+  'platform.plan_features.list',
   // Feature 30 FR-096/FR-097 school set-up and feature 38's assignment list:
   // one actor writes or reads; the routes name no second actor.
   'academic.grade_level.create',

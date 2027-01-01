@@ -10124,6 +10124,23 @@ model plan_feature_catalog {
   @@schema("public")
 }
 
+model plan_feature_drafts {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  feature_key        String
+  name               String
+  description        String?
+  is_active          Boolean
+  reason             String
+  drafted_by         String    @db.Uuid
+  drafted_at         DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  intent_id          String    @unique @db.VarChar(128)
+  published_by       String?   @db.Uuid
+  publication_intent String?   @unique @db.VarChar(128)
+  published_at       DateTime? @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
 model plan_parameter_catalog {
   id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   key           String   @unique

@@ -669,6 +669,9 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'platform.entitlement_maps.read',
     'platform.entitlement_maps.draft',
     'platform.entitlement_maps.publish',
+    'platform.plan_features.list',
+    'platform.plan_features.draft',
+    'platform.plan_features.publish',
   ],
   OFFLINE_RECOVERY: [
     'sync.reconciliation.conflict_read',
@@ -821,6 +824,8 @@ const STEP_UP: readonly string[] = [
 
 /** Routes that declare @RequireMfaProof; the global MfaPolicyGuard enforces it. */
 const MFA_PROOF: readonly string[] = [
+  'platform.plan_features.draft',
+  'platform.plan_features.publish',
   'platform.plan_entitlements.draft',
   'platform.plan_entitlements.publish',
   'platform.entitlement_maps.draft',

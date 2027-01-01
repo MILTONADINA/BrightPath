@@ -21,6 +21,10 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/platform/plan-entitlements/choices',
   'platform.plan_entitlements.read':
     'GET /api/v1/platform/plan-entitlements/:id',
+  'platform.plan_features.draft': 'POST /api/v1/platform/plan-features',
+  'platform.plan_features.list': 'GET /api/v1/platform/plan-features',
+  'platform.plan_features.publish':
+    'POST /api/v1/platform/plan-features/:id/publish',
   'platform.plan_entitlements.draft': 'POST /api/v1/platform/plan-entitlements',
   'platform.plan_entitlements.publish':
     'POST /api/v1/platform/plan-entitlements/:id/publish',

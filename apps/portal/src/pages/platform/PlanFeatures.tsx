@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import {
   listFeatures, planError, readFeature, saveFeature, type Draft, type FeatureVersion,
 } from '@/lib/api/plan-features';
+import { PlanFeatureCatalogSection } from './PlanFeatureCatalogSection';
 import { PlanFeatureDraft } from './PlanFeatureDraft';
 
 const ROSTER_NOTE =
@@ -129,6 +130,7 @@ function Workspace({ actor }: { actor: string }) {
         <Button disabled={!cursor || busy} onClick={() => setCursors(cursors.slice(0, -1))}>Previous</Button>
         <Button disabled={!next || busy} onClick={() => next && setCursors([...cursors, next])}>Next</Button>
       </Stack>
+      <PlanFeatureCatalogSection actor={actor} />
     </Stack>
   );
 }

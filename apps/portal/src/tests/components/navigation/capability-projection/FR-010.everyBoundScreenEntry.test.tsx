@@ -98,6 +98,8 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/owner/schools/institution-type',
   // P5-44: the country profile catalogue is on no release list.
   '/platform-admin/country-profiles',
+  // Feature 08 J124: the profile cell operations are on no release list.
+  '/platform-admin/profile-cells',
   // Feature 24 SV-5: the school variant list is on no release list.
   '/settings/locale-policy/schema-variants',
   '/owner/settings/custom-domain',

@@ -1,12 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Alert, Box, Button, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import { NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
 import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import { backendApi } from '@/lib/api/backend-api-client';
 import { OperatorChoices, type Choice } from './OperatorChoices';
 import { useSteppedUpPost } from './useSteppedUpPost';
-import { evidenceFailure } from './operator-evidence-form';
+import { useServerList as useList } from './useServerList';
 
 const BASE = '/control/cohort-memberships';
 export const MEMBERSHIP_PATH = '/platform-admin/cohort-members';
@@ -14,31 +13,6 @@ export const SIGNED_CHANGE_MISSING = 'A signed release change for this school is
 
 interface Draft { id: string; cohort_key: string; status: 'ACTIVE' | 'REMOVED'; reason: string }
 interface SignedChange { effect_id: string; committed_at: string; signer_roles: string[] }
-
-/** A server list; further pages are appended on request. */
-function useList<T>(path: string, params: Record<string, string>, version = 0) {
-  const [items, setItems] = useState<T[]>();
-  const [next, setNext] = useState<string | null>(null);
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [error, setError] = useState('');
-  const key = JSON.stringify(params);
-  useEffect(() => setCursor(null), [path, key, version]);
-  useEffect(() => {
-    let current = true;
-    setError('');
-    if (!cursor) { setItems(undefined); setNext(null); }
-    void backendApi.get<{ items: T[]; next_cursor?: string | null }>(path, {
-      params: { ...JSON.parse(key), ...(cursor ? { cursor } : {}) },
-    }).then(({ data }) => {
-      if (!current) return;
-      setItems(previous => cursor ? [...(previous ?? []), ...data.items] : data.items);
-      setNext(data.next_cursor ?? null);
-    }).catch(reason => { if (current) setError(evidenceFailure(reason)); });
-    return () => { current = false; };
-  }, [path, key, version, cursor]);
-  const more = next ? <Button onClick={() => setCursor(next)}>Load more</Button> : null;
-  return { items, error, more };
-}
 
 function DraftRow({ draft, tenant }: { draft: Draft; tenant: string }) {
   const changes = useList<SignedChange>(`${BASE}/drafts/${draft.id}/signed-changes`, { tenant_id: tenant });

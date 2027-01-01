@@ -117,6 +117,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Job retention", href: "/platform-admin/job-retention", icon: EditNoteIcon },
   { label: "Approve inventory", href: "/platform-admin/approve-inventory", icon: FactCheckIcon },
   { label: "Cohort members", href: "/platform-admin/cohort-members", icon: ListAltIcon },
+  { label: "Profile cells", href: "/platform-admin/profile-cells", icon: ListAltIcon },
   { label: "Cancellation terms", href: "/platform-admin/cancellation-terms", icon: RuleIcon },
   { label: "Platform Performance", href: "/platform-admin/performance", icon: MonitorHeartIcon },
   // P5-44: institution set-up and country profile screens.

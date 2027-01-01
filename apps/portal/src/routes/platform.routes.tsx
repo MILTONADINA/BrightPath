@@ -99,6 +99,7 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/submit-locale", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "SubmitLocale")),
   rbacRoute("/platform-admin/admit-locale", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "AdmitLocale")),
   rbacRoute("/platform-admin/cohort-members", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/MembershipChanges"), "MembershipChanges")),
+  rbacRoute("/platform-admin/profile-cells", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/ProfileCells"), "ProfileCells")),
   rbacRoute("/platform-admin/draft-inventory", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "DraftInventory")),
   rbacRoute("/platform-admin/approve-inventory", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "ApproveInventory")),
   rbacRoute("/platform-admin", PlatformAdminDashboard),

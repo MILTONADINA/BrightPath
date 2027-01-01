@@ -94,6 +94,7 @@ describe('INV-AUTHZ-343 operator page grant admission', () => {
       'ops.webhook_retention.manage', 'ops.job_retention.manage', // J198, J202
       'ops.signal_inventory.approve',
       'release.cohort_membership.draft_list',
+      'profile.cells.draft_list', // feature 08 J124
       // J056 (CTO default 23): the platform performance duty's screen id.
       'platform.performance.read',
       'platform.feature_catalogue.list', // feature 36 J111

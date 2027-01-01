@@ -132,6 +132,10 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   // Feature 09 FR-024.a: the communication screens are on no release list.
   '/communication/moderation',
   '/communication/emergency',
+  // Feature 31 rules 16 to 20: the correction screens' operations are disabled
+  // pending ids, so neither screen is on a release list.
+  '/attendance/corrections',
+  '/attendance/correction-approvals',
 ];
 
 /**

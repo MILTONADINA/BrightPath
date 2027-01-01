@@ -88,6 +88,8 @@ export const AttendanceTracker = lazyWithRetry(() => import("@/pages/attendance/
 export const AttendanceStatsDashboard = lazyWithRetry(() => import("@/pages/attendance/AttendanceStatsDashboard"), "AttendanceStatsDashboard");
 export const AttendanceSessionDetail = lazyWithRetry(() => import("@/pages/attendance/AttendanceSessionDetail"), "AttendanceSessionDetail");
 export const AttendancePolicyAdmin = lazyWithRetry(() => import("@/pages/attendance/AttendancePolicyAdmin"), "AttendancePolicyAdmin");
+export const AttendanceCorrections = lazyWithRetry(() => import("@/pages/attendance/AttendanceCorrections"), "AttendanceCorrections");
+export const AttendanceCorrectionApprovals = lazyWithRetry(() => import("@/pages/attendance/AttendanceCorrectionApprovals"), "AttendanceCorrectionApprovals");
 export const ConfiguredSessionMark = lazyWithRetry(() => import("@/pages/attendance/ConfiguredSessionMark"), "ConfiguredSessionMark");
 export const MarkAttendance = lazyWithRetry(() => import("@/pages/MarkAttendance"), "MarkAttendance");
 

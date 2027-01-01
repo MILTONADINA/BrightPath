@@ -276,6 +276,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // opens for any emergency duty (NAV_ALSO_ADMITS). Appended last.
   '/communication/moderation': 'communication.moderation.triage',
   '/communication/emergency': 'communication.emergency.initiate',
+  // Feature 31 rules 16 to 20: every route of each page asks this one grant.
+  // Appended last: no grant home moves.
+  '/attendance/corrections': 'BP-ATTENDANCE-CORRECT-001',
+  '/attendance/correction-approvals': 'BP-ATTENDANCE-POLICY-001',
 });
 
 // J111: keep the staging-only grant out of the release vocabulary. Both the

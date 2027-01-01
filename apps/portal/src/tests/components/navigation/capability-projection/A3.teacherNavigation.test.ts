@@ -32,7 +32,9 @@ const ready = (ids: readonly string[]): CapabilityProjection => ({
   status: 'ready', admitted: emittable(ids), fetchedAtMs: NOW,
 });
 const teacher = grants('teacher');
-const before = Object.fromEntries(Object.entries(NAV_OPERATION_BINDINGS).filter(([route]) => !route.startsWith('/teacher/') && route !== GRADE_ENTRY));
+const before = Object.fromEntries(Object.entries(NAV_OPERATION_BINDINGS).filter(([route]) => !route.startsWith('/teacher/') && route !== GRADE_ENTRY
+  // Feature 31 (J044) added this way in after the base this case records.
+  && route !== '/attendance/corrections'));
 
 function teacherMenu(canAccessRoute: (path: string) => boolean): NavItem[] {
   const items: NavItem[] = [];

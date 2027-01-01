@@ -26,6 +26,8 @@ export interface AttendancePolicyConfiguration {
   sessions: { id: string }[];
   statuses: PolicyStatus[];
   correction_window_days?: number;
+  /** Rule 18: a correction of a submitted mark waits for a second person. */
+  correction_second_person?: boolean;
 }
 
 export interface AttendancePolicyVersion {

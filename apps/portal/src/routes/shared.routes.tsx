@@ -29,7 +29,7 @@ import {
   WhatsAppMessagingPage, DeliveryTrackingPage, MessagingChannelsPage, ConversationsPage, NotificationCenter,
   ReportCardGenerator, ClassGradeEntry, RubricsManager, ReportCardsGenerator, GradesManager,
   AssessmentDetail, GradeVerificationPage, GradeScaleSnapshotPage, AttendanceTracker,
-  AttendanceStatsDashboard, AttendanceSessionDetail, AttendancePolicyAdmin, ConfiguredSessionMark,
+  AttendanceStatsDashboard, AttendanceSessionDetail, AttendancePolicyAdmin, ConfiguredSessionMark, AttendanceCorrections, AttendanceCorrectionApprovals,
   GradeLevelsManager, AcademicCalendarManager, AcademicDataManager, CourseCreditsPage, EnrollmentsManager,
   WithdrawLearnerPage, AssessmentPolicyManager, AssessmentDefinitionsPage, CountriesManager,
   SecuritySettingsPage, AccessibilitySettings, NotificationPreferencesPage, SessionManagement,
@@ -235,6 +235,8 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/attendance/session/:id", AttendanceSessionDetail),
   // Feature 31: policy (admin capability routes) and configured-session marking (admin + teacher)
   rbacRoute("/attendance/policy", AttendancePolicyAdmin),
+  rbacRoute("/attendance/corrections", AttendanceCorrections),
+  rbacRoute("/attendance/correction-approvals", AttendanceCorrectionApprovals),
   rbacRoute("/attendance/configured/mark", ConfiguredSessionMark, "/teacher/attendance/configured"),
   rbacRoute("/teacher/attendance/configured", ConfiguredSessionMark, "/teacher/attendance/configured"),
 

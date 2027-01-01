@@ -320,6 +320,10 @@ describe('FR-010 prototype modules stay absent', () => {
       // grants the backend checks again on every call (StoredCommCapabilityGrants).
       ['/communication/moderation', 'communication.moderation.triage'],
       ['/communication/emergency', 'communication.emergency.initiate'],
+      // Feature 31 rules 16 to 20 (J044): each page calls only routes behind this
+      // grant. No accepted review on file (ledger BM-402).
+      ['/attendance/corrections', 'BP-ATTENDANCE-CORRECT-001'],
+      ['/attendance/correction-approvals', 'BP-ATTENDANCE-POLICY-001'],
       // Reviewed (b0101): PaymentsReceipts reads only GET /finance/payments,
       // admitted by the named school grant finance.report.view.
       ['/finance/payments', 'finance.report.view'],

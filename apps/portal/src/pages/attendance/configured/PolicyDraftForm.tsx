@@ -40,6 +40,7 @@ export function PolicyDraftForm({ busy, onSubmit }: PolicyDraftFormProps) {
   const [sessionsText, setSessionsText] = useState('');
   const [statuses, setStatuses] = useState<PolicyStatus[]>([]);
   const [windowDays, setWindowDays] = useState('');
+  const [secondPerson, setSecondPerson] = useState(false);
   const [touched, setTouched] = useState(false);
 
   const sessionIds = sessionsText
@@ -58,6 +59,7 @@ export function PolicyDraftForm({ busy, onSubmit }: PolicyDraftFormProps) {
       sessions: sessionIds.map((id) => ({ id })),
       statuses: STATUSES.filter((s) => statuses.includes(s)),
       ...(windowDays !== '' ? { correction_window_days: Number(windowDays) } : {}),
+      ...(secondPerson ? { correction_second_person: true } : {}),
     });
   };
 
@@ -88,6 +90,10 @@ export function PolicyDraftForm({ busy, onSubmit }: PolicyDraftFormProps) {
         onChange={(e) => setWindowDays(e.target.value)}
         size="small"
         inputMode="numeric"
+      />
+      <FormControlLabel
+        control={<Checkbox checked={secondPerson} onChange={(e) => setSecondPerson(e.target.checked)} />}
+        label="A correction waits for a second person"
       />
       {touched && errors.length > 0 && (
         <Alert severity="error" data-testid="draft-errors">

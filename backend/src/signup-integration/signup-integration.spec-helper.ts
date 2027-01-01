@@ -36,7 +36,10 @@ export function custodyCrypto() {
     },
   ]);
 }
-export function bootFixture(): ReleaseAuthorityBootSource {
+export function bootFixture(
+  // A test that signs an operator roster passes its own owner signer.
+  owner = testSigner('practice-owner'),
+): ReleaseAuthorityBootSource {
   const target: DeploymentTarget = {
     kind: 'SELF_HOSTED',
     instance_id: 'practice-test',
@@ -44,7 +47,7 @@ export function bootFixture(): ReleaseAuthorityBootSource {
   };
   const policy = testPolicy(
     [
-      { signer: testSigner('practice-owner'), roles: ['OWNER_APPROVER'] },
+      { signer: owner, roles: ['OWNER_APPROVER'] },
       { signer: testSigner('practice-artifact'), roles: ['ARTIFACT_SIGNER'] },
       { signer: testSigner('practice-profile'), roles: ['PROFILE_SIGNER'] },
     ],

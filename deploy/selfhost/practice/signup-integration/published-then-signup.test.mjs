@@ -2,14 +2,18 @@
 // versions a new school signs up against. One built application, its real global
 // and route guards, over the replayed migration chain. Stood in for: the
 // identity provider (HTTP, issuing tokens signed with the test secret), the
-// practice boot policy and the search client. The operators hold only an
-// access_grants row.
+// practice boot policy and the search client. The operators hold a platform
+// grant and are named for the price duties by a signed operator roster. The
+// purpose step-up is stood in for (platform-pricing proves the real one).
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { sign as signBytes } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { replayChain } from '../../../../scripts/lib/pglite-whole-chain-replay.mjs';
 import { bootApplication } from './booted-app.mjs';
 
@@ -20,6 +24,25 @@ const load = (path) => require(fileURLToPath(new URL(`../../../../backend/src/${
 const { bootFixture, practiceEnvironment, origin } = load('signup-integration/signup-integration.spec-helper.ts');
 const { SIGNUP_PERSON_BFF_RUNTIME } = load('signup-integration/signup-person-bff.runtime.ts');
 const request = require('supertest');
+const { OPERATOR_ROSTER_SCHEMA } = load('auth/role-grants/authority-operator-roster.helper.ts');
+const { OPERATOR_ROSTER_FILE_ENV } = load('auth/role-grants/operator-roster.source.ts');
+const { signingPayload } = load('release-authority/release-authority-canonical.helper.ts');
+const { testSigner } = load('release-authority/testing/release-authority.fixtures.ts');
+
+/** The owner-signed roster that names who may draft and approve prices. */
+function installRoster(t, owner, boot, people) {
+  const issued_at = new Date(Date.now() - 60_000).toISOString();
+  const expires_at = new Date(Date.now() + 3_600_000).toISOString();
+  const body = { schema: OPERATOR_ROSTER_SCHEMA, target: boot.target, sequence: 1, issued_at, expires_at,
+    entries: people.map((person_id) => ({ person_id, capabilities: ['saas.catalog.manage', 'saas.catalog.approve'],
+      effective_from: issued_at, expires_at, revoked: false })) };
+  const signature = signBytes(null, signingPayload(OPERATOR_ROSTER_SCHEMA, body), owner.privateKey).toString('base64');
+  const dir = mkdtempSync(join(tmpdir(), 'signup-roster-'));
+  const path = join(dir, 'roster.json');
+  writeFileSync(path, JSON.stringify({ body, signatures: [{ key_id: 'practice-owner', algorithm: 'ed25519', signature }] }), { mode: 0o600 });
+  process.env[OPERATOR_ROSTER_FILE_ENV] = path;
+  t.after(() => { delete process.env[OPERATOR_ROSTER_FILE_ENV]; rmSync(dir, { recursive: true, force: true }); });
+}
 const { sign } = require('jsonwebtoken');
 
 const PROVIDER = 'https://provider.test';
@@ -104,7 +127,11 @@ test('what two operators publish over HTTP is what a new school signs up against
     FRONTEND_URL: 'http://localhost:8080', CRON_SECRET: 'c'.repeat(48),
     THROTTLE_SHORT: '1000', THROTTLE_MEDIUM: '1000', THROTTLE_LONG: '1000' };
   await pg.exec(tracked('signup-safeguard-policy.sql'));
-  const booted = await bootApplication(pg, { boot: bootFixture(), env });
+  const owner = testSigner('practice-owner');
+  const practiceBoot = bootFixture(owner);
+  const steppedUp = new Set();
+  const stepUp = { hasFreshElevation: async (actor) => steppedUp.has(actor) };
+  const booted = await bootApplication(pg, { boot: practiceBoot, env, stepUp });
   t.after(() => booted.close());
   const http = () => request(booted.app.getHttpServer());
   const data = (reply) => reply.body.data ?? reply.body;
@@ -129,7 +156,9 @@ test('what two operators publish over HTTP is what a new school signs up against
   const early = await open(founder, 'idem-1');
   assert.deepEqual([early.status, early.body.error?.code], [503, 'SCHOOL_TRIAL_OFFER_UNAVAILABLE'], JSON.stringify(early.body));
 
-  const [drafter, approver] = [await operator(pg), await operator(pg)];
+  const [drafter, approver, grantOnly] = [await operator(pg), await operator(pg), await operator(pg)];
+  installRoster(t, owner, practiceBoot, [drafter.subject, approver.subject]);
+  steppedUp.add(drafter.subject).add(approver.subject).add(grantOnly.subject);
   const base = '/api/v1/platform/pricing/versions';
   const price = (currency, unit) => ({ currency, period: 'term', unit_minor: unit, minimum_minor: '100',
     prepaid: true, all_modules: true, setup_fee_minor: '0', sms_pricing: 'at_cost' });
@@ -167,7 +196,18 @@ test('what two operators publish over HTTP is what a new school signs up against
   assert.deepEqual(offers, [{ trial_days: 21,
     terms_ref: `trial-terms:${published.trial_terms};price-list:${published.price_list}` }]);
 
+  // Without a fresh step-up a rostered, granted operator writes nothing.
+  steppedUp.delete(drafter.subject);
+  const stale = await http().post(base).set('Authorization', drafter.bearer)
+    .send({ kind: 'region_map', effective_at: new Date(Date.now() + 60_000).toISOString(), intent_id: 'draft-stale', countries: { KE: 'KENYA' } });
+  assert.deepEqual([stale.status, stale.body.error?.code], [403, 'LIFECYCLE.STEP_UP.REQUIRED'], JSON.stringify(stale.body));
+  steppedUp.add(drafter.subject);
+
   // Nobody else reaches the publication routes.
+  // A grant with no roster duty admits no write.
+  const unnamed = await http().post(base).set('Authorization', grantOnly.bearer)
+    .send({ kind: 'region_map', effective_at: new Date(Date.now() + 60_000).toISOString(), intent_id: 'draft-unnamed', countries: { KE: 'KENYA' } });
+  assert.equal(unnamed.status, 403, JSON.stringify(unnamed.body));
   const list = (who, extra = {}) => http().get(`${base}?kind=price_list`)
     .set({ ...(who ? { Authorization: who } : {}), ...extra });
   assert.equal((await list(drafter.bearer)).status, 200);

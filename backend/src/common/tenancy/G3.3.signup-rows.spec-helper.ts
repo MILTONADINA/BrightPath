@@ -109,11 +109,7 @@ export const proveSignupCeremony: Prover = async (route) => {
           request as never,
           response as never,
         );
-      return controller.confirm(
-        dto as never,
-        request as never,
-        response as never,
-      );
+      return controller.confirm(dto, request as never, response as never);
     });
   };
   const withoutRuntime = await call(idle);

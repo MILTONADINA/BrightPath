@@ -13,7 +13,7 @@ const require = createRequire(join(backend, 'package.json'));
 const viaPrisma = createRequire(require.resolve('prisma/package.json'));
 const viaDev = createRequire(viaPrisma.resolve('@prisma/dev'));
 
-export async function bootApplication(pg, { env, boot }) {
+export async function bootApplication(pg, { env, boot, stepUp }) {
   const { PGLiteSocketServer } = await import(pathToFileURL(viaDev.resolve('@electric-sql/pglite-socket')).href);
   // The pg driver adapter reads now() hours off unless the database is UTC.
   await pg.exec("SET TIME ZONE 'UTC'");
@@ -32,10 +32,14 @@ export async function bootApplication(pg, { env, boot }) {
   const { configureApp } = load('app-setup.ts');
   const { SearchService } = load('search/search.service.ts');
   const { RELEASE_AUTHORITY_BOOT } = load('release-authority/release-authority-gate.helper.ts');
-  const module = await Test.createTestingModule({ imports: [AppModule] })
+  const builder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(RELEASE_AUTHORITY_BOOT).useValue(boot)
-    .overrideProvider(SearchService).useValue({})
-    .compile();
+    .overrideProvider(SearchService).useValue({});
+  if (stepUp) {
+    const { TENANCY_LIFECYCLE_STEP_UP } = load('tenancy-lifecycle/tenancy-lifecycle-authority.port.ts');
+    builder.overrideProvider(TENANCY_LIFECYCLE_STEP_UP).useValue(stepUp);
+  }
+  const module = await builder.compile();
   const app = module.createNestApplication({ rawBody: true, logger: false });
   configureApp(app, { skipCors: true });
   await app.init();

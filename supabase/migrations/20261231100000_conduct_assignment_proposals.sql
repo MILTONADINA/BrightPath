@@ -46,5 +46,8 @@ CREATE UNIQUE INDEX conduct_assignment_proposals_one_live_measure
   WHERE kind = 'MEASURE' AND approved_at IS NOT NULL AND ended_at IS NULL;
 
 ALTER TABLE public.conduct_assignment_proposals ENABLE ROW LEVEL SECURITY;
+CREATE POLICY conduct_assignment_proposals_deny_direct
+  ON public.conduct_assignment_proposals
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 REVOKE ALL ON public.conduct_assignment_proposals FROM anon, authenticated;
 GRANT SELECT, INSERT, UPDATE ON public.conduct_assignment_proposals TO service_role;

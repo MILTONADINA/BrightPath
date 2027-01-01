@@ -3,7 +3,7 @@
   "verdict": "PARTIAL",
   "branch": "feature/cloud-b0101-alumni-outcomes",
   "base": "487a994598 (origin/dev at branch start; dev later advanced to b04cc7ec91, not merged)",
-  "head": "3643ddb39b4395672ca5724966f1da0b4975aea1",
+  "head": "4c4bf9e2ac481735200f779e873bf02c7eaa07e7",
   "items": [
     {
       "item": "1. receipt writer and screens for the three evidence families",
@@ -15,16 +15,22 @@
         "FR-019 in features/feature-49-alumni-outcomes-international.md and INV-AUTHZ-613"
       ],
       "missing": [
-        "J179 journey receipts: no stored recorded source for consent, privacy and recovery evidence per journey; backend/src/alumni-outcomes/receipts/stored-evidence-receipt.reader.ts returns null for JOURNEY, so journey publication stays refused",
-        "publish path is proved with a test stand-in for the approver adapter (PGlite has one connection): backend/src/alumni-outcomes/alumni-outcomes-stored-holder.repo-contract.test.ts"
+        "J179 journey receipts: no stored recorded source for consent, privacy and recovery evidence per journey; backend/src/alumni-outcomes/receipts/stored-evidence-receipt.reader.ts returns null for JOURNEY (line 35), so journey publication stays refused",
+        "no screen test for apps/portal/src/pages/alumni/outcomes-receipts/VerifyReceiptPage.tsx, and step-up is not driven through either form",
+        "publish path is proved with a test stand-in for the approver adapter (PGlite has one connection): backend/src/alumni-outcomes/alumni-outcomes-stored-holder.repo-contract.test.ts:137"
       ]
     },
     {
       "item": "2. menu entries and screens for chapters, metrics, cohorts, journeys; catalogue rows for existing feature 49 routes",
       "final": "no",
       "missing": [
-        "screens and menu entries: not started (apps/portal/src/lib/api/alumni-outcomes.ts, alumni-international.ts)",
-        "no catalogue rows for backend/src/alumni-outcomes/alumni-chapters.controller.ts:60,79,95; alumni-metrics.controller.ts:63,81,98,115; alumni-outcome-reports.controller.ts:62; alumni-international.controller.ts:66"
+        "screens and menu entries for chapters, metrics, cohorts, journeys: not started",
+        "metrics have only GET :metricId (backend/src/alumni-outcomes/alumni-metrics.controller.ts:81) and cohorts only a POST (alumni-outcome-reports.controller.ts:62): a screen would need a new list operation or a typed id",
+        "no catalogue rows for chapter approve (alumni-chapters.controller.ts:79), metric withdraw and kill switch (alumni-metrics.controller.ts:98,115): their requests carry no intent id, which a catalogued write must have",
+        "wire, retired report and regulator routes get no row"
+      ],
+      "done": [
+        "catalogue rows (deny_only) for chapter create and list, metric activate and read, cohort freeze, journey list"
       ]
     },
     {
@@ -37,11 +43,12 @@
   ],
   "tests": [
     "backend tsc --noEmit: 0 errors",
-    "backend repo-contract src/alumni-outcomes + src/release-catalogue: Tests: 219 passed, 219 total (before the last receipt test additions); stored-holder suite after them: Tests: 15 passed, 15 total",
-    "backend jest src/release-catalogue src/common src/release-authority src/alumni-outcomes src/auth/role-grants: Tests: 48 failed, 17151 passed, 17199 total; no failing name that the base lacks",
+    "backend repo-contract src/alumni-outcomes + src/release-catalogue: Tests: 219 passed, 219 total at the final head",
+    "backend jest src/release-catalogue src/common src/release-authority src/alumni-outcomes src/auth/role-grants: Tests: 48 failed, 17163 passed, 17211 total; no failing name that the base lacks",
     "portal typecheck: 0 errors; vitest navigation, routes and hooks: Tests 1 failed | 3980 passed (3981); the failure is listed under reds",
-    "portal vitest src/tests/pages/alumni/FR-019: Tests 2 passed (2)",
-    "census-pins --check: PASS compiledBindings=3488 typedCatalogueBindings=457 cataloguedTenantRoutes=250",
+    "portal vitest src/tests/pages/alumni and src/lib/api: Tests 375 passed (375)",
+    "backend jest src/ux-journeys: Tests 9 failed, 186 passed, 195 total, the same names as on the base",
+    "census-pins --check: PASS compiledBindings=3488 typedCatalogueBindings=463 cataloguedTenantRoutes=251",
     "gitleaks git --log-opts=origin/dev..HEAD: no leaks found"
   ],
   "not_run": [
@@ -126,8 +133,9 @@
     "J180 untouched"
   ],
   "hand_written_lines": [
+    "backend/src/alumni-outcomes/governed-evidence/evidence-registration.spec.ts: one test title changed to say an unverified receipt is still refused",
     "apps/portal/src/routes/release-profile-routes.ts: two receipt routes marked ABSENT (admits nothing)",
     "NOT_IN_RELEASE_BUILD and the FR-010 bindings snapshot: two receipt routes",
-    "G5.5 DENY_ONLY_BINDINGS, US-39.3, FR-007, G3.3, separation-of-duty and release-list review entries for four receipt rows (deny_only, on no release list), each marked for verifier receipt merge-receipts/verifier-b0101-alumni-outcomes.json and supervisor ruling 2026-12-23, owner confirms before main"
+    "G5.5 DENY_ONLY_BINDINGS, US-39.3, FR-007, G3.3, separation-of-duty and release-list review entries for four receipt rows and six route rows (deny_only, on no release list), each marked for verifier receipt merge-receipts/verifier-b0101-alumni-outcomes.json and supervisor ruling 2026-12-23, owner confirms before main"
   ]
 }

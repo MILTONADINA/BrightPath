@@ -79,9 +79,15 @@ jest.mock('../auth/bff-request-intake.guard', () => ({
 }));
 jest.mock('../auth/mfa-session-proof.helper', () => ({
   ...jest.requireActual<object>('../auth/mfa-session-proof.helper'),
-  loadSessionAssurance: (_db: unknown, _sub: string, session: string) =>
+  // `mockPlanProofEnds`: fresh at the door, gone when the transaction reads it.
+  loadSessionAssurance: (db: object, _sub: string, session: string) =>
     Promise.resolve(
-      session === 'stepped-up'
+      session === 'stepped-up' &&
+        !(
+          (globalThis as { mockPlanProofEnds?: object }).mockPlanProofEnds &&
+          (globalThis as { mockPlanProofEnds?: object }).mockPlanProofEnds !==
+            db
+        )
         ? {
             elevation: {
               factorId: 'factor',
@@ -117,6 +123,11 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
   let rosterAvailable = true;
   /** People whose signed entry lost both catalogue duties. */
   const dutyless = new Set<string>();
+  /** Puts back what one test changed about a person. */
+  const onTestDone: (() => Promise<void>)[] = [];
+  afterEach(async () => {
+    for (const undo of onTestDone.splice(0)) await undo();
+  });
   let reissueRoster: (sequence: number) => void = () => undefined;
   let proof = 'fresh';
 
@@ -1329,6 +1340,18 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       'takes a %s feature to a plan, an offer and an active contract through product routes',
       async (code, country, minor, amount) => {
         const key = `journey.${code.toLowerCase()}`;
+        const before = await prisma.access_grants.findFirstOrThrow({
+          where: { principal_id: checker, tenant_id: null },
+        });
+        onTestDone.push(async () => {
+          await prisma.user_roles.deleteMany({
+            where: { user_id: { in: [maker, checker] } },
+          });
+          await prisma.access_grants.updateMany({
+            where: { principal_id: checker, tenant_id: null },
+            data: { operations: before.operations },
+          });
+        });
         for (const id of [maker, checker]) {
           await prisma.user_roles.deleteMany({ where: { user_id: id } });
           await prisma.user_roles.create({
@@ -1570,6 +1593,156 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       expect(JSON.stringify(refused.body)).toContain(
         'did not record an outcome',
       );
+    });
+
+    it('refuses the same intent with other content on each writing route, with and without the header', async () => {
+      const both = async (path: string, body: { intent_id: string }) => {
+        const keyed = await keyedPost(path, body);
+        const plain = await http().post(path).send(body);
+        for (const res of [keyed, plain])
+          expect([400, 409, 422]).toContain(res.status);
+      };
+      const catalogue = '/platform/feature-catalogue';
+      const first = { ...feature(), key: 'intent.one' };
+      as(maker);
+      const one = await keyedPost(catalogue, first).expect(201);
+      const two = await keyedPost(catalogue, {
+        ...feature(),
+        key: 'intent.two',
+      }).expect(201);
+      await both(catalogue, { ...first, reason: 'Other words' } as never);
+      as(checker);
+      const publication = { intent_id: randomUUID() };
+      const publications = (id: unknown) =>
+        `${catalogue}/${id as string}/publications`;
+      await keyedPost(publications(one.body.id), publication).expect(201);
+      await both(publications(two.body.id), publication);
+
+      const plans = '/platform/plan-entitlements';
+      const draftOf = (key: string) => ({
+        feature_key: key,
+        plan_tier: 'screens',
+        is_enabled: true,
+        effective_at: after(7 * DAY),
+        reason: 'Intent',
+        intent_id: randomUUID(),
+      });
+      await publishFeature('intent.three', '100', 'KES');
+      await publishFeature('intent.four', '100', 'KES');
+      as(maker);
+      const planBody = draftOf('intent.three');
+      const three = await keyedPost(plans, planBody).expect(201);
+      const four = await keyedPost(plans, draftOf('intent.four')).expect(201);
+      await both(plans, { ...planBody, reason: 'Other words' } as never);
+      as(checker);
+      const approval = { intent_id: randomUUID() };
+      const publishPlan = (id: unknown) => `${plans}/${id as string}/publish`;
+      await keyedPost(publishPlan(three.body.id), approval).expect(201);
+      await both(publishPlan(four.body.id), approval);
+    });
+
+    it('refuses a plan write whose proof ended during the wait, with no row and a free key', async () => {
+      await publishFeature('proof.plan', '100', 'KES');
+      // Holds the outer client: any other reader is the writing transaction.
+      const flag = globalThis as { mockPlanProofEnds?: object };
+      const url = '/platform/plan-entitlements';
+      const body = {
+        feature_key: 'proof.plan',
+        plan_tier: 'screens',
+        is_enabled: true,
+        effective_at: after(8 * DAY),
+        reason: 'Proof',
+        intent_id: randomUUID(),
+      };
+      const refusedThenDone = async (
+        path: string,
+        sent: { intent_id: string },
+      ) => {
+        flag.mockPlanProofEnds = prisma;
+        await keyedPost(path, sent).expect(403);
+        flag.mockPlanProofEnds = undefined;
+        return keyedPost(path, sent).expect(201);
+      };
+      as(maker);
+      const drafted = await refusedThenDone(url, body);
+      as(checker);
+      await refusedThenDone(`${url}/${drafted.body.id as string}/publish`, {
+        intent_id: randomUUID(),
+      });
+    });
+
+    it('frees the key of the currency and superseded refusals', async () => {
+      await publishFeature('use.money', '100', 'KES');
+      const api = templatesHttp();
+      const made = await api
+        .create({
+          name: 'Uses it',
+          status: 'active',
+          features: { 'use.money': true },
+          pricing: { base_monthly_minor: '100' },
+        })
+        .expect(201);
+      const catalogue = '/platform/feature-catalogue';
+      as(maker);
+      const draft = await keyedPost(catalogue, {
+        ...feature(),
+        key: 'use.money',
+        price_minor: '5',
+        currency: 'USD',
+      }).expect(201);
+      as(checker);
+      const path = `${catalogue}/${draft.body.id as string}/publications`;
+      const publication = { intent_id: randomUUID() };
+      await keyedPost(path, publication).expect(409);
+      await templatesHttp()
+        .update((made.body as { id: string }).id, { status: 'archived' })
+        .expect(200);
+      as(checker);
+      await keyedPost(path, publication).expect(201);
+
+      // A superseded draft never clears; its refusal is repeated, not stranded.
+      const plans = '/platform/plan-entitlements';
+      const body = (reason: string) => ({
+        feature_key: 'use.money',
+        plan_tier: 'screens',
+        is_enabled: true,
+        effective_at: after(9 * DAY),
+        reason,
+        intent_id: randomUUID(),
+      });
+      as(maker);
+      const older = await keyedPost(plans, body('a')).expect(201);
+      await keyedPost(plans, body('b')).expect(201);
+      as(checker);
+      const approval = { intent_id: randomUUID() };
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const res = await keyedPost(
+          `${plans}/${older.body.id as string}/publish`,
+          approval,
+        ).expect(409);
+        expect(JSON.stringify(res.body)).toContain('SUPERSEDED');
+      }
+    });
+
+    it('stores template money only as integer minor units', async () => {
+      const api = templatesHttp();
+      for (const pricing of [
+        { base_monthly: '10.50' },
+        { base_monthly: 5 },
+        { base_monthly_minor: '10.5' },
+        { base_monthly_minor: 1050 },
+        { base_monthly_minor: '100', base_annual_minor: '-1' },
+      ])
+        await api
+          .create({ name: 'Bad money', currency: 'KES', pricing })
+          .expect((res) => expect(res.status).toBeGreaterThanOrEqual(400));
+      await expect(
+        prisma.$executeRaw(Prisma.sql`INSERT INTO public.plan_templates(name, pricing)
+          VALUES ('Bad money', '{"base_monthly": 10.5}'::jsonb)`),
+      ).rejects.toThrow(/SAAS\.TEMPLATE\.MINOR_UNITS/);
+      expect(
+        await prisma.plan_templates.count({ where: { name: 'Bad money' } }),
+      ).toBe(0);
     });
 
     it('lists every true switch of the accepted offer, the old ones too, page by page', async () => {

@@ -70,7 +70,7 @@ function Workspace({ actor }: { actor: string }) {
     try {
       if (typeof change === 'string') {
         const latest = await readFeature(change);
-        if (latest.id !== change || latest.published_by || latest.drafted_by.toLowerCase() === actor.toLowerCase()) {
+        if (latest.id !== change || latest.published_by || latest.superseded || latest.drafted_by.toLowerCase() === actor.toLowerCase()) {
           setError('This draft is no longer available for you to publish. Refresh the list.');
           void list.refetch();
           return false;

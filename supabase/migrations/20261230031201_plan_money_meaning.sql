@@ -190,6 +190,15 @@ BEGIN
         AND (cardinality(keys) > 0 OR NEW.pricing IS NOT DISTINCT FROM OLD.pricing) THEN
       RAISE EXCEPTION 'SAAS.TEMPLATE.CURRENCY_FIXED' USING ERRCODE = '23514'; END IF;
   END IF;
+  -- A newly written price is an integer of minor units: never a decimal text.
+  IF TG_OP = 'INSERT' OR NEW.pricing IS DISTINCT FROM OLD.pricing THEN
+    IF EXISTS (SELECT FROM unnest(ARRAY['base_monthly_minor', 'base_annual_minor']) k
+          WHERE NEW.pricing ? k AND (jsonb_typeof(NEW.pricing->k) <> 'string'
+            OR NEW.pricing->>k !~ '^(0|[1-9][0-9]{0,14})$'))
+        OR EXISTS (SELECT FROM unnest(ARRAY['base_monthly', 'base_annual', 'base_yearly']) k
+          WHERE coalesce(NEW.pricing->>k, '0') !~ '^0+([.]0+)?$') THEN
+      RAISE EXCEPTION 'SAAS.TEMPLATE.MINOR_UNITS' USING ERRCODE = '23514'; END IF;
+  END IF;
   priced := coalesce(NEW.pricing->>'base_monthly_minor', '0') <> '0';
   IF priced AND public.plan_minor_exponent(NEW.currency) IS NULL THEN
     RAISE EXCEPTION 'SAAS.TEMPLATE.CURRENCY_REQUIRED' USING ERRCODE = '23514'; END IF;

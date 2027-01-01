@@ -83,9 +83,7 @@ describe('US-33.5 rounds overview and record separation', () => {
   it('shows only the server count and an incomplete verdict, with provenance chips', async () => {
     renderSecurityOps(<SecurityRoundsOverview />);
     fireEvent.click(await screen.findByRole('button', { name: 'Show observations' }));
-    expect(await screen.findByTestId('round-progress')).toHaveTextContent(
-      '1 of 3 checkpoints observed'
-    );
+    expect(await screen.findByTestId('round-progress')).toHaveTextContent('1 of 3 checkpoints observed');
     expect(screen.getByTestId('round-state')).toHaveTextContent('Incomplete');
     expect(screen.getByText('No location')).toBeInTheDocument();
     expect(screen.getByText('Late')).toBeInTheDocument();
@@ -94,13 +92,7 @@ describe('US-33.5 rounds overview and record separation', () => {
   });
 
   it('describes a server-computed completed round without "round complete" wording', async () => {
-    routeGet({
-      ...VIEW,
-      state: 'completed',
-      progress: '3 of 3 checkpoints observed',
-      observed: 3,
-      missing: [],
-    });
+    routeGet({ ...VIEW, state: 'completed', progress: '3 of 3 checkpoints observed', observed: 3, missing: [] });
     renderSecurityOps(<SecurityRoundsOverview />);
     fireEvent.click(await screen.findByRole('button', { name: 'Show observations' }));
     expect(await screen.findByTestId('round-state')).toHaveTextContent('server-computed');
@@ -111,33 +103,27 @@ describe('US-33.5 rounds overview and record separation', () => {
     routeGet({ ...VIEW, progress: 'Round complete' });
     renderSecurityOps(<SecurityRoundsOverview />);
     fireEvent.click(await screen.findByRole('button', { name: 'Show observations' }));
-    expect(await screen.findByTestId('round-progress')).toHaveTextContent(
-      '1 of 3 checkpoints observed'
-    );
+    expect(await screen.findByTestId('round-progress')).toHaveTextContent('1 of 3 checkpoints observed');
   });
 
   it('shows the manual patrol empty state when no rounds are assigned', async () => {
     mockGet.mockResolvedValue(keyset([]));
     renderSecurityOps(<SecurityRoundsOverview />);
     expect(await screen.findByTestId('security-ops-empty')).toHaveTextContent(
-      "No rounds assigned today. Follow the school's manual patrol procedure."
+      "No rounds assigned today. Follow the school's manual patrol procedure.",
     );
   });
 
   it('denies a round-only principal the visitor register without revealing existence', async () => {
     mockGet.mockRejectedValue(apiError(403, 'SECURITY.CAPABILITY.REQUIRED'));
     renderSecurityOps(<SecurityVisitorRegister />);
-    expect(await screen.findByTestId('security-ops-denied')).toHaveTextContent(
-      'You do not have access'
-    );
+    expect(await screen.findByTestId('security-ops-denied')).toHaveTextContent('You do not have access');
   });
 
   it('denies a round-only principal incident summaries without revealing existence', async () => {
     mockGet.mockRejectedValue(apiError(403, 'SECURITY.CAPABILITY.REQUIRED'));
     renderSecurityOps(<SecurityIncidentReview />);
-    expect(await screen.findByTestId('security-ops-denied')).toHaveTextContent(
-      'You do not have access'
-    );
+    expect(await screen.findByTestId('security-ops-denied')).toHaveTextContent('You do not have access');
   });
 
   it('shows the manual procedure and no round data during an outage', async () => {

@@ -34,9 +34,7 @@ import { ROUND_STATE_COPY } from './SecurityRoundsOverview.helpers';
  */
 function roundProgressText(view: Pick<SecurityRoundView, 'progress' | 'observed' | 'required'>) {
   const fallback = `${view.observed} of ${view.required} checkpoints observed`;
-  return view.progress && !containsSecurityCompletionClaim(view.progress)
-    ? view.progress
-    : fallback;
+  return view.progress && !containsSecurityCompletionClaim(view.progress) ? view.progress : fallback;
 }
 
 function RoundStateChip({ state }: { state: SecurityRoundView['state'] }) {
@@ -62,13 +60,7 @@ function RoundDetail({ roundId }: { roundId: string }) {
   const view = useSecurityRoundView(roundId);
   if (view.isLoading) return <SecurityOpsLoading label="Loading round" />;
   if (view.error || !view.data) {
-    return (
-      <SecurityOpsRefusal
-        title="Could not load"
-        error={view.error}
-        onRetry={() => void view.refetch()}
-      />
-    );
+    return <SecurityOpsRefusal title="Could not load" error={view.error} onRetry={() => void view.refetch()} />;
   }
   const round = view.data;
   return (
@@ -96,25 +88,14 @@ function RoundDetail({ roundId }: { roundId: string }) {
               {o.checkpoint}
             </Typography>
             <Typography variant="caption" color="text.secondary" component="p">
-              Captured {formatSecurityOpsTime(o.captured_at)} - received{' '}
-              {formatSecurityOpsTime(o.synced_at)}
+              Captured {formatSecurityOpsTime(o.captured_at)} - received {formatSecurityOpsTime(o.synced_at)}
             </Typography>
             <Stack direction="row" spacing={1} sx={{ mt: 1, flexWrap: 'wrap', gap: 1 }}>
               {!o.location_present && (
-                <Chip
-                  size="small"
-                  icon={<LocationOffOutlinedIcon fontSize="small" />}
-                  label="No location"
-                />
+                <Chip size="small" icon={<LocationOffOutlinedIcon fontSize="small" />} label="No location" />
               )}
-              {o.late && (
-                <Chip size="small" icon={<ScheduleOutlinedIcon fontSize="small" />} label="Late" />
-              )}
-              <Chip
-                size="small"
-                variant="outlined"
-                label={o.status === 'issue' ? 'Issue noted' : 'No issue noted'}
-              />
+              {o.late && <Chip size="small" icon={<ScheduleOutlinedIcon fontSize="small" />} label="Late" />}
+              <Chip size="small" variant="outlined" label={o.status === 'issue' ? 'Issue noted' : 'No issue noted'} />
             </Stack>
           </Paper>
         ))}
@@ -138,14 +119,18 @@ function AssignmentRow({
       <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
         <Box sx={{ flex: '1 1 240px' }}>
           <Typography sx={{ fontWeight: 600 }}>
-            {formatSecurityOpsTime(assignment.window_start)} to{' '}
-            {formatSecurityOpsTime(assignment.window_end)}
+            {formatSecurityOpsTime(assignment.window_start)} to {formatSecurityOpsTime(assignment.window_end)}
           </Typography>
           <Typography variant="body2" color="text.secondary">
             {required.length} required checkpoint(s): {required.join(', ') || '-'}
           </Typography>
         </Box>
-        <Button variant="outlined" onClick={onToggle} aria-expanded={open} sx={{ minHeight: 48 }}>
+        <Button
+          variant="outlined"
+          onClick={onToggle}
+          aria-expanded={open}
+          sx={{ minHeight: 48 }}
+        >
           {open ? 'Hide observations' : 'Show observations'}
         </Button>
       </Stack>
@@ -167,11 +152,7 @@ export default function SecurityRoundsOverview() {
       {list.isLoading ? (
         <SecurityOpsLoading label="Loading rounds" />
       ) : list.error ? (
-        <SecurityOpsRefusal
-          title="Could not load"
-          error={list.error}
-          onRetry={() => void list.refetch()}
-        />
+        <SecurityOpsRefusal title="Could not load" error={list.error} onRetry={() => void list.refetch()} />
       ) : assignments.length === 0 ? (
         <SecurityOpsEmpty text={SECURITY_OPS_UI_COPY.noRoundsToday} />
       ) : (

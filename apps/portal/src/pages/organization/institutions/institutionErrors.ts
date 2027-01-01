@@ -23,8 +23,11 @@ interface ErrorLike {
   };
 }
 
+/** The shared transport asks for the factor; this is the cancelled ceremony. */
 export const STEP_UP_MESSAGE =
-  'Confirm your second factor under Security, then try again.';
+  'Your second factor was not confirmed. Nothing was changed.';
+export const SELF_APPROVAL_MESSAGE =
+  'Another person must publish this draft: you saved it.';
 
 export function institutionErrorState(error: unknown): InstitutionErrorState {
   const res = (error as ErrorLike)?.response;
@@ -44,6 +47,8 @@ export function institutionErrorState(error: unknown): InstitutionErrorState {
       return { kind: 'incomplete', missing: body?.details?.missing ?? [] };
     case 'INSTITUTION.LEAF_TYPE.INVALID':
       return { kind: 'invalid', message };
+    case 'SECURITY.VERSION.SELF_APPROVAL':
+      return { kind: 'invalid', message: SELF_APPROVAL_MESSAGE };
     case 'INSTITUTION.VERSION.CONFLICT':
     case 'INSTITUTION.POLICY.WINDOW_OVERLAP':
     case 'IDEMPOTENCY.KEY.REUSED_WITH_DIFFERENT_REQUEST':

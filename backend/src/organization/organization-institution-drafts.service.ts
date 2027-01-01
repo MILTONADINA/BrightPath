@@ -27,13 +27,11 @@ import {
   lockSchoolAndAssertDuty,
 } from './organization-institution-duty.helper';
 import {
-  policyDraftView,
-  taxonomyDraftView,
-} from './organization-institution-draft-view.helper';
+  readPolicyDraft,
+  readTaxonomyDraft,
+} from './organization-institution-latest-draft.helper';
 import { policyContent } from './organization-institution-draft-rules.helper';
 import {
-  NEWEST_DRAFT,
-  NEWEST_VERSION,
   savePolicyDraft,
   saveTaxonomyDraft,
 } from './organization-institution-draft-write.helper';
@@ -148,18 +146,7 @@ export class OrganizationInstitutionDraftsService {
       CAP.POLICY_PUBLISH,
       CAP.POLICY_READ,
     ]);
-    const [draft, version] = await Promise.all([
-      this.prisma.institution_policy_drafts.findFirst({
-        where: scope,
-        ...NEWEST_DRAFT,
-      }),
-      this.prisma.institution_policy_versions.findFirst({
-        where: scope,
-        ...NEWEST_VERSION,
-      }),
-    ]);
-    const open = draft?.base_version_no === (version?.version_no ?? 0);
-    return { draft: draft && open ? policyDraftView(draft) : null };
+    return readPolicyDraft(this.prisma, scope);
   }
 
   async latestTaxonomyDraft(actor: SetupActor, organizationId: string) {
@@ -167,18 +154,7 @@ export class OrganizationInstitutionDraftsService {
       CAP.TAXONOMY_APPEND,
       CAP.TAXONOMY_READ,
     ]);
-    const [draft, version] = await Promise.all([
-      this.prisma.institution_taxonomy_drafts.findFirst({
-        where: scope,
-        ...NEWEST_DRAFT,
-      }),
-      this.prisma.institution_taxonomy_versions.findFirst({
-        where: scope,
-        ...NEWEST_VERSION,
-      }),
-    ]);
-    const open = draft?.base_version_no === (version?.version_no ?? 0);
-    return { draft: draft && open ? taxonomyDraftView(draft) : null };
+    return readTaxonomyDraft(this.prisma, scope);
   }
 
   private lock(

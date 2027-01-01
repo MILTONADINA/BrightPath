@@ -218,6 +218,7 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]
   '/organization/institutions': [
     'institution_model.policy_version.publish',
     'institution_model.taxonomy_version.read',
+    'institution_model.taxonomy_version.append',
     TENANT_OWNER_OPERATIONS['school.create'],
   ],
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',

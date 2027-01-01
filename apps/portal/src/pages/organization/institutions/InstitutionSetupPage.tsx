@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Box, Divider, Typography } from '@mui/material';
 import { InstitutionSetupWizard } from './InstitutionSetupWizard';
 import { InstitutionPolicyEditor } from './InstitutionPolicyEditor';
+import { InstitutionClassificationPanel } from './InstitutionClassificationPanel';
 import { TENANT_OWNER_OPERATIONS } from '@brightpath/shared/capabilities';
 import { useIsOperationAdmitted } from '@/components/navigation/capability-projection';
 import { useActingSchool } from '@/pages/academic/enrolment/useActingSchool';
@@ -40,7 +41,9 @@ export default function InstitutionSetupPage() {
       {organizationId && (
         <>
           <Divider sx={{ my: 3 }} />
-          <InstitutionPolicyEditor organizationId={organizationId} />
+          {/* Keyed by school: nothing of another school's stays on screen. */}
+          <InstitutionClassificationPanel key={`class-${organizationId}`} organizationId={organizationId} />
+          <InstitutionPolicyEditor key={`policy-${organizationId}`} organizationId={organizationId} />
         </>
       )}
     </Box>

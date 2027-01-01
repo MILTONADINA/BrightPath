@@ -91,6 +91,8 @@ export class InstitutionModelLatestTaxonomyDraftDto {
     nullable: true,
   })
   draft!: InstitutionModelTaxonomyDraftResponseDto | null;
+  @ApiProperty({ description: 'The base a new draft states; 0 when none.' })
+  current_version_no!: number;
 }
 
 export class InstitutionModelLatestPolicyDraftDto {
@@ -99,6 +101,8 @@ export class InstitutionModelLatestPolicyDraftDto {
     nullable: true,
   })
   draft!: InstitutionModelPolicyDraftResponseDto | null;
+  @ApiProperty({ description: 'The base a new draft states; 0 when none.' })
+  current_version_no!: number;
 }
 
 export class InstitutionModelPublishedPolicyDto extends InstitutionModelPolicyVersionResponseDto {

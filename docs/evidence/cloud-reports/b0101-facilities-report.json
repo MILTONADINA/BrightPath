@@ -1,7 +1,7 @@
 {
   "brief": "b0101-facilities",
-  "verdict": "PARTIAL",
-  "head": "8c096314759b26909db9b35eaacae79ea05e2381",
+  "verdict": "DONE",
+  "head": "ca2bb4b6a6621c9fc2f909c3d3df557bd47caf32",
   "head_note": "Last commit before the commit that adds this report.",
   "base": "origin/dev 487a9945984df6a7a52b5b3b8aa426e5036eac67",
   "items": {
@@ -43,9 +43,10 @@
       ]
     },
     "J133": {
-      "final": "no",
-      "missing": "No test withdraws the appointee's naming between the entry check and the lock, or replays a decision after withdrawal, or refuses another tenant: backend/src/security-ops/security-appointments.J132-J133.http.spec.ts (describe 'J133 a safety decision by the school-named appointee'). Screen and backend are carried from the earlier lane and its specs pass.",
+      "final": "yes",
+      "missing": "none in scope; screen carried from the earlier lane. A stored answer was replayed after the appointee's naming was withdrawn; fixed here, with a test that was red first.",
       "tests": [
+        "backend/src/security-ops/security-facilities-b0101.http.spec.ts",
         "backend/src/security-ops/security-appointments.J132-J133.http.spec.ts",
         "apps/portal/src/pages/support/security-ops/SecuritySiteSafety.J133.test.tsx"
       ]
@@ -59,7 +60,7 @@
       "dev_last_line": "Tests:       105 failed, 16847 passed, 16952 total",
       "note": "Both full runs predate the final commits. Afterwards validation, api-replay, security-ops, G3.3, release-catalogue, G5.5, unguarded-route and swagger specs ran again on head: Tests 17 failed, 2254 passed, 2271 total; head-only names are the six pin-count tests."
     },
-    "b0101_http_spec": "Tests:       27 passed, 27 total",
+    "b0101_http_spec": "Tests:       28 passed, 28 total",
     "portal_full_suite_in_six_shards": {
       "last_lines": [
         "21 failed | 4993 passed (5014)",
@@ -75,7 +76,8 @@
     "types_and_lint": "backend tsc 0 errors; portal typecheck 0 errors (PASS); eslint on changed backend files: 2 errors in auth/role-grants/named-grant-route.spec-helper.ts on lines this lane did not change, and security-governed-lifecycle.pglite-runner.cjs is outside the lint project",
     "gitleaks": "no leaks found over origin/dev..HEAD before each push",
     "mutation_note": "The step-up and round-school backend code was written before its tests. Afterwards, removing the entry guard, the in-transaction factor read, the round-school check and the newest-draft check made 4 tests fail. Removing every @SkipIdempotency on the security controllers made 5 withdrawn-authority tests fail.",
-    "sync_and_edit_refusal": "backend/src/sync/sync-security-round.runner.ts fills organization_id from the officer's grant; backend/src/sync/sync-delete-authz.service.spec.ts and sync-security-round-capability.FR-007.spec.ts cover the sync side."
+    "sync_and_edit_refusal": "backend/src/sync/sync-security-round.runner.ts fills organization_id from the officer's grant; backend/src/sync/sync-delete-authz.service.spec.ts and sync-security-round-capability.FR-007.spec.ts cover the sync side.",
+    "after_j133_fix": "jest src/security-ops src/common/api-replay src/common/validation: Tests 7 failed, 1089 passed, 1096 total; no head-only names"
   },
   "provisional": [
     "Security record writes carry @SkipIdempotency instead of the ruled @ReplayedThrough: a replay view has no actor to read a live grant for. Recorded in SECURITY_SPEC 1.5.",

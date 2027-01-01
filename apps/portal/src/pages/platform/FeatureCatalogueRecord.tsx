@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Button, Card, CardContent, Chip, Stack, TextField, Typography } from '@mui/material';
 import type { CatalogueDraft, CatalogueVersion } from '@/lib/api/feature-catalogue';
+import { fromMinor, toMinor } from '@/components/owner/plan-money';
 
 export function FeatureCatalogueRecord({ row, operator, busy, submit }: {
   row: CatalogueVersion; operator: string; busy: boolean;
@@ -12,6 +13,9 @@ export function FeatureCatalogueRecord({ row, operator, busy, submit }: {
   const own = row.drafted_by.toLowerCase() === operator.toLowerCase();
   const retirement = row.action === 'RETIRE';
   const label = `${row.key} version ${row.version}`;
+  const code = currency.trim().toUpperCase();
+  const minor = toMinor(price.trim(), code);
+  const amount = row.currency ? fromMinor(row.price_minor, row.currency) : null;
 
   async function retire() {
     if (await submit({ action: 'RETIRE', key: row.key, reason: reason.trim() })) setReason('');
@@ -23,19 +27,19 @@ export function FeatureCatalogueRecord({ row, operator, busy, submit }: {
         <Stack spacing={1} alignItems="flex-start">
           <Chip label={`${row.published_by ? 'Published' : 'Draft'} ${retirement ? 'retirement' : 'feature'} · version ${row.version}`} />
           <Typography component="h3" variant="h6">{row.name}</Typography>
-          <Typography>{row.base_price == null ? 'No price yet' : `${row.currency} ${row.base_price}`}</Typography>
+          <Typography>{amount === null ? 'No price yet' : `${row.currency} ${amount}`}</Typography>
           <Typography>Kind: {row.kind}{row.description ? ` · ${row.description}` : ''}</Typography>
           <Typography>Reason: {row.reason}</Typography>
           <Typography variant="body2">Drafted by {own ? 'you' : row.drafted_by}</Typography>
           {!row.latest && <Typography>Superseded</Typography>}
-          {row.latest && !row.published_by && (row.base_price == null && !retirement ? (
+          {row.latest && !row.published_by && (row.price_minor == null && !retirement ? (
             <Stack spacing={1}>
               <Alert severity="info">Add a price and currency in a new draft before publication.</Alert>
               <TextField label="Base price" value={price} onChange={e => setPrice(e.target.value)} />
               <TextField label="Currency" value={currency} onChange={e => setCurrency(e.target.value)} />
-              <Button disabled={busy || !price.trim() || !currency.trim()} onClick={() => void submit({
+              <Button disabled={busy || minor === null} onClick={() => void submit({
                 key: row.key, action: 'OFFER', name: row.name, description: row.description ?? undefined,
-                kind: row.kind, reason: row.reason, base_price: price.trim(), currency: currency.trim().toUpperCase(),
+                kind: row.kind, reason: row.reason, price_minor: String(minor), currency: code,
               })}>Draft with price</Button>
             </Stack>
           ) : own ? (

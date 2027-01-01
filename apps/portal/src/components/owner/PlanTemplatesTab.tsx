@@ -36,22 +36,14 @@ import {
 import { useToast } from "@/hooks/useToast";
 import { CustomPlanBuilder } from "./CustomPlanBuilder";
 import { PlanTemplateEditDialog } from "./PlanTemplateEditDialog";
-import { formatCurrency } from "@/lib/utils";
+import { formatPlanMoney, templateMonthly } from "./plan-money";
 import { ErrorState } from "@/components/shared/ErrorState";
-import { compareExactMoney, normalizeExactMoney } from '@/lib/exact-money';
-
-const ISO_CURRENCY = /^[A-Z]{3}$/;
 
 function monthlyPriceLabel({ pricing, currency: column }: Pick<PlanTemplateRow, "pricing" | "currency">): string {
-  const amount = normalizeExactMoney(pricing.base_monthly);
-  if (amount === null) return "Price unavailable";
-  if (compareExactMoney(amount, '0.00') === 0) return "Free";
-  // The column is derived from the chosen features; older rows have only the text.
-  const stored = column ?? pricing.currency;
-  const currency = typeof stored === "string" ? stored.trim().toUpperCase() : "";
-  return ISO_CURRENCY.test(currency)
-    ? formatCurrency(amount, currency)
-    : "Currency unavailable";
+  const { amount, currency, zero } = templateMonthly(pricing, column);
+  if (zero) return "Free";
+  if (!currency) return "Currency unavailable";
+  return amount === null ? "Price unavailable" : formatPlanMoney(amount, currency);
 }
 
 export function PlanTemplatesTab() {

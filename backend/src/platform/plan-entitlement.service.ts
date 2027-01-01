@@ -30,7 +30,9 @@ const projection = Prisma.sql`
   SELECT d.id, d.plan_tier, d.feature_key, d.is_enabled, d.limit_value, d.reason,
     d.price_list_version_id, to_jsonb(d.effective_at) AS effective_at, d.drafted_by,
     to_jsonb(d.drafted_at) AS drafted_at, e.version, e.published_by,
-    to_jsonb(e.created_at) AS published_at
+    to_jsonb(e.created_at) AS published_at,
+    EXISTS (SELECT FROM public.plan_entitlement_drafts n WHERE n.plan_tier = d.plan_tier
+      AND n.feature_key = d.feature_key AND n.drafted_at > d.drafted_at) AS superseded
   FROM public.plan_entitlement_drafts d
   LEFT JOIN public.plan_entitlements e ON e.draft_id = d.id`;
 

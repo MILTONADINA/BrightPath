@@ -9,9 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { compareExactMoney } from "@/lib/exact-money";
-import { formatCurrency } from "@/lib/utils";
-import { catalogPrice } from "./plan-money";
+import { formatPlanMoney, fromMinor } from "./plan-money";
 
 export type PlanConfig = {
   features: Record<string, boolean>;
@@ -80,7 +78,7 @@ export function OwnerPlanConfigPanel({ config, setConfig, features, parameters, 
         </CardHeader>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 1.5, md: 1 } }}>
           {features?.map((feature) => {
-            const price = catalogPrice(feature.price_minor, feature.currency);
+            const price = fromMinor(feature.price_minor, feature.currency);
             return (
             <Box key={feature.key} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
               <Checkbox
@@ -96,9 +94,9 @@ export function OwnerPlanConfigPanel({ config, setConfig, features, parameters, 
                 >
                   {feature.name}
                   {price === null && <Badge>No price yet</Badge>}
-                  {price !== null && compareExactMoney(price, "0.00") === 1 && (
+                  {price !== null && /[1-9]/.test(price) && (
                     <Badge variant="outline" sx={{ ml: 1 }}>
-                      +{formatCurrency(price, feature.currency)}
+                      +{formatPlanMoney(price, feature.currency)}
                     </Badge>
                   )}
                 </Label>
@@ -165,7 +163,7 @@ export function OwnerPlanConfigPanel({ config, setConfig, features, parameters, 
                 >
                   {addon.name}
                   <Badge variant="outline" sx={{ ml: 1 }}>
-                    {addon.currency ? `+${formatCurrency(addon.price, addon.currency)}` : "No price yet"}
+                    {addon.currency ? `+${formatPlanMoney(addon.price, addon.currency)}` : "No price yet"}
                   </Badge>
                 </Label>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>

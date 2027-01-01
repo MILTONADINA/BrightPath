@@ -7,7 +7,7 @@ vi.mock('@/lib/api/backendApi', () => ({ backendApi: { post } }));
 it('J111 sends an explicit zero with currency and retries both writes with their original intent', async () => {
   const draft = {
     action: 'OFFER', key: 'reports', name: 'Reports', kind: 'Module',
-    reason: 'Include reports', base_price: '0.00', currency: 'KES',
+    reason: 'Include reports', price_minor: '0', currency: 'KES',
   } as const;
   const row = {
     ...draft, id: 'draft-1', version: 1, latest: true, description: null,

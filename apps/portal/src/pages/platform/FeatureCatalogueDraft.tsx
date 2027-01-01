@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Button, Card, CardContent, Stack, TextField, Typography } from '@mui/material';
 import type { CatalogueDraft } from '@/lib/api/feature-catalogue';
+import { toMinor } from '@/components/owner/plan-money';
 
 const blank = () => ({ key: crypto.randomUUID(), name: '', description: '', kind: '', reason: '', price: '', currency: '' });
 
@@ -10,14 +11,18 @@ export function FeatureCatalogueDraft({ busy, submit }: {
   const [form, setForm] = useState(blank);
   const set = (field: keyof typeof form) => (event: { target: { value: string } }) =>
     setForm(current => ({ ...current, [field]: event.target.value }));
-  const ready = form.key.trim() && form.name.trim() && form.kind.trim() && form.reason.trim() && !busy;
+  const currency = form.currency.trim().toUpperCase();
+  const typed = form.price.trim();
+  const minor = toMinor(typed, currency);
+  const priced = (!typed && !currency) || minor !== null;
+  const ready = form.key.trim() && form.name.trim() && form.kind.trim() && form.reason.trim() && priced && !busy;
 
   async function send(event: FormEvent) {
     event.preventDefault();
     if (!ready) return;
     const saved = await submit({
       action: 'OFFER', key: form.key.trim(), name: form.name.trim(), kind: form.kind.trim(),
-      base_price: form.price.trim() || undefined, currency: form.currency.trim().toUpperCase() || undefined,
+      price_minor: minor?.toString(), currency: currency || undefined,
       description: form.description.trim() || undefined, reason: form.reason.trim(),
     });
     if (saved) setForm(blank());
@@ -29,7 +34,8 @@ export function FeatureCatalogueDraft({ busy, submit }: {
         <Stack component="form" spacing={2} onSubmit={(event) => void send(event)}>
           <Typography variant="h6" component="h2">Draft a feature</Typography>
           <TextField label="Base price" required={!!form.currency} value={form.price} onChange={set('price')}
-            disabled={busy} helperText="Required for publication. Enter 0 for a free feature." />
+            disabled={busy} error={!priced}
+            helperText="Required for publication. Enter 0 for a free feature. No finer than the currency\u2019s smallest unit." />
           <TextField label="Currency" required={!!form.price} value={form.currency} onChange={set('currency')}
             disabled={busy} helperText="Three-letter currency code" />
           <TextField required label="Name" value={form.name} disabled={busy} onChange={set('name')}

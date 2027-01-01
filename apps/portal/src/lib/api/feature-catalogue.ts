@@ -6,7 +6,7 @@ import { backendApi } from './backendApi';
 const path = (operation: { path: string }) => operation.path.replace(/^\/api\/v1/, '');
 const version = z.object({
   id: z.string().min(1), key: z.string(), version: z.number(),
-  latest: z.boolean(), base_price: z.string().nullable(), currency: z.string().nullable(),
+  latest: z.boolean(), price_minor: z.string().nullable(), currency: z.string().nullable(),
   action: z.enum(['OFFER', 'RETIRE']), name: z.string(), description: z.string().nullable(),
   kind: z.string(), reason: z.string(), drafted_by: z.string().min(1), drafted_at: z.string(),
   published_by: z.string().nullable(), published_at: z.string().nullable(),
@@ -17,7 +17,7 @@ const page = z.object({
 
 export type CatalogueVersion = z.infer<typeof version>;
 export type CatalogueDraft = {
-  base_price?: string; currency?: string;
+  price_minor?: string; currency?: string;
   action: 'OFFER' | 'RETIRE'; key: string; name?: string; description?: string; kind?: string; reason: string;
 };
 

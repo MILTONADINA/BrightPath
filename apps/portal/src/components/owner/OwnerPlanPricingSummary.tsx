@@ -9,8 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { multiplyExactMoneyByInteger, subtractExactMoney } from "@/lib/exact-money";
-import { formatCurrency } from "@/lib/utils";
+import { formatPlanMoney, fromMinor, toMinor } from "./plan-money";
 
 interface OwnerPlanPricingSummaryProps {
   pricing: { monthly: string; annual: string };
@@ -30,6 +29,11 @@ export function OwnerPlanPricingSummary({
   setPlanName,
   onSaveTemplate,
 }: OwnerPlanPricingSummaryProps) {
+  const monthly = toMinor(pricing.monthly, currency);
+  const annual = toMinor(pricing.annual, currency);
+  const saved = (monthly !== null && annual !== null && monthly * 12n >= annual
+    ? fromMinor((monthly * 12n - annual).toString(), currency)
+    : null) ?? "0";
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 3, sm: 2.5, md: 2 } }}>
       <Card sx={{ position: 'sticky', top: 16 }}>
@@ -45,7 +49,7 @@ export function OwnerPlanPricingSummary({
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Monthly</Box>
               <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {formatCurrency(pricing.monthly, currency)}
+                {formatPlanMoney(pricing.monthly, currency)}
               </Box>
             </Box>
             <Separator />
@@ -53,16 +57,10 @@ export function OwnerPlanPricingSummary({
               <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Annual</Box>
               <Box sx={{ textAlign: 'right' }}>
                 <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                  {formatCurrency(pricing.annual, currency)}
+                  {formatPlanMoney(pricing.annual, currency)}
                 </Box>
                 <Box sx={{ fontSize: '0.75rem', color: 'success.main' }}>
-                  Save {formatCurrency(
-                    subtractExactMoney(
-                      multiplyExactMoneyByInteger(pricing.monthly, 12),
-                      pricing.annual,
-                    ) ?? "0.00",
-                    currency,
-                  )}
+                  Save {formatPlanMoney(saved, currency)}
                 </Box>
               </Box>
             </Box>

@@ -27,6 +27,8 @@ function RecordCard({ row, operator, busy, publish }: {
           <Typography variant="body2">Drafted by {own ? 'you' : row.drafted_by} · {local(row.drafted_at)}</Typography>
           {row.published_by ? (
             <Typography variant="body2">Published by {row.published_by} {row.published_at && `· ${local(row.published_at)}`}</Typography>
+          ) : row.superseded ? (
+            <Typography variant="body2">A newer draft replaced this one.</Typography>
           ) : own ? (
             <Alert severity="info">A different operator must publish your draft.</Alert>
           ) : (

@@ -75,6 +75,7 @@ export class PlanEntitlementVersionDto {
   @ApiProperty({ type: Number, nullable: true }) version!: number | null;
   @ApiProperty({ type: String, nullable: true }) published_by!: string | null;
   @ApiProperty({ type: String, nullable: true }) published_at!: string | null;
+  @ApiProperty() superseded!: boolean;
 }
 
 export class PlanEntitlementPageDto {

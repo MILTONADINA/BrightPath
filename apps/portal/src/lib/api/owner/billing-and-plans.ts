@@ -144,6 +144,7 @@ export async function fetchPlanTemplates(): Promise<PlanTemplateRow[]> {
 }
 
 export interface UpdatePlanTemplateInput {
+  currency?: string;
   name?: string;
   version?: number;
   status?: string;

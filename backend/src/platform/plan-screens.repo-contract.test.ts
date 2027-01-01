@@ -1172,7 +1172,21 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         '/platform/plan-entitlements',
         body('a'),
       ).expect(201);
-      await keyedPost('/platform/plan-entitlements', body('b')).expect(201);
+      const newer = await keyedPost(
+        '/platform/plan-entitlements',
+        body('b'),
+      ).expect(201);
+      // The list says which one is gone, so the screen offers no older draft.
+      const listed = await request(app.getHttpServer())
+        .get('/platform/plan-entitlements?limit=100')
+        .expect(200);
+      const flags = new Map(
+        (listed.body.items as { id: string; superseded: boolean }[]).map(
+          (row) => [row.id, row.superseded],
+        ),
+      );
+      expect(flags.get(older.body.id as string)).toBe(true);
+      expect(flags.get(newer.body.id as string)).toBe(false);
       as(checker);
       const approval = { intent_id: randomUUID() };
       const refused = await keyedPost(

@@ -104,6 +104,14 @@ describe('PlanTemplatesTab', () => {
     expect(screen.queryByText('$ 1,000')).toBeNull();
   });
 
+  it('J111: shows a minor-unit TND price with three decimals', async () => {
+    fetchPlanTemplates.mockResolvedValue([
+      { ...sampleTemplate, currency: 'TND', pricing: { base_monthly_minor: '2250765' } },
+    ]);
+    wrap(<PlanTemplatesTab />);
+    expect(await screen.findByText('TND 2,250.765')).toBeTruthy();
+  });
+
   it('opens the edit dialog when Edit is clicked', async () => {
     wrap(<PlanTemplatesTab />);
     fireEvent.click(await screen.findByLabelText('Edit plan Basic'));

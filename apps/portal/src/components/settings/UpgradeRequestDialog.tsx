@@ -22,18 +22,14 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/useToast';
 import { Box } from '@mui/material';
-import { formatCurrency } from '@/lib/utils';
-import { normalizeExactMoney } from '@/lib/exact-money';
+import { formatPlanMoney, templateMonthly } from '@/components/owner/plan-money';
 
-function monthlyPriceLabel(pricing: unknown): string | null {
-  if (!pricing || typeof pricing !== 'object' || !('base_monthly' in pricing)) return null;
-  const record = pricing as Record<string, unknown>;
-  const amount = normalizeExactMoney(record.base_monthly);
-  const currency = typeof record.currency === 'string' ? record.currency.trim().toUpperCase() : '';
-  if (amount === null || !/^[A-Z]{3}$/.test(currency)) {
-    return 'Currency unavailable';
-  }
-  return `${formatCurrency(amount, currency)}/mo`;
+function monthlyPriceLabel({ pricing, currency: column }: PlanTemplateOption): string | null {
+  if (!pricing || typeof pricing !== 'object') return null;
+  if (!('base_monthly' in pricing) && !('base_monthly_minor' in pricing)) return null;
+  const { amount, currency } = templateMonthly(pricing, column);
+  if (amount === null || !currency) return 'Currency unavailable';
+  return `${formatPlanMoney(amount, currency)}/mo`;
 }
 
 /** Fields of a GET /plan-templates item this dialog reads. */
@@ -41,6 +37,7 @@ interface PlanTemplateOption {
   id: string;
   name: string;
   pricing?: unknown;
+  currency?: string | null;
 }
 
 type UpgradeRequestDialogProps = {
@@ -157,9 +154,9 @@ export function UpgradeRequestDialog({
                   {templates?.map((template) => (
                     <SelectItem key={template.id} value={template.id}>
                       {template.name}
-                      {monthlyPriceLabel(template.pricing) && (
+                      {monthlyPriceLabel(template) && (
                         <Box component="span" sx={{ color: 'text.secondary', ml: 1 }}>
-                          - {monthlyPriceLabel(template.pricing)}
+                          - {monthlyPriceLabel(template)}
                         </Box>
                       )}
                     </SelectItem>

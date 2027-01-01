@@ -12,6 +12,7 @@ const fields = z.object({
 const version = fields.extend({
   id: z.string().min(1), drafted_by: z.string().min(1), drafted_at: instant,
   version: z.number().nullable(), published_by: z.string().nullable(), published_at: instant.nullable(),
+  superseded: z.boolean().optional(),
 });
 const cursor = z.string().nullable();
 const page = z.object({ operator_id: z.string().min(1), items: z.array(version), next_cursor: cursor });

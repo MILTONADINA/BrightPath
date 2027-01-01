@@ -48,6 +48,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('CustomPlanBuilder', () => {
   beforeEach(() => {
+    qc.clear();
     vi.clearAllMocks();
     catalogue();
   });
@@ -91,7 +92,7 @@ describe('CustomPlanBuilder', () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
-  it('J111: adds seats of the same currency and saves no currency of its own', async () => {
+  it('J111: adds seats of the same currency and saves integer minor units with it', async () => {
     api.post.mockResolvedValue({ data: {} });
     catalogue([kes], seats('KES'));
     wrap(<CustomPlanBuilder />);
@@ -101,7 +102,7 @@ describe('CustomPlanBuilder', () => {
     fireEvent.click(screen.getByText('Name'));
     fireEvent.click(screen.getByText('Save'));
     await vi.waitFor(() => expect(api.post).toHaveBeenCalledWith('/plan-templates', expect.objectContaining({
-      name: 'Kenya', features: { messaging: true }, pricing: { base_monthly: '1320.00', base_annual: '13464.00' },
+      name: 'Kenya', features: { messaging: true }, currency: 'KES', pricing: { base_monthly_minor: '132000', base_annual_minor: '1346400' },
     })));
   });
 
@@ -110,7 +111,24 @@ describe('CustomPlanBuilder', () => {
     wrap(<CustomPlanBuilder />);
     fireEvent.click(await screen.findByText('Choose priced plan'));
     // 1003 x 1.2 = 1203.6; 1204 x 12 x 0.85 = 12280.8
-    expect(screen.getByTestId('OwnerPlanPricingSummary').textContent).toContain('1204.00:12281.00:UGX');
+    expect(screen.getByTestId('OwnerPlanPricingSummary').textContent).toContain('1204:12281:UGX');
+  });
+
+  it('J111: TND keeps its three decimals through the multiplier and into the saved plan', async () => {
+    api.post.mockResolvedValue({ data: {} });
+    api.get.mockImplementation((url: string) => Promise.resolve({ data: {
+      '/feature-catalog': [{ ...kes, price_minor: '1500510', currency: 'TND' }],
+      '/parameter-catalog': [], '/addon-catalog': [],
+      '/pricing-rules': [{ rule_type: 'institution_multiplier', config: { university: 1.5 } }],
+    }[url] }));
+    wrap(<CustomPlanBuilder />);
+    fireEvent.click(await screen.findByText('Choose priced plan'));
+    expect(screen.getByTestId('OwnerPlanPricingSummary').textContent).toContain('2250.765:27009.180:TND');
+    fireEvent.click(screen.getByText('Name'));
+    fireEvent.click(screen.getByText('Save'));
+    await vi.waitFor(() => expect(api.post).toHaveBeenCalledWith('/plan-templates', expect.objectContaining({
+      currency: 'TND', pricing: { base_monthly_minor: '2250765', base_annual_minor: '27009180' },
+    })));
   });
 
   it('J111: a feature that left the catalogue cannot stay in the plan', async () => {

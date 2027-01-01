@@ -23,6 +23,7 @@ export interface VariantDraft extends Omit<DraftInput, 'supersedes_variant_id'> 
   id: string;
   drafted_by: string;
   supersedes_variant_id: string | null;
+  is_newest?: boolean;
 }
 export interface Publication extends Pick<SchoolVariant, 'id' | 'kind' | 'code' | 'effective_from'> {
   variant_id: string;

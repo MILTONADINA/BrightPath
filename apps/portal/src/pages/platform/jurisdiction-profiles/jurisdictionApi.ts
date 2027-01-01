@@ -13,6 +13,7 @@ export interface ProfileDraft {
   reason: string;
   supplied_by: string | null;
   drafted_by: string;
+  is_newest?: boolean;
 }
 export interface ProfilePublication {
   id: string;

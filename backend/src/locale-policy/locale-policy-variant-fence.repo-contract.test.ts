@@ -61,6 +61,26 @@ describe('J126 schema variants: whole way and the writing transaction', () => {
   const post = (path: string, payload: { intent_id: string }) =>
     w.http().post(path).set('Idempotency-Key', payload.intent_id).send(payload);
 
+  it('[LC-010] the draft list marks only the newest draft of a line', async () => {
+    w.as(await w.operator());
+    const line = body();
+    const old = await post(`${BASE}/drafts`, line).expect(201);
+    const next = await post(`${BASE}/drafts`, {
+      ...line,
+      intent_id: `intent-${randomUUID()}`,
+      reason: 'corrected',
+    }).expect(201);
+    const list = await w.http().get(`${BASE}/drafts?limit=100`).expect(200);
+    const marked = new Map(
+      (list.body.data as { id: string; is_newest: boolean }[]).map((d) => [
+        d.id,
+        d.is_newest,
+      ]),
+    );
+    expect(marked.get(old.body.id)).toBe(false);
+    expect(marked.get(next.body.id)).toBe(true);
+  });
+
   it('[LC-009] empty catalogue: draft, another operator publishes, a school reads it', async () => {
     const drafter = await w.operator();
     const approver = await w.operator();

@@ -387894,6 +387894,10 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "is_newest": {
+            "type": "boolean",
+            "description": "List only: false when a newer draft of the line exists"
           }
         },
         "required": [
@@ -388153,6 +388157,10 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "is_newest": {
+            "type": "boolean",
+            "description": "List only: false when a newer draft of the line exists"
           }
         },
         "required": [

@@ -119,7 +119,16 @@ export class LocalePolicyJurisdictionLifecycleService {
       ...page,
       take,
     });
-    return recordPage(rows, query.limit, jurisdictionDraftView);
+    // LC-010: the screen offers only the tenant's newest draft.
+    const head = await this.prisma.jurisdiction_profile_drafts.findFirst({
+      where: { tenant_id: query.tenant_id },
+      orderBy: { created_at: 'desc' },
+      select: { created_at: true },
+    });
+    return recordPage(rows, query.limit, (row) => ({
+      ...jurisdictionDraftView(row),
+      is_newest: row.created_at.getTime() === head?.created_at.getTime(),
+    }));
   }
 
   async listPublished(

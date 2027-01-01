@@ -180,7 +180,9 @@ function OperatorWorkspace({ actor }: { actor?: string }) {
           <DraftSummary row={row} />
           {row.drafted_by === actor
             ? <Alert severity="info">You drafted this version. A different operator must publish it.</Alert>
-            : <Button onClick={() => open({ publish: row })}>Review for publication</Button>}
+            : row.is_newest === false
+              ? <Alert severity="info">A newer draft of this line exists. Only the newest is published.</Alert>
+              : <Button onClick={() => open({ publish: row })}>Review for publication</Button>}
         </>}
       </VariantList>
       <VariantList title="Publications" empty="No versions have been published." load={publications}>

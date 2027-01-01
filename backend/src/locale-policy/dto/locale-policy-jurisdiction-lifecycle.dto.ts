@@ -110,6 +110,10 @@ export class LocalePolicyJurisdictionDraftDto {
 
   @ApiProperty({ format: 'uuid' }) drafted_by!: string;
   @ApiProperty({ format: 'date-time' }) created_at!: string;
+  @ApiPropertyOptional({
+    description: 'List only: false when a newer draft of the line exists',
+  })
+  is_newest?: boolean;
 }
 
 export class LocalePolicyJurisdictionPublicationDto {

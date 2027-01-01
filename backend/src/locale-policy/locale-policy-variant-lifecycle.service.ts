@@ -108,7 +108,21 @@ export class LocalePolicyVariantLifecycleService {
       ...page,
       take,
     });
-    return recordPage(rows, query.limit, variantDraftView);
+    // LC-010: the screen offers only the newest draft of a line.
+    const heads = await this.prisma.institution_schema_variant_drafts.findMany({
+      where: { code: { in: rows.map((row) => row.code) } },
+      orderBy: { created_at: 'desc' },
+      distinct: ['kind', 'code'],
+      select: { kind: true, code: true, created_at: true },
+    });
+    const newest = new Map(
+      heads.map((h) => [`${h.kind}:${h.code}`, h.created_at?.getTime()]),
+    );
+    return recordPage(rows, query.limit, (row) => ({
+      ...variantDraftView(row),
+      is_newest:
+        newest.get(`${row.kind}:${row.code}`) === row.created_at.getTime(),
+    }));
   }
 
   async listPublished(actorId: string, query: LocalePolicyRecordPageQueryDto) {

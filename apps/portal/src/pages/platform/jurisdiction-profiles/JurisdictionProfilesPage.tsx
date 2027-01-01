@@ -50,7 +50,9 @@ function Workspace({ actor }: { actor?: string }) {
           <Typography>Effective from {new Date(row.effective_from).toLocaleString()}</Typography>
           {row.drafted_by === actor
             ? <Alert severity="info">You drafted this profile. A different operator must publish it.</Alert>
-            : <Button onClick={() => open({ kind: 'publish', draft: row })}>Review for publication</Button>}
+            : row.is_newest === false
+              ? <Alert severity="info">A newer draft exists. Only the newest is published.</Alert>
+              : <Button onClick={() => open({ kind: 'publish', draft: row })}>Review for publication</Button>}
         </>}
       </VariantList>
       <VariantList title="Publications" scope={tenantId} empty="No profile has been published."

@@ -64,6 +64,50 @@ export async function holdPeople(
 }
 
 /**
+ * LH-3: each listed row with its person's name, read for the refs of that page
+ * only and only inside the school. A person no longer on record keeps no name.
+ */
+export async function withSubjectNames<
+  T extends { subject_ref: string },
+  P extends { data: T[] },
+>(prisma: PrismaService, school: SchoolKey, page: P) {
+  const refs = page.data.map((row: T) => row.subject_ref);
+  const where = {
+    tenant_id: school.tenantId,
+    organization_id: school.organizationId,
+  };
+  const [learners, staff] = refs.length
+    ? await Promise.all([
+        prisma.students.findMany({
+          where: { ...where, id: { in: refs } },
+          select: { id: true, first_name: true, last_name: true },
+          take: refs.length,
+        }),
+        prisma.staff.findMany({
+          where: { ...where, user_id: { in: refs } },
+          select: { user_id: true, profiles: { select: { full_name: true } } },
+          take: refs.length,
+        }),
+      ])
+    : [[], []];
+  const names = new Map<string, string | null>([
+    ...staff.map(
+      (row) => [row.user_id, row.profiles?.full_name ?? null] as const,
+    ),
+    ...learners.map(
+      (row) => [row.id, `${row.first_name} ${row.last_name}`] as const,
+    ),
+  ]);
+  return {
+    ...page,
+    data: page.data.map((row: T) => ({
+      ...row,
+      subject_name: names.get(row.subject_ref) ?? null,
+    })),
+  };
+}
+
+/**
  * LH-4: is the held person the actor? A learner record that links the actor's
  * account counts, whichever of the two references the hold names.
  */

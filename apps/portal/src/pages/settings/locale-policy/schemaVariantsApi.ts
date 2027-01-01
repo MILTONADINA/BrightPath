@@ -77,6 +77,9 @@ const reasons: Record<string, string> = {
   'MFA_REQUIRED': 'Confirm your identity with a second factor and try again.',
 };
 
+/** Shown where the server refuses because the function is not released. */
+export const NOT_AVAILABLE_YET = 'This function is not available yet.';
+
 export function variantError(error: unknown, fallback: string) {
   if (isAxiosError<{ code?: string; error?: { code?: string } }>(error)) {
     const body = error.response?.data;

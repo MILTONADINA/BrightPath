@@ -3,7 +3,8 @@ import { Alert, Button, Paper, Stack, TextField, Typography } from '@mui/materia
 import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { writeOutcomeUnknown } from '@/pages/settings/locale-policy/degradedRules';
-import { variantError } from '@/pages/settings/locale-policy/schemaVariantsApi';
+import { localePolicyErrorKind } from '@/lib/api/locale-policy';
+import { NOT_AVAILABLE_YET, variantError } from '@/pages/settings/locale-policy/schemaVariantsApi';
 import { useContentIntent } from '@/pages/settings/locale-policy/useContentIntent';
 import { sendProfile, type ProfileContent, type ProfileDraft, type ProfilePublication } from './jurisdictionApi';
 
@@ -80,7 +81,9 @@ export default function ProfileForm({ tenantId, editor, close, saved }: Props) {
       setUnconfirmed(unknown);
       setError(unknown
         ? 'We could not confirm the result. Send the same details again to check whether they were saved.'
-        : variantError(cause, 'The request was refused. Check the details and the drafts list.'));
+        : localePolicyErrorKind(cause) === 'disabled'
+          ? NOT_AVAILABLE_YET
+          : variantError(cause, 'The request was refused. Check the details and the drafts list.'));
     } finally {
       busy.current = false;
       setSaving(false);

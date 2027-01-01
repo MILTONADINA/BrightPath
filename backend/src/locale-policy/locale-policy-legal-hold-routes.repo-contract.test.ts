@@ -222,6 +222,33 @@ describe('J128 legal holds: whole way over the real guard chain', () => {
     },
   );
 
+  it('[LH-3] a hold row names its person from the school`s own records', async () => {
+    const s = await school();
+    const learner = randomUUID();
+    await w.db.sql('SET session_replication_role = replica');
+    await w.db.sql(
+      `INSERT INTO public.students
+         (id, tenant_id, organization_id, first_name, last_name, admission_number)
+       VALUES ($1, $2, $3, 'Held', 'Learner', $4)`,
+      [learner, s.tenantId, s.organizationId, randomUUID()],
+    );
+    await w.db.sql('SET session_replication_role = DEFAULT');
+    as(s, s.placer);
+    const drafted = await draft(s, { subject_ref: learner }).expect(201);
+    const drafts = await w
+      .http()
+      .get(`${BASE}/drafts${q(s)}`)
+      .expect(200);
+    expect(drafts.body.data[0].subject_name).toBe('Held Learner');
+    as(s, s.publisher);
+    await publish(s, drafted.body.id).expect(201);
+    const list = await w
+      .http()
+      .get(`${BASE}${q(s)}`)
+      .expect(200);
+    expect(list.body.data[0].subject_name).toBe('Held Learner');
+  });
+
   it('[LH-3] the pick list pages the school`s own learners and staff', async () => {
     const s = await school();
     const other = await school();

@@ -10,8 +10,14 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import LiftHoldForm from './LiftHoldForm';
 import PlaceHoldForm from './PlaceHoldForm';
-import { holdDrafts, holdError, holds, newestPerPerson, people } from './legalHoldsApi';
+import { localePolicyErrorKind } from '@/lib/api/locale-policy';
+import { NOT_AVAILABLE_YET } from '@/pages/settings/locale-policy/schemaVariantsApi';
+import { holdDrafts, holdError, holds, newestPerPerson } from './legalHoldsApi';
 import { useHoldSubmit } from './useHoldSubmit';
+
+/** The record's name; a short reference only where the record holds none. */
+const named = (row: { subject_ref: string; subject_name: string | null }) =>
+  row.subject_name ?? `Person ${row.subject_ref.slice(0, 8)}`;
 
 function SchoolHolds({ organizationId, me }: { organizationId: string; me?: string }) {
   const online = useOnlineStatus();
@@ -22,15 +28,6 @@ function SchoolHolds({ organizationId, me }: { organizationId: string; me?: stri
     queryKey: ['legal-hold-drafts', organizationId], queryFn: () => holdDrafts(organizationId), enabled: online });
   const list = useQuery({
     queryKey: ['legal-holds', organizationId], queryFn: () => holds(organizationId), enabled: online });
-  // Names for the rows: the first page of each pick list.
-  const names = useQuery({
-    queryKey: ['legal-hold-names', organizationId],
-    queryFn: async () => new Map((await Promise.all([
-      people(organizationId, 'learner'), people(organizationId, 'staff'),
-    ])).flatMap(page => page.data).map(person => [person.subject_ref, person.name])),
-    enabled: online,
-  });
-  const named = (ref: string) => names.data?.get(ref) ?? `Person ${ref.slice(0, 8)}`;
   const saved = (text: string) => {
     setMessage(text);
     setLifting(undefined);
@@ -40,6 +37,7 @@ function SchoolHolds({ organizationId, me }: { organizationId: string; me?: stri
   const publishing = useHoldSubmit(saved);
   const failed = drafts.error ?? list.error;
   const inForce = list.data?.filter(hold => hold.in_force) ?? [];
+  if (localePolicyErrorKind(failed) === 'disabled') return <Alert severity="info">{NOT_AVAILABLE_YET}</Alert>;
 
   return <Stack spacing={3}>
     {!online && <Alert severity="warning">Connect to the internet to work with holds. Nothing is queued.</Alert>}
@@ -53,7 +51,7 @@ function SchoolHolds({ organizationId, me }: { organizationId: string; me?: stri
       {publishing.error && <Alert severity="error">{publishing.error}</Alert>}
       {drafts.data && !drafts.data.length && <Typography role="status">Nothing is awaiting publication.</Typography>}
       {newestPerPerson(drafts.data ?? []).map(draft => <Paper key={draft.id} variant="outlined" sx={{ p: 2, overflowWrap: 'anywhere' }}>
-        <Typography>{named(draft.subject_ref)} · {draft.ground}</Typography>
+        <Typography>{named(draft)} · {draft.ground}</Typography>
         <Typography>Authority: {draft.authority}</Typography>
         <Typography>Reason: {draft.reason}</Typography>
         {draft.drafted_by === me
@@ -70,7 +68,7 @@ function SchoolHolds({ organizationId, me }: { organizationId: string; me?: stri
       <Typography>A hold stops deletion and export-and-delete. It never stops reading.</Typography>
       {list.data && !inForce.length && <Typography role="status">No hold is in force.</Typography>}
       {inForce.map(hold => <Paper key={hold.id} variant="outlined" sx={{ p: 2, overflowWrap: 'anywhere' }}>
-        <Typography>{named(hold.subject_ref)} · {hold.ground}</Typography>
+        <Typography>{named(hold)} · {hold.ground}</Typography>
         <Typography>Authority: {hold.authority}</Typography>
         {hold.expires_at && <Typography>Ends {new Date(hold.expires_at).toLocaleString()}</Typography>}
         {hold.placed_by === me

@@ -88,6 +88,12 @@ export class LocalePolicyLegalHoldDraftDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) organization_id!: string;
   @ApiProperty({ format: 'uuid' }) subject_ref!: string;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'List only: the name on the school record',
+  })
+  subject_name?: string | null;
   @ApiProperty() ground!: string;
   @ApiProperty() authority!: string;
 
@@ -106,6 +112,12 @@ export class LocalePolicyLegalHoldDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) organization_id!: string;
   @ApiProperty({ format: 'uuid' }) subject_ref!: string;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'List only: the name on the school record',
+  })
+  subject_name?: string | null;
   @ApiProperty() ground!: string;
   @ApiProperty() authority!: string;
 

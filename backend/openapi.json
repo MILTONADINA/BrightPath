@@ -389284,6 +389284,11 @@
             "type": "string",
             "format": "uuid"
           },
+          "subject_name": {
+            "type": "string",
+            "nullable": true,
+            "description": "List only: the name on the school record"
+          },
           "ground": {
             "type": "string"
           },
@@ -389353,6 +389358,11 @@
           "subject_ref": {
             "type": "string",
             "format": "uuid"
+          },
+          "subject_name": {
+            "type": "string",
+            "nullable": true,
+            "description": "List only: the name on the school record"
           },
           "ground": {
             "type": "string"

@@ -7,7 +7,10 @@ import type {
   LocalePolicyLiftLegalHoldDto,
 } from './dto/locale-policy-legal-hold.dto';
 import type { LocalePolicyHoldPeopleQueryDto } from './dto/locale-policy-legal-hold-people.dto';
-import { holdPeople } from './locale-policy-legal-hold-people.helper';
+import {
+  holdPeople,
+  withSubjectNames,
+} from './locale-policy-legal-hold-people.helper';
 import {
   NAMED_APPROVER,
   type NamedApproverPort,
@@ -99,7 +102,11 @@ export class LocalePolicyLegalHoldService {
       ...page,
       take,
     });
-    return recordPage(rows, query.limit, holdView);
+    return withSubjectNames(
+      this.prisma,
+      { tenantId: actor.tenantId, organizationId: query.organization_id },
+      recordPage(rows, query.limit, holdView),
+    );
   }
 
   async listDrafts(
@@ -114,7 +121,11 @@ export class LocalePolicyLegalHoldService {
       ...page,
       take,
     });
-    return recordPage(rows, query.limit, holdDraftView);
+    return withSubjectNames(
+      this.prisma,
+      { tenantId: actor.tenantId, organizationId: query.organization_id },
+      recordPage(rows, query.limit, holdDraftView),
+    );
   }
 
   people(actor: LocalePolicyActor, query: LocalePolicyHoldPeopleQueryDto) {

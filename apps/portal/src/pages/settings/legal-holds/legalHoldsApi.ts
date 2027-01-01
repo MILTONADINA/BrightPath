@@ -1,12 +1,14 @@
 import { API_OPERATIONS } from '@brightpath/shared/api';
 import { isAxiosError } from 'axios';
 import { backendApi } from '@/lib/backend-api';
+import { NOT_AVAILABLE_YET } from '@/pages/settings/locale-policy/schemaVariantsApi';
 
 export type PersonKind = 'learner' | 'staff';
 export interface Person { subject_ref: string; name: string }
 export interface Hold {
   id: string;
   subject_ref: string;
+  subject_name: string | null;
   ground: string;
   authority: string;
   expires_at: string | null;
@@ -16,6 +18,7 @@ export interface Hold {
 export interface HoldDraft {
   id: string;
   subject_ref: string;
+  subject_name: string | null;
   ground: string;
   authority: string;
   reason: string;
@@ -85,6 +88,7 @@ export async function sendHold(action: HoldAction) {
 }
 
 const REASONS: Record<string, string> = {
+  'RELEASE.OPERATION.DISABLED': NOT_AVAILABLE_YET,
   'LOCALE.APPROVER.SELF': 'You drafted this hold. Another named person must publish it.',
   'LOCALE.APPROVER.NOT_NAMED': 'The school has not named you for legal holds.',
   'LOCALE.HOLD.SELF_SUBJECT': 'You cannot act on a hold about yourself.',

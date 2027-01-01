@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Alert, Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCurrentRead, useOnlinePeriod } from '@/pages/settings/locale-policy/degradedRules';
-import { variantError } from '@/pages/settings/locale-policy/schemaVariantsApi';
+import { localePolicyErrorKind } from '@/lib/api/locale-policy';
+import { NOT_AVAILABLE_YET, variantError } from '@/pages/settings/locale-policy/schemaVariantsApi';
 import VariantList from '@/pages/settings/locale-policy/VariantList';
 import { profileDrafts, profilePublications, tenants } from './jurisdictionApi';
 import ProfileForm, { type Editor } from './ProfileForm';
@@ -24,8 +25,17 @@ function Workspace({ actor }: { actor?: string }) {
   const page = current ? query.data : undefined;
   const open = (next: Editor) => { setNotice(''); setEditor(next); };
 
+  const title = <Typography variant="h4" component="h1">Jurisdiction profiles</Typography>;
+
+  if (localePolicyErrorKind(query.error) === 'disabled') {
+    return <Stack component="main" aria-label="Jurisdiction profiles" spacing={3} sx={{ p: 3, maxWidth: 960 }}>
+      {title}
+      <Alert severity="info">{NOT_AVAILABLE_YET}</Alert>
+    </Stack>;
+  }
+
   return <Stack component="main" aria-label="Jurisdiction profiles" spacing={3} sx={{ p: 3, maxWidth: 960 }}>
-    <Typography variant="h4" component="h1">Jurisdiction profiles</Typography>
+    {title}
     <Typography>One operator drafts and another publishes. Both actions require a second factor.</Typography>
     {query.isError && <Alert severity="error">{variantError(query.error, 'Could not load the institutions.')}</Alert>}
     <TextField select label="Institution" value={tenantId} disabled={!page}

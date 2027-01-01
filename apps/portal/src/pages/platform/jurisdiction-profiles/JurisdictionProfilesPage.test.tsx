@@ -76,4 +76,15 @@ describe('jurisdiction profiles screen (JP-4)', () => {
     expect(ids[2]).toBe(ids[0]);
     expect(ids[1]).not.toBe(ids[0]);
   });
+
+  it('says the function is not available yet when the server refuses it, and offers no form', async () => {
+    api.get.mockRejectedValue(Object.assign(new Error('http'), {
+      isAxiosError: true, response: { status: 404, data: { error: { code: 'RELEASE.OPERATION.DISABLED' } }, headers: {} },
+    }));
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <JurisdictionProfilesPage />
+    </QueryClientProvider>);
+    expect(await screen.findByText('This function is not available yet.')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Institution' })).toBeNull();
+  });
 });

@@ -10861,6 +10861,28 @@ function progressionPolicyEntries(): CatalogueEntry[] {
       '/:id',
       'read one policy version of the school',
     ),
+    // FR-012 (f), PENDING REGISTRATION like the four above.
+    {
+      ...write(
+        'progression.policy.reference.add',
+        '',
+        'add one rule, evidence, notice or appeal reference of the school',
+        'a reference grants nothing; the policy citing it needs a second person',
+      ),
+      binding: 'POST /api/v1/progression/policy-references',
+      resource_scope: 'the policy references of the session leaf school',
+      projection: 'the declared reference fields only',
+    },
+    {
+      ...read(
+        'progression.policy.references.list',
+        '',
+        'list the policy references of the school',
+      ),
+      binding: 'GET /api/v1/progression/policy-references',
+      resource_scope: 'the policy references of the session leaf school',
+      projection: 'the declared reference fields only',
+    },
   ];
 }
 

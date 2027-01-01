@@ -21584,6 +21584,27 @@ model progression_policy_versions {
   @@schema("public")
 }
 
+/// Feature 22 FR-012 (f). A school's own policy references; never edited, never removed.
+model progression_policy_references {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  reference_no    Int
+  kind            String
+  /// Server-made and unique across schools; the text a policy version stores.
+  code            String   @unique(map: "progression_policy_references_code_key")
+  title           String
+  body            String
+  added_by        String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, reference_no], map: "progression_policy_references_no_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "progression_policy_references_intent_key")
+  @@schema("public")
+}
+
 /// Durable progression policy producer intents; no client access.
 model progression_policy_intents {
   id              String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

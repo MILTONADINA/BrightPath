@@ -51,7 +51,6 @@ function expectNoTransport() {
 
 describe('reads and writes with no published operation refuse without transport', () => {
   it.each<[string, () => UseQueryResult<unknown, Error>]>([
-    ['rule version', () => useCompetencyRuleVersion('school-1', 'rule-1')],
     ['accommodations', () => useCompetencyAccommodations('school-1', 'learner-1', 'version-1')],
   ])(
     'PB-02 %s is not available, classified as unavailable, and not requested',
@@ -65,6 +64,17 @@ describe('reads and writes with no published operation refuse without transport'
       expectNoTransport();
     }
   );
+
+  it('PB-02 a refused rule version stays unknown and is classified as unavailable', async () => {
+    api.get.mockRejectedValue(Object.assign(new Error('Not found'), { response: { status: 404 } }));
+    const { result } = renderHook(() => useCompetencyRuleVersion('school-1', 'rule-1'), { wrapper });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.data).toBeUndefined();
+    expect(competencyReadUnavailable(result.current.error)).toBe(true);
+    expect(api.get).toHaveBeenCalledExactlyOnceWith('/tvet/competency-rule-versions/rule-1', {
+      params: { organization_id: 'school-1' },
+    });
+  });
 
   it.each([
     [

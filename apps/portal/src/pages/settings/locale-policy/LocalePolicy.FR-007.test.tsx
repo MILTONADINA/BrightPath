@@ -68,7 +68,12 @@ describe('FR-007 screen states and accessibility', () => {
 
   it('[BP-GLOBAL-AC-008 FR-007] level structure: loading then empty, with a named heading and no axe violations', async () => {
     mockGet.mockImplementation((url: string) =>
-      Promise.resolve({ data: url === '/settings/locale-policy' ? VIEW : EMPTY_PAGE }),
+      // SV-9: the banner's type comes from the school list, not the view.
+      Promise.resolve({
+        data: url === '/academic/institution-schema-variants/in-force'
+          ? { ...EMPTY_PAGE, institution_type: 'PRIMARY' }
+          : EMPTY_PAGE,
+      }),
     );
     const { container } = renderScreen(<LevelStructuresPage />);
     expect(screen.getByRole('heading', { level: 1, name: 'Level structure' })).toBeInTheDocument();

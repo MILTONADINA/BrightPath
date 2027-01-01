@@ -165,6 +165,15 @@ const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
 
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  ...['draft', 'publish', 'propose', 'confirm', 'select', 'withdraw'].map(
+    (act) => ({
+      id: `academic.options.${act}`,
+      proofs: [
+        'src/billing/options.journey.spec.ts',
+        'src/billing/options.http.spec.ts',
+      ],
+    }),
+  ),
   {
     id: 'publication.policy.sign',
     proofs: [
@@ -500,6 +509,15 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // Feature 91 reads: they record and decide nothing.
+  'tvet.competency.rule_version.read',
+  'tvet.competency.attempt.list',
+  'tvet.competency.award.decision.list',
+  'academic.options.list',
+  'academic.options.mine',
+  // Feature 24 SV-8: the recorded owner alone reads and sets; no second actor.
+  'school.institution_type.list',
+  'school.institution_type.pick',
   // Feature 36 FR-018b reads.
   'saas.cancellation_terms.organizations',
   'saas.cancellation_terms.list',
@@ -648,6 +666,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'platform.tenant.subscription_activate',
   // Feature 30 FR-052: a read; it writes nothing and names no second actor.
   'profile.claims.tenant_read',
+  // Feature 08 FR-013: list reads of the operator screens; no second actor.
+  'profile.operator_choices.schools',
+  'profile.operator_choices.profiles',
+  'profile.operator_choices.cohorts',
+  'release.cohort_membership.signed_change_list',
   // BP-TENANT-RESTRICT-001: feature-36-tenancy-lifecycle.md:99,199,228-229
   // and FIRST_SCHOOL_PORTAL_V1.md:89 name separate operator transitions,
   // not separate principals. The lift's distinct grant is not a second actor.
@@ -740,6 +763,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'academic.level_structure.read',
   'academic.subject.read',
   'academic.locale_policy.read',
+  // Feature 24 SV-4: the school list of published schema choices; a read.
+  'locale.schema_variant.in_force_list',
   // BP-LEARNER-ONBOARD-001 names one school administrator, no second actor.
   'learner.onboard.create',
   'academic.cohort.publish',

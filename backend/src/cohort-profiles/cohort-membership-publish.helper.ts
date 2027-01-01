@@ -10,6 +10,10 @@ import {
   transitionNotPermitted,
 } from './cohort-profile-lifecycle.helper';
 import type { CohortProfileLifecycleAuthorityPort } from './cohort-profile-lifecycle.port';
+import {
+  beforeMembershipEffect,
+  newestMembershipDraft,
+} from './cohort-membership-preflight.helper';
 import { writeControlAudit } from './control-plane-audit.helper';
 import type { CohortProfilesMembershipPublishDto } from './dto/cohort-profiles-membership.dto';
 
@@ -75,13 +79,13 @@ async function insertVersion(
   request: Publication,
 ) {
   const { draft } = request;
-  const published = await latestMembershipVersion(
-    tx,
-    draft.tenant_id,
-    draft.cohort_key,
+  const published = await beforeMembershipEffect(() =>
+    latestMembershipVersion(tx, draft.tenant_id, draft.cohort_key),
   );
   if (published !== draft.base_version) {
-    throw transitionConflict('STALE_BASE');
+    throw Object.assign(transitionConflict('STALE_BASE'), {
+      provenNoEffect: true,
+    });
   }
   const row = await tx.cohort_membership_versions.create({
     data: {
@@ -117,6 +121,7 @@ export async function publishMembershipDraft(
   actorId: string,
   draftId: string,
   dto: CohortProfilesMembershipPublishDto,
+  check: (tx: Prisma.TransactionClient) => Promise<void>,
 ) {
   const digest = requestDigest('cohort.membership.publish', {
     ...dto,
@@ -130,34 +135,48 @@ export async function publishMembershipDraft(
     });
   const replay = replayOrConflict(await find(), digest);
   if (replay) return replay;
-  const draft = await prisma.cohort_membership_drafts.findFirst({
-    where: { id: draftId, tenant_id: dto.tenant_id },
-    select: MEMBERSHIP_DRAFT_SELECT,
+  const request = await beforeMembershipEffect(async () => {
+    const draft = await prisma.cohort_membership_drafts.findFirst({
+      where: { id: draftId, tenant_id: dto.tenant_id },
+      select: MEMBERSHIP_DRAFT_SELECT,
+    });
+    if (!draft) throw draftNotFound();
+    if (!draft.drafted_by || draft.drafted_by === actorId) {
+      throw transitionNotPermitted('APPROVER_IS_DRAFTER');
+    }
+    return {
+      draft,
+      approverId: actorId,
+      receiptRef: dto.receipt_ref,
+      intentId: dto.intent_id,
+      digest,
+      effectiveFrom: effectiveFrom(dto.effective_from, new Date()),
+    };
   });
-  if (!draft) throw draftNotFound();
-  if (draft.drafted_by === actorId) {
-    throw transitionNotPermitted('APPROVER_IS_DRAFTER');
-  }
-  const verified = await authority.verifyChangeReceipt(
-    {
-      draft_id: draft.id,
-      tenant_id: draft.tenant_id,
-      cohort_key: draft.cohort_key,
-      status: draft.status,
-    },
-    dto.receipt_ref,
-  );
-  if (!verified) throw transitionNotPermitted('RECEIPT_UNVERIFIED');
-  const request = {
-    draft,
-    approverId: actorId,
-    receiptRef: dto.receipt_ref,
-    intentId: dto.intent_id,
-    digest,
-    effectiveFrom: effectiveFrom(dto.effective_from, new Date()),
-  };
+  const { draft } = request;
   try {
-    return await prisma.$transaction((tx) => insertVersion(tx, request));
+    return await prisma.$transaction(
+      async (tx) => {
+        await beforeMembershipEffect(async () => {
+          if (!(await newestMembershipDraft(tx, draft)))
+            throw transitionConflict('STALE_DRAFT');
+          const verified = await authority.verifyChangeReceipt(
+            {
+              draft_id: draft.id,
+              tenant_id: draft.tenant_id,
+              cohort_key: draft.cohort_key,
+              status: draft.status,
+            },
+            dto.receipt_ref,
+            tx,
+          );
+          if (!verified) throw transitionNotPermitted('RECEIPT_UNVERIFIED');
+        });
+        await check(tx);
+        return insertVersion(tx, request);
+      },
+      { isolationLevel: 'Serializable' },
+    );
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
     const winner = replayOrConflict(await find(), digest);

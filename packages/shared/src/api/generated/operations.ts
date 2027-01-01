@@ -3755,6 +3755,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/control/cohort-memberships/drafts/{draftId}/publication',
     tags: ['Release Control'],
   },
+  CohortMembershipsController_signedChanges: {
+    method: 'GET',
+    path: '/api/v1/control/cohort-memberships/drafts/{draftId}/signed-changes',
+    tags: ['Release Control'],
+  },
   CohortMembershipsController_versions: {
     method: 'GET',
     path: '/api/v1/control/cohort-memberships/versions',
@@ -9745,6 +9750,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/privacy/rights-cases/{id}',
     tags: ['Locale Policy'],
   },
+  LocalePolicySchoolVariantsController_list: {
+    method: 'GET',
+    path: '/api/v1/academic/institution-schema-variants/in-force',
+    tags: ['Locale Policy'],
+  },
   LocalePolicySettingsController_view: {
     method: 'GET',
     path: '/api/v1/settings/locale-policy',
@@ -10610,6 +10620,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/audit/operation-evidence/publications',
     tags: ['Operations evidence'],
   },
+  OperatorChoicesController_cohorts: {
+    method: 'GET',
+    path: '/api/v1/profile/operator-choices/cohorts',
+    tags: ['Cohort Profiles'],
+  },
+  OperatorChoicesController_profiles: {
+    method: 'GET',
+    path: '/api/v1/profile/operator-choices/profiles',
+    tags: ['Cohort Profiles'],
+  },
+  OperatorChoicesController_schools: {
+    method: 'GET',
+    path: '/api/v1/profile/operator-choices/schools',
+    tags: ['Cohort Profiles'],
+  },
   OperatorDraftsController_draftManifest: {
     method: 'POST',
     path: '/api/v1/control/manifest-drafts',
@@ -10634,6 +10659,46 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/ops/signals/{journey}',
     tags: ['Cohort Profiles'],
+  },
+  OptionsController_confirm: {
+    method: 'POST',
+    path: '/api/v1/subject-options/confirm',
+    tags: ['Subject options'],
+  },
+  OptionsController_draft: {
+    method: 'POST',
+    path: '/api/v1/subject-options/draft',
+    tags: ['Subject options'],
+  },
+  OptionsController_list: {
+    method: 'GET',
+    path: '/api/v1/subject-options',
+    tags: ['Subject options'],
+  },
+  OptionsController_mine: {
+    method: 'GET',
+    path: '/api/v1/subject-options/mine',
+    tags: ['Subject options'],
+  },
+  OptionsController_propose: {
+    method: 'POST',
+    path: '/api/v1/subject-options/propose',
+    tags: ['Subject options'],
+  },
+  OptionsController_publish: {
+    method: 'POST',
+    path: '/api/v1/subject-options/publish',
+    tags: ['Subject options'],
+  },
+  OptionsController_select: {
+    method: 'POST',
+    path: '/api/v1/subject-options/select',
+    tags: ['Subject options'],
+  },
+  OptionsController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/subject-options/withdraw',
+    tags: ['Subject options'],
   },
   OrganizationBillingController_cancelPlan: {
     method: 'POST',
@@ -13271,6 +13336,16 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/access/duty-rules/school/drafts/{id}/publications',
     tags: ['Access - Duty rules'],
+  },
+  SchoolInstitutionTypeController_list: {
+    method: 'GET',
+    path: '/api/v1/organization/school-institution-types',
+    tags: ['Organization'],
+  },
+  SchoolInstitutionTypeController_pick: {
+    method: 'POST',
+    path: '/api/v1/organization/school-institution-types/{id}',
+    tags: ['Organization'],
   },
   SchoolMoveController_move: {
     method: 'POST',
@@ -15931,6 +16006,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/transport/handover-authorities',
     tags: ['Transport handover authorities'],
   },
+  TransportHandoverAuthoritiesController_learners: {
+    method: 'GET',
+    path: '/api/v1/transport/handover-authorities/learners',
+    tags: ['Transport handover authorities'],
+  },
   TransportHandoverAuthoritiesController_list: {
     method: 'GET',
     path: '/api/v1/transport/handover-authorities',
@@ -16184,6 +16264,21 @@ export const API_OPERATIONS = {
   TvetCompetencyProgrammesController_createReference: {
     method: 'POST',
     path: '/api/v1/tvet/programs/{programId}/unit-references',
+    tags: ['TVET'],
+  },
+  TvetCompetencyReadsController_attempts: {
+    method: 'GET',
+    path: '/api/v1/tvet/students/{studentId}/units/{unitKey}/attempts',
+    tags: ['TVET'],
+  },
+  TvetCompetencyReadsController_awardDecisions: {
+    method: 'GET',
+    path: '/api/v1/tvet/students/{studentId}/awards/decisions',
+    tags: ['TVET'],
+  },
+  TvetCompetencyReadsController_ruleVersion: {
+    method: 'GET',
+    path: '/api/v1/tvet/competency-rule-versions/{ruleVersionId}',
     tags: ['TVET'],
   },
   TvetCompetencyUnitsController_createVersion: {

@@ -34,13 +34,19 @@ jest.setTimeout(300_000);
 type Row = Record<string, unknown>;
 
 interface Caller {
+  students?: Row[];
   grants?: Row[];
   revoked?: boolean;
   actingAt?: string;
   user?: Row;
 }
 
-function database({ grants = [], revoked, actingAt = SCHOOL }: Caller) {
+function database({
+  students,
+  grants = [],
+  revoked,
+  actingAt = SCHOOL,
+}: Caller) {
   const seeded = world();
   const held = grants.map((grant) =>
     seeded.seed({ role: null, principal_id: PERSON, ...grant }),
@@ -75,6 +81,7 @@ function database({ grants = [], revoked, actingAt = SCHOOL }: Caller) {
       ...none,
       findUnique: () => Promise.resolve({ status: 'active', is_active: true }),
     },
+    students: listed(students ?? []),
     tenant_security_settings: none,
     public_users: none,
     user_sessions: none,
@@ -128,6 +135,34 @@ async function menu(caller: Caller): Promise<string[]> {
     await app.close();
   }
 }
+
+it('J081 publishes mine only to an active linked learner in their own session', async () => {
+  const link = {
+    id: PERSON,
+    profile_id: PERSON,
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+    current_status: 'active',
+    deleted_at: null,
+  };
+  const mine = 'academic.options.mine';
+  expect(await menu({ students: [link] })).toContain(mine);
+  for (const changed of [
+    { profile_id: 'other' },
+    { tenant_id: 'foreign' },
+    { organization_id: 'sibling' },
+    { deleted_at: new Date() },
+  ])
+    expect(await menu({ students: [{ ...link, ...changed }] })).not.toContain(
+      mine,
+    );
+  expect(
+    await menu({
+      students: [link],
+      user: { impersonationSessionId: 'support' },
+    }),
+  ).not.toContain(mine);
+});
 
 const day = 86_400_000;
 const nomination = (family: string, over: Row = {}): Row => ({

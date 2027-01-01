@@ -9730,6 +9730,36 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/jurisdiction-profiles/tenants',
     tags: ['Locale Policy'],
   },
+  LocalePolicyLegalHoldController_draft: {
+    method: 'POST',
+    path: '/api/v1/privacy/legal-holds/drafts',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyLegalHoldController_drafts: {
+    method: 'GET',
+    path: '/api/v1/privacy/legal-holds/drafts',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyLegalHoldController_lift: {
+    method: 'POST',
+    path: '/api/v1/privacy/legal-holds/{id}/lift',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyLegalHoldController_list: {
+    method: 'GET',
+    path: '/api/v1/privacy/legal-holds',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyLegalHoldController_people: {
+    method: 'GET',
+    path: '/api/v1/privacy/legal-holds/people',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyLegalHoldController_publish: {
+    method: 'POST',
+    path: '/api/v1/privacy/legal-holds/drafts/{id}/publish',
+    tags: ['Locale Policy'],
+  },
   LocalePolicyLevelStructureController_create: {
     method: 'POST',
     path: '/api/v1/academic/level-structures',

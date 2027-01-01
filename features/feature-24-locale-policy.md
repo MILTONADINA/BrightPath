@@ -118,6 +118,17 @@ These rows refine LC-002 and LC-006 for `jurisdiction_profiles`.
 - **JP-3 (content).** The text of a law is never written by us. A profile carries references into the approved matrix, the date it takes effect and who supplied the matrix (`supplied_by`, required on every new draft).
 - **JP-4 (screen).** Operators pick the tenant and the publication to replace from lists and never enter an identifier. It is reached from Provisioning status in the operator menu and is in no release build.
 
+#### Legal hold routes (audit J128) PROVISIONAL
+
+These rows replace the capability half of LC-002 for `privacy_legal_holds`: `privacy.erasure.approve` and `privacy.case.read` are retired and held by nobody (feature 30 FR-089), so a design that asks for them would admit nobody.
+
+- **LH-1 (routes).** Under `privacy/legal-holds`: draft a hold with its reason, publish another person's draft, lift a hold, list drafts and holds, and a paged pick list of the school's learners and staff (keyset, at most 100). Requirement `BP-PRIVACY-LEGAL-HOLD-001`, pending registration, on no release list. Its applicability cells (all thirteen APPLIES) were set by the builder without a signed receipt; the owner confirms before main.
+- **LH-2 (who).** Every route asks for the stored nomination of the family `privacy.legal_hold` at the school the request names, drafting included. A role label, a nomination at another school or tenant and a support session are refused. Writes also need the live second factor of the session.
+- **LH-3 (references).** A learner is named by the learner record id and a staff member by the account id, picked from the list; nothing is typed.
+- **LH-4 (own record).** Nobody drafts, publishes or lifts a hold about themselves, including through a learner record linked to their account.
+- **LH-5 (newest draft).** Only the newest draft about a person in a school is published (LC-010).
+- A hold stops deletion and export-and-delete. It never stops reading.
+
 #### Schema variant routes (audit J049, J050) PROVISIONAL
 
 J049 and J050 name a schema variant and no route created one. These rows refine LC-002 and LC-006 for `institution_schema_variants` only; jurisdiction profiles keep no route and the refusing port. The variant catalogue has no tenant and no school: every school reads it, so no school or tenant actor writes it.

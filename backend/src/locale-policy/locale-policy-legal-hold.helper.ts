@@ -11,6 +11,7 @@ import {
   INVITE_APPROVER,
   LifecycleRefusalException,
 } from './locale-policy-lifecycle.refusal';
+import { isOwnSubject } from './locale-policy-legal-hold-people.helper';
 import { localePolicyNotFound } from './locale-policy-request';
 
 type Tx = Prisma.TransactionClient;
@@ -82,7 +83,7 @@ const owned = (scope: HoldScope) => ({
   organization_id: scope.organizationId,
 });
 
-async function requireNamedApprover(
+export async function requireNamedApprover(
   approvers: NamedApproverPort,
   tx: Tx,
   scope: HoldScope,
@@ -135,7 +136,7 @@ export async function insertHoldDraft(
   scope: HoldScope,
   dto: LocalePolicyDraftLegalHoldDto,
 ): Promise<LocalePolicyLegalHoldDraftDto> {
-  if (dto.subject_ref === scope.actorId)
+  if (await isOwnSubject(tx, scope.tenantId, dto.subject_ref, scope.actorId))
     throw new LifecycleRefusalException('LOCALE.HOLD.SELF_SUBJECT');
   if (dto.supersedes_hold_id) {
     const base = await tx.privacy_legal_holds.findFirst({
@@ -181,13 +182,21 @@ export async function publishHoldDraft(
       INVITE_APPROVER,
     );
   await requireNamedApprover(approvers, tx, scope);
-  if (draft.subject_ref === scope.actorId)
+  if (await isOwnSubject(tx, scope.tenantId, draft.subject_ref, scope.actorId))
     throw new LifecycleRefusalException('LOCALE.HOLD.SELF_SUBJECT');
   const published = await tx.privacy_legal_hold_publications.findFirst({
     where: { draft_id: draftId, ...owned(scope) },
   });
   if (published)
     throw new LifecycleRefusalException('LOCALE.LIFECYCLE.ALREADY_PUBLISHED');
+  // LC-010: only the newest draft about this person in this school is placed.
+  const newest = await tx.privacy_legal_hold_drafts.findFirst({
+    where: { ...owned(scope), subject_ref: draft.subject_ref },
+    orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+    select: { id: true },
+  });
+  if (newest && newest.id !== draft.id)
+    throw new LifecycleRefusalException('LOCALE.LIFECYCLE.STALE_BASE');
   const now = new Date();
   if (draft.expires_at && draft.expires_at <= now)
     throw new LifecycleRefusalException('LOCALE.HOLD.NOT_ACTIVE');
@@ -245,7 +254,7 @@ export async function liftHold(
   await requireNamedApprover(approvers, tx, scope);
   if (hold.created_by === scope.actorId)
     throw new LifecycleRefusalException('LOCALE.HOLD.LIFT_BY_PLACER');
-  if (hold.subject_ref === scope.actorId)
+  if (await isOwnSubject(tx, scope.tenantId, hold.subject_ref, scope.actorId))
     throw new LifecycleRefusalException('LOCALE.HOLD.SELF_SUBJECT');
   if (!inForce(hold, new Date()))
     throw new LifecycleRefusalException('LOCALE.HOLD.NOT_ACTIVE');

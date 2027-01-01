@@ -43,6 +43,7 @@ describe('feature 24 FR-008 applicability and projections', () => {
         pending: ![
           'BP-ACADEMIC-LEVEL-001',
           'BP-JURISDICTION-PROFILE-PUBLISH-001',
+          'BP-PRIVACY-LEGAL-HOLD-001',
         ].includes(requirement),
       });
       expect(requirementActivatable(requirement)).toBe(!pending);

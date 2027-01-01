@@ -51,6 +51,17 @@ async function setup() {
     privacy_legal_hold_lifts: memory.db.privacy_legal_hold_lifts,
     privacy_legal_holds: memory.db.privacy_legal_holds,
     locale_policy_effect_intents: memory.db.locale_policy_effect_intents,
+    // The write fence's second-factor read answers a proven session.
+    $queryRaw: (query: unknown, ...values: unknown[]) =>
+      JSON.stringify(query).includes('auth_mfa_elevations')
+        ? Promise.resolve([
+            { factor_id: 'f', elevated_at: new Date(), principal_epoch: 1 },
+          ])
+        : (
+            approvers.db as unknown as {
+              $queryRaw: (...a: unknown[]) => Promise<unknown>;
+            }
+          ).$queryRaw(query, ...values),
     $transaction: async (work: (tx: object) => Promise<unknown>) => {
       inTransaction = true;
       try {
@@ -67,6 +78,7 @@ async function setup() {
       tenant_id: TENANT,
     });
   const actor = (actorId: string) => ({
+    sessionId: 'session-test',
     tenantId: TENANT,
     actorId,
     scope: { tenantWide: false, organizationIds: [SCHOOL] },

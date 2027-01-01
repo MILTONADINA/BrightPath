@@ -163,29 +163,29 @@ export const LOCALE_POLICY_OPERATIONS = [
   },
   {
     id: 'PRIVACY_HOLD_DRAFT',
-    requirement: 'BP-RIGHTS-ERASE-001',
-    capability: 'privacy.erasure.approve',
+    requirement: 'BP-PRIVACY-LEGAL-HOLD-001',
+    capability: null,
     idempotency: 'ZERO_OR_ONE',
     admitted: false,
   },
   {
     id: 'PRIVACY_HOLD_PUBLISH',
-    requirement: 'BP-RIGHTS-ERASE-001',
-    capability: 'privacy.case.read',
+    requirement: 'BP-PRIVACY-LEGAL-HOLD-001',
+    capability: null,
     idempotency: 'ZERO_OR_ONE',
     admitted: false,
   },
   {
     id: 'PRIVACY_HOLD_LIFT',
-    requirement: 'BP-RIGHTS-ERASE-001',
-    capability: 'privacy.case.read',
+    requirement: 'BP-PRIVACY-LEGAL-HOLD-001',
+    capability: null,
     idempotency: 'ZERO_OR_ONE',
     admitted: false,
   },
   {
     id: 'PRIVACY_HOLD_READ',
-    requirement: 'BP-RIGHTS-ERASE-001',
-    capability: 'privacy.case.read',
+    requirement: 'BP-PRIVACY-LEGAL-HOLD-001',
+    capability: null,
     idempotency: 'NONE',
     admitted: false,
   },
@@ -195,17 +195,11 @@ export type LocalePolicyOperationId =
   (typeof LOCALE_POLICY_OPERATIONS)[number]['id'];
 
 /**
- * No route mounts these (their controllers are not part of the join); the
- * services keep the ids for intent records. Admission refuses them in every
- * runtime.
+ * Operations no route mounts; admission refuses them in every runtime. Empty
+ * since the legal-hold routes were registered.
  */
 export const UNMOUNTED_LOCALE_OPERATIONS: ReadonlySet<LocalePolicyOperationId> =
-  new Set([
-    'PRIVACY_HOLD_DRAFT',
-    'PRIVACY_HOLD_PUBLISH',
-    'PRIVACY_HOLD_LIFT',
-    'PRIVACY_HOLD_READ',
-  ]);
+  new Set<LocalePolicyOperationId>();
 
 export function localePolicyOperation(
   id: LocalePolicyOperationId,
@@ -254,6 +248,7 @@ export const LOCALE_POLICY_APPLICABILITY: Record<
   'BP-ACADEMIC-LEVEL-001': OWNER_SETTLED_ALL_APPLIES,
   'BP-ACADEMIC-SUBJECT-001': ATOMIC,
   'BP-JURISDICTION-PROFILE-PUBLISH-001': BUILDER_SET_UNSIGNED_ALL_APPLIES,
+  'BP-PRIVACY-LEGAL-HOLD-001': BUILDER_SET_UNSIGNED_ALL_APPLIES,
   'BP-RIGHTS-ERASE-001': ATOMIC,
   'BP-RIGHTS-INTAKE-001': ATOMIC,
   'BP-SAFEGUARDING-DOMAIN-BOUNDARY-001': cells([13]),

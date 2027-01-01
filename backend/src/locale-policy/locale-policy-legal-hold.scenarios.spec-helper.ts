@@ -4,8 +4,9 @@ import type { PrismaService } from '../prisma/prisma.service';
 import type { NamedApproverPort } from './locale-policy-authority.ports';
 import { activeHold, executeItem } from './locale-policy-erasure.helper';
 import { LocalePolicyLegalHoldService } from './locale-policy-legal-hold.service';
+import { openFence } from './locale-policy-variant-lifecycle.scenarios.spec-helper';
 
-/** STAFF drafts; FIRST and SECOND were named by every school; UNNAMED was not. */
+/** STAFF drafts; STAFF, FIRST and SECOND were named by every school (LH-2). */
 export const STAFF: string = randomUUID();
 export const FIRST: string = randomUUID();
 export const SECOND: string = randomUUID();
@@ -14,7 +15,8 @@ export const UNNAMED: string = randomUUID();
 export const approvers: NamedApproverPort = {
   isNamedApprover: (_school, family, person) =>
     Promise.resolve(
-      family === 'privacy.legal_hold' && [FIRST, SECOND].includes(person),
+      family === 'privacy.legal_hold' &&
+        [STAFF, FIRST, SECOND].includes(person),
     ),
 };
 
@@ -25,6 +27,7 @@ export interface School {
 
 const intent = () => `intent-${randomUUID()}`;
 const actor = (school: School, actorId: string) => ({
+  sessionId: 'session-test',
   tenantId: school.tenantId,
   actorId,
   scope: { tenantWide: false, organizationIds: [school.organizationId] },
@@ -34,7 +37,8 @@ export function legalHoldScenarios(
   db: () => PrismaService,
   seedSchool: (tenantId?: string) => Promise<School>,
 ): void {
-  const service = () => new LocalePolicyLegalHoldService(db(), approvers);
+  const service = () =>
+    new LocalePolicyLegalHoldService(db(), approvers, openFence);
   const draftDto = (school: School, over: Record<string, unknown> = {}) => ({
     intent_id: intent(),
     organization_id: school.organizationId,

@@ -136,7 +136,11 @@ describe('feature 24 lifecycles change only their own tables', () => {
       actorId,
       scope: { tenantWide: false, organizationIds: [school.organizationId] },
     });
-    const service = new LocalePolicyLegalHoldService(prisma, approvers);
+    const service = new LocalePolicyLegalHoldService(
+      prisma,
+      approvers,
+      openFence,
+    );
     return changedBy(async () => {
       const draft = await service.draft(actor(STAFF), {
         intent_id: intent(),

@@ -19,6 +19,7 @@ const CRITERIA = Array.from(
 const SETTLED = [
   'BP-ACADEMIC-LEVEL-001',
   'BP-JURISDICTION-PROFILE-PUBLISH-001',
+  'BP-PRIVACY-LEGAL-HOLD-001',
 ];
 
 describe('FR-008 applicability register and backend-owned vocabulary', () => {
@@ -27,6 +28,7 @@ describe('FR-008 applicability register and backend-owned vocabulary', () => {
       'BP-ACADEMIC-LEVEL-001',
       'BP-ACADEMIC-SUBJECT-001',
       'BP-JURISDICTION-PROFILE-PUBLISH-001',
+      'BP-PRIVACY-LEGAL-HOLD-001',
       'BP-RIGHTS-ERASE-001',
       'BP-RIGHTS-INTAKE-001',
       'BP-SAFEGUARDING-DOMAIN-BOUNDARY-001',

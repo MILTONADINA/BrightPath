@@ -6,6 +6,8 @@ import type {
   LocalePolicyLegalHoldPageQueryDto,
   LocalePolicyLiftLegalHoldDto,
 } from './dto/locale-policy-legal-hold.dto';
+import type { LocalePolicyHoldPeopleQueryDto } from './dto/locale-policy-legal-hold-people.dto';
+import { holdPeople } from './locale-policy-legal-hold-people.helper';
 import {
   NAMED_APPROVER,
   type NamedApproverPort,
@@ -20,6 +22,7 @@ import {
   insertHoldDraft,
   liftHold,
   publishHoldDraft,
+  requireNamedApprover,
   type HoldScope,
 } from './locale-policy-legal-hold.helper';
 import type { LocalePolicyActor } from './locale-policy-level-structure.service';
@@ -30,19 +33,24 @@ import {
 } from './locale-policy-lifecycle.helper';
 import type { LocalePolicyOperationId } from './locale-policy-operations.catalogue';
 import { assertSchoolInScope } from './locale-policy-request';
+import { LocalePolicyWriteFence } from './locale-policy-write-fence';
+
+type HoldActor = LocalePolicyActor & { sessionId: string | null };
 
 /**
- * J128: the lifecycle of privacy_legal_holds (school data). Staff draft, a
- * person the school named publishes, a different person than the placer lifts.
+ * J128: the lifecycle of privacy_legal_holds (school data). A person the school
+ * named places a hold with a reason, another named person publishes it, and a
+ * named person who did not place it lifts it.
  */
 @Injectable()
 export class LocalePolicyLegalHoldService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(NAMED_APPROVER) private readonly approvers: NamedApproverPort,
+    private readonly fence: LocalePolicyWriteFence,
   ) {}
 
-  draft(actor: LocalePolicyActor, dto: LocalePolicyDraftLegalHoldDto) {
+  draft(actor: HoldActor, dto: LocalePolicyDraftLegalHoldDto) {
     return this.write(
       actor,
       dto.organization_id,
@@ -52,7 +60,7 @@ export class LocalePolicyLegalHoldService {
   }
 
   publish(
-    actor: LocalePolicyActor,
+    actor: HoldActor,
     draftId: string,
     organizationId: string,
     dto: LocalePolicyIntentDto,
@@ -66,7 +74,7 @@ export class LocalePolicyLegalHoldService {
   }
 
   lift(
-    actor: LocalePolicyActor,
+    actor: HoldActor,
     holdId: string,
     organizationId: string,
     dto: LocalePolicyLiftLegalHoldDto,
@@ -109,13 +117,26 @@ export class LocalePolicyLegalHoldService {
     return recordPage(rows, query.limit, holdDraftView);
   }
 
+  people(actor: LocalePolicyActor, query: LocalePolicyHoldPeopleQueryDto) {
+    assertSchoolInScope(actor.scope, query.organization_id);
+    return holdPeople(
+      this.prisma,
+      { tenantId: actor.tenantId, organizationId: query.organization_id },
+      query,
+    );
+  }
+
   private scoped(actor: LocalePolicyActor, organizationId: string) {
     assertSchoolInScope(actor.scope, organizationId);
     return { tenant_id: actor.tenantId, organization_id: organizationId };
   }
 
+  /**
+   * LC-009, in the writing transaction: the lock of the school's holds, then
+   * the second factor and the nomination read again, then the intent.
+   */
   private async write<T extends object>(
-    actor: LocalePolicyActor,
+    actor: HoldActor,
     organizationId: string,
     intent: {
       operation: LocalePolicyOperationId;
@@ -138,8 +159,15 @@ export class LocalePolicyLegalHoldService {
     });
     return mapLifecycleRace(
       () =>
-        this.prisma.$transaction((tx) =>
-          runWithLocalePolicyIntent(
+        this.prisma.$transaction(async (tx) => {
+          await this.fence.hold(
+            tx,
+            `legal_holds:${organizationId}`,
+            actor.actorId,
+            actor.sessionId,
+          );
+          await requireNamedApprover(this.approvers, tx, scope);
+          return runWithLocalePolicyIntent(
             tx,
             {
               ...scope,
@@ -148,8 +176,8 @@ export class LocalePolicyLegalHoldService {
               digest,
             },
             () => effect(tx, scope),
-          ),
-        ),
+          );
+        }),
       'LOCALE.HOLD.NOT_ACTIVE',
     );
   }

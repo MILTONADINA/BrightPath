@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:41d7dbb4b6f56b13d2f0a91b631ae450edc5a4244a2dd6987ece67ef58b07be0",
-  "count": 3562,
+  "digest": "sha256:4ad6f4b25d5198ea62616fc622638019e3596f5d4dbb5d0816be9268b10895b8",
+  "count": 3568,
   "unclassified_count": 67,
   "operations": [
     {
@@ -17209,6 +17209,39 @@
       ],
       "public_marker": false,
       "source": "backend/src/principal/principal.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/privacy/legal-holds",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/privacy/legal-holds",
+      "owning_module": "locale-policy",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/locale-policy/locale-policy-legal-hold.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/privacy/legal-holds/drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/privacy/legal-holds/drafts",
+      "owning_module": "locale-policy",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/locale-policy/locale-policy-legal-hold.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/privacy/legal-holds/people",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/privacy/legal-holds/people",
+      "owning_module": "locale-policy",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/locale-policy/locale-policy-legal-hold.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/privacy/restrictions",
@@ -41304,6 +41337,39 @@
       ],
       "public_marker": false,
       "source": "backend/src/principal/principal-hod.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/privacy/legal-holds/:id/lift",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/privacy/legal-holds/:id/lift",
+      "owning_module": "locale-policy",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/locale-policy/locale-policy-legal-hold.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/privacy/legal-holds/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/privacy/legal-holds/drafts",
+      "owning_module": "locale-policy",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/locale-policy/locale-policy-legal-hold.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/privacy/legal-holds/drafts/:id/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/privacy/legal-holds/drafts/:id/publish",
+      "owning_module": "locale-policy",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/locale-policy/locale-policy-legal-hold.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/privacy/restrictions",

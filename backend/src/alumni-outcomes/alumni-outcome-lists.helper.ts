@@ -10,6 +10,7 @@ import type { AlumniOutcomesChapterListQueryDto as PageQuery } from './dto/alumn
 function pageOf<R extends { id: string }>(rows: R[], limit: number) {
   const data = rows.slice(0, limit);
   return {
+    pagination: 'LIVE_KEYSET' as const,
     data,
     next_cursor: rows.length > limit ? data[data.length - 1].id : null,
   };

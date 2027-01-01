@@ -4,6 +4,7 @@ import { ErrorCode as F49ErrorCode } from '../common/errors/error-codes';
 import {
   COMPLETE_DEFINITION as F49_DEFINITION,
   CTX as F49_CTX,
+  directRun,
 } from '../alumni-outcomes/alumni-outcomes.spec-helper';
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -403,12 +404,17 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive', () => {
     ).toMatchObject({ id: 'value-1', metric_id: 'm-1' });
 
     // Correction withdraws the claim (state flip + audit), never edits a value.
-    const withdrawn = await service.withdraw(F49_CTX, 'm-1', {
-      organization_id: 'o-1',
-      expected_version: 1,
-      reason_code: 'CORRECTION',
-      correction_ref: 'COR-1',
-    } as never);
+    const withdrawn = await service.withdraw(
+      F49_CTX,
+      'm-1',
+      {
+        organization_id: 'o-1',
+        expected_version: 1,
+        reason_code: 'CORRECTION',
+        correction_ref: 'COR-1',
+      } as never,
+      directRun,
+    );
     expect(withdrawn).toEqual({ id: 'm-1', state: 'WITHDRAWN', version: 2 });
     expect(
       tx.alumni_metric_definitions.updateMany.mock.calls[0][0],

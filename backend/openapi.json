@@ -315234,6 +315234,12 @@
       "AlumniOutcomesMetricListPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
@@ -315246,6 +315252,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "next_cursor"
         ]
@@ -315287,6 +315294,12 @@
       "AlumniOutcomesCohortListPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
@@ -315299,6 +315312,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "next_cursor"
         ]
@@ -316842,6 +316856,12 @@
       "AlumniJourneyRecordPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
@@ -316854,6 +316874,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "next_cursor"
         ]

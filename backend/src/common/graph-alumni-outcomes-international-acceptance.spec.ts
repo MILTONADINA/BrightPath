@@ -61,6 +61,7 @@ import { alumniEventCapacityConflict } from '../alumni/alumni-registration.helpe
 import {
   COMPLETE_DEFINITION,
   CTX,
+  directRun,
 } from '../alumni-outcomes/alumni-outcomes.spec-helper';
 
 type Fn = jest.Mock;
@@ -98,6 +99,8 @@ function prismaDouble(
 function clientOver(double: Double) {
   return prismaClientDouble({
     alumni_evidence_publications: double.alumni_evidence_publications,
+    // FR-021: no journey evidence has ended.
+    alumni_journey_record_endings: { findFirst: jest.fn() },
     alumni_journey_evidence: double.alumni_journey_evidence,
     alumni_metric_definitions: double.alumni_metric_definitions,
     alumni_metric_values: double.alumni_metric_values,
@@ -972,12 +975,17 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL acceptance', () => {
         const stale = metricsWorld();
         expect(
           await codeOf(() =>
-            stale.service.withdraw(CTX, 'm-1', {
-              organization_id: CTX.organizationId,
-              expected_version: 1,
-              reason_code: 'CORRECTION',
-              correction_ref: 'COR-1',
-            } as never),
+            stale.service.withdraw(
+              CTX,
+              'm-1',
+              {
+                organization_id: CTX.organizationId,
+                expected_version: 1,
+                reason_code: 'CORRECTION',
+                correction_ref: 'COR-1',
+              } as never,
+              directRun,
+            ),
           ),
         ).toBe(ErrorCode.ALUMNI_OUTCOMES_VERSION_CONFLICT);
         expect(stale.prisma.tx.audit_logs.create).not.toHaveBeenCalled();

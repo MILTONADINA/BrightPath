@@ -19,6 +19,9 @@ export class AlumniOutcomesMetricOptionDto {
 }
 
 export class AlumniOutcomesMetricListPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [AlumniOutcomesMetricOptionDto] })
   data!: AlumniOutcomesMetricOptionDto[];
 
@@ -48,6 +51,9 @@ export class AlumniOutcomesCohortOptionDto {
 }
 
 export class AlumniOutcomesCohortListPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [AlumniOutcomesCohortOptionDto] })
   data!: AlumniOutcomesCohortOptionDto[];
 

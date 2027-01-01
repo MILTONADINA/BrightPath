@@ -93,6 +93,7 @@ export async function journeyRecordPage(
   });
   const page = rows.slice(0, limit);
   return {
+    pagination: 'LIVE_KEYSET' as const,
     data: await Promise.all(
       page.map((row) => journeyRecordView(prisma, ctx, row.id)),
     ),

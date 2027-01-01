@@ -95,6 +95,9 @@ export class AlumniJourneyRecordDto {
 }
 
 export class AlumniJourneyRecordPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [AlumniJourneyRecordDto] })
   data!: AlumniJourneyRecordDto[];
 

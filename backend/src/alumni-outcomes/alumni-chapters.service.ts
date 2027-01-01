@@ -1,9 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
 import type { OutcomeRunner } from './alumni-outcome-act.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import {
   AlumniOutcomesContext,
   auditAlumniOutcomes,

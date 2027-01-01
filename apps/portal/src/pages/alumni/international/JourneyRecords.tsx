@@ -42,7 +42,7 @@ export function JourneyRecords({ school }: { school: string }) {
             disabled={cursors.length === 0}
             onClick={() => setCursors((c) => c.slice(0, -1))}
           >
-            Newer records
+            Previous page
           </Button>
           <Button
             variant="outlined"
@@ -51,7 +51,7 @@ export function JourneyRecords({ school }: { school: string }) {
               page?.next_cursor && setCursors((c) => [...c, page.next_cursor as string])
             }
           >
-            Older records
+            Next page
           </Button>
         </Box>
       </>

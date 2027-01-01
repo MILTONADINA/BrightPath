@@ -21089,6 +21089,11 @@ MUST hold at most 100, and the cursor MUST be bound to the list and the school.
 A role label without a stored grant, another school, another tenant and a
 support session MUST be refused.
 
+**Falsified by:** a pick list answered to a person with only a role label, to a
+support session, or for a school the grant does not name or another tenant; a row
+with more than an id and a name; a page above 100; or a cursor of one list or
+school accepted by another.
+
 **Why:** a form that cannot list its references asks the person to type an
 identifier, and widening an administrative read to fill it hands a preparer
 records the act does not need.

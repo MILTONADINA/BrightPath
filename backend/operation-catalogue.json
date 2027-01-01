@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:5d6bf519e79fdc1dc35c3b119e62d7421ce6bc258c6a1093a8f2ee7e283cf148",
-  "count": 3557,
+  "digest": "sha256:a593b31a39872bb213c7d68a8f38f61d85b20dec6bc65786b75f2d438a86789a",
+  "count": 3562,
   "unclassified_count": 67,
   "operations": [
     {
@@ -4064,7 +4064,7 @@
       "owning_module": "analytics",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "PlatformPerformanceDutyGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -7725,6 +7725,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/content/documents-manager.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/employment-exit/staff",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/employment-exit/staff",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/employment-exit-subjects.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/enrollments",
@@ -15683,6 +15697,20 @@
       "source": "backend/src/finance/payments-gateway.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/payments/initiations",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/payments/initiations",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/payment-status/payment-status.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/payments/intents",
       "surface": "backend-http",
       "method": "GET",
@@ -15713,6 +15741,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/finance-collection/provider/provider-intent.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/payments/status/:reference",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/payments/status/:reference",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/payment-status/payment-status.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/payroll/payslips",
@@ -16275,6 +16317,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/platform.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/performance",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/performance",
+      "owning_module": "platform-performance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformPerformanceDutyGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform-performance/platform-performance.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/plan-entitlements",
@@ -19017,6 +19073,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/staff/employment-exit-custody.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/staff/:id/employment-transitions/current",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/staff/:id/employment-transitions/current",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/employment-current-transition.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/staff/:id/is-homeroom-teacher/:classId",

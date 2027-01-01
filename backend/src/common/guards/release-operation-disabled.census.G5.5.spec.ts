@@ -123,9 +123,11 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/access/duty-rules/platform/drafts',
   // Features 55 and 56 (api.replay.effect.indeterminate_list): no release may
   // run it yet; owner confirms before main.
+  // merge-receipts/verifier-b0101-observability-replay.json; supervisor ruling 2026-12-23.
   'GET /api/v1/api-replay/effects/indeterminate',
   // Features 55 and 56 (api.replay.status.read): no release may run it
   // yet; owner confirms before main.
+  // merge-receipts/verifier-b0101-observability-replay.json; supervisor ruling 2026-12-23.
   'GET /api/v1/api-replay/intents/:intentId',
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.draft_list).
@@ -143,12 +145,15 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/control/manifests',
   // Features 55 and 56 (provider.callback.receipt.list): no release may run it
   // yet; owner confirms before main.
+  // merge-receipts/verifier-b0101-observability-replay.json; supervisor ruling 2026-12-23.
   'GET /api/v1/integrations/callbacks/receipts',
   // Features 55 and 56 (provider.callback.receipt.read): no release may run it
   // yet; owner confirms before main.
+  // merge-receipts/verifier-b0101-observability-replay.json; supervisor ruling 2026-12-23.
   'GET /api/v1/integrations/callbacks/receipts/:id',
   // Features 55 and 56 (ops.signals.read): no release may run it
   // yet; owner confirms before main.
+  // merge-receipts/verifier-b0101-observability-replay.json; supervisor ruling 2026-12-23.
   'GET /api/v1/ops/signals',
   'GET /api/v1/platform/cancellation-terms/:tenantId/versions',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
@@ -193,6 +198,7 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/access/duty-rules/platform/drafts/:id/publications',
   // Features 55 and 56 (api.replay.effect.reconcile): no release may run it
   // yet; owner confirms before main.
+  // merge-receipts/verifier-b0101-observability-replay.json; supervisor ruling 2026-12-23.
   'POST /api/v1/api-replay/effects/:effectId/reconcile',
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.draft).
@@ -211,6 +217,7 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/control/manifests/:id/transitions',
   // Features 55 and 56 (provider.callback.reconcile): no release may run it
   // yet; owner confirms before main.
+  // merge-receipts/verifier-b0101-observability-replay.json; supervisor ruling 2026-12-23.
   'POST /api/v1/integrations/callbacks/receipts/:id/reconcile',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.

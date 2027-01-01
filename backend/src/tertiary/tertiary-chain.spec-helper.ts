@@ -189,7 +189,7 @@ export async function chain(): Promise<Chain> {
           roles: ['school_administrator', 'registrar', 'super_admin'],
         };
         const snapshot = {
-          kind: 'request',
+          kind: 'request' as const,
           subjectId: sub,
           tenantId: state.tenant,
           leafSchoolId: SCHOOL,
@@ -202,7 +202,7 @@ export async function chain(): Promise<Chain> {
           takenAt: new Date().toISOString(),
           mfa: { sessionProven: state.proven },
         };
-        attachSnapshot(req, snapshot as never);
+        attachSnapshot(req, snapshot);
         return true;
       },
     })

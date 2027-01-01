@@ -36,8 +36,8 @@ export function OfferAnswerForm({ organizationId, decisionId, offerVersion, appl
   const save = useMutation({
     mutationFn: (content: AnswerContent) =>
       answerOffer(decisionId, content, intentFor({ decisionId, ...content })),
-    onSuccess: (_data, content) => {
-      settle({ decisionId, ...content });
+    // The id is kept after success: a second press is a replay, never a second write.
+    onSuccess: () => {
       setFailure(null);
       void queryClient.invalidateQueries({ queryKey: admissionsKeys.all });
     },

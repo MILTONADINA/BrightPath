@@ -166,6 +166,14 @@ describe('b0101 enrolment from the case', () => {
     await waitFor(() => expect(onEnrolled).toHaveBeenCalledWith('enrolment-1'));
   });
 
+  it('sends the same intent when pressed again after a success', async () => {
+    api.post.mockResolvedValue({ data: { id: 'enrolment-1' } });
+    mount();
+    await enrol(1);
+    await enrol(2);
+    expect(bodies()[1].intent_id).toBe(bodies()[0].intent_id);
+  });
+
   it('shows a missing policy as a refusal that saved nothing', async () => {
     api.post.mockRejectedValue(answered(409, 'TERTIARY.POLICY.MISSING'));
     mount();

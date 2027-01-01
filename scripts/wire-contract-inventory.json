@@ -3335,7 +3335,7 @@
       "table": "subscription_addons",
       "field": "price_monthly",
       "kind": "Decimal",
-      "serializer": "backend/src/finance/finance-subscription-catalog.service.ts:56"
+      "serializer": "backend/src/finance/finance-subscription-catalog.service.ts:29"
     },
     {
       "model": "subscription_invoices",
@@ -3384,21 +3384,21 @@
       "table": "subscription_payments",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance/finance-platform-writes.service.ts:172"
+      "serializer": "backend/src/finance/finance-platform-writes.service.ts:170"
     },
     {
       "model": "subscription_plans",
       "table": "subscription_plans",
       "field": "price_annually",
       "kind": "Decimal",
-      "serializer": "backend/src/finance/finance-platform-writes.service.ts:65"
+      "serializer": "NONE"
     },
     {
       "model": "subscription_plans",
       "table": "subscription_plans",
       "field": "price_monthly",
       "kind": "Decimal",
-      "serializer": "backend/src/finance/finance-platform-writes.service.ts:65"
+      "serializer": "NONE"
     },
     {
       "model": "subscription_terms",

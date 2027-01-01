@@ -163,9 +163,6 @@ export const proveCountryProfileRead: Prover = async (
         },
         findUnique: () => Promise.resolve({ status: 'PROPOSAL' }),
       },
-      tenant_country_profile_selections: {
-        findFirst: () => Promise.resolve(null),
-      },
     });
     const controller = new CountryProfilesController(
       new CountryProfilesService(

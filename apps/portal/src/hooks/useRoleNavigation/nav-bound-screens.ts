@@ -59,6 +59,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Fee Drafts", href: "/finance/collection/fee-drafts", icon: EditNoteIcon },
   { label: "Issue Fees", href: "/finance/collection/issue", icon: ReceiptLongIcon },
   { label: "Record Settlement", href: "/finance/adjustments/settlements/new", icon: PointOfSaleIcon },
+  { label: "Payments", href: "/finance/payments", icon: ReceiptLongIcon },
   { label: "Reversals", href: "/finance/collection/reversals", icon: UndoIcon },
   { label: "Finance Corrections", href: "/finance/adjustments/corrections", icon: RuleIcon },
   { label: "Ledger Reports", href: "/finance/adjustments/reports", icon: SummarizeIcon },

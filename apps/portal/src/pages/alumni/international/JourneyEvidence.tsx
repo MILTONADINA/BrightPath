@@ -32,6 +32,7 @@ import {
   type AlumniJourneyPage,
 } from '@/lib/api/alumni-international';
 import { InternationalStatePanel } from './InternationalStatePanel';
+import { JourneyRecords } from './JourneyRecords';
 import { failureViewState, useAlumniOrganizationId } from './international-scope';
 import { CLAIM_LABEL, claimReasonLabel, EVIDENCE_CLAIMS, modeLabel } from './international-labels';
 
@@ -54,7 +55,7 @@ function ClaimStatusChip({ decision }: { decision: AlumniClaimDecision }) {
 function ClaimsTable({ claims }: { claims: AlumniClaimDecision[] }) {
   const ordered = [
     ...EVIDENCE_CLAIMS.map((c) => claims.find((d) => d.claim === c)).filter(
-      (d): d is AlumniClaimDecision => !!d,
+      (d): d is AlumniClaimDecision => !!d
     ),
     ...claims.filter((d) => !EVIDENCE_CLAIMS.includes(d.claim)),
   ];
@@ -71,14 +72,20 @@ function ClaimsTable({ claims }: { claims: AlumniClaimDecision[] }) {
         <TableBody>
           {ordered.map((d) => (
             <TableRow key={d.claim} data-testid={`claim-${d.claim}`}>
-              <TableCell component="th" scope="row">{CLAIM_LABEL[d.claim] ?? d.claim}</TableCell>
-              <TableCell><ClaimStatusChip decision={d} /></TableCell>
+              <TableCell component="th" scope="row">
+                {CLAIM_LABEL[d.claim] ?? d.claim}
+              </TableCell>
+              <TableCell>
+                <ClaimStatusChip decision={d} />
+              </TableCell>
               <TableCell>
                 {d.reasons.length === 0 ? (
                   'Evidence records present'
                 ) : (
                   <Box component="ul" sx={{ m: 0, pl: 2 }}>
-                    {d.reasons.map((r) => <li key={r}>{claimReasonLabel(r)}</li>)}
+                    {d.reasons.map((r) => (
+                      <li key={r}>{claimReasonLabel(r)}</li>
+                    ))}
                   </Box>
                 )}
               </TableCell>
@@ -107,7 +114,9 @@ function JourneysTable({ page }: { page: AlumniJourneyPage }) {
         <TableBody>
           {page.data.map((j) => (
             <TableRow key={j.id} data-testid={`journey-${j.id}`}>
-              <TableCell component="th" scope="row">{j.journey}</TableCell>
+              <TableCell component="th" scope="row">
+                {j.journey}
+              </TableCell>
               <TableCell>{j.surface}</TableCell>
               <TableCell>{j.admitted_in_profile ?? 'Not admitted'}</TableCell>
               <TableCell>{modeLabel(j.declared_mode)}</TableCell>
@@ -149,8 +158,10 @@ export default function JourneyEvidence() {
 
   let body: ReactElement;
   if (!isOnline) body = <InternationalStatePanel state="offline" subject="journey evidence" />;
-  else if (!organizationId) body = <InternationalStatePanel state="denied" subject="journey evidence" />;
-  else if (query.isLoading) body = <InternationalStatePanel state="loading" subject="journey evidence" />;
+  else if (!organizationId)
+    body = <InternationalStatePanel state="denied" subject="journey evidence" />;
+  else if (query.isLoading)
+    body = <InternationalStatePanel state="loading" subject="journey evidence" />;
   else if (query.error) {
     const state = failureViewState(classifyAlumniInternationalError(query.error));
     body = (
@@ -197,7 +208,9 @@ export default function JourneyEvidence() {
           <Button
             variant="outlined"
             disabled={!page.next_cursor}
-            onClick={() => page.next_cursor && setCursors((c) => [...c, page.next_cursor as string])}
+            onClick={() =>
+              page.next_cursor && setCursors((c) => [...c, page.next_cursor as string])
+            }
             sx={TARGET}
           >
             Next page
@@ -210,7 +223,9 @@ export default function JourneyEvidence() {
   return (
     <Box component="main" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box>
-        <Typography variant="h4" component="h1">Alumni journey evidence</Typography>
+        <Typography variant="h4" component="h1">
+          Alumni journey evidence
+        </Typography>
         <Typography color="text.secondary">
           Reviewer view. A claim is supported only by evidence records for an admitted journey.
         </Typography>
@@ -221,6 +236,9 @@ export default function JourneyEvidence() {
         recovery evidence.
       </Alert>
       {body}
+      {isOnline && organizationId && (
+        <JourneyRecords key={organizationId} school={organizationId} />
+      )}
     </Box>
   );
 }

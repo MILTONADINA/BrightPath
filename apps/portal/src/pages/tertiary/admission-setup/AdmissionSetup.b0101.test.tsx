@@ -1,5 +1,5 @@
 /**
- * b0101: policy, offering and application screens. Real pages, transport stub
+ * b0101, G5.2 / INV-VERIFY-191: policy, offering and application screens. Real pages, transport stub
  * only. Every reference is picked from a server list; an unknown outcome keeps
  * the intent; another school's list is never shown.
  */
@@ -120,16 +120,31 @@ describe('b0101 policies', () => {
     expect(bodies()[0]).toMatchObject({ organization_id: ORG, draft_version: 2 });
   });
 
-  it('keeps the intent after a lost answer', async () => {
-    api.post.mockRejectedValue(new Error('Network Error'));
+  const twice = async (failure: unknown, said: string) => {
+    api.post.mockRejectedValue(failure);
     mount(() => <PoliciesPage />);
     const button = await screen.findByRole('button', { name: /Publish/ });
     fireEvent.click(button);
-    expect(await screen.findByRole('alert')).toHaveTextContent('could not confirm');
+    expect(await screen.findByRole('alert')).toHaveTextContent(said);
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
-    expect(bodies()[1].intent_id).toBe(bodies()[0].intent_id);
+    return bodies().map((body) => body.intent_id);
+  };
+
+  it.each([
+    ['a lost answer', new Error('Network Error')],
+    ['a 500', { response: { status: 500, data: {} } }],
+    ['a 408', { response: { status: 408, data: {} } }],
+  ])('keeps the intent after %s', async (_name, failure) => {
+    const [first, second] = await twice(failure, 'could not confirm');
+    expect(second).toBe(first);
+  });
+
+  it('ends the intent on a coded 4xx refusal', async () => {
+    const refused = { response: { status: 409, data: { code: 'TERTIARY.STATE.CONFLICT' } } };
+    const [first, second] = await twice(refused, 'changed since you opened it');
+    expect(second).not.toBe(first);
   });
 });
 

@@ -792,6 +792,11 @@
     "pages/tenancy-lifecycle/platform/TrialStartDialog.tsx": {
       "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through saveFailureMessage (INV-VERIFY-191 fix in lifecycle-screen-shared.ts), but no receipt suite drives this screen yet."
     },
+    "pages/tertiary/admission-setup/useSetupWrite.ts": {
+      "suites": [
+        "pages/tertiary/admission-setup/AdmissionSetup.b0101.test.tsx"
+      ]
+    },
     "pages/tertiary/admissions/case-step-api.ts": {
       "suites": [
         "pages/tertiary/admissions/CaseNextStep.b0101.test.tsx"

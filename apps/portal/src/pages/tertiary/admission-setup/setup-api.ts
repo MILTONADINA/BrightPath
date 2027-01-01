@@ -37,13 +37,3 @@ export async function fetchPage<T>(
   const response = await backendApi.get<Page<T>>(`/tertiary/${path}`, { params });
   return response.data;
 }
-
-/** One write, identified by its intent both in the body and the header. */
-export async function send<T>(path: string, content: object, intentId: string): Promise<T> {
-  const response = await backendApi.post<T>(
-    `/tertiary/${path}`,
-    { ...content, intent_id: intentId },
-    { headers: { 'Idempotency-Key': intentId } },
-  );
-  return response.data;
-}

@@ -2,7 +2,17 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { savedNothing, stepFailureMessage, useContentIntent } from '../admissions/case-step-api';
-import { send } from './setup-api';
+import { backendApi } from '@/lib/backend-api';
+
+/** One write, identified by its intent both in the body and the header. */
+async function send<T>(path: string, content: object, intentId: string): Promise<T> {
+  const response = await backendApi.post<T>(
+    `/tertiary/${path}`,
+    { ...content, intent_id: intentId },
+    { headers: { 'Idempotency-Key': intentId } },
+  );
+  return response.data;
+}
 
 export function useSetupWrite<T = unknown>(onSaved?: (result: T) => void) {
   const client = useQueryClient();

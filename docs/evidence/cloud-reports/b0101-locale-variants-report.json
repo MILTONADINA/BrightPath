@@ -2,16 +2,15 @@
   "brief": "b0101-locale-variants",
   "verdict": "PARTIAL",
   "base": "origin/dev 487a994598",
-  "head": "ee4597c406 (code head; this report is the one commit after it)",
+  "head": "5f014d4cac (code head; this report is the one commit after it)",
   "items": {
     "J126": {
       "final": false,
       "was_there": "Screen, menu link from provisioning, routes and lifecycle services for schema variants.",
-      "built": "Grant and second factor read again after the lock in the writing transaction; one intent per content on the screen; only the newest draft is published, marked in the list and offered by the screen.",
+      "built": "Grant and second factor read again after the lock in the writing transaction; one intent per content on the screen; only the newest draft is published, marked in the list and offered by the screen. Portal tests: an older draft is not offered (red with the check removed) and an undone edit sends the same intent.",
       "missing": [
-        "No portal test for the variant form's intent id or for the hidden older draft (apps/portal/src/pages/platform/schema-variants/SchemaVariantsPage.tsx).",
         "No portal test walks from the menu to the screen as a holder of only the grant.",
-        "No red-before recorded for the is_newest mark, provenNoEffect or replay tests."
+        "No red-before recorded for the server is_newest mark, provenNoEffect or replay tests."
       ]
     },
     "J127": {
@@ -27,25 +26,31 @@
     "J128": {
       "final": false,
       "was_there": "Tables, service and helper; deletion, tenant deletion plan and rights cases already obey a hold; no route and no screen.",
-      "built": "Routes, named-approver guard, in-transaction re-read, newest-draft rule, own-record refusal, people pick list, school screen, menu entry for a named person. Backend whole way over the real guard chain.",
+      "built": "Routes, named-approver guard, in-transaction re-read, newest-draft rule, own-record refusal, people pick list, school screen, menu entry for a named person. Backend whole way over the real guard chain. The draft list marks published and newest, and the screen offers only a draft awaiting publication.",
       "missing": [
         "No portal test walks from the menu to the screen.",
         "A successful replay of a stored answer cannot be driven in the PGlite harness (the connection drops after the duplicate key); only the refusal after losing the nomination or the proof is tested.",
         "Hold rows show a name only for people on the first page of 100 of each pick list, else a short reference (apps/portal/src/pages/settings/legal-holds/LegalHoldsPage.tsx).",
         "The intent-id test exists for the place form only, not for lift or publish.",
-        "No release-catalogue row for the new operations."
+        "No release-catalogue row for the new operations.",
+        "The whole-way test reads the hold registers; it does not drive a deletion or an export-and-delete being refused.",
+        "The hold guard is not registered as decider in the G3.3 census.",
+        "The staff branch of the people pick list is untested.",
+        "The write routes also carry @RequireMfaProof, as dev's variant routes do: a lapsed proof is answered MFA_REQUIRED by the global guard before SECURITY.STEP_UP.REQUIRED, which is the code the portal prompts on. Not driven with the global guard."
       ]
     },
     "J050": {
       "final": false,
       "was_there": "Supersede route admitted by the school administrator's stored role grant, label-only refusal test, and AC-005 and AC-006 subject tests.",
-      "built": "Proof and role grant read again inside the supersede transaction.",
+      "built": "Proof and role grant read again inside the supersede transaction; a lapsed proof refuses with provenNoEffect (StepUpRefusal), so the key is released.",
       "missing": [
         "The BP-GLOBAL-AC-005 and AC-006 applicability cells of BP-ACADEMIC-SUBJECT-001 stay PENDING (backend/src/locale-policy/locale-policy-operations.catalogue.ts, LOCALE_POLICY_APPLICABILITY). The spec keeps cell values for the owner (features/feature-24-locale-policy.md, STRUCT-GLOBAL-AC-PENDING), so the route stays refused in every runtime. Needs the owner's receipt.",
         "No tests added per applicability cell beyond those on dev.",
         "Create and archive do not re-read in the transaction (locale-policy-subject.service.ts).",
         "The portal supersede form does not keep one intent id through an undone edit (apps/portal/src/pages/settings/locale-policy/LocaleTransitionActions.tsx:60).",
-        "The supersede re-read is tested with stand-ins, not over HTTP; no red-before."
+        "The supersede re-read is tested with stand-ins, not over HTTP; no red-before.",
+        "A stored supersede answer is replayed on the role grant alone: a lapsed second factor is not read again on replay.",
+        "apps/portal/src/tests/version-actions/portal-version-actions.test.tsx, the portal proof for the supersede actions, is red (2 tests) on clean dev and on this branch."
       ]
     }
   },
@@ -55,12 +60,14 @@
     "backend jest src/common src/release-catalogue src/billing/subject src/settings src/privacy-rights src/auth (after J128 routes)": "head 48 failed, 20173 passed; clean dev 45 failed, 20176 passed; the 3 more are the G5.5 pin",
     "backend jest src/ux-journeys src/approver-grants": "head 10 failed, 516 passed; clean dev 10 failed, 514 passed",
     "backend G3.3 census, first-half operations, separation-of-duty": "4 failed, 410 passed on head and on clean dev, same names",
-    "portal full suite": "Test Files 14 failed | 3512 passed; Tests 41 failed | 31050 passed; the same tests fail on clean dev",
+    "portal full suite": "Test Files 14 failed | 3512 passed; Tests 41 failed | 31050 passed; the same tests fail on clean dev (run at ee4597c406)",
     "backend tsc": "0 errors",
     "portal typecheck": "portal typecheck: 0 errors",
     "J126 red before": "2 failed, 2 passed (Expected 403 Received 201)",
     "J128 red before": "a nomination revoked or a proof run out while the write waits: Expected 403 Received 201; older draft published: Expected 409 Received 201",
-    "not run": "the whole backend suite and the gate script"
+    "not run": "the whole backend suite and the gate script",
+    "after the last commit": "backend jest src/locale-policy 408/408; repo-contract locale-policy 88/88; portal SchemaVariants and legal-holds 14/14; portal typecheck 0 errors",
+    "failure bodies compared with dev": "jest src/ux-journeys src/approver-grants, portal-capability-id-census and no-api-service-worker-cache: the same, apart from one line number in nav-bound-screens.ts"
   },
   "reds_by_name": [
     "Pin count only: compiledBindings 3472 -> 3483 (release-operation-disabled.census.G5.5.pins.json); three G5.5 tests",
@@ -74,7 +81,8 @@
     "J128: the hold operations move from BP-RIGHTS-ERASE-001 to BP-PRIVACY-LEGAL-HOLD-001.",
     "J128: 'the school's privacy grant' is the stored nomination privacy.legal_hold, because privacy.erasure.approve and privacy.case.read are retired and held by nobody. Drafting needs it too.",
     "J128: newest draft is judged per school and person, so two separate grounds drafted at once leave only the newer publishable.",
-    "J126 and J127: 'newest' is per kind and code (variants) and per tenant (profiles)."
+    "J126 and J127: 'newest' is per kind and code (variants) and per tenant (profiles).",
+    "J128: the drafter, who wrote the reason, may lift a hold; only its publisher may not (LC-005, dev's wiring spec). The brief's 'another person lifts it' is read as another than the publisher."
   ],
   "changed_assertions": [
     "FR-008 spec and repo-contract: two new requirement keys are free of PENDING cells",
@@ -86,5 +94,5 @@
     "FR-010 prototypeModulesAbsent and everyBoundScreenEntry: the legal-holds binding added",
     "subject controller cov spec and three route specs: the new write check provided"
   ],
-  "hand_written_lines": "76 files, +2875 -107, generated files and this report excluded"
+  "hand_written_lines": "78 files, +2983 -113, generated files and this report excluded"
 }

@@ -9200,6 +9200,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/tenants/{tenantId}/lifecycle',
     tags: ['Tenancy Lifecycle'],
   },
+  LmsAccessController_draft: {
+    method: 'POST',
+    path: '/api/v1/lms/access/{family}/drafts',
+    tags: ['LMS Access'],
+  },
+  LmsAccessController_list: {
+    method: 'GET',
+    path: '/api/v1/lms/access/{family}',
+    tags: ['LMS Access'],
+  },
+  LmsAccessController_publish: {
+    method: 'POST',
+    path: '/api/v1/lms/access/{family}/publication',
+    tags: ['LMS Access'],
+  },
   LmsAssignmentAuditController_decide: {
     method: 'POST',
     path: '/api/v1/lms/assignments/{id}/lateness/{factId}/consequence',

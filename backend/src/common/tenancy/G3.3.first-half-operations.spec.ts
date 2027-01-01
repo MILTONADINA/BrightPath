@@ -44,6 +44,7 @@ import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import { controlAuthorityMatrix } from '../testing/control-authority-matrix.spec-helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
+import { proveAccess } from './G3.3.access-rows.spec-helper';
 import { CronSecretGuard } from '../guards/cron-secret.guard';
 import { MFA_PROOF_MODE_KEY } from '../../auth/mfa-proof.decorator';
 import { RecentReauthGuard } from '../../auth/recent-reauth.guard';
@@ -219,6 +220,7 @@ const PROVERS = {
   SUBJECT_DESIGNATION: proveSubjectDesignation,
   SCHOOL_RECORD: proveSchoolRecord,
   LEARNER_RECORD: proveLearnerRecord,
+  LMS_ACCESS: proveAccess,
   RECORD_CHOICES: proveRecordChoices,
   ASSIGNMENT_APPROVER: proveAssignmentApprover,
   HIRE_EXISTING_MEMBER: proveHireExistingMember,
@@ -620,6 +622,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'institution.milestone_definition.version.publish',
     'institution.milestone_definition.version.list',
   ],
+  // J145/J146: exercise both nominees through every mounted operation.
+  // merge-receipts/verifier-codex-old-access-round2-1231.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  LMS_ACCESS: ['lms.access.list', 'lms.access.draft', 'lms.access.publish'],
   LEARNER_RECORD: [
     'learner.achievement_record.version.draft',
     'learner.certificate_record.version.draft',

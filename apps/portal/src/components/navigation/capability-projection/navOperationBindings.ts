@@ -161,6 +161,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Feature 03 LearnerRecordsPage calls /learner-records; drafting is the
   // activity result, participation or certificate grant (FR-018).
   '/records/learners': 'activity.result.record',
+  '/records/learning-access': 'lms.access.list',
   '/records/lms-governance': 'lms.governance.lms_capability_profile.manage',
   '/records/evidence-holds': 'file.evidence_hold.manage',
   '/platform-admin/webhook-retention': 'ops.webhook_retention.manage',

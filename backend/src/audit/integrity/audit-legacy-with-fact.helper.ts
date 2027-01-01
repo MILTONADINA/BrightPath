@@ -24,6 +24,8 @@ export type AuditLogWithFactTx = AuditLogTx & AuditFactTx;
 export async function writeAuditWithFact(
   tx: AuditLogWithFactTx,
   args: {
+    /** The chain needs organizations.id when it differs from schools.id. */
+    organizationId?: string;
     data: Prisma.audit_logsUncheckedCreateInput & {
       tenant_id: string;
       school_id: string;
@@ -40,7 +42,7 @@ export async function writeAuditWithFact(
     tx,
     userMutationFact({
       tenantId: data.tenant_id,
-      organizationId: data.school_id,
+      organizationId: args.organizationId ?? data.school_id,
       operation: data.action,
       actorId: data.user_id,
       targetRef: `${data.resource_type}:${data.resource_id}`,

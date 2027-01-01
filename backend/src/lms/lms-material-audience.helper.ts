@@ -1,8 +1,8 @@
-import type { PrismaService } from '../prisma/prisma.service';
+import type { Prisma } from '@prisma/client';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 async function enrolledClassIds(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   tenantId: string,
   studentIds: string[],
 ): Promise<string[]> {
@@ -34,7 +34,7 @@ export interface MaterialAudience {
 }
 
 export async function enrolledAudience(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   tenantId: string,
   studentIds: string[],
 ): Promise<MaterialAudience> {

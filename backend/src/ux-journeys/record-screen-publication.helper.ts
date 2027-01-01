@@ -33,6 +33,8 @@ export const RECORD_SCREEN_APPROVER_LISTS: Readonly<
   'security.retention_policy': 'security.retention_policy.draft.read',
   'security.round_assignments': 'security.round.assignment.read',
   'institution.programme': 'university.programme.draft_list',
+  'lms.guardian_access': 'lms.access.list',
+  'lms.accommodations': 'lms.access.list',
   'academic.subject_catalogue': 'academic.subject_catalogue.draft_list',
 });
 

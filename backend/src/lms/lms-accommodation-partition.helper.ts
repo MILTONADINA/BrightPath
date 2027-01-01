@@ -32,7 +32,32 @@ export async function assertAccommodationPartition(
     where: { id: partitionId, ...scope },
     select: { id: true },
   });
-  if (found) return;
+  if (found) {
+    if (!organizationId)
+      throw new NotFoundException('Accommodation policy not found');
+    // Rank all decisions on the owner, not just approvals on this pointer.
+    // A replacement or withdrawal cannot resurrect an older approval.
+    const active = await tx.$queryRaw<{ id: string }[]>`
+      SELECT p.id FROM public.lms_accommodation_partitions p
+      JOIN LATERAL (
+        SELECT a.record_ref, a.state, a.effective_from, a.effective_until, a.policy_id
+        FROM public.lms_accommodation_decisions a
+        WHERE a.tenant_id = p.tenant_id AND a.organization_id = p.organization_id
+          AND a.owner_ref = p.owner_ref
+        ORDER BY a.version_no DESC LIMIT 1
+      ) d ON d.record_ref = p.id
+      JOIN LATERAL (
+        SELECT v.* FROM public.lms_access_policy_versions v
+        WHERE v.tenant_id=p.tenant_id AND v.organization_id=p.organization_id
+          AND v.family='lms_accommodation' ORDER BY v.version_no DESC LIMIT 1
+      ) policy ON policy.id=d.policy_id AND policy.state='approved'
+        AND policy.effective_from<=statement_timestamp() AND policy.effective_until>statement_timestamp()
+      WHERE p.tenant_id = ${tenantId}::uuid AND p.organization_id = ${organizationId}::uuid
+        AND p.id = ${partitionId}::uuid AND d.state = 'approved'
+        AND d.effective_from <= statement_timestamp() AND statement_timestamp() < d.effective_until`;
+    if (active[0]?.id === found.id) return;
+    throw new NotFoundException('Accommodation policy not found');
+  }
   const configured = await tx.lms_accommodation_partitions.findFirst({
     where: scope,
     select: { id: true },

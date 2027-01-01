@@ -9355,6 +9355,33 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:classes.class.create',
   },
   ...WAVE_A1_CATALOGUE_ENTRIES,
+  // Feature 66 J145/J146. PENDING_REGISTRATION; neither family is released.
+  ...(['list', 'draft', 'publish'] as const).map((kind) => ({
+    ...waveA1Entry(
+      `lms.access.${kind}`,
+      {
+        list: 'GET /api/v1/lms/access/:family',
+        draft: 'POST /api/v1/lms/access/:family/drafts',
+        publish: 'POST /api/v1/lms/access/:family/publication',
+      }[kind],
+      kind,
+      {
+        subject: 'protected LMS access decision',
+        data_class: 'TENANT_LEARNER_RECORD',
+        requirement_id: 'BP-LMS-ACCESS-DECISIONS-001',
+        acceptance_ids: ['BP-LMS-ACCESS-DECISIONS-AC-001'],
+        drafting: 'school-named approver for this exact family',
+        publishing: 'a second school-named approver for this family',
+      },
+    ),
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'school-named-approver',
+      'manifest-admission',
+      ...(kind === 'list' ? [] : ['intent-idempotency']),
+    ],
+  })),
   // J143/J144/J190: school review only, pending registration, no release list.
   ...(['sources', 'history', 'publish'] as const).map(
     (action): CatalogueEntry => {

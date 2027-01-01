@@ -1,3 +1,4 @@
+import { materialSnapshot } from './lms-material-snapshot.helper';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -75,44 +76,46 @@ export class LmsReadsService {
   ): Promise<CourseMaterialView[]> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
-    const where: Prisma.course_materialsWhereInput = { tenant_id: tenantId };
-    const access = await materialAccessWhereForCaller(
-      this.prisma,
-      userId,
-      tenantId,
-      roles,
-    );
-    if (access.length === 0) return [];
-    where.AND = [{ OR: access }];
-    if (filter.courseId) where.course_id = filter.courseId;
-    if (filter.subjectId) where.subject_id = filter.subjectId;
-    if (filter.classId) where.class_id = filter.classId;
-    const rows = await this.prisma.course_materials.findMany({
-      where,
-      orderBy: [{ display_order: 'asc' }, { created_at: 'desc' }],
-      take: 1000,
+    return materialSnapshot(this.prisma, roles, async (tx) => {
+      const where: Prisma.course_materialsWhereInput = { tenant_id: tenantId };
+      const access = await materialAccessWhereForCaller(
+        tx,
+        userId,
+        tenantId,
+        roles,
+      );
+      if (access.length === 0) return [];
+      where.AND = [{ OR: access }];
+      if (filter.courseId) where.course_id = filter.courseId;
+      if (filter.subjectId) where.subject_id = filter.subjectId;
+      if (filter.classId) where.class_id = filter.classId;
+      const rows = await tx.course_materials.findMany({
+        where,
+        orderBy: [{ display_order: 'asc' }, { created_at: 'desc' }],
+        take: 1000,
+      });
+      return rows.map((m) => ({
+        id: m.id,
+        tenant_id: m.tenant_id,
+        organization_id: m.organization_id,
+        course_id: m.course_id,
+        subject_id: m.subject_id,
+        class_id: m.class_id,
+        title: m.title,
+        description: m.description,
+        material_type: m.material_type,
+        file_url: m.file_url,
+        external_url: m.external_url,
+        file_size_bytes:
+          m.file_size_bytes == null ? null : Number(m.file_size_bytes),
+        duration_seconds: m.duration_seconds,
+        uploaded_by: m.uploaded_by,
+        visibility: m.visibility ?? 'students_only',
+        display_order: m.display_order,
+        created_at: m.created_at.toISOString(),
+        updated_at: m.updated_at.toISOString(),
+      }));
     });
-    return rows.map((m) => ({
-      id: m.id,
-      tenant_id: m.tenant_id,
-      organization_id: m.organization_id,
-      course_id: m.course_id,
-      subject_id: m.subject_id,
-      class_id: m.class_id,
-      title: m.title,
-      description: m.description,
-      material_type: m.material_type,
-      file_url: m.file_url,
-      external_url: m.external_url,
-      file_size_bytes:
-        m.file_size_bytes == null ? null : Number(m.file_size_bytes),
-      duration_seconds: m.duration_seconds,
-      uploaded_by: m.uploaded_by,
-      visibility: m.visibility ?? 'students_only',
-      display_order: m.display_order,
-      created_at: m.created_at.toISOString(),
-      updated_at: m.updated_at.toISOString(),
-    }));
   }
 
   /**

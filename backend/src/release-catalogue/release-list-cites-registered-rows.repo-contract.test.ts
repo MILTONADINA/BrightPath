@@ -34,6 +34,27 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // J145/J146: protected access is not admitted pending registration.
+  // merge-receipts/verifier-access-a9a6d453e8.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'lms.access.list',
+    requirement: 'BP-LMS-ACCESS-DECISIONS-001',
+    binding: 'GET /api/v1/lms/access/:family',
+    ledger: 'J145/J146',
+  },
+  {
+    operation: 'lms.access.draft',
+    requirement: 'BP-LMS-ACCESS-DECISIONS-001',
+    binding: 'POST /api/v1/lms/access/:family/drafts',
+    ledger: 'J145/J146',
+  },
+  {
+    operation: 'lms.access.publish',
+    requirement: 'BP-LMS-ACCESS-DECISIONS-001',
+    binding: 'POST /api/v1/lms/access/:family/publication',
+    ledger: 'J145/J146',
+  },
   // J143/J144/J190 BM-242: school review has no registered requirement; disabled.
   // Review: merge-receipts/verifier-codex-old-governance-a9a6d453e8.json
   // supervisor ruling 2026-12-23, owner confirms before main

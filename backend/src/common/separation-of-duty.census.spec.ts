@@ -392,6 +392,13 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'learner.record.version.publish',
     proofs: ['src/students/learner-records/learner-record-achievement.spec.ts'],
   },
+  // J145/J146: only a second nominee can publish the draft.
+  // merge-receipts/verifier-codex-old-access-round2-1231.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'lms.access.publish',
+    proofs: ['src/lms/access-grants/access-route.spec.ts'],
+  },
   // J143/J144/J190: only another holder publishes or withdraws the draft.
   // Review file: merge-receipts/verifier-codex-old-governance-land.json.
   // supervisor ruling 2026-12-23, owner confirms before main
@@ -890,6 +897,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'learner.certificate_record.version.draft',
   'learner.team_membership_record.version.draft',
   'learner.record.version.list',
+  // J145/J146: neither drafts nor reads confer access; publication does.
+  // merge-receipts/verifier-codex-old-access-round2-1231.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'lms.access.draft',
+  'lms.access.list',
   // J143/J144/J190: reads; they confer nothing.
   // Review file: merge-receipts/verifier-codex-old-governance-land.json.
   // supervisor ruling 2026-12-23, owner confirms before main

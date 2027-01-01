@@ -486,6 +486,7 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
   ...WAVE_F_ERROR_ROWS.filter((row) => row.code.startsWith('LMS_GOVERNANCE.')),
   ...COHORT_CLASS_ERROR_ROWS,
   ...WAVE_A2_ERROR_ROWS,
+  ...WAVE_F_ERROR_ROWS.filter((row) => row.code.startsWith('LMS.ACCESS.')),
   ...WAVE_C1_ERROR_ROWS,
   ...WAVE_B_ERROR_ROWS,
   ...COMM_LIFECYCLE_ERROR_ROWS,

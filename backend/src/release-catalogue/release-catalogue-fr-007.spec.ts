@@ -16,6 +16,12 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  // J145/J146: pin disabled school decision routes pending registration.
+  // merge-receipts/verifier-access-a9a6d453e8.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'lms.access.list': 'GET /api/v1/lms/access/:family',
+  'lms.access.draft': 'POST /api/v1/lms/access/:family/drafts',
+  'lms.access.publish': 'POST /api/v1/lms/access/:family/publication',
   // J143/J144/J190 BM-242: pending registration, no release admission.
   // merge-receipts/verifier-codex-old-governance-a9a6d453e8.json
   // supervisor ruling 2026-12-23, owner confirms before main

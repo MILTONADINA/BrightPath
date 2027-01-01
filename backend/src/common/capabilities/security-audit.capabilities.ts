@@ -3,10 +3,11 @@
  * (system), search, export, exceptional support disclosure and checkpoint
  * administration are distinct, and role rank grants none of them by itself.
  *
- * Grants are deny-by-default: OWNER-GRANT-001 has not decided which roles hold
- * them, and BP-AUDIT-EXPORT-001 is disabled in FIRST_SCHOOL_PORTAL_V1. Until a
- * signed decision fills this table every export, verify, grant-approval and
- * platform-audit operation answers the identity-opaque denial.
+ * Role grants are deny-by-default: OWNER-GRANT-001 has not decided which roles
+ * hold them, so this table stays empty. Export is admitted by a stored named
+ * school grant and a platform read by the signed roster duty (FR-001); verify
+ * and exceptional grants stay refused. BP-AUDIT-EXPORT-001 stays disabled in
+ * FIRST_SCHOOL_PORTAL_V1.
  */
 export const SECURITY_AUDIT_CAPABILITIES = {
   EXPORT: 'audit.export',
@@ -39,6 +40,22 @@ export const SECURITY_AUDIT_CAPABILITY_SOURCE = Symbol(
 
 export interface SecurityAuditCapabilitySource {
   holds(roles: readonly string[], capability: SecurityAuditCapability): boolean;
+  /**
+   * The acting school when the REAL signed-in person holds `audit.export`
+   * there by stored grant, else none; `tx` re-reads inside a transaction.
+   * Present: roles never decide the export. The caller refuses impersonation.
+   */
+  exportSchools?(
+    question: {
+      tenantId: string;
+      userId: string;
+      sessionId: string | null;
+      actingSchoolId: string | null;
+    },
+    tx?: unknown,
+  ): Promise<string[]>;
+  /** Present: the roster duty decides a platform read, never a role. */
+  platformRead?(personId: string, sessionId: string | null): Promise<boolean>;
 }
 
 export const deniedByDefaultSecurityAuditCapabilities: SecurityAuditCapabilitySource =

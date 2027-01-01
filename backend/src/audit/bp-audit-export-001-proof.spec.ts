@@ -142,6 +142,8 @@ describe('BP-AUDIT-EXPORT-001 FR-001 export authorization, scope and receipt', (
           return Promise.resolve({ id: 'r-1' });
         }),
       },
+      // The per-intent lock.
+      $executeRaw: jest.fn(),
       $transaction: jest.fn(),
     };
     prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>

@@ -286,8 +286,10 @@ export async function moduleOver(
   world: GrantWorld,
   imports: NonNullable<ModuleMetadata['imports']>,
   user: Row = {},
+  /** Ports no deployment has yet (a signing key), replaced for one spec. */
+  ports: [symbol, unknown][] = [],
 ) {
-  const module = await Test.createTestingModule({ imports })
+  const builder = Test.createTestingModule({ imports })
     // Application-wide services the route does not use (queue, encryption,
     // configuration): an empty double, never the binding under test.
     // Only missing classes are doubled; an optional injection token stays
@@ -313,8 +315,10 @@ export async function moduleOver(
         };
         return true;
       },
-    })
-    .compile();
+    });
+  for (const [token, value] of ports)
+    builder.overrideProvider(token).useValue(value);
+  const module = await builder.compile();
   const app = module.createNestApplication();
   await app.init();
   return app;

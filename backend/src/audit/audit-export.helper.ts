@@ -22,6 +22,11 @@ export interface AuditExportActor {
    * when it no longer holds. Without it a download stops at the next boundary.
    */
   revalidate?: (organizationId: string | null) => Promise<void>;
+  /** The stored authority and second factor, read on the writing transaction. */
+  revalidateInWrite?: (
+    organizationId: string | null,
+    tx: unknown,
+  ) => Promise<void>;
 }
 
 /** Another tenant's or school's snapshot is identity-opaque 404. */

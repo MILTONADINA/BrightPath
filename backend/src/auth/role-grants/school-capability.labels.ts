@@ -372,6 +372,9 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'ict.ticket.read': 'Read support tickets',
     'ict.ticket.status': 'Check support ticket status',
   },
+  'Audit evidence': {
+    'audit.export': 'Export audit evidence',
+  },
   Library: {
     'library.catalogue.write': 'Add and change library titles',
     'library.copy.write': 'Register and retire book copies',

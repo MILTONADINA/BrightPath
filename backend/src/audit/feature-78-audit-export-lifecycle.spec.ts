@@ -179,6 +179,7 @@ describe('feature 78 FR-005 audit export lifecycle (backend half, see the test t
     // Acknowledged: snapshot (recipient, destination, ack, expiry) and receipt in one transaction.
     const order: string[] = [];
     const created = {
+      $executeRaw: jest.fn(),
       audit_export_snapshots: {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn(({ data }: { data: Record<string, unknown> }) => {

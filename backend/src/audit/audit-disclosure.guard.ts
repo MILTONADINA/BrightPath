@@ -66,14 +66,19 @@ export class AuditDisclosureGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<AuditRequestLike>();
     const principal = auditPrincipalFromRequest(req);
     if (options.scope === 'platform') {
-      if (
-        principal.impersonating ||
-        !principal.userId ||
-        !this.capabilities.holds(
-          principal.roles,
-          SECURITY_AUDIT_CAPABILITIES.PLATFORM_READ,
-        )
-      ) {
+      const held =
+        !principal.impersonating &&
+        !!principal.userId &&
+        (this.capabilities.platformRead
+          ? await this.capabilities.platformRead(
+              principal.userId,
+              req.user?.sessionId ?? null,
+            )
+          : this.capabilities.holds(
+              principal.roles,
+              SECURITY_AUDIT_CAPABILITIES.PLATFORM_READ,
+            ));
+      if (!held) {
         await recordPlatformReadDenial(this.prisma, {
           req,
           actorId: principal.userId,

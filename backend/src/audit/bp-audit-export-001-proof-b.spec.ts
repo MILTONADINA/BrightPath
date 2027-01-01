@@ -213,6 +213,8 @@ describe('BP-AUDIT-EXPORT-001 BP-EXPORT-001 FR-005 export lifecycle: confirmatio
     // 2. creation with acknowledgement: recipient/destination/ack/expiry and receipt in one transaction.
     const order: string[] = [];
     const created = {
+      // The per-intent lock.
+      $executeRaw: jest.fn(),
       audit_export_snapshots: {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest

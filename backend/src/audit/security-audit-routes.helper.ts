@@ -1,6 +1,7 @@
 import { StreamableFile } from '@nestjs/common';
 import { Readable } from 'stream';
 import type { Response } from 'express';
+import { beforeWrite } from '../common/errors/before-write.helper';
 import { UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -17,8 +18,8 @@ import { attachmentDisposition } from '../common/security-content/context-encode
 
 /**
  * BP-AUDIT-EXPORT-001 evidence export (FR-001, FR-002, FR-005). Every route
- * needs the distinct `audit.export` capability (deny-by-default until
- * OWNER-GRANT-001) and, for support principals, an active exceptional grant;
+ * needs the distinct `audit.export` capability (the stored school grant,
+ * FR-001) and, for support principals, an active exceptional grant;
  * a denial is identity-opaque. Disabled in FIRST_SCHOOL_PORTAL_V1. Online
  * only: responses are never cacheable.
  */
@@ -39,13 +40,16 @@ export function securityAuditExportActor(
   tenantId?: string,
   purpose?: string,
 ) {
-  return resolveSecurityAuditActor(prisma, capabilities, req, {
-    operation: 'EXPORT',
-    capability: SECURITY_AUDIT_CAPABILITIES.EXPORT,
-    requestedTenantId: tenantId,
-    route,
-    purpose,
-  });
+  // A refused actor did none of the act: the key stays free for a retry.
+  return beforeWrite(() =>
+    resolveSecurityAuditActor(prisma, capabilities, req, {
+      operation: 'EXPORT',
+      capability: SECURITY_AUDIT_CAPABILITIES.EXPORT,
+      requestedTenantId: tenantId,
+      route,
+      purpose,
+    }),
+  );
 }
 
 /** Opens the export (receipt first) and streams it uncacheable. */

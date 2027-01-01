@@ -26,6 +26,9 @@ import type { Response } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { replayedAuditExport } from './security-audit-replay.view';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   SECURITY_AUDIT_CAPABILITY_SOURCE,
@@ -49,6 +52,7 @@ import { SchoolDataExport } from '../common/decorators/school-data-export.decora
 @ApiResponse(docs.EXPORT_FORBIDDEN)
 @Controller('audit-logs/exports')
 @UseGuards(SupabaseGuard, RolesGuard)
+@AdmitsSchoolGrant('audit.export') // FR-001: the grant alone passes the door
 export class SecurityAuditController {
   constructor(
     private readonly exports: AuditExportService,
@@ -74,6 +78,7 @@ export class SecurityAuditController {
   }
 
   @Post()
+  @ReplayedThrough(replayedAuditExport)
   @SchoolDataExport()
   @HttpCode(HttpStatus.CREATED)
   @Roles(...EXPORT_ROLES)

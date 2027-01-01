@@ -62,6 +62,8 @@ function memoryPrisma() {
         return row;
       }),
     },
+    // The per-intent lock.
+    $executeRaw: jest.fn(),
     $transaction: jest.fn(
       async (fn: (tx: unknown) => unknown): Promise<unknown> => fn(client),
     ),

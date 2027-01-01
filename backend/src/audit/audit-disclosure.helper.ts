@@ -39,6 +39,7 @@ export interface AuditRequestLike {
     sub?: string;
     tenant_id?: string;
     impersonationSessionId?: string;
+    sessionId?: string | null;
   };
   authorizedRoles?: readonly string[];
   userRoles?: readonly string[];

@@ -130,7 +130,7 @@ const WIRE_PREREQUISITE_PROOF =
 const EVIDENCE_PROOF =
   'src/alumni-outcomes/governed-evidence/evidence-lifecycle.spec.ts';
 /** Feature 49 evidence routes (ledger BM-242). */
-// FR-019 receipts. merge-receipts/verifier-b0101-alumni-outcomes.json;
+// FR-019 receipts. no accepted review on file;
 // supervisor ruling 2026-12-23, owner confirms before main
 const ALUMNI_EVIDENCE_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   ...['enter', 'verify'].map((act) => ({

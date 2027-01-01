@@ -466,7 +466,7 @@ const PENDING_REGISTRATION = [
   },
   // PENDING REGISTRATION: the feature 49 governed evidence routes
   // (J177, J178, J179). Reason: each cites its own pending id and is
-  // on no release list. Ledger BM-242. Review: merge-receipts/verifier-b0101-alumni-outcomes.json
+  // on no release list. Ledger BM-242. Review: no accepted review on file
   // (to be written at the join)
   // supervisor ruling 2026-12-23, owner confirms before main
   {

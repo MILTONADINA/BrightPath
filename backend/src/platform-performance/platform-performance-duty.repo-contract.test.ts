@@ -118,8 +118,7 @@ beforeAll(async () => {
     reason: 'First platform operator',
   });
   if (!bootstrapped.ok) throw new Error(bootstrapped.reason);
-  await prisma
-    .$executeRaw`INSERT INTO public.user_roles (user_id, tenant_id, role) VALUES (${people.labelOnly}::uuid, NULL, 'platform_admin')`;
+  await prisma.$executeRaw`INSERT INTO public.user_roles (user_id, tenant_id, role) VALUES (${people.labelOnly}::uuid, NULL, 'platform_admin')`;
   await copyOperatorGrant(people.holder, people.otherDuty);
   await copyOperatorGrant(people.holder, people.unlisted);
   roster = await installEvidenceRoster(

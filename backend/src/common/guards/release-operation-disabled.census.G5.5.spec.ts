@@ -139,7 +139,6 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/control/manifests',
-  'GET /api/v1/platform/cancellation-terms/:tenantId/versions',
   // Pending registration, deny-only (ledger BM-242, CTO default 19).
   // Review file: merge-receipts/verifier-b0101-status-reads.json
   // supervisor ruling 2026-12-23, owner confirms before main
@@ -152,6 +151,7 @@ const DENY_ONLY_BINDINGS = [
   // Review file: merge-receipts/verifier-b0101-status-reads.json
   // supervisor ruling 2026-12-23, owner confirms before main
   'GET /api/v1/payments/status/:reference',
+  'GET /api/v1/platform/cancellation-terms/:tenantId/versions',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/platform/cancellation-terms/organizations',

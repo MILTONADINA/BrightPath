@@ -8937,8 +8937,8 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:96",
         "apps/portal/src/pages/academic/AcademicCalendarManager.tsx:26",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:17",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:30",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:18",
         "apps/portal/src/lib/api/academic-choices.ts:25"
       ],
       "allowlist_reason": null
@@ -8959,7 +8959,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:96",
         "apps/portal/src/pages/academic/AcademicCalendarManager.tsx:26",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:30",
         "apps/portal/src/lib/api/academic-list-pages.ts:79",
         "apps/portal/src/lib/api/academic-list-pages.ts:61"
       ],
@@ -10751,8 +10751,8 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:97",
         "apps/portal/src/pages/academic/AcademicDataManager.tsx:37",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:17",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:30",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:18",
         "apps/portal/src/lib/api/academic-choices.ts:25"
       ],
       "allowlist_reason": null
@@ -10773,7 +10773,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:97",
         "apps/portal/src/pages/academic/AcademicDataManager.tsx:37",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:30",
         "apps/portal/src/lib/api/academic-list-pages.ts:79",
         "apps/portal/src/lib/api/academic-list-pages.ts:61"
       ],
@@ -16979,7 +16979,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useAcademicData/academic-years.ts:108",
+      "location": "apps/portal/src/hooks/useAcademicData/academic-years.ts:110",
       "column": 38,
       "source_path": "/academic/years/{*}",
       "expression": "backendApi.patch(`/academic/years/${id}`, data)",
@@ -16989,7 +16989,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/AcademicYearsTab.tsx:36",
         "apps/portal/src/components/academic/AcademicYearsTab.tsx:44",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:98"
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:100"
       ],
       "allowlist_reason": null
     },
@@ -17002,7 +17002,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useAcademicData/academic-years.ts:142",
+      "location": "apps/portal/src/hooks/useAcademicData/academic-years.ts:144",
       "column": 13,
       "source_path": "/academic/years/{*}",
       "expression": "backendApi.delete(`/academic/years/${id}`)",
@@ -17012,7 +17012,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/AcademicYearsTab.tsx:36",
         "apps/portal/src/components/academic/AcademicYearsTab.tsx:44",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:132"
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:134"
       ],
       "allowlist_reason": null
     },
@@ -17025,7 +17025,7 @@
       "requirement_id": "BP-ACADEMIC-CALENDAR-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/hooks/useAcademicData/academic-years.ts:64",
+      "location": "apps/portal/src/hooks/useAcademicData/academic-years.ts:66",
       "column": 38,
       "source_path": "/academic/calendar-years",
       "expression": "backendApi.post(\"/academic/calendar-years\", payload)",
@@ -17035,7 +17035,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/AcademicYearsTab.tsx:36",
         "apps/portal/src/components/academic/AcademicYearsTab.tsx:44",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:42"
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:44"
       ],
       "allowlist_reason": null
     },
@@ -17566,8 +17566,8 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/AcademicYearsTab.tsx:36",
         "apps/portal/src/components/academic/AcademicYearsTab.tsx:44",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:17",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:30",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:18",
         "apps/portal/src/lib/api/academic-choices.ts:25"
       ],
       "allowlist_reason": null
@@ -17591,7 +17591,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/AcademicYearsTab.tsx:36",
         "apps/portal/src/components/academic/AcademicYearsTab.tsx:44",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:30",
         "apps/portal/src/lib/api/academic-list-pages.ts:79",
         "apps/portal/src/lib/api/academic-list-pages.ts:61"
       ],
@@ -18911,7 +18911,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/AcademicYearsTab.tsx:36",
         "apps/portal/src/components/academic/AcademicYearsTab.tsx:44",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:42",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:44",
         "apps/portal/src/lib/audit/auditLogger.ts:35"
       ],
       "allowlist_reason": null
@@ -18935,7 +18935,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/AcademicYearsTab.tsx:36",
         "apps/portal/src/components/academic/AcademicYearsTab.tsx:44",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:98",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:100",
         "apps/portal/src/lib/authorization/checkPermissions.ts:41",
         "apps/portal/src/lib/authorization/checkPermissions.ts:17"
       ],
@@ -19270,14 +19270,14 @@
       "requirement_id": "BP-ACADEMIC-CALENDAR-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/hooks/useAcademicData/academic-years.ts:64",
+      "location": "apps/portal/src/hooks/useAcademicData/academic-years.ts:66",
       "column": 38,
       "source_path": "/academic/calendar-years",
       "expression": "backendApi.post(\"/academic/calendar-years\", payload)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
         "apps/portal/src/pages/admin/AcademicYearManagement.tsx:49",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:42"
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:44"
       ],
       "allowlist_reason": null
     },
@@ -19317,8 +19317,8 @@
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
         "apps/portal/src/pages/admin/AcademicYearManagement.tsx:49",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:17",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:30",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:18",
         "apps/portal/src/lib/api/academic-choices.ts:25"
       ],
       "allowlist_reason": null
@@ -19339,7 +19339,7 @@
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
         "apps/portal/src/pages/admin/AcademicYearManagement.tsx:49",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:30",
         "apps/portal/src/lib/api/academic-list-pages.ts:79",
         "apps/portal/src/lib/api/academic-list-pages.ts:61"
       ],
@@ -19433,7 +19433,7 @@
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
         "apps/portal/src/pages/admin/AcademicYearManagement.tsx:49",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:42",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:44",
         "apps/portal/src/lib/audit/auditLogger.ts:35"
       ],
       "allowlist_reason": null
@@ -22214,8 +22214,8 @@
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:81",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:17",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:30",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:18",
         "apps/portal/src/lib/api/academic-choices.ts:25"
       ],
       "allowlist_reason": null
@@ -22236,7 +22236,7 @@
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:81",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:30",
         "apps/portal/src/lib/api/academic-list-pages.ts:79",
         "apps/portal/src/lib/api/academic-list-pages.ts:61"
       ],
@@ -26872,8 +26872,8 @@
         "apps/portal/src/pages/admin/Enrollment.tsx:216",
         "apps/portal/src/pages/admin/Enrollment.tsx:15",
         "apps/portal/src/components/students/AddStudentDialog.tsx:68",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:17",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:30",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:18",
         "apps/portal/src/lib/api/academic-choices.ts:25"
       ],
       "allowlist_reason": null
@@ -26896,7 +26896,7 @@
         "apps/portal/src/pages/admin/Enrollment.tsx:216",
         "apps/portal/src/pages/admin/Enrollment.tsx:15",
         "apps/portal/src/components/students/AddStudentDialog.tsx:68",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:30",
         "apps/portal/src/lib/api/academic-list-pages.ts:79",
         "apps/portal/src/lib/api/academic-list-pages.ts:61"
       ],
@@ -32561,7 +32561,7 @@
       "requirement_id": "BP-NAMED-CAPABILITY-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/pages/admin/role-grants/approvers-api.ts:34",
+      "location": "apps/portal/src/pages/admin/role-grants/approvers-api.ts:35",
       "column": 54,
       "source_path": "/access/schools/{*}/approvers",
       "expression": "backendApi.get<NominationPage>(path(school), {",
@@ -32570,7 +32570,7 @@
         "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:30",
         "apps/portal/src/pages/admin/role-grants/SchoolAccessTabs.tsx:16",
         "apps/portal/src/pages/admin/role-grants/ApproversPanel.tsx:28",
-        "apps/portal/src/pages/admin/role-grants/approvers-api.ts:29"
+        "apps/portal/src/pages/admin/role-grants/approvers-api.ts:30"
       ],
       "allowlist_reason": null
     },
@@ -32583,7 +32583,7 @@
       "requirement_id": "BP-NAMED-CAPABILITY-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/pages/admin/role-grants/approvers-api.ts:46",
+      "location": "apps/portal/src/pages/admin/role-grants/approvers-api.ts:48",
       "column": 9,
       "source_path": "/access/schools/{*}/approvers",
       "expression": "backendApi.post(url, request.body, { headers: { 'Idempotency-Key': request.body.intent_id } })",
@@ -32592,7 +32592,7 @@
         "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:30",
         "apps/portal/src/pages/admin/role-grants/SchoolAccessTabs.tsx:16",
         "apps/portal/src/pages/admin/role-grants/ApproversPanel.tsx:28",
-        "apps/portal/src/pages/admin/role-grants/approvers-api.ts:44"
+        "apps/portal/src/pages/admin/role-grants/approvers-api.ts:46"
       ],
       "allowlist_reason": null
     },
@@ -32605,7 +32605,7 @@
       "requirement_id": "BP-NAMED-CAPABILITY-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/pages/admin/role-grants/approvers-api.ts:46",
+      "location": "apps/portal/src/pages/admin/role-grants/approvers-api.ts:48",
       "column": 9,
       "source_path": "/access/schools/{*}/approvers/{*}/withdrawals",
       "expression": "backendApi.post(url, request.body, { headers: { 'Idempotency-Key': request.body.intent_id } })",
@@ -32614,7 +32614,7 @@
         "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:30",
         "apps/portal/src/pages/admin/role-grants/SchoolAccessTabs.tsx:16",
         "apps/portal/src/pages/admin/role-grants/ApproversPanel.tsx:28",
-        "apps/portal/src/pages/admin/role-grants/approvers-api.ts:44"
+        "apps/portal/src/pages/admin/role-grants/approvers-api.ts:46"
       ],
       "allowlist_reason": null
     },
@@ -32867,7 +32867,7 @@
       "requirement_id": "BP-ACADEMIC-CALENDAR-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/hooks/useAcademicData/academic-years.ts:64",
+      "location": "apps/portal/src/hooks/useAcademicData/academic-years.ts:66",
       "column": 38,
       "source_path": "/academic/calendar-years",
       "expression": "backendApi.post(\"/academic/calendar-years\", payload)",
@@ -32875,7 +32875,7 @@
         "apps/portal/src/routes/admin.routes.tsx:38",
         "apps/portal/src/pages/admin/SchoolSettings.tsx:26",
         "apps/portal/src/pages/admin/hooks/useSchoolSettings.ts:23",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:42"
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:44"
       ],
       "allowlist_reason": null
     },
@@ -32959,8 +32959,8 @@
         "apps/portal/src/routes/admin.routes.tsx:38",
         "apps/portal/src/pages/admin/SchoolSettings.tsx:26",
         "apps/portal/src/pages/admin/hooks/useSchoolSettings.ts:23",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:17",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:30",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:18",
         "apps/portal/src/lib/api/academic-choices.ts:25"
       ],
       "allowlist_reason": null
@@ -32982,7 +32982,7 @@
         "apps/portal/src/routes/admin.routes.tsx:38",
         "apps/portal/src/pages/admin/SchoolSettings.tsx:26",
         "apps/portal/src/pages/admin/hooks/useSchoolSettings.ts:23",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:30",
         "apps/portal/src/lib/api/academic-list-pages.ts:79",
         "apps/portal/src/lib/api/academic-list-pages.ts:61"
       ],
@@ -33291,7 +33291,7 @@
         "apps/portal/src/routes/admin.routes.tsx:38",
         "apps/portal/src/pages/admin/SchoolSettings.tsx:26",
         "apps/portal/src/pages/admin/hooks/useSchoolSettings.ts:23",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:42",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:44",
         "apps/portal/src/lib/audit/auditLogger.ts:35"
       ],
       "allowlist_reason": null
@@ -44529,8 +44529,8 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:17",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:30",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:18",
         "apps/portal/src/lib/api/academic-choices.ts:25"
       ],
       "allowlist_reason": null
@@ -44551,7 +44551,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:30",
         "apps/portal/src/lib/api/academic-list-pages.ts:79",
         "apps/portal/src/lib/api/academic-list-pages.ts:61"
       ],
@@ -64160,7 +64160,7 @@
       "requirement_id": "BP-ASSESSMENT-DEFINITION-LIST-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/components/grades/lifecycle-review/submitted-grade-choices.ts:19",
+      "location": "apps/portal/src/components/grades/lifecycle-review/submitted-grade-choices.ts:20",
       "column": 79,
       "source_path": "/academic/assessments",
       "expression": "backendApi.get('/academic/assessments', {",
@@ -64168,8 +64168,8 @@
         "apps/portal/src/routes/shared.routes.imports.ts:79",
         "apps/portal/src/pages/grades/GradesManager.tsx:48",
         "apps/portal/src/components/grades/lifecycle-review/SubmittedGradesPanel.tsx:16",
-        "apps/portal/src/components/grades/lifecycle-review/submitted-grade-choices.ts:28",
-        "apps/portal/src/components/grades/lifecycle-review/submitted-grade-choices.ts:15"
+        "apps/portal/src/components/grades/lifecycle-review/submitted-grade-choices.ts:30",
+        "apps/portal/src/components/grades/lifecycle-review/submitted-grade-choices.ts:16"
       ],
       "allowlist_reason": null
     },
@@ -65108,7 +65108,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:79",
         "apps/portal/src/pages/grades/GradesManager.tsx:48",
         "apps/portal/src/components/grades/lifecycle-review/SubmittedGradesPanel.tsx:16",
-        "apps/portal/src/components/grades/lifecycle-review/submitted-grade-choices.ts:28",
+        "apps/portal/src/components/grades/lifecycle-review/submitted-grade-choices.ts:30",
         "apps/portal/src/pages/academic/assessment-definition-queries.ts:42"
       ],
       "allowlist_reason": null
@@ -65130,7 +65130,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:79",
         "apps/portal/src/pages/grades/GradesManager.tsx:48",
         "apps/portal/src/components/grades/lifecycle-review/SubmittedGradesPanel.tsx:16",
-        "apps/portal/src/components/grades/lifecycle-review/submitted-grade-choices.ts:28",
+        "apps/portal/src/components/grades/lifecycle-review/submitted-grade-choices.ts:30",
         "apps/portal/src/pages/academic/assessment-definition-queries.ts:42"
       ],
       "allowlist_reason": null
@@ -97240,8 +97240,8 @@
         "apps/portal/src/pages/Students.tsx:300",
         "apps/portal/src/pages/Students.tsx:40",
         "apps/portal/src/components/students/EnrollStudentDialog.tsx:43",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:17",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:30",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:18",
         "apps/portal/src/lib/api/academic-choices.ts:25"
       ],
       "allowlist_reason": null
@@ -97264,7 +97264,7 @@
         "apps/portal/src/pages/Students.tsx:300",
         "apps/portal/src/pages/Students.tsx:40",
         "apps/portal/src/components/students/EnrollStudentDialog.tsx:43",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:30",
         "apps/portal/src/lib/api/academic-list-pages.ts:79",
         "apps/portal/src/lib/api/academic-list-pages.ts:61"
       ],
@@ -102898,7 +102898,7 @@
       "requirement_id": "BP-ENROLMENT-BATCH-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:104",
+      "location": "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:106",
       "column": 13,
       "source_path": "/enrolment-batches/{*}/items",
       "expression": "backendApi.get(`${BASE}/${batchId}/items`, {",
@@ -102907,7 +102907,7 @@
         "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersSection.tsx:15",
         "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersForm.tsx:49",
-        "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:99"
+        "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:101"
       ],
       "allowlist_reason": null
     },
@@ -102920,7 +102920,7 @@
       "requirement_id": "BP-ACADEMIC-COHORT-LIST-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:56",
+      "location": "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:57",
       "column": 28,
       "source_path": "/academic/cohorts",
       "expression": "backendApi.get('/academic/cohorts', {",
@@ -102929,7 +102929,7 @@
         "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersSection.tsx:15",
         "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersForm.tsx:49",
-        "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:52"
+        "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:53"
       ],
       "allowlist_reason": null
     },
@@ -102942,7 +102942,7 @@
       "requirement_id": "BP-ENROLMENT-BATCH-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:67",
+      "location": "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:69",
       "column": 26,
       "source_path": "/enrolment-batches",
       "expression": "backendApi.post<PlacementSummary>(BASE, request, {",
@@ -102951,7 +102951,7 @@
         "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersSection.tsx:15",
         "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersForm.tsx:49",
-        "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:66"
+        "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:68"
       ],
       "allowlist_reason": null
     },
@@ -102964,7 +102964,7 @@
       "requirement_id": "BP-ENROLMENT-BATCH-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:88",
+      "location": "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:90",
       "column": 28,
       "source_path": "/enrolment-batches/{*}/commit",
       "expression": "backendApi.post<PlacementSummary>(",
@@ -102973,7 +102973,7 @@
         "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersSection.tsx:15",
         "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersForm.tsx:49",
-        "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:80"
+        "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:82"
       ],
       "allowlist_reason": null
     },

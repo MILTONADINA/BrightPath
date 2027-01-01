@@ -86,6 +86,20 @@ const PENDING_REGISTRATION = [
       'POST /api/v1/platform/entitlement-operation-maps/:version/publish',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: plan feature list (feature 36 J135). Ledger BM-041.
+  // Reason: no registered row names these operations; each is on no release
+  // list. Supervisor ruling 2026-12-23, owner confirms before main. No
+  // verifier report file exists yet.
+  ...[
+    ['list', 'GET', ''],
+    ['draft', 'POST', ''],
+    ['publish', 'POST', '/:id/publish'],
+  ].map(([act, method, path]) => ({
+    operation: `platform.plan_features.${act}`,
+    requirement: `platform.plan_features.${act}`,
+    binding: `${method} /api/v1/platform/plan-features${path}`,
+    ledger: 'BM-041',
+  })),
   // PENDING REGISTRATION: plan features (feature 36 J091) and the owner's
   // contracted plan (J108). Ledger BM-041. Reason: no registered row names
   // these operations; each is on no release list.

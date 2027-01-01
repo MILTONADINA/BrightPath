@@ -37,6 +37,7 @@ export const RECORD_SCREEN_APPROVER_LISTS: Readonly<
   'institution.programme': 'university.programme.draft_list',
   'progression.policy': 'progression.policy.versions.list',
   'academic.subject_catalogue': 'academic.subject_catalogue.draft_list',
+  placement_records: 'tvet.placement_record_request.list',
 });
 
 const restricted = () => isReleaseRestrictedRuntime(process.env);

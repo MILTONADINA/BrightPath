@@ -26,8 +26,17 @@ async function currentVersion(organizationId: string, attachmentId: string, own:
   return latest;
 }
 
+/** Requests carry no draft time, so publication is offered only where one
+ * draft waits and it was made against the version now published. */
+function onlyCurrentDraft(row: GovernedRequest, all: GovernedRequest[]): boolean {
+  const same = all.filter((other) => other.payload.attachmentId === row.payload.attachmentId);
+  const version = Math.max(0, ...same.filter((o) => o.decision === 'approve').map((o) => Number(o.payload.baseVersion) + 1));
+  return same.filter((o) => o.decision === null).length === 1 && row.payload.baseVersion === version;
+}
+
 export function PlacementRecordTab({ organizationId, mayDraft, mayReview = false }: { organizationId: string; mayDraft: boolean; mayReview?: boolean }) {
   const versions = useRef(new Map<string, number>());
+  const intents = useRef(new Map<string, string>());
   const [drafting, setDrafting] = useState(false);
   const attachments = useQuery({
     queryKey: ['tvet-governed', 'attachments', organizationId],
@@ -39,22 +48,27 @@ export function PlacementRecordTab({ organizationId, mayDraft, mayReview = false
     queryFn: () => loadChoices('/tvet/partners', (p) => words(p.company_name, p.name) || 'Unnamed partner'),
     retry: false,
   });
-  const label = (list: typeof partners.data, id: unknown) => list?.find((o) => o.value === id)?.label ?? 'not listed';
+  // Read in this render, not only in the list's callbacks, so an answer redraws the list.
+  const [attachmentList, partnerList] = [attachments.data, partners.data];
+  const named = (list: typeof partners.data, id: unknown) => list?.find((o) => o.value === id)?.label;
+  const label = (list: typeof partners.data, id: unknown) => named(list, id) ?? 'not listed';
   return (
     <Box>
-      {attachments.data?.length === 0 && <Alert severity="info">Create an attachment before drafting a record.</Alert>}
-      {partners.data?.length === 0 && <Alert severity="info">Register an industry partner before drafting a record.</Alert>}
+      {mayDraft && attachments.data?.length === 0 && <Alert severity="info">Create an attachment before drafting a record.</Alert>}
+      {mayDraft && partners.data?.length === 0 && <Alert severity="info">Register an industry partner before drafting a record.</Alert>}
       {mayDraft && <Button disabled={!attachments.data?.length || !partners.data?.length} variant="contained" sx={{ mb: 2 }} onClick={() => setDrafting(true)}>Draft a record</Button>}
       {attachments.isError && <RefusalNotice error={attachments.error} />}
       {partners.isError && <RefusalNotice error={partners.error} />}
       <RequestList
+        publishable={(row, all) => onlyCurrentDraft(row, all)
+          && !!named(attachmentList, row.payload.attachmentId) && !!named(partnerList, row.payload.partnerId)}
         mayReview={mayReview} path={PLACEMENT_PATH} organizationId={organizationId}
         emptyText="No placement record has been drafted. After the first record is published, the school's placement list shows published records only."
-        describe={(row) => `${row.payload.withdrawn ? 'Withdrawal' : 'Record'}: ${label(attachments.data, row.payload.attachmentId)} with ${label(partners.data, row.payload.partnerId)}`}
+        describe={(row) => `${row.payload.withdrawn ? 'Withdrawal' : 'Record'}: ${label(attachmentList, row.payload.attachmentId)} with ${label(partnerList, row.payload.partnerId)}`}
       />
       {drafting && (
         <FieldsDialog
-          title="Draft a placement record" submitLabel="Save draft" invalidate={['tvet-governed', PLACEMENT_PATH, organizationId]}
+          intents={intents.current} title="Draft a placement record" submitLabel="Save draft" invalidate={['tvet-governed', PLACEMENT_PATH, organizationId]}
           onClose={() => setDrafting(false)}
           fields={[
             { name: 'attachment_id', label: 'Attachment', type: 'select', options: attachments.data ?? [] },

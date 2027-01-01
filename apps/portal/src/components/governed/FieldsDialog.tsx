@@ -27,11 +27,14 @@ interface Props {
   /** `intentId` stays the same for retries of one open dialog. */
   onSubmit: (values: FieldValues, intentId: string) => Promise<unknown>;
   invalidate: readonly unknown[];
+  /** Give the screen's own map to keep an intent when the form is closed. */
+  intents?: Map<string, string>;
 }
 
-export function FieldsDialog({ title, submitLabel, fields, onClose, onSubmit, invalidate }: Props) {
+export function FieldsDialog({ title, submitLabel, fields, onClose, onSubmit, invalidate, intents: kept }: Props) {
   const client = useQueryClient();
-  const intents = useRef(new Map<string, string>());
+  const own = useRef(new Map<string, string>());
+  const intents = kept ?? own.current;
   const sending = useRef(false);
   const [values, setValues] = useState<FieldValues>({});
   const save = useMutation({
@@ -39,8 +42,8 @@ export function FieldsDialog({ title, submitLabel, fields, onClose, onSubmit, in
       const body = Object.fromEntries(fields.map(({ name, type }) => [name,
         values[name]?.trim() || (type === 'check' ? 'false' : '')]));
       const content = JSON.stringify([invalidate, body]);
-      const intent = intents.current.get(content) ?? crypto.randomUUID();
-      intents.current.set(content, intent);
+      const intent = intents.get(content) ?? crypto.randomUUID();
+      intents.set(content, intent);
       return onSubmit(body, intent);
     },
     onSettled: () => { sending.current = false; },

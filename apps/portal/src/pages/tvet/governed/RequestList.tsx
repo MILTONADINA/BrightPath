@@ -12,10 +12,12 @@ interface Props {
   emptyText: string;
   describe: (row: GovernedRequest) => string;
   mayReview: boolean;
+  /** Whether this pending row may be published, given every row of the list. */
+  publishable: (row: GovernedRequest, all: GovernedRequest[]) => boolean;
 }
 
 /** Requests of one family; a second person publishes or rejects. */
-export function RequestList({ path, organizationId, emptyText, describe, mayReview }: Props) {
+export function RequestList({ path, organizationId, emptyText, describe, mayReview, publishable }: Props) {
   const { profile } = useAuth();
   const [review, setReview] = useState<{ id: string; decision: 'approve' | 'reject' } | null>(null);
   const key = ['tvet-governed', path, organizationId, profile?.id, mayReview];
@@ -25,7 +27,7 @@ export function RequestList({ path, organizationId, emptyText, describe, mayRevi
         queryKey={key}
         load={(cursor) => loadRequests(path, organizationId, cursor, !mayReview)}
         emptyText={emptyText}
-        render={(row) => (
+        render={(row, all, complete) => (
           <Card variant="outlined">
             <CardContent>
               <Typography variant="subtitle1">
@@ -36,7 +38,9 @@ export function RequestList({ path, organizationId, emptyText, describe, mayRevi
             <CardActions>
               {mayReview && profile && row.decision === null && row.author_id !== profile.id && (
                 <>
-                  <Button onClick={() => setReview({ id: row.id, decision: 'approve' })}>Publish</Button>
+                  {complete && publishable(row, all) && (
+                    <Button onClick={() => setReview({ id: row.id, decision: 'approve' })}>Publish</Button>
+                  )}
                   <Button color="error" onClick={() => setReview({ id: row.id, decision: 'reject' })}>Reject</Button>
                 </>
               )}

@@ -11,8 +11,8 @@ export interface GovernedPage<Row> {
 interface Props<Row> {
   queryKey: readonly unknown[];
   load: (cursor: string | null) => Promise<GovernedPage<Row>>;
-  /** `loaded` is every row read so far, for stream versions. */
-  render: (row: Row, loaded: Row[]) => ReactNode;
+  /** `loaded` is every row read so far; `complete` says no page is unread. */
+  render: (row: Row, loaded: Row[], complete: boolean) => ReactNode;
   emptyText: string;
   enabled?: boolean;
 }
@@ -41,7 +41,7 @@ export function GovernedPager<Row extends { id: string }>({ queryKey, load, rend
   return (
     <Stack spacing={1}>
       {rows.length === 0 && <Typography color="text.secondary">{emptyText}</Typography>}
-      {rows.map((row) => <div key={row.id}>{render(row, rows)}</div>)}
+      {rows.map((row) => <div key={row.id}>{render(row, rows, !query.hasNextPage)}</div>)}
       {query.hasNextPage && (
         <Button disabled={query.isFetchingNextPage} onClick={() => { void query.fetchNextPage(); }}>
           Load more

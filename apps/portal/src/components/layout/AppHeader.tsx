@@ -183,6 +183,13 @@ export function AppHeader() {
                   Retained reports
                 </DropdownMenuItem>
               )}
+              {/* J203 / BM-345: the rule lane, for a holder of the stored grant. */}
+              {portalRouteInBuild("/retention-rules") && (
+                <DropdownMenuItem onClick={() => { void navigate("/retention-rules"); }}>
+                  <ArticleIcon sx={{ mr: 1 }} />
+                  Retention rule
+                </DropdownMenuItem>
+              )}
               {/* Feature 42 FR-010.a: offered only where the build serves the page. */}
               {portalRouteInBuild("/security/mfa") && (
                 <DropdownMenuItem

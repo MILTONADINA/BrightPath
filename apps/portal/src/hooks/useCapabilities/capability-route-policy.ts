@@ -23,6 +23,8 @@ export const UNIVERSAL_AUTHENTICATED_ROUTES: readonly string[] = [
   // J203, BM-242: grant-only readers have no role label. Server checks both grants.
   // merge-receipts/verifier-j203-a0f5c956d8.json; supervisor ruling 2026-12-23, owner confirms before main
   '/retained-reports',
+  // J203, BM-345: the rule lane runs on the stored grant alone, with no role.
+  '/retention-rules',
 ];
 
 /**

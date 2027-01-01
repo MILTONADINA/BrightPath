@@ -10,6 +10,26 @@ import { expectedColumns } from './pglite-whole-chain-replay.mjs';
 export const ROOT = resolve(import.meta.dirname, '../..');
 const read = (p) => readFileSync(resolve(ROOT, p), 'utf8');
 
+// The platform price catalogue (feature 36 FR-031/FR-032): platform control
+// plane with no tenant, described as PLATFORM_CATALOGUE by its models in
+// schema.prisma. The control-plane allowlist has no row for these yet; an
+// allowlist row wins when it is added.
+const PRICE_CATALOGUE_TABLES = [
+  'platform_price_approvals',
+  'platform_price_drafts',
+  'platform_price_list_versions',
+  'platform_pricing_publications',
+  'platform_region_map_versions',
+  'platform_trial_term_versions',
+];
+
+export function controlPlaneClasses(entries) {
+  return new Map([
+    ...PRICE_CATALOGUE_TABLES.map((table) => [table, 'PLATFORM_CATALOGUE']),
+    ...entries.map((r) => [r.table, r.class]),
+  ]);
+}
+
 export function censusSources() {
   const models = expectedColumns(read('backend/prisma/schema.prisma')).models;
   const tables = new Map(models.map((m) => [m.table, m]));
@@ -101,7 +121,7 @@ export function censusSources() {
     });
   }
   const allow = JSON.parse(read('scripts/migration-rls-control-plane-allowlist.json'));
-  const classes = new Map(allow.entries.map((r) => [r.table, r.class]));
+  const classes = controlPlaneClasses(allow.entries);
   return {
     operations,
     tables: [...hits]

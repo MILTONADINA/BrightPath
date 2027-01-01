@@ -30957,6 +30957,7 @@ model platform_price_approvals {
   kind        String
   version_id  String   @db.Uuid
   approved_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  replaces    String[] @default(dbgenerated("'{}'::uuid[]")) @db.Uuid
 
   @@unique([kind, version_id])
   @@schema("public")

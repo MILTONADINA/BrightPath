@@ -45,6 +45,11 @@ export interface AuthorityQuestion {
   tx?: RoleGrantClient;
   /** A write path, which may record the roster order (FR-056). */
   records?: boolean;
+  /**
+   * A second reading inside a writing transaction: the first already recorded
+   * the roster order, so this one records nothing.
+   */
+  reread?: boolean;
   /** The act withdraws an approval; honoured only where the map allows it. */
   withdraws?: boolean;
 }
@@ -136,10 +141,12 @@ export class AuthoritySourceResolver {
       tenantId?: string;
       records?: boolean;
       drafterId?: string;
+      tx?: RoleGrantClient;
+      reread?: boolean;
     } = {},
   ): Promise<boolean> {
     const entry = authoritySourceOf(capability);
-    const { request, records, drafterId } = acting;
+    const { request, records, drafterId, tx, reread } = acting;
     let tenantId = acting.tenantId;
     if (!tenantId && entry?.routeBindsCallerTenant) {
       tenantId = await this.callerTenant(personId, request);
@@ -151,6 +158,8 @@ export class AuthoritySourceResolver {
       request,
       records,
       drafterId,
+      tx,
+      reread,
     };
     return (await this.decide(question)).granted;
   }
@@ -246,7 +255,7 @@ export class AuthoritySourceResolver {
         capability,
         now,
         tx,
-        records: entry.writes === true || q.records === true,
+        records: !q.reread && (entry.writes === true || q.records === true),
       },
     );
   }

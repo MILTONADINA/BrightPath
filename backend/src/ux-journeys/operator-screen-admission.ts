@@ -20,7 +20,9 @@ import { PrismaService } from '../prisma/prisma.service';
 export type OperatorScreenCapability =
   | CohortProfileCapability
   | 'release.cohort_membership.draft'
-  | 'release.cohort_membership.publish';
+  | 'release.cohort_membership.publish'
+  | 'saas.catalog.manage'
+  | 'saas.catalog.approve';
 
 export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   Partial<Record<string, OperatorScreenCapability>>
@@ -34,6 +36,8 @@ export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   'ops.signal_inventory.approve': 'ops.signal_inventory.approve',
   // FR-011: the drafter and the publisher both work on this screen.
   'release.cohort_membership.draft_list': 'release.cohort_membership.draft',
+  // Feature 36 FR-032: the price list screen.
+  'platform.pricing.version.list': 'saas.catalog.manage',
 });
 
 /** A second duty that works on the same screen. */
@@ -42,6 +46,8 @@ export const OPERATOR_SCREEN_ALSO: Readonly<
 > = Object.freeze({
   // FR-011: the publisher works on the screen the drafter drafts on.
   'release.cohort_membership.draft_list': 'release.cohort_membership.publish',
+  // FR-032: the approver works on the screen the drafter drafts on.
+  'platform.pricing.version.list': 'saas.catalog.approve',
 });
 
 export interface OperatorScreenAdmission {
@@ -78,7 +84,11 @@ export class RosterOperatorScreenAdmission implements OperatorScreenAdmission {
           now: new Date(),
           tx: this.prisma,
           records: false,
-          previews: authoritySourceOf(capability)?.writes === true,
+          // FR-032: drafting a price writes, so the screen's way to the first
+          // draft is offered before any write has recorded the roster.
+          previews:
+            capability === 'saas.catalog.manage' ||
+            authoritySourceOf(capability)?.writes === true,
         },
       );
       return refusal === null;

@@ -1,12 +1,13 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import type { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   DenyAllPriceListAuthority,
   PRICE_LIST_AUTHORITY,
   type PriceListAuthorityPort,
 } from './price-list-authority';
-import { pricingWrite } from './price-list-outcome.helper';
+import { pricingWriteUnderLock } from './price-list-outcome.helper';
 import type { SchoolOfferView } from './price-list.types';
 
 /** Terms the drafter states; price, currency and count are never accepted. */
@@ -35,10 +36,11 @@ export class SchoolOfferService {
     actorId: string,
     schoolId: string,
     input: SchoolOfferInput,
+    request?: Request,
   ): Promise<SchoolOfferView> {
-    await this.authority.assert(actorId, 'saas.catalog.manage');
+    await this.authority.assert(actorId, 'saas.catalog.manage', request);
     // Copied field by field: nothing else a caller sends reaches the database.
-    const request = JSON.stringify({
+    const stated = JSON.stringify({
       valid_from: input.valid_from,
       valid_to: input.valid_to,
       entitlement_ends_at: input.entitlement_ends_at,
@@ -47,9 +49,18 @@ export class SchoolOfferService {
       entitlements: input.entitlements,
       terms_ref: input.terms_ref,
     });
-    return pricingWrite(
+    return pricingWriteUnderLock(
       this.prisma,
-      Prisma.sql`SELECT public.platform_school_offer_draft(${schoolId}::uuid, ${actorId}::uuid, ${input.intent_id}, ${request}::jsonb) AS document`,
+      'offers',
+      (tx) =>
+        this.authority.assert(
+          actorId,
+          'saas.catalog.manage',
+          request,
+          undefined,
+          tx,
+        ),
+      Prisma.sql`SELECT public.platform_school_offer_draft(${schoolId}::uuid, ${actorId}::uuid, ${input.intent_id}, ${stated}::jsonb) AS document`,
     );
   }
 
@@ -57,10 +68,20 @@ export class SchoolOfferService {
     actorId: string,
     offerId: string,
     intentId: string,
+    request?: Request,
   ): Promise<SchoolOfferView> {
-    await this.authority.assert(actorId, 'saas.catalog.approve');
-    return pricingWrite(
+    await this.authority.assert(actorId, 'saas.catalog.approve', request);
+    return pricingWriteUnderLock(
       this.prisma,
+      'offers',
+      (tx) =>
+        this.authority.assert(
+          actorId,
+          'saas.catalog.approve',
+          request,
+          undefined,
+          tx,
+        ),
       Prisma.sql`SELECT public.platform_school_offer_approve(${offerId}::uuid, ${actorId}::uuid, ${intentId}) AS document`,
     );
   }

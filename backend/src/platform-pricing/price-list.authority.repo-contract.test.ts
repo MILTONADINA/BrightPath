@@ -168,8 +168,9 @@ beforeAll(async () => {
     purposeElevation: new PurposeElevationVerifier({
       bindings: new MfaBindingStore(prisma),
       elevations: new SessionElevationStore(prisma),
-      platformOperator: (id, now) =>
-        holdsLivePlatformOperator(prisma, id, new Date(now)),
+      // As the ceremonies runtime reads it: on the transaction when given one.
+      platformOperator: (id, now, tx) =>
+        holdsLivePlatformOperator(tx ?? prisma, id, new Date(now)),
     }),
   };
   const mod = await Test.createTestingModule({
@@ -411,17 +412,8 @@ describe('FR-032 price list and school offer authority', () => {
     }).expect(409);
     expect(JSON.stringify(stale.body)).toContain('not_newest_draft');
     expect(await written()).toBe(before);
-    const listed = await call(`${BASE}/versions?kind=trial_terms`).expect(200);
-    const replaces = (
-      listed.body as { items: { state: string; version_id: string }[] }
-    ).items
-      .filter((item) => item.state === 'approved')
-      .map((item) => item.version_id);
-    const done = await call(approvePath(newer), {
-      intent_id: 'newest-1',
-      supersedes_version_ids: replaces,
-    });
-    expect([201, 409]).toContain(done.status);
+    // Nothing approved is scheduled after it, so it replaces nothing.
+    await call(approvePath(newer), { intent_id: randomUUID() }).expect(201);
   });
 
   it('refuses one intent reused with other content and no header', async () => {
@@ -465,23 +457,33 @@ describe('FR-032 price list and school offer authority', () => {
     await call(`${BASE}/versions`, body).expect(403);
   });
 
-  /** Runs `change` after the first authority read, before the writing one. */
-  function beforeTheWrite(change: () => Promise<unknown>) {
-    const run = db.prisma.$transaction.bind(db.prisma) as (
-      ...args: unknown[]
-    ) => Promise<unknown>;
-    return jest.spyOn(db.prisma, '$transaction').mockImplementationOnce((async (
-      ...args: unknown[]
-    ) => {
-      await change();
-      return run(...args);
-    }) as never);
+  /**
+   * Runs `change` between the two authority reads. The first transaction of a
+   * write records the roster order for the first read; the second is the
+   * writing one, and `change` runs as it opens.
+   */
+  function beforeTheWrite(change: () => Promise<unknown>): () => void {
+    const client = db.prisma as unknown as {
+      $transaction: (...args: unknown[]) => Promise<unknown>;
+    };
+    const run = client.$transaction;
+    let opened = 0;
+    const restore = () => {
+      client.$transaction = run;
+    };
+    client.$transaction = async (...args: unknown[]) => {
+      opened += 1;
+      if (opened === 2) await change();
+      return run.apply(client, args);
+    };
+    return restore;
   }
 
   it.each([
     [
       1,
       'the step-up ended',
+      'LIFECYCLE.STEP_UP.REQUIRED',
       () =>
         db.prisma
           .$executeRaw`UPDATE public.session_elevations SET revoked_at = clock_timestamp() WHERE user_id = ${userId}::uuid AND revoked_at IS NULL`,
@@ -489,6 +491,7 @@ describe('FR-032 price list and school offer authority', () => {
     [
       2,
       'the grant was revoked',
+      'LIFECYCLE.OPERATION.NOT_GRANTED',
       () =>
         db.prisma.access_grants.updateMany({
           where: { principal_id: userId },
@@ -497,14 +500,16 @@ describe('FR-032 price list and school offer authority', () => {
     ],
   ])(
     'operator %i: refuses and writes nothing when %s while the write waited',
-    async (which, _name, change) => {
+    async (which, _name, code, change) => {
       await actAs(doomed[which]);
       const before = await written();
-      const spy = beforeTheWrite(change);
+      const restore = beforeTheWrite(change);
       try {
-        await call(`${BASE}/versions`, termsDraft()).expect(403);
+        const refused = await call(`${BASE}/versions`, termsDraft());
+        expect(refused.status).toBe(403);
+        expect(refused.body).toMatchObject({ code });
       } finally {
-        spy.mockRestore();
+        restore();
       }
       expect(await written()).toBe(before);
     },

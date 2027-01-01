@@ -106,6 +106,8 @@ const BOOTSTRAP_OPERATOR = [
   // operator claims and signals: J023–J027, rostered operator with a live grant.
   'ops.signal_inventory.approve',
   'ops.signal_inventory.draft',
+  // feature 36 FR-032: rostered for either price duty, with a live grant.
+  'platform.pricing.version.list',
   'profile.budget.record',
   'profile.claims.check',
   'profile.claims.tenant_read',
@@ -531,6 +533,25 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
           who.sub,
         ),
       ),
+    // FR-032: the price list's own read check, for either price duty.
+    'platform.pricing.version.list': async (who, world) => {
+      const authority = new TenancyLifecycleAuthority(
+        new RoleGrantTenancyLifecycleGrants(
+          new RoleGrantResolver(prisma(world)),
+          new AuthoritySourceResolver(
+            prisma(world),
+            undefined,
+            undefined,
+            undefined,
+            { current: () => Promise.resolve(roster) },
+            marks,
+          ),
+        ),
+        { hasFreshElevation: () => Promise.resolve(true) },
+      );
+      // A write path: the screen offers the first draft (FR-032).
+      return admits(() => authority.assert(who.sub, 'saas.catalog.manage'));
+    },
     'BP-TENANT-PROVISION-001': (who, world) =>
       admits(() =>
         new TenantProvisioningOperatorGuard(prisma(world)).canActivate(

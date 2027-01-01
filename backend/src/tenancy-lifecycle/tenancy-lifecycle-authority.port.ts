@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import type { TenancyLifecycleCapability } from '../common/capabilities/tenancy-lifecycle.capabilities';
 import { DomainException } from '../common/errors/domain.exception';
@@ -30,6 +31,10 @@ export interface LifecycleActing {
   tenantId?: string;
   /** Set by `assert`, the write path (feature 30 FR-056). */
   records?: boolean;
+  /** The writing transaction, when the authority is read again inside it. */
+  tx?: Prisma.TransactionClient;
+  /** Set with `tx`: the roster order was recorded by the first reading. */
+  reread?: boolean;
 }
 
 @Injectable()
@@ -54,6 +59,7 @@ export interface TenancyLifecycleStepUpPort {
     actorUserId: string,
     purpose: TenancyLifecycleCapability,
     request?: Request,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
 }
 
@@ -98,18 +104,28 @@ export class TenancyLifecycleAuthority {
     private readonly stepUp: TenancyLifecycleStepUpPort,
   ) {}
 
-  /** `request` is the acting HTTP request; without it no step-up is found. */
+  /**
+   * `request` is the acting HTTP request; without it no step-up is found. `tx`
+   * reads the grant and the step-up again inside a writing transaction.
+   */
   async assert(
     actorUserId: string,
     capability: TenancyLifecycleCapability,
     request?: Request,
     tenantId?: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<void> {
-    const acting = { request, tenantId, records: true };
+    const acting = {
+      request,
+      tenantId,
+      records: true,
+      ...(tx && { tx, reread: true }),
+    };
     await this.requireGrant(actorUserId, capability, acting);
-    if (
-      !(await this.stepUp.hasFreshElevation(actorUserId, capability, request))
-    ) {
+    const fresh = tx
+      ? this.stepUp.hasFreshElevation(actorUserId, capability, request, tx)
+      : this.stepUp.hasFreshElevation(actorUserId, capability, request);
+    if (!(await fresh)) {
       throw new StepUpRefusal(
         ErrorCode.LIFECYCLE_STEP_UP_REQUIRED,
         'A fresh step-up for this operation is required',

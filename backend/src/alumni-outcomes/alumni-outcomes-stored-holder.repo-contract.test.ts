@@ -729,6 +729,13 @@ describe('FR-019 receipts: one holder enters, another verifies, over HTTP', () =
     await post(base, body, key).expect(403);
     spy.mockRestore();
     expect(await count()).toBe(1);
+    // Nothing was written, so the same key now enters, and that receipt is newest.
+    as(r, enterer, true);
+    receipt = (await post(base, body, key).expect(201)).body;
+    expect(await count()).toBe(2);
+    // Another person cannot take over the recorded intent.
+    as(r, author, true);
+    await post(base, body).expect(409);
   });
 
   it('verifies only by another named approver at the reviewed digest', async () => {
@@ -830,7 +837,7 @@ describe('FR-019 receipts: one holder enters, another verifies, over HTTP', () =
   it('lists receipts and measures to the holder of this school only', async () => {
     as(r, enterer, true);
     const list = await get(`${base}?organization_id=${r.a}`).expect(200);
-    expect(list.body.data.length).toBe(2);
+    expect(list.body.data.length).toBe(3);
     const measures = await get(
       `${base}/measures?organization_id=${r.a}`,
     ).expect(200);

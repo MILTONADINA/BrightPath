@@ -5,9 +5,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import EnterReceiptPage from '@/pages/alumni/outcomes-receipts/EnterReceiptPage';
 import * as api from '@/lib/api/alumni-evidence-receipts';
 
-const state = vi.hoisted(() => ({ school: 'school-a' }));
+const state = vi.hoisted(() => ({ school: 'school-a', person: 'person-a' }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ getCurrentOrganizationId: () => state.school }),
+  useAuth: () => ({ user: { id: state.person }, getCurrentOrganizationId: () => state.school }),
 }));
 vi.mock('@/lib/api/alumni-evidence-receipts');
 
@@ -61,6 +61,21 @@ describe('FR-019 receipt form keeps one intent per content and school', () => {
     expect(ids[1]).toBe(ids[0]);
     expect(ids[2]).not.toBe(ids[0]);
     expect(ids[3]).toBe(ids[0]);
+  });
+
+  it('does not send one person the intent of another', async () => {
+    const user = userEvent.setup();
+    const view = page();
+    const enter = () =>
+      user.click(screen.getByRole('button', { name: 'Enter from school records' }));
+    await choose(user, 'Governing measure', 'school-a two');
+    await enter();
+    state.person = 'person-b';
+    view.rerender();
+    await enter();
+    const ids = vi.mocked(api.enterReceipt).mock.calls.map((call) => call[1]);
+    expect(ids[1]).not.toBe(ids[0]);
+    state.person = 'person-a';
   });
 
   it('shows only the selected school after a switch', async () => {

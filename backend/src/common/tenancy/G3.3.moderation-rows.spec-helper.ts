@@ -2,7 +2,7 @@
  * INV-TENANCY-099, feature 09 FR-024.b and FR-024.d: the nine moderation rows.
  * The real controller, service and stored-grant reader over a double. The grant
  * is held at the school of the case; the author's appeal asks no grant.
- * merge-receipts/verifier-b0101-moderation.json; supervisor ruling 2026-12-23,
+ * no accepted review on file; supervisor ruling 2026-12-23,
  * owner confirms before main.
  */
 import { randomUUID } from 'node:crypto';

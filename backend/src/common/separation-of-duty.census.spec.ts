@@ -165,7 +165,7 @@ const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
 
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
-  // Feature 09 FR-024.d. merge-receipts/verifier-b0101-moderation.json;
+  // Feature 09 FR-024.d. no accepted review on file;
   // supervisor ruling 2026-12-23, owner confirms before main.
   {
     id: 'communication.moderation.case.appeal_outcome',
@@ -527,7 +527,7 @@ const FINDINGS: readonly FindingRow[] = [
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // Feature 09: parties are refused; the text names no second actor.
-  // merge-receipts/verifier-b0101-moderation.json; supervisor ruling
+  // no accepted review on file; supervisor ruling
   // 2026-12-23, owner confirms before main.
   'communication.moderation.case.list',
   'communication.moderation.case.read',

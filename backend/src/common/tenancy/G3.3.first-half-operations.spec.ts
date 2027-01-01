@@ -292,7 +292,7 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   // Feature 09 FR-024.b: the stored grant at the case's school, in the service.
-  // merge-receipts/verifier-b0101-moderation.json; supervisor ruling
+  // no accepted review on file; supervisor ruling
   // 2026-12-23, owner confirms before main.
   MODERATION_LIST: ['communication.moderation.case.list'],
   MODERATION_READ: ['communication.moderation.case.read'],

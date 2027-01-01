@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:968ab0a00cd34d5738ab03633573d460746c3690cc84cd3f4cb58cd189dadbb4",
-  "count": 3714,
+  "digest": "sha256:34271cb3ec901d3511f3fbd9f75e46a3d37060e71f3f00185eb54359f2e638cb",
+  "count": 3720,
   "unclassified_count": 67,
   "operations": [
     {
@@ -5244,6 +5244,48 @@
       "source": "backend/src/attendance/attendance-configured-session.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/attendance/correctable-classes",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/attendance/correctable-classes",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-correction-screen.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/attendance/correctable-classes/:id/registers",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/attendance/correctable-classes/:id/registers",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-correction-screen.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/attendance/correction-requests",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/attendance/correction-requests",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-correction-approval.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/attendance/exports/:id",
       "surface": "backend-http",
       "method": "GET",
@@ -5355,6 +5397,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/attendance/attendance.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/attendance/records/:id/correction-sheet",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/attendance/records/:id/correction-sheet",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-correction-screen.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/attendance/sessions",
@@ -30639,6 +30695,20 @@
       "source": "backend/src/attendance/attendance-configured-commit.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/attendance/correction-requests/:id/decision",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/attendance/correction-requests/:id/decision",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-correction-approval.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/attendance/entries",
       "surface": "backend-http",
       "method": "POST",
@@ -30721,6 +30791,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/attendance/attendance-write.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/attendance/records/:id/correction-requests",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/attendance/records/:id/correction-requests",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-correction-screen.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/attendance/records/:id/corrections",

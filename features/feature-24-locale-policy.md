@@ -113,7 +113,7 @@ Three tables of this feature are read by product code and had no production writ
 
 These rows refine LC-002 and LC-006 for `jurisdiction_profiles`.
 
-- **JP-1 (routes).** Under `platform/jurisdiction-profiles`: list tenants to draft for, draft, publish a draft, list drafts and publications (keyset, at most 100). A change is a new publication that supersedes; there is no unpublish (LC-001, LC-008). Requirement `BP-JURISDICTION-PROFILE-PUBLISH-001` (criterion `BP-JURISDICTION-PROFILE-PUBLISH-AC-001`), pending registration (ledger BM-242), on no release list. Its applicability cells (all thirteen APPLIES) were set by the builder without a signed receipt; the owner confirms before main.
+- **JP-1 (routes).** Under `platform/jurisdiction-profiles`: list tenants to draft for, draft, publish a draft, list drafts and publications (keyset, at most 100). A change is a new publication that supersedes; there is no unpublish (LC-001, LC-008). Requirement `BP-JURISDICTION-PROFILE-PUBLISH-001` (criterion `BP-JURISDICTION-PROFILE-PUBLISH-AC-001`), pending registration (ledger BM-242), on no release list. Its applicability cells are all PENDING, unsigned: every one of its operations is refused in every runtime until the owner signs the cells.
 - **JP-2 (who).** The signed operator roster names the person for `locale.jurisdiction_profile.draft` or `locale.jurisdiction_profile.publish`, and the person holds a live platform-operator grant and has no tenant. A role label, a grant without the roster duty, a duty without the grant, a tenant or support session are refused. The publisher differs from the drafter. Writes need a second factor (LC-009).
 - **JP-3 (content).** The text of a law is never written by us. A profile carries references into the approved matrix, the date it takes effect and who supplied the matrix (`supplied_by`, required on every new draft).
 - **JP-4 (screen).** Operators pick the tenant and the publication to replace from lists and never enter an identifier. It is reached from Provisioning status in the operator menu and is in no release build.
@@ -122,7 +122,7 @@ These rows refine LC-002 and LC-006 for `jurisdiction_profiles`.
 
 These rows replace the capability half of LC-002 for `privacy_legal_holds`: `privacy.erasure.approve` and `privacy.case.read` are retired and held by nobody (feature 30 FR-089), so a design that asks for them would admit nobody.
 
-- **LH-1 (routes).** Under `privacy/legal-holds`: draft a hold with its reason, publish another person's draft, lift a hold, list drafts and holds, and a paged pick list of the school's learners and staff (keyset, at most 100). Requirement `BP-PRIVACY-LEGAL-HOLD-001`, pending registration, on no release list. Its applicability cells (all thirteen APPLIES) were set by the builder without a signed receipt; the owner confirms before main.
+- **LH-1 (routes).** Under `privacy/legal-holds`: draft a hold with its reason, publish another person's draft, lift a hold, list drafts and holds, and a paged pick list of the school's learners and staff (keyset, at most 100). Requirement `BP-PRIVACY-LEGAL-HOLD-001`, pending registration, on no release list. Its applicability cells are all PENDING, unsigned: every one of its operations is refused in every runtime until the owner signs the cells.
 - **LH-2 (who).** Every route asks for the stored nomination of the family `privacy.legal_hold` at the school the request names, drafting included. A role label, a nomination at another school or tenant and a support session are refused. Writes also need the live second factor of the session.
 - **LH-3 (references).** A learner is named by the learner record id and a staff member by the account id, picked from the list; nothing is typed.
 - **LH-4 (own record).** Nobody drafts, publishes or lifts a hold about themselves, including through a learner record linked to their account.
@@ -195,7 +195,7 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 |------|-----------------------|-----------|-----------|
 | `BP-ACADEMIC-LEVEL-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..013 | none |
 | `BP-ACADEMIC-SUBJECT-001`, `BP-RIGHTS-ERASE-001`, `BP-RIGHTS-INTAKE-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 007..013 | 005..006 |
-| `BP-JURISDICTION-PROFILE-PUBLISH-001` | PENDING REGISTRATION, builder-set and unsigned (PROVISIONAL) | 001..013 | none |
+| `BP-JURISDICTION-PROFILE-PUBLISH-001`, `BP-PRIVACY-LEGAL-HOLD-001` | PENDING REGISTRATION, unsigned | none | 001..013 |
 | `BP-SAFEGUARDING-DOMAIN-BOUNDARY-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---

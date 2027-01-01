@@ -7,10 +7,14 @@
  */
 import type { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
-import { approverOperation } from '../approver-grants/approver-families';
 import { registerHoldBasis } from '../privacy-rights/rights-case-legal-hold.helper';
 import { PrivacyRegisterLegalHolds } from '../platform/tenant-lifecycle/legal-holds/privacy-register-legal-holds';
 import { httpWorld, type HttpWorld } from './locale-policy-http.spec-helper';
+import {
+  holdSchools,
+  type School,
+} from './locale-policy-hold-schools.spec-helper';
+import { withSignedCells } from './locale-policy-signed-cells.spec-helper';
 import { LocalePolicyLifecycleModule } from './locale-policy-lifecycle.module';
 import { LocalePolicyWriteFence } from './locale-policy-write-fence';
 
@@ -20,6 +24,7 @@ const BASE = '/privacy/legal-holds';
 const intent = () => `intent-${randomUUID()}`;
 
 describe('J128 legal holds: whole way over the real guard chain', () => {
+  withSignedCells();
   let w: HttpWorld;
   let meanwhile: (tx: Prisma.TransactionClient) => Promise<unknown>;
   const idle = () => Promise.resolve();
@@ -44,111 +49,7 @@ describe('J128 legal holds: whole way over the real guard chain', () => {
   afterAll(() => w?.stop());
   afterEach(() => (meanwhile = idle));
 
-  interface School {
-    tenantId: string;
-    organizationId: string;
-  }
-
-  /** The stored nomination and its issue fact, as the approvers panel writes them. */
-  async function nominate(school: School, id: string) {
-    const [intentId, by] = [randomUUID(), randomUUID()];
-    const from = new Date(Date.now() - 3_600_000);
-    const digest = id.replace(/-/g, '').padEnd(64, '0');
-    await w.db.prisma.$transaction(async (tx) => {
-      const row = await tx.access_grants.create({
-        data: {
-          principal_id: id,
-          tenant_id: school.tenantId,
-          organization_id: school.organizationId,
-          scope_kind: 'SCHOOL',
-          operations: [approverOperation('privacy.legal_hold')],
-          effective_from: from,
-          effective_to: new Date(Date.now() + 86_400_000),
-          status: 'ACTIVE',
-          granted_by: by,
-          intent_id: intentId,
-          request_digest: digest,
-          grant_key: digest,
-        },
-      });
-      await tx.access_grant_events.create({
-        data: {
-          tenant_id: school.tenantId,
-          organization_id: school.organizationId,
-          grant_id: row.id,
-          kind: 'ISSUED',
-          to_version: 1,
-          effective_at: from,
-          actor_id: by,
-          intent_id: intentId,
-          request_digest: digest,
-          reason: 'synthetic school decision',
-        },
-      });
-    });
-  }
-
-  /** A nomination is append-only: it ends by a revocation fact and its event. */
-  async function end(tx: Prisma.TransactionClient, id: string) {
-    const row = await tx.access_grants.findFirstOrThrow({
-      where: { principal_id: id },
-    });
-    const fact = {
-      tenant_id: row.tenant_id!,
-      organization_id: row.organization_id!,
-      grant_id: row.id,
-      intent_id: randomUUID(),
-      request_digest: 'a'.repeat(64),
-      reason: 'synthetic end',
-    };
-    const [by, at] = [randomUUID(), new Date()];
-    await tx.access_grant_revocations.create({
-      data: { ...fact, revoked_by: by, revoked_at: at },
-    });
-    await tx.access_grant_events.create({
-      data: {
-        ...fact,
-        kind: 'REVOKED',
-        from_version: 1,
-        to_version: 2,
-        effective_at: at,
-        actor_id: by,
-      },
-    });
-  }
-  const ended = (id: string) => w.db.prisma.$transaction((tx) => end(tx, id));
-
-  /** A proven member of the school; `named` adds the stored nomination. */
-  async function person(school: School, named: boolean) {
-    const id = randomUUID();
-    await w.db.seedPeople([id]);
-    await w.db.sql('SET session_replication_role = replica');
-    await w.db.sql(
-      `INSERT INTO auth.users (id, email) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
-      [id, `${id}@example.invalid`],
-    );
-    await w.db.sql(
-      `INSERT INTO public.profiles (id, status, email, tenant_id)
-       VALUES ($1, 'active', $2, $3)
-       ON CONFLICT (id) DO UPDATE SET status = 'active', tenant_id = $3`,
-      [id, `${id}@example.invalid`, school.tenantId],
-    );
-    await w.db.sql(
-      `INSERT INTO public.user_roles (user_id, role, tenant_id, organization_id)
-       VALUES ($1, 'teacher', $2, $3)`,
-      [id, school.tenantId, school.organizationId],
-    );
-    await w.db.sql('SET session_replication_role = DEFAULT');
-    if (named) await nominate(school, id);
-    await w.prove(id, `session-${id}`);
-    return id;
-  }
-
-  async function school() {
-    const s = await w.db.seedSchool();
-    const [placer, publisher] = [await person(s, true), await person(s, true)];
-    return { ...s, placer, publisher };
-  }
+  const { end, ended, person, school } = holdSchools(() => w);
 
   const as = (s: School, id: string, extra: Record<string, unknown> = {}) =>
     w.as(id, { tenant_id: s.tenantId, ...extra });

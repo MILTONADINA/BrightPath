@@ -18,6 +18,7 @@ import {
   JURISDICTION_PUBLISH_DUTY as PUBLISH,
 } from './locale-policy-control-authority.service';
 import { LocalePolicyWriteFence } from './locale-policy-write-fence';
+import { withSignedCells } from './locale-policy-signed-cells.spec-helper';
 
 jest.setTimeout(600_000);
 
@@ -27,6 +28,7 @@ const BASE = '/platform/jurisdiction-profiles';
 const HOUR = 3_600_000;
 
 describe('J127 jurisdiction profiles over HTTP', () => {
+  withSignedCells();
   let w: HttpWorld;
   const people: Record<string, string> = {};
   let tenantId = '';

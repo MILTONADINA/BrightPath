@@ -61,8 +61,7 @@ export async function httpWorld(
   }
 
   /** A tenant-less person with one stored platform-operator grant. */
-  async function operator() {
-    const id = randomUUID();
+  async function operator(id: string = randomUUID()) {
     await db.sql('SET session_replication_role = replica');
     await db.sql(
       `INSERT INTO auth.users (id, email) VALUES ($1, $2) ON CONFLICT DO NOTHING`,

@@ -121,6 +121,8 @@ const DENY_ONLY_BINDINGS = [
   // Feature 30 AS-GL1 (brief b1231): the Grade Levels screen's routes, pending
   // (ledger BM-242); no verifier has run.
   'DELETE /api/v1/academic/grade-levels/:id',
+  'DELETE /api/v1/alumni/me/grants/:purpose', // J181/J182, BM-242, default 19
+  'DELETE /api/v1/alumni/me/visibility/:field', // J181/J182, BM-242, default 19
   // Employment records: on no release list, default 19; ledger BM-242.
   'DELETE /api/v1/hr/employments/:id/exit',
   'GET /api/v1/academic/grade-level-schools',
@@ -129,6 +131,8 @@ const DENY_ONLY_BINDINGS = [
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft_list).
   'GET /api/v1/access/duty-rules/platform/drafts',
+  'GET /api/v1/alumni/me/profile', // J181/J182, BM-242, default 19
+  'GET /api/v1/alumni/me/visibility', // J181/J182, BM-242, default 19
   // Feature 49 evidence routes (ledger BM-242): pending requirement ids on no
   // release list; supervisor ruling 2026-12-23, owner confirms before main.
   'GET /api/v1/alumni/outcomes/evidence/geography',
@@ -560,6 +564,8 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/tvet/regulator-authority-drafts/:draftId/publications',
   // Authority rules screen (J160), pending registration, ledger BM-242.
   'POST /api/v1/tvet/regulators/:id/authority-drafts',
+  'PUT /api/v1/alumni/me/grants/:purpose', // J181/J182, BM-242, default 19
+  'PUT /api/v1/alumni/me/visibility/:field', // J181/J182, BM-242, default 19
   // P5-44, ledger BM-242: described, on no release list.
   // P5-44, ledger BM-242: described, on no release list.
   'PUT /api/v1/platform/country-profiles/:code',

@@ -12892,6 +12892,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     deny_only: true,
     semantic_digest: 'sem.v1:profile.claims.check',
   },
+  ...alumniSelfConsentEntries(),
   {
     catalogue_operation_id: 'profile.budget.record',
     operation_class: 'BUSINESS_HTTP',
@@ -14539,6 +14540,88 @@ function admissionsPolicySetUpEntries(): CatalogueEntry[] {
       };
     });
   });
+}
+
+function alumniSelfConsentEntries(): CatalogueEntry[] {
+  // PENDING REGISTRATION (ledger BM-242): no register row names these acts yet.
+  const shared = (id: string) =>
+    ({
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: 'backend',
+      client_versions: [],
+      requirement_id: id,
+      acceptance_ids: [id],
+      scope_kind: 'TENANT_SCHOOL',
+      authentication_class: 'USER',
+      dependencies: [],
+      data_class: 'PRINCIPAL_PROFILE',
+      signals: ['operation_gate_denied_total'],
+      effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+      resource_scope:
+        'the alumnus bound to the session subject; no caller-selected id',
+      duty_separation: 'only the alumnus acts on their own grants',
+      projection: 'own grant keys, states, versions and windows',
+      deny_only: true,
+      semantic_digest: `sem.v1:${id}`,
+    }) as const;
+  const read = (id: string, binding: string, purpose: string) => ({
+    ...shared(id),
+    binding,
+    purpose,
+    effect_class: 'NONE' as const,
+    idempotency: 'NONE' as const,
+    gates: ['supabase-session', 'own-principal', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    recovery_path: 'repeat the read; no state changes',
+  });
+  const write = (id: string, binding: string, purpose: string) => ({
+    ...shared(id),
+    binding,
+    purpose,
+    effect_class: 'ZERO_OR_ONE' as const,
+    idempotency: 'INTENT_ID' as const,
+    gates: [
+      'supabase-session',
+      'own-principal',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'append-only-record-and-audit-fact',
+    recovery_path: 'intent replay returns the first answer',
+  });
+  return [
+    read(
+      'alumni.self.profile.read',
+      'GET /api/v1/alumni/me/profile',
+      'read the signed-in alumnus own grant states',
+    ),
+    write(
+      'alumni.self.purpose_grant.set',
+      'PUT /api/v1/alumni/me/grants/:purpose',
+      'set the signed-in alumnus own purpose grant',
+    ),
+    write(
+      'alumni.self.purpose_grant.revoke',
+      'DELETE /api/v1/alumni/me/grants/:purpose',
+      'withdraw the signed-in alumnus own purpose grant',
+    ),
+    read(
+      'alumni.self.field_visibility.list',
+      'GET /api/v1/alumni/me/visibility',
+      'list the signed-in alumnus own field visibility',
+    ),
+    write(
+      'alumni.self.field_visibility.set',
+      'PUT /api/v1/alumni/me/visibility/:field',
+      'set the signed-in alumnus own field visibility',
+    ),
+    write(
+      'alumni.self.field_visibility.revoke',
+      'DELETE /api/v1/alumni/me/visibility/:field',
+      'withdraw the signed-in alumnus own field visibility',
+    ),
+  ];
 }
 
 function progressionPolicyEntries(): CatalogueEntry[] {

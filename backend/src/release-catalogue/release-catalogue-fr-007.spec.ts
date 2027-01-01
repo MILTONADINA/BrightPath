@@ -1293,6 +1293,14 @@ const PINNED: Record<string, string> = {
   'recruitment.staff.candidate.list':
     'GET /api/v1/recruitment/staff-candidates',
   'recruitment.staff.offer.list': 'GET /api/v1/recruitment/offers',
+  'alumni.self.profile.read': 'GET /api/v1/alumni/me/profile',
+  'alumni.self.purpose_grant.set': 'PUT /api/v1/alumni/me/grants/:purpose',
+  'alumni.self.purpose_grant.revoke':
+    'DELETE /api/v1/alumni/me/grants/:purpose',
+  'alumni.self.field_visibility.list': 'GET /api/v1/alumni/me/visibility',
+  'alumni.self.field_visibility.set': 'PUT /api/v1/alumni/me/visibility/:field',
+  'alumni.self.field_visibility.revoke':
+    'DELETE /api/v1/alumni/me/visibility/:field',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

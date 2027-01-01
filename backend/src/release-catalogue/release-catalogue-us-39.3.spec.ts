@@ -101,6 +101,13 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'alumni.metric_values_evidence.publish',
       'alumni.metric_values_evidence.read',
       'alumni.metric_values_evidence.submit',
+      // J181/J182 alumnus self-service: on no release list, default 19; ledger BM-242.
+      'alumni.self.field_visibility.list',
+      'alumni.self.field_visibility.revoke',
+      'alumni.self.field_visibility.set',
+      'alumni.self.profile.read',
+      'alumni.self.purpose_grant.revoke',
+      'alumni.self.purpose_grant.set',
       // Features 55 and 56 observability, receipts and replay: no release may
       // run them yet; owner confirms before main.
       // no accepted review on file;

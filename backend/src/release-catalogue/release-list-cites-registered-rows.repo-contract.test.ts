@@ -2803,6 +2803,45 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the alumnus's own consent routes (J181, J182).
+  // Ledger BM-242. Reason: no register row names an alumnus self-service act,
+  // and the subject surface is closed until the owner opens it (LB-08).
+  {
+    operation: 'alumni.self.profile.read',
+    requirement: 'alumni.self.profile.read',
+    binding: 'GET /api/v1/alumni/me/profile',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.self.purpose_grant.set',
+    requirement: 'alumni.self.purpose_grant.set',
+    binding: 'PUT /api/v1/alumni/me/grants/:purpose',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.self.purpose_grant.revoke',
+    requirement: 'alumni.self.purpose_grant.revoke',
+    binding: 'DELETE /api/v1/alumni/me/grants/:purpose',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.self.field_visibility.list',
+    requirement: 'alumni.self.field_visibility.list',
+    binding: 'GET /api/v1/alumni/me/visibility',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.self.field_visibility.set',
+    requirement: 'alumni.self.field_visibility.set',
+    binding: 'PUT /api/v1/alumni/me/visibility/:field',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.self.field_visibility.revoke',
+    requirement: 'alumni.self.field_visibility.revoke',
+    binding: 'DELETE /api/v1/alumni/me/visibility/:field',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

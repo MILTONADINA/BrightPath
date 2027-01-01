@@ -109,6 +109,7 @@ import {
   routeGuards,
   type CompiledRoute,
 } from '../testing/app-module-routes.spec-helper';
+import { proveAlumniSelf } from './G3.3.alumni-self-rows.spec-helper';
 import {
   requireGuard,
   requireHandler,
@@ -251,6 +252,7 @@ const PROVERS = {
   INSTITUTION_CREATE: proveInstitutionCreate,
   COUNTRY_PUBLISHER: proveCountryPublisher,
   COUNTRY_PROFILE_READ: proveCountryProfileRead,
+  ALUMNI_SELF: proveAlumniSelf,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
@@ -455,6 +457,15 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'school.institution_type.pick',
   ],
   STUDENTS_LIST_READ: ['students.picker.list'],
+  // J181, J182: the closed alumnus subject surface refuses every caller.
+  ALUMNI_SELF: [
+    'alumni.self.profile.read',
+    'alumni.self.purpose_grant.set',
+    'alumni.self.purpose_grant.revoke',
+    'alumni.self.field_visibility.list',
+    'alumni.self.field_visibility.set',
+    'alumni.self.field_visibility.revoke',
+  ],
   // Feature 38 FR-015: no role; the stored named grant alone admits.
   RECRUITMENT_STORED_GRANT: RECRUITMENT_STAFF_CATALOGUE_ENTRIES.map(
     (e) => e.catalogue_operation_id,

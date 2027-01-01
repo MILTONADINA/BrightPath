@@ -81,6 +81,21 @@
 - **FR-014** (BP-BLUEPRINT-0694-001): Profile identity, consent and visibility, contact revisions and institutional graduation history MUST be versioned separately; linking two awards and revising contacts MUST leave the immutable graduation history and the effective contact and visibility records as separate versions, and a one-row mutable copy of the student record is never the evidence authority.
 - **FR-015** (BP-BLUEPRINT-0690-001, with 0691-001 and 0692-001): Withdrawal of a grant MUST propagate to every projection that used it (lookup, count, export, cache and queued communication); this feature defines the grant model and the withdrawal event, and the directory features consume it (sibling features 45 to 48); the full cross-projection verification matrix is `BP-BLUEPRINT-0733-001` in [Feature 49](feature-49-alumni-outcomes-international.md).
 
+### Alumnus consent screens (J181, J182; PROVISIONAL, ledger BM-242)
+
+Portal screens for the alumnus's own purpose grants and field visibility, on the "My consent" tab of the Alumni page. Default taken: the subject surface stays closed (OWNER-GRANT-001, LB-08), so every route below answers the same not-found today and the screen says so. No register row names these operations yet; each cites its own operation id.
+
+| Operation | Route | Acceptance criterion |
+|---|---|---|
+| `alumni.self.profile.read` | `GET /alumni/me/profile` | The tab shows loading, the refusal, or the five purposes with their state; DIRECTORY is not offered here |
+| `alumni.self.purpose_grant.set` / `.revoke` | `PUT` / `DELETE /alumni/me/grants/:purpose` | Audience and purpose are chosen, never typed as ids; the write names the version read; a failure is shown |
+| `alumni.self.field_visibility.list` | `GET /alumni/me/visibility` | Returns only the caller's own latest grants (tenant, leaf school, alumnus predicates); while the surface is closed it answers not-found before any read |
+| `alumni.self.field_visibility.set` / `.revoke` | `PUT` / `DELETE /alumni/me/visibility/:field` | The list has loading, empty, error and refused states; a change or withdrawal names the version the server returned, also after a reload |
+
+A support session has no subject on any of these routes and answers not-found.
+
+Tests: `apps/portal/src/pages/alumni/self/J181-J182.test.tsx`, `backend/src/alumni/alumni-self-visibility.route.spec.ts` (over HTTP; its admit case holds the closed switch open and is not an admission by the shipped build).
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

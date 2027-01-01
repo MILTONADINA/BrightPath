@@ -237,12 +237,18 @@ export const ALUMNI_GRANT_WRITE_LIMIT = { long: { ttl: 60000, limit: 30 } };
 /** Provisional contact update limit: 5 per 60 s per alumnus. */
 export const ALUMNI_CONTACT_WRITE_LIMIT = { long: { ttl: 60000, limit: 5 } };
 
-/** `[tenantId, userId]` of the authenticated caller for subject routes. */
+/**
+ * `[tenantId, userId]` of the authenticated caller for subject routes. Only
+ * the alumnus acts on their own consent, so a support session has no subject
+ * and answers not-found like an unbound login (PROVISIONAL, BM-242).
+ */
 export function subjectFromRequest(
   req: RoleScopedRequest,
 ): readonly [string, string | null] {
   return [
     requireTenantId(req.user?.tenant_id),
-    req.user?.sub ?? req.user?.userId ?? null,
+    req.user?.impersonationSessionId
+      ? null
+      : (req.user?.sub ?? req.user?.userId ?? null),
   ] as const;
 }

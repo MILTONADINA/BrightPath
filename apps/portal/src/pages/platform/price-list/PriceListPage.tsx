@@ -17,9 +17,8 @@ import { DraftDialog } from './DraftDialog';
 import { newestPayload } from './draft-fields';
 import {
   hasNewerDraft, isNotGranted, KINDS, PRICE_LIST_ENTRY_OPERATION, readVersions, replacedBy, WHO_MAY_APPROVE,
-  WHO_MAY_USE, type Kind, type PriceVersion,
+  useContentIntents, WHO_MAY_USE, type Kind, type PriceVersion,
 } from './price-list-api';
-import { useContentIntents } from './useContentIntents';
 import { VersionValues } from './VersionValues';
 
 const STATES = {

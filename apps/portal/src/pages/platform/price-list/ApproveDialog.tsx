@@ -2,9 +2,8 @@ import { useMutation } from '@tanstack/react-query';
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material';
 import { useStepUp } from '@/components/web-session/useStepUp';
 import {
-  approveVersion, NotConfirmed, refusalMessage, STEP_UP_PURPOSE, type PriceVersion,
+  approveVersion, NotConfirmed, refusalMessage, STEP_UP_PURPOSE, type ContentIntents, type PriceVersion,
 } from './price-list-api';
-import type { ContentIntents } from './useContentIntents';
 import { VersionValues } from './VersionValues';
 
 export function ApproveDialog({ draft, replaces, intents, onClose, onApproved }: {
@@ -14,18 +13,14 @@ export function ApproveDialog({ draft, replaces, intents, onClose, onApproved }:
   onClose: () => void;
   onApproved: () => void;
 }) {
-  const content = { draft: draft.id, replaces };
   const { requestStepUp } = useStepUp();
   const approve = useMutation({
     mutationFn: async () => {
       if (!await requestStepUp(STEP_UP_PURPOSE)) throw new NotConfirmed();
-      await approveVersion(draft.id, intents.intentFor(content), replaces);
+      await approveVersion(draft.id, replaces, intents);
     },
     retry: false,
-    onSuccess: () => {
-      intents.applied(content);
-      onApproved();
-    },
+    onSuccess: onApproved,
   });
   return <Dialog open onClose={approve.isPending ? undefined : onClose} fullWidth aria-labelledby="approve-title">
     <DialogTitle id="approve-title">Approve draft</DialogTitle>

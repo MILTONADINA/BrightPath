@@ -4,9 +4,9 @@ import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuI
 import { useStepUp } from '@/components/web-session/useStepUp';
 import { draftPayload, initialFields } from './draft-fields';
 import {
-  draftVersion, NotConfirmed, refusalMessage, REGIONS, STEP_UP_PURPOSE, type DraftBody, type Kind,
+  draftVersion, NotConfirmed, refusalMessage, REGIONS, STEP_UP_PURPOSE, type ContentIntents,
+  type DraftContent, type Kind,
 } from './price-list-api';
-import type { ContentIntents } from './useContentIntents';
 
 export function DraftDialog({ kind, from, intents, onClose, onSaved }: {
   kind: Kind;
@@ -19,15 +19,12 @@ export function DraftDialog({ kind, from, intents, onClose, onSaved }: {
   const [effective, setEffective] = useState('');
   const { requestStepUp } = useStepUp();
   const save = useMutation({
-    mutationFn: async (content: Omit<DraftBody, 'intent_id'>) => {
+    mutationFn: async (content: DraftContent) => {
       if (!await requestStepUp(STEP_UP_PURPOSE)) throw new NotConfirmed();
-      await draftVersion({ ...content, intent_id: intents.intentFor(content) } as DraftBody);
+      await draftVersion(content, intents);
     },
     retry: false,
-    onSuccess: (_done, content) => {
-      intents.applied(content);
-      onSaved();
-    },
+    onSuccess: onSaved,
   });
   const set = (name: string, value: string) => setFields((old) => ({ ...old, [name]: value }));
   const input = (name: string, label: string, extra: object = {}) => (
@@ -38,7 +35,7 @@ export function DraftDialog({ kind, from, intents, onClose, onSaved }: {
   function submit(event: FormEvent) {
     event.preventDefault();
     if (save.isPending) return;
-    save.mutate({ kind, effective_at: new Date(effective).toISOString(), ...draftPayload(kind, fields) } as Omit<DraftBody, 'intent_id'>);
+    save.mutate({ kind, effective_at: new Date(effective).toISOString(), ...draftPayload(kind, fields) } as DraftContent);
   }
   return <Dialog open onClose={save.isPending ? undefined : onClose} fullWidth aria-labelledby="draft-title">
     <form onSubmit={submit}>

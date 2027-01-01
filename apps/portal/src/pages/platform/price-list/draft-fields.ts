@@ -18,15 +18,16 @@ export function initialFields(kind: Kind, payload: Record<string, unknown> | nul
   if (kind === 'region_map') {
     return { countries: Object.entries(payload ?? {}).map(([code, region]) => `${code}=${String(region)}`).join('\n') };
   }
-  const fields: Fields = {};
-  for (const region of REGIONS) {
+  return Object.fromEntries(REGIONS.flatMap((region) => {
     const row = record(payload?.[region]);
-    fields[`${region}.currency`] = text(row.currency) || (region === 'KENYA' ? 'KES' : 'USD');
-    fields[`${region}.period`] = text(row.period) || 'term';
-    fields[`${region}.unit_minor`] = text(row.unit_minor);
-    fields[`${region}.minimum_minor`] = text(row.minimum_minor);
-  }
-  return fields;
+    const values = {
+      currency: text(row.currency) || (region === 'KENYA' ? 'KES' : 'USD'),
+      period: text(row.period) || 'term',
+      unit_minor: text(row.unit_minor),
+      minimum_minor: text(row.minimum_minor),
+    };
+    return Object.entries(values).map(([name, value]) => [`${region}.${name}`, value]);
+  }));
 }
 
 /** The payload property and value the draft route expects for this kind. */

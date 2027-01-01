@@ -1,6 +1,9 @@
 /** Operator price list routes (feature 36 FR-031/FR-032). Amounts stay text. */
+import { useState } from 'react';
 import { backendApi } from '@/lib/api/backend-api-client';
 import { apiErrorCode } from '@/lib/api/step-up-signal';
+import { newIntentId } from '@/lib/domain-persistence/intent-id';
+import { isSaveOutcomeUnknown } from '@/lib/domain-persistence/save-outcome';
 
 export const PRICE_LIST_PATH = '/platform-admin/price-list';
 /**
@@ -48,16 +51,40 @@ export async function readVersions(kind: Kind): Promise<PriceVersion[]> {
   throw new Error('Too many price versions to show');
 }
 
-export type DraftBody = { kind: Kind; effective_at: string; intent_id: string } & Record<string, unknown>;
+/**
+ * One intent id for one request content: a step-up, a lost answer, an undone
+ * edit and a reopened dialog send the same id, so the server applies it once.
+ * A confirmed write is forgotten, so the same values can be drafted again.
+ */
+export function useContentIntents() {
+  const [intents] = useState(() => {
+    const ids = new Map<string, string>();
+    return {
+      async send(content: object, write: (intentId: string) => Promise<unknown>): Promise<void> {
+        const key = JSON.stringify(content);
+        const intentId = ids.get(key) ?? newIntentId();
+        ids.set(key, intentId);
+        await write(intentId);
+        ids.delete(key);
+      },
+    };
+  });
+  return intents;
+}
+export type ContentIntents = ReturnType<typeof useContentIntents>;
 
-export async function draftVersion(body: DraftBody): Promise<void> {
-  await backendApi.post('/platform/pricing/versions', body);
+export type DraftContent = { kind: Kind; effective_at: string } & Record<string, unknown>;
+
+export function draftVersion(content: DraftContent, intents: ContentIntents): Promise<void> {
+  return intents.send(content, (intentId) =>
+    backendApi.post('/platform/pricing/versions', { ...content, intent_id: intentId }));
 }
 
-export async function approveVersion(draftId: string, intentId: string, supersedes: string[]): Promise<void> {
-  await backendApi.post(`/platform/pricing/versions/${encodeURIComponent(draftId)}/approve`, {
-    intent_id: intentId, supersedes_version_ids: supersedes,
-  });
+export function approveVersion(draftId: string, supersedes: string[], intents: ContentIntents): Promise<void> {
+  return intents.send({ draftId, supersedes }, (intentId) =>
+    backendApi.post(`/platform/pricing/versions/${encodeURIComponent(draftId)}/approve`, {
+      intent_id: intentId, supersedes_version_ids: supersedes,
+    }));
 }
 
 /** FR-032: the server refuses a draft once a later draft of its kind exists. */
@@ -108,5 +135,8 @@ export function refusalMessage(error: unknown): string {
   }
   const reason = (error as { response?: { data?: { error?: { details?: { reason?: unknown } } } } })
     ?.response?.data?.error?.details?.reason;
-  return (typeof reason === 'string' && REFUSALS[reason]) || 'The request did not complete. Try again.';
+  if (typeof reason === 'string' && REFUSALS[reason]) return REFUSALS[reason];
+  return isSaveOutcomeUnknown(error)
+    ? 'The outcome is not known. Send it again to finish; it is applied once.'
+    : 'The request did not complete. Try again.';
 }

@@ -3056,7 +3056,7 @@
         "Rows written to this table since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
-    "20261230031400_sync_retention_rules.sql": {
+    "20261230031135_sync_retention_rules.sql": {
       "classification": "additive",
       "lines": [
         "Restore path: additive. Existing rows are not altered: the two columns added to sync_retained_reports are nullable and stay empty on rows kept before.",

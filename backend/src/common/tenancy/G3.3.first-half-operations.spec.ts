@@ -133,6 +133,7 @@ import {
 import { proveResearchCatalogue } from './G3.3.research-catalogue-rows.spec-helper';
 import { proveSchoolCapabilityRead } from './G3.3.school-capability-read-rows.spec-helper';
 import { proveRetainedReport } from './G3.3.retained-report-rows.spec-helper';
+import { proveRetentionRules } from './G3.3.retention-rule-rows.spec-helper';
 import {
   proveLearnerRecord,
   proveSchoolRecord,
@@ -193,7 +194,6 @@ import {
 import {
   proveBoundaryPublicationRefusal,
   proveReportCardDelivery,
-  proveRetainedReportRefusal,
 } from './G3.3.delivery-wave-rows.spec-helper';
 import { proveRecordChoices } from './G3.3.choice-rows.spec-helper';
 
@@ -226,6 +226,7 @@ const PROVERS = {
   RESEARCH_CATALOGUE: proveResearchCatalogue,
   SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
   RETAINED_REPORT: proveRetainedReport,
+  RETENTION_RULE: proveRetentionRules,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
@@ -263,7 +264,6 @@ const PROVERS = {
   SECURITY_CAPABILITY: proveSecurityCapability,
   REPORT_CARD_DELIVERY: proveReportCardDelivery,
   BOUNDARY_PUBLICATION_REFUSAL: proveBoundaryPublicationRefusal,
-  RETAINED_REPORT_REFUSAL: proveRetainedReportRefusal,
   ADMISSIONS_POLICY: proveAdmissionsPolicy,
   TENANT_OWNER_LIFECYCLE: proveTenantOwnerLifecycle,
   OWNER_CONTRACT: proveOwnerContractRead,
@@ -288,6 +288,14 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   RETAINED_REPORT: [
     'sync.retained_report.list',
     'sync.retained_report.read',
+  ],
+  // J203 / BM-345: the rule lane and the create lane run on the stored grant.
+  RETENTION_RULE: [
+    'sync.retained_report.create',
+    'sync.retention_rule.state',
+    'sync.retention_rule.draft',
+    'sync.retention_rule.publish',
+    'sync.retention_rule.terminate',
   ],
   STUDENTS_LIST_READ: ['students.picker.list'],
   // Feature 38 FR-015: no role; the stored named grant alone admits.
@@ -776,7 +784,6 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'reportcard.delivery.observation.read',
   ],
   BOUNDARY_PUBLICATION_REFUSAL: ['offline.boundary.manifest.publish'],
-  RETAINED_REPORT_REFUSAL: ['sync.retained_report.create'],
 };
 
 /** Routes that declare RecentReauthGuard: their step-up is proven too. */
@@ -805,6 +812,9 @@ const MFA_PROOF: readonly string[] = [
   // supervisor ruling 2026-12-23, owner confirms before main
   'sync.retained_report.list',
   'sync.retained_report.read',
+  // J203 / BM-345: the keep and the publish carry a second factor.
+  'sync.retained_report.create',
+  'sync.retention_rule.publish',
   'platform.plan_entitlements.draft',
   'platform.plan_entitlements.publish',
   'platform.tenant.subscription_activate',

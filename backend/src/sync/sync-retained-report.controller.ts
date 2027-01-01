@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  Body,
   Controller,
   Get,
   Optional,
@@ -17,18 +18,16 @@ import {
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
-import { SYNC_WRITE_ROLES } from '../auth/app-roles';
 import { RequireMfaProof } from '../auth/mfa-proof.decorator';
 import type { SchoolCapabilityRequest } from '../auth/role-grants/school-capability.guard';
 import {
   StoredSchoolCapability,
   StoredSchoolCapabilityGuard,
 } from '../auth/role-grants/stored-school-capability.guard';
-import { Roles } from '../auth/roles.decorator';
-import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { schoolGrantActor } from '../common/school-grant-actor.helper';
 import { ProjectedResponse } from '../common/validation/response-projection';
+import { SyncRetainedReportCreateDto } from './dto/sync-retained-report-create.dto';
 import { SyncRetainedReportListQueryDto, SyncRetainedReportPageDto } from './dto/sync-retained-report-list.dto';
 import { SyncRetainedReportParamsDto } from './dto/sync-retained-report-params.dto';
 import { SyncRetainedReportViewDto } from './dto/sync-retained-report-view.dto';
@@ -47,17 +46,26 @@ export class SyncRetainedReportController {
     @Optional() private readonly access?: SyncRetainedReportAccessService,
   ) {}
 
-  /** FR-032: takes no value, so none can stand in for counsel's decision. */
+  /**
+   * J203/BM-345 (FR-032): the live rule is read in the same transaction as
+   * the write; without a published rule the refusal precedes any write.
+   */
   @Post()
-  @UseGuards(RolesGuard)
-  @Roles(...SYNC_WRITE_ROLES)
+  @UseGuards(StoredSchoolCapabilityGuard, RetainedReportDataGuard)
+  @StoredSchoolCapability('reports.retained.read')
+  @RequireMfaProof()
   @ProjectedResponse(SyncRetainedReportViewDto, { created: true })
-  @ApiOperation({ summary: 'Create a retained report (not available)' })
-  @ApiNotFoundResponse({
-    description: 'RELEASE.OPERATION.DISABLED (COUNSEL_POLICY_REQUIRED).',
+  @ApiOperation({
+    summary: 'Keep a readable report under the live retention rule (FR-032)',
   })
-  create(): never {
-    return this.service.retain();
+  @ApiNotFoundResponse({
+    description: 'RELEASE.OPERATION.DISABLED while the school has no live rule.',
+  })
+  create(
+    @Req() req: SchoolCapabilityRequest,
+    @Body() dto: SyncRetainedReportCreateDto,
+  ): Promise<SyncRetainedReportViewDto> {
+    return this.access!.retain(dto, schoolGrantActor(req), new Date());
   }
 
   @Get()

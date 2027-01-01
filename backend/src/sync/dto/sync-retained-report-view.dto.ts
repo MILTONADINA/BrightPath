@@ -27,4 +27,11 @@ export class SyncRetainedReportViewDto {
 
   @ApiProperty({ enum: [false] })
   currentDataImplied!: false;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'The rule version stored at keep time; null on older rows.',
+  })
+  retentionRuleVersion!: number | null;
 }

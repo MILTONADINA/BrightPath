@@ -1445,7 +1445,10 @@ function notificationInboxEntry(
   };
 }
 
-/** J203 / feature 57 FR-035 reads; creation stays the FR-032 refusal (wave-b). */
+/**
+ * J203 / feature 57 FR-035 reads and the BM-345 creation under the live
+ * rule; PROVISIONAL until the owner reviews the rule lane.
+ */
 function retainedReportEntries(): CatalogueEntry[] {
   const path = '/api/v1/sync/retained-reports';
   const row = (
@@ -1492,7 +1495,43 @@ function retainedReportEntries(): CatalogueEntry[] {
       semantic_digest: `sem.v1:${id}`,
     };
   };
+  const createEntry: CatalogueEntry = {
+    catalogue_operation_id: 'sync.retained_report.create',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: `POST ${path}`,
+    client_versions: [],
+    requirement_id: 'BP-RETAINED-REPORT-CREATE-001',
+    acceptance_ids: ['BP-RETAINED-REPORT-CREATE-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_FINANCE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'aal2',
+      'stored-school-capability',
+      'reports.retained.read',
+      'finance.export.retrieve',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'mutation-and-denial-audited',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'repeat online with the same intent; the live rule sets the expiry and the stored rule version',
+    purpose: 'create retained finance export metadata under the live rule',
+    resource_scope: 'own report in granted school',
+    duty_separation: 'no approval or second actor',
+    projection:
+      'the as-of identity, the expiry from the live rule and the stored rule version',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:sync.retained_report.create',
+  };
   return [
+    createEntry,
     row(
       'list',
       `GET ${path}`,
@@ -1502,6 +1541,92 @@ function retainedReportEntries(): CatalogueEntry[] {
       'read',
       `GET ${path}/:reportId`,
       'as-of identity, expiry and non-renewal',
+    ),
+  ];
+}
+
+/**
+ * J203 / BM-345 (FR-032, addition): the school retention rule lane. Versions
+ * are append-only; the publish needs a second factor and a different person.
+ * PROVISIONAL: the lawful-basis list and the end authority await owner review.
+ */
+function retentionRuleEntries(): CatalogueEntry[] {
+  const path = '/api/v1/sync/retention-rules';
+  const row = (
+    act: string,
+    binding: string,
+    capability: string,
+    writes: boolean,
+    projection: string,
+  ): CatalogueEntry => {
+    const id = `sync.retention_rule.${act}`;
+    const requirement = `BP-RETENTION-RULE-${act.toUpperCase()}`;
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+      binding,
+      client_versions: [],
+      requirement_id: `${requirement}-001`,
+      acceptance_ids: [`${requirement}-AC-001`],
+      scope_kind: 'TENANT_SCHOOL_RESOURCE',
+      authentication_class: 'USER',
+      dependencies: [],
+      data_class: 'TENANT_RECORD',
+      effect_class: writes ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: writes ? 'INTENT_ID' : 'NONE',
+      gates: [
+        'supabase-session',
+        'aal2',
+        'stored-school-capability',
+        capability,
+        writes ? 'intent-idempotency' : 'read-only',
+        'manifest-admission',
+      ],
+      audit_policy: 'mutation-and-denial-audited',
+      signals: [DENIAL_SIGNAL],
+      recovery_path: writes
+        ? 'repeat the act with the same intent; the rule stays append-only'
+        : 'stateless read; no effect to replay',
+      purpose: `${act} the school retention rule`,
+      resource_scope: 'the rule of the granted school only',
+      duty_separation:
+        act === 'publish'
+          ? 'a different person publishes the draft'
+          : 'no approval or second actor',
+      projection,
+      effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  };
+  return [
+    row(
+      'state',
+      `GET ${path}`,
+      'reports.retention.publish',
+      false,
+      'the live rule and the version history',
+    ),
+    row(
+      'draft',
+      `POST ${path}/draft`,
+      'reports.retention.draft',
+      true,
+      'the draft version, period and lawful basis',
+    ),
+    row(
+      'publish',
+      `POST ${path}/publish`,
+      'reports.retention.publish',
+      true,
+      'the published version and its second signer',
+    ),
+    row(
+      'terminate',
+      `POST ${path}/terminate`,
+      'reports.retention.draft',
+      true,
+      'the ended rule and its reason',
     ),
   ];
 }
@@ -1651,6 +1776,7 @@ const ACADEMIC_SCREEN_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
 
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...retainedReportEntries(),
+  ...retentionRuleEntries(),
   ...[
     'list',
     'draft',
@@ -11293,26 +11419,6 @@ function waveBEntries(): CatalogueEntry[] {
           'offline.boundary.manifest.publish',
           'POST /api/v1/offline/boundaries',
           'refuse publication of a surface boundary',
-          'a refusal only',
-        ],
-      ],
-    },
-    {
-      requirement: 'BP-OFFLINE-DOCUMENT-CUSTODY-001',
-      acceptance: ['BP-OFFLINE-DOCUMENT-CUSTODY-AC-001'],
-      scope: 'TENANT_SCHOOL',
-      authentication: 'USER',
-      data: 'NO_TENANT_DATA',
-      gates: ['supabase-session', 'release-applicability', 'counsel-policy'],
-      resource: 'no record; the request takes no value',
-      duty: 'none admitted until counsel decides the retention basis',
-      recovery: 'no effect; the refusal repeats',
-      refusalOnly: true,
-      rows: [
-        [
-          'sync.retained_report.create',
-          'POST /api/v1/sync/retained-reports',
-          'refuse creation of a retained report',
           'a refusal only',
         ],
       ],

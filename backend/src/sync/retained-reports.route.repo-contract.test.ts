@@ -239,9 +239,11 @@ afterAll(async () => {
   await db?.stop();
   process.env = saved;
 });
-beforeEach(() => {
+beforeEach(async () => {
   caller = { sub: holder, tenant_id: tenantId };
   proven = true;
+  // The rule lane is append-only; each act starts from a school with no rule.
+  await prisma.sync_retention_rules.deleteMany({ where: { tenant_id: tenantId } });
 });
 async function get(report?: string) {
   // Pace requests under the real short-window throttle.
@@ -347,7 +349,9 @@ let ruleDrafts = '';
 let rulePublish = '';
 
 async function rulePeople() {
-  if (!ruleDrafts) ruleDrafts = await staff('reports.retention.draft');
+  if (!ruleDrafts) {
+    ruleDrafts = await staff('reports.retention.draft', 'reports.retention.publish');
+  }
   if (!rulePublish) rulePublish = await staff('reports.retention.publish');
 }
 
@@ -416,7 +420,7 @@ it('AC2 the author of a draft is not its judge, and the end stops new keeps', as
   const ruleId = draft.body.data.id;
   const self = await publishRule(ruleId, 1, ruleDrafts);
   expect(self.status).toBe(409);
-  expect(self.body.code).toBe('TENANT.RESTRICTION.CONFLICT');
+  expect(self.body.error.code).toBe('TENANT.RESTRICTION.CONFLICT');
   const published = await publishRule(ruleId, 1);
   expect(published.status).toBe(201);
   expect(published.body.data).toMatchObject({ state: 'live', version: 1 });
@@ -431,7 +435,7 @@ it('AC2 the author of a draft is not its judge, and the end stops new keeps', as
   expect(ended.body.data.live).toBeNull();
   const refused = await keepReport('after-end');
   expect(refused.status).toBe(404);
-  expect(refused.body.code).toBe('RELEASE.OPERATION.DISABLED');
+  expect(refused.body.error.code).toBe('RELEASE.OPERATION.DISABLED');
 });
 
 it('AC2 the create reads the live rule in one transaction and stores its version', async () => {
@@ -452,7 +456,9 @@ it('AC2 the create reads the live rule in one transaction and stores its version
   expect(replay.body.data.reportId).toBe(kept.body.data.reportId);
   const conflict = await keepReport('finance-q3', intent);
   expect(conflict.status).toBe(409);
-  expect(conflict.body.code).toBe('LIFECYCLE.INTENT.CONFLICT');
+  expect(conflict.body.error.code).toBe(
+    'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+  );
 });
 
 it('AC2 a refusal before the first write carries provenNoEffect, so the key works once the cause is gone', async () => {
@@ -462,7 +468,7 @@ it('AC2 a refusal before the first write carries provenNoEffect, so the key work
   const dead = randomUUID();
   const refused = await keepReport('finance-q1', dead);
   expect(refused.status).toBe(404);
-  expect(refused.body.code).toBe('RELEASE.OPERATION.DISABLED');
+  expect(refused.body.error.code).toBe('RELEASE.OPERATION.DISABLED');
   const draft = await draftRule(ruleDrafts, 7);
   await publishRule(draft.body.data.id, 1);
   const kept = await keepReport('finance-q1', dead);

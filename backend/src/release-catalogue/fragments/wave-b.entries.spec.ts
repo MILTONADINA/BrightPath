@@ -38,7 +38,6 @@ const CONTROLLERS: Type<object>[] = [
 /** Added to controllers that already existed. */
 const ADDED = [
   'POST /api/v1/offline/boundaries',
-  'POST /api/v1/sync/retained-reports',
 ];
 
 function bindingsOf(controller: Type<object>): string[] {
@@ -61,13 +60,13 @@ const ids = WAVE_B_ENTRIES.map((entry) => entry.catalogue_operation_id);
 
 it('holds one entry for every new route of the wave and no other', () => {
   const routes = [...CONTROLLERS.flatMap(bindingsOf), ...ADDED].sort();
-  expect(routes).toHaveLength(28);
+  expect(routes).toHaveLength(27);
   expect(WAVE_B_ENTRIES.map((entry) => entry.binding).sort()).toEqual(routes);
   expect(new Set(ids).size).toBe(ids.length);
 });
 
 it('passes the catalogue own validation for every entry', () => {
-  expect(WAVE_B_ENTRIES).toHaveLength(28);
+  expect(WAVE_B_ENTRIES).toHaveLength(27);
   expect(
     WAVE_B_ENTRIES.flatMap((entry) => [
       ...validateCatalogueEntry(entry),
@@ -83,7 +82,7 @@ it('is picked up by no derived release list: no first-school or TCB requirement'
     ...LIST_A_OPERATION_IDS,
     'BP-RELEASE-TCB-001',
   ]);
-  expect(WAVE_B_ENTRIES).toHaveLength(28);
+  expect(WAVE_B_ENTRIES).toHaveLength(27);
   expect(
     WAVE_B_ENTRIES.filter((entry) => derived.has(entry.requirement_id)),
   ).toEqual([]);
@@ -100,7 +99,7 @@ it('admits nothing: each entry is refused until a manifest names it', () => {
       admitted: new Set<string>(),
     }),
   );
-  expect(answers).toHaveLength(28);
+  expect(answers).toHaveLength(27);
   for (const answer of answers) {
     expect(answer).toMatchObject({
       allow: false,
@@ -116,6 +115,6 @@ it('is what the shared catalogue holds for these routes', () => {
     (entry) =>
       bindings.has(entry.binding) || ids.includes(entry.catalogue_operation_id),
   );
-  expect(shared).toHaveLength(28);
+  expect(shared).toHaveLength(27);
   expect(shared).toEqual(WAVE_B_ENTRIES);
 });

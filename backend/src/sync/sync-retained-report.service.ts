@@ -21,6 +21,8 @@ export interface SyncRetainedReportView {
   expiresAt: string;
   readAuthority: 'NOT_RENEWED';
   currentDataImplied: false;
+  /** J203/BM-345: the rule version the create lane stored; null on old rows. */
+  retentionRuleVersion: number | null;
 }
 
 /**
@@ -34,17 +36,6 @@ export interface SyncRetainedReportView {
 export class SyncRetainedReportService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** J203/A5: existing snapshots remain readable; no new custody period is invented. */
-  retain(): never {
-    throw new DomainException(
-      ErrorCode.RELEASE_OPERATION_DISABLED,
-      'Not available: retained-report retention and lawful basis await counsel.',
-      {
-        operation: 'sync.retained-report.create',
-        reason: 'COUNSEL_POLICY_REQUIRED',
-      },
-    );
-  }
 
   async read(
     reportId: string,
@@ -96,6 +87,7 @@ export function retainedReportView(
     expiresAt: report.expires_at.toISOString(),
     readAuthority: 'NOT_RENEWED',
     currentDataImplied: false,
+    retentionRuleVersion: report.retention_rule_version,
   };
 }
 

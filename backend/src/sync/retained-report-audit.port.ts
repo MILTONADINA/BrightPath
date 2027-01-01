@@ -7,7 +7,7 @@ export abstract class RetainedReportAudit {
       tenantId: string;
       schoolId: string;
       userId: string;
-      action: 'READ';
+      action: 'READ' | 'CREATE';
       resourceType: string;
       resourceId: string;
     },

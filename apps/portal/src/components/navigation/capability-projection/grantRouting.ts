@@ -11,7 +11,7 @@
  * projections admit nothing. The backend still authorizes every call.
  */
 import type { CapabilityProjection } from './capabilityProjection.types';
-import { NAV_OPERATION_BINDINGS, opensRoute } from './navOperationBindings';
+import { opensByLink, NAV_OPERATION_BINDINGS, opensRoute } from './navOperationBindings';
 import { isProjectionStale } from './capabilityProjectionStore';
 import { portalRouteInBuild } from '@/routes/release-profile-routes';
 import { grantMayLand, grantMayOpen } from './teacherEntries';
@@ -71,7 +71,13 @@ function routeOwns(root: string, path: string): boolean {
 }
 
 /** Pages no role label opens: only a live grant's own operation does (INV-AUTHZ-343). */
-const GRANT_ONLY_ROUTES: readonly string[] = ['/platform-admin/administrator-invitations'];
+const GRANT_ONLY_ROUTES: readonly string[] = [
+  '/platform-admin/administrator-invitations',
+  // Feature 38 FR-015: no role label admits the named grant.
+  '/transport/handover-authorities',
+  '/platform-admin/tenants/provisioning/schema-variants',
+  '/settings/locale-policy/schema-variants',
+];
 
 export function isGrantOnlyRoute(path: string): boolean {
   return GRANT_ONLY_ROUTES.some((root) => routeOwns(root, path));
@@ -96,6 +102,7 @@ export function routeAdmittedByGrant(
   const admitted = admittedSet(projection, nowMs);
   if (!admitted) return false;
   if (!portalRouteInBuild(path)) return false;
+  if (opensByLink(admitted, (route) => routeOwns(route, path))) return true;
   return Object.entries(bindings).some(
     // P1-56: a withheld teaching route is not opened by its address either.
     ([route, operationId]) => opensRoute(route, operationId, admitted) && routeOwns(route, path) && grantMayOpen(route, admitted),

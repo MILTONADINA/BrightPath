@@ -169,6 +169,16 @@ const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
 
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  // Feature 09 FR-024.d. no accepted review on file;
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  {
+    id: 'communication.moderation.case.appeal_outcome',
+    proofs: ['src/communication/moderation/fr-024b-case-school.spec.ts'],
+  },
+  {
+    id: 'communication.moderation.decision.restrict',
+    proofs: ['src/communication/moderation/fr-024b-case-school.spec.ts'],
+  },
   ...['draft', 'publish', 'propose', 'confirm', 'select', 'withdraw'].map(
     (act) => ({
       id: `academic.options.${act}`,
@@ -414,6 +424,10 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   // Operator drafts (feature 30 FR-063): these rows are the first actor's half,
   // as finance.correction.prepare is; the drafter never admits or approves.
   {
+    id: 'academic.subject_catalogue.publish',
+    proofs: ['src/billing/subject-catalogue.http.spec.ts'],
+  },
+  {
     id: 'progression.policy.version.approve',
     proofs: ['src/learner-membership/progression-policies.http.spec.ts'],
   },
@@ -435,6 +449,13 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   {
     id: 'learner.record.version.publish',
     proofs: ['src/students/learner-records/learner-record-achievement.spec.ts'],
+  },
+  // J143/J144/J190: only another holder publishes or withdraws the draft.
+  // Review file: merge-receipts/verifier-codex-old-governance-land.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'lms.governance.record.publish',
+    proofs: ['src/lms/governance/lms-governance.route.spec.ts'],
   },
   // Feature 96 FR-013: the drafter of a link cannot publish it.
   { id: 'enrolment.cohort_section_link.publish', proofs: [SECTION_LINK_PROOF] },
@@ -571,8 +592,25 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // Feature 09: parties are refused; the text names no second actor.
+  // no accepted review on file; supervisor ruling
+  // 2026-12-23, owner confirms before main.
+  'communication.moderation.case.list',
+  'communication.moderation.case.read',
+  'communication.moderation.case.triage',
+  'communication.moderation.case.decision',
+  'communication.moderation.case.appeal',
+  'communication.moderation.decision.remedy_targets',
+  'communication.moderation.decision.restore',
+  // Feature 91 reads: they record and decide nothing.
+  'tvet.competency.rule_version.read',
+  'tvet.competency.attempt.list',
+  'tvet.competency.award.decision.list',
   'academic.options.list',
   'academic.options.mine',
+  // Feature 24 SV-8: the recorded owner alone reads and sets; no second actor.
+  'school.institution_type.list',
+  'school.institution_type.pick',
   // Feature 36 FR-018b reads.
   'saas.cancellation_terms.organizations',
   'saas.cancellation_terms.list',
@@ -673,6 +711,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // Supporting read of a screen: read-only; no second actor.
   'academic.level_structure.list',
   // Supporting read of a screen: read-only; no second actor.
+  // STRUCT-SUBJ-002: publication alone is the second person's act.
+  'academic.subject_catalogue.draft',
+  'academic.subject_catalogue.draft_list',
   'academic.subject.list',
   // Supporting read of a screen: read-only; no second actor.
   // Supporting read of a screen: read-only; no second actor.
@@ -815,6 +856,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'academic.level_structure.read',
   'academic.subject.read',
   'academic.locale_policy.read',
+  // Feature 24 SV-4: the school list of published schema choices; a read.
+  'locale.schema_variant.in_force_list',
   // BP-LEARNER-ONBOARD-001 names one school administrator, no second actor.
   'learner.onboard.create',
   'academic.cohort.publish',
@@ -891,6 +934,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'progression.policy.version.draft',
   'progression.policy.versions.list',
   'progression.policy.version.read',
+  // A reference grants nothing until a policy citing it is approved.
+  'progression.policy.reference.add',
+  'progression.policy.references.list',
   // Wiring wave a2: read-only lists, no second actor.
   'university.programme.draft_list',
   'university.programme.list',
@@ -911,6 +957,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'learner.certificate_record.version.draft',
   'learner.team_membership_record.version.draft',
   'learner.record.version.list',
+  // J143/J144/J190: reads; they confer nothing.
+  // Review file: merge-receipts/verifier-codex-old-governance-land.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'lms.governance.record.sources',
+  'lms.governance.record.history',
   // Wave c2 assignment history: reads by the school-named approver.
   'boarding.welfare_assignments.history',
   'boarding.placement_assignments.history',

@@ -52,6 +52,8 @@ describe('the progression policy catalogue rows (PENDING REGISTRATION)', () => {
       'POST /api/v1/progression/policy-versions/:id/approve',
       'GET /api/v1/progression/policy-versions',
       'GET /api/v1/progression/policy-versions/:id',
+      'POST /api/v1/progression/policy-references',
+      'GET /api/v1/progression/policy-references',
     ]);
     for (const row of ROWS) {
       expect(validateCatalogueEntry(row)).toEqual([]);
@@ -131,7 +133,7 @@ describe('the progression policy catalogue rows (PENDING REGISTRATION)', () => {
         .useValue(policy.world.prisma)
         // The session only; no authorization guard is replaced.
         .overrideGuard(SupabaseGuard)
-        .useValue(sessionGuard(people))
+        .useValue(sessionGuard(people, Date.now() + 60_000))
         // The compiled enabled set is empty (FR-005), so the admitted direction
         // needs it filled; the release guards above are unchanged by this.
         .overrideProvider(LEARNER_MEMBERSHIP_ENABLED_OPERATIONS)

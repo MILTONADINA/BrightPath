@@ -131,6 +131,7 @@ import {
   proveSchoolGrantDoor,
 } from './G3.3.grant-door-rows.spec-helper';
 import { proveResearchCatalogue } from './G3.3.research-catalogue-rows.spec-helper';
+import { proveSchoolTypeOwner } from './G3.3.school-type-rows.spec-helper';
 import { proveSchoolCapabilityRead } from './G3.3.school-capability-read-rows.spec-helper';
 import {
   proveLearnerRecord,
@@ -178,11 +179,13 @@ import {
   proveTvetRequest,
   proveTvetReview,
 } from './G3.3.tvet-rows.spec-helper';
+import { proveTvetCompetencyRead } from './G3.3.tvet-competency-read-rows.spec-helper';
 import { proveTenantOwnerLifecycle } from './G3.3.tenant-owner-rows.spec-helper';
 import { proveOwnerContractRead } from './G3.3.owner-contract-rows.spec-helper';
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
 import { proveAdmissionsPolicy } from './G3.3.admissions-policy-rows.spec-helper';
 import { proveDietLimit } from './G3.3.diet-limit-rows.spec-helper';
+import { proveLmsGovernance } from './G3.3.governance-rows.spec-helper';
 import {
   proveEvidenceCollector,
   proveNamedApprover,
@@ -195,12 +198,16 @@ import {
   proveRetainedReportRefusal,
 } from './G3.3.delivery-wave-rows.spec-helper';
 import { proveRecordChoices } from './G3.3.choice-rows.spec-helper';
+import { proveSubjectDesignation } from './G3.3.subject-designation-rows.spec-helper';
 
+import { MODERATION_PROVERS } from './G3.3.moderation-rows.spec-helper';
 import { proveCohortHolderRead } from './G3.3.cohort-holder-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
+  ...MODERATION_PROVERS,
   LINKED_OPTION: proveLinkedOption,
+  SCHOOL_TYPE_OWNER: proveSchoolTypeOwner,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
@@ -209,6 +216,7 @@ const PROVERS = {
   ROLE_GRANT: proveRoleGrant,
   APPROVER_NOMINATION: proveApproverNomination,
   PROGRESSION_POLICY: proveProgressionPolicy,
+  SUBJECT_DESIGNATION: proveSubjectDesignation,
   SCHOOL_RECORD: proveSchoolRecord,
   LEARNER_RECORD: proveLearnerRecord,
   RECORD_CHOICES: proveRecordChoices,
@@ -251,6 +259,8 @@ const PROVERS = {
   PARTICIPATION_DEFINITION: proveWaveDefinition,
   TVET_REQUEST_LABEL_GATED: proveTvetRequest,
   TVET_REVIEW_LABEL_GATED: proveTvetReview,
+  TVET_COMPETENCY_READ: proveTvetCompetencyRead,
+  LMS_GOVERNANCE: proveLmsGovernance,
   ALUMNI_POLICY: proveAlumniPolicy,
   WIRE_PREREQUISITE_ADMITS_NOBODY: proveWirePrerequisite,
   GUARDIAN_DIET_LIMIT: proveDietLimit,
@@ -281,6 +291,25 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  // Feature 09 FR-024.b: the stored grant at the case's school, in the service.
+  // no accepted review on file; supervisor ruling
+  // 2026-12-23, owner confirms before main.
+  MODERATION_LIST: ['communication.moderation.case.list'],
+  MODERATION_READ: ['communication.moderation.case.read'],
+  MODERATION_TRIAGE: ['communication.moderation.case.triage'],
+  MODERATION_DECISION: ['communication.moderation.case.decision'],
+  MODERATION_APPEAL: ['communication.moderation.case.appeal'],
+  MODERATION_APPEAL_OUTCOME: ['communication.moderation.case.appeal_outcome'],
+  MODERATION_REMEDY_TARGETS: [
+    'communication.moderation.decision.remedy_targets',
+  ],
+  MODERATION_RESTRICT: ['communication.moderation.decision.restrict'],
+  MODERATION_RESTORE: ['communication.moderation.decision.restore'],
+  // Feature 24 SV-8: the recorded owner of the tenant, in the handler.
+  SCHOOL_TYPE_OWNER: [
+    'school.institution_type.list',
+    'school.institution_type.pick',
+  ],
   STUDENTS_LIST_READ: ['students.picker.list'],
   // Feature 38 FR-015: no role; the stored named grant alone admits.
   // Feature 77 FR-025 to FR-028: the school-named approver, in the service.
@@ -302,6 +331,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'transport.handover_authority.issue',
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',
+    'transport.handover_authority.learner.list',
   ],
   BODY_SCHOOL_GRANT: ['classes.class.create', 'academic.grade_level.create'],
   COLLECTION: [
@@ -506,6 +536,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'academic.level_structure.read',
     'academic.subject.read',
     'academic.locale_policy.read',
+    'locale.schema_variant.in_force_list',
     'academic.level_structure.create',
     'academic.level_structure.supersede',
     'academic.subject.create',
@@ -536,11 +567,18 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   // supervisor ruling 2026-12-23, owner confirms before main
   DRAFTER_READ: ['publication.grade.draft.assessments.read'],
   ROLE_GRANT: ['access.role_grant.issue', 'access.role_grant.revoke'],
+  SUBJECT_DESIGNATION: [
+    'academic.subject_catalogue.draft',
+    'academic.subject_catalogue.draft_list',
+    'academic.subject_catalogue.publish',
+  ],
   PROGRESSION_POLICY: [
     'progression.policy.version.draft',
     'progression.policy.version.approve',
     'progression.policy.versions.list',
     'progression.policy.version.read',
+    'progression.policy.reference.add',
+    'progression.policy.references.list',
   ],
   SECTION_LINK: [
     'enrolment.cohort_section_link.publish',
@@ -697,6 +735,19 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   TVET_REVIEW_LABEL_GATED: [
     'tvet.assessor_qualification_request.review',
     'tvet.placement_record_request.review',
+  ],
+  // J143/J144/J190: the real guard, each family, every mounted operation.
+  // Review file: merge-receipts/verifier-codex-old-governance-land.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  LMS_GOVERNANCE: [
+    'lms.governance.record.sources',
+    'lms.governance.record.history',
+    'lms.governance.record.publish',
+  ],
+  TVET_COMPETENCY_READ: [
+    'tvet.competency.rule_version.read',
+    'tvet.competency.attempt.list',
+    'tvet.competency.award.decision.list',
   ],
   ALUMNI_POLICY: [
     'alumni.directory_disclosure_policy.draft',

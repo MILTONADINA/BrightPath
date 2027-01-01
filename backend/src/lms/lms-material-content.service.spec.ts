@@ -118,6 +118,7 @@ function build(world: World) {
         [material()].filter((m) => matches(m, where)),
       ),
     },
+    lms_governance_versions: { findFirst: jest.fn() },
     lms_external_resource_registry: {
       findMany: jest.fn(async () => world.registry),
     },

@@ -85,6 +85,7 @@ describe('BPB-LMS-CONTENT D3 server primitives', () => {
       course_materials: { create: jest.fn(), findFirst: jest.fn() },
       // BPB-LMS-CONTENT: school-signed policy and approved-destination registry.
       lms_content_policies: { findFirst: jest.fn().mockResolvedValue(POLICY) },
+      lms_governance_versions: { findFirst: jest.fn() },
       lms_external_resource_registry: {
         findMany: jest.fn().mockResolvedValue([APPROVED_HOST]),
       },

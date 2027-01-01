@@ -53,6 +53,7 @@ describe('LmsReadsService', () => {
       lms_material_guardian_grants: {
         findMany: jest.fn().mockResolvedValue([]),
       },
+      lms_governance_versions: { findFirst: jest.fn() },
       lms_external_resource_registry: {
         findMany: jest.fn().mockResolvedValue([]),
       },

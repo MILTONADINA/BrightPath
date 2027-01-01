@@ -148,6 +148,7 @@ function world() {
         .mockResolvedValue({ id: 'k1', organization_id: SCHOOL }),
     },
     lms_content_policies: { findFirst: jest.fn().mockResolvedValue(POLICY) },
+    lms_governance_versions: { findFirst: jest.fn() },
     lms_external_resource_registry: {
       findMany: jest.fn().mockResolvedValue([HOST]),
     },

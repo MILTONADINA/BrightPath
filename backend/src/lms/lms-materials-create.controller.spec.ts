@@ -119,6 +119,7 @@ describe('BPB-LMS-CONTENT D4 joined journey', () => {
           review_separation_required: true,
         }),
       },
+      lms_governance_versions: { findFirst: jest.fn() },
       lms_external_resource_registry: {
         findMany: jest.fn().mockResolvedValue([
           {

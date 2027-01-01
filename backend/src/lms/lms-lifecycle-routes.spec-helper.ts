@@ -16,6 +16,7 @@ import {
   PERSON,
   OTHER,
 } from '../approver-grants/approver-grants.spec-helper';
+import * as sessionProof from '../auth/mfa-session-proof.helper';
 import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PrismaService } from '../prisma/prisma.service';
@@ -195,6 +196,12 @@ export async function lifecycleApp({ realRolesGuard = false } = {}) {
   jest
     .spyOn(LmsLifecycleEvidenceAuthority.prototype, 'isOperationAdmitted')
     .mockImplementation(() => Promise.resolve(admitted.value));
+  // The publish route asks for the session's second factor.
+  jest.spyOn(sessionProof, 'loadSessionElevation').mockResolvedValue({
+    factorId: 'factor-1',
+    elevatedAtMs: Date.now(),
+    principalEpoch: 1,
+  });
   const signIn: CanActivate = {
     canActivate: (context: ExecutionContext) => {
       context.switchToHttp().getRequest<Row>().user = { ...session.user };

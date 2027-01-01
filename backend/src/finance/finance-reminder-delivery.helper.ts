@@ -1,5 +1,6 @@
 import {
   GUARDIAN_PAUSED_REASON,
+  guardianBarred,
   heldContacts,
 } from '../identity/guardian-hold-recipient.helper';
 import { createHash } from 'crypto';
@@ -443,10 +444,13 @@ export async function sendResolvedInvoiceReminder(
   }
   const log = claimed;
   const claimedOutstanding = claimed.balance ?? '0.00';
+  // A hold placed after the claim counts too: ask again right before sending.
+  const stillAllowed = (addresses?: string[]) =>
+    withoutHeldNow(prisma, tenantId, claimed.studentId ?? null, addresses);
   const outcome = await deliverInvoiceReminder({
     channel,
-    emails: claimed.emails,
-    phones: claimed.phones,
+    emails: await stillAllowed(claimed.emails),
+    phones: await stillAllowed(claimed.phones),
     tenantId,
     invoiceId,
     dispatchId: log.id,
@@ -483,6 +487,22 @@ export async function sendResolvedInvoiceReminder(
   };
 }
 
+async function withoutHeldNow(
+  prisma: PrismaService,
+  tenantId: string,
+  learnerId: string | null,
+  addresses: string[] = [],
+): Promise<string[]> {
+  const allowed: string[] = [];
+  for (const address of addresses) {
+    const held = await guardianBarred(prisma, tenantId, learnerId, null, null, [
+      address,
+    ]);
+    if (!held) allowed.push(address);
+  }
+  return allowed;
+}
+
 type DispatchClaimInput = {
   requestIdempotencyKey?: string;
   tenantId: string;
@@ -503,6 +523,8 @@ type DispatchLog = {
   id: string;
   status?: string | null;
   acquired: boolean;
+  /** The invoice's learner; the hold check before sending is about them. */
+  studentId?: string;
   /** The invoice's school; the email effect is scoped to it. */
   organizationId?: string | null;
   balance?: string;
@@ -815,6 +837,7 @@ async function claimReminderDispatchLocked(
       currency,
       subject,
       message,
+      studentId: resolved.studentId,
       emails: contacts.emails,
       phones: contacts.phones,
     };

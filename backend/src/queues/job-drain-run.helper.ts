@@ -84,7 +84,7 @@ export async function runDrainJob(
         admitted.kind === 'tenant' &&
         (admitted.queue === 'email' || admitted.queue === 'sms')
       ) {
-        const { to, recipients } = admitted.data;
+        const { to, recipients, recipientId } = admitted.data;
         const addresses: unknown[] = Array.isArray(recipients)
           ? recipients.map(
               (item: { email?: string; phone?: string }) =>
@@ -104,10 +104,23 @@ export async function runDrainJob(
             job.tenant_id,
             null,
             null,
-            null,
+            typeof recipientId === 'string' ? recipientId : null,
             addresses,
           ))
         ) {
+          // Recorded first: a message that vanishes without a trace is worse
+          // than the same record twice after a retry.
+          if (job.tenant_id)
+            await deps.prisma.audit_logs.create({
+              data: {
+                tenant_id: job.tenant_id,
+                action: 'notification.withheld',
+                resource_type: 'job_queue',
+                resource_id: job.id,
+                status: 'success',
+                changes: { reason: GUARDIAN_PAUSED_REASON },
+              },
+            });
           await fencedJobUpdate(deps.prisma, job, {
             status: 'failed',
             attempts: job.attempts + 1,

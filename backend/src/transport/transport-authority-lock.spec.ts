@@ -74,9 +74,10 @@ describe('loadAuthoritiesLocked', () => {
     );
     const tx = {
       // The lock wait outlasts the authority's validity.
-      $queryRaw: jest.fn(async () => {
-        jest.setSystemTime(new Date('2026-10-18T10:00:02.000Z'));
-        return [];
+      $queryRaw: jest.fn(async (sql: Prisma.Sql) => {
+        if (sql.text.includes('transport_handover_authorities'))
+          jest.setSystemTime(new Date('2026-10-18T10:00:02.000Z'));
+        return [{ id: 'student-1', ok: true }];
       }),
       transport_handover_authorities: { findMany },
     };

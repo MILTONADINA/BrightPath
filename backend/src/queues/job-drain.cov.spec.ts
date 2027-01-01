@@ -87,6 +87,7 @@ const processor = () => ({ process: jest.fn(async () => 'ok') });
 function build() {
   const prisma = {
     $queryRaw: jest.fn().mockResolvedValue([{ guardian_hold: false }]),
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
     job_queue: { count: jest.fn(async () => 4) },
   };
   const p = {
@@ -130,26 +131,53 @@ describe('JobDrainService.drain policy and outcomes', () => {
         { sendEmail: save, sendSMS: save } as never,
         {} as never,
         {
-          id: 'notice', tenantId: TENANT, userId: ID, title: 'Fee',
-          message: 'Private reminder', type: 'info', channels: [queue],
-          read: false, createdAt: new Date(),
+          id: 'notice',
+          tenantId: TENANT,
+          userId: ID,
+          title: 'Fee',
+          message: 'Private reminder',
+          type: 'info',
+          channels: [queue],
+          read: false,
+          createdAt: new Date(),
         },
         { email: 'old@example.test', phone: '+254****0001' },
       );
       const payload = save.mock.calls[0][0];
       expect(payload).toMatchObject({ recipientId: ID });
-      jest.mocked(claimLeasedJobs).mockReset().mockResolvedValueOnce([
-        job({ queue, name: queue === 'email' ? 'send-template-email' : 'send-sms', payload }) as never,
-      ]).mockResolvedValue([]);
+      jest
+        .mocked(claimLeasedJobs)
+        .mockReset()
+        .mockResolvedValueOnce([
+          job({
+            queue,
+            name: queue === 'email' ? 'send-template-email' : 'send-sms',
+            payload,
+          }) as never,
+        ])
+        .mockResolvedValue([]);
       jest.mocked(isExternalDelivery).mockReturnValueOnce(true);
       prisma.$queryRaw.mockImplementation(({ values }: { values: unknown[] }) =>
         Promise.resolve([{ guardian_hold: values[3] === ID }]),
       );
       expect(await svc.drain()).toMatchObject({ failed: 1, processed: 0 });
       expect(dispatchExternalDeliveryOnce).not.toHaveBeenCalled();
-      expect(fencedJobUpdate).toHaveBeenCalledWith(prisma, expect.anything(),
-        expect.objectContaining({ status: 'failed', payload: {}, last_error: 'GUARDIAN_ACCESS_PAUSED' }),
+      expect(fencedJobUpdate).toHaveBeenCalledWith(
+        prisma,
+        expect.anything(),
+        expect.objectContaining({
+          status: 'failed',
+          payload: {},
+          last_error: 'GUARDIAN_ACCESS_PAUSED',
+        }),
       );
+      expect(prisma.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: TENANT,
+          action: 'notification.withheld',
+          changes: { reason: 'GUARDIAN_ACCESS_PAUSED' },
+        }),
+      });
     },
   );
   it.each(['email', 'sms'])(

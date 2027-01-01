@@ -303,6 +303,8 @@ describe('SEC-045/046 ledger settlement against stale legacy invoice over HTTP',
       if (sql.text.includes('poisoned_invoice_relation')) return [];
       // No guardian hold exists for this learner.
       if (sql.text.includes('AS held_email')) return [];
+      if (sql.text.includes('bp_guardian_barred'))
+        return [{ guardian_hold: false }];
       if (sql.text.includes('FROM public.invoices')) return [store.invoice];
       if (sql.text.includes('AS net_allocated'))
         return [{ obligation_id: INVOICE, net_allocated: money('100') }];
@@ -355,6 +357,8 @@ describe('SEC-045/046 ledger settlement against stale legacy invoice over HTTP',
       if (sql.text.includes('poisoned_invoice_relation')) return [];
       // No guardian hold exists for this learner.
       if (sql.text.includes('AS held_email')) return [];
+      if (sql.text.includes('bp_guardian_barred'))
+        return [{ guardian_hold: false }];
       if (sql.text.includes('FROM public.invoices')) return [store.invoice];
       if (sql.text.includes('AS net_allocated'))
         return [{ obligation_id: INVOICE, net_allocated: money('40') }];

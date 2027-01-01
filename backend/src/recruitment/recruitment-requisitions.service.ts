@@ -20,6 +20,10 @@ import {
   auditRecruitmentRow,
   runRecruitmentIntent,
 } from './recruitment-intent.helper';
+import {
+  assertRecruitmentGrantNow,
+  refuseOwnRecord,
+} from './recruitment-live-grant.helper';
 import { supersedePublishedRow } from './recruitment-supersession.helper';
 import type {
   CreateRecruitmentRequisitionDto,
@@ -125,9 +129,32 @@ export class RecruitmentRequisitionsService {
         operation: 'requisition.publish',
         payload: { reviewed_revision },
         requisitionId: id,
+        beforeReplay: (tx, stored) =>
+          assertRecruitmentGrantNow(
+            tx,
+            actor,
+            stored.organization_id,
+            'recruitment.requisition.publish',
+          ),
       },
       async (tx) => {
         const current = await reloadScoped(tx, actor, id);
+        await assertRecruitmentGrantNow(
+          tx,
+          actor,
+          current.organization_id,
+          'recruitment.requisition.publish',
+        );
+        const authored = await tx.recruitment_operation_intents.findFirst({
+          where: {
+            tenant_id: actor.tenantId,
+            requisition_id: id,
+            actor_user_id: actor.userId,
+            operation: { in: ['requisition.create', 'requisition.edit'] },
+          },
+          select: { requisition_id: true },
+        });
+        refuseOwnRecord(authored !== null);
         const policy = await approvedPolicyVersion(
           tx,
           actor.tenantId,

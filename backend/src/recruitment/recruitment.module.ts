@@ -44,6 +44,8 @@ import { RecruitmentRequisitionReviewController } from './recruitment-requisitio
 import { RecruitmentRequisitionReviewService } from './recruitment-requisition-review.service';
 import { RecruitmentRequisitionsController } from './recruitment-requisitions.controller';
 import { RecruitmentRequisitionsService } from './recruitment-requisitions.service';
+import { RecruitmentStaffCandidatesController } from './recruitment-staff-candidates.controller';
+import { RecruitmentStaffCandidatesService } from './recruitment-staff-candidates.service';
 
 /** BPA-RECRUITMENT (feature 32): requisitions, applications, decisions and offers over the recruitment tables. */
 @Module({
@@ -65,6 +67,7 @@ import { RecruitmentRequisitionsService } from './recruitment-requisitions.servi
     RecruitmentDeliveriesController,
     RecruitmentConversionController,
     RecruitmentPublicController,
+    RecruitmentStaffCandidatesController,
   ],
   providers: [
     {
@@ -95,6 +98,7 @@ import { RecruitmentRequisitionsService } from './recruitment-requisitions.servi
     RecruitmentOfferReadsService,
     RecruitmentDeliveriesService,
     RecruitmentConversionService,
+    RecruitmentStaffCandidatesService,
   ],
 })
 export class RecruitmentModule {}

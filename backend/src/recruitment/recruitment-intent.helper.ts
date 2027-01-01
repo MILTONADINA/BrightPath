@@ -20,6 +20,11 @@ export interface RecruitmentIntent {
   payload: unknown;
   /** The requisition the operation targets (absent for create). */
   requisitionId?: string;
+  /** Read again before a stored answer is returned. */
+  beforeReplay?: (
+    tx: Prisma.TransactionClient,
+    row: RequisitionRow,
+  ) => Promise<void>;
 }
 
 /**
@@ -48,7 +53,11 @@ export async function runRecruitmentIntent(
         intent.operation,
         digest,
       );
-      if (replayId) return reloadScoped(tx, actor, replayId);
+      if (replayId) {
+        const stored = await reloadScoped(tx, actor, replayId);
+        await intent.beforeReplay?.(tx, stored);
+        return stored;
+      }
       const row = await write(tx);
       await recordIntent(
         tx,

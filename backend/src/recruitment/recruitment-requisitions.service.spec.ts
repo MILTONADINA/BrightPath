@@ -7,6 +7,13 @@ import type { RequisitionActor } from './recruitment-requisition-model.helper';
 import { SUPERSESSION_SIDE_EFFECTS } from './recruitment-policy.helper';
 import { RecruitmentRequisitionsService } from './recruitment-requisitions.service';
 
+// The live grant re-read and the second-person rule are proved through the routes
+// in recruitment-second-person.route.http.spec.ts; this file is about the rest.
+jest.mock('./recruitment-live-grant.helper', () => ({
+  assertRecruitmentGrantNow: jest.fn(),
+  refuseOwnRecord: jest.fn(),
+}));
+
 // Spec: features/feature-32-recruitment.md (FR-007..FR-009; BP-RECRUITMENT-CRITERIA-AC-001/002).
 // The fake store below implements only the recruitment tables and the
 // transaction rollback the real database gives, so any stray write to another

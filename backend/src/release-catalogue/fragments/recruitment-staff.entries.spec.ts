@@ -62,10 +62,10 @@ const ID = '40000000-0000-4000-8000-000000000001';
 
 describe('the recruitment staff catalogue rows (PENDING REGISTRATION)', () => {
   it('holds one valid row per staff route, equal to the shared file, each disabled', () => {
-    expect(staffRoutes).toHaveLength(34);
+    expect(staffRoutes).toHaveLength(35);
     expect(ROWS.map((row) => row.binding).sort()).toEqual(staffRoutes);
     expect(new Set(ROWS.map((row) => row.catalogue_operation_id)).size).toBe(
-      34,
+      35,
     );
     const index = buildGateIndex(RELEASE_CATALOGUE_ENTRIES);
     for (const row of ROWS) {

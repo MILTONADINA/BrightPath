@@ -1688,3 +1688,25 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 - Product owner: schedule the communication profile after FIRST_SCHOOL_PORTAL_V1; until then no communication success path is claimed.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+## Recipient links and audience conversations (PROVISIONAL, b0101)
+
+```gherkin
+Scenario: A link names only a live, undisputed guardian of that learner
+  Given a guardian of the tenant with no such link to the learner
+  When a dispatcher names them in a recipient link
+  Then it is refused
+
+Scenario: Recipient links are read and changed only by the stored grant
+  Given a person holding a role label and no communication.dispatch grant at the school
+  When they read, list or change recipient links of that school
+  Then it is refused
+
+Scenario: A change states its reason
+  When a link is disputed, narrowed or revoked without a reason
+  Then it is refused
+
+Scenario: The audience form lists its own conversations
+  When a drafter lists conversations for a draft
+  Then each row is an id, a title and a member count of a conversation they are in
+```

@@ -709,3 +709,37 @@ Detection: refusal metrics, protected-evidence audience alerts, conversion-aband
 ## Release rows and boundary shapes (PROVISIONAL, lane 2 finish)
 
 Every staff recruitment route has one disabled release catalogue row under the pending id `BP-RECRUITMENT-STAFF-OPERATE-001` (ledger BM-242). The six list reads state `pagination: LIVE_KEYSET`. At the boundary, `fields` accepts keys that read as field names with values nested at most three deep, and `scores` accepts one finite number per key; which field or criterion is allowed stays the service's decision.
+
+## Second person and picked references (PROVISIONAL, b0101)
+
+```gherkin
+Scenario: The drafter never publishes their own policy or requisition
+  Given a policy draft or requisition draft that I wrote or edited
+  When I publish it with the capability and second factor of the school
+  Then it is refused with RECRUITMENT_SECOND_PERSON_REQUIRED and nothing is written
+
+Scenario: Only the newest policy draft can be published
+  Given a school holds a newer policy version
+  When another person publishes the older draft
+  Then it is refused and the older draft stays a draft
+
+Scenario: A one-person supersession is refused
+  Given a published requisition
+  When anyone calls the supersede route
+  Then it is refused, because the body would publish its own author's content
+
+Scenario: Nobody decides their own case
+  Given I entered the application, scored it, or am the applicant by email
+  When I record its decision
+  Then it is refused and no decision is stored
+
+Scenario: The live grant is read again inside the writing transaction
+  Given my grant or second factor ends while a publication or decision is waiting
+  Then it is refused with no row and the intent stays free
+  And a stored answer is returned only while the same read passes
+
+Scenario: Reviewers and declared conflicts are picked
+  Given I hold recruitment.requisition.publish at a school
+  When I list staff candidates of that school
+  Then I get names and ids of its live staff, at most 100 a page
+```

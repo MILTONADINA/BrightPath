@@ -12,6 +12,14 @@ import {
 import type { RequisitionActor } from './recruitment-requisition-model.helper';
 import type { RecordRecruitmentDecisionDto } from './recruitment-decision.dto';
 
+// The live grant re-read and the second-person rule are proved through the routes
+// in recruitment-second-person.route.http.spec.ts; this file is about the rest.
+jest.mock('./recruitment-live-grant.helper', () => ({
+  assertRecruitmentGrantNow: jest.fn(),
+  refuseOwnRecord: jest.fn(),
+  refuseOwnCase: jest.fn(),
+}));
+
 // Spec: features/feature-32-recruitment.md FR-015 (a calculation or missing
 // field never commits a decision), FR-016 (only an authorized, conflict-checked
 // human records one decision with source-linked reasons against the exact

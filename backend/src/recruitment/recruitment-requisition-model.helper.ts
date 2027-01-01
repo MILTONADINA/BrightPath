@@ -18,6 +18,8 @@ export interface RequisitionActor {
   secondFactorVerified?: boolean;
   /** Present only on a support session, which holds no grant. */
   impersonated?: boolean;
+  /** The session a second factor is read again for after a lock. */
+  sessionId?: string;
 }
 
 /** Stored requisition version (the columns the service reads and writes). */

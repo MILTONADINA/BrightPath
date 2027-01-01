@@ -49,6 +49,7 @@ const ROUTES: Route[] = [
   ['post', 'policies', 'recruitment.policy.manage'],
   ['post', `policies/${ID}/publish`, 'recruitment.policy.manage'],
   ['get', 'policies', 'recruitment.policy.manage'],
+  ['get', 'staff-candidates', PUBLISH],
   ['post', 'requisitions', PUBLISH],
   ['patch', `requisitions/${ID}`, PUBLISH],
   ['post', `requisitions/${ID}/publish`, PUBLISH],

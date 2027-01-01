@@ -16,6 +16,10 @@ import {
 import { checksForDecision } from './recruitment-check-model.helper';
 import { reloadApplication } from './recruitment-application-write.helper';
 import {
+  assertRecruitmentGrantNow,
+  refuseOwnCase,
+} from './recruitment-live-grant.helper';
+import {
   asStringArray,
   type RequisitionActor,
 } from './recruitment-requisition-model.helper';
@@ -86,7 +90,17 @@ export class RecruitmentDecisionsService {
       where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
     });
     if (prior) {
-      if (prior.digest === digest && prior.application_id === applicationId) {
+      if (
+        prior.digest === digest &&
+        prior.application_id === applicationId &&
+        prior.reviewer_user_id === actor.userId
+      ) {
+        await assertRecruitmentGrantNow(
+          tx,
+          actor,
+          prior.organization_id,
+          'recruitment.decision.record',
+        );
         return prior;
       }
       throw new DomainException(
@@ -96,6 +110,13 @@ export class RecruitmentDecisionsService {
     }
 
     const application = await reloadApplication(tx, actor, applicationId);
+    await assertRecruitmentGrantNow(
+      tx,
+      actor,
+      application.organization_id,
+      'recruitment.decision.record',
+    );
+    await refuseOwnCase(tx, actor, application);
     if (application.status === APPLICATION_STATUS.WITHDRAWN) {
       // The applicant withdrew: processing stops (FR-013); existing decisions stay as records.
       throw recruitmentRefusal({

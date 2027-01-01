@@ -871,6 +871,8 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/recruitment/applications/:id/checks',
   'recruitment.staff.appeal.list':
     'GET /api/v1/recruitment/decisions/:id/appeals',
+  'recruitment.staff.candidate.list':
+    'GET /api/v1/recruitment/staff-candidates',
   'recruitment.staff.offer.list': 'GET /api/v1/recruitment/offers',
 };
 

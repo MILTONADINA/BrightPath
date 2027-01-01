@@ -48,6 +48,15 @@ import { RecruitmentRequisitionReviewController } from '../recruitment/recruitme
 import { RecruitmentRequisitionReviewService } from '../recruitment/recruitment-requisition-review.service';
 import { RecruitmentRequisitionsController } from '../recruitment/recruitment-requisitions.controller';
 import { RecruitmentRequisitionsService } from '../recruitment/recruitment-requisitions.service';
+import { recruitmentActorOf } from '../recruitment/recruitment-actor.helper';
+
+// The live grant re-read and the second-person rule are proved through the routes
+// in recruitment-second-person.route.http.spec.ts; this file is about the rest.
+jest.mock('../recruitment/recruitment-live-grant.helper', () => ({
+  assertRecruitmentGrantNow: jest.fn(),
+  refuseOwnRecord: jest.fn(),
+  refuseOwnCase: jest.fn(),
+}));
 
 // D5 acceptance anchors for BPA-RECRUITMENT (features/anchors/BPA-RECRUITMENT.json,
 // PRODUCT-D5-BPA-RECRUITMENT). Each case asserts the Gherkin scenario of the
@@ -599,10 +608,37 @@ function createWorld() {
     await admit(controller, handlerName, grantSource, req);
     return call(req);
   };
-  return { db, grants, grantSource, c, route };
+  const requisitionsService = new RecruitmentRequisitionsService(prisma, audit);
+  return { db, grants, grantSource, c, route, requisitionsService };
 }
 
 type World = ReturnType<typeof createWorld>;
+
+/**
+ * PROVISIONAL (b0101): the route refuses a one-person supersession, because it
+ * would publish its own author's content. The retention rule stays proven on
+ * the service, which the route no longer calls.
+ */
+async function supersedeRefusedThenRetained(w: World, id: string) {
+  await expect(
+    w.route(
+      RecruitmentRequisitionsController,
+      'supersede',
+      MANAGER,
+      async (req) =>
+        w.c.requisitions.supersede(
+          id,
+          { intent_id: intent(), location: 'Annex campus' },
+          req,
+        ),
+    ),
+  ).rejects.toThrow('RECRUITMENT_SECOND_PERSON_REQUIRED');
+  const req = requestOf(MANAGER);
+  return w.requisitionsService.supersede(recruitmentActorOf(req), id, {
+    intent_id: intent(),
+    location: 'Annex campus',
+  });
+}
 
 async function createDraft(
   w: World,
@@ -1547,17 +1583,7 @@ describe('BPA-RECRUITMENT acceptance (features/feature-32-recruitment.md, Accept
     );
 
     // Superseding retains the prior version and submits, decides and dispatches nothing.
-    const successor = await w.route(
-      RecruitmentRequisitionsController,
-      'supersede',
-      MANAGER,
-      (req) =>
-        w.c.requisitions.supersede(
-          draft.id,
-          { intent_id: intent(), location: 'Annex campus' },
-          req,
-        ),
-    );
+    const successor = await supersedeRefusedThenRetained(w, draft.id);
     expect(successor).toMatchObject({
       requisition_key: retried.requisition_key,
       version_no: retried.version_no + 1,
@@ -1703,17 +1729,7 @@ describe('BPA-RECRUITMENT acceptance (features/feature-32-recruitment.md, Accept
     });
 
     // A stale (superseded) requisition admits no new application.
-    await w.route(
-      RecruitmentRequisitionsController,
-      'supersede',
-      MANAGER,
-      (req) =>
-        w.c.requisitions.supersede(
-          requisition.id,
-          { intent_id: intent(), location: 'Annex campus' },
-          req,
-        ),
-    );
+    await supersedeRefusedThenRetained(w, requisition.id);
     expect(await codeOf(submit(w, requisition.id))).toBe(
       ErrorCode.RECRUITMENT_REQUISITION_NOT_PUBLISHED,
     );

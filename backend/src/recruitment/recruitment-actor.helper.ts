@@ -23,6 +23,7 @@ export function recruitmentActorOf(req: RoleScopedRequest): RequisitionActor {
     scope,
     ...(secondFactorProven(req, userId) ? { secondFactorVerified: true } : {}),
     ...(isImpersonatedRequest(req) ? { impersonated: true } : {}),
+    ...(req.user?.sessionId ? { sessionId: req.user.sessionId } : {}),
   };
 }
 

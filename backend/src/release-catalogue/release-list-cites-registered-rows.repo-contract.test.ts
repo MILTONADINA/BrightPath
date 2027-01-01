@@ -909,6 +909,12 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-242',
   },
   {
+    operation: 'recruitment.staff.candidate.list',
+    requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
+    binding: 'GET /api/v1/recruitment/staff-candidates',
+    ledger: 'BM-242',
+  },
+  {
     operation: 'recruitment.staff.offer.list',
     requirement: 'BP-RECRUITMENT-STAFF-OPERATE-001',
     binding: 'GET /api/v1/recruitment/offers',

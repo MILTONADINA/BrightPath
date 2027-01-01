@@ -1591,6 +1591,13 @@ function recruitmentStaffEntries(): CatalogueEntry[] {
       true,
       'list offer versions',
     ],
+    [
+      'candidate.list',
+      'GET staff-candidates',
+      'recruitment.requisition.publish',
+      true,
+      'list the staff of one school by name',
+    ],
   ];
   return routes.map(([name, route, capability, secondFactor, purpose]) => {
     const [method, path] = route.split(' ');

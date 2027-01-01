@@ -900,6 +900,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'recruitment.staff.application.submit',
   'recruitment.staff.application.withdraw',
   'recruitment.staff.assessment.record',
+  'recruitment.staff.candidate.list',
   'recruitment.staff.check.dispute',
   'recruitment.staff.check.dispute_resolve',
   'recruitment.staff.check.list',

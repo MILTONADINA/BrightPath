@@ -47,6 +47,7 @@ export interface ApplicationRow {
   duplicate_review_flag: boolean;
   status: string;
   submitted_at: Date;
+  submitted_by_user_id: string;
   withdrawn_at?: Date | null;
 }
 

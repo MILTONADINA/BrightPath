@@ -11,6 +11,7 @@ import { CommAudienceDraftService } from './comm-audience-draft.service';
 import { CommAudiencePublishService } from './comm-audience-publish.service';
 import { CommAudienceReadService } from './comm-audience-read.service';
 import { CommAudienceController } from './comm-audience.controller';
+import { CommAudienceConversationsController } from './comm-audience-conversations.controller';
 
 /**
  * The approver is a school-named approver (approver grants); drafting needs the
@@ -18,7 +19,7 @@ import { CommAudienceController } from './comm-audience.controller';
  */
 @Module({
   imports: [PrismaModule, ApproverGrantsModule],
-  controllers: [CommAudienceController],
+  controllers: [CommAudienceConversationsController, CommAudienceController],
   providers: [
     CommAudienceDraftService,
     CommAudiencePublishService,

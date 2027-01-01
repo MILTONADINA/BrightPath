@@ -5,6 +5,10 @@ import {
   decodeCreatedAtCursor,
   toCursorPage,
 } from '../common/keyset-pagination.helper';
+import {
+  assertRecruitmentGrantNow,
+  refuseOwnRecord,
+} from './recruitment-live-grant.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
@@ -101,14 +105,42 @@ export class RecruitmentPoliciesService {
         operation: 'policy.publish',
         policyId: id,
         payload: {},
+        beforeReplay: (tx, stored) =>
+          assertRecruitmentGrantNow(
+            tx,
+            actor,
+            stored.organization_id,
+            'recruitment.policy.manage',
+          ),
       },
       async (tx) => {
         const draft = await reloadPolicy(tx, actor, id);
+        await assertRecruitmentGrantNow(
+          tx,
+          actor,
+          draft.organization_id,
+          'recruitment.policy.manage',
+        );
+        refuseOwnRecord(draft.created_by_user_id === actor.userId);
         if (draft.status !== POLICY_STATUS.DRAFT) {
           throw recruitmentRefusal({
             ok: false,
             reason: RECRUITMENT_REFUSAL.POLICY_NOT_DRAFT,
           });
+        }
+        const newer = await tx.recruitment_policy_versions.findFirst({
+          where: {
+            tenant_id: actor.tenantId,
+            organization_id: draft.organization_id,
+            version_no: { gt: draft.version_no },
+          },
+          select: { id: true },
+        });
+        if (newer) {
+          throw new DomainException(
+            ErrorCode.RECRUITMENT_POLICY_NOT_DRAFT,
+            'Only the newest draft can be published',
+          );
         }
         const verdict = policyMissingParts(draft);
         if (!verdict.ok) throw recruitmentRefusal(verdict);

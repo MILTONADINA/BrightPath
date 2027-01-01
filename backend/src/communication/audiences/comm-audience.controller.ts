@@ -24,7 +24,6 @@ import { SupabaseGuard } from '../../auth/supabase.guard';
 import { DurableMutation } from '../../common/durable-process/durable-mutation.decorator';
 import { ProjectedResponse } from '../../common/validation/response-projection';
 import { CommAudienceCandidatesService } from './comm-audience-candidates.service';
-import { CommAudienceConversationsService } from './comm-audience-conversations.service';
 import { CommAudienceDraftService } from './comm-audience-draft.service';
 import { CommAudiencePublishService } from './comm-audience-publish.service';
 import { CommAudienceReadService } from './comm-audience-read.service';
@@ -43,10 +42,6 @@ import {
   CommAudienceCandidatePageDto,
   CommAudienceCandidateQueryDto,
 } from './dto/comm-audience-candidate.dto';
-import {
-  CommAudienceConversationPageDto,
-  CommAudienceConversationQueryDto,
-} from './dto/comm-audience-conversation.dto';
 
 /**
  * features/feature-09 audience lifecycle. No route carries a release operation,
@@ -67,19 +62,7 @@ export class CommAudienceController {
     private readonly publisher: CommAudiencePublishService,
     private readonly reads: CommAudienceReadService,
     private readonly candidates: CommAudienceCandidatesService,
-    private readonly conversations: CommAudienceConversationsService,
   ) {}
-
-  @Get('conversation-candidates')
-  @ProjectedResponse(CommAudienceConversationPageDto)
-  @ApiOperation({ summary: 'List the conversations a draft may name' })
-  @ApiOkResponse({ type: CommAudienceConversationPageDto })
-  listConversations(
-    @Query() query: CommAudienceConversationQueryDto,
-    @Req() req: AuthenticatedRequest,
-  ): Promise<CommAudienceConversationPageDto> {
-    return this.conversations.list(commLifecycleActor(req), query);
-  }
 
   @Get('member-candidates')
   @ProjectedResponse(CommAudienceCandidatePageDto)

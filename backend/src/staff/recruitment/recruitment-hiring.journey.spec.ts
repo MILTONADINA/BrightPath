@@ -17,6 +17,14 @@ import { RecruitmentOffersService } from '../../recruitment/recruitment-offers.s
 import type { RequisitionActor } from '../../recruitment/recruitment-requisition-model.helper';
 import { RecruitmentRequisitionsService } from '../../recruitment/recruitment-requisitions.service';
 
+// The live grant re-read and the second-person rule are proved through the routes
+// in recruitment-second-person.route.http.spec.ts; this file is about the rest.
+jest.mock('../../recruitment/recruitment-live-grant.helper', () => ({
+  assertRecruitmentGrantNow: jest.fn(),
+  refuseOwnRecord: jest.fn(),
+  refuseOwnCase: jest.fn(),
+}));
+
 // D4 backend journeys for BPA-RECRUITMENT (features/feature-32-recruitment.md,
 // US-32.5 / US-32.6, FR-001..FR-004; anchors features/anchors/BPA-RECRUITMENT.json
 // PRODUCT-D4-BPA-RECRUITMENT rows 0 and 1).

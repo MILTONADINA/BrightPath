@@ -7,6 +7,14 @@ import { RecruitmentDeliveriesService } from '../../recruitment/recruitment-deli
 import { RecruitmentOffersService } from '../../recruitment/recruitment-offers.service';
 import type { RequisitionActor } from '../../recruitment/recruitment-requisition-model.helper';
 
+// The live grant re-read and the second-person rule are proved through the routes
+// in recruitment-second-person.route.http.spec.ts; this file is about the rest.
+jest.mock('../../recruitment/recruitment-live-grant.helper', () => ({
+  assertRecruitmentGrantNow: jest.fn(),
+  refuseOwnRecord: jest.fn(),
+  refuseOwnCase: jest.fn(),
+}));
+
 // D3 primitive anchor for BPA-RECRUITMENT (features/feature-32-recruitment.md,
 // US-32.5 / FR-003, FR-004; BP-EMPLOYMENT-OFFER-AC-001). The real offer and
 // delivery services run against an in-memory store of the offer tables only;
@@ -67,6 +75,15 @@ function createStore() {
     recruitment_offers: [issuedOffer()],
     recruitment_offer_operation_intents: [],
     recruitment_offer_deliveries: [],
+    // Read (never written) before an acceptance: a withdrawn applicant stops it.
+    recruitment_applications: [
+      {
+        id: APPLICATION,
+        tenant_id: TENANT,
+        organization_id: SCHOOL_A,
+        status: 'submitted',
+      },
+    ],
   };
   const queries: Array<{ table: string; where: Where }> = [];
   const touched: string[] = [];

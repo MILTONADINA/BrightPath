@@ -25,6 +25,8 @@
     "BP-ATTENDANCE-PROJECTION-001",
     "BP-ATTENDANCE-SESSION-001",
     "BP-AUDIT-SEARCH-001",
+    "BP-COMMS-AUDIENCE-PUBLISH-001",
+    "BP-COMMS-QUIET-HOURS-SIGN-001",
     "BP-EMPLOYMENT-HIRE-001",
     "BP-ENROLMENT-BATCH-001",
     "BP-ENROLMENT-CREATE-001",
@@ -509,6 +511,10 @@
     "webhook.rotate",
     "webhook.verify"
   ],
+  "named_signers": {
+    "communication.audience": "BP-COMMS-AUDIENCE-PUBLISH-001",
+    "communication.quiet_hours": "BP-COMMS-QUIET-HOURS-SIGN-001"
+  },
   "approver_duties": {
     "cohort_section_link": "BP-ENROLMENT-SECTION-LINK-001:APPROVE"
   },
@@ -1010,6 +1016,10 @@
       "webhook.revoke",
       "webhook.rotate",
       "webhook.verify"
+    ],
+    "school_named_signer": [
+      "BP-COMMS-AUDIENCE-PUBLISH-001",
+      "BP-COMMS-QUIET-HOURS-SIGN-001"
     ],
     "school_named_approver": [
       "academic.subject_catalogue.draft_list",
@@ -1518,6 +1528,10 @@
       "webhook.revoke",
       "webhook.rotate",
       "webhook.verify"
+    ],
+    "school_named_signer": [
+      "BP-COMMS-AUDIENCE-PUBLISH-001",
+      "BP-COMMS-QUIET-HOURS-SIGN-001"
     ],
     "school_named_approver": [
       "academic.subject_catalogue.draft_list",

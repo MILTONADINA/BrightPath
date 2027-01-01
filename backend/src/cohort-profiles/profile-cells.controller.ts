@@ -21,6 +21,7 @@ import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RequireMfaProof } from '../auth/mfa-proof.decorator';
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
+import type { Request } from 'express';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { dutyRuleActorOf } from '../auth/duty-conflicts/duty-rules-http.helper';
 import { ProjectedResponse } from '../common/validation/response-projection';
@@ -37,6 +38,7 @@ import {
   ProfileCellPublicationView,
 } from './dto/cohort-profiles-cells-response.dto';
 import { ProfileCellLifecycleService } from './profile-cell-lifecycle.service';
+import { ProfileCellWriteGuard } from './profile-cell-write.guard';
 import { statingMode } from './stating-mode.helper';
 
 /** The impersonation refusal, then the actor the authority path judges. */
@@ -64,6 +66,7 @@ export class ProfileCellsController {
 
   @Post('drafts')
   @RequireMfaProof()
+  @UseGuards(ProfileCellWriteGuard)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @ApiOperation({
     summary: 'Draft the next cell set of a profile (idempotent by intent_id)',
@@ -74,11 +77,12 @@ export class ProfileCellsController {
     @Req() req: AuthenticatedRequest,
     @Body() dto: CohortProfilesCellDraftDto,
   ) {
-    return this.cells.draft(actorOf(req), dto);
+    return this.cells.draft(actorOf(req), dto, req as unknown as Request);
   }
 
   @Post('drafts/:draftId/publication')
   @RequireMfaProof()
+  @UseGuards(ProfileCellWriteGuard)
   @Throttle({ long: { limit: 5, ttl: 60_000 } })
   @ApiOperation({
     summary: 'Publish a draft as the next version; never by its drafter',
@@ -94,7 +98,12 @@ export class ProfileCellsController {
     @Param() params: CohortProfilesDraftIdParamDto,
     @Body() dto: CohortProfilesCellPublishDto,
   ) {
-    return this.cells.publish(actorOf(req), params.draftId, dto);
+    return this.cells.publish(
+      actorOf(req),
+      params.draftId,
+      dto,
+      req as unknown as Request,
+    );
   }
 
   @Get('drafts')

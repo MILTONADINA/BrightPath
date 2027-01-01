@@ -23,6 +23,8 @@ export type OperatorScreenCapability =
   | 'ops.job_retention.manage'
   | 'release.cohort_membership.draft'
   | 'release.cohort_membership.publish'
+  | 'release.profile_cells.draft'
+  | 'release.profile_cells.publish'
   | 'saas.feature_catalog.draft'
   | 'saas.feature_catalog.publish'
   | 'platform.country_profile.publish'
@@ -43,6 +45,8 @@ export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   'ops.signal_inventory.approve': 'ops.signal_inventory.approve',
   // FR-011: the drafter and the publisher both work on this screen.
   'release.cohort_membership.draft_list': 'release.cohort_membership.draft',
+  // FR-010: the profile cell screen, drafter and publisher.
+  'profile.cells.draft_list': 'release.profile_cells.draft',
   // Feature 55 AC-J056-4: the platform performance screen.
   'platform.performance.read': 'ops.platform_performance.read',
   // J111: either duty reads the feature catalogue.
@@ -58,6 +62,7 @@ export const OPERATOR_SCREEN_ALSO: Readonly<
   // FR-011: the publisher works on the screen the drafter drafts on.
   'release.cohort_membership.draft_list': 'release.cohort_membership.publish',
   'platform.feature_catalogue.list': 'saas.feature_catalog.publish',
+  'profile.cells.draft_list': 'release.profile_cells.publish',
 });
 
 /** J111: this screen's list is judged as its holder's write would be. */

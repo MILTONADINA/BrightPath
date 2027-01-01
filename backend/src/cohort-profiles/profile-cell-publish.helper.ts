@@ -77,11 +77,15 @@ export async function publishCellDraft(
   const { draft } = request;
   // A draft missing one of its rows is never published in part.
   if (draft.draft_cells.length !== draft.cell_count) {
-    throw transitionConflict('INCOMPLETE_DRAFT');
+    throw Object.assign(transitionConflict('INCOMPLETE_DRAFT'), {
+      provenNoEffect: true,
+    });
   }
   const published = await latestPublishedVersion(tx, draft.profile_key);
   if (published !== draft.base_version) {
-    throw transitionConflict('STALE_BASE');
+    throw Object.assign(transitionConflict('STALE_BASE'), {
+      provenNoEffect: true,
+    });
   }
   const version = await nextVersion(tx, draft.profile_key, published);
   const row = await tx.profile_cell_publications.create({

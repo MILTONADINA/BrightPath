@@ -1,5 +1,6 @@
 /** Shared refusals and keyset paging of the feature-08 lifecycles. */
 import type { Prisma } from '@prisma/client';
+import type { Request } from 'express';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { StepUpRefusal } from '../common/errors/step-up-refusal.exception';
@@ -51,14 +52,19 @@ export async function requireOperator(
   authority: ProfileCellOperatorAuthority,
   actor: DutyRuleActor,
   step: 'read' | 'write',
+  request?: Request,
+  tx?: Prisma.TransactionClient,
 ): Promise<void> {
   if (
     actor.impersonated ||
-    !(await authority.isPlatformOperator(actor.principalId))
+    !(await authority.isPlatformOperator(actor.principalId, tx))
   ) {
     throw notNamed();
   }
-  if (step === 'write' && !(await authority.hasFreshStepUp(actor))) {
+  if (
+    step === 'write' &&
+    !(await authority.hasFreshStepUp(actor, request, tx))
+  ) {
     throw new StepUpRefusal(
       ErrorCode.LIFECYCLE_STEP_UP_REQUIRED,
       'Confirm your identity again to do this.',

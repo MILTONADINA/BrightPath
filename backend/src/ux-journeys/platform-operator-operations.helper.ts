@@ -141,6 +141,8 @@ export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'ops.signal_inventory.approve',
   // feature 08 FR-011: the cohort membership screen.
   'release.cohort_membership.draft_list',
+  // feature 08 FR-010: the profile cell screen.
+  'profile.cells.draft_list',
   // J056: answered by the roster and grant, as above.
   'platform.performance.read',
   // Feature 36 J111: the feature catalogue, answered per person by its duty.

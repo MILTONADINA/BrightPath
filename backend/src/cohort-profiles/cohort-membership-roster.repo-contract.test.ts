@@ -261,11 +261,12 @@ beforeAll(async () => {
           try {
             return await query(args);
           } catch (error) {
-            if (
-              !(error instanceof Prisma.PrismaClientKnownRequestError) ||
-              error.code !== 'P1017'
-            )
-              throw error;
+            // The driver names the closed socket by code or only by message.
+            const closed =
+              (error instanceof Prisma.PrismaClientKnownRequestError &&
+                error.code === 'P1017') ||
+              String(error).includes('Connection terminated unexpectedly');
+            if (!closed) throw error;
             return query(args);
           }
         },
@@ -540,6 +541,12 @@ describe('FR-011 cohort membership on the roster and the signed change', () => {
     expect((await signed('pilot', 2, [B])).outcome).toBe('COMMITTED');
     await publish('publisher', draft, A, old).expect(403);
     expect(await versions()).toBe(1);
+  });
+
+  it('AC2 refuses the same intent from another person', async () => {
+    const body = draftBody(A);
+    await call('drafter', `${BASE}/drafts`, body).expect(201);
+    await call('both', `${BASE}/drafts`, body).expect(409);
   });
 
   it('AC6 accepts signed identifiers and excludes inactive tenants', async () => {

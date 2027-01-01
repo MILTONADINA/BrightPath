@@ -6,7 +6,8 @@
  */
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import type { DutyRuleAuthority } from '../auth/duty-conflicts/duty-rule-authority.port';
+import type { Request } from 'express';
+import type { DutyRuleActor } from '../auth/duty-conflicts/duty-rules.types';
 
 /**
  * Publishing profile cells is also a platform operator's act: a live operator
@@ -16,10 +17,17 @@ export const PROFILE_CELL_OPERATOR_AUTHORITY = Symbol(
   'PROFILE_CELL_OPERATOR_AUTHORITY',
 );
 
-export type ProfileCellOperatorAuthority = Pick<
-  DutyRuleAuthority,
-  'isPlatformOperator' | 'hasFreshStepUp'
->;
+export interface ProfileCellOperatorAuthority {
+  isPlatformOperator(
+    personId: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<boolean>;
+  hasFreshStepUp(
+    actor: DutyRuleActor,
+    request?: Request,
+    tx?: Prisma.TransactionClient,
+  ): Promise<boolean>;
+}
 
 export const COHORT_PROFILE_LIFECYCLE_AUTHORITY = Symbol(
   'COHORT_PROFILE_LIFECYCLE_AUTHORITY',

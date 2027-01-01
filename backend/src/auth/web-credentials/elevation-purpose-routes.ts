@@ -128,6 +128,10 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
     updateTenant: 'PLATFORM_TENANT_LIFECYCLE',
     deleteTenant: 'PLATFORM_TENANT_LIFECYCLE',
   }),
+  ProfileCellsController: Object.freeze({
+    draft: 'PLATFORM_TENANT_LIFECYCLE',
+    publish: 'PLATFORM_TENANT_LIFECYCLE',
+  }),
   CohortMembershipsController: Object.freeze({
     draft: 'PLATFORM_TENANT_LIFECYCLE',
     publish: 'PLATFORM_TENANT_LIFECYCLE',

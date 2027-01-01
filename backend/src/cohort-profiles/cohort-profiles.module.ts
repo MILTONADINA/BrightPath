@@ -24,7 +24,7 @@ import {
   COHORT_PROFILE_LIFECYCLE_AUTHORITY,
   PROFILE_CELL_OPERATOR_AUTHORITY,
 } from './cohort-profile-lifecycle.port';
-import { RefusingDutyRuleAuthority } from '../auth/duty-conflicts/duty-rule-authority.port';
+import { SessionProfileCellOperatorAuthority } from './profile-cell-operator.authority';
 import { ProfileCellLifecycleService } from './profile-cell-lifecycle.service';
 import { ProfileCellsController } from './profile-cells.controller';
 import { CohortMembershipLifecycleService } from './cohort-membership-lifecycle.service';
@@ -81,14 +81,14 @@ import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
     CohortMembershipLifecycleService,
     ProfileCellLifecycleService,
     {
-      // FR-010, FR-011: nobody is named until an owner act binds this.
+      // FR-010, FR-011: the verified roster names; none installed, nobody.
       provide: COHORT_PROFILE_LIFECYCLE_AUTHORITY,
       useExisting: RosterCohortProfileLifecycleAuthority,
     },
     {
-      // No platform standing or step-up source is bound: both refuse.
+      // FR-010: the live grant and the session's platform elevation.
       provide: PROFILE_CELL_OPERATOR_AUTHORITY,
-      useClass: RefusingDutyRuleAuthority,
+      useClass: SessionProfileCellOperatorAuthority,
     },
     ProfileClaimsService,
     ProfileBudgetsService,

@@ -9,6 +9,10 @@ import {
   COHORT_MEMBERSHIP_PUBLISH_DUTY,
 } from './cohort-membership-duties';
 import {
+  PROFILE_CELL_DRAFT_DUTY,
+  PROFILE_CELL_PUBLISH_DUTY,
+} from './profile-cell-duties';
+import {
   COHORT_PROFILES_FEATURE,
   COHORT_PROFILES_MIGRATION,
 } from './cohort-profiles-schema';
@@ -87,6 +91,8 @@ export class OperatorChoicesService {
     await this.require(actorId, [
       'profile.claims.check',
       'profile.budget.record',
+      PROFILE_CELL_DRAFT_DUTY,
+      PROFILE_CELL_PUBLISH_DUTY,
     ]);
     const take = query.limit ?? DEFAULT_PAGE;
     // The cursor is "<version>:<profile key>" of the last row answered.

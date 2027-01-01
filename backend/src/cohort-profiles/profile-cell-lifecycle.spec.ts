@@ -12,7 +12,11 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
-import { DenyingCohortProfileLifecycleAuthority } from './cohort-profile-lifecycle.port';
+import {
+  COHORT_PROFILE_LIFECYCLE_AUTHORITY,
+  DenyingCohortProfileLifecycleAuthority,
+  PROFILE_CELL_OPERATOR_AUTHORITY,
+} from './cohort-profile-lifecycle.port';
 import { requestDigest } from './cohort-profiles-schema';
 import {
   CohortProfilesCellDraftDto,
@@ -86,6 +90,9 @@ async function harness(authority = named) {
     (args: { where: { id?: string } }) =>
       Promise.resolve(args.where.id ? draftRow : null),
   );
+  // The write order: the key's lock, then the newest draft of that key.
+  Object.assign(prisma, { $executeRaw: jest.fn() });
+  prisma.profile_cell_drafts.findFirst.mockResolvedValue(draftRow);
   const service = new ProfileCellLifecycleService(
     await injectedPrisma(prisma),
     authority,
@@ -507,16 +514,22 @@ describe('FR-010 routes, DTOs and release refusal', () => {
       [ProfileCellLifecycleService, service],
       // The route guard reads grants through it.
       [PrismaService, {}],
+      // The write guard of the two writes.
+      [COHORT_PROFILE_LIFECYCLE_AUTHORITY, named],
+      [PROFILE_CELL_OPERATOR_AUTHORITY, operator],
     );
     const req = { user: { sub: APPROVER, sessionId: 's-1' } } as never;
     await controller.draft(req, draftDto);
     await controller.publish(req, { draftId: DRAFT }, { intent_id: 'i' });
     await controller.drafts(req, { limit: 5 });
     await controller.publications(req, {});
-    expect(service.draft).toHaveBeenCalledWith(person(APPROVER), draftDto);
-    expect(service.publish).toHaveBeenCalledWith(person(APPROVER), DRAFT, {
-      intent_id: 'i',
-    });
+    expect(service.draft).toHaveBeenCalledWith(person(APPROVER), draftDto, req);
+    expect(service.publish).toHaveBeenCalledWith(
+      person(APPROVER),
+      DRAFT,
+      { intent_id: 'i' },
+      req,
+    );
     expect(service.listDrafts).toHaveBeenCalledWith(person(APPROVER), {
       limit: 5,
     });

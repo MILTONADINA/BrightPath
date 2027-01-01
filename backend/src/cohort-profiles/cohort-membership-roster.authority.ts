@@ -2,7 +2,8 @@
  * Feature 08 FR-011 (PROVISIONAL, CTO 2026-12-31): the named drafter and
  * approver of cohort membership are operators the verified roster names for
  * that duty, with a live stored grant. The receipt is a signed cohort change
- * release authority already stored. Profile cells stay refused.
+ * release authority already stored. Profile cells (FR-010) are named the same
+ * way, each family by its own two duties.
  */
 import type { Prisma } from '@prisma/client';
 import { Injectable } from '@nestjs/common';
@@ -18,6 +19,10 @@ import {
   COHORT_MEMBERSHIP_PUBLISH_DUTY,
 } from './cohort-membership-duties';
 import {
+  PROFILE_CELL_DRAFT_DUTY,
+  PROFILE_CELL_PUBLISH_DUTY,
+} from './profile-cell-duties';
+import {
   installedTarget,
   signedChangeVerifies,
   type InstalledTarget,
@@ -28,6 +33,20 @@ import type {
   CohortProfileLifecycleAuthorityPort,
   CohortProfileLifecycleFamily,
 } from './cohort-profile-lifecycle.port';
+
+const DUTIES: Record<
+  CohortProfileLifecycleFamily,
+  { draft: string; publish: string }
+> = {
+  'release.profile_cells': {
+    draft: PROFILE_CELL_DRAFT_DUTY,
+    publish: PROFILE_CELL_PUBLISH_DUTY,
+  },
+  'release.cohort_membership': {
+    draft: COHORT_MEMBERSHIP_DRAFT_DUTY,
+    publish: COHORT_MEMBERSHIP_PUBLISH_DUTY,
+  },
+};
 
 @Injectable()
 export class RosterCohortProfileLifecycleAuthority implements CohortProfileLifecycleAuthorityPort {
@@ -43,7 +62,7 @@ export class RosterCohortProfileLifecycleAuthority implements CohortProfileLifec
     personId: string,
     tx?: Prisma.TransactionClient,
   ): Promise<boolean> {
-    return this.holds(family, personId, COHORT_MEMBERSHIP_DRAFT_DUTY, tx);
+    return this.holds(personId, DUTIES[family].draft, tx);
   }
 
   isNamedApprover(
@@ -52,7 +71,7 @@ export class RosterCohortProfileLifecycleAuthority implements CohortProfileLifec
     personId: string,
     tx?: Prisma.TransactionClient,
   ): Promise<boolean> {
-    return this.holds(family, personId, COHORT_MEMBERSHIP_PUBLISH_DUTY, tx);
+    return this.holds(personId, DUTIES[family].publish, tx);
   }
 
   async verifyChangeReceipt(
@@ -79,12 +98,10 @@ export class RosterCohortProfileLifecycleAuthority implements CohortProfileLifec
   }
 
   private holds(
-    family: CohortProfileLifecycleFamily,
     personId: string,
     duty: string,
     tx?: Prisma.TransactionClient,
   ): Promise<boolean> {
-    if (family !== 'release.cohort_membership') return Promise.resolve(false);
     return this.sources.holdsAsOperator(personId, duty, tx);
   }
 }

@@ -26,7 +26,9 @@ export type ElevatedCapability =
   | TenancyLifecycleCapability
   | CohortProfileCapability
   | 'release.cohort_membership.draft'
-  | 'release.cohort_membership.publish';
+  | 'release.cohort_membership.publish'
+  | 'release.profile_cells.draft'
+  | 'release.profile_cells.publish';
 
 export const TENANCY_LIFECYCLE_ELEVATION_PURPOSES: Readonly<
   Partial<Record<ElevatedCapability, ElevationPurpose>>
@@ -34,6 +36,8 @@ export const TENANCY_LIFECYCLE_ELEVATION_PURPOSES: Readonly<
   'profile.claims.check': 'PLATFORM_TENANT_LIFECYCLE',
   'release.cohort_membership.draft': 'PLATFORM_TENANT_LIFECYCLE',
   'release.cohort_membership.publish': 'PLATFORM_TENANT_LIFECYCLE',
+  'release.profile_cells.draft': 'PLATFORM_TENANT_LIFECYCLE',
+  'release.profile_cells.publish': 'PLATFORM_TENANT_LIFECYCLE',
   'profile.budget.record': 'PLATFORM_TENANT_LIFECYCLE',
   'profile.locale.submit': 'PLATFORM_TENANT_LIFECYCLE',
   'profile.locale.admit': 'PLATFORM_TENANT_LIFECYCLE',

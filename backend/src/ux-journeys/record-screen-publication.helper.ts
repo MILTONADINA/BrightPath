@@ -46,17 +46,28 @@ export function recordScreenVocabulary(): string[] {
     : [MINE, ...new Set(Object.values(RECORD_SCREEN_APPROVER_LISTS))];
 }
 
-/** Development/test only. The same live link as the own-record route. */
+/**
+ * Development/test only. The same live link as the own-record route. The
+ * acting school narrows it. PROVISIONAL (J081 AC1): a learner with no role row
+ * and no grant has no acting school, so the linked record itself names it.
+ */
 export async function ownOptionScreen(
   prisma: PrismaService,
   tenant: string,
   school: string | null,
   actor: string,
 ) {
-  if (restricted() || !tenant || !school || !actor) return [];
+  if (restricted() || !tenant || !actor) return [];
   try {
     const learner = await prisma.students.findFirst({
-      where: linkedLearner(tenant, school, actor),
+      where: school
+        ? linkedLearner(tenant, school, actor)
+        : {
+            tenant_id: tenant,
+            profile_id: actor,
+            current_status: 'active',
+            deleted_at: null,
+          },
       select: { id: true },
     });
     return learner ? [MINE] : [];

@@ -664,6 +664,8 @@ J081-AC5: All five staff writes require fresh SCHOOL_DUTY before replay. Only li
 
 J081-AC6 (PROVISIONAL, supervisor ruling 2026-12-23 pattern; owner confirms before main): with no approver named at the school, publication answers the stable refusal `INVITE_AND_NAME_APPROVER` before anything is written, the screen shows the invitation, and the same request succeeds once after an approver is named. Where someone else is named the refusal stays a plain 403.
 
+J081-AC7 (PROVISIONAL): the learner's entry and page follow the live learner link alone (`academic.options.mine`), never a role label; a person without a link sees neither. Where the session resolves no acting school (no role row and no grant), the linked record names it. Both stay development/test only; the address is ABSENT in a release build and is bound to no release operation.
+
 ### Academic period used by course enrolment (J094)
 
 School data. The canonical academic-period record already exists and belongs to [feature-88](feature-88-tertiary-registration.md) FR-002 (`tertiary_academic_period_versions`, append-only writer). `semesters` is legacy and gets no writer.

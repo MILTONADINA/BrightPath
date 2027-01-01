@@ -206,10 +206,13 @@ function schoolCapabilityIdsFrom(schoolText) {
   });
 }
 
-/** The list ids of the approver table: its values. */
+/** The list ids of the approver table: its values, and the linked learner's own id (J081). */
 function approverListIdsFrom(approversText) {
-  return entries(declared(RECORD_APPROVERS, approversText, 'RECORD_SCREEN_APPROVER_LISTS'), 'RECORD_SCREEN_APPROVER_LISTS')
-    .map(([family, value]) => literal(value, family));
+  return [
+    ...entries(declared(RECORD_APPROVERS, approversText, 'RECORD_SCREEN_APPROVER_LISTS'), 'RECORD_SCREEN_APPROVER_LISTS')
+      .map(([family, value]) => literal(value, family)),
+    literal(declared(RECORD_APPROVERS, approversText, 'MINE'), 'MINE'),
+  ];
 }
 
 /** The holder groups of the ids no role, route, admission or owner list declares. */

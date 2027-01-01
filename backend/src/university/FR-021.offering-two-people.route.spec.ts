@@ -183,14 +183,100 @@ describe('FR-021 offering and mapping by two people', () => {
     });
   });
 
-  describe.each(refusals(PUBLISH))('publishing with %s', (_case, arrange) => {
-    it('is refused and writes no offering', async () => {
-      const w = world();
-      const draftId = await drafted(world());
+  /** A draft SECOND wrote and a mapping SECOND made, both awaiting PERSON. */
+  const awaiting = async () => {
+    const w = world();
+    w.named(DRAFT, { principal_id: SECOND });
+    const res = await call(
+      w,
+      SECOND,
+      'post',
+      '/university/course-offerings',
+      draftBody(),
+    );
+    w.rows('course_offerings').push({
+      id: id(60),
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      university_course_id: COURSE,
+      university_courses: w.rows('university_courses')[0],
+      academic_year_id: YEAR,
+      academic_years: { name: '2027' },
+      semester: 2,
+      is_active: true,
+      published_at: new Date(),
+    });
+    w.rows('tertiary_offering_section_mappings').push({
+      id: id(62),
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      offering_id: id(60),
+      class_section_id: SECTION,
+      created_by: SECOND,
+      created_at: new Date(),
+      ended_at: null,
+      confirmed_at: null,
+    });
+    return { w, draftId: res.body.id as string };
+  };
+  const acts = [
+    [
+      'publishing',
+      (w: GrantWorld, draftId: string, user: Row = {}, org = SCHOOL) =>
+        call(
+          w,
+          PERSON,
+          'post',
+          `${DRAFTS}/${draftId}/publish`,
+          { organization_id: org, expected_revision: 1, intent_id: 'p-1' },
+          user,
+        ),
+      (w: GrantWorld) => offerings(w).length === 1,
+    ],
+    [
+      'confirming',
+      (w: GrantWorld, _draftId: string, user: Row = {}, org = SCHOOL) =>
+        call(
+          w,
+          PERSON,
+          'post',
+          `${DRAFTS}/mappings/${id(62)}/confirm`,
+          { organization_id: org, intent_id: 'c-1' },
+          user,
+        ),
+      (w: GrantWorld) =>
+        !w.rows('tertiary_offering_section_mappings')[0].confirmed_at,
+    ],
+  ] as const;
+
+  describe.each(acts)('%s', (_name, act, untouched) => {
+    it.each(refusals(PUBLISH))('is refused with %s', async (_case, arrange) => {
+      const { w, draftId } = await awaiting();
       arrange(w);
-      const res = await publish(w, PERSON, draftId);
-      expect([403, 404]).toContain(res.status);
-      expect(offerings(w)).toEqual([]);
+      expect([403, 404]).toContain((await act(w, draftId)).status);
+      expect(untouched(w)).toBe(true);
+    });
+
+    it('is refused in a support session and without a second factor', async () => {
+      const { w, draftId } = await awaiting();
+      w.named(PUBLISH);
+      const support = await act(w, draftId, { actorSub: id(99) });
+      const live = w.db.$queryRaw;
+      w.db.$queryRaw = () => Promise.resolve([]);
+      const noFactor = await act(w, draftId);
+      expect([support.status, noFactor.status]).toEqual([403, 403]);
+      expect(untouched(w)).toBe(true);
+      w.db.$queryRaw = live;
+      expect((await act(w, draftId)).status).toBe(200);
+      expect(untouched(w)).toBe(false);
+    });
+
+    it('stays in the school the request names for a holder at two', async () => {
+      const { w, draftId } = await awaiting();
+      w.named(PUBLISH);
+      w.named(PUBLISH, { organization_id: SIBLING });
+      expect((await act(w, draftId, {}, SIBLING)).status).toBe(404);
+      expect(untouched(w)).toBe(true);
     });
   });
 
@@ -321,7 +407,7 @@ describe('FR-021 offering and mapping by two people', () => {
   it('answers a stored draft only where the school is still held', async () => {
     const w = world();
     const draftId = await drafted(w);
-    const replay = (organizationIds: string[]) =>
+    const replay = (organizationIds: string[], named?: string) =>
       offeringDraftReplay(
         w.db as unknown as PrismaService,
         TENANT,
@@ -329,10 +415,14 @@ describe('FR-021 offering and mapping by two people', () => {
         {
           user: { sub: PERSON, tenant_id: TENANT },
           organizationScope: { tenantWide: false, organizationIds },
+          body: { organization_id: named },
         } as unknown as Request,
       );
     await expect(replay([SCHOOL])).resolves.toMatchObject({ id: draftId });
     await expect(replay([SIBLING])).rejects.toMatchObject({ status: 404 });
+    await expect(replay([SCHOOL, SIBLING], SIBLING)).rejects.toMatchObject({
+      status: 404,
+    });
   });
 
   it('gives a stored offering its course only by a draft that another person publishes', async () => {

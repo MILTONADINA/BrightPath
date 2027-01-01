@@ -11,6 +11,17 @@ import { notFound } from './university-course-writer.helper';
 import { draftViews } from './university-offering-draft-read.helper';
 import { mappingViews } from './university-offering-section-mapping-choices.helper';
 
+/** The held schools, narrowed to the one the repeating request names. */
+const actingActor = (request: RoleScopedRequest) => {
+  const actor = courseActorOf(request);
+  const body = request.body as { organization_id?: unknown } | undefined;
+  const acting = body?.organization_id ?? request.params?.organizationId;
+  return {
+    ...actor,
+    schools: actor.schools.filter((school) => !acting || school === acting),
+  };
+};
+
 type Read = (
   prisma: PrismaService,
   request: RoleScopedRequest,
@@ -32,7 +43,7 @@ const replayOf =
   };
 
 export const offeringDraftReplay = replayOf(async (prisma, request, id) => {
-  const actor = courseActorOf(request);
+  const actor = actingActor(request);
   const row = await prisma.course_offering_drafts.findFirst({
     where: {
       id,
@@ -47,7 +58,7 @@ export const offeringDraftReplay = replayOf(async (prisma, request, id) => {
 
 /** Works behind either guard: both leave the held schools on the request. */
 export const mappingReplay = replayOf(async (prisma, request, id) => {
-  const actor = courseActorOf(request);
+  const actor = actingActor(request);
   const row = await prisma.tertiary_offering_section_mappings.findFirst({
     where: {
       id,

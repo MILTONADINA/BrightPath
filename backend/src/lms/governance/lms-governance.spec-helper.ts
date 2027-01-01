@@ -136,6 +136,7 @@ export function fixture(family: GovernanceFamily) {
       .fn<Promise<GovernanceSource | null>, []>()
       .mockResolvedValue(source),
     isCurrent: jest.fn().mockResolvedValue(true),
+    assertApprovable: jest.fn().mockResolvedValue(undefined),
   };
   const approvers = { isNamedApprover: jest.fn().mockResolvedValue(true) };
   const storage = {

@@ -37,6 +37,10 @@ import {
   governanceView,
   LmsGovernanceReads,
 } from './lms-governance-reads.service';
+import {
+  LmsGovernanceApproverGuard,
+  provenRefusal,
+} from './drafts/lms-governance-approver.guard';
 import { LmsGovernanceService } from './lms-governance.service';
 
 const FAMILY = new ParseEnumPipe(GOVERNANCE_FAMILIES);
@@ -56,6 +60,7 @@ export class LmsGovernanceController {
   ) {}
 
   @Post('versions')
+  @UseGuards(LmsGovernanceApproverGuard)
   @SkipRoles()
   @ApiOperation({ summary: 'Publish the version a retained source states' })
   @ProjectedResponse(LmsGovernanceVersionDto, { created: true })
@@ -66,10 +71,15 @@ export class LmsGovernanceController {
     @Body() dto: LmsGovernancePublishDto,
   ): Promise<LmsGovernanceVersionDto> {
     const { schoolId, ...command } = dto;
-    const actor = await this.scope.resolve(req, schoolId);
-    return governanceView(
-      await this.governance.publish(actor, { ...command, family }),
-    );
+    return provenRefusal(async () => {
+      const actor = await this.scope.resolve(req, schoolId);
+      return governanceView(
+        await this.governance.publish(
+          { ...actor, sessionId: req.user?.sessionId },
+          { ...command, family },
+        ),
+      );
+    });
   }
 
   @Get('current')

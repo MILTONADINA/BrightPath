@@ -12,6 +12,8 @@ export interface GovernanceActor {
   schoolId: string;
   personId: string;
   scope: ActorOrganizationScope;
+  /** The request's session, for the second factor read under the lock. */
+  sessionId?: string | null;
 }
 
 export interface GovernanceCommand {
@@ -61,6 +63,21 @@ export interface GovernanceSourcePort {
     schoolId: string,
     sourceRef: string,
   ): Promise<boolean>;
+  /** In the writing transaction, after the school lock; it throws to refuse. */
+  assertApprovable(
+    transaction: Prisma.TransactionClient,
+    approval: GovernanceApproval,
+  ): Promise<void>;
+}
+
+export interface GovernanceApproval {
+  tenantId: string;
+  schoolId: string;
+  family: GovernanceFamily;
+  sourceRef: string;
+  personId: string;
+  sessionId?: string | null;
+  baseVersion: number;
 }
 
 /** Issuer and real family bindings are owned by bld-approver-grants-1222. */
@@ -94,6 +111,7 @@ export const noGovernanceAdmission: GovernanceAdmissionPort = {
 export const noGovernanceSource: GovernanceSourcePort = {
   load: () => Promise.resolve(null),
   isCurrent: () => Promise.resolve(false),
+  assertApprovable: () => Promise.reject(new Error('no governance source')),
 };
 export const noNamedLmsApprovers: NamedLmsApproverPort = {
   isNamedApprover: () => Promise.resolve(false),

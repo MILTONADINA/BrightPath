@@ -31639,3 +31639,68 @@ model lms_governed_record_items {
   @@unique([tenant_id, organization_id, record_id, item_kind, contribution_id], map: "lms_governed_record_items_identity_key")
   @@schema("public")
 }
+
+// Feature 66 FR-009.d: mirrors supabase/migrations/20261231010000_lms_governance_drafts.sql.
+model lms_governance_drafts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  family          String
+  draft_no        Int
+  base_version    Int
+  author_id       String   @db.Uuid
+  target_state    String
+  reason          String
+  effective_to    DateTime @db.Timestamptz(6)
+  entry_count     Int
+  intent_id       String
+  request         String
+  operation_id    String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, family, draft_no], map: "lms_governance_drafts_number_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "lms_governance_drafts_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_governance_drafts_scope_key")
+  @@schema("public")
+}
+
+model lms_governance_draft_entries {
+  tenant_id               String    @db.Uuid
+  organization_id         String    @db.Uuid
+  draft_id                String    @db.Uuid
+  position                Int
+  host                    String?
+  path_prefix             String?
+  allow_subdomains        Boolean?
+  redirect_policy         String?
+  tracking_params_allowed Boolean?
+  age_safety_status       String?
+  accessibility_status    String?
+  link_status             String?
+  link_checked_at         DateTime? @db.Timestamptz(6)
+  alternative_url         String?
+  category                String?
+  limit_bytes             BigInt?
+  resumable_approved      Boolean?
+  evidence_ref            String?
+  resumable_evidence_ref  String?
+
+  @@id([tenant_id, organization_id, draft_id, position])
+  @@schema("public")
+}
+
+model lms_governance_draft_returns {
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  draft_id        String   @db.Uuid
+  returned_by     String   @db.Uuid
+  reason          String
+  intent_id       String
+  request         String
+  operation_id    String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, organization_id, draft_id])
+  @@unique([tenant_id, organization_id, intent_id], map: "lms_governance_draft_returns_intent_key")
+  @@schema("public")
+}

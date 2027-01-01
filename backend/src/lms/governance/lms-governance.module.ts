@@ -8,25 +8,36 @@ import {
   LMS_GOVERNANCE_APPROVERS,
   LMS_GOVERNANCE_SOURCE,
   LMS_GOVERNANCE_STORAGE,
-  noGovernanceAdmission,
-  noGovernanceSource,
 } from './lms-governance.contract';
 import { LMS_GOVERNANCE_STORE } from './lms-governance-store.port';
 import { LmsGovernanceStore } from './lms-governance-store.service';
 import { LmsGovernanceService } from './lms-governance.service';
 import { LmsGovernanceController } from './lms-governance.controller';
 import { LmsGovernanceReads } from './lms-governance-reads.service';
+import { LmsGovernanceApproverGuard } from './drafts/lms-governance-approver.guard';
+import {
+  LmsDraftSource,
+  LmsNominationAdmission,
+} from './drafts/lms-governance-bindings';
+import { LmsGovernanceDrafts } from './drafts/lms-governance-drafts.service';
+import { LmsGovernanceDraftsController } from './drafts/lms-governance-drafts.controller';
+import { ApproverGrantsModule } from '../../approver-grants/approver-grants.module';
 
-/** Routes exist but nothing is activated: owner wiring must supply admitted evidence adapters. */
+/**
+ * The source is the lane's stored drafts; the admission is the live nomination.
+ * The capability profile needs the signed release profile and stays unbound.
+ */
 @Module({
-  imports: [PrismaModule, LmsApproverBindingsModule],
-  controllers: [LmsGovernanceController],
+  imports: [PrismaModule, ApproverGrantsModule, LmsApproverBindingsModule],
+  controllers: [LmsGovernanceController, LmsGovernanceDraftsController],
   providers: [
     LmsGovernanceService,
     LmsGovernanceReads,
     { provide: LMS_GOVERNANCE_STORE, useClass: LmsGovernanceStore },
-    { provide: LMS_GOVERNANCE_ADMISSION, useValue: noGovernanceAdmission },
-    { provide: LMS_GOVERNANCE_SOURCE, useValue: noGovernanceSource },
+    LmsGovernanceDrafts,
+    LmsGovernanceApproverGuard,
+    { provide: LMS_GOVERNANCE_ADMISSION, useClass: LmsNominationAdmission },
+    { provide: LMS_GOVERNANCE_SOURCE, useClass: LmsDraftSource },
     { provide: LMS_GOVERNANCE_APPROVERS, useExisting: LmsLifecycleApprovers },
     { provide: LMS_GOVERNANCE_STORAGE, useValue: governanceReservationPolicy },
   ],

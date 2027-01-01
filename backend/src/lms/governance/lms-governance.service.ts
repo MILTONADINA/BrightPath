@@ -93,6 +93,18 @@ export class LmsGovernanceService {
       )
         unavailable('NAMED_APPROVER_REQUIRED');
     };
+    const approvable = async (transaction: Prisma.TransactionClient) => {
+      await approved(transaction);
+      await this.sources.assertApprovable(transaction, {
+        tenantId: actor.tenantId,
+        schoolId: actor.schoolId,
+        family: command.family,
+        sourceRef: command.sourceRef,
+        personId: actor.personId,
+        sessionId: actor.sessionId,
+        baseVersion: command.baseVersion,
+      });
+    };
     await approved();
     const replay = await this.store.findIntent(actor, command.intentId);
     if (replay) {
@@ -152,7 +164,7 @@ export class LmsGovernanceService {
         values: source.values,
         operation_id: governanceOperation(command.family, 'publish'),
       },
-      approved,
+      approvable,
     );
   }
 

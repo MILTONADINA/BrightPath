@@ -52,12 +52,19 @@ const REQUEST = '50000000-0000-4000-8000-000000000001';
 const POLICY = '60000000-0000-4000-8000-000000000001';
 
 const audit = { logAwait: jest.fn(() => Promise.resolve()) };
-@Global()
-@Module({
-  providers: [{ provide: AuditService, useValue: audit }],
-  exports: [AuditService],
-})
-class AuditDouble {}
+/** The application-wide services WorkLeaveModule takes from the root. */
+const globals = (db: unknown) => {
+  @Global()
+  @Module({
+    providers: [
+      { provide: AuditService, useValue: audit },
+      { provide: PrismaService, useValue: db },
+    ],
+    exports: [AuditService, PrismaService],
+  })
+  class Root {}
+  return Root;
+};
 
 interface Caller {
   actingAt?: string;
@@ -128,10 +135,8 @@ async function start({
   conflicted = false,
 }: Caller = {}) {
   let builder = Test.createTestingModule({
-    imports: [AuditDouble, WorkLeaveModule],
+    imports: [globals(world.db), WorkLeaveModule],
   })
-    .overrideProvider(PrismaService)
-    .useValue(world.db)
     .overrideGuard(SupabaseGuard)
     .useValue({
       canActivate: (context: ExecutionContext) => {
@@ -220,6 +225,7 @@ describe('J097 the decision by somebody else', () => {
   it('a holder at two schools decides only in the school they act in', async () => {
     world.named(DECIDE);
     world.named(DECIDE, { organization_id: SIBLING });
+    world.grant({ role: 'teacher', organization_id: SIBLING });
     const response = await decide({ actingAt: SIBLING });
     expect(response.status).toBe(404);
     unchanged();
@@ -297,7 +303,7 @@ describe('J097 the decision by somebody else', () => {
     world.revoke(grant);
     await expect(
       decisionReplayView(prisma, TENANT, cached, req),
-    ).rejects.toMatchObject({ provenNoEffect: true });
+    ).rejects.toMatchObject({ status: 403 });
   });
 });
 

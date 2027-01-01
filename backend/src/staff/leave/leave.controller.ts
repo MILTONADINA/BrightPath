@@ -45,6 +45,11 @@ import {
   WorkLeaveLeaveListQueryDto,
   WorkLeaveVersionedIntentDto,
 } from '../work-leave/dto/work-leave-leave.dto';
+import {
+  decisionReplayView,
+  ownRequestReplayView,
+} from '../work-leave/work-leave-replay.helper';
+import { ReplayedThrough } from '../../common/interceptors/idempotency.interceptor';
 import * as Docs from './leave.controller.swagger';
 
 /**
@@ -76,6 +81,7 @@ export class LeaveController {
   @ApiOperation(Docs.CREATE_REQUEST_OPERATION)
   @ApiCreatedResponse(Docs.CREATE_REQUEST_CREATED)
   @ApiConflictResponse(Docs.CREATE_REQUEST_CONFLICT)
+  @ReplayedThrough(ownRequestReplayView)
   createRequest(
     @Body() body: WorkLeaveCreateLeaveRequestDto,
     @Req() req: Request,
@@ -97,6 +103,7 @@ export class LeaveController {
   @ApiOperation(Docs.DECIDE_OPERATION)
   @ApiCreatedResponse(Docs.DECIDE_CREATED)
   @ApiConflictResponse(Docs.DECIDE_CONFLICT)
+  @ReplayedThrough(decisionReplayView)
   decide(
     @Param('id', ParseUUIDPipe) requestId: string,
     @Body() body: WorkLeaveDecisionDto,

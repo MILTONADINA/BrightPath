@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { decideLeave, deriveIntent } from './work-leave-leave-decision.helper';
 import { requestDigest } from './work-leave-access.helper';
 import {
+  ACTOR,
   actor,
   auditedTypes,
   fakeDeps,
@@ -67,6 +68,7 @@ describe('decideLeave', () => {
     const f = decider();
     const prior = {
       id: 'd1',
+      decided_by: ACTOR,
       leave_request_id: uuid(9),
       request_version: 1,
       outcome: 'APPROVED',

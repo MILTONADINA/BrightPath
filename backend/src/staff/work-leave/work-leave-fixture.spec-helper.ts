@@ -1,3 +1,5 @@
+import type { Request } from 'express';
+import { attachSnapshot } from '../../auth-ceremonies/authorization-snapshot.helper';
 import type { WorkLeaveFullDeps } from './work-leave-deps.provider';
 import type { WorkLeaveActor } from './work-leave-access.helper';
 import {
@@ -16,6 +18,15 @@ export const OTHER_ORG = '00000000-0000-4000-8000-0000000000a2';
 export const ACTOR = '00000000-0000-4000-8000-0000000000e1';
 export const SUBJECT_USER = '00000000-0000-4000-8000-0000000000e2';
 export const STAFF_ID = '00000000-0000-4000-8000-0000000000f1';
+
+/** A request of `sub` as the guard leaves it: its snapshot names the acting school. */
+export function actingRequest(
+  user: Record<string, unknown> = { tenant_id: TENANT, sub: ACTOR },
+): Request {
+  const req = { user };
+  attachSnapshot(req, { kind: 'request', leafSchoolId: ORG } as never);
+  return req as unknown as Request;
+}
 
 export const actor: WorkLeaveActor = { tenantId: TENANT, actorUserId: ACTOR };
 

@@ -68,6 +68,22 @@ const READS: Act[] = [
     GRANT_FAMILY,
     `${PROJECT}/grant-recipients?${school}`,
   ),
+  // Feature 77 FR-040 (ledger BM-402): what the three acts pick from.
+  read(
+    'university.research_act_project.read',
+    'university.research_supervisor_assignment',
+    `acts/projects?${school}&act=supervisor`,
+  ),
+  read(
+    'university.research_act_person.read',
+    'university.research_supervisor_assignment',
+    `acts/${PROJECT}/people?${school}&act=supervisor`,
+  ),
+  read(
+    'university.research_act_record.read',
+    'university.research_examiner_appointment',
+    `acts/${PROJECT}/records?${school}&kind=interval`,
+  ),
 ];
 
 interface Attempt {
@@ -166,6 +182,9 @@ export const proveResearchHolder: Prover = async (route) => {
   const ownRefused = [
     'university.research_ethics_approval.record',
     'university.research_data_grant.issue',
+    'university.research_supervisor_assignment.record',
+    'university.research_examiner_appointment.record',
+    'university.research_result.issue',
   ].includes(act.operation);
   if (ownRefused) cases.ownWork = { own: true };
   // The tertiary family fence (feature 61 FR-003) closes these routes in a
@@ -194,9 +213,10 @@ export const proveResearchHolder: Prover = async (route) => {
       // The issuer's own project is refused as a conflict, the approver's as 403.
       ...(ownRefused
         ? {
-            ownWork: act.operation.endsWith('.issue')
-              ? '409 changed=false'
-              : refused,
+            // Only the ethics approval answers the researcher as unnamed.
+            ownWork: act.operation.includes('ethics')
+              ? refused
+              : '409 changed=false',
           }
         : {}),
     },

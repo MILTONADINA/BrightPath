@@ -411,6 +411,44 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/university/research/:id/grant-recipients',
     ledger: 'BM-306',
   },
+  // Feature 77 FR-039, FR-040 (PENDING REGISTRATION, ledger BM-402). No
+  // accepted review on file.
+  {
+    operation: 'university.research_supervisor_assignment.record',
+    requirement: 'university.research_supervisor_assignment.record',
+    binding: 'POST /api/v1/university/research/:id/supervisors',
+    ledger: 'BM-402',
+  },
+  {
+    operation: 'university.research_examiner_appointment.record',
+    requirement: 'university.research_examiner_appointment.record',
+    binding: 'POST /api/v1/university/research/:id/examiners',
+    ledger: 'BM-402',
+  },
+  {
+    operation: 'university.research_result.issue',
+    requirement: 'university.research_result.issue',
+    binding: 'POST /api/v1/university/research/:id/results',
+    ledger: 'BM-402',
+  },
+  {
+    operation: 'university.research_act_project.read',
+    requirement: 'university.research_act_project.read',
+    binding: 'GET /api/v1/university/research/acts/projects',
+    ledger: 'BM-402',
+  },
+  {
+    operation: 'university.research_act_person.read',
+    requirement: 'university.research_act_person.read',
+    binding: 'GET /api/v1/university/research/acts/:id/people',
+    ledger: 'BM-402',
+  },
+  {
+    operation: 'university.research_act_record.read',
+    requirement: 'university.research_act_record.read',
+    binding: 'GET /api/v1/university/research/acts/:id/records',
+    ledger: 'BM-402',
+  },
   // J081 BM-242: no registered subject option operations. Do not extend a release list.
   // Review:
   // supervisor ruling 2026-12-23, owner confirms before main

@@ -516,6 +516,20 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'university.research_data_grant.issue',
     proofs: ['src/university/university-research-grants.FR-024.spec.ts'],
   },
+  // Feature 77 FR-039, FR-040 (PENDING REGISTRATION, ledger BM-402). No
+  // accepted review on file.
+  {
+    id: 'university.research_supervisor_assignment.record',
+    proofs: ['src/university/research-supervision-acts.FR-039.spec.ts'],
+  },
+  {
+    id: 'university.research_examiner_appointment.record',
+    proofs: ['src/university/research-supervision-acts.FR-039.spec.ts'],
+  },
+  {
+    id: 'university.research_result.issue',
+    proofs: ['src/university/research-supervision-acts.FR-039.spec.ts'],
+  },
   // Wiring wave b: each named rule is refused in the listed specs.
   {
     id: 'security.entry_procedure.draft.create',
@@ -1500,6 +1514,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'university.research_grant_project.read',
   'university.research_data_grant_page.read',
   'university.research_grant_recipient.read',
+  // Feature 77 FR-039, FR-040 (PENDING REGISTRATION, ledger BM-402). No
+  // accepted review on file.
+  'university.research_act_project.read',
+  'university.research_act_person.read',
+  'university.research_act_record.read',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

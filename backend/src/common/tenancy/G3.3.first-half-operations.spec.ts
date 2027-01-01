@@ -475,6 +475,14 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'university.research_grant_project.read',
     'university.research_data_grant_page.read',
     'university.research_grant_recipient.read',
+    // Feature 77 FR-039, FR-040 (PENDING REGISTRATION, ledger BM-402). No
+    // accepted review on file.
+    'university.research_supervisor_assignment.record',
+    'university.research_examiner_appointment.record',
+    'university.research_result.issue',
+    'university.research_act_project.read',
+    'university.research_act_person.read',
+    'university.research_act_record.read',
   ],
   RESEARCH_CATALOGUE: [
     'university.research_catalogue.activation_list',

@@ -122,8 +122,9 @@ export class UniversityResearchActReadsService {
   ) {
     const scope = { ...caller, organizationId: query.organization_id };
     const mine = await this.appointedProjects(scope);
+    // Refused before the project is looked up: a refusal names no project.
+    if (!mine.includes(projectId)) await this.require(scope, EXAMINATION);
     const project = await this.project(scope, projectId);
-    if (!mine.includes(project.id)) await this.require(scope, EXAMINATION);
     const limit = pageLimit(query.limit);
     const items = await recordChoices(this.prisma, scope, project.id, query);
     return keysetPage(items, limit, (row) => row.id, items.slice(0, limit));

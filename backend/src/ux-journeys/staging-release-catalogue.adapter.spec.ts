@@ -86,6 +86,10 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
       // supervisor ruling 2026-12-23, owner confirms before main
       'university.research_data_grant.issue:APPROVE',
       'university.research_ethics_approval.record:APPROVE',
+      // Feature 77 FR-040 (ledger BM-402). No accepted review on file.
+      'university.research_supervisor_assignment.record:APPROVE',
+      'university.research_examiner_appointment.record:APPROVE',
+      'university.research_result.issue:APPROVE',
       'BP-GRADE-PUBLISH-001',
       'BP-NAMED-CAPABILITY-001',
       ...Object.keys(SCHOOL_CAPABILITIES),

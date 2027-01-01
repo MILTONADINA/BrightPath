@@ -400,6 +400,18 @@ const RESEARCH_DUTIES = [
     'university.research_data_grant_issue',
     'university.research_data_grant.issue:APPROVE',
   ],
+  [
+    'university.research_supervisor_assignment',
+    'university.research_supervisor_assignment.record:APPROVE',
+  ],
+  [
+    'university.research_examiner_appointment',
+    'university.research_examiner_appointment.record:APPROVE',
+  ],
+  [
+    'university.research_result_issue',
+    'university.research_result.issue:APPROVE',
+  ],
 ] as const;
 
 describe('FR-009e the research approver families', () => {

@@ -55,7 +55,6 @@ export class UniversityResearchResultService {
     projectId: string,
     dto: IssueResearchResultDto,
   ) {
-    const { tenantId } = context;
     const project = await loadProjectForCaller(this.prisma, context, projectId);
     const digest = resultDigest(project.id, dto);
     const holds = await this.capability.holdsCapability(

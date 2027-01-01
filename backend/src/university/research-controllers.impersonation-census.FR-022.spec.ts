@@ -62,6 +62,9 @@ const REFUSING = [
   'GET :id/participant-data/access',
   // J011 and J015 screen reads (FR-035 to FR-037)
   'GET ethics/requests',
+  'GET acts/projects',
+  'GET acts/:id/people',
+  'GET acts/:id/records',
   'GET :id/ethics-approvals',
   'GET grants/projects',
   'GET :id/grants',

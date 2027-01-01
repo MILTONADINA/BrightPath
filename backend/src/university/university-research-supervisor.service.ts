@@ -33,7 +33,6 @@ export class UniversityResearchSupervisorService {
     dto: AssignSupervisorDto,
     door: 'school' | 'research' = 'research',
   ) {
-    const { tenantId } = context;
     const project = await loadProjectForCaller(this.prisma, context, projectId);
     await this.capability.requireCapability(
       context,

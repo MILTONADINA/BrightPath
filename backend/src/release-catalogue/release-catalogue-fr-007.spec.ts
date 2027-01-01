@@ -543,6 +543,20 @@ const PINNED: Record<string, string> = {
   'classes.class.read': 'GET /api/v1/classes/:id',
   'identity.session.principal.revoke_all':
     'POST /api/v1/security/sessions/:userId/revoke-all',
+  // Feature 77 FR-039, FR-040 (PENDING REGISTRATION, ledger BM-402). No
+  // accepted review on file.
+  'university.research_supervisor_assignment.record':
+    'POST /api/v1/university/research/:id/supervisors',
+  'university.research_examiner_appointment.record':
+    'POST /api/v1/university/research/:id/examiners',
+  'university.research_result.issue':
+    'POST /api/v1/university/research/:id/results',
+  'university.research_act_project.read':
+    'GET /api/v1/university/research/acts/projects',
+  'university.research_act_person.read':
+    'GET /api/v1/university/research/acts/:id/people',
+  'university.research_act_record.read':
+    'GET /api/v1/university/research/acts/:id/records',
   'university.research_ethics_approval.record':
     'POST /api/v1/university/research/:id/ethics-approvals',
   'university.research_ethics_approval.revoke':

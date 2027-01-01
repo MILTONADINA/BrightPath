@@ -81,6 +81,10 @@ import { LmsGovernanceGuard } from '../../lms/governance/lms-governance.guard';
 import { LearnerRecordController } from '../../students/learner-records/learner-record.controller';
 import { UniversityCourseCatalogueGuard } from '../../university/university-course-catalogue.guard';
 import { OwnerContractController } from '../../platform/owner-contract.controller';
+import { UniversityResearchSupervisorController } from '../../university/university-research-supervisor.controller';
+import { UniversityResearchExaminerController } from '../../university/university-research-examiner.controller';
+import { UniversityResearchResultController } from '../../university/university-research-result.controller';
+import { UniversityResearchActReadsController } from '../../university/university-research-act-reads.controller';
 import { UniversityResearchEthicsController } from '../../university/university-research-ethics.controller';
 import { UniversityResearchGrantsController } from '../../university/university-research-grants.controller';
 import { UniversityResearchEthicsReadsController } from '../../university/university-research-ethics-reads.controller';
@@ -273,6 +277,14 @@ const NAMED_APPROVER_HANDLERS: ReadonlyArray<
   [UniversityResearchGrantReadsController, 'projects', 'ResearchNamedHolder'],
   [UniversityResearchGrantReadsController, 'grants', 'ResearchNamedHolder'],
   [UniversityResearchGrantReadsController, 'recipients', 'ResearchNamedHolder'],
+  // Feature 77 FR-039, FR-040 (PENDING REGISTRATION, ledger BM-402). No
+  // accepted review on file.
+  [UniversityResearchSupervisorController, 'assign', 'ResearchNamedHolder'],
+  [UniversityResearchExaminerController, 'appoint', 'ResearchNamedHolder'],
+  [UniversityResearchResultController, 'issue', 'ResearchNamedHolder'],
+  [UniversityResearchActReadsController, 'projects', 'ResearchNamedHolder'],
+  [UniversityResearchActReadsController, 'people', 'ResearchNamedHolder'],
+  [UniversityResearchActReadsController, 'records', 'ResearchNamedHolder'],
 ];
 
 function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {

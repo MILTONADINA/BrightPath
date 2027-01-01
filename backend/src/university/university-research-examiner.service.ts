@@ -65,7 +65,6 @@ export class UniversityResearchExaminerService {
     projectId: string,
     dto: AppointExaminerDto,
   ) {
-    const { tenantId } = context;
     const project = await loadProjectForCaller(this.prisma, context, projectId);
     await this.capability.requireCapability(
       context,

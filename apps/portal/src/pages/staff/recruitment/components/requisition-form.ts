@@ -15,8 +15,8 @@ export interface RequisitionFormValues {
   compensation_min: string;
   compensation_max: string;
   currency: string;
-  reviewer_ids: string;
-  conflict_declarations: string;
+  reviewer_ids: string[];
+  conflict_declarations: string[];
   outreach_channels: string;
 }
 
@@ -31,8 +31,8 @@ export function valuesFrom(row: RequisitionListItem | null): RequisitionFormValu
     compensation_min: row?.compensation_min ?? '',
     compensation_max: row?.compensation_max ?? '',
     currency: row?.currency ?? '',
-    reviewer_ids: (row?.reviewer_ids ?? []).join(', '),
-    conflict_declarations: (row?.conflict_declarations ?? []).join(', '),
+    reviewer_ids: row?.reviewer_ids ?? [],
+    conflict_declarations: row?.conflict_declarations ?? [],
     outreach_channels: (row?.outreach_channels ?? []).join(', '),
   };
 }
@@ -47,8 +47,8 @@ export function contentFrom(values: RequisitionFormValues): RequisitionContent {
   if (values.compensation_min.trim()) content.compensation_min = values.compensation_min.trim();
   if (values.compensation_max.trim()) content.compensation_max = values.compensation_max.trim();
   if (values.currency.trim()) content.currency = values.currency.trim().toUpperCase();
-  if (listOf(values.reviewer_ids).length) content.reviewer_ids = listOf(values.reviewer_ids);
-  if (listOf(values.conflict_declarations).length) content.conflict_declarations = listOf(values.conflict_declarations);
+  if (values.reviewer_ids.length) content.reviewer_ids = values.reviewer_ids;
+  if (values.conflict_declarations.length) content.conflict_declarations = values.conflict_declarations;
   if (listOf(values.outreach_channels).length) content.outreach_channels = listOf(values.outreach_channels);
   return content;
 }

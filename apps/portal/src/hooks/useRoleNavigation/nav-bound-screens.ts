@@ -98,6 +98,13 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Custom domain", href: "/owner/settings/custom-domain", icon: DomainIcon },
   { label: "Service history", href: "/owner/settings/lifecycle", icon: ListAltIcon },
   { label: "Cancel service", href: "/owner/settings/cancellation", icon: UndoIcon },
+  { label: "Recruitment Policy", href: "/portal/staff/recruitment/policies", icon: ListAltIcon },
+  { label: "Job Requisitions", href: "/portal/staff/recruitment/requisitions", icon: EditNoteIcon },
+  { label: "Job Applications", href: "/portal/staff/recruitment/applications", icon: ListAltIcon },
+  { label: "Interview Scorecards", href: "/portal/staff/recruitment/interviews", icon: GradingIcon },
+  { label: "Hiring Decisions", href: "/portal/staff/recruitment/decisions", icon: FactCheckIcon },
+  { label: "Job Offers", href: "/portal/staff/recruitment/offers", icon: ForwardToInboxIcon },
+  { label: "Hiring Conversion", href: "/portal/staff/recruitment/conversion", icon: PersonAddIcon },
 ];
 
 export function addBoundScreenNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {

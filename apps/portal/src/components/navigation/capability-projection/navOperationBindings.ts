@@ -184,6 +184,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Feature 32 (PROVISIONAL): the staff recruitment screens, each bound to the
   // stored school capability its act needs. GET /me/capabilities answers these
   // ids only on a non-restricted stack. Appended last: no grant home moves.
+  '/portal/staff/recruitment/policies': 'recruitment.policy.manage',
   '/portal/staff/recruitment/requisitions': 'recruitment.requisition.publish',
   '/portal/staff/recruitment/applications': 'recruitment.application.review',
   '/portal/staff/recruitment/interviews': 'recruitment.interview.score',

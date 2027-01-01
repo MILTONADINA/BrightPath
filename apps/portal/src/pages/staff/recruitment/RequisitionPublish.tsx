@@ -1,10 +1,9 @@
 /**
- * US-32.1: publish or supersede one versioned requisition
+ * US-32.1: draft and publish one versioned requisition
  * (features/feature-32-recruitment.md, Screen Requirements). The list shows
  * every version in scope; the checklist comes from the backend and Publish
  * stays disabled until it is complete for the exact revision on screen.
- * Superseding keeps the earlier version and never contacts anyone or decides
- * any applicant. Every mutation carries a stable Idempotency-Key + intent_id.
+ * The publisher is another person than the author. Every mutation carries a stable Idempotency-Key + intent_id.
  */
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -28,7 +27,6 @@ import {
   getRequisitionChecklist,
   listRequisitions,
   publishRequisition,
-  supersedeRequisition,
   type RequisitionContent,
   type RequisitionListItem,
 } from '@/lib/api/recruitment';
@@ -38,7 +36,7 @@ import { RequisitionEditorForm } from './components/RequisitionEditorForm';
 import { useCursorStack } from './components/useCursorStack';
 import { useRecruitmentAction } from './components/useRecruitmentIntent';
 
-type Mode = 'none' | 'create' | 'edit' | 'supersede';
+type Mode = 'none' | 'create' | 'edit';
 
 const PART_LABELS: Record<string, string> = {
   purpose: 'Job purpose',
@@ -95,12 +93,10 @@ export default function RequisitionPublish() {
   const submit = async (content: RequisitionContent) => {
     let result: RequisitionListItem | undefined;
     if (mode === 'create' && organizationId) {
-      result = await action.run('create', (intent) => createRequisition(organizationId, content, intent));
+      result = await action.run(`create:${organizationId}:${JSON.stringify(content)}`, (intent) => createRequisition(organizationId, content, intent));
     } else if (mode === 'edit' && selected) {
-      result = await action.run(`edit:${selected.id}:${selected.revision}`, (intent) =>
+      result = await action.run(`edit:${selected.id}:${selected.revision}:${JSON.stringify(content)}`, (intent) =>
         editRequisition(selected.id, content, selected.revision, intent));
-    } else if (mode === 'supersede' && selected) {
-      result = await action.run(`supersede:${selected.id}`, (intent) => supersedeRequisition(selected.id, content, intent));
     }
     if (result) {
       setMode('none');
@@ -118,7 +114,7 @@ export default function RequisitionPublish() {
     <Box sx={{ p: 3, display: 'flex', flexDirection: 'column', gap: 2 }}>
       <RecruitmentPageHeader
         title="Requisitions"
-        description="Publish one complete, approved version. Edits make earlier reviews stale; superseding keeps the earlier version."
+        description="Draft a requisition; a second person publishes one complete version. Edits make earlier reviews stale."
       />
       <Box sx={{ display: 'flex', gap: 1 }}>
         <Button
@@ -140,17 +136,13 @@ export default function RequisitionPublish() {
       {mode !== 'none' && (
         <Paper sx={{ p: 2 }} aria-label="Requisition draft">
           <Typography component="h2" variant="h6" sx={{ mb: 2 }}>
-            {mode === 'create' ? 'New requisition draft' : mode === 'edit' ? 'Edit draft' : 'Supersede with a new version'}
+            {mode === 'create' ? 'New requisition draft' : 'Edit draft'}
           </Typography>
-          {mode === 'supersede' && (
-            <Alert severity="info" sx={{ mb: 2 }}>
-              The published version is kept. Superseding does not submit, decide or contact anyone.
-            </Alert>
-          )}
           <RequisitionEditorForm
             key={`${mode}:${selected?.id ?? 'new'}:${selected?.revision ?? 0}`}
             initial={mode === 'create' ? null : selected}
-            submitLabel={mode === 'create' ? 'Save draft' : mode === 'edit' ? 'Save changes' : 'Create new version'}
+            organizationId={(selected?.organization_id ?? organizationId) as string}
+            submitLabel={mode === 'create' ? 'Save draft' : 'Save changes'}
             busy={action.busy !== null}
             onSubmit={(content) => { void submit(content); }}
             onCancel={() => setMode('none')}
@@ -232,9 +224,6 @@ export default function RequisitionPublish() {
             </Button>
             {selected.status === 'draft' && (
               <Button onClick={() => setMode('edit')} disabled={action.busy !== null}>Edit draft</Button>
-            )}
-            {selected.status === 'published' && (
-              <Button onClick={() => setMode('supersede')} disabled={action.busy !== null}>Supersede</Button>
             )}
           </Box>
         </Paper>

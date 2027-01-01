@@ -199,6 +199,7 @@ describe('FR-010 prototype modules stay absent', () => {
       // Feature 32, PROVISIONAL (owner confirms): the staff recruitment screens, each
       // bound to the stored named school grant its act needs. Named grants only; no
       // release runtime answers them.
+      ['/portal/staff/recruitment/policies', 'recruitment.policy.manage'],
       ['/portal/staff/recruitment/requisitions', 'recruitment.requisition.publish'],
       ['/portal/staff/recruitment/applications', 'recruitment.application.review'],
       ['/portal/staff/recruitment/interviews', 'recruitment.interview.score'],

@@ -1,0 +1,157 @@
+{
+  "verdict": "ACCEPT",
+  "head": "fb3b04d330ee4530b822904123a0c9eea44a6edf",
+  "judged_range": "f1e6e9105e2427671ab8fecd058fd26dba656e93..fb3b04d330ee4530b822904123a0c9eea44a6edf",
+  "summary": "VERDICT: ACCEPT. No HIGH found. 4 MEDIUM and 5 LOW are listed. J165 FINAL yes once the head is on dev; the merge needs the landing steps in the fourth MEDIUM.",
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "file_line": "apps/portal/src/pages/admin/academic-catalogues/NewPolicyReference.tsx:34; backend/src/learner-membership/progression-policy-references.service.ts:28; apps/portal/src/pages/admin/academic-catalogues/usePolicyReferences.ts:11",
+      "scenario": "The server moves the person to school B while a tab still shows school A (the client has not noticed). A reference typed under A is stored in B when the person may draft in B (probe: new-add-A-content-in-B 201). Nothing of A is read, cited or replayed in B: A codes are refused there (400) and A stored answers are refused there (404). By code reading, reference and version pages fetched after the move could be shown together; not probed.",
+      "repair": "Have pages and writes carry a server-issued school context that the server compares (409 when it changed); the client discards the workspace on a change."
+    },
+    {
+      "severity": "MEDIUM (classification PROVISIONAL)",
+      "file_line": "apps/portal/src/pages/admin/academic-catalogues/useCatalogueIntent.ts:8-10",
+      "scenario": "X is sent and its answer lost, Y is sent and lost, the form is set back to X and sent: X gets a new id (probe: after-sent-Y same: false). If the first X was stored, a second identical reference is added. An edit undone without sending keeps the id (unsent-undo same: true). Taken as MEDIUM and not as the rules' undone-edit fault because Y was actually sent.",
+      "repair": "Keep one id per content (a map) for the life of the school workspace; clear an entry only on a confirmed response."
+    },
+    {
+      "severity": "MEDIUM",
+      "file_line": "apps/portal/src/pages/admin/academic-catalogues/PolicyReferenceField.tsx:46-48; apps/portal/src/pages/admin/academic-catalogues/ProgressionPolicyPage.tsx (version list)",
+      "scenario": "The picker and the version list show a reference by its title only. A replaced record and its replacement with the same title cannot be told apart, both stay selectable, and the approving person cannot read on this screen what the cited rule, notice or appeal record says (the body is never shown).",
+      "repair": "Show the reference number, date and body with each choice and in the version under approval."
+    },
+    {
+      "severity": "MEDIUM (landing)",
+      "file_line": "supabase/migrations/20261230031054_subject_catalogue_draft_intents.sql; supabase/migrations/20261230031055_progression_policy_references.sql",
+      "scenario": "origin/dev moved after this head was numbered. git merge-tree reports 13 content conflicts (generated, pin, inventory and census files) and one rename/rename: dev has the subject catalogue draft intents as 20261230031136, the head as 20261230031054. Keeping both would create the same table twice. 20261230031055 also sorts before dev's newest migration.",
+      "repair": "At landing keep dev's 031136, drop 031054, renumber the references migration above dev's newest, update the citations in the 20261110124505 header and scripts/migration-review-declarations.json, and rerun the generators and pin writers."
+    },
+    {
+      "severity": "LOW",
+      "file_line": "supabase/migrations/20261110124505_learner_membership_transitions.sql:38",
+      "scenario": "A migration dev already has is edited. Only SQL comment lines differ (the diff without comment lines is empty); it adds the new migration to the revert order in the restore note, as that note already does for later migrations. No statement changes, so it is not taken as the HIGH 'changes a migration on dev'.",
+      "repair": "None needed; the owner may rule otherwise (PROVISIONAL)."
+    },
+    {
+      "severity": "LOW",
+      "file_line": "backend/src/learner-membership/progression-policy-effect.helper.ts (policyEffect); backend/src/learner-membership/progression-policy-references.service.ts:40",
+      "scenario": "After the school lock the live grant or nomination is read again; the second factor is taken only from the guard before the lock (the request's one snapshot).",
+      "repair": "Re-assert the session proof inside the writing transaction, as the other stored-grant writers do, if that snapshot can be renewed."
+    },
+    {
+      "severity": "LOW",
+      "file_line": "backend/src/learner-membership/progression-policy-references.controller.ts:67",
+      "scenario": "The reference list is answered without a second factor (probe: drafter-missing list-refs 200), as the policy list already is on dev. Writes are refused without it.",
+      "repair": "None unless reads are meant to require it."
+    },
+    {
+      "severity": "LOW",
+      "file_line": "backend/src/learner-membership/progression-policy-versions.service.ts:175",
+      "scenario": "Approval re-checks only the three decision references. The draft's rule, notice, appeal and required evidence rest on the draft-time check and append-only storage; a draft stored before this change with typed codes could still be approved (code reading, not probed).",
+      "repair": "Check the stored draft's four policy references at approval too."
+    },
+    {
+      "severity": "LOW",
+      "file_line": "docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md:20",
+      "scenario": "One source-file hash line changed, in the commit da21e47e3c (regeneration of generated files).",
+      "repair": "Regenerate at landing; no hand edit."
+    }
+  ],
+  "answers": {
+    "AC1": "PASS at the feature-module HTTP boundary (real route guards; session supplied by a test guard; operations enabled only in the test module). Own probes: role label only 403; grant for another school acting here 403 on draft, add and list; another school or tenant on approve 404; impersonated 403; missing or expired step-up 403 SECURITY.STEP_UP.REQUIRED on draft, add and approve; drafter or second session approving own draft 403 APPROVER_OWN_WORK. A named person without the drafting grant and an issued-grant holder who is not named can each add and list (201/200); a person with neither 403/403. Reads are admitted without step-up. Repository tests: backend/src/learner-membership/progression-policies.http.spec.ts:170, :238, :360, :397, :594.",
+    "AC2": "PASS. Reference and version reads and writes carry tenant_id and organization_id from the server snapshot (progression-policy-references.helper.ts, progression-policy-actor.helper.ts). Own approval refused, also from a second session, and twice concurrently on PostgreSQL 16.",
+    "AC3": "PASS. Refused draft then the same intent after the reference exists: 400 then 201. Same-intent repeat returns the first answer for add, draft and approve; revoked grant then replay 403. On PostgreSQL 16 through the services with 10 connections: 6 same-intent adds gave one row, 5 concurrent identical drafts with distinct intents gave one version, 3 concurrent approvals gave one success and two PROGRESSION.POLICY.NOT_CURRENT. The client-side id exception is the second MEDIUM.",
+    "AC4": "J165 FINAL yes when on dev: menu entry bound to progression.policy.versions.list and published to an issued-grant holder or a named approver; no identifier is typed; all pickers are filled by GET /progression/policy-references; refused without the grant. Release admission not counted.",
+    "AC5": "Q1-Q4 below. Earlier verdict verifier-j115-143739e5bb: J165 HIGH (school change carried a selection into another school) is closed for cited and replayed records (draft with A codes in B 400; A stored answers in B 404; the portal stops a pending second-factor resend on a school change it sees, and the negative test again supplies a real other-school record); what remains is the first MEDIUM. J165 MEDIUM (no first-reference journey) is closed. The inherited cross-school cached answer is closed by ReplayedThrough.",
+    "Q1": "Yes for drafting: requireDraftReferences runs in the locked writing transaction for all seven reference uses with the acting school and the expected kind (progression-policy-references.helper.ts requireReferences). Approval checks its three decision references the same way (the draft's own four are not re-checked). A stored answer is returned only after the route guards admit the person again and the named record is found in the acting school (progression-policy-replay.helper.ts).",
+    "Q2": "No. No route edits or removes; the migration revokes UPDATE, DELETE and TRUNCATE from service_role and adds the append-only trigger; the repo-contract test shows updateMany and deleteMany rejected. A policy stores the server-made unique code, so adding another record does not swap a cited one.",
+    "Q3": "Yes. POST and GET /progression/policy-references: no grant 403, role label only 403, grant for another school 403, impersonated 403. A person of another school or tenant acts only in their own school and sees none of this school's rows (http.spec.ts:539).",
+    "Q4": "One id per content until a different content is sent: kept through step-up, a lost answer and an unsent undone edit; not kept after another content was sent (second MEDIUM). Every reference is picked from a list by title; title and body of a new reference and the dates are typed, no identifier is.",
+    "AC6": "The 10 red suites (20 tests) among the folders run are red by the same test names on origin/dev 487a994598. Failure bodies differ only in that dev, which is ahead, lists more offenders; none names a progression or policy-reference item beyond what dev also prints."
+  },
+  "items": [
+    {
+      "item": "J165",
+      "final": "yes",
+      "missing": null,
+      "condition": "after the landing steps of the fourth MEDIUM"
+    }
+  ],
+  "commands": [
+    {
+      "command": "pnpm install --frozen-lockfile (detached worktree at the head)",
+      "last_line": "Done in 47.2s"
+    },
+    {
+      "command": "backend: tsc --noEmit -p tsconfig.json (NODE_OPTIONS=--max-old-space-size=8960)",
+      "last_line": "exit 0"
+    },
+    {
+      "command": "portal: pnpm typecheck",
+      "last_line": "PASS (0 errors)"
+    },
+    {
+      "command": "eslint on changed backend and portal files",
+      "last_line": "exit 0, no output"
+    },
+    {
+      "command": "backend jest: learner-membership, release-catalogue, ux-journeys, separation-of-duty, tenancy, validation, interceptors, G5.5 census",
+      "last_line": "Tests: 20 failed, 2362 passed, 2382 total"
+    },
+    {
+      "command": "backend jest: the 10 red suites on origin/dev 487a994598",
+      "last_line": "Tests: 20 failed, 448 passed, 468 total"
+    },
+    {
+      "command": "backend jest -c jest.repo-contract.config.js progression-policies release-list-cites",
+      "last_line": "Tests: 140 passed, 140 total"
+    },
+    {
+      "command": "portal tests: academic-catalogues, components/navigation, lib/api, hooks",
+      "last_line": "Tests 383 passed (383)"
+    },
+    {
+      "command": "temporary HTTP probe with the real IdempotencyInterceptor over a fake key store (removed)",
+      "last_line": "PROBE rows 1"
+    },
+    {
+      "command": "temporary probe of each holder alone (removed)",
+      "last_line": "PROBE unnamed add=403 list=403"
+    },
+    {
+      "command": "temporary portal probe of useCatalogueIntent (removed)",
+      "last_line": "PROBE unsent-undo same: true after-sent-Y same: false"
+    },
+    {
+      "command": "whole migration chain replayed on PostgreSQL 16 with the repository's Supabase stub",
+      "last_line": "files 827 failures 0"
+    },
+    {
+      "command": "temporary race test on that PostgreSQL (removed)",
+      "last_line": "PG approved 1"
+    },
+    {
+      "command": "git merge-tree --write-tree origin/dev HEAD",
+      "last_line": "CONFLICT (content): Merge conflict in supabase/migrations/tests/preflight-g3-4.helper.mjs"
+    },
+    {
+      "command": "git status --porcelain (checked worktree)",
+      "last_line": "(no output)"
+    }
+  ],
+  "method_notes": [
+    "git checkout is refused by a local command guard, so the head was read in a separate detached worktree.",
+    "The first HTTP probe run had a fault in its own fake key store (503) and an incomplete second-school grant; only the corrected run is cited."
+  ],
+  "not_checked": [
+    "The real SupabaseGuard and the global guard chain of a deployed application.",
+    "The real idempotency key table; the HTTP probes used a fake store and the PostgreSQL race went through the services, not HTTP.",
+    "A server-side school move during list pagination.",
+    "The portal in a browser.",
+    "The merged result of this head with origin/dev: generators, pins and gates after conflict resolution.",
+    "The full suite and scripts/ci-local-gates.sh.",
+    "Any hosted service."
+  ]
+}

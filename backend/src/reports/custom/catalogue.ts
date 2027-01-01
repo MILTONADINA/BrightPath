@@ -1,5 +1,5 @@
 /**
- * Feature 52 FR-023 (J067/J068): the closed catalogue. A report is a dataset
+ * Feature 52 FR-022 (J067/J068): the closed catalogue. A report is a dataset
  * and field keys from here; each field names the grant that may read it. No
  * caller text reaches a query.
  */

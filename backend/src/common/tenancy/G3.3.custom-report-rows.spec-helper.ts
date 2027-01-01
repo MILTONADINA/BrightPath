@@ -1,4 +1,4 @@
-/** INV-TENANCY-099: school custom reports (feature 52 FR-023). */
+/** INV-TENANCY-099: school custom reports (feature 52 FR-022). */
 import {
   grantWorld,
   OTHER_TENANT,

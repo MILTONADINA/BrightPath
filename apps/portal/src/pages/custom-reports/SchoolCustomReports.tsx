@@ -1,5 +1,5 @@
 /**
- * J067/J068 (feature 52 FR-023): build a report from the server's closed list
+ * J067/J068 (feature 52 FR-022): build a report from the server's closed list
  * of fields, save it, run it. The server offers and re-checks every field.
  */
 import { useRef, useState } from 'react';

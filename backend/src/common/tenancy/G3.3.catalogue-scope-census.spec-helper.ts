@@ -127,7 +127,7 @@ type Decider =
   // Review file: merge-receipts/verifier-b0101-unavailable-grades.json
   // supervisor ruling 2026-12-23, owner confirms before main
   | 'TranscriptRequesterHandler'
-  // J067/J068 school custom reports (feature 52 FR-023, PENDING REGISTRATION
+  // J067/J068 school custom reports (feature 52 FR-022, PENDING REGISTRATION
   // BM-262): open only to a live holder of a catalogue field's grant.
   // Review file: merge-receipts/verifier-b0101-unavailable-grades.json
   // supervisor ruling 2026-12-23, owner confirms before main

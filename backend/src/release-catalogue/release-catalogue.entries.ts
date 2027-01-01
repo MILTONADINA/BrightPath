@@ -11429,7 +11429,7 @@ function transcriptRequestStepEntries(): CatalogueEntry[] {
   ];
 }
 
-/** J067/J068 (feature 52 FR-023), DISABLED. PENDING REGISTRATION (ledger BM-262). */
+/** J067/J068 (feature 52 FR-022), DISABLED. PENDING REGISTRATION (ledger BM-262). */
 function customReportEntries(): CatalogueEntry[] {
   const row = (
     id: string,

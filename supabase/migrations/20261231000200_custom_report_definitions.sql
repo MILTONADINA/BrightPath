@@ -1,4 +1,4 @@
--- J067/J068 (feature 52 FR-023): a saved custom report is a dataset and field
+-- J067/J068 (feature 52 FR-022): a saved custom report is a dataset and field
 -- keys from the server's closed catalogue, owned by its author and school. No
 -- SQL or expression is stored. No client role reads or writes.
 -- Restore path: before use, drop the empty table; after, forward repair only.

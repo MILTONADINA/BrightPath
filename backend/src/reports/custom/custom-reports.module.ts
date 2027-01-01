@@ -6,7 +6,7 @@ import { CustomReportReaderGuard } from './reader.guard';
 import { CustomReportWriteController } from './write.controller';
 import { CustomReportWriteService } from './write.service';
 
-/** Feature 52 FR-023: school custom reports over a closed catalogue. */
+/** Feature 52 FR-022: school custom reports over a closed catalogue. */
 @Module({
   imports: [PrismaModule],
   controllers: [CustomReportReadController, CustomReportWriteController],

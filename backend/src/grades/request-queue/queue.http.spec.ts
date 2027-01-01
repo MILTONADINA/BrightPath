@@ -311,4 +311,17 @@ describe('FR-030 transcript request steps', () => {
     rows('transcript_requests')[0].organization_id = SIBLING;
     await move('pending', 'processing', intent).expect(403);
   });
+
+  it('refuses a proof that ran out during the wait and leaves the key free', async () => {
+    const intent = randomUUID();
+    const lock = t.world.db.$queryRaw as (q?: unknown) => Promise<unknown>;
+    t.world.db.$queryRaw = (query: { sql?: string }) => {
+      if (query?.sql?.includes('FOR UPDATE')) t.session.proven = false;
+      return lock(query);
+    };
+    await move('pending', 'processing', intent).expect(403);
+    t.session.proven = true;
+    t.world.db.$queryRaw = lock;
+    await move('pending', 'processing', intent).expect(201);
+  });
 });

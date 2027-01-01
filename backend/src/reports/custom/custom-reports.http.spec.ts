@@ -1,4 +1,4 @@
-/** Feature 52 FR-023 (J067/J068): real routes and guards, grants-only person. */
+/** Feature 52 FR-022 (J067/J068): real routes and guards, grants-only person. */
 import { randomUUID } from 'node:crypto';
 import {
   type CanActivate,
@@ -123,7 +123,7 @@ function idempotencyTable() {
   };
 }
 
-describe('FR-023 school custom reports', () => {
+describe('FR-022 school custom reports', () => {
   let app: INestApplication;
   let t: ReturnType<typeof build>;
   const audit = { logAwait: jest.fn() };
@@ -295,5 +295,18 @@ describe('FR-023 school custom reports', () => {
     t.world.named('department.read');
     await save(intent, departments).expect(403);
     await save(intent, departments).expect(403);
+  });
+
+  it('refuses a proof that ran out during the wait and leaves the key free', async () => {
+    const intent = randomUUID();
+    const lock = t.world.db.$queryRaw as (q?: unknown) => Promise<unknown>;
+    t.world.db.$queryRaw = (query: { sql?: string }) => {
+      if (query?.sql?.includes('pg_advisory')) t.session.proven = false;
+      return lock(query);
+    };
+    await save(intent).expect(403);
+    t.session.proven = true;
+    t.world.db.$queryRaw = lock;
+    await save(intent).expect(201);
   });
 });

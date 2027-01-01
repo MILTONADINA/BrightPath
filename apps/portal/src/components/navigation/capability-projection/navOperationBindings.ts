@@ -178,6 +178,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/records/learners': 'activity.result.record',
   '/records/learning-access': 'lms.access.list',
   '/tertiary/registration-rules': 'tertiary.registration_policy.draft',
+  // J071 (feature 88 FR-026): the submit grant holder's registration screen.
+  '/tertiary/registration': 'TERTIARY_REGISTRATION_SUBMIT',
   '/records/lms-governance': 'lms.governance.lms_capability_profile.manage',
   '/records/evidence-holds': 'file.evidence_hold.manage',
   '/platform-admin/webhook-retention': 'ops.webhook_retention.manage',

@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:968ab0a00cd34d5738ab03633573d460746c3690cc84cd3f4cb58cd189dadbb4",
-  "count": 3714,
+  "digest": "sha256:580bf064bc066e2d0ef62bfae62accd3ebbc64b7989bcfeece30d62afdfedb62",
+  "count": 3722,
   "unclassified_count": 67,
   "operations": [
     {
@@ -21716,6 +21716,20 @@
       "source": "backend/src/tertiary/tertiary-progression-read.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/tertiary/registration-choices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/registration-choices",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/tertiary-registration-choices.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/tertiary/registration-drafts",
       "surface": "backend-http",
       "method": "GET",
@@ -24260,6 +24274,48 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/university-structure-pages.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/transcripts/:studentId",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/transcripts/:studentId",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/tertiary-transcript.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/transcripts/copies/:copyId",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/transcripts/copies/:copyId",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/tertiary-transcript.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/transcripts/own",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/transcripts/own",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/tertiary-transcript.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/university/vc/announcements",
@@ -47180,6 +47236,48 @@
       "source": "backend/src/university/tertiary-lecturer-workload.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/tertiary/my-registrations/evaluate",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tertiary/my-registrations/evaluate",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/tertiary-registration-learner.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tertiary/my-registrations/submit",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tertiary/my-registrations/submit",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/tertiary-registration-learner.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tertiary/my-registrations/withdraw",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tertiary/my-registrations/withdraw",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/tertiary-registration-learner.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/tertiary/offering-publications",
       "surface": "backend-http",
       "method": "POST",
@@ -50422,6 +50520,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/university-research-supervisor-projects.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/transcripts/:studentId/copies",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/transcripts/:studentId/copies",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/tertiary-transcript.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/upgrade-requests",

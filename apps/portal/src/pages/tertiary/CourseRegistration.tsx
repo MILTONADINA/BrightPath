@@ -40,6 +40,8 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
+import { useIsOperationAdmitted } from "@/components/navigation/capability-projection/useCapabilityProjection";
+import RegistrationDesk from "./registration-desk/RegistrationDesk";
 import { useCourseOfferings } from "@/hooks/queries/useTertiaryTVET";
 import { useStudentEnrollments } from "@/hooks/useCourseCredits";
 
@@ -54,7 +56,16 @@ const statusColors: Record<string, "default" | "secondary" | "destructive" | "ou
   failed: "destructive",
 };
 
+/**
+ * The registrar's screen for a holder of the submit grant; everyone else keeps
+ * their own course list.
+ */
 export default function CourseRegistration() {
+  const holdsSubmit = useIsOperationAdmitted("TERTIARY_REGISTRATION_SUBMIT");
+  return holdsSubmit ? <RegistrationDesk /> : <MyCourses />;
+}
+
+function MyCourses() {
   const { user, } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [isRegisterDialogOpen, setIsRegisterDialogOpen] = useState(false);

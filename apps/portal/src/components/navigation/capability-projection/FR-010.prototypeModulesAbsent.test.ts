@@ -196,6 +196,8 @@ describe('FR-010 prototype modules stay absent', () => {
       // Review: no accepted review on file
       // supervisor ruling 2026-12-23, owner confirms before main
       ['/tertiary/registration-rules', 'tertiary.registration_policy.draft'],
+      // J071 (feature 88 FR-026): pending, no accepted review on file.
+      ['/tertiary/registration', 'TERTIARY_REGISTRATION_SUBMIT'],
       // J143/J144/J190 BM-242: LMS school reviews only; each family is guarded
       // by its own named school grant and factor. No release list changes.
       // Review: merge-receipts/verifier-codex-old-governance-a9a6d453e8.json

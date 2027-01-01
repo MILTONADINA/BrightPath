@@ -82,6 +82,8 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/finance/purchases', '/finance/suppliers',
   // J158/J159, BM-242: pending, no accepted review on file.
   '/tertiary/registration-rules',
+  // J071: pending, no accepted review on file.
+  '/tertiary/registration',
   // J115/J165: pending school publication operations, not release screens.
   '/admin/core-subjects',
   '/admin/progression-policy',

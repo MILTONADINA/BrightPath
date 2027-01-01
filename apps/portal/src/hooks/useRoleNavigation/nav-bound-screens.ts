@@ -102,6 +102,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Custom domain", href: "/owner/settings/custom-domain", icon: DomainIcon },
   { label: "Service history", href: "/owner/settings/lifecycle", icon: ListAltIcon },
   { label: "Cancel service", href: "/owner/settings/cancellation", icon: UndoIcon },
+  { label: "Academic periods", href: "/tertiary/academic-periods", icon: CalendarMonthIcon },
+  { label: "Programme enrolments", href: "/tertiary/enrolments", icon: AssignmentIndIcon },
 ];
 
 export function addBoundScreenNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {

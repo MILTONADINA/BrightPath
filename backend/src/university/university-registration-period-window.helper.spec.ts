@@ -21,6 +21,7 @@ const SCHOOL = 'school-a';
 const OTHER_SCHOOL = 'school-b';
 const PERIOD = 'tertiary-2026-s1';
 const SEMESTER = {
+  id: 'semester-a',
   registration_start: new Date('2026-11-01'),
   add_drop_deadline: new Date('2026-11-20'),
 };
@@ -47,6 +48,9 @@ const period = (over: Record<string, unknown> = {}) => ({
 
 function tables(over: Partial<Tables> = {}): Tables {
   return {
+    tertiary_semester_links: [
+      { tenant_id: TENANT, organization_id: SCHOOL, semester_id: SEMESTER.id },
+    ],
     tertiary_offering_publications: [
       publication('off-a'),
       publication('off-b'),
@@ -75,6 +79,24 @@ function resolve(
 }
 
 describe('FR-003 effective period window (university-registration-period-window.helper)', () => {
+  it.each([OTHER_SCHOOL, null])(
+    'J094-AC2 closes an unpublished offering for a semester linked to %s',
+    async (school) => {
+      const t = tables({
+        tertiary_offering_publications: [],
+        tertiary_semester_links: school
+          ? [
+              {
+                tenant_id: TENANT,
+                organization_id: school,
+                semester_id: SEMESTER.id,
+              },
+            ]
+          : [],
+      });
+      expect((await resolve(t, '2026-11-15T09:00:00Z')).open).toBe(false);
+    },
+  );
   it('FR-003 an instant inside registration_start..registration_end of the bound period version is open', async () => {
     expect(await resolve(tables(), '2026-11-15T09:00:00Z')).toEqual({
       open: true,

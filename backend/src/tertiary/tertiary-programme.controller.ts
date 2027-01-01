@@ -1,3 +1,4 @@
+import { replayDuty } from './tertiary-replay.helper';
 import {
   Body,
   Controller,
@@ -21,10 +22,12 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { Roles } from '../auth/roles.decorator';
-import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import {
+  StoredSchoolCapability,
+  StoredSchoolCapabilityGuard,
+} from '../auth/role-grants/stored-school-capability.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { rolesForTertiaryCapability } from '../common/capabilities/tertiary-admission-progression.capabilities';
 import {
   TertiaryInquiryOfferingView,
   TertiaryInquiryQueryDto,
@@ -48,12 +51,12 @@ import {
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('tertiary')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, StoredSchoolCapabilityGuard)
 export class TertiaryProgrammeController {
   constructor(private readonly programmes: TertiaryProgrammeService) {}
 
   @Get('programmes/published')
-  @Roles(...rolesForTertiaryCapability('tertiary.programme.inquiry'))
+  @StoredSchoolCapability('tertiary.programme.inquiry')
   @Throttle(TERTIARY_INQUIRY_THROTTLE)
   @ApiOperation({
     summary:
@@ -69,7 +72,8 @@ export class TertiaryProgrammeController {
 
   @Post('programme-offerings')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...rolesForTertiaryCapability('tertiary.programme.publish'))
+  @StoredSchoolCapability('tertiary.programme.publish')
+  @replayDuty('tertiary.programme.publish')
   @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({ summary: 'Publish a programme offering to one audience' })
   @ApiCreatedResponse({ type: TertiaryOfferingView })
@@ -82,7 +86,8 @@ export class TertiaryProgrammeController {
 
   @Post('programme-offerings/:id/withdraw')
   @HttpCode(HttpStatus.OK)
-  @Roles(...rolesForTertiaryCapability('tertiary.programme.publish'))
+  @StoredSchoolCapability('tertiary.programme.publish')
+  @replayDuty('tertiary.programme.publish')
   @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({ summary: 'Withdraw a published programme offering' })
   @ApiOkResponse({ type: TertiaryOfferingView })

@@ -209,6 +209,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // the BP-ACADEMIC-COHORT-001 school grant. Appended last: no grant home moves.
   '/admin/classes': 'BP-ACADEMIC-COHORT-001',
   '/university/research-catalogue': 'university.research_catalogue.activation_list',
+  '/tertiary/academic-periods': 'tertiary.academic_period.draft',
+  '/tertiary/enrolments': 'tertiary.enrolment.create',
 });
 
 /**
@@ -221,6 +223,7 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]
     'lms.governance.lms_external_resource_registry.manage',
     'lms.governance.lms_transfer_limits.manage',
   ],
+  '/tertiary/academic-periods': 'tertiary.academic_period.publish',
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/admin/core-subjects': ['academic.subject.read', 'academic.subject_catalogue.draft_list'],
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',

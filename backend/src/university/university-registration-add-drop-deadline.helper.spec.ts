@@ -18,6 +18,9 @@ describe('isAfterEffectiveAddDropDeadline', () => {
     const findFirst = jest.fn();
     periods.forEach((p) => findFirst.mockResolvedValueOnce(p));
     const tx = {
+      tertiary_semester_links: {
+        findFirst: async () => ({ semester_id: 'sem' }),
+      },
       tertiary_offering_publications: {
         findMany: jest.fn().mockResolvedValue(
           publications.map((p) => ({
@@ -39,7 +42,10 @@ describe('isAfterEffectiveAddDropDeadline', () => {
     tenantId: 't-1',
     organizationId: 'org-1',
     offeringIds,
-    semester: { add_drop_deadline: new Date(`${semesterDeadline}T00:00:00Z`) },
+    semester: {
+      id: 'sem',
+      add_drop_deadline: new Date(`${semesterDeadline}T00:00:00Z`),
+    },
     now: new Date(now),
   });
 

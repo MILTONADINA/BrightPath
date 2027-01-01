@@ -12120,6 +12120,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic/program-pages',
     tags: ['Academic'],
   },
+  ProgrammeEnrolmentReadController_list: {
+    method: 'GET',
+    path: '/api/v1/tertiary/enrolments',
+    tags: ['Tertiary'],
+  },
+  ProgrammeEnrolmentReadController_offers: {
+    method: 'GET',
+    path: '/api/v1/tertiary/enrolments/offers',
+    tags: ['Tertiary'],
+  },
   ProgressionBatchesController_create: {
     method: 'POST',
     path: '/api/v1/progression/batches',
@@ -14944,6 +14954,16 @@ export const API_OPERATIONS = {
   TertiaryAcademicPeriodController_createVersion: {
     method: 'POST',
     path: '/api/v1/tertiary/academic-periods/versions',
+    tags: ['Tertiary Academic Periods'],
+  },
+  TertiaryAcademicPeriodController_draft: {
+    method: 'POST',
+    path: '/api/v1/tertiary/academic-periods/drafts',
+    tags: ['Tertiary Academic Periods'],
+  },
+  TertiaryAcademicPeriodController_drafts: {
+    method: 'GET',
+    path: '/api/v1/tertiary/academic-periods/drafts',
     tags: ['Tertiary Academic Periods'],
   },
   TertiaryAcademicPeriodController_effectiveOn: {

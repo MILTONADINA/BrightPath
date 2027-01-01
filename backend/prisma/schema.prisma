@@ -6287,6 +6287,19 @@ model security_audit_log {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model tertiary_semester_links {
+  semester_id String @id @db.Uuid
+  tenant_id String @db.Uuid
+  organization_id String @db.Uuid
+  period_key String @db.VarChar(64)
+  period_version Int
+  period_model String @db.VarChar(16)
+  start_date DateTime @db.Date
+  end_date DateTime @db.Date
+  @@unique([tenant_id, organization_id, period_key], map: "semester_period_identity")
+  @@schema("public")
+}
+
 model semesters {
   id                         String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                  String                       @db.Uuid
@@ -6825,6 +6838,9 @@ model student_medical_records {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model student_program_enrollments {
+  tertiary_enrolment_id    String?                  @unique @db.Uuid
+  start_date               DateTime?                @db.Date
+  end_date                 DateTime?                @db.Date
   id                       String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                String                   @db.Uuid
   student_id               String                   @db.Uuid
@@ -18627,6 +18643,20 @@ model tertiary_registration_transitions {
 /// BP-BLUEPRINT-0504-001 (FR-002 / US-88.2): one effective-dated academic period
 /// version for a leaf school. Managed by supabase/migrations (RLS deny-direct,
 /// tenant_id + organization_id).
+model tertiary_period_drafts {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id String @db.Uuid
+  organization_id String @db.Uuid
+  period_key String @db.VarChar(64)
+  intent_id String @db.VarChar(128)
+  author_id String @db.Uuid
+  payload String
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  published Boolean @default(false)
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
 model tertiary_academic_period_versions {
   id                      String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id               String        @db.Uuid

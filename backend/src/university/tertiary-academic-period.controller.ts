@@ -1,3 +1,4 @@
+import { replayDuty } from '../tertiary/tertiary-replay.helper';
 import {
   Body,
   Controller,
@@ -18,44 +19,64 @@ import {
 } from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  StoredSchoolCapability,
+  StoredSchoolCapabilityGuard,
+} from '../auth/role-grants/stored-school-capability.guard';
+import { periodContext } from './period-publication.helper';
+import { TertiaryPageQueryDto } from '../tertiary/dto/tertiary-base.dto';
+import {
+  PeriodDraftPage,
+  PeriodHistoryPage,
+  PeriodDraftView,
+} from './period-draft.helper';
 import {
   AcademicPeriodQueryDto,
   CreateAcademicPeriodVersionDto,
 } from './dto/tertiary-academic-period.dto';
 import { UniversityAcademicPeriodService } from './university-academic-period.service';
 import { UniversityAcademicPeriodReadService } from './university-academic-period-read.service';
-import { universityAuthorizationContext } from './university-authorization-context.helper';
 import {
   UniversityTertiaryAcademicPeriodVersionView,
   UniversityTertiaryAcademicPeriodWriteView,
 } from './dto/university-tertiary-response.dto';
 
-const PERIOD_ROLES = [
-  UserRole.ADMIN,
-  UserRole.VICE_CHANCELLOR,
-  UserRole.DEPUTY_VICE_CHANCELLOR,
-  UserRole.REGISTRAR,
-] as const;
+const DRAFT = 'tertiary.academic_period.draft';
+const PUBLISH = 'tertiary.academic_period.publish';
 
-/**
- * TertiaryAcademicPeriodController — FR-002 / BP-BLUEPRINT-0504-001.
- * Academic periods are effective-dated versions chosen by the institution, not
- * inferred from labels. Publishing a calendar date never publishes results.
- */
 @ApiTags('Tertiary Academic Periods')
 @ApiBearerAuth('supabase-jwt')
 @Controller('tertiary/academic-periods')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, StoredSchoolCapabilityGuard)
 export class TertiaryAcademicPeriodController {
   constructor(
     private readonly service: UniversityAcademicPeriodService,
     private readonly reads: UniversityAcademicPeriodReadService,
   ) {}
 
+  @Post('drafts')
+  @StoredSchoolCapability(DRAFT)
+  @replayDuty(DRAFT)
+  @ApiOperation({ summary: 'Save a calendar for independent publication' })
+  @ApiResponse({ status: 201, type: PeriodDraftView })
+  draft(
+    @Body() dto: CreateAcademicPeriodVersionDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.draft(periodContext(req), dto);
+  }
+
+  @Get('drafts')
+  @StoredSchoolCapability(DRAFT, PUBLISH)
+  @ApiOperation({ summary: 'Read pending calendars for this school' })
+  @ApiResponse({ status: 200, type: PeriodDraftPage })
+  drafts(@Query() query: TertiaryPageQueryDto, @Req() req: RoleScopedRequest) {
+    return this.reads.drafts(periodContext(req), query);
+  }
+
   @Post('versions')
-  @Roles(...PERIOD_ROLES)
+  @StoredSchoolCapability(PUBLISH)
+  @replayDuty(PUBLISH)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:
@@ -78,35 +99,36 @@ export class TertiaryAcademicPeriodController {
     @Body() dto: CreateAcademicPeriodVersionDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.createVersion(universityAuthorizationContext(req), dto);
+    return this.service.createVersion(periodContext(req), dto);
   }
 
   @Get(':periodKey/versions')
-  @Roles(...PERIOD_ROLES)
+  @StoredSchoolCapability(DRAFT, PUBLISH)
   @ApiOperation({
     summary:
-      'List up to 100 versions of one academic period, oldest first (FR-002)',
+      'List the latest 100 versions of one academic period, oldest first (FR-002)',
   })
   @ApiResponse({
     status: 200,
-    type: [UniversityTertiaryAcademicPeriodVersionView],
+    type: PeriodHistoryPage,
     description: 'Versions returned',
   })
   @ApiResponse({ status: 403, description: 'Forbidden' })
-  listVersions(
+  async listVersions(
     @Param('periodKey') periodKey: string,
     @Query() query: AcademicPeriodQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.reads.listVersions(
-      universityAuthorizationContext(req),
+    const items = await this.reads.listVersions(
+      periodContext(req),
       periodKey,
       query,
     );
+    return { pagination: 'STATIC_BOUNDED', items };
   }
 
   @Get(':periodKey/effective')
-  @Roles(...PERIOD_ROLES)
+  @StoredSchoolCapability(DRAFT, PUBLISH)
   @ApiOperation({
     summary:
       'Resolve the academic period version effective on a calendar date (FR-002)',
@@ -123,10 +145,6 @@ export class TertiaryAcademicPeriodController {
     @Query() query: AcademicPeriodQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.reads.effectiveOn(
-      universityAuthorizationContext(req),
-      periodKey,
-      query,
-    );
+    return this.reads.effectiveOn(periodContext(req), periodKey, query);
   }
 }

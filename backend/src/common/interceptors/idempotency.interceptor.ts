@@ -71,6 +71,7 @@ export type ReplayView = (
   prisma: PrismaService,
   tenantId: string | undefined,
   cached: unknown,
+  /** The repeating request, after every guard of its route admitted it. */
   context?: ExecutionContext,
 ) => Promise<unknown>;
 

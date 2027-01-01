@@ -54,6 +54,63 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/lms/governance/:family/versions',
     ledger: 'BM-242',
   },
+  // BM-348: distinct pending requirements keep these school duties off list A.
+  // merge-receipts/verifier-semesters-enrolment-2d39d6529b.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'tertiary.enrolment.offers',
+    requirement: 'BP-TERTIARY-ENROLMENT-OFFERS-001',
+    binding: 'GET /api/v1/tertiary/enrolments/offers',
+    ledger: 'BM-348',
+  },
+  {
+    operation: 'tertiary.enrolment.list',
+    requirement: 'BP-TERTIARY-ENROLMENT-LIST-001',
+    binding: 'GET /api/v1/tertiary/enrolments',
+    ledger: 'BM-348',
+  },
+  {
+    operation: 'tertiary.enrolment.create',
+    requirement: 'BP-TERTIARY-ENROLMENT-CREATE-001',
+    binding: 'POST /api/v1/tertiary/enrolments',
+    ledger: 'BM-348',
+  },
+  {
+    operation: 'tertiary.enrolment.allocate',
+    requirement: 'BP-TERTIARY-ENROLMENT-ALLOCATE-001',
+    binding: 'POST /api/v1/tertiary/enrolments/:id/admission-identifier',
+    ledger: 'BM-348',
+  },
+  {
+    operation: 'tertiary.academic_period.draft',
+    requirement: 'BP-TERTIARY-ACADEMIC-PERIOD-DRAFT-001',
+    binding: 'POST /api/v1/tertiary/academic-periods/drafts',
+    ledger: 'BM-348',
+  },
+  {
+    operation: 'tertiary.academic_period.drafts',
+    requirement: 'BP-TERTIARY-ACADEMIC-PERIOD-DRAFTS-001',
+    binding: 'GET /api/v1/tertiary/academic-periods/drafts',
+    ledger: 'BM-348',
+  },
+  {
+    operation: 'tertiary.academic_period.publish',
+    requirement: 'BP-TERTIARY-ACADEMIC-PERIOD-PUBLISH-001',
+    binding: 'POST /api/v1/tertiary/academic-periods/versions',
+    ledger: 'BM-348',
+  },
+  {
+    operation: 'tertiary.academic_period.versions',
+    requirement: 'BP-TERTIARY-ACADEMIC-PERIOD-VERSIONS-001',
+    binding: 'GET /api/v1/tertiary/academic-periods/:periodKey/versions',
+    ledger: 'BM-348',
+  },
+  {
+    operation: 'tertiary.academic_period.effective',
+    requirement: 'BP-TERTIARY-ACADEMIC-PERIOD-EFFECTIVE-001',
+    binding: 'GET /api/v1/tertiary/academic-periods/:periodKey/effective',
+    ledger: 'BM-348',
+  },
   // J081 BM-242: no registered subject option operations. Do not extend a release list.
   // Review:
   // supervisor ruling 2026-12-23, owner confirms before main

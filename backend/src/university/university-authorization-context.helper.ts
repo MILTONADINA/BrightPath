@@ -18,6 +18,7 @@ export interface UniversityAuthorizationContext {
   readonly roleRows: readonly ActorRoleRow[];
   readonly organizationScope: ActorOrganizationScope;
   /** FR-072c: set only from this request's session elevation. */
+  readonly sessionId?: string | null;
   readonly secondFactorVerified?: boolean;
   readonly impersonated?: boolean;
 }

@@ -43,7 +43,12 @@ const req = {
   organizationScope: scope,
   roleRows: [],
 };
-const expectedActor = { tenantId: TENANT, actorId: ACTOR, scope };
+const expectedActor = {
+  tenantId: TENANT,
+  actorId: ACTOR,
+  scope,
+  secondFactorVerified: false,
+};
 const body = {
   organization_id: SCHOOL,
   tenant_id: 'client-supplied-tenant',
@@ -115,6 +120,7 @@ describe('tertiary controllers delegate with the request-derived actor', () => {
     expect(calls[0].args[0]).toEqual({
       tenantId: TENANT,
       actorId: ACTOR,
+      secondFactorVerified: false,
       scope: { tenantWide: false, organizationIds: [] },
     });
   });

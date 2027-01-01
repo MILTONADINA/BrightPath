@@ -1,3 +1,4 @@
+import { requireTertiaryDuty } from './tertiary-authority.helper';
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -58,12 +59,17 @@ export class TertiaryPolicyService {
     const { row, replayed } = await createIdempotent({
       find: () =>
         this.prisma.tertiary_policy_versions.findFirst({
-          where: { ...scopeWhere(ctx), intent_id: dto.intent_id },
+          where: {
+            ...scopeWhere(ctx),
+            intent_id: dto.intent_id,
+            published_by: ctx.actorId,
+          },
           select: POLICY_SELECT,
         }),
       expected: { policy_kind: dto.policy_kind, body: dto.body },
       create: () =>
         this.prisma.$transaction(async (tx) => {
+          await requireTertiaryDuty(tx, ctx, 'tertiary.policy.publish');
           const latest = await tx.tertiary_policy_versions.findFirst({
             where,
             orderBy: { version_no: 'desc' },
@@ -102,6 +108,10 @@ export class TertiaryPolicyService {
           return created;
         }),
     });
+    if (replayed)
+      await this.prisma.$transaction((tx) =>
+        requireTertiaryDuty(tx, ctx, 'tertiary.policy.publish'),
+      );
     return { ...row, replayed };
   }
 

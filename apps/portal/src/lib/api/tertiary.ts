@@ -180,13 +180,9 @@ export async function createCourseOffering(
  * Enroll student in program
  */
 export async function enrollStudentInProgram(
-  input: Omit<StudentProgramEnrollment, 'id' | 'tenant_id' | 'cumulative_gpa' | 'total_credits_earned' | 'created_at' | 'updated_at'>
+  _input: Omit<StudentProgramEnrollment, 'id' | 'tenant_id' | 'cumulative_gpa' | 'total_credits_earned' | 'created_at' | 'updated_at'>
 ): Promise<StudentProgramEnrollment> {
-  const { data } = await backendApi.post<StudentProgramEnrollment>(
-    '/university/enrollments',
-    input
-  );
-  return data;
+  throw new Error('Use Programme enrolments to commit an accepted offer.');
 }
 
 /**

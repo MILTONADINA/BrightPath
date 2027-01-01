@@ -5,6 +5,7 @@ import { TertiaryProgressionController } from './tertiary-progression.controller
 import { TertiaryProgressionService } from './tertiary-progression.service';
 import { shapeWorld } from './tertiary-shape.spec-helper';
 import { SCHOOL } from './tertiary.spec-helper';
+import { seedLearner } from './programme-enrolment.spec-helper';
 
 /** INV-CONTRACT-023: clearance and progression routes publish what their services return. */
 const NOW = new Date('2026-06-15T10:00:00Z');
@@ -51,6 +52,8 @@ describe('INV-CONTRACT-023 tertiary progression responses match their published 
     const w = shapeWorld();
     w.seedPolicies(['grading', 'examination']);
     const rule = w.seedPolicy('standing');
+    const learner = seedLearner(w, 1);
+    w.db.rows('students')[0].profile_id = 'linked-student';
     const service = new TertiaryProgressionService(w.prisma, w.audit as never);
     const decide = (
       kind: string,
@@ -62,7 +65,7 @@ describe('INV-CONTRACT-023 tertiary progression responses match their published 
         w.actor,
         {
           organization_id: SCHOOL,
-          learner_ref: 'learner-1',
+          learner_ref: learner,
           kind,
           outcome_code: outcome,
           rule_version_id: rule.id,

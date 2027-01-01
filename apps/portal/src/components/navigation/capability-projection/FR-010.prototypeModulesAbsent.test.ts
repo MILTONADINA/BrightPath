@@ -218,6 +218,8 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
       ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
       ['/platform-admin/cohort-members', 'release.cohort_membership.draft_list'],
+      // Feature 67 FR-013: the governed LMS records page.
+      ['/lms/governed-records', 'lms.discussion.hold.draft'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

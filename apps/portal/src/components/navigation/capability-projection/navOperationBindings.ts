@@ -200,6 +200,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // P1-3: ClassesManagement reads /classes/form/* and posts /classes, both under
   // the BP-ACADEMIC-COHORT-001 school grant. Appended last: no grant home moves.
   '/admin/classes': 'BP-ACADEMIC-COHORT-001',
+  // Feature 67 FR-013 GovernedRecordsPage calls /lms/governed/*; the other
+  // drafting grants and the named approvers are in NAV_ALSO_ADMITS.
+  '/lms/governed-records': 'lms.discussion.hold.draft',
 });
 
 /**
@@ -216,6 +219,13 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]
     'activity.participation.record',
     'learner.certificate_record.version.draft',
     'learner.record.version.list',
+  ],
+  '/lms/governed-records': [
+    'lms.discussion.retention_plan.draft',
+    'lms.offline.quiz.proof.draft',
+    'school.named_approver.lms.discussion_holds',
+    'school.named_approver.lms.discussion_retention',
+    'school.named_approver.lms.offline_quiz_proofs',
   ],
   '/records/staff': [
     'staffing.subject_assignment.version.draft',

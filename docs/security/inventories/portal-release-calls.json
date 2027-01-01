@@ -32373,7 +32373,7 @@
         "apps/portal/src/routes/admin.routes.tsx:30",
         "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:30",
         "apps/portal/src/pages/admin/role-grants/SchoolAccessTabs.tsx:16",
-        "apps/portal/src/pages/admin/role-grants/ApproversPanel.tsx:27",
+        "apps/portal/src/pages/admin/role-grants/ApproversPanel.tsx:28",
         "apps/portal/src/pages/admin/role-grants/approvers-api.ts:29"
       ],
       "allowlist_reason": null
@@ -32395,7 +32395,7 @@
         "apps/portal/src/routes/admin.routes.tsx:30",
         "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:30",
         "apps/portal/src/pages/admin/role-grants/SchoolAccessTabs.tsx:16",
-        "apps/portal/src/pages/admin/role-grants/ApproversPanel.tsx:27",
+        "apps/portal/src/pages/admin/role-grants/ApproversPanel.tsx:28",
         "apps/portal/src/pages/admin/role-grants/approvers-api.ts:44"
       ],
       "allowlist_reason": null
@@ -32417,7 +32417,7 @@
         "apps/portal/src/routes/admin.routes.tsx:30",
         "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:30",
         "apps/portal/src/pages/admin/role-grants/SchoolAccessTabs.tsx:16",
-        "apps/portal/src/pages/admin/role-grants/ApproversPanel.tsx:27",
+        "apps/portal/src/pages/admin/role-grants/ApproversPanel.tsx:28",
         "apps/portal/src/pages/admin/role-grants/approvers-api.ts:44"
       ],
       "allowlist_reason": null

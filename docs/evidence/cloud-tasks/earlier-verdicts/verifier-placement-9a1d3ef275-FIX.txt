@@ -1,0 +1,524 @@
+VERDICT: FIX
+
+J001 — FINAL no
+P1-54 — FINAL no
+
+The placement screen is reachable from the menu and the ordinary grant-only journey works without typed record IDs. The merge blockers are unauthorized replay after revocation, cross-school disclosure, writes after grant revocation, missing second-factor enforcement for named teachers, and overbooking of full sections. Both inherited test failures were distinguished from the candidate.
+
+The checkout remains clean.
+
+```json
+{
+  "status": "done",
+  "summary": "VERDICT: FIX\nHead 9a1d3ef275 against origin/dev 7e919396be. Independent read-only verification complete.\nHIGH: revoked approvers receive stored publication and end responses; the old school reads a moved person's new profile name; named teachers publish and end without current second-factor proof; placement ignores occupied legacy seats and publication can overfill a section; a proven refusal strands the same intent. Existing draft and placement services also accept writes after a grant is revoked immediately before the domain transaction.\nMEDIUM: an older draft can replace a newer publication; the placement form loads only the first 50 cohorts; the sender discards the intent after an MFA refusal; the role-based route remains accessible to the admin label without proving the enrolment grant at the route boundary.\nLOW: the changed HTTP journey tests use a new intent after a capacity refusal and omit the global replay interceptor, so they miss the retry defect.\nAC1 FAIL: admitting cases: real route, access_grants only: yes for the independent HTTP probes, with SupabaseGuard stood in for session identity. Ordinary denials work; named-teacher MFA and revoked-authority replay do not.\nAC2 FAIL: same-person publication is refused across sessions and the named approver is rechecked in the writing transaction. School isolation fails on replay and ender-name resolution. Draft and placement grants are not rechecked in their transactions.\nAC3 FAIL: identical racing placements leave one effect, but a known no-effect refusal prevents the same intent succeeding afterwards.\nAC4: J001 FINAL no; P1-54 FINAL no. Both have a working menu entry, server choices, placement, read-back, withdrawal and fresh-intent seat reuse. Neither meets the complete authorization, capacity and same-intent recovery contract. The old memberships screen is not required.\nAC5: Q1 mixed-store capacity and relinking fail; membership-only last-seat attempts serialize in both tested orders. Q2 learner scope and field minimization pass. Q3 administrator MFA passes; named-teacher publication and ending fail independently of the shared school capability reader. Q4 no duplicate effective section was observed for one learner-year. Q5 the new screen serves the journey alone. Q6 both items remain FINAL no.\nAC6: two named reds are inherited, not candidate regressions. Backend, portal and shared type checks passed. The generated shared file is normally ignored by ESLint; forcing it through the portal max-lines rule also fails on dev.\nLimits: local migration-chain PGlite and HTTP/component evidence only. The fixture uses a single database connection, so the concurrent HTTP results are not a live multi-connection PostgreSQL deadlock certification. No hosted, Docker, production release or browser verification. No files changed.",
+  "claims": [
+    {
+      "kind": "fact",
+      "claim": "The reviewed head and the three-dot comparison base are pinned.",
+      "evidence_command": "AC_SCOPE: git rev-parse and git merge-base origin/dev 9a1d3ef275",
+      "evidence_log_line": "Head 9a1d3ef2753dd4ac08564707476be650806b332a dev 7e919396be860efff59fe660190050cb24819fe0 merge base 7e919396be860efff59fe660190050cb24819fe0"
+    },
+    {
+      "kind": "fact",
+      "claim": "Both SQL migrations are additions; no migration already on dev was changed.",
+      "evidence_command": "AC_SCOPE: git diff --name-status origin/dev...9a1d3ef275 -- supabase/migrations",
+      "evidence_log_line": "Migrations A:supabase/migrations/20261230024700_cohort_section_link_end_record.sql A:supabase/migrations/20261230024701_enrolment_live_seats.sql"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH AC1/AC2: backend/src/enrolment-read/cohort-section-link-end.controller.ts:41-42 and backend/src/common/interceptors/idempotency.interceptor.ts:233-235,314-320. After the original role and nomination are revoked, the caller now holding only a sibling-school grant retrieves the old publication and end responses, including the recorded reason. The new end route inherits the publication replay defect. Check the current named approver and school before accepting a cache hit, retaining the transaction check.",
+      "evidence_command": "backend: PLACEMENT_AC + AC_MOVED, NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only",
+      "evidence_log_line": "revoked old role + nomination; sibling grant only; old link list 403 old school sees new profile name true replay publish/place/end/draft 201/404/201/404 reason returned true"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH: nomination revocation alone is sufficient to reproduce the disclosure; neither a fresh publication nor a fresh end is admitted. This is cached response disclosure, not evidence of a second committed end.",
+      "evidence_command": "backend: PLACEMENT_AC + AC_BOUNDARY HTTP probe",
+      "evidence_log_line": "teacher after revocation list/new-pub/replay-pub/new-end/replay-end 403/403/201/403/201 returned ended link true reason true"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH AC2: backend/src/enrolment-read/cohort-section-link-view.helper.ts:90-105. The old school's link list obtains a person's new sibling-school display name through the tenant-only profile lookup. Resolve the display identity within the school or retain an authorized historical attribution; otherwise return the existing fallback.",
+      "evidence_command": "backend: PLACEMENT_AC + AC_SEATS HTTP probe",
+      "evidence_log_line": "ender moved to sibling; original-school list returns new sibling profile name true"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH AC1/Q3: backend/src/enrolment-read/cohort-section-link-end.controller.ts:41 and cohort-section-link.controller.ts:103. A named teacher without proof can publish and end. These routes do not use SchoolCapabilityGuard, so the shared-reader exception does not explain this result. Require current assurance on the approver path before reservation or replay.",
+      "evidence_command": "backend: PLACEMENT_AC + AC_HTTP HTTP probe",
+      "evidence_log_line": "named teacher missing publish/end 201 201"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH AC1/Q3: an expired proof also admits the named teacher on both writes.",
+      "evidence_command": "backend: PLACEMENT_AC + AC_HTTP HTTP probe",
+      "evidence_log_line": "named teacher old publish/end 201 201"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH AC3/Q1: supabase/migrations/20261230024701_enrolment_live_seats.sql:47-70 counts memberships only. A different learner already occupying the last seat through an unsuperseded legacy enrolment is ignored. Count both stores using Feature 96 FR-015/FR-020 under the section lock, excluding superseded learner-years.",
+      "evidence_command": "backend: PLACEMENT_AC + AC_SEATS HTTP probe",
+      "evidence_log_line": "FR-020 legacy-first capacity 1 before 1 placement 201 after 2 new rows 1"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH Q1: backend/src/enrolment-read/cohort-section-link.service.ts:113-147. Publishing a link for an already populated cohort into a full section bypasses the insert-only capacity guard. Lock the target section and validate projected live occupancy before publication or supersession.",
+      "evidence_command": "backend: PLACEMENT_AC + AC_SEATS HTTP probe",
+      "evidence_log_line": "published link into full section capacity 1 before 1 publication 201 after 2"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH AC2, existing path: backend/src/enrolment-read/cohort-section-link.service.ts:40-50. Revocation committed between the grant check and the writing transaction still permits drafting. Revalidate the grant with the transaction client after acquiring the appropriate authority lock.",
+      "evidence_command": "backend: printf '%s\\n' \"$PLACEMENT_AC\" \"$AC_AT_WRITE\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only",
+      "evidence_log_line": "draft revoked immediately before domain transaction 201 next attempt 403:FORBIDDEN revocation rows 1"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH AC2, existing path: backend/src/enrolment-create/enrolment-create.service.ts:33-54. The corresponding placement also commits after revocation. Revalidate in the serializable transaction, not only before entering it.",
+      "evidence_command": "backend: PLACEMENT_AC + AC_AT_WRITE HTTP interleaving probe",
+      "evidence_log_line": "place revoked immediately before domain transaction 201 next attempt 403:FORBIDDEN revocation rows 1"
+    },
+    {
+      "kind": "fact",
+      "claim": "The placement actually persisted; the interleaving was not merely a successful HTTP response.",
+      "evidence_command": "backend: PLACEMENT_AC + AC_AT_WRITE HTTP interleaving probe",
+      "evidence_log_line": "place persisted rows after interleaved revocation 1"
+    },
+    {
+      "kind": "fact",
+      "claim": "The draft also persisted after interleaved revocation.",
+      "evidence_command": "backend: PLACEMENT_AC + AC_AT_WRITE HTTP interleaving probe",
+      "evidence_log_line": "draft persisted rows after interleaved revocation 1"
+    },
+    {
+      "kind": "fact",
+      "claim": "The shared authority and replay implementations, original publication and membership services, sender hook and old memberships API predate this candidate. The new end route and new capacity guard must not rely on those existing defects.",
+      "evidence_command": "git diff --quiet origin/dev...9a1d3ef275 -- backend/src/auth backend/src/approver-grants backend/src/common/interceptors backend/src/enrolment-read/cohort-section-link.service.ts backend/src/enrolment-create/enrolment-create.service.ts apps/portal/src/pages/academic/enrolment/useEnrolmentWrite.ts apps/portal/src/lib/api/enrolment-memberships",
+      "evidence_log_line": "Unchanged from origin/dev: auth, approver-grants, interceptors, CohortSectionLinkService, EnrolmentCreateService, useEnrolmentWrite, enrolment-memberships API"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH AC3: backend/src/enrolment-create/enrolment-create-transaction.helper.ts:225-235 and backend/src/common/interceptors/idempotency.interceptor.ts:353-386. The full-section refusal creates no membership, but the same intent remains unusable after the seat is freed. Use the proven-no-effect marker for confirmed rollbacks only; retain indeterminate reservations for uncertain outcomes.",
+      "evidence_command": "backend: PLACEMENT_AC + AC_SEATS HTTP probe",
+      "evidence_log_line": "full section 409:ENROLMENT_SECTION_FULL writes 0 after end occupied 0 same-intent placement 409:IDEMPOTENCY_OUTCOME_INDETERMINATE writes 0"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH AC3: backend/src/enrolment-read/cohort-section-link-end.service.ts:68-73. Ending an unpublished draft refuses, publication succeeds, but retrying the original end intent leaves the link published. Mark the proven no-effect refusal retryable.",
+      "evidence_command": "backend: PLACEMENT_AC + AC_SEATS HTTP probe",
+      "evidence_log_line": "end on draft 409:ENROLMENT_SECTION_LINK_NOT_PUBLISHED then publish 201 same-intent end 409:IDEMPOTENCY_OUTCOME_INDETERMINATE stored published"
+    },
+    {
+      "kind": "finding",
+      "claim": "AC3: the same defect affects a pre-write named-approver denial. Move the authorization check before reservation and keep the write-time recheck.",
+      "evidence_command": "backend: PLACEMENT_AC + AC_BOUNDARY HTTP probe",
+      "evidence_log_line": "end unnamed then named same-intent then new-intent 403:ENROLMENT_SECTION_LINK_APPROVER_NOT_NAMED 409:IDEMPOTENCY_OUTCOME_INDETERMINATE 201"
+    },
+    {
+      "kind": "finding",
+      "claim": "MEDIUM, existing publication path: backend/src/enrolment-read/cohort-section-link.service.ts:119-140 and apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:104-107. An older draft can supersede a newer publication. Under the cohort lock enforce newest eligible version and omit stale publish controls.",
+      "evidence_command": "backend: PLACEMENT_AC + AC_SEATS HTTP probe",
+      "evidence_log_line": "newest then older 201 active version 1"
+    },
+    {
+      "kind": "finding",
+      "claim": "MEDIUM AC4: apps/portal/src/pages/academic/placement/ClassPlacementPage.tsx:17-34 and src/lib/api/academic-versions.ts:111-115. The enrolment selector has no page after the initial 50 cohort rows. Reuse the paged cohort chooser already used by the link drafter.",
+      "evidence_command": "AC_SCOPE: git show 9a1d3ef275 portal placement and cohort sources",
+      "evidence_log_line": "Placement form: queryFn: () => fetchCohorts(), cohorts={cohorts.data.data} params: { limit: 50, ...(calendarVersionId ? { calendar_version_id: calendarVersionId } : {}) }, class choices: const open = cohorts.filter((cohort) => cohort.status === 'published'); {open.map((cohort) => ( <option key={cohort.id} value={cohort.id}>"
+    },
+    {
+      "kind": "finding",
+      "claim": "MEDIUM AC4: apps/portal/src/hooks/useCapabilities/roles-admin.ts:165 and useCapabilities.ts:69-74 retain a label-based route fallback. Make this route projection-only. This is a presentation issue; the tested backend refused label-only requests.",
+      "evidence_command": "AC_SCOPE: git show portal navigation bindings and roles-admin.ts",
+      "evidence_log_line": "Portal { label: \"Class Placement\", href: \"/academic/class-placement\", icon: GroupsIcon }, '/academic/class-placement': 'BP-ENROLMENT-CREATE-001', legacy admin: '/academic/class-placement',"
+    },
+    {
+      "kind": "finding",
+      "claim": "MEDIUM: apps/portal/src/pages/academic/enrolment/useEnrolmentWrite.ts:23-44. The hook prevents double submit and retains a network-uncertain intent, but clears it on MFA_REQUIRED. Give one owner responsibility for the same-intent retry after MFA. The probe used a transport stub, not a browser ceremony.",
+      "evidence_command": "apps/portal: printf '%s\\n' \"$AC_SEND\" | NODE_ENV=test nice -n 10 node",
+      "evidence_log_line": "useEnrolmentWrite transport stub: double press sends 1 second suppressed true automatic MFA retries 0 manual retry same intent after MFA false after network loss true headers match true"
+    },
+    {
+      "kind": "finding",
+      "claim": "LOW: backend/src/enrolment-read/cohort-section-link.routes.repo-contract.test.ts:309-317,380-391. The existing journey obtains a different default intent after refusal. Use one explicit intent for both attempts and mount the replay interceptor.",
+      "evidence_command": "AC_SCOPE: git show candidate HTTP suite",
+      "evidence_log_line": "Candidate HTTP suite: .overrideGuard(SupabaseGuard) it('AC2 refuses no grant, label, support, other tenant and school, hides removed learners', async () => { it.each(['J001', 'P1-54'])( '%s empty school to withdrawal and a free seat', intent = randomUUID(), const refused = await post('/enrolment-memberships', next).expect(409); await post('/enrolment-memberships', next).expect(201);"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC1 admitting cases: real route, access_grants only: yes. Independent local requests used the migration chain, only the session guard was overridden, and the old proof was 20 minutes old.",
+      "evidence_command": "AC_SCOPE: inspect this session's PLACEMENT_AC harness",
+      "evidence_log_line": "Read-only HTTP harness: real Prisma chain true session-only override SupabaseGuard old proof age 20 minutes idempotency header from intent true"
+    },
+    {
+      "kind": "fact",
+      "claim": "The independent harness installed the real MFA policy, purpose-elevation and idempotency stages; this was not a full deployed AppModule run.",
+      "evidence_command": "backend: AC_GUARDS Nest reflection and harness inspection",
+      "evidence_log_line": "HTTP probe wiring session=SupabaseGuard MfaPolicyGuard PurposeElevationInterceptor IdempotencyInterceptor"
+    },
+    {
+      "kind": "fact",
+      "claim": "Learner choices, section options, placement, membership list, policy and prerequisite routes use authenticated identity followed by the current school capability grant.",
+      "evidence_command": "backend: AC_GUARDS Nest route metadata",
+      "evidence_log_line": "EnrolmentLearner.list,CohortSectionLink.sectionOptions,EnrolmentCreate.create,EnrolmentMembershipList.list,EnrolmentPolicy.published,EnrolmentPolicy.draft,EnrolmentPolicy.publish,EnrolmentPrerequisite.authorize SupabaseGuard>SchoolCapabilityGuard capability=BP-ENROLMENT-CREATE-001 purpose=null"
+    },
+    {
+      "kind": "fact",
+      "claim": "Draft additionally checks the durable intent and header contract.",
+      "evidence_command": "backend: AC_GUARDS Nest route metadata",
+      "evidence_log_line": "CohortSectionLink.draft DurableMutationContractGuard>SupabaseGuard>SchoolCapabilityGuard capability=BP-ENROLMENT-CREATE-001 purpose=null"
+    },
+    {
+      "kind": "fact",
+      "claim": "Publication and ending validate the durable contract and session but their route guard only records the path school. The named decision is in the service, after the replay boundary.",
+      "evidence_command": "backend: AC_GUARDS Nest route metadata",
+      "evidence_log_line": "CohortSectionLink.publish,CohortSectionLinkEnd.end DurableMutationContractGuard>SupabaseGuard>ApproverPathSchoolGuard capability= purpose=null"
+    },
+    {
+      "kind": "fact",
+      "claim": "The link list uses session and path-school guards, with service-level holder or nomination authorization.",
+      "evidence_command": "backend: AC_GUARDS Nest route metadata",
+      "evidence_log_line": "CohortSectionLink.list SupabaseGuard>ApproverPathSchoolGuard capability= purpose=null"
+    },
+    {
+      "kind": "fact",
+      "claim": "The cohort list uses the stored cohort or learner onboarding capability.",
+      "evidence_command": "backend: AC_GUARDS Nest route metadata",
+      "evidence_log_line": "AcademicCohortVersion.list SupabaseGuard>SchoolCapabilityGuard capability=BP-ACADEMIC-COHORT-001|BP-LEARNER-ONBOARD-001 purpose=null"
+    },
+    {
+      "kind": "fact",
+      "claim": "Withdrawal checks the school withdrawal capability and enrollment write scope.",
+      "evidence_command": "backend: AC_GUARDS Nest route metadata",
+      "evidence_log_line": "EnrolmentExit.withdraw SupabaseGuard>SchoolCapabilityGuard>EnrollmentWriteScopeGuard capability=BP-PROGRESSION-WITHDRAW-001 purpose=null"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1/Q2: GET /enrolment/learners returned only a local learner and exactly id, first_name, last_name, admission_number, status and current_class. No additional learner fields.",
+      "evidence_command": "backend: PLACEMENT_AC + AC_HTTP HTTP probe",
+      "evidence_log_line": "GET choices 200 only-local true fields admission_number,current_class,first_name,id,last_name,status cohorts 200 labels 0"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1/Q2: no grant, impersonation, foreign tenant, sibling school, label alone and ambiguous two-school scope all refused.",
+      "evidence_command": "backend: PLACEMENT_AC + AC_HTTP HTTP probe",
+      "evidence_log_line": "GET no-grant/support/foreign/sibling/label/ambiguous 403/403/403/404/403/403"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1: all four writes refused a person without grants.",
+      "evidence_command": "backend: AC_BOUNDARY HTTP probe",
+      "evidence_log_line": "no grant place/draft/publish/end 403/403/403/403"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1: the admin label alone did not admit a write.",
+      "evidence_command": "backend: AC_BOUNDARY HTTP probe",
+      "evidence_log_line": "label place/draft/publish/end 403/403/403/403"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1: sibling-school grant and nomination refused on fresh requests.",
+      "evidence_command": "backend: AC_BOUNDARY HTTP probe",
+      "evidence_log_line": "sibling grant and nomination place/draft/publish/end 404/404/403/403"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1: foreign tenant refused on all four writes.",
+      "evidence_command": "backend: AC_BOUNDARY HTTP probe",
+      "evidence_log_line": "other tenant place/draft/publish/end 403/403/403/403"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1: impersonated session refused on all four writes.",
+      "evidence_command": "backend: AC_BOUNDARY HTTP probe",
+      "evidence_log_line": "support place/draft/publish/end 403/403/403/403"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1/Q3: grant-only administrator with fresh proof was admitted on all four writes.",
+      "evidence_command": "backend: AC_MOVED HTTP probe",
+      "evidence_log_line": "grant-only admin fresh publish/place/end/draft 201,201,201,201"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1/Q3: missing administrator proof refused.",
+      "evidence_command": "backend: AC_MOVED HTTP probe",
+      "evidence_log_line": "grant-only admin missing publish/place/end/draft 403:MFA_REQUIRED,403:MFA_REQUIRED,403:MFA_REQUIRED,403:MFA_REQUIRED"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1/Q3: old administrator proof refused.",
+      "evidence_command": "backend: AC_MOVED HTTP probe",
+      "evidence_log_line": "grant-only admin old publish/place/end/draft 403:MFA_REQUIRED,403:MFA_REQUIRED,403:MFA_REQUIRED,403:MFA_REQUIRED"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC2: a second session of the drafter did not satisfy the two-person rule.",
+      "evidence_command": "backend: AC_HTTP HTTP probe",
+      "evidence_log_line": "self second session 409:ENROLMENT_SECTION_LINK_SECOND_PERSON_REQUIRED"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC2: publication rejected nomination revocation between initial authorization and the writing transaction.",
+      "evidence_command": "backend: AC_AT_WRITE HTTP interleaving probe",
+      "evidence_log_line": "publish revoked immediately before domain transaction 403:ENROLMENT_SECTION_LINK_APPROVER_NOT_NAMED next attempt 403:ENROLMENT_SECTION_LINK_APPROVER_NOT_NAMED revocation rows 1"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC2: ending also rechecked nomination in its transaction.",
+      "evidence_command": "backend: AC_AT_WRITE HTTP interleaving probe",
+      "evidence_log_line": "end revoked immediately before domain transaction 403:ENROLMENT_SECTION_LINK_APPROVER_NOT_NAMED next attempt 403:ENROLMENT_SECTION_LINK_APPROVER_NOT_NAMED revocation rows 1"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q1: two cohorts sharing one section, A then B, yielded one stored placement; replacement after deletion succeeded.",
+      "evidence_command": "backend: AC_RACE HTTP probe",
+      "evidence_log_line": "A-then-B 201,409:ENROLMENT_SECTION_FULL rows 1 occupied 1 replace-after-deletion 201 final 1"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q1: reversing the request order produced the same result.",
+      "evidence_command": "backend: AC_RACE HTTP probe",
+      "evidence_log_line": "B-then-A 201,409:ENROLMENT_SECTION_FULL rows 1 occupied 1 replace-after-deletion 201 final 1"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q1: same-cohort last-seat requests also left one placement.",
+      "evidence_command": "backend: AC_RACE HTTP probe",
+      "evidence_log_line": "same-cohort 201,409:ENROLMENT_SECTION_FULL rows 1 occupied 1 replace-after-deletion 201 final 1"
+    },
+    {
+      "kind": "fact",
+      "claim": "Q1 lock analysis: the new trigger acquires its own cohort advisory lock then one shared section row. Two single placements into that section do not require each other's cohort lock, so this pair of locks does not form a reverse-order cycle. Deleted learners and ended memberships are excluded.",
+      "evidence_command": "AC_SOURCES: git show 9a1d3ef275:supabase/migrations/20261230024701_enrolment_live_seats.sql",
+      "evidence_log_line": "20261230024701_enrolment_live_seats.sql 26:PERFORM pg_advisory_xact_lock(hashtext( 27:'academic_cohort:' || NEW.tenant_id::text || ':' || v_cohort_key::text 45:FOR UPDATE OF s; 50:FROM public.enrolment_memberships m 52:AND p.organization_id = m.organization_id AND p.deleted_at IS NULL 62:SELECT 1 FROM public.enrolment_membership_ends e 69:IF v_section_capacity IS NOT NULL AND v_occupied >= v_section_capacity THEN"
+    },
+    {
+      "kind": "fact",
+      "claim": "The PGlite fixture serializes database access through one pooled connection. Real two-connection contention was not independently exercised.",
+      "evidence_command": "AC_SOURCES: git show backend/src/enrolment-read/enrolment-read-db.spec-helper.ts",
+      "evidence_log_line": "enrolment-read-db.spec-helper.ts 44:process.env.PG_POOL_MAX = '1';"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC3: racing identical requests produced one membership; replay returned the same result.",
+      "evidence_command": "backend: AC_RACE HTTP probe",
+      "evidence_log_line": "same-intent race 201,409:CONFLICT replay 201 same true rows 1"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q4: legacy East followed by membership West left the learner effective only in West; another membership that year was refused.",
+      "evidence_command": "backend: AC_RACE HTTP probe",
+      "evidence_log_line": "legacy East then placed West 201 East 0 West 1 second placement 409:ENROLMENT_DUPLICATE_ACTIVE"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC4/Q6 J001 FINAL no. All five product reads worked, cohort capacity refused, withdrawal cleared the seat and a fresh intent reused it. The original refused intent remained unusable.",
+      "evidence_command": "backend: AC_JOURNEY HTTP probe with EnrolmentExitController",
+      "evidence_log_line": "J001 grant-only true cohort/option/link/member/class true/true/true/true/true refusal 409:ENROLMENT_COHORT_FULL withdraw 200 class-cleared true occupied 0 same 409:IDEMPOTENCY_OUTCOME_INDETERMINATE new 201 occupied 1"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC4/Q6 P1-54 FINAL no. All five product reads worked, section capacity refused, withdrawal cleared the seat and a fresh intent reused it. The original refused intent remained unusable.",
+      "evidence_command": "backend: AC_JOURNEY HTTP probe with EnrolmentExitController",
+      "evidence_log_line": "P1-54 grant-only true cohort/option/link/member/class true/true/true/true/true refusal 409:ENROLMENT_SECTION_FULL withdraw 200 class-cleared true occupied 0 same 409:IDEMPOTENCY_OUTCOME_INDETERMINATE new 201 occupied 1"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC4: the grant-only menu entry and its negative case both passed.",
+      "evidence_command": "apps/portal: nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache src/tests/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx -t 'class-placement' --reporter=verbose --hideSkippedTests",
+      "evidence_log_line": "      Tests  2 passed | 109 skipped (111)"
+    },
+    {
+      "kind": "fact",
+      "claim": "Q5: the older memberships surface on dev uses the general student list.",
+      "evidence_command": "git show origin/dev:apps/portal/src/lib/api/enrolment-memberships/operations.ts",
+      "evidence_log_line": "  listLearners: relative(API_OPERATIONS.StudentsController_findAll),"
+    },
+    {
+      "kind": "fact",
+      "claim": "Q5: the new placement screen uses enrolment-specific learner choices, so it does not require the older memberships surface.",
+      "evidence_command": "AC_SOURCES: git show apps/portal/src/pages/academic/placement/FR-013d.class-placement.test.tsx",
+      "evidence_log_line": "FR-013d.class-placement.test.tsx 72:expect(await screen.findByText('Class: East')).toBeInTheDocument(); 74:expect(paths).toContain('/enrolment/learners'); 75:expect(paths).not.toContain('/students');"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC4: the link draft uses server choices and selected identifiers.",
+      "evidence_command": "AC_SOURCES: git show CohortLinkDraftForm.tsx",
+      "evidence_log_line": "CohortLinkDraftForm.tsx 19:const cohorts = useCohortChoices(online); 24:queryFn: ({ pageParam }) => fetchSectionOptions(school, cohortId, pageParam), 50:{ cohort_version_id: cohortId, class_section_id: sectionId },"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC4: placement sends identifiers from the selected learner, published cohort and authorized prerequisite, not typed record IDs.",
+      "evidence_command": "AC_SOURCES: git show EnrolLearnerForm.tsx",
+      "evidence_log_line": "EnrolLearnerForm.tsx 52:const open = cohorts.filter((cohort) => cohort.status === 'published'); 73:const result = await enrolling.send('/enrolment-memberships', { 75:learner_id: learner.id, 76:cohort_version_id: cohort.id, 78:prerequisite_record_id: authorized.id,"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6: link route migration-chain contract.",
+      "evidence_command": "backend: nice -n 10 node_modules/.bin/jest -c jest.repo-contract.config.js --cacheDirectory=\"$TMPDIR/jest\" --maxWorkers=2 --runTestsByPath src/enrolment-read/cohort-section-link.routes.repo-contract.test.ts --verbose",
+      "evidence_log_line": "Tests:       15 passed, 15 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6: learner-year and last-seat writer contract, including legacy refusal for a held learner-year.",
+      "evidence_command": "backend: nice -n 10 node_modules/.bin/jest -c jest.repo-contract.config.js --cacheDirectory=\"$TMPDIR/jest\" --maxWorkers=2 --runTestsByPath src/enrollments/learner-year-writers.repo-contract.test.ts",
+      "evidence_log_line": "Tests:       12 passed, 12 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6: current enrolment readers.",
+      "evidence_command": "backend: nice -n 10 node_modules/.bin/jest -c jest.repo-contract.config.js --cacheDirectory=\"$TMPDIR/jest\" --maxWorkers=2 --runTestsByPath src/enrolment-read/current-enrolments.repo-contract.test.ts",
+      "evidence_log_line": "Tests:       9 passed, 9 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6: prerequisite and membership read contract.",
+      "evidence_command": "backend: nice -n 10 node_modules/.bin/jest -c jest.repo-contract.config.js --cacheDirectory=\"$TMPDIR/jest\" --maxWorkers=2 --runTestsByPath src/enrolment-create/BP-ENROLMENT-CREATE-001.reads.repo-contract.test.ts",
+      "evidence_log_line": "Tests:       4 passed, 4 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6: link service unit checks, not used as admission evidence.",
+      "evidence_command": "backend: nice -n 10 node_modules/.bin/jest --cacheDirectory=\"$TMPDIR/jest\" --maxWorkers=2 --runTestsByPath src/enrolment-read/cohort-section-link.service.spec.ts --verbose --silent",
+      "evidence_log_line": "Tests:       5 passed, 5 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6: selected tenancy checks for these operations.",
+      "evidence_command": "backend: nice -n 10 node_modules/.bin/jest --cacheDirectory=\"$TMPDIR/jest\" --maxWorkers=2 --runTestsByPath src/common/tenancy/G3.3.first-half-operations.spec.ts --silent -t 'enrolment\\.(learner|cohort_section_link|membership)\\.'",
+      "evidence_log_line": "Tests:       364 skipped, 8 passed, 372 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6: release catalogue registration references.",
+      "evidence_command": "backend: nice -n 10 node_modules/.bin/jest -c jest.repo-contract.config.js --cacheDirectory=\"$TMPDIR/jest\" --maxWorkers=2 --runTestsByPath src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts",
+      "evidence_log_line": "Tests:       126 passed, 126 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6: release catalogue FR-007.",
+      "evidence_command": "backend: nice -n 10 node_modules/.bin/jest --cacheDirectory=\"$TMPDIR/jest\" --maxWorkers=2 --runTestsByPath src/release-catalogue/release-catalogue-fr-007.spec.ts --silent",
+      "evidence_log_line": "Tests:       6 passed, 6 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6: placement screen.",
+      "evidence_command": "apps/portal: nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache src/pages/academic/placement/FR-013d.class-placement.test.tsx",
+      "evidence_log_line": "      Tests  3 passed (3)"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6: portal cohort enrolment journey.",
+      "evidence_command": "apps/portal: nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache src/pages/academic/enrolment/BP-ENROLMENT-CREATE-001.cohort-enrol-journey.test.tsx",
+      "evidence_log_line": "      Tests  7 passed (7)"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6: learner picker pagination and search.",
+      "evidence_command": "apps/portal: nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache src/pages/academic/enrolment/LearnerPicker.test.tsx",
+      "evidence_log_line": "      Tests  1 passed (1)"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6: cohort link panel.",
+      "evidence_command": "apps/portal: nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache src/pages/academic/enrolment/FR-013b.cohort-link-section.test.tsx --reporter=verbose",
+      "evidence_log_line": "      Tests  4 passed (4)"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6: bound navigation entries.",
+      "evidence_command": "apps/portal: nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache src/tests/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx --reporter=verbose",
+      "evidence_log_line": "      Tests  111 passed (111)"
+    },
+    {
+      "kind": "fail",
+      "claim": "AC6 inherited red: portal FR-010.prototypeModulesAbsent.test.ts:58, ships exactly the reviewed list A bindings.",
+      "evidence_command": "apps/portal: nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts",
+      "evidence_log_line": "AssertionError: expected [ …(59) ] to deeply equal [ …(57) ]"
+    },
+    {
+      "kind": "fact",
+      "claim": "The exact binding assertion was compared against both Git revisions. The two extra pairs are identical on dev and the candidate. The placement pair is not the cause.",
+      "evidence_command": "apps/portal: printf '%s\\n' \"$AC_BASE\" | nice -n 10 node",
+      "evidence_log_line": "FR-010.prototypeModulesAbsent.test.ts: same named assertion and exact extra pairs on both refs [[\"/university/dvc/dashboard\",\"university.research.thesis.read\"],[\"/admin/classes\",\"BP-ACADEMIC-COHORT-001\"]]"
+    },
+    {
+      "kind": "fail",
+      "claim": "AC6 inherited red: backend/src/common/separation-of-duty.census.spec.ts:926, classifies every catalogue entry exactly once.",
+      "evidence_command": "backend: nice -n 10 node_modules/.bin/jest --cacheDirectory=\"$TMPDIR/jest\" --maxWorkers=2 --runTestsByPath src/common/separation-of-duty.census.spec.ts --silent",
+      "evidence_log_line": "Tests:       1 failed, 5 passed, 6 total"
+    },
+    {
+      "kind": "fact",
+      "claim": "The same named census mismatch exists on origin/dev.",
+      "evidence_command": "backend: printf '%s\\n' \"$AC_SOD\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only",
+      "evidence_log_line": "origin/dev classifies every catalogue entry exactly once FAIL unclassified: school.record_choices.read duplicates: 0"
+    },
+    {
+      "kind": "fact",
+      "claim": "The candidate has exactly the same missing classification, not either of its new enrolment operations.",
+      "evidence_command": "backend: printf '%s\\n' \"$AC_SOD\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only",
+      "evidence_log_line": "9a1d3ef275 classifies every catalogue entry exactly once FAIL unclassified: school.record_choices.read duplicates: 0"
+    },
+    {
+      "kind": "pass",
+      "claim": "Backend type check.",
+      "evidence_command": "backend: tsc --noEmit --incremental false",
+      "evidence_log_line": "backend tsc --noEmit --incremental false: exit 0"
+    },
+    {
+      "kind": "pass",
+      "claim": "Portal type check.",
+      "evidence_command": "apps/portal: tsc --noEmit -p tsconfig.app.json",
+      "evidence_log_line": "portal tsc --noEmit -p tsconfig.app.json: exit 0"
+    },
+    {
+      "kind": "pass",
+      "claim": "Shared package type check.",
+      "evidence_command": "packages/shared: tsc --noEmit --incremental false",
+      "evidence_log_line": "shared tsc --noEmit --incremental false: exit 0"
+    },
+    {
+      "kind": "pass",
+      "claim": "Changed backend TypeScript lint.",
+      "evidence_command": "backend: ESLint on changed TypeScript files from git diff origin/dev...HEAD",
+      "evidence_log_line": "backend changed TS ESLint: exit 0"
+    },
+    {
+      "kind": "pass",
+      "claim": "Changed portal TypeScript and TSX lint.",
+      "evidence_command": "apps/portal: ESLint on changed TypeScript and TSX files from git diff origin/dev...HEAD",
+      "evidence_log_line": "portal changed TS/TSX ESLint: exit 0"
+    },
+    {
+      "kind": "fail",
+      "claim": "Forced lint of the generated shared operations file fails the portal max-lines rule. This is not a normal lint pass.",
+      "evidence_command": "packages/shared: nice -n 10 ../../apps/portal/node_modules/.bin/eslint --no-cache --no-ignore --max-warnings=0 src/api/generated/operations.ts",
+      "evidence_log_line": "  312:1  error  File has too many lines (17729). Maximum allowed is 300  max-lines"
+    },
+    {
+      "kind": "fact",
+      "claim": "The same forced max-lines failure predates this candidate.",
+      "evidence_command": "packages/shared: git show origin/dev:packages/shared/src/api/generated/operations.ts | nice -n 10 ../../apps/portal/node_modules/.bin/eslint --no-cache --no-ignore --max-warnings=0 --stdin --stdin-filename src/api/generated/operations.ts",
+      "evidence_log_line": "  312:1  error  File has too many lines (17719). Maximum allowed is 300  max-lines"
+    },
+    {
+      "kind": "pass",
+      "claim": "Three-dot diff whitespace check passed.",
+      "evidence_command": "git diff --check origin/dev...9a1d3ef275",
+      "evidence_log_line": "git diff --check origin/dev...9a1d3ef275: exit 0"
+    },
+    {
+      "kind": "fact",
+      "claim": "The verifier left the worktree clean.",
+      "evidence_command": "git --no-optional-locks status --porcelain; if [ -z \"$(git --no-optional-locks status --porcelain)\" ]; then printf 'git status --porcelain: clean\\n'; fi",
+      "evidence_log_line": "git status --porcelain: clean"
+    }
+  ],
+  "changed_files": [],
+  "commits": [],
+  "open_questions": []
+}
+```

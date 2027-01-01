@@ -1,0 +1,381 @@
+VERDICT: FIX
+
+J035 FINAL no. 50 focused tests passed across 8 files, but independent HTTP and concurrency probes reproduced merge-blocking failures at bb41dbf15b.
+
+The decisive HIGH is authorization at the write: a platform operator whose grant was revoked while publication waited for its lock still published the policy. A withdrawal also committed after the owner record ended. The new grant-only admission exposes the former path to holders previously refused by the label gate.
+
+Earlier findings: H1 and H2 partially closed; H3, H4 and H5 closed for their original scenarios. M1–M5 closed. BM-352 remains open. The migration is additive. Worktree clean.
+
+```json
+{
+  "status": "done",
+  "summary": "VERDICT: FIX\nJ035 FINAL no. Independent verification of 8fe4ec2f7b..bb41dbf15b. The grant-only terms path can commit after grant revocation and disclose a cached draft after its duty is removed. Withdrawal can commit after ownership or elevation lapses during lock acquisition. The billing worker fixes stale snapshots and lost confirmation but still permits overlapping dispatch and dispatch after an accepted withdrawal. H3 withdrawal replay, H4 empty notice, H5 locked cutoff and M1–M5 are closed for their original cases. Inherited cancellation, domain replay and renewal defects are identified separately. 50 focused tests passed across 8 files. No repository changes.",
+  "claims": [
+    {
+      "kind": "finding",
+      "claim": "HIGH — AC1/AC2, authority at publication. backend/src/tenancy-lifecycle/cancellation-terms.controller.ts:113-115 checks authority before cancellation-terms-publish.helper.ts:43-46,89-94 acquires its lock and writes. The HTTP fixture appended the publisher's grant revocation and ended elevation at the lock. Publication still committed; another request was refused. Recheck the live grant, signed duty and fresh elevation inside the writing transaction, serialized against revocation. backend/src/auth/role-grants/platform-grant-revoke.helper.ts:116-128 demonstrates the existing lock-and-recheck pattern.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_FENCED$J035_WRITE$J035_END\"",
+      "evidence_log_line": "HTTP platform publish, no labels: liveBefore=true appendRevocationsAtTermsLock=1 elevation=missing stillLive=false answer=201/approved persisted=approved publisherRecorded=true repeat=403"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH — AC1/AC2, sibling draft write. backend/src/tenancy-lifecycle/cancellation-terms.controller.ts:94-96 and cancellation-terms.service.ts:59-62,82. The same authorization gap admits the draft after the platform grant disappears. Apply the transactional recheck to both operations.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_HTTP$J035_DETAIL$J035_END\"",
+      "evidence_log_line": "draft at terms lock: live=false status=201/draft persisted=1 repeat=403"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH — AC1/AC3, newly reachable grant-only terms replay. backend/src/auth/roles.guard.ts:171-177 checks the platform grant, but cancellation-terms.controller.ts:95 checks the actual duty after common/interceptors/idempotency.interceptor.ts:233-235,309-320 can return a stored answer. A signed replacement roster removing both terms duties still received the original draft. A fresh request was refused. Check the exact current duty before cache replay or use ReplayedThrough with a live authority read.",
+      "evidence_command": "PROBE_REV=HEAD NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_BASE$J035_RIGHTS$J035_SCOPE$J035_END\"",
+      "evidence_log_line": "HEAD signed replacement roster without terms duties: initial=201 replayWithDuty=201 replayWithoutDuty=201/draft sameDraft=true freshOrgListDraftPublish=403/403/403/403 replayWithoutGrant=403 policies=1"
+    },
+    {
+      "kind": "fact",
+      "claim": "Delta attribution: at the previously judged head, the same label-free operator could not enter any of these four routes. The replacement guard changes reachability even though the underlying terms services are older.",
+      "evidence_command": "PROBE_REV=8fe4ec2f7b NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_BASE$J035_RIGHTS$J035_SCOPE$J035_END\"",
+      "evidence_log_line": "8fe4ec2f7b current grant and roster without labels: firstDraft=403 all=403/403/403/403"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH — AC1/AC2, withdrawal authority at write. backend/src/tenancy-lifecycle/tenant-cancellation.controller.ts:135-136 checks authority before cancellation-withdraw.helper.ts:23-35 waits for the tenant lock. The owner-store fixture ended the record while waiting. The operation returned 200 and persisted withdrawal despite the current owner read being empty. Re-read ownership under the lock before the transition, including the already-withdrawn answer. This is an instrumented authority change, not a claim that a production owner-transfer workflow was exercised.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_FENCED$J035_WRITE$J035_END\"",
+      "evidence_log_line": "HTTP withdrawal: owner ended at tenant lock, current=false answer=200/withdrawn row=withdrawn repeat=403"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH — the corresponding expiry during the withdrawal lock also commits. Recheck current purpose-bound elevation at the locked write, not only in the controller.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_FENCED$J035_WRITE$J035_END\"",
+      "evidence_log_line": "HTTP withdrawal: proof at locked write=expired answer=200/withdrawn row=withdrawn repeat=403"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC5 Q1/Q2, H1 original stale-batch reproduction CLOSED. backend/src/tenancy-lifecycle/cancellation-billing-stop.helper.ts:34-52 rejects the stale scheduled snapshot when B was withdrawn during A's dispatch. Withdrawal first, with no earlier attempt, returns withdrawn/pending. No B stop was sent, and the later service boundary allowed access.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_HTTP$J035_RACE$J035_END\"",
+      "evidence_log_line": "W first, B in batch while A dispatches: sends=A B=200/withdrawn/pending Bfacts=withdrawn BaccessAfterCutoff=allow"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH — H1 broader FR-018c requirement NOT fully closed. backend/src/tenancy-lifecycle/cancellation-billing-stop.helper.ts:34-55 and cancellation-withdraw.helper.ts:27-35. A worker can commit its claim, pause before invoking the adapter, and then invoke the stop after HTTP has accepted withdrawal. The owner receives an indeterminate warning, but the adapter saw withdrawn. Serialize the handoff with withdrawal through an explicit dispatch state and cancellation-safe provider boundary; distinguish a reserved attempt from a stop already sent.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_HTTP$J035_RACE$J035_END\"",
+      "evidence_log_line": "claim committed -> HTTP 200/withdrawn/indeterminate -> stop invoked at state=withdrawn sends=1 final=withdrawn/stopped facts=withdrawn,billing_stop_stopped accessPastCutoff=allow"
+    },
+    {
+      "kind": "finding",
+      "claim": "H2 PARTIAL — original lost-confirmation failure CLOSED, exclusive dispatch NOT closed. backend/src/tenancy-lifecycle/cancellation-billing-stop.helper.ts:36-46,68-89,115-118. Two workers sharing a snapshot dispatch once, but a fresh scan during the first call dispatches again because the committed row remains pending. Both calls use one effect ID. The first late success now correctly records stopped and one confirmation fact after withdrawal. Add an exclusive in-flight claim with bounded recovery and provider reconciliation. Two dispatches were observed, not two financial settlements.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_HTTP$J035_RACE$J035_END\"",
+      "evidence_log_line": "claim first: sameSnapshotSends=1 afterFreshScanWhileFirstInFlight=2 effectIds=1 withdrawal=200/withdrawn/indeterminate retrySelectedAfterW=0 lateSuccess=withdrawn/stopped replay=stopped events=withdrawn,billing_stop_stopped accessPastCutoff=allow"
+    },
+    {
+      "kind": "pass",
+      "claim": "H3 CLOSED for withdrawal replay — AC1/AC3/AC5 Q4. backend/src/tenancy-lifecycle/tenant-cancellation.controller.ts:110-136 uses the recorded-owner guard and SkipIdempotency. Missing proof followed by fresh proof succeeds on the same intent; repeat produces one withdrawal fact. Expiry, ended ownership and support sessions receive 403 without the cancellation ID.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_FENCED$J035_CASES$J035_END\"",
+      "evidence_log_line": "withdraw review=200 storedId=true foreign=404 sameKey=403,200/withdrawn,200 billing=indeterminate facts=1 expired=403/id:false ended=403/id:false support=403/id:false"
+    },
+    {
+      "kind": "pass",
+      "claim": "H4 CLOSED — apps/portal/src/pages/tenancy-lifecycle/platform/CancellationTermsDraftForm.tsx:28,34-37,71. Notice starts empty and rejects zero. The former preset assertion is restored to the no-default requirement.",
+      "evidence_command": "nice -n 10 ../apps/portal/node_modules/.bin/vitest run --root ../apps/portal --no-cache --maxWorkers=2 --reporter=verbose src/pages/tenancy-lifecycle/platform/__tests__/CancellationTerms.FR-018b.test.tsx",
+      "evidence_log_line": " ✓ src/pages/tenancy-lifecycle/platform/__tests__/CancellationTerms.FR-018b.test.tsx > Cancellation terms > starts with empty notice, refuses less than one day and saves whole numbers only 398ms"
+    },
+    {
+      "kind": "pass",
+      "claim": "H5 CLOSED — backend/src/tenancy-lifecycle/cancellation-withdraw.helper.ts:24,31-41. The actual UPDATE executed against in-memory PGlite after the fixture delayed lock acquisition across the effective time. The database clock refused the transition, preserved scheduled state and wrote no withdrawal fact.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_HTTP$J035_RACE$J035_END\"",
+      "evidence_log_line": "cutoff HTTP/PGlite: enteredBefore=true finishedAfter=true result=409/TENANT.CANCELLATION.CONFLICT row=scheduled facts=0 access=deny"
+    },
+    {
+      "kind": "pass",
+      "claim": "M1/D2 original broker mismatch CLOSED. backend/src/auth/web-credentials/elevation-purpose-routes.ts:97-100 and apps/portal/src/lib/web-session/step-up-broker.ts:55-68. The real broker with BFF mode and successful ceremony callbacks received the actual HTTP refusal code for draft and publication and retried each once. One policy and two audit records resulted.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_HTTP$J035_BROKER$J035_END\"",
+      "evidence_log_line": "BFF HTTP + broker: calls=403/AUTH.ELEVATION.REQUIRED,201/draft,403/AUTH.ELEVATION.REQUIRED,201/approved dialogs=PLATFORM_TENANT_LIFECYCLE,PLATFORM_TENANT_LIFECYCLE policyCount=1 audits=2 final=approved"
+    },
+    {
+      "kind": "pass",
+      "claim": "M2 CLOSED — AC1 first admission. backend/src/tenancy-lifecycle/cancellation-terms.controller.ts:48,56,69,83,100. A rostered holder of the live stored operator grant with no role labels reached organization choice, versions, draft and publication. Repeating publication did not add another policy or audit.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_FENCED$J035_CASES$J035_END\"",
+      "evidence_log_line": "terms labels=0 organizations/list/draft/publish/repeatPublish=200/200/201/201/201 policies=1 audits=2 approved=approved"
+    },
+    {
+      "kind": "pass",
+      "claim": "M3 CLOSED for the four terms proofs. backend/src/common/tenancy/G3.3.cancellation-terms.spec-helper.ts:79-82,119-145,159-168 uses HTTP, substitutes SupabaseGuard for the session and supplies a role label only in the label-only negative case. I invoked the four actual prover matrices and asserted deep equality. The separate owner helper still invokes handlers directly, so I used the independent HTTP probe for owner admission.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$G33_TERMS\"",
+      "evidence_log_line": "publish {\"positive\":\"ADMIT served=1\",\"rosterWithoutTheDuty\":\"403 LIFECYCLE.OPERATION.NOT_GRANTED served=0\",\"rosterWithoutLiveGrant\":\"403 served=0\",\"labelOnly\":\"403 served=0\",\"schoolSession\":\"403 served=0\",\"foreignSession\":\"403 served=0\",\"impersonated\":\"403 served=0\",\"withoutStepUp\":\"403 LIFECYCLE.STEP_UP.REQUIRED served=0\"}"
+    },
+    {
+      "kind": "pass",
+      "claim": "M4 and prior LOW L1 CLOSED. backend/src/subscriptions/subscription-lifecycle.service.ts:89-99 subtracts retries from the existing budget. The bounded spec exercises the cancellation table and actual retries. The changed assertions count retries within the previous ceiling rather than raising it.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/subscriptions/subscription-lifecycle-bounded.spec.ts",
+      "evidence_log_line": "REAL_PRISMA_PGLITE expiry=1500 dunning=1350 retries=150 runs=3 max_items=1100 future_and_nonrenewal_preserved=true"
+    },
+    {
+      "kind": "pass",
+      "claim": "M5 CLOSED. apps/portal/src/pages/tenancy-lifecycle/organization/RecordedCancellation.tsx:40-51,60-66 uses the withdrawal response, not the old review's pending value. The owner sees a restart warning for stopped and a platform-check warning for indeterminate.",
+      "evidence_command": "nice -n 10 ../apps/portal/node_modules/.bin/vitest run --root ../apps/portal --no-cache --maxWorkers=2 --reporter=verbose src/pages/tenancy-lifecycle/organization/__tests__/CancellationWithdraw.FR-018c.test.tsx",
+      "evidence_log_line": " ✓ src/pages/tenancy-lifecycle/organization/__tests__/CancellationWithdraw.FR-018c.test.tsx > owner withdraws a cancellation > warns when the answer reports a stop already under way 66ms"
+    },
+    {
+      "kind": "finding",
+      "claim": "MEDIUM — AC5 Q3. backend/src/tenancy-lifecycle/cancellation-withdraw.helper.ts:27-30 treats any attempted pending stop as indeterminate, including a returned not_configured result. The worker has no further selection for this withdrawn row. Even three later runs did not resolve it. Distinguish definitely unsent attempts from uncertain provider calls.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_HTTP$J035_RACE$J035_END\"",
+      "evidence_log_line": "unconfigured: attempts=1 withdrawal=200/withdrawn/indeterminate nextWorkerSelections=0,0,0 stored=withdrawn/indeterminate reviewScheduled=false facts=withdrawn"
+    },
+    {
+      "kind": "finding",
+      "claim": "MEDIUM — AC5 Q3 continued. A late positive result from the original worker can resolve uncertainty. Otherwise an explicit indeterminate response is not retried even before withdrawal; no bounded resolver or assigned platform reconciliation workflow was established. The owner is told to ask the platform. Add a durable reconciliation task keyed by the stable effect, an accountable operator and a bounded escalation deadline; do not blindly resend.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_HTTP$J035_UNCERTAIN$J035_END\"",
+      "evidence_log_line": "provider unknown: selectionsBeforeWithdrawal=0 withdrawal=200/withdrawn/indeterminate selectionsAfter=0 sends=1 events=billing_stop_indeterminate,withdrawn futureBoundary=allow"
+    },
+    {
+      "kind": "fact",
+      "claim": "Q3 source check. The non-test backend references to the billing-stop state are the worker, withdrawal, DTO, review and cancellation service. There is no separate billing-stop state reconciliation writer in that search.",
+      "evidence_command": "nice -n 10 node -e \"$J035_IDENT\"",
+      "evidence_log_line": "billing_stop_state non-test source: src/tenancy-lifecycle/cancellation-billing-stop.helper.ts,src/tenancy-lifecycle/cancellation-withdraw.helper.ts,src/tenancy-lifecycle/dto/tenant-cancellation.dto.ts,src/tenancy-lifecycle/owner-cancellation-review.helper.ts,src/tenancy-lifecycle/tenant-cancellation.service.ts"
+    },
+    {
+      "kind": "finding",
+      "claim": "MEDIUM, inherited — apps/portal/src/pages/tenancy-lifecycle/platform/CancellationTermsPage.tsx:101,116-118 offers an older draft for publication alongside the newest one. Show only the newest unchanged draft's action. AC3 double-click checks passed for the four buttons with the transport held pending; the draft intent matched its header.",
+      "evidence_command": "nice -n 10 node -e \"$J035_PORTAL\"",
+      "evidence_log_line": "React/jsdom double-click while pending: Confirm withdrawal=1; Cancel service=1; Save draft=1; Publish version 2=1 draftIntentMatchesHeader=true emptyNotice=true queryDrafts=2,1 offers=Publish version 2/Publish version 1"
+    },
+    {
+      "kind": "fact",
+      "claim": "Prior LOW L2: the required provenance annotation is now present at backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:45-49. The cited filename names 155ba26ae9 rather than the reviewed head; this is not evidence that a receipt for bb41dbf15b exists.",
+      "evidence_command": "nice -n 10 node -e \"$J035_LINES\"",
+      "evidence_log_line": "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts 45:// FR-018c withdrawal remains disabled pending owner registration (BM-074). | 46:// merge-receipts/verifier-j035-155ba26ae9.json | 47:// supervisor ruling 2026-12-23, owner confirms before main | 49:operation: 'tenant.cancellation.withdraw',"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC1 method. Real Nest HTTP controllers and route guards, no guard override in the independent harness. BFF identity/elevation and Prisma data were controlled fixtures; withdrawal used the actual SQL in PGlite. Domain business methods were spies for the replay question. This is not a full production application boot or release-admission proof.",
+      "evidence_command": "nice -n 10 node -e \"$J035_COVER\"",
+      "evidence_log_line": "Nest HTTP guardOverrides=0 globals=BffRequestIntakeGuard,SubscriptionGuard,AuthorityGenerationGuard,LifecycleBoundaryGuard,PurposeElevationInterceptor,ResponseInterceptor,IdempotencyInterceptor BFFfixture=true ownerStore=true liveAuthorityResolver=true domainSpy=true prismaFixture=true withdrawalSQLinPGlite=true"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC1 guard order. Review and withdrawal: SupabaseGuard session then RolesGuard recorded owner and path tenant, followed by the lifecycle authority's ownership and elevation check. Cancel has only SupabaseGuard at route level; its current-authority check is in the handler. None of these three is registered in the global elevation-purpose map.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_FENCED$J035_CASES$J035_END\"",
+      "evidence_log_line": "TenantCancellationController review:SupabaseGuard>RolesGuard:unmapped cancel:SupabaseGuard:unmapped withdraw:SupabaseGuard>RolesGuard:unmapped"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC1 terms guard order. All four have SupabaseGuard then RolesGuard checking the live platform grant. The controller checks the roster duty. PurposeElevationInterceptor checks PLATFORM_TENANT_LIFECYCLE for draft and publish before generic idempotency; reads have no write elevation requirement.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_FENCED$J035_CASES$J035_END\"",
+      "evidence_log_line": "CancellationTermsController organizations:SupabaseGuard>RolesGuard:unmapped versions:SupabaseGuard>RolesGuard:unmapped draft:SupabaseGuard>RolesGuard:PLATFORM_TENANT_LIFECYCLE publish:SupabaseGuard>RolesGuard:PLATFORM_TENANT_LIFECYCLE"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1 fresh owner HTTP refusals. No owner record, label alone, school grant alone, sibling-school grant, another tenant, impersonation, missing proof and expired proof all failed review/cancel/withdraw without a cancellation fact. The reservation count is not represented as zero.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_FENCED$J035_CASES$J035_END\"",
+      "evidence_log_line": "owner HTTP review/cancel/withdraw none=403/403/403 labelOnly=403/403/403 schoolOnly=403/403/403 siblingOnly=403/403/403 otherTenant=403/403/403 support=403/403/403 missing=403/403/403 expired=403/403/403 writes 0 ownerReservations 1"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1 positive and AC2 scope. The recorded owner alone, without a school grant or label, completed all three operations. The tenant-wide action does not derive ownership from a school grant. Foreign path, subscription and existing cancellation were refused; the other tenant's row and facts were unaffected.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_HTTP$J035_DETAIL$J035_END\"",
+      "evidence_log_line": "owner record only school=null labels=0 review/cancel/withdraw=200/201/200 foreignPath=403 foreignSub=404/RESOURCE.NOT_FOUND foreignCancellation=404 B=scheduled foreignFacts=0 idsFromA=true"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1 terms fresh HTTP refusals. None, label-only, school, foreign tenant and impersonation were refused by all four routes.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_HTTP$J035_DETAIL$J035_END\"",
+      "evidence_log_line": "terms HTTP org/list/draft/publish none=403/403/403/403 labelOnly=403/403/403/403 school=403/403/403/403 otherTenant=403/403/403/403 support=403/403/403/403 rows=0"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1 terms writes refuse missing proof before reserving an intent.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_FENCED$J035_CASES$J035_END\"",
+      "evidence_log_line": "terms missing 403/AUTH.ELEVATION.REQUIRED 403/AUTH.ELEVATION.REQUIRED reservations 0"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1 terms writes refuse expired proof before reserving an intent.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_FENCED$J035_CASES$J035_END\"",
+      "evidence_log_line": "terms expired 403/AUTH.ELEVATION.REQUIRED 403/AUTH.ELEVATION.REQUIRED reservations 0"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC2 separation of duty. The drafter was refused in two distinct sessions, a version under another tenant returned 404, and the draft was unchanged.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_FENCED$J035_CASES$J035_END\"",
+      "evidence_log_line": "terms same drafter sessionsDistinct=true publish=409/TENANT.CANCELLATION.CONFLICT,409/TENANT.CANCELLATION.CONFLICT foreignVersion=404 state=draft"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC2 newest-only enforcement. backend/src/tenancy-lifecycle/cancellation-terms-publish.helper.ts:45-67,89-90 rejects a superseded draft and mismatched review version. A distinct publisher could approve only the latest reviewed draft.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_HTTP$J035_DETAIL$J035_END\"",
+      "evidence_log_line": "newest terms via HTTP: stale=409/TENANT.CANCELLATION.CONFLICT wrongReview=409/TENANT.CANCELLATION.CONFLICT latest=201/approved states=draft,approved approvals=1"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC2 scope qualification. Platform organization selection is intentionally cross-tenant and bounded, not a school-scoped business query. Version listing and draft intent lookup carry the target tenant. The worker similarly selects across scheduled tenants and then claims by row, tenant, stable effect and version. No sibling-school entitlement to a tenant-owner act was observed.",
+      "evidence_command": "nice -n 10 node -e \"$J035_LINES\"",
+      "evidence_log_line": "backend/src/tenancy-lifecycle/cancellation-terms.service.ts 28:const rows = await this.prisma.tenants.findMany({ | 31:take: 101, | 44:where: { tenant_id: tenantId }, | 45:orderBy: { version: 'desc' }, | 47:take: 100, | 60:await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`cancellation-terms:${tenantId}`}))`; | 62:where: { tenant_id: tenantId, intent_id }, | 82:const row = await tx.tenant_cancellation_policies.create({"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC3 step-up recovery. The same intent after an expired proof succeeds after renewal for all four writes. Repeating cancel and withdrawal produced one cancellation and one withdrawal fact.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_HTTP$J035_REPLAY$J035_END\"",
+      "evidence_log_line": "same-intent expired->fresh draft=403/201 publish=403/201 cancel=403/201/201 withdraw=403/200/200 policies=1 cancellations=1 facts=requested,billing_stop_pending,withdrawn"
+    },
+    {
+      "kind": "finding",
+      "claim": "AC3/AC5 Q4, inherited HIGH — cancellation creation replay is NOT fixed. backend/src/tenancy-lifecycle/tenant-cancellation.controller.ts:84-107 and common/interceptors/idempotency.interceptor.ts:233-235,309-320. After withdrawal the old cancellation key still returned the ID and stale scheduled state after proof expiry or owner loss, while the withdrawal key returned 403. Put current ownership and purpose checks before replay and return the scoped current cancellation state.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_HTTP$J035_REPLAY$J035_END\"",
+      "evidence_log_line": "same-key after withdrawal (cancel vs withdraw) expired=201/id:true/scheduled vs 403/id:false ended=201/id:true/scheduled vs 403/id:false stored=withdrawn"
+    },
+    {
+      "kind": "finding",
+      "claim": "AC3, inherited — the policy-unavailable refusal in backend/src/tenancy-lifecycle/tenant-cancellation.helper.ts:77-83 does not release its reservation. After supplying the missing approved policy, the same key returned IDEMPOTENCY_OUTCOME_INDETERMINATE, while a fresh key succeeded. Mark only demonstrably pre-effect refusals provenNoEffect.",
+      "evidence_command": "PROBE_REV=HEAD NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_BASE$J035_HTTP$J035_DELTA$J035_END\"",
+      "evidence_log_line": "HEAD no policy=409/TENANT.CANCELLATION.POLICY_UNAVAILABLE after published same=409/IDEMPOTENCY_OUTCOME_INDETERMINATE fresh=201/scheduled cancel expired=201 ended=201; domain verify live=201 expired=201 ended=403"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC6 inherited proof using origin/dev's selected implementation modules in the same fixture, not a branch switch. The policy-refusal and cancel replay outcomes above already occur on dev and are not independent reasons to reject this delta.",
+      "evidence_command": "PROBE_REV=origin/dev NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_BASE$J035_HTTP$J035_DELTA$J035_END\"",
+      "evidence_log_line": "origin/dev no policy=409/TENANT.CANCELLATION.POLICY_UNAVAILABLE after published same=409/IDEMPOTENCY_OUTCOME_INDETERMINATE fresh=201/scheduled cancel expired=201 ended=201; domain verify live=201 expired=201 ended=403"
+    },
+    {
+      "kind": "finding",
+      "claim": "AC5 Q4, BM-352 NOT fixed here. backend/src/platform/tenant-lifecycle/domain-claim.controller.ts:60-72,88-148. With expired elevation and no labels, cached request/verify/rotate/remove all returned 201 with the fixture body; fresh requests all returned 403. The four service calls did not increase. Require current owner and elevation before replay on each domain write. This tested the real HTTP admission/cache path with instrumented domain methods, not DNS.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_FENCED$J035_CASES$J035_END\"",
+      "evidence_log_line": "domain after expired labels=0 identical=201+body/201+body/201+body/201+body new=403/403/403/403 serviceCalls=4"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q4 domain qualification: without a retained role label, ended recorded ownership refused the cached and fresh domain requests in this fixture.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_FENCED$J035_CASES$J035_END\"",
+      "evidence_log_line": "domain after ended labels=0 identical=403/403/403/403 new=403/403/403/403 serviceCalls=4"
+    },
+    {
+      "kind": "finding",
+      "claim": "Q4 inherited domain qualification: when a previous owner retains the owner role label, domain verification still returns the cached body after recorded ownership ends. The label is intentionally present only for this negative case.",
+      "evidence_command": "PROBE_REV=HEAD NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_BASE$J035_HTTP$J035_DELTA$J035_END\"",
+      "evidence_log_line": "HEAD domain verify with retained owner label: before=201 after owner loss same=201 body=true fresh=403"
+    },
+    {
+      "kind": "fact",
+      "claim": "The retained-label domain problem is also present on origin/dev. J042 is not being rejudged as a separate merge item.",
+      "evidence_command": "PROBE_REV=origin/dev NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_BASE$J035_HTTP$J035_DELTA$J035_END\"",
+      "evidence_log_line": "origin/dev domain verify with retained owner label: before=201 after owner loss same=201 body=true fresh=403"
+    },
+    {
+      "kind": "finding",
+      "claim": "AC5 Q2, inherited billing risk. backend/src/tenancy-lifecycle/tenancy-lifecycle.module.ts:125 binds the unconfigured adapter. At the service layer, SaaS renewal in subscriptions/lifecycle/saas-renewal.service.ts:82-149 created a collection intent for the same subscription after the cancellation boundary was effective. The pending stop did not set cancel_at_period_end. Enforce the effective cancellation on renewal and collection eligibility. This is a service fixture, not an observed external charge.",
+      "evidence_command": "PROBE_REV=HEAD NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_BASE$J035_HTTP$J035_RENEW$J035_END\"",
+      "evidence_log_line": "HEAD service fixture: effective=true boundary=TENANT.SERVICE.CANCELLED stop=pending cancelAtPeriodEnd=false term=pending_collection intent=pending sameSubscription=true amount=KES/1500.000000"
+    },
+    {
+      "kind": "finding",
+      "claim": "Q2 continued. subscriptions/lifecycle/saas-collection.service.ts:142-170 accepted explicit manual fixture evidence and advanced the subscription term while the cancellation boundary still denied access. Conversely, after accepted withdrawal the tested cancellation boundary allows access, including when a late stop is confirmed. The provider stop is not automatically reversed, so future paid continuity cannot be guaranteed.",
+      "evidence_command": "PROBE_REV=HEAD NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_BASE$J035_HTTP$J035_RENEW$J035_END\"",
+      "evidence_log_line": "HEAD manual fixture evidence: collection=settled term=active periodAdvanced=true events=renewal_requested,renewed boundary=deny"
+    },
+    {
+      "kind": "fact",
+      "claim": "Q2/AC6 inherited proof: origin/dev reproduces the post-effective renewal/collection inconsistency under the same service fixture.",
+      "evidence_command": "PROBE_REV=origin/dev NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_BASE$J035_HTTP$J035_RENEW$J035_END\"",
+      "evidence_log_line": "origin/dev manual fixture evidence: collection=settled term=active periodAdvanced=true events=renewal_requested,renewed boundary=deny"
+    },
+    {
+      "kind": "fact",
+      "claim": "Delta boundary confirmation: the cancellation handler body and domain controller are unchanged against dev; the terms page already offered stale drafts. The previous terms label requirement was replaced by four grant decorators.",
+      "evidence_command": "nice -n 10 node -e \"$J035_IDENT\"",
+      "evidence_log_line": "revision checks: 8fe4ec2f7b termsRequiresLabel=true HEAD grantDecorators=4 cancelBodySameOld=true cancelBodySameDev=true domainSameDev=true termsPageSameOld=true"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC5 Q5 migration. supabase/migrations/20261230031100_36_cancellation_withdrawal_fact.sql:3-9 is the only branch SQL addition against dev. It preserves the four existing facts, adds withdrawn, changes no original dev migration, has no data DML and has no timestamp collision.",
+      "evidence_command": "nice -n 10 node -e \"$CHECK_MIG\"",
+      "evidence_log_line": "SQL 20261230031100_36_cancellation_withdrawal_fact.sql dev-prefix-collisions=0 retained=requested,billing_stop_pending,billing_stop_stopped,billing_stop_indeterminate added=withdrawn removed=0 DML=false dev-trigger=true original-identical=true branchSQL=A supabase/migrations/20261230031100_36_cancellation_withdrawal_fact.sql"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC5 Q5 append-only proof. In isolated in-memory PGlite, the new CHECK with the dev append-only function and trigger admitted all five facts, rejected another value and refused update and deletion. The earlier branch migration is byte-identical under its new timestamp. No persistent migration was applied.",
+      "evidence_command": "nice -n 10 node -e \"$J035_VERIFY_SQL\"",
+      "evidence_log_line": "in-memory PGlite HEAD check + dev trigger: rows=5 unknown=23514 update=42501 delete=42501 identicalToPriorUnderNewTimestamp=true"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC4/AC5 Q6 owner menu and product reads. The owner menu opens tenant.cancel after step-up with stored details. apps/portal/src/pages/tenancy-lifecycle/organization/OwnerServicePage.tsx:31,41,70-77,105-109 derives the tenant and reads the subscription, policy or scheduled cancellation from the product route. No typed identifier is required; the literal tenant name is confirmation.",
+      "evidence_command": "nice -n 10 ../apps/portal/node_modules/.bin/vitest run --root ../apps/portal --no-cache --maxWorkers=2 --reporter=verbose --silent=true src/components/navigation/capability-projection/BP-UX-SURFACE-AUTHORITY-001.ownerScreens.FR-009e.test.tsx",
+      "evidence_log_line": " ✓ src/components/navigation/capability-projection/BP-UX-SURFACE-AUTHORITY-001.ownerScreens.FR-009e.test.tsx > FR-009e the recorded owner reaches the school screens > FR-017b AC1 opens tenant.cancel with stored details only after step-up 387ms"
+    },
+    {
+      "kind": "finding",
+      "claim": "AC4/AC5 Q6 J035 FINAL no. The menu and fresh grant-only journey work, but the requirement that a former or unelevated owner be refused is not met. Missing: current authority on cancellation replay and under the withdrawal lock, current terms authority at write/replay, and an exclusive cancellation-safe billing handoff. Release admission is excluded from this verdict.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only -e \"$J035_HTTP$J035_REPLAY$J035_END\"",
+      "evidence_log_line": "same-key after withdrawal (cancel vs withdraw) expired=201/id:true/scheduled vs 403/id:false ended=201/id:true/scheduled vs 403/id:false stored=withdrawn"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6 backend cancellation FR-018.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/tenancy-lifecycle/tenant-cancellation.FR-018.spec.ts",
+      "evidence_log_line": "Tests:       9 passed, 9 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6 backend withdrawal FR-018c.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/tenancy-lifecycle/tenant-cancellation.FR-018c.spec.ts",
+      "evidence_log_line": "Tests:       10 passed, 10 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6 backend terms FR-018b.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/tenancy-lifecycle/cancellation-terms.FR-018b.spec.ts",
+      "evidence_log_line": "Tests:       3 passed, 3 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6 backend subscription scheduler bounds.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/subscriptions/subscription-lifecycle-bounded.spec.ts",
+      "evidence_log_line": "Tests:       9 passed, 9 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6 portal terms FR-018b.",
+      "evidence_command": "nice -n 10 ../apps/portal/node_modules/.bin/vitest run --root ../apps/portal --no-cache --maxWorkers=2 --reporter=verbose src/pages/tenancy-lifecycle/platform/__tests__/CancellationTerms.FR-018b.test.tsx",
+      "evidence_log_line": "      Tests  3 passed (3)"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6 portal withdrawal FR-018c.",
+      "evidence_command": "nice -n 10 ../apps/portal/node_modules/.bin/vitest run --root ../apps/portal --no-cache --maxWorkers=2 --reporter=verbose src/pages/tenancy-lifecycle/organization/__tests__/CancellationWithdraw.FR-018c.test.tsx",
+      "evidence_log_line": "      Tests  3 passed (3)"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6 portal cancellation FR-018.",
+      "evidence_command": "nice -n 10 ../apps/portal/node_modules/.bin/vitest run --root ../apps/portal --no-cache --maxWorkers=2 --reporter=verbose src/pages/tenancy-lifecycle/platform/__tests__/TenantCancellation.FR-018.test.tsx",
+      "evidence_log_line": "      Tests  4 passed (4)"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6 portal recorded-owner navigation FR-009e.",
+      "evidence_command": "nice -n 10 ../apps/portal/node_modules/.bin/vitest run --root ../apps/portal --no-cache --maxWorkers=2 --reporter=verbose --silent=true src/components/navigation/capability-projection/BP-UX-SURFACE-AUTHORITY-001.ownerScreens.FR-009e.test.tsx",
+      "evidence_log_line": "      Tests  9 passed (9)"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC6 focused spec total. No failing named spec in these eight files. The FIX verdict is based on the reproduced behavioral failures, not an inherited suite red.",
+      "evidence_command": "nice -n 10 node -e 'const jest=[9,10,3,9],vitest=[3,3,4,9];console.log(`focused-spec tally from logged counts: Jest=${jest.join(\"+\")} Vitest=${vitest.join(\"+\")} tests=${[...jest,...vitest].reduce((a,b)=>a+b)} files=${jest.length+vitest.length}`)'",
+      "evidence_log_line": "focused-spec tally from logged counts: Jest=9+10+3+9 Vitest=3+3+4+9 tests=50 files=8"
+    },
+    {
+      "kind": "fact",
+      "claim": "Verification limit: no full cancellation-journey.repo-contract.test.ts or whole G3.3 suite result is claimed. Their shared fixture launches a separate PGlite server process, excluded by this job's no-database-server limit. The targeted G3.3 provers and in-process PGlite checks were used instead. Live provider execution, live DNS, real parallel database connections, browser end-to-end and release admission remain unverified.",
+      "evidence_command": "nice -n 10 node -e \"$J035_LINES\"",
+      "evidence_log_line": "backend/src/release-authority/testing/release-authority-pglite.fixtures.ts 22:const child = spawn( | 24:[join(__dirname, 'release-authority-pglite.server.mjs')],"
+    },
+    {
+      "kind": "fact",
+      "claim": "Verified the requested head, clean whitespace checks against the previous review and dev merge base, and an empty final git status --porcelain. No checkout edits or commits.",
+      "evidence_command": "git diff --check 8fe4ec2f7b..HEAD && git diff --check origin/dev...HEAD && test -z \"$(git status --porcelain)\" && printf 'HEAD=%s previous=%s origin/dev=%s diff-check=clean status=clean\\n' \"$(git rev-parse HEAD)\" \"$(git rev-parse --short=10 8fe4ec2f7b)\" \"$(git rev-parse origin/dev)\"; git status --porcelain",
+      "evidence_log_line": "HEAD=bb41dbf15bd5f09340b057e29a4945c2296dfebf previous=8fe4ec2f7b origin/dev=7e919396be860efff59fe660190050cb24819fe0 diff-check=clean status=clean"
+    }
+  ],
+  "changed_files": [],
+  "commits": [],
+  "open_questions": [
+    "Who owns billing-stop reconciliation when no positive provider confirmation returns, and what is the maximum allowed resolution time? No bounded resolution path was demonstrated."
+  ]
+}
+```

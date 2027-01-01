@@ -1,0 +1,58 @@
+done | VERDICT: FIX
+J088 FINAL no; J104 FINAL no. Independent read-only verification completed. School isolation, transaction-time authorization, duplicate physical occupancy, incorrect charge applicability and consumed no-effect intents require repair. Exam arrangements are incomplete and require the same authorization repair before landing.
+- fact Reviewed head.
+- fact Three-dot comparison merge base.
+- fact HTTP probe boundary: session stub only, real global MFA and idempotency, PGlite and in-memory business storage.
+- pass AC1 POST hostels: stored grants admit without labels; all specified denial cases refuse.
+- pass AC2 hostel and stay approvals require a different principal, not merely another session.
+- finding HIGH AC2: sibling semester and programme accepted under school A authority; scope semester links and programme membership to the hostel school.
+- finding HIGH AC2: school A can read the moved learner's current school B name. The actual response also uses nextCursor.
+- finding HIGH AC2: approval persisted after revocation at transaction entry.
+- finding HIGH AC2/AC5: check-in permits two physically occupied beds for one learner without checkout.
+- finding HIGH AC3: refusal against a draft hostel consumes the key even after approval.
+- pass AC3 successful replay retains one effect and rechecks expired and revoked authority.
+- pass AC4 the five housing list routes answer a grant holder without user_roles.
+- finding MEDIUM AC4: verified named capability mapping is missing; staging does not publish the dedicated exam list.
+- finding AC4 the named grant is visible but verified namedAt returns no housing draft capability even against those requirement IDs.
+- finding J088 FINAL no: the portal offers no hostel details amendment action.
+- finding J104 FINAL no: no semester or policy selection in the draft payload and no charge action.
+- finding MEDIUM: stays incorrectly reads next_cursor and the room picker reads only the first 100 rooms.
+- finding MEDIUM: the hostel management room list also stops at 100.
+- pass AC5 concurrent requests did not exceed room capacity in the local HTTP harness.
+- finding MEDIUM AC5: overlapping intervals are counted in aggregate rather than by peak simultaneous occupancy.
+- fact Money probes call the actual charge service with in-memory persistence, not an admitted production endpoint.
+- pass AC5 concurrent issuers and replay return the same invoice; cancellation and a second charge after moving are refused, the original invoice is identified, and the simulated partial payment is retained.
+- pass AC5 cancellation after simulated finance void did not resurrect the invoice or issue a second one.
+- finding HIGH AC5: the accommodation writer bills a mismatched term rejected by finance, even with an eligible grade.
+- finding HIGH AC5: a grade-inapplicable item was invoiced despite no applicable finance line.
+- finding HIGH AC5: a superseded version issued a more expensive invoice.
+- finding AC5 using the joined closeMembership helper leaves an allocated stay chargeable after programme withdrawal.
+- pass The HTTP charge operation refused admission and created no invoice.
+- finding MEDIUM: hostel issue lacks the shared fee-write fresh-factor metadata.
+- pass Exam detail requires current school authority and current proof, not a role label.
+- pass Exam request replay, private reason minimization and different-person approval worked in the probe.
+- finding HIGH: exam approval rejects stale drafts but saves after approval authority is revoked at transaction entry.
+- fact All housing catalogue rows require manifest admission.
+- fact All exam arrangement catalogue rows require manifest admission.
+- fact The charge route uses separate finance applicability and capability guards.
+- fact Both hostage-scope migration files are additions, not edits to dev migrations.
+- fact Existing session-elevation migration differs only in comments, identical to the excluded fees head.
+- fact Existing finance migration differs only in comments, identical to the excluded fees head.
+- finding LOW: the explicit transaction commits at line 168 before the semester date backfill at line 172.
+- pass AC6 housing FR-019.
+- pass AC6 accommodation charges FR-016.
+- pass AC6 allocations FR-015.
+- pass AC6 hostels FR-014.
+- pass AC6 PGlite hostel author, proposal and withdrawal contract.
+- pass AC6 accommodation FR-017/018.
+- pass AC6 exam HTTP.
+- pass AC6 exam menu projection.
+- pass AC6 finance billed helper.
+- pass AC6 student membership release.
+- pass AC6 housing portal.
+- pass AC6 exam portal.
+- fact Focused test receipt total.
+- pass Backend nonincremental type check passed on retry through the heavy lane.
+- pass Portal application type check passed.
+- fact Read-only verification ended with a clean worktree.
+OPEN: []

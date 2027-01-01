@@ -1,0 +1,3 @@
+# J001 and P1-54: why two checks answered FIX (2026-12-31)
+Each round repaired the act it was shown. The causes are three: the class is counted in ONE of the two stores that hold learners; who may act is decided before the lock and not at all on a replay; and a refusal is treated as an unknown outcome. The checks of a named approver do not pass through the guard that asks for the second factor.
+Rule for round 3: one function answers "how many live seats are taken", for both stores, under the section lock, and every act that adds a learner to a section calls it, the publication of a link included. AC-D of the brief for the rest.

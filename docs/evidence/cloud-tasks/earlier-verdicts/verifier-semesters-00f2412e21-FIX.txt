@@ -1,0 +1,77 @@
+done | VERDICT: FIX
+J094 FINAL NO. Cross-school semester use, writes after grant withdrawal, self-discontinuation and duplicate legacy membership require repair. Independent read-only verification; no release admission.
+- fact Exact candidate checked.
+- fact Comparison base is origin/dev.
+- finding HIGH AC2: school A's semester opens the unpublished school B offering's legacy registration window and binds its grade term. university-registration-sources.helper.ts:212, university-registration-period-window.helper.ts:84 and grades-enrollments-period.helper.
+- finding HIGH AC2: publication succeeded after grant withdrawal at transaction entry. Recheck the live school grant in university-academic-period.service.ts:62 before effects.
+- finding HIGH AC2: enrolment, membership and number were written after grant withdrawal. Recheck authority in tertiary-enrolment.service.ts:89 and tertiary-identifier.service.ts:116.
+- finding HIGH AC2: real progression route and RolesGuard over the test store allowed a self-linked discontinuation when learner_user_id was omitted. Resolve stored identity and require independent grant authority at tertiary-progression.service.ts:107-110,178-179.
+- finding HIGH Q4: the existing university-write.controller.ts:53 route was disabled by the production-mode gate but admitted a role-only duplicate in development. Explicitly disable the legacy writer in all modes.
+- fact The legacy university writer and progression controller were not changed; the branch adds the membership effects with which they interact.
+- finding MEDIUM: period-publication.helper.ts:46-59 admits an older unchanged draft over the newest one. Require current draft identity. The supersession did reuse the same semester ID.
+- finding MEDIUM AC3: keyed calendar refusal poisoned the key despite no calendar effect; body intent succeeded and replayed once the year was supplied. Use a proven-no-effect refusal where rollback is established.
+- finding MEDIUM AC3: the accepted-offer transition also leaves a refused keyed request indeterminate; the body intent produced one effect and the same admission number.
+- fact LOW: the historical session-elevations migration differs only in comments, in the joined lane.
+- fact AC1: all nine scoped tertiary bindings have the same real route guard order; NONE is their census classification, not absence of guards.
+- fact AC1 HTTP probe order and initial successes; authentication snapshot and Prisma persistence were doubles, not a live sign-in or database.
+- fact AC1: grant-only admission; no grant, label only, foreign tenant, sibling school and support refusals across all nine routes. The support case made no grant reads. Missing/expired proof used the SQL-window double.
+- fact AC1: draft has no MFA requirement; publish and enrolment require MFA.
+- fact AC1-2: isolated draft duty can draft and read without proof but not publish. Publication replay rechecks expiry and revocation.
+- fact AC1-2: isolated enrolment duty rechecks expiry and revocation on keyed replay.
+- fact Q2: author refused publication even with a different session.
+- fact AC2: self-linked enrolment refused from a second session; another holder admitted.
+- fact Q1: two competing overlapping HTTP publishers over a serialized transaction double left one version, link and semester. Not a PostgreSQL race receipt.
+- fact Q1/Q3: semester projection and membership creation are inside their respective transactions. Admission number allocation follows commitment.
+- fact Q3: two holders racing for one accepted offer left one enrolment, active membership and admission number; registration membership read succeeded in A and failed in B.
+- fact Q3: picker did not list an unaccepted offer; an accepted offer disappeared after commitment and the number matched readback.
+- fact Q3: the enrolment and admission identifier have unique scoped identities, but the new active-membership index excludes unlinked legacy rows.
+- fact Q3: examination registration checks exam period and student scope and stores course registration ID; this is not proof of a direct programme-membership check.
+- fact AC4/Q6: both menu entries are present.
+- finding J094 FINAL NO: the calendar form still requires a typed key. Supply a governed selector or generated identity.
+- finding J094 FINAL NO: grant-only upstream programme, application, offer and policy ceremonies are not established. Replace role-only prerequisites with the corresponding approved capability boundaries.
+- fact Portal direct application references found were packet and decision calls, not the complete offering, submission and response chain.
+- finding J104 still needs governed hostel/room/allocation writes and a semester-rate charging path. The semester link is not consumed outside its writer in the matched backend source.
+- fact J104 hostel controller currently exposes a list; allocation schema has membership, semester and amount fields.
+- pass Academic-period spec, including J094-AC1 real route.
+- pass BM-348-AC1 programme enrolment HTTP spec.
+- pass Enrolment service spec.
+- pass Progression service spec.
+- pass Tertiary admission/progression acceptance spec.
+- pass Feature 84 admission rows.
+- pass Registration window helper spec.
+- pass Academic-period response shape.
+- pass Enrolment response shape.
+- pass FR-007 catalogue pins.
+- pass Release registration repo contract.
+- pass Portal programme calendar transport-double spec.
+- pass Portal tertiary menu spec.
+- pass Shared portal second-factor resend transport spec; not a separate verdict on the joined lane.
+- fact AC6: named census specs, teaching declarations and J075 feature-flag source were unchanged.
+- fail G2.6 candidate red.
+- fact G2.6 inherited: four batch mutation bindings already typed on dev are still expected as uncatalogued.
+- fail G3.3 scope candidate red.
+- fail G3.3 first-half candidate enumeration red.
+- fact G3.3 first-half inherited omissions and dev build-catalogue comparison.
+- fact Exact nine new scope/first-half omissions. Add the stored-capability decider and evidence rows, not an exemption.
+- fail G5.5 candidate compiled-route pin red.
+- fact Dev source-overlay measurements match G3.3 scope and G5.5 pins. The combined comparison command subsequently timed out; the candidate measurement was run independently.
+- fact New G3.3 scope and G5.5 totals at head.
+- fail INV-AUTHZ-350 candidate red.
+- fact INV-AUTHZ-350 inherited unlisted-route set on dev.
+- fact INV-AUTHZ-350 candidate set has the identical count and digest.
+- fail Production admission census new failure at production-mode-admission-census.spec.ts:849.
+- fact Exact four new build-catalogue omissions and candidate first-half count.
+- fact Dev matrix covers the catalogue IDs.
+- fact Candidate matrix also lacks the nine new entries. Regenerate through the approved finish workflow.
+- fail Portal screens-a11y J075 candidate red.
+- fail Portal capability census candidate red.
+- fact Capability census inherited expressions on dev.
+- fact Candidate has the same four expressions.
+- fail Teacher declaration candidate reds.
+- fact Inherited teacher mismatches under dev operations and catalogue.
+- fact Head has the same teacher mismatches.
+- fail FR-010 candidate exact navigation snapshot red.
+- fact Dev already has two FR-010 omissions and the J075 get/request mismatch.
+- fact The two tertiary menu bindings are new FR-010 omissions; J075 is unchanged.
+- fact Final worktree has no changes.
+OPEN: ['Real PostgreSQL migration replay and concurrent transaction behavior were not verified under the database restrictions.', 'The complete empty-institution browser journey and live release admission were not exercised.', 'Baseline classifications use exact-ref source comparisons and compiled measurements rather than a separate full baseline test run.']

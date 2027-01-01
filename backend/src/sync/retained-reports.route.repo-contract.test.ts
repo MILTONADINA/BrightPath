@@ -337,3 +337,167 @@ it('AC3 pins both reads beside the FR-032 creation refusal, with no revoke route
   expect(new Set(rows.map((row) => row.catalogue_operation_id)).size).toBe(3);
   for (const row of rows) expect(validateCatalogueEntry(row)).toEqual([]);
 });
+
+// ── J203 (BM-345): the retention rule and the create lane ─────────────────
+// A person who holds only the stored grant, with no role label, reaches the
+// rule lane and finishes the act; no client-side preflight is involved.
+
+const rulePath = '/api/v1/sync/retention-rules';
+let ruleDrafts = '';
+let rulePublish = '';
+
+async function rulePeople() {
+  if (!ruleDrafts) ruleDrafts = await staff('reports.retention.draft');
+  if (!rulePublish) rulePublish = await staff('reports.retention.publish');
+}
+
+async function postTo(url: string, body: unknown) {
+  // Pace requests under the real short-window throttle.
+  await new Promise((resolve) => setTimeout(resolve, 270));
+  return request(app.getHttpServer()).post(url).send(body);
+}
+
+async function draftRule(sub: string, periodDays = 7) {
+  caller = { sub, tenant_id: tenantId };
+  proven = true;
+  return postTo(`${rulePath}/draft`, {
+    period_days: periodDays,
+    lawful_basis: 'LEGAL_OBLIGATION',
+    basis_reason: 'Statutory retention of finance exports',
+    intent_id: randomUUID(),
+  });
+}
+
+async function publishRule(ruleId: string, version: number, sub = rulePublish) {
+  caller = { sub, tenant_id: tenantId };
+  proven = true;
+  return postTo(`${rulePath}/publish`, {
+    rule_id: ruleId,
+    reviewed_version: version,
+    intent_id: randomUUID(),
+  });
+}
+
+async function keepReport(identity: string, intent?: string) {
+  caller = { sub: holder, tenant_id: tenantId };
+  proven = true;
+  await new Promise((resolve) => setTimeout(resolve, 270));
+  const req = request(app.getHttpServer())
+    .post(path)
+    .send({ report_kind: 'finance.export', as_of_identity: identity, intent_id: intent ?? randomUUID() });
+  if (intent) req.set('Idempotency-Key', intent);
+  return req;
+}
+
+it('AC1 the rule lane reaches the server for grant holders alone', async () => {
+  await rulePeople();
+  const draft = await draftRule(ruleDrafts);
+  expect(draft.status).toBe(201);
+  expect(draft.body.data).toMatchObject({
+    state: 'draft',
+    version: 1,
+    period_days: 7,
+    lawful_basis: 'LEGAL_OBLIGATION',
+  });
+  const published = await publishRule(draft.body.data.id, 1);
+  expect(published.status).toBe(201);
+  expect(published.body.data).toMatchObject({ state: 'live', version: 1 });
+  caller = { sub: rulePublish, tenant_id: tenantId };
+  proven = true;
+  await new Promise((resolve) => setTimeout(resolve, 270));
+  const state = await request(app.getHttpServer()).get(rulePath);
+  expect(state.status).toBe(200);
+  expect(state.body.data.live).toMatchObject({ version: 1, period_days: 7 });
+});
+
+it('AC2 the author of a draft is not its judge, and the end stops new keeps', async () => {
+  await rulePeople();
+  const draft = await draftRule(ruleDrafts);
+  const ruleId = draft.body.data.id;
+  const self = await publishRule(ruleId, 1, ruleDrafts);
+  expect(self.status).toBe(409);
+  expect(self.body.code).toBe('TENANT.RESTRICTION.CONFLICT');
+  const published = await publishRule(ruleId, 1);
+  expect(published.status).toBe(201);
+  expect(published.body.data).toMatchObject({ state: 'live', version: 1 });
+  caller = { sub: ruleDrafts, tenant_id: tenantId };
+  proven = true;
+  await new Promise((resolve) => setTimeout(resolve, 270));
+  const ended = await postTo(`${rulePath}/terminate`, {
+    reason: 'Superseded by counsel',
+    intent_id: randomUUID(),
+  });
+  expect(ended.status).toBe(201);
+  expect(ended.body.data.live).toBeNull();
+  const refused = await keepReport('after-end');
+  expect(refused.status).toBe(404);
+  expect(refused.body.code).toBe('RELEASE.OPERATION.DISABLED');
+});
+
+it('AC2 the create reads the live rule in one transaction and stores its version', async () => {
+  await rulePeople();
+  const draft = await draftRule(ruleDrafts, 7);
+  await publishRule(draft.body.data.id, 1);
+  const intent = randomUUID();
+  const kept = await keepReport('finance-q4', intent);
+  expect(kept.status).toBe(201);
+  expect(kept.body.data).toMatchObject({
+    reportKind: 'finance.export',
+    asOfIdentity: 'finance-q4',
+    readAuthority: 'NOT_RENEWED',
+    retentionRuleVersion: 1,
+  });
+  const replay = await keepReport('finance-q4', intent);
+  expect(replay.status).toBe(201);
+  expect(replay.body.data.reportId).toBe(kept.body.data.reportId);
+  const conflict = await keepReport('finance-q3', intent);
+  expect(conflict.status).toBe(409);
+  expect(conflict.body.code).toBe('LIFECYCLE.INTENT.CONFLICT');
+});
+
+it('AC2 a refusal before the first write carries provenNoEffect, so the key works once the cause is gone', async () => {
+  await rulePeople();
+  caller = { sub: holder, tenant_id: tenantId };
+  proven = true;
+  const dead = randomUUID();
+  const refused = await keepReport('finance-q1', dead);
+  expect(refused.status).toBe(404);
+  expect(refused.body.code).toBe('RELEASE.OPERATION.DISABLED');
+  const draft = await draftRule(ruleDrafts, 7);
+  await publishRule(draft.body.data.id, 1);
+  const kept = await keepReport('finance-q1', dead);
+  expect(kept.status).toBe(201);
+});
+
+it('AC2 the create lane refuses without the capability and for a support session', async () => {
+  await rulePeople();
+  const draft = await draftRule(ruleDrafts, 7);
+  await publishRule(draft.body.data.id, 1);
+  caller = { sub: bare, tenant_id: tenantId };
+  proven = true;
+  await new Promise((resolve) => setTimeout(resolve, 270));
+  const noGrant = await request(app.getHttpServer())
+    .post(path)
+    .send({ report_kind: 'finance.export', as_of_identity: 'finance-q2', intent_id: randomUUID() });
+  expect(noGrant.status).toBe(403);
+  caller = { sub: holder, tenant_id: tenantId, actorSub: randomUUID() };
+  proven = true;
+  await new Promise((resolve) => setTimeout(resolve, 270));
+  const support = await request(app.getHttpServer())
+    .post(path)
+    .send({ report_kind: 'finance.export', as_of_identity: 'finance-q2', intent_id: randomUUID() });
+  expect(support.status).toBe(403);
+});
+
+it('AC3 the rule catalogue rows validate beside the retained reads', () => {
+  const rows = RELEASE_CATALOGUE_ENTRIES.filter((row) =>
+    row.binding.includes(rulePath),
+  );
+  expect(rows.map((row) => row.catalogue_operation_id).sort()).toEqual([
+    'sync.retention_rule.draft',
+    'sync.retention_rule.publish',
+    'sync.retention_rule.state',
+    'sync.retention_rule.terminate',
+  ]);
+  for (const row of rows) expect(validateCatalogueEntry(row)).toEqual([]);
+});

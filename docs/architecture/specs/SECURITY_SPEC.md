@@ -455,6 +455,15 @@ export bytes to a later caller. Redemption itself refuses a spent capability
 (`RIGHTS.EXPORT.CAPABILITY_INVALID` / `RIGHTS.EXPORT.ISSUE_REPLAYED`). Grants
 for those routes are empty until OWNER-GRANT-001.
 
+Security-record exemption (feature 33, PROVISIONAL). The writes of entry
+procedures, retention policies, work-order type drafts, round assignments and
+`POST /security-ops/guard-rounds/schools/:schoolId` carry `@SkipIdempotency()`.
+A replay view has no actor, so a cached answer could outlive the grant, naming
+or second factor that admitted it. Each service instead reads the live authority
+first and replays from its own stored intent or record id; the same intent with
+other content is refused. Proof:
+`backend/src/security-ops/security-facilities-b0101.http.spec.ts`.
+
 Expected implementation and evidence surfaces include
 `backend/src/common/interceptors/idempotency.interceptor.ts`, its behavioral
 spec, `backend/prisma/schema.prisma` (`idempotency_keys`), and the ordered

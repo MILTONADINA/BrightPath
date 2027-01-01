@@ -38,6 +38,7 @@ import { SecurityGovernanceModule } from './security-governance.module';
 import { SecurityOpsModule } from './security-ops.module';
 import { IdempotencyInterceptor } from '../common/interceptors/idempotency.interceptor';
 import { ELEVATION_ROW, isElevationRead } from './security-step-up.spec-helper';
+import { stepUpRequired } from './security-step-up.helper';
 
 const SECOND = '30000000-0000-4000-8000-0000000000a3';
 const SIBLING_ADMIN = '30000000-0000-4000-8000-0000000000a1';
@@ -438,6 +439,12 @@ describe('AC step-up: drafting an incident-evidence retention policy', () => {
   });
 });
 
+describe('AC a step-up refusal says nothing had an effect', () => {
+  it('carries provenNoEffect', () => {
+    expect(stepUpRequired()).toMatchObject({ provenNoEffect: true });
+  });
+});
+
 describe('AC newest draft only', () => {
   it('refuses the older of two drafts of one version', async () => {
     holds(PERSON, 'security.visitor.record');
@@ -522,6 +529,23 @@ describe('AC a guard round records its school', () => {
     };
     await post(at(SCHOOL), round()).expect(403);
     expect(rounds()).toEqual([]);
+  });
+});
+
+describe('AC a guard round reads its factor under the lock', () => {
+  it('refuses a factor-bound grant once the store has no live proof', async () => {
+    holds(PERSON, 'security.round.record');
+    const grant = (w.db.access_grants.rows as Record<string, unknown>[]).find(
+      (row) => row.principal_id === PERSON && row.role === null,
+    )!;
+    grant.mfa_condition = 'REQUIRED';
+    caller = PERSON;
+    factorProven = true; // the request snapshot alone proves nothing
+    elevated = false;
+    await post(at(SCHOOL), round()).expect(403);
+    expect(rounds()).toEqual([]);
+    elevated = true;
+    await post(at(SCHOOL), round()).expect(201);
   });
 });
 
@@ -615,6 +639,44 @@ describe('AC a round with no school recorded is never issued on', () => {
     expect(codeOf(refused.body)).toBe('SECURITY_ROUND_SCHOOL_NOT_RECORDED');
     await post(ISSUE, issue(body.id)).expect(201);
     expect(records.rows('security_round_assignments')).toHaveLength(1);
+  });
+
+  it('issues and revokes nothing once the naming is withdrawn, also as a replay', async () => {
+    caller = PERSON;
+    const recorded = round();
+    await post(at(SCHOOL), recorded).expect(201);
+    caller = SECOND;
+    const body = issue(recorded.id);
+    const assignments = () => records.rows('security_round_assignments');
+    const revocation = {
+      id: randomUUID(),
+      reason_reference: 'revoke-1',
+      evidence_reference: 'note-2',
+    };
+    const restore = () => {
+      whileWaiting = () => undefined;
+      (w.db.access_grant_revocations.rows as unknown[]).length = 0;
+    };
+
+    whileWaiting = () => withdraw(SECOND);
+    await post(ISSUE, body, body.id).expect(403);
+    expect(assignments()).toHaveLength(0);
+    restore();
+    await post(ISSUE, body, body.id).expect(201);
+    withdraw(SECOND);
+    await post(ISSUE, body, body.id).expect(403);
+    restore();
+
+    const url = `${ISSUE}/${body.id}/revoke`;
+    const revoked = () => records.rows('security_round_assignment_revocations');
+    whileWaiting = () => withdraw(SECOND);
+    await post(url, revocation, revocation.id).expect(403);
+    expect(revoked()).toHaveLength(0);
+    restore();
+    await post(url, revocation, revocation.id).expect(200);
+    withdraw(SECOND);
+    await post(url, revocation, revocation.id).expect(403);
+    expect(revoked()).toHaveLength(1);
   });
 
   it('gives the lists to the named approver only', async () => {

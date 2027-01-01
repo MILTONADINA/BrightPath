@@ -4,11 +4,17 @@ import {
   ForbiddenException,
   Get,
   Param,
+  ParseUUIDPipe,
   Post,
   Request,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { Request as ExpressRequest } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { SkipIdempotency } from '../common/skip-idempotency.decorator';
@@ -17,7 +23,6 @@ import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   GuardRoundRecorded,
   GuardRoundSchoolList,
-  GuardRoundSchoolParam,
 } from './dto/security-guard-rounds.dto';
 import { CreateSecurityRoundDto } from './dto/security-ops.dto';
 import { SecurityGuardRoundsService } from './security-guard-rounds.service';
@@ -46,14 +51,15 @@ export class SecurityGuardRoundsController {
   // Replayed by the service's own intent, after the live authority read.
   @SkipIdempotency()
   @ApiOperation({ summary: 'Record a guard round for a school' })
+  @ApiParam({ name: 'schoolId', format: 'uuid' })
   @ProjectedResponse(GuardRoundRecorded, { created: true })
   record(
-    @Param() path: GuardRoundSchoolParam,
+    @Param('schoolId', ParseUUIDPipe) schoolId: string,
     @Body() dto: CreateSecurityRoundDto,
     @Request() req: ExpressRequest,
   ) {
     const { tenantId, userId, sessionId } = actor(req);
-    return this.rounds.record(tenantId, userId, path.schoolId, dto, sessionId);
+    return this.rounds.record(tenantId, userId, schoolId, dto, sessionId);
   }
 }
 

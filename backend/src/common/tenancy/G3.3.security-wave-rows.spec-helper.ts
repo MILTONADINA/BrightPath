@@ -813,7 +813,7 @@ const CASES: Readonly<Record<string, Case>> = {
   'security.round.school.record': {
     capable: true,
     args: (_target, who) => [
-      { schoolId: who === 'sibling' ? LEAF_A2 : LEAF_A1 },
+      who === 'sibling' ? LEAF_A2 : LEAF_A1,
       { id: NEW_ID, checkpoint: 'Gate A' },
     ],
     label: written('security_rounds'),

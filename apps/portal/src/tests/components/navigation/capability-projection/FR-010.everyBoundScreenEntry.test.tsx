@@ -96,6 +96,9 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/academic/selections',
   '/platform-admin/cohort-members',
   '/platform-admin/cancellation-terms',
+  // Lead b0101 platform payments: pending operations, on no release list.
+  '/finance/platform-payments',
+  '/platform-admin/payments',
 ];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */

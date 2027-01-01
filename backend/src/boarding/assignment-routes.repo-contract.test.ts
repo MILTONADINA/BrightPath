@@ -1,3 +1,4 @@
+import { EmploymentRelationshipsReadService } from '../staff/employment-relationships-read.service';
 import { ownDietScreen } from '../ux-journeys/record-screen-publication.helper';
 import { BoardingDietLimitsModule } from './boarding-diet-limits.module';
 import { summariseDeclaredDietLimits } from './boarding-diet-limit-summary.helper';
@@ -421,6 +422,21 @@ function assignmentCases(entry: (typeof items)[number]): void {
       (issued.body as { data: { id: string } }).data.id,
     );
     await expect(stored()).resolves.toEqual([school]);
+    // J164: the employment record the school reads shows the assignment.
+    if (entry.name === 'staff') {
+      const record = await new EmploymentRelationshipsReadService(
+        prisma,
+        {} as never,
+      ).findOne(
+        tenant,
+        { tenantWide: false, organizationIds: [school] },
+        employment,
+        [],
+      );
+      expect(record.assignments).toEqual([
+        expect.objectContaining({ target_id: department }),
+      ]);
+    }
   });
 
   it(`${entry.ac}-AC12: the named person picks every reference from a list of this school and reads names in the history`, async () => {

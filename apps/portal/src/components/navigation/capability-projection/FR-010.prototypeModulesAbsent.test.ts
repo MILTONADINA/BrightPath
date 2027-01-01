@@ -326,6 +326,8 @@ describe('FR-010 prototype modules stay absent', () => {
       // J166 (b0101 nw-12): calls only /platform/offline-boundaries; live
       // operator only, no release list changes.
       ['/platform-admin/offline-boundaries', 'BP-TENANT-PROVISION-001'],
+      // J169 (b0101 nw-12): calls only /report-cards/deliveries; not released.
+      ['/records/report-card-delivery', 'record-boundaries.report-card.issue'],
       // Reviewed (b0101): PaymentsReceipts reads only GET /finance/payments,
       // admitted by the named school grant finance.report.view.
       ['/finance/payments', 'finance.report.view'],

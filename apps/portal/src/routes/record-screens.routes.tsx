@@ -14,6 +14,7 @@ const LearnerRecordsPage = lazyWithRetry(() => import('@/pages/record-screens/Le
 const LearningAccessPage = lazyWithRetry(() => import('@/pages/record-screens/access/LearningAccessPage'), 'LearningAccessPage');
 const StaffRecordsPage = lazyWithRetry(() => import('@/pages/record-screens/StaffRecordsPage'), 'StaffRecordsPage');
 const AlumniCostApprovalsPage = lazyWithRetry(() => import('@/pages/record-screens/AlumniCostApprovalsPage'), 'AlumniCostApprovalsPage');
+const ReportCardDeliveryPolicyPage = lazyWithRetry(() => import('@/pages/record-screens/ReportCardDeliveryPolicyPage'), 'ReportCardDeliveryPolicyPage');
 const ParticipationDefinitionsPage = lazyWithRetry(
   () => import('@/pages/record-screens/ParticipationDefinitionsPage'),
   'ParticipationDefinitionsPage',
@@ -35,5 +36,6 @@ export const recordScreenRoutes: RouteObject[] = [
   rbacRoute('/lms/governed-records', LmsGovernedRecordsPage),
   rbacRoute('/records/staff', StaffRecordsPage),
   rbacRoute('/records/alumni-cost-approvals', AlumniCostApprovalsPage),
+  rbacRoute('/records/report-card-delivery', ReportCardDeliveryPolicyPage),
   rbacRoute('/records/participation-indicators', ParticipationDefinitionsPage),
 ];

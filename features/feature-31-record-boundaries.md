@@ -2078,3 +2078,7 @@ Detection: default-present, in-place-update, orphan, mixed-currency and missing-
   - **AS-CI5**: a create with no intent or no key is refused with 400.
   - **AS-CI6** (portal): a retry of the same form keeps its intent; a changed form or a new create after success gets a new one.
   A create whose outcome was not recorded answers 409 to the same intent (shared store behaviour); the person confirms in the class list before trying again.
+
+## PROVISIONAL 2027-01-01: delivery policy screen (J169)
+
+- The portal screen `/records/report-card-delivery` saves a delivery policy draft and publishes a saved draft over the latest version it read. Its menu entry follows the stored grant `record-boundaries.report-card.issue`. It is switched off with its routes: while the server admits no delivery operation, the screen shows that it is not available. Delivery observations have no screen yet (they need an issue picker). A failed read is never shown as an empty list.

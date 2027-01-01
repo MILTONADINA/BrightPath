@@ -279,4 +279,6 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // J166: the route asks only a live platform-operator grant; this id is held
   // by exactly those holders. Appended last.
   '/platform-admin/offline-boundaries': 'BP-TENANT-PROVISION-001',
+  // J169: delivery policy drafts and versions. Appended last.
+  '/records/report-card-delivery': 'record-boundaries.report-card.issue',
 });

@@ -91,6 +91,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "File evidence holds", href: "/records/evidence-holds", icon: AssignmentTurnedInIcon },
   { label: "Research catalogue", href: "/university/research-catalogue", icon: FactCheckIcon },
   { label: "Staff Records", href: "/records/staff", icon: GroupsIcon },
+  { label: "Report Card Delivery", href: "/records/report-card-delivery", icon: SummarizeIcon },
   { label: "Alumni Cost Approvals", href: "/records/alumni-cost-approvals", icon: ReceiptLongIcon },
   { label: "Discussion and quiz records", href: "/lms/governed-records", icon: EditNoteIcon },
   { label: "Participation Indicators", href: "/records/participation-indicators", icon: AssessmentIcon },

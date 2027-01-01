@@ -94,6 +94,7 @@ const GRANT_ONLY_ROUTES: readonly string[] = [
   '/platform-admin/administrator-invitations',
   // J174: only the stored grant opens it.
   '/records/alumni-cost-approvals',
+  '/records/report-card-delivery',
   '/platform-admin/feature-catalogue',
   // Feature 38 FR-015: no role label admits the named grant.
   '/transport/handover-authorities',

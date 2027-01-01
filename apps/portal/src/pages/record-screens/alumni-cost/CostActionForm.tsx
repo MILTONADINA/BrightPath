@@ -30,9 +30,11 @@ interface Props {
   fields?: readonly CostField[];
   submit: (values: Record<string, string>, evidence: Evidence) => Promise<void>;
   onSettled: () => void;
+  /** Wording of a refusal, for another screen that reuses this form. */
+  describe?: (error: unknown, fallback: string) => string;
 }
 
-export function CostActionForm({ label, fields = [], submit, onSettled }: Props) {
+export function CostActionForm({ label, fields = [], submit, onSettled, describe = costMessage }: Props) {
   const [values, setValues] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -72,7 +74,7 @@ export function CostActionForm({ label, fields = [], submit, onSettled }: Props)
       setFailure(
         kind === 'not_confirmed'
           ? 'Not confirmed. Send the same entry again.'
-          : costMessage(error, 'Refused. Nothing was changed.'),
+          : describe(error, 'Refused. Nothing was changed.'),
       );
     } finally {
       setBusy(false);

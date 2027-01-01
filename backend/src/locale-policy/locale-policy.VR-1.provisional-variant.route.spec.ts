@@ -1,3 +1,4 @@
+import { LocalePolicySubjectWriteCheck } from './locale-policy-subject-write-check';
 /**
  * features/feature-24 VR-1 (PROVISIONAL, ledger BM-092), over HTTP with the real
  * guard chain: real release admission, real capability guard and reader, and a
@@ -125,6 +126,7 @@ async function ask(
       LocalePolicyCapabilityService,
       LocalePolicyLevelStructureService,
       LocalePolicySubjectService,
+      { provide: LocalePolicySubjectWriteCheck, useValue: { hold: jest.fn() } },
       { provide: PrismaService, useValue: db },
     ],
   })

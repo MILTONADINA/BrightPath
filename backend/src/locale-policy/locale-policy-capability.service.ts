@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { RoleCapability } from '../auth/role-grants/first-school-role.catalogue';
 import {
   grantSchools,
@@ -28,10 +29,11 @@ export class LocalePolicyCapabilityService {
     capability: LocalePolicyCapabilityId,
     secondFactorVerified = false,
     roleHeld?: RoleCapability,
+    tx?: Prisma.TransactionClient,
   ): Promise<string[]> {
     if (roleHeld)
       return grantSchools(
-        await schoolCapabilityGrants(this.prisma, {
+        await schoolCapabilityGrants(tx ?? this.prisma, {
           tenantId,
           principalId: actorId,
           capabilities: [roleHeld],

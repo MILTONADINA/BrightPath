@@ -1,3 +1,4 @@
+import { LocalePolicySubjectWriteCheck } from './locale-policy-subject-write-check';
 /**
  * features/feature-24 LG-5, LG-6 (PROVISIONAL) for the subject operations. Their
  * routes are refused by admission while BP-ACADEMIC-SUBJECT-001 has PENDING
@@ -91,6 +92,7 @@ async function ask(
       LocalePolicyCapabilityGuard,
       LocalePolicyCapabilityService,
       LocalePolicySubjectService,
+      { provide: LocalePolicySubjectWriteCheck, useValue: { hold: jest.fn() } },
       Reflector,
       {
         provide: PrismaService,

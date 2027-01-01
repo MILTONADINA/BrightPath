@@ -34,6 +34,7 @@ import {
   LocalePolicySchoolRoutes,
   LocalePolicyWrite,
 } from './locale-policy-route.decorators';
+import { LocalePolicySubjectWriteCheck } from './locale-policy-subject-write-check';
 import { LocalePolicySubjectService } from './locale-policy-subject.service';
 import { ProjectedResponse } from '../common/validation/response-projection';
 
@@ -46,7 +47,10 @@ import { ProjectedResponse } from '../common/validation/response-projection';
 @Controller('academic/subject-versions')
 @LocalePolicySchoolRoutes()
 export class LocalePolicySubjectController {
-  constructor(private readonly subjects: LocalePolicySubjectService) {}
+  constructor(
+    private readonly subjects: LocalePolicySubjectService,
+    private readonly writeCheck: LocalePolicySubjectWriteCheck,
+  ) {}
 
   @Post()
   @LocalePolicyWrite(
@@ -87,7 +91,15 @@ export class LocalePolicySubjectController {
   ): Promise<LocalePolicySubjectDto> {
     requireIntentId(key, dto.intent_id);
     const actor = localePolicyActor(req);
-    return this.subjects.supersede(actor, id, school.organization_id, dto);
+    const scope = { ...actor, organizationId: school.organization_id };
+    const session = req.user?.sessionId ?? null;
+    return this.subjects.supersede(
+      actor,
+      id,
+      school.organization_id,
+      dto,
+      (tx) => this.writeCheck.hold(tx, scope, session),
+    );
   }
 
   @Post(':id/archive')

@@ -12,7 +12,10 @@ describe('LocalePolicySubjectController methods', () => {
     list: jest.fn().mockResolvedValue({ items: [] }),
     get: jest.fn().mockResolvedValue({ id: 's1' }),
   };
-  const controller = new LocalePolicySubjectController(subjects as never);
+  const controller = new LocalePolicySubjectController(
+    subjects as never,
+    {} as never,
+  );
 
   it('forwards create, supersede and archive with the session actor', async () => {
     await expect(
@@ -31,6 +34,7 @@ describe('LocalePolicySubjectController methods', () => {
       's1',
       'org-test-1',
       dto,
+      expect.any(Function),
     );
     await controller.archive(
       req,

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import {
   normaliseSubjectCode,
   parseEffectiveDate,
@@ -85,6 +86,8 @@ export class LocalePolicySubjectService {
     id: string,
     organizationId: string,
     dto: LocalePolicySupersedeSubjectDto,
+    /** LC-009: the route's check, run first in the writing transaction. */
+    recheck?: (tx: Prisma.TransactionClient) => Promise<void>,
   ): Promise<LocalePolicySubjectDto> {
     assertSchoolInScope(actor.scope, organizationId);
     throwIfRefused(parseEffectiveDate(dto.effective_from));
@@ -97,8 +100,9 @@ export class LocalePolicySubjectService {
       ...dto,
     });
     return duplicateAsRefusal(() =>
-      this.prisma.$transaction((tx) =>
-        runWithLocalePolicyIntent(
+      this.prisma.$transaction(async (tx) => {
+        await recheck?.(tx);
+        return runWithLocalePolicyIntent(
           tx,
           {
             ...scope,
@@ -107,8 +111,8 @@ export class LocalePolicySubjectService {
             digest,
           },
           () => supersedeSubjectEffect(tx, scope, id, dto),
-        ),
-      ),
+        );
+      }),
     );
   }
 

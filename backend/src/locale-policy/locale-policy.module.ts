@@ -15,6 +15,8 @@ import { LocalePolicySafeguardingBoundaryGuard } from './locale-policy-safeguard
 import { LocalePolicySchoolVariantsController } from './locale-policy-school-variants.controller';
 import { LocalePolicySubjectController } from './locale-policy-subject.controller';
 import { LocalePolicySubjectInForceController } from './locale-policy-subject-in-force.controller';
+import { LocalePolicySubjectWriteCheck } from './locale-policy-subject-write-check';
+import { LocalePolicyWriteFence } from './locale-policy-write-fence';
 import { LocalePolicySubjectService } from './locale-policy-subject.service';
 
 /**
@@ -39,6 +41,8 @@ import { LocalePolicySubjectService } from './locale-policy-subject.service';
     LocalePolicyCapabilityService,
     LocalePolicyLevelStructureService,
     LocalePolicySubjectService,
+    LocalePolicyWriteFence,
+    LocalePolicySubjectWriteCheck,
     LocalePolicyRightsAuthorityService,
     LocalePolicyRightsIntakeService,
     LocalePolicyErasureExecutorService,

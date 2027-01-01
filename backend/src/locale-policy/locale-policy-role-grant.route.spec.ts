@@ -1,3 +1,4 @@
+import { LocalePolicySubjectWriteCheck } from './locale-policy-subject-write-check';
 /**
  * features/feature-24, "Who holds a locale-policy capability on the school
  * routes", LG-3 to LG-7 (PROVISIONAL), over HTTP with the real guard chain: the
@@ -179,6 +180,7 @@ async function appOver(world: World) {
       LocalePolicyCapabilityService,
       LocalePolicyLevelStructureService,
       LocalePolicySubjectService,
+      { provide: LocalePolicySubjectWriteCheck, useValue: { hold: jest.fn() } },
       { provide: PrismaService, useValue: prisma },
     ],
   })
@@ -493,6 +495,10 @@ describe('LG-6 subject versions', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         LocalePolicySubjectService,
+        {
+          provide: LocalePolicySubjectWriteCheck,
+          useValue: { hold: jest.fn() },
+        },
         {
           provide: PrismaService,
           useValue: { academic_subject_versions: table(rows) },

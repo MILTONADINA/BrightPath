@@ -169,7 +169,7 @@ const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
 
 /**
  * J160 authority data: drafted by one person, published or rejected by another.
- * merge-receipts/verifier-b0101-j160-grants.json; supervisor ruling 2026-12-23,
+ * no accepted review on file; supervisor ruling 2026-12-23,
  * owner confirms before main.
  */
 const AUTHORITY_DRAFT_PROOF =
@@ -177,14 +177,14 @@ const AUTHORITY_DRAFT_PROOF =
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   // J203: another person than the drafter publishes the retention rule.
-  // Review: merge-receipts/verifier-j203-land.json
+  // Review: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     id: 'sync.retention_rule.publish',
     proofs: ['src/sync/retained-reports.route.repo-contract.test.ts'],
   },
   // J022 FR-029: another named approver than the drafter activates.
-  // Review file: merge-receipts/verifier-j022-land.json.
+  // Review file: no accepted review on file.
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     id: 'university.research_catalogue.activate',
@@ -346,7 +346,7 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     ],
   })),
   // BM-242: pin school research routes pending registration, not release.
-  // merge-receipts/verifier-research-supervisors-4003f66ebe.json
+  // no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   // Feature 77 FR-029 / FR-031: nobody decides their own draft or appointment.
   {
@@ -374,7 +374,7 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: [RESEARCH_DECISION_PROOF],
   },
   // BM-242: supervisor decisions await registration; no release admission.
-  // merge-receipts/verifier-research-supervisors-4003f66ebe.json
+  // no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     id: 'university.research_qualifications.approve',
@@ -515,7 +515,7 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: ['src/students/learner-records/learner-record-achievement.spec.ts'],
   },
   // J145/J146: only a second nominee can publish the draft.
-  // merge-receipts/verifier-codex-old-access-round2-1231.json
+  // no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     id: 'lms.access.publish',
@@ -1035,7 +1035,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'learner.team_membership_record.version.draft',
   'learner.record.version.list',
   // J145/J146: neither drafts nor reads confer access; publication does.
-  // merge-receipts/verifier-codex-old-access-round2-1231.json
+  // no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'lms.access.draft',
   'lms.access.list',
@@ -1071,7 +1071,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'employment.existing_member.candidates.read',
   'employment.existing_member.hire',
   // BM-242: pin school research routes pending registration, not release.
-  // merge-receipts/verifier-research-supervisors-4003f66ebe.json
+  // no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   // Feature 77 FR-029..FR-031: drafting and reading name no second actor.
   'university.research_policy.draft',
@@ -1095,7 +1095,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'platform.pricing.version.in_force_read',
   'platform.pricing.version.draft',
   'platform.pricing.school_offer.draft',
-  // J203, BM-242: single-actor retention. Review: merge-receipts/verifier-j203-a0f5c956d8.json
+  // J203, BM-242: single-actor retention. Review: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'sync.retained_report.create',
   'sync.retention_rule.state',

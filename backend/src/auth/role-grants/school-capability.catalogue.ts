@@ -632,7 +632,7 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'tvet.certification_rule.version': { spec: '91:28', mfa: 'REQUIRED' },
   // feature 88 FR-025 (PROVISIONAL, J103): named-only university course duties.
   // BM-242: each duty follows its own PENDING_REGISTRATION row, not a release list.
-  // merge-receipts/verifier-j103-4468a193e7.json
+  // no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'academic.structure.manage': {
     spec: '88:825',

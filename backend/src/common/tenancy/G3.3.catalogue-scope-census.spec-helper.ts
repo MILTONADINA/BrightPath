@@ -80,7 +80,7 @@ type Decider =
   | 'TvetCompetencyReadGuard'
   // J145/J146: the school-named approver of the family at the acting school,
   // asked again by the service after the school grant lock.
-  // Review file: merge-receipts/verifier-codex-old-access-round2-1231.json.
+  // Review file: no accepted review on file.
   // supervisor ruling 2026-12-23, owner confirms before main
   | 'LmsAccessGuard'
   // J143/J144/J190: live capability and live second factor of the named school,

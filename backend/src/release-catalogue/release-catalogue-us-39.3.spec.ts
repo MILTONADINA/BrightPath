@@ -75,7 +75,7 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'access.duty_rules.platform.draft',
       'access.duty_rules.platform.draft_list',
       'access.duty_rules.platform.publish',
-      // J163/J202: no release profile; review merge-receipts/verifier-old-platform-a9a6d453e8.json
+      // J163/J202: no release profile; review no accepted review on file
       // supervisor ruling 2026-12-23, owner confirms before main
       'file.evidence_hold.draft',
       'file.evidence_hold.manage',
@@ -89,7 +89,7 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.draft',
-      // J198: no release profile; review merge-receipts/verifier-old-platform-a9a6d453e8.json
+      // J198: no release profile; review no accepted review on file
       // supervisor ruling 2026-12-23, owner confirms before main
       'ops.webhook_retention.draft',
       'ops.webhook_retention.manage',
@@ -155,7 +155,7 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // Ledger BM-242, order O97; no verifier has run.
       'saas.catalog.offer_list',
       'security.release_evidence.record',
-      // J203, BM-242: no release identity. Review: merge-receipts/verifier-j203-a0f5c956d8.json
+      // J203, BM-242: no release identity. Review: no accepted review on file
       // supervisor ruling 2026-12-23, owner confirms before main
       'sync.retained_report.list',
       'sync.retained_report.read',

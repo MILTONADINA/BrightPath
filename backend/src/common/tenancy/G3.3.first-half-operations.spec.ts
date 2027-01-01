@@ -303,7 +303,7 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
-  // J203, BM-242: stored grant and data scope. Review: merge-receipts/verifier-j203-a0f5c956d8.json
+  // J203, BM-242: stored grant and data scope. Review: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   RETAINED_REPORT: ['sync.retained_report.list', 'sync.retained_report.read'],
   // J203 / BM-345: the rule lane and the create lane run on the stored grant.
@@ -315,7 +315,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'sync.retention_rule.terminate',
   ],
   // J094 / BM-348: the stored school grant decides calendar and enrolment access.
-  // Review: merge-receipts/verifier-semesters-2da59d60eb.json;
+  // Review: no accepted review on file;
   // supervisor ruling 2026-12-23, owner confirms before main.
   TERTIARY_SCHOOL: [
     'tertiary.enrolment.offers',
@@ -339,7 +339,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   RESEARCH_CATALOGUE: [
     'university.research_catalogue.activation_list',
     // J022 FR-029: the draft is proven by the same driven row.
-    // Review file: merge-receipts/verifier-j022-land.json.
+    // Review file: no accepted review on file.
     // supervisor ruling 2026-12-23, owner confirms before main
     'university.research_catalogue.draft',
     'university.research_catalogue.activate',
@@ -363,7 +363,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   BODY_SCHOOL_GRANT: ['classes.class.create', 'academic.grade_level.create'],
   // Feature 88 FR-025: only the stored named course grant admits.
   UNIVERSITY_COURSE: [
-    // BM-242 same stored-grant guard; merge-receipts/verifier-j103-902cfa1542.json
+    // BM-242 same stored-grant guard; no accepted review on file
     // supervisor ruling 2026-12-23, owner confirms before main
     'academic.structure.faculties',
     'academic.structure.departments',
@@ -653,7 +653,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'institution.milestone_definition.version.list',
   ],
   // J145/J146: exercise both nominees through every mounted operation.
-  // merge-receipts/verifier-codex-old-access-round2-1231.json
+  // no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   LMS_ACCESS: ['lms.access.list', 'lms.access.draft', 'lms.access.publish'],
   LEARNER_RECORD: [
@@ -899,7 +899,7 @@ const STEP_UP: readonly string[] = [
 
 /** Routes that declare @RequireMfaProof; the global MfaPolicyGuard enforces it. */
 const MFA_PROOF: readonly string[] = [
-  // J203, BM-242: retained metadata requires MFA. Review: merge-receipts/verifier-j203-a0f5c956d8.json
+  // J203, BM-242: retained metadata requires MFA. Review: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'sync.retained_report.list',
   'sync.retained_report.read',

@@ -1019,7 +1019,7 @@ const READ_ONLY = 'read-only; no record is changed by this read';
 
 const WAVE_A2_OPERATIONS: readonly WaveA2Operation[] = [
   // FR-025 AC13: no registered school structure ids. DISABLED, BM-242.
-  // merge-receipts/verifier-j103-902cfa1542.json
+  // no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     id: 'academic.structure.faculties',
@@ -11622,7 +11622,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...thesisCatalogueEntries(),
   // P3-34: guardian authority review only, PENDING REGISTRATION (BM-242).
   // Disabled; supervisor ruling 2026-12-23, owner confirms before main.
-  // Review: merge-receipts/verifier-guardian-transitions-9f402f1494.json
+  // Review: no accepted review on file
   {
     operation_class: 'BUSINESS_HTTP',
     artifact_member: BACKEND_ARTIFACT_MEMBER,

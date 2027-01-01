@@ -35,7 +35,7 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  */
 const PENDING_REGISTRATION = [
   // J145/J146: protected access is not admitted pending registration.
-  // merge-receipts/verifier-access-a9a6d453e8.json
+  // no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     operation: 'lms.access.list',
@@ -78,7 +78,7 @@ const PENDING_REGISTRATION = [
   },
   // J203 BM-371: a school's retention rule and keeping a report. No registered
   // row names these operations; each is on no release list.
-  // Review: merge-receipts/verifier-j203-land.json
+  // Review: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     operation: 'sync.retained_report.create',
@@ -96,7 +96,7 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-371',
   })),
   // BM-242: no registered ids cover school grant structure management.
-  // merge-receipts/verifier-j103-902cfa1542.json
+  // no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     operation: 'academic.structure.faculties',
@@ -196,7 +196,7 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-242',
   },
   // BM-348: distinct pending requirements keep these school duties off list A.
-  // merge-receipts/verifier-semesters-enrolment-2d39d6529b.json
+  // no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     operation: 'tertiary.enrolment.offers',
@@ -1126,7 +1126,7 @@ const PENDING_REGISTRATION = [
   // PENDING REGISTRATION: research policy lifecycles and governance decisions
   // (feature 77 FR-029..FR-031). Ledger BM-242. Reason: no registered id covers
   // these writers and reads; the routes stay disabled.
-  // merge-receipts/verifier-research-supervisors-4003f66ebe.json
+  // no accepted review on file
   // Review: b1229-b3-a1-research-exam-policies-report.json and, for the two
   // decision lists, b1229-research-exam-finish-report.json
   // supervisor ruling 2026-12-23, owner confirms before main
@@ -1233,7 +1233,7 @@ const PENDING_REGISTRATION = [
   // PENDING REGISTRATION: supervisor qualification and conflict records
   // (feature 77 FR-033, FR-034). Ledger BM-242. Reason: no registered id covers
   // the writer of these two stores; the routes stay disabled.
-  // merge-receipts/verifier-research-supervisors-4003f66ebe.json
+  // no accepted review on file
   // Review: cloud-verify-b1229-q-research-grants-163dc9-report.json
   // supervisor ruling 2026-12-23, owner confirms before main
   {
@@ -1262,7 +1262,7 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-242',
   },
   // BM-242: supervisor decisions await registration; no release admission.
-  // merge-receipts/verifier-research-supervisors-4003f66ebe.json
+  // no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     operation: 'university.research_qualifications.approve',
@@ -1299,7 +1299,7 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-242',
   },
   // BM-242: school picker pending registration, no release admission.
-  // merge-receipts/verifier-research-supervisors-4003f66ebe.json
+  // no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     operation: 'university.research_supervisor.choices',
@@ -1318,7 +1318,7 @@ const PENDING_REGISTRATION = [
   // registered ids are BP-SAAS-CATALOG-001 and BP-SAAS-ACTIVATE-001, which a
   // provisional row never borrows; each route has its own id and stays
   // disabled. Review: the verifier's report file, not yet written.
-  // J203, BM-242: no registered id for these retention acts. Review: merge-receipts/verifier-j203-a0f5c956d8.json
+  // J203, BM-242: no registered id for these retention acts. Review: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     operation: 'sync.retained_report.list',

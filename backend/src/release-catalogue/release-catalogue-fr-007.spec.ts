@@ -17,7 +17,7 @@ import { catalogueDigest } from './release-catalogue.tokens';
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
   // J145/J146: pin disabled school decision routes pending registration.
-  // merge-receipts/verifier-access-a9a6d453e8.json
+  // no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'lms.access.list': 'GET /api/v1/lms/access/:family',
   'lms.access.draft': 'POST /api/v1/lms/access/:family/drafts',
@@ -31,7 +31,7 @@ const PINNED: Record<string, string> = {
   'lms.governance.record.publish':
     'POST /api/v1/lms/governance/:family/versions',
   // BM-348: pin the disabled calendar and programme enrolment bindings.
-  // merge-receipts/verifier-semesters-enrolment-2d39d6529b.json
+  // no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'tertiary.academic_period.draft':
     'POST /api/v1/tertiary/academic-periods/drafts',
@@ -102,7 +102,7 @@ const PINNED: Record<string, string> = {
   'organization.staff.transfer': 'POST /api/v1/organization/staff-transfers',
   'organization.staff.transfer_candidates_read':
     'GET /api/v1/organization/staff-transfers/candidates',
-  // J203, BM-242: retained metadata, no release identity. Review: merge-receipts/verifier-j203-a0f5c956d8.json
+  // J203, BM-242: retained metadata, no release identity. Review: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'sync.retained_report.list': 'GET /api/v1/sync/retained-reports',
   'sync.retained_report.read': 'GET /api/v1/sync/retained-reports/:reportId',
@@ -112,7 +112,7 @@ const PINNED: Record<string, string> = {
   'sync.retention_rule.terminate':
     'POST /api/v1/sync/retention-rules/terminate',
   'university.course.list': 'GET /api/v1/university/course-catalogue/courses',
-  // BM-242 scoped structure only; merge-receipts/verifier-j103-902cfa1542.json
+  // BM-242 scoped structure only; no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'academic.structure.faculties': 'GET /api/v1/university/structure/faculties',
   'academic.structure.departments':
@@ -154,7 +154,7 @@ const PINNED: Record<string, string> = {
   'profile.budget.record': 'POST /api/v1/profile/budgets',
   'profile.locale.admit': 'POST /api/v1/profile/locales/:locale/admission',
   // Feature 55 J163, J198, J202: immutable bindings, not release admission.
-  // Review: merge-receipts/verifier-old-platform-a9a6d453e8.json
+  // Review: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'file.evidence_hold.manage': 'GET /api/v1/governed/evidence-holds',
   'file.evidence_hold.draft': 'POST /api/v1/governed/evidence-holds/draft',
@@ -842,7 +842,7 @@ const PINNED: Record<string, string> = {
   'employment.existing_member.hire':
     'POST /api/v1/schools/:organizationId/staff-records',
   // BM-242: pin school research routes pending registration, not release.
-  // merge-receipts/verifier-research-supervisors-4003f66ebe.json
+  // no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'university.research_policy.draft':
     'POST /api/v1/university/governance/research-policies/:family/drafts',

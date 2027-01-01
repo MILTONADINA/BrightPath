@@ -122,7 +122,7 @@ describe('FR-010 prototype modules stay absent', () => {
       // Feature 36 J091: pages/platform/PlanFeatures.tsx; every route it calls is
       // behind PlatformOperatorGrantGuard (a live platform grant).
       ['/platform-admin/plan-features', 'platform.plan_entitlements.list'],
-      // J168: guarded list reads. merge-receipts/verifier-duty-rules-7e919396be.json
+      // J168: guarded list reads. no accepted review on file
       // supervisor ruling 2026-12-23, owner confirms before main
       ['/platform-admin/duty-rules', 'access.duty_rules.platform.draft_list'],
       ['/admin/duty-rules', 'access.duty_rules.school.draft_list'],
@@ -206,7 +206,7 @@ describe('FR-010 prototype modules stay absent', () => {
       // GET /security-ops/incidents, @RequireSecurityCapability('security.incident.review').
       ['/security/incidents', 'security.incident.review'],
       // BM-242: pin school research routes pending registration, not release.
-      // merge-receipts/verifier-research-supervisors-4003f66ebe.json
+      // no accepted review on file
       // supervisor ruling 2026-12-23, owner confirms before main
       // Reviewed (feature 77 FR-030): ResearchPoliciesPage reads
       // GET /university/governance/research-policies/*, admitted by the stored
@@ -235,7 +235,7 @@ describe('FR-010 prototype modules stay absent', () => {
       // Ledger BM-242.
       // supervisor ruling 2026-12-23, owner confirms before main
       ['/university/course-catalogue', 'university.course.draft'],
-      // BM-242 J103: scoped structure routes only. merge-receipts/verifier-j103-902cfa1542.json
+      // BM-242 J103: scoped structure routes only. no accepted review on file
       // supervisor ruling 2026-12-23, owner confirms before main
       ['/university/academic-structure', 'academic.structure.manage'],
       // Feature 24 SV-8: the school type pick asks the owner's school-record authority.

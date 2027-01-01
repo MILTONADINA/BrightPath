@@ -1,4 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
 import { requireTertiaryDuty } from './tertiary-authority.helper';
 import {
@@ -12,7 +13,10 @@ import { eligibleEnrolment } from './identifier-eligibility.helper';
 
 /** Cache hits bypass the handler, not the school lock or subject checks. */
 export function replayDuty(capability: string) {
-  return ReplayedThrough(async (db, tenant, cached, request) => {
+  return ReplayedThrough(async (db, tenant, cached, context) => {
+    const request = context
+      ?.switchToHttp()
+      .getRequest<RoleScopedRequest & { body: Record<string, string> }>();
     if (!request) throw new ForbiddenException();
     const actor = tertiaryActor(request);
     if (!tenant || actor.tenantId !== tenant) throw new ForbiddenException();

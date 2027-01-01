@@ -1,1 +1,95 @@
-{ "verdict": "PARTIAL", "brief": "lead-b0101-unavailable-reads", "branch": "feature/cloud-b0101-unavailable-reads", "base": "dddcf09693f278b72dfd6df36542a306b592c42a", "note": "in progress" }
+{
+ "verdict": "PARTIAL",
+ "brief": "lead-b0101-unavailable-reads",
+ "branch": "feature/cloud-b0101-unavailable-reads",
+ "base": "dddcf09693f278b72dfd6df36542a306b592c42a",
+ "head": "c6266e5dc49de01f9bb76d38e550070c00ea408a",
+ "head_note": "head of the code; the commit that adds this report follows it. origin/dev moved during the work and was not merged.",
+ "admitted_or_enabled": "nothing: the seven new catalogue entries have client_versions [] and no release list; both new screens are in NOT_IN_RELEASE_BUILD.",
+ "items": [
+  {
+   "item": "J063",
+   "final": "no",
+   "there_before": "GET /api/v1/communication/capabilities (FR-027) mounted and catalogued disabled; CommunicationModule already bound StoredCommCapabilityGrants. Only the portal still returned an empty set.",
+   "done": "portal reads the projection at the chosen school; a failed or undetermined answer shows 'could not check', not a refusal.",
+   "missing": [
+    "Tenant-wide capabilities (block, report, preference.set, moderation.*) are asked with organizationId null, so stored school grants never answer them: backend/src/communication/user-block.service.ts:69, message-report.service.ts:51, comm-preference.service.ts:66, moderation/comm-moderation.service.ts:190. Left unchanged so the projection keeps parity with the operations.",
+    "No menu entry was added for the moderation, emergency, preferences or dispatch-status pages (the first three would always refuse; dispatch status needs a record id).",
+    "AC1 draft-and-publish of the grant was not re-walked: the HTTP test seeds the stored grant."
+   ]
+  },
+  {
+   "item": "J074",
+   "final": "no",
+   "there_before": "POST /api/v1/consents/batch-check admitted by role rows, over a caller's user ids and data_processing_consents; no class, no purposes list, no screen.",
+   "done": "FR-020: grant consent.class_status.read with a second factor; classes, purposes and check routes; screen /consents/class-check in the menu.",
+   "missing": [
+    "AC1: the grant is seeded in the test, not drafted and approved through the grant door (backend/src/consents/consent-class-check.http.spec.ts).",
+    "A parental grant is not re-checked against a live guardian link (backend/src/consents/consent-class-check.service.ts consented)."
+   ]
+  },
+  {
+   "item": "J062",
+   "final": "no",
+   "there_before": "class-level indicator read (computes and stores values) and a refusing portal function fetchStudentRiskScore.",
+   "done": "FR-023: one learner's stored approved indicator values for a teacher of the learner or a holder of the new welfare grant; audit row before disclosure; screen /analytics/learner-view.",
+   "missing": [
+    "A value exists only after a class indicator read stored it; this view computes none.",
+    "AC1: grants and values are seeded in the test, not produced through the grant door and the publication path.",
+    "The old risk score refusals in apps/portal/src/lib/api/analytics/risk-and-advanced.ts stay: no score exists by ruling."
+   ]
+  },
+  {
+   "item": "J064",
+   "final": "no",
+   "done": "nothing changed",
+   "there_before": "POST /communication/dispatches: published audience required, preference and SMS opt-out re-checked before the effect, one effect per intent id, audience limit 500 (comm-outbox-rules.helper.ts:28).",
+   "missing": [
+    "backend/src/communication/audiences/comm-audience.module.ts:26 binds DenyAllCommCapabilityGrants, so nobody can draft an audience and nothing can be dispatched.",
+    "backend/src/communication/outbox/comm-dispatch-accept.helper.ts acceptDispatchIn asks the capability before the advisory lock and does not read the second factor again; its catch turns a step-up refusal into a plain refusal. Fault (1) would have to be fixed before the audience grant is bound.",
+    "No audience draft or publish screen; DispatchComposer.tsx is mounted by no page. An audience over 500 is refused, not sent in steps.",
+    "createBulkNotificationRecords (apps/portal/src/lib/api/communication/integrations-and-workflows.ts:178) has no caller and still refuses."
+   ]
+  }
+ ],
+ "acceptance": {
+  "AC2": "J062, J063 and J074 add no operation that changes a record (J062 writes only its audit row, outside a locked transaction), so the four write faults were not exercised. J064, the only write item, was not built."
+ },
+ "tests": {
+  "portal communication + bindings (J063)": "Tests 145 passed (145); with the old comm-safety.ts and hooks.ts the two new files gave 8 failed | 1 passed (9)",
+  "comm-safety-capabilities.grant-holder.http.spec.ts": "Tests: 8 passed, 8 total (behaviour already present: no red)",
+  "consent-class-check + learner-indicator-view http specs": "Tests: 34 passed, 34 total (new routes; no recorded red)",
+  "portal analytics, consents, navigation, routes, hooks": "Tests 1 failed | 399 passed (400)",
+  "typecheck": "backend tsc --noEmit: no errors; portal typecheck: 0 errors",
+  "lint": "changed folders clean",
+  "gitleaks": "8.24.3 git --log-opts=origin/dev..HEAD: no leaks found"
+ },
+ "reds_pin_counts_from_this_branch": [
+  "G3.3.catalogue-scope-census: TENANT_SCHOOL_RESOURCE handlers 246 -> 253; SchoolGrantDoor 4 -> 11",
+  "release-operation-disabled.census.G5.5: compiledBindings 3477 -> 3484; typedCatalogueBindings 446 -> 453; 386 -> 393; 3472 -> 3479"
+ ],
+ "reds_not_from_this_branch": [
+  "Judged by their failure text naming no file or id of this branch; not re-run on a clean base.",
+  "portal FR-010.prototypeModulesAbsent 'ships exactly the reviewed list A bindings' (dev's bindings are missing from the list; this branch's two are in it)",
+  "dto-invariants FR-003 and FR-004; controller-response-schema-invariant FR-001; api-dto-errors-fr-002",
+  "response-projection-route-wide: 3174 over ceiling 3151 (this branch's routes are all projected)",
+  "separation-of-duty census: transport.handover_authority.learner.list, school.record_choices.read",
+  "school-capability.sole-writer; G3.6.release-route-validation-census",
+  "check-release-catalogue: 24 unmapped routes and 1 stale baseline row, none from this branch",
+  "check-openapi-freshness cannot build: 'jest' not found in backend/src/common/testing/app-module-routes.spec-helper.ts (openapi.json was exported with npm run swagger:export instead)"
+ ],
+ "not_run": [
+  "ci-local-gates.sh",
+  "the canonical backend verification",
+  "any real-PostgreSQL test",
+  "the whole backend and portal suites",
+  "Dart client regeneration (by rule)",
+  "production-mode admission census and G3.4 preflight regeneration for the seven new entries"
+ ],
+ "provisional": [
+  "J074: new grant consent.class_status.read with a second factor; source is parental_consents only; yes needs a grant and no parental refusal; the caller picks a class and purposes, the server derives the learners.",
+  "J062: new grant analytics.learner_indicators.welfare_read with a second factor; the teacher also needs analytics.participation.indicators.read and a current teaching relation; a withdrawn collection refuses.",
+  "J063: tenant-wide capabilities stay refused for holders of a school grant."
+ ],
+ "hand_written_lines": "about 2100 inserted (code, tests, specs), generated files excluded"
+}

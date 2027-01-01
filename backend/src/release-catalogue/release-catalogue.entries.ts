@@ -12838,6 +12838,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'INTENT_ID',
   },
   ...ALUMNI_OUTCOMES_CATALOGUE_ENTRIES,
+  ...observabilityReplayEntries(),
 ];
 
 // J115, BM-242: DISABLED, pending a requirement for subject designation.
@@ -13013,6 +13014,110 @@ function thesisCatalogueEntries(): CatalogueEntry[] {
       ['school-capability'],
     ),
   ];
+}
+
+/**
+ * Features 55 and 56: the observability, callback receipt and replay routes.
+ * no accepted review on file
+ * supervisor ruling 2026-12-23, owner confirms before main
+ * PENDING REGISTRATION (ledger BM-242) and deny-only: no release may run them.
+ */
+function observabilityReplayEntries(): CatalogueEntry[] {
+  const rows: [string, string, string, string, string][] = [
+    [
+      'ops.signals.read',
+      'GET /api/v1/ops/signals',
+      'BP-OPS-SIGNALS-SNAPSHOT-001',
+      'BP-OPS-SIGNALS-SNAPSHOT-AC-001',
+      'read the redacted production signal snapshot',
+    ],
+    [
+      'provider.callback.receipt.list',
+      'GET /api/v1/integrations/callbacks/receipts',
+      'BP-CALLBACK-RECEIPT-LIST-001',
+      'BP-CALLBACK-RECEIPT-LIST-AC-001',
+      'list the provider callback receipts of the acting school',
+    ],
+    [
+      'api.replay.effect.indeterminate_list',
+      'GET /api/v1/api-replay/effects/indeterminate',
+      'BP-REPLAY-EFFECT-LIST-001',
+      'BP-REPLAY-EFFECT-LIST-AC-001',
+      'list the unconfirmed external effects of the acting school',
+    ],
+    [
+      'provider.callback.receipt.read',
+      'GET /api/v1/integrations/callbacks/receipts/:id',
+      'BP-CALLBACK-RECEIPT-READ-001',
+      'BP-CALLBACK-RECEIPT-READ-AC-001',
+      'read one provider callback receipt of the school',
+    ],
+    [
+      'provider.callback.reconcile',
+      'POST /api/v1/integrations/callbacks/receipts/:id/reconcile',
+      'BP-CALLBACK-RECEIPT-RECONCILE-001',
+      'BP-CALLBACK-RECEIPT-RECONCILE-AC-001',
+      'record the outcome of one callback receipt',
+    ],
+    [
+      'api.replay.status.read',
+      'GET /api/v1/api-replay/intents/:intentId',
+      'BP-REPLAY-INTENT-READ-001',
+      'BP-REPLAY-INTENT-READ-AC-001',
+      'read the state of one intent of the school',
+    ],
+    [
+      'api.replay.effect.reconcile',
+      'POST /api/v1/api-replay/effects/:effectId/reconcile',
+      'BP-REPLAY-EFFECT-RECONCILE-001',
+      'BP-REPLAY-EFFECT-RECONCILE-AC-001',
+      'reconcile one unconfirmed external effect by provider status',
+    ],
+  ];
+  return rows.map(([id, binding, requirement, acceptance, purpose]) => {
+    const writes = binding.startsWith('POST ');
+    const platform = id.startsWith('ops.');
+    return {
+      catalogue_operation_id: id,
+      deny_only: true,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+      binding,
+      client_versions: [],
+      requirement_id: requirement,
+      acceptance_ids: [acceptance],
+      scope_kind: platform ? 'PUBLICATION' : 'TENANT_SCHOOL_RESOURCE',
+      authentication_class: platform ? 'CONTROL_PLANE' : 'USER',
+      dependencies: [],
+      data_class: platform
+        ? 'REDACTED_OPERATIONAL_SIGNALS'
+        : 'TENANT_OPERATION_EVIDENCE',
+      effect_class: writes ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: writes ? 'INTENT_ID' : 'NONE',
+      gates: [
+        ...(platform
+          ? ['operator-roster', 'live-platform-grant']
+          : ['supabase-session', 'school-capability-grant']),
+        ...(writes ? ['intent-idempotency'] : []),
+        'manifest-admission',
+      ],
+      audit_policy: 'denial-audited-no-payload',
+      signals: [DENIAL_SIGNAL],
+      recovery_path: writes
+        ? 'repeat the same intent; nothing is initiated twice'
+        : 'repeat the read',
+      purpose,
+      resource_scope: platform
+        ? 'server deployment operational records; no learner or school record'
+        : 'records of the schools where the capability is held',
+      duty_separation: writes
+        ? 'the act records an outcome and initiates no effect'
+        : 'a read; it names no second actor',
+      projection: 'opaque ids, states and aggregates; no payload',
+      effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  });
 }
 
 /**

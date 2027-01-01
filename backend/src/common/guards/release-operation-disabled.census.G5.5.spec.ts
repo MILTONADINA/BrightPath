@@ -147,6 +147,14 @@ const DENY_ONLY_BINDINGS = [
   'GET /api/v1/alumni/outcomes/evidence/metric-values/:subjectKey',
   'GET /api/v1/alumni/outcomes/receipts',
   'GET /api/v1/alumni/outcomes/receipts/measures',
+  // Features 55 and 56 (api.replay.effect.indeterminate_list): no release may
+  // run it yet; owner confirms before main.
+  // no accepted review on file; supervisor ruling 2026-12-23.
+  'GET /api/v1/api-replay/effects/indeterminate',
+  // Features 55 and 56 (api.replay.status.read): no release may run it
+  // yet; owner confirms before main.
+  // no accepted review on file; supervisor ruling 2026-12-23.
+  'GET /api/v1/api-replay/intents/:intentId',
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.draft_list).
   'GET /api/v1/control/cohort-memberships/drafts',
@@ -236,6 +244,18 @@ const DENY_ONLY_BINDINGS = [
   // Finance screen read (B1231, ledger BM-242), deny-only; supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/finance/students/list-for-statements',
+  // Features 55 and 56 (provider.callback.receipt.list): no release may run it
+  // yet; owner confirms before main.
+  // no accepted review on file; supervisor ruling 2026-12-23.
+  'GET /api/v1/integrations/callbacks/receipts',
+  // Features 55 and 56 (provider.callback.receipt.read): no release may run it
+  // yet; owner confirms before main.
+  // no accepted review on file; supervisor ruling 2026-12-23.
+  'GET /api/v1/integrations/callbacks/receipts/:id',
+  // Features 55 and 56 (ops.signals.read): no release may run it
+  // yet; owner confirms before main.
+  // no accepted review on file; supervisor ruling 2026-12-23.
+  'GET /api/v1/ops/signals',
   'GET /api/v1/platform/cancellation-terms/:tenantId/versions',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
@@ -331,6 +351,10 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/alumni/outcomes/evidence/metric-values/:id/publish',
   'POST /api/v1/alumni/outcomes/receipts',
   'POST /api/v1/alumni/outcomes/receipts/:id/verify',
+  // Features 55 and 56 (api.replay.effect.reconcile): no release may run it
+  // yet; owner confirms before main.
+  // no accepted review on file; supervisor ruling 2026-12-23.
+  'POST /api/v1/api-replay/effects/:effectId/reconcile',
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.draft).
   'POST /api/v1/control/cohort-memberships/drafts',
@@ -382,6 +406,10 @@ const DENY_ONLY_BINDINGS = [
   // run it; supervisor ruling 2026-12-23, owner confirms before main; no
   // verdict on file accepts it (order O120).
   'POST /api/v1/governed/webhook-retention/withdraw',
+  // Features 55 and 56 (provider.callback.reconcile): no release may run it
+  // yet; owner confirms before main.
+  // no accepted review on file; supervisor ruling 2026-12-23.
+  'POST /api/v1/integrations/callbacks/receipts/:id/reconcile',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/ops/signal-inventories',

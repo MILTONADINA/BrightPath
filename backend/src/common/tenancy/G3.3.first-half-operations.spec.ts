@@ -37,6 +37,10 @@
  * admission term answers 404 RELEASE.OPERATION.DISABLED before any grant read)
  * and again with ONLY its admission predicate held open.
  */
+import {
+  proveObservabilitySignals,
+  proveStoredSchoolDuty,
+} from './G3.3.observability-replay-rows.spec-helper';
 import { HttpException, Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
@@ -270,6 +274,8 @@ const PROVERS = {
   OPERATOR_DUTY_READ: proveOperatorDutyRead,
   PLATFORM_INVITATION: provePlatformInvitation,
   OPS_SIGNAL: proveOpsSignal,
+  STORED_SCHOOL_DUTY: proveStoredSchoolDuty,
+  OBSERVABILITY_SIGNALS: proveObservabilitySignals,
   OPERATOR_DRAFT: proveOperatorDraft,
   OPERATOR_CLAIMS_READ: proveOperatorClaimsRead,
   OPERATOR_CHOICES: proveOperatorChoices,
@@ -365,6 +371,17 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   MODERATION_RESTRICT: ['communication.moderation.decision.restrict'],
   MODERATION_RESTORE: ['communication.moderation.decision.restore'],
+  // no accepted review on file;
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  STORED_SCHOOL_DUTY: [
+    'provider.callback.receipt.list',
+    'provider.callback.receipt.read',
+    'provider.callback.reconcile',
+    'api.replay.status.read',
+    'api.replay.effect.indeterminate_list',
+    'api.replay.effect.reconcile',
+  ],
+  OBSERVABILITY_SIGNALS: ['ops.signals.read'],
   // Feature 24 SV-8: the recorded owner of the tenant, in the handler.
   SCHOOL_TYPE_OWNER: [
     'school.institution_type.list',

@@ -16,10 +16,7 @@ import {
   hasAlumniProfileConsentCapability,
 } from './alumni-profile-consent.capabilities';
 import { assertCohortExportCapability } from './api-cohort-export.capabilities';
-import {
-  apiProviderObservabilityGrantRoles,
-  holdsApiProviderObservabilityCapability,
-} from './api-provider-observability.capabilities';
+import * as apiProviderObservability from './api-provider-observability.capabilities';
 import { isAuthCeremoniesCapability } from './auth-ceremonies.capabilities';
 import { isDurableProcessFilesIntakeGranted } from './durable-process-files-intake.capabilities';
 import {
@@ -72,17 +69,10 @@ describe('capability grant checks (deny by default)', () => {
     ).not.toThrow();
   });
 
-  it('api provider observability grants nobody until approved', () => {
-    expect(apiProviderObservabilityGrantRoles('ops.signals.read')).toEqual([]);
-    expect(
-      apiProviderObservabilityGrantRoles('unknown' as 'ops.signals.read'),
-    ).toEqual([]);
-    expect(
-      holdsApiProviderObservabilityCapability(
-        ['platform_admin'],
-        'ops.evidence.read',
-      ),
-    ).toBe(false);
+  it('api provider observability has no role grant table: the operator door decides', () => {
+    expect(Object.keys(apiProviderObservability)).toEqual([
+      'API_PROVIDER_OBSERVABILITY_CAPABILITIES',
+    ]);
   });
 
   it('auth ceremony capability vocabulary is closed', () => {

@@ -12,6 +12,10 @@ export { TEACHER_NAV_DECLARATIONS } from './teacherEntries';
 export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.freeze({
   '/admin/role-grants': 'BP-GRANT-REVOKE-001',
   '/admin/core-subjects': 'academic.subject.write',
+  // Feature 55: ProviderCallbackReceipts reads GET
+  // /integrations/callbacks/receipts/:id, @StoredSchoolCapability(
+  // 'provider.callback.receipt.read'). Kept after the school access grant home.
+  '/admin/integrations/callbacks': 'provider.callback.receipt.read',
   '/admin/progression-policy': 'progression.policy.versions.list',
   // BP-UX-WORKFLOW-SURFACE-001: bound because the page header and the backend
   // handler (@SchoolCapability('BP-ATTENDANCE-POLICY-001'),
@@ -328,6 +332,8 @@ export function opensByLink(admitted: ReadonlySet<string>, owns: (route: string)
 
 /** Does `admitted` open `route`, whose binding is `bound`? */
 export function opensRoute(route: string, bound: string, admitted: ReadonlySet<string>): boolean {
-  const also = Object.prototype.hasOwnProperty.call(NAV_ALSO_ADMITS, route) ? NAV_ALSO_ADMITS[route] : undefined;
+  const also = Object.prototype.hasOwnProperty.call(NAV_ALSO_ADMITS, route)
+    ? NAV_ALSO_ADMITS[route]
+    : undefined;
   return [bound, also ?? []].flat().some((id) => admitted.has(id));
 }

@@ -59,6 +59,9 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/admin/role-grants', 'BP-GRANT-REVOKE-001'],
       // Core Subjects drafts under its own named school grant.
       ['/admin/core-subjects', 'academic.subject.write'],
+      // Feature 55: the receipt read is @StoredSchoolCapability(
+      // 'provider.callback.receipt.read'), a named school grant.
+      ['/admin/integrations/callbacks', 'provider.callback.receipt.read'],
       ['/attendance/policy', 'BP-ATTENDANCE-POLICY-001'],
       // Reviewed #678: roster-batch-access.ts names the operation; the learner-batch
       // controllers are @SchoolCapability('BP-LEARNER-ONBOARD-BATCH-001') (#683).

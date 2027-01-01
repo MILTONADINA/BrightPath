@@ -164,6 +164,13 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // Ledger BM-242 (b0101 screens finance), deny-only; no verifier has run.
       'finance.statement.read',
       'finance.statement_student.list',
+      // Features 55 and 56 observability, receipts and replay: no release may
+      // run them yet; owner confirms before main.
+      // no accepted review on file;
+      // supervisor ruling 2026-12-23, owner confirms before main.
+      'api.replay.effect.indeterminate_list',
+      'api.replay.effect.reconcile',
+      'api.replay.status.read',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.
@@ -186,6 +193,7 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'platform.feature_catalogue.draft',
       'platform.feature_catalogue.list',
       'platform.feature_catalogue.publish',
+      'ops.signals.read',
       // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
       // owner confirms before main).
       'platform.pricing.school_offer.approve',
@@ -216,6 +224,9 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'profile.operator_choices.cohorts',
       'profile.operator_choices.profiles',
       'profile.operator_choices.schools',
+      'provider.callback.receipt.list',
+      'provider.callback.receipt.read',
+      'provider.callback.reconcile',
       // Ledger BM-242, order O97; no verifier has run.
       'release.cohort.read',
       'release.cohort_membership.draft',

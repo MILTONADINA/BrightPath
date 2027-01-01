@@ -86,6 +86,21 @@ const PINNED: Record<string, string> = {
   'university.research_thesis.dvc_stats': 'GET /api/v1/university/dvc/stats',
   'university.research_thesis.dvc_pending_list':
     'GET /api/v1/university/dvc/pending/thesis',
+  // Features 55 and 56, pending registration (ledger BM-242), deny-only.
+  // no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'ops.signals.read': 'GET /api/v1/ops/signals',
+  'provider.callback.receipt.list':
+    'GET /api/v1/integrations/callbacks/receipts',
+  'api.replay.effect.indeterminate_list':
+    'GET /api/v1/api-replay/effects/indeterminate',
+  'provider.callback.receipt.read':
+    'GET /api/v1/integrations/callbacks/receipts/:id',
+  'provider.callback.reconcile':
+    'POST /api/v1/integrations/callbacks/receipts/:id/reconcile',
+  'api.replay.status.read': 'GET /api/v1/api-replay/intents/:intentId',
+  'api.replay.effect.reconcile':
+    'POST /api/v1/api-replay/effects/:effectId/reconcile',
   // Feature 36 tenant lifecycle rows (J035/J036/J041-J043).
   'platform.tenant.cancel':
     'POST /api/v1/platform/tenants/:tenantId/cancellations',

@@ -3,6 +3,7 @@ import { OptionsController } from '../../billing/options.controller';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
 import { RecruitmentCapabilityGuard } from '../../recruitment/recruitment-capability.guard';
 import { RecruitmentReadCapabilityGuard } from '../../recruitment/recruitment-read-capability.guard';
+import { StoredSchoolCapabilityGuard } from '../../auth/role-grants/stored-school-capability.guard';
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
 import { StoredSchoolCapabilityGuard } from '../../auth/role-grants/stored-school-capability.guard';
 import { RetainedReportDataGuard } from '../../sync/retained-report-data.guard';
@@ -87,6 +88,10 @@ type Decider =
   | 'StoredSchoolCapabilityGuard'
   // RolesGuard's grant door, then the stored recruitment grant source.
   | 'RecruitmentCapabilityGuard'
+  // Named stored grant; the guard sets the school scope the service queries.
+  // no accepted review on file;
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  | 'StoredSchoolCapabilityGuard'
   // RolesGuard with no role declared: only its school-grant door admits.
   | 'SchoolGrantDoor'
   | 'TvetCompetencyReadGuard'

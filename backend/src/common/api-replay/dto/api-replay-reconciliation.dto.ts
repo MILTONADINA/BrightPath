@@ -67,11 +67,14 @@ export class ApiReplayIndeterminateItemDto {
 }
 
 export class ApiReplayIndeterminatePageDto {
-  @ApiProperty({ type: [ApiReplayIndeterminateItemDto] })
+  @ApiProperty({ type: [ApiReplayIndeterminateItemDto], maxItems: 100 })
   items!: ApiReplayIndeterminateItemDto[];
 
   @ApiPropertyOptional({ type: String, nullable: true })
   next_cursor!: string | null;
+
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 }
 
 export class ApiReplayReconcileResultDto {

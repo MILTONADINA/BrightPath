@@ -1318,6 +1318,17 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'academic.grade_level.schools',
   'academic.grade_level.update',
   'security.client_event.record',
+  // Features 55 and 56: one actor reads, or reconciles by provider status; the
+  // routes name no second actor and never initiate an effect.
+  // no accepted review on file;
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  'ops.signals.read',
+  'provider.callback.receipt.list',
+  'api.replay.effect.indeterminate_list',
+  'provider.callback.receipt.read',
+  'provider.callback.reconcile',
+  'api.replay.status.read',
+  'api.replay.effect.reconcile',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

@@ -79,6 +79,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Audit Search", href: "/admin/audit-search", icon: ManageSearchIcon },
   { label: "Course catalogue", href: "/university/course-catalogue", icon: MenuBookIcon },
   { label: "Academic structure", href: "/university/academic-structure", icon: MenuBookIcon },
+  { label: "Provider Callbacks", href: "/admin/integrations/callbacks", icon: ReceiptLongIcon },
   { label: "Learner Records", href: "/records/learners", icon: AssignmentTurnedInIcon },
   { label: "Learning access", href: "/records/learning-access", icon: AssignmentTurnedInIcon },
   { label: "Online learning reviews", href: "/records/lms-governance", icon: AssignmentTurnedInIcon },

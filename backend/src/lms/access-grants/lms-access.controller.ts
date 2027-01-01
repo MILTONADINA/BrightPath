@@ -21,6 +21,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { LmsAccessDecisions } from './access-decisions.service';
 import { type AccessRequest, LmsAccessGuard } from './access-guard';
 import { accessPage } from './access-page';
+import { ReplayedThrough } from '../../common/interceptors/idempotency.interceptor';
+import { accessReplay } from './access-replay';
 import {
   AccessDraftDto,
   AccessPageDto,
@@ -53,6 +55,7 @@ export class LmsAccessController {
   }
 
   @Post('drafts')
+  @ReplayedThrough(accessReplay('draft'))
   @EffectCardinality('ZERO_OR_ONE')
   @ApiOperation({ summary: 'Draft an access policy, decision or withdrawal' })
   @ProjectedResponse(AccessReceiptDto, { created: true })
@@ -61,6 +64,7 @@ export class LmsAccessController {
   }
 
   @Post('publication')
+  @ReplayedThrough(accessReplay('publication'))
   @EffectCardinality('ZERO_OR_ONE')
   @ApiOperation({ summary: 'Publish another approver’s current access draft' })
   @ProjectedResponse(AccessReceiptDto, { created: true })

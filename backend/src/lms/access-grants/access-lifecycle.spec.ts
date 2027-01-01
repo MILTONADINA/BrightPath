@@ -24,7 +24,10 @@ it.each(['lms.guardian_access', 'lms.accommodations'] as const)(
     const query = jest.fn().mockResolvedValue([draft]);
     const tx = asTx({
       $executeRaw: jest.fn().mockResolvedValue(1),
-      $queryRaw: query,
+      $queryRaw: (sql: { text: string }) =>
+        sql.text.includes('has_verified_factor')
+          ? Promise.resolve([{ has_verified_factor: false }])
+          : query(),
     });
     const prisma = asPrisma({ $transaction: jest.fn((fn) => fn(tx)) });
     const service = new LmsAccessDecisions(prisma, {

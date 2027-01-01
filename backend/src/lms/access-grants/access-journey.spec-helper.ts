@@ -20,6 +20,7 @@ import {
   world,
 } from '../../approver-grants/approver-grants.spec-helper';
 import { PrismaService } from '../../prisma/prisma.service';
+import { IdempotencyInterceptor } from '../../common/interceptors/idempotency.interceptor';
 import { LmsAccessGrantsModule } from './lms-access-grants.module';
 
 function receiptId(body: unknown): string {
@@ -33,7 +34,7 @@ function receiptId(body: unknown): string {
   throw new Error('Expected an access receipt');
 }
 
-export async function accessJourney(family: string) {
+export async function accessJourney(family: string, race?: string) {
   const w = world();
   w.db.user_roles.rows.splice(0);
   const tables = accessTables(w);
@@ -58,6 +59,7 @@ export async function accessJourney(family: string) {
         const req = ctx.switchToHttp().getRequest<object>();
         Reflect.set(req, 'user', {
           sub: principal,
+          sessionId: 'session-1',
           tenant_id: tenant,
           ...(support
             ? { actorSub: ADMIN, impersonationSessionId: 'support-1' }
@@ -81,6 +83,7 @@ export async function accessJourney(family: string) {
     })
     .compile();
   const app = moduleRef.createNestApplication({ logger: false });
+  app.useGlobalInterceptors(new IdempotencyInterceptor(w.prisma));
   app.useGlobalPipes(
     new ValidationPipe({
       transform: true,
@@ -105,8 +108,74 @@ export async function accessJourney(family: string) {
       principal_id: OTHER,
       operations: [`school.named_approver.lms.${family}`],
     });
-    const post = (path: string, data: object) =>
-      request(server).post(`/lms/access/${family}/${path}`).send(data);
+    const post = (path: string, data: object, key?: string) => {
+      const call = request(server)
+        .post(`/lms/access/${family}/${path}`)
+        .send(data);
+      if (key) call.set('Idempotency-Key', key);
+      return call;
+    };
+    if (race) {
+      const input = {
+        intentId: randomUUID(),
+        target: 'policy',
+        state: 'approved',
+        content: 'terms',
+        reason: 'reason',
+        evidence: 'evidence',
+        provenance: 'source',
+        from: '2026-01-01T00:00:00Z',
+        until: '2100-01-01T00:00:00Z',
+      };
+      // Proof lost while waiting for the lock: a refusal must release the key.
+      tables.lookup.enrolled = true;
+      await post('drafts', input, 'idem-1').expect(403);
+      expect(tables.drafts.size).toBe(0);
+      tables.lookup.enrolled = false;
+      const first = await post('drafts', input, 'idem-1').expect(201);
+      const publish = race.startsWith('publication');
+      const path = publish ? 'publication' : 'drafts';
+      const body = publish
+        ? { intentId: randomUUID(), draftId: receiptId(first.body) }
+        : input;
+      principal = publish ? OTHER : PERSON;
+      const send = () => post(path, body, publish ? 'idem-2' : 'idem-1');
+      if (publish) {
+        tables.lookup.enrolled = true;
+        await send().expect(403);
+        expect(tables.published.size).toBe(0);
+        tables.lookup.enrolled = false;
+      }
+      const receipt = await send().expect(201);
+      await send().expect(201, receipt.body);
+      if (race.endsWith('school')) {
+        school = SIBLING;
+        w.seed({
+          principal_id: principal,
+          organization_id: school,
+          role: 'teacher',
+          operations: [],
+          granted_by: ADMIN,
+        });
+        w.nominated({
+          principal_id: principal,
+          organization_id: school,
+          operations: [`school.named_approver.lms.${family}`],
+        });
+        await list().expect(200);
+      } else
+        tables.lookup.run = () => {
+          if (race.endsWith('factor')) tables.lookup.enrolled = true;
+          else w.db.access_grants.rows.splice(0);
+        };
+      const refusal = await send();
+      expect(refusal.status).toBe(403);
+      expect(refusal.text).not.toContain(receiptId(receipt.body));
+      expect(tables.drafts.size).toBe(1);
+      expect(tables.published.size).toBe(Number(publish));
+      expect(w.db.audit_logs.rows).toHaveLength(1 + Number(publish));
+      return 'denied';
+    }
     const draft = async (target: object) => {
       principal = PERSON;
       const res = await post('drafts', {
@@ -137,7 +206,8 @@ export async function accessJourney(family: string) {
             projection: 'summary',
           }
         : { target: 'accommodation' };
-    await draft({ ...subject, policyId, studentId: randomUUID() });
+    const decision = { ...subject, policyId, studentId: randomUUID() };
+    await draft(decision);
     expect(tables.records).toHaveLength(1);
     expect(tables.published.size).toBe(2);
     principal = PERSON;
@@ -149,14 +219,28 @@ export async function accessJourney(family: string) {
     tenant = TENANT;
     support = true;
     const impersonated = (await list().expect(403)).status;
-    return [
-      denied,
-      admitted,
-      tables.published.size,
-      sibling,
-      foreign,
-      impersonated,
-    ].join(':');
+    const count = tables.published.size;
+    support = false;
+    await draft({ ...decision, state: 'revoked' });
+    expect(w.db.audit_logs.rows.map((r) => r.action)).toEqual([
+      'LMS_ACCESS_DRAFT',
+      'LMS_ACCESS_PUBLISH',
+      'LMS_ACCESS_DRAFT',
+      'LMS_ACCESS_PUBLISH',
+      'LMS_ACCESS_DRAFT',
+      'LMS_ACCESS_WITHDRAW',
+    ]);
+    w.db.audit_logs.rows.forEach((row, i) => {
+      expect(row).toMatchObject({
+        tenant_id: TENANT,
+        school_id: tables.schoolId,
+        user_id: i % 2 ? OTHER : PERSON,
+        changes: { authority: `lms.${family}`, version_no: 1 },
+      });
+      expect(row.created_at).toBeInstanceOf(Date);
+      expect(JSON.stringify(row)).not.toContain('school terms');
+    });
+    return [denied, admitted, count, sibling, foreign, impersonated].join(':');
   } finally {
     await app.close();
   }

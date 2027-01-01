@@ -187,13 +187,17 @@ export async function issueRecord(
     where: { ...target, revoked_at: null },
   });
   if (existing) {
-    if (
-      existing.operation_id !== 'lms.access.publish' ||
-      existing.release_profile_version !== d.release_profile_version ||
-      (existing.projection === 'summary' && d.projection === 'content')
-    )
+    if (existing.operation_id !== 'lms.access.publish')
       refuse('LEGACY_GRANT_REQUIRES_REVIEW');
-    return existing.id;
+    // Retire only our exact grant. Never widen a summary in place.
+    start();
+    const retired = await tx.$queryRaw<{ id: string }[]>`
+      UPDATE public.lms_material_guardian_grants SET revoked_at=clock_timestamp(),revoked_by=${a.userId}::uuid
+      WHERE tenant_id=${a.tenantId}::uuid AND organization_id=${a.schoolId}::uuid AND id=${existing.id}::uuid
+        AND material_id=${d.material_id}::uuid AND student_id=${d.student_id}::uuid
+        AND guardian_user_id=${d.guardian_user_id}::uuid AND purpose='learning_content'
+        AND operation_id='lms.access.publish' AND revoked_at IS NULL RETURNING id`;
+    if (retired.length !== 1) throw new Error('Access grant changed');
   }
   start();
   const row = await tx.lms_material_guardian_grants.create({

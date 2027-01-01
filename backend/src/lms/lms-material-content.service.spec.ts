@@ -70,6 +70,7 @@ function build(world: World) {
     category: 'notes',
     material_type: 'link',
     external_url: LINK,
+    publication_version_no: 1,
     publication_state: world.materialState,
   });
   const prisma: any = {
@@ -95,6 +96,7 @@ function build(world: World) {
         id: 'grant-1',
         projection: 'content',
         state: 'approved',
+        publication_version: 1,
         in_window: true,
         verified: true,
         held: false,
@@ -135,6 +137,7 @@ function build(world: World) {
       ]),
     },
   };
+  prisma.$transaction = (fn: (tx: object) => Promise<unknown>) => fn(prisma);
   return new LmsMaterialContentService(prisma);
 }
 

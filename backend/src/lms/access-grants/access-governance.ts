@@ -1,5 +1,6 @@
 import { HttpException, Logger } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import { loadSessionAssurance } from '../../auth/mfa-session-proof.helper';
 import type { NamedApproverPort } from '../../approver-grants/named-approver.service';
 import { lockSchoolGrants } from '../../auth/role-grants/role-grant-rules.helper';
 
@@ -12,6 +13,8 @@ export interface AccessActor {
   schoolId: string;
   userId: string;
   family: keyof typeof families;
+  sessionId?: string | null;
+  requiresProof?: boolean;
 }
 export class AccessRefusal extends HttpException {
   readonly provenNoEffect = true;
@@ -49,6 +52,13 @@ export async function withAccessAuthority<T>(
       Logger.warn('lms_access_nomination_denied', 'LmsAccess');
       refuse('NAMED_APPROVER_REQUIRED');
     }
+    const proof = await loadSessionAssurance(
+      tx,
+      actor.userId,
+      actor.sessionId ?? null,
+    );
+    if ((proof.hasVerifiedFactor || actor.requiresProof) && !proof.elevation)
+      refuse('NAMED_APPROVER_REQUIRED');
     return await action(() => {
       attempted = true;
     });

@@ -18,7 +18,8 @@ export const copy = {
   noChoices: {
     students: 'Enrol a learner at this school first.',
     guardians: 'Select a learner with a verified guardian relationship.',
-    materials: 'A published material and a profile allowing guardian reads are required.',
+    materials:
+      'No eligible materials. Publish the LMS capability profile with guardian reads enabled for materials, then publish a material in this school.',
     policies: 'Unavailable until the school publishes an effective policy.',
   },
   projection: 'Access level',

@@ -6,12 +6,15 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { NamedApproverService } from '../../approver-grants/named-approver.service';
+import { isRequestSnapshot } from '../../auth/request-authorization-snapshot.helper';
+import { decideMfaPolicy } from '../../auth/mfa-policy.guard';
 import { readSnapshot } from '../../auth-ceremonies/authorization-snapshot.helper';
 import { isImpersonatedRequest } from '../../common/request-identity';
 import { refuse, type AccessActor } from './access-governance';
 
 export interface AccessRequest extends Request {
   accessActor: AccessActor;
+  accessApprovers: NamedApproverService;
 }
 
 /** Runs before response replay; body and headers never select a school. */
@@ -43,6 +46,14 @@ export class LmsAccessGuard implements CanActivate {
       schoolId: snapshot.leafSchoolId,
       userId: snapshot.subjectId.toLowerCase(),
       family: `lms.${family}`,
+      sessionId: isRequestSnapshot(snapshot) ? snapshot.sessionId : null,
+      requiresProof:
+        isRequestSnapshot(snapshot) &&
+        decideMfaPolicy(
+          { ...snapshot, mfa: { ...snapshot.mfa, sessionProven: false } },
+          undefined,
+          undefined,
+        ) === 'deny',
     };
     if (
       !(await this.approvers.isNamedApprover(
@@ -55,6 +66,7 @@ export class LmsAccessGuard implements CanActivate {
       refuse('NAMED_APPROVER_REQUIRED');
     }
     req.accessActor = actor;
+    req.accessApprovers = this.approvers;
     return true;
   }
 }

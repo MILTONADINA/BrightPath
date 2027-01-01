@@ -36,19 +36,23 @@ export interface AccessDraft {
 }
 export const scoped = (a: AccessActor) => Prisma.sql`
   d.tenant_id=${a.tenantId}::uuid AND d.organization_id=${a.schoolId}::uuid AND d.family=${families[a.family]}`;
-export const newest = Prisma.sql`NOT EXISTS (
-  SELECT 1 FROM public.lms_access_drafts newer
+const laterVersion = Prisma.sql`
   WHERE newer.tenant_id=d.tenant_id AND newer.organization_id=d.organization_id
     AND newer.family=d.family AND newer.target_kind=d.target_kind
     AND newer.student_id IS NOT DISTINCT FROM d.student_id
     AND newer.material_id IS NOT DISTINCT FROM d.material_id
     AND newer.guardian_user_id IS NOT DISTINCT FROM d.guardian_user_id
-    AND newer.version_no>d.version_no)`;
+    AND newer.version_no>d.version_no`;
+export const newest = Prisma.sql`NOT EXISTS (SELECT 1 FROM public.lms_access_drafts newer ${laterVersion})`;
 export const decisions = Prisma.sql`(
   SELECT tenant_id,organization_id,draft_id,actor_id,intent_id,id FROM public.lms_access_policy_versions
   UNION ALL SELECT tenant_id,organization_id,draft_id,actor_id,intent_id,id FROM public.lms_guardian_grant_decisions
   UNION ALL SELECT tenant_id,organization_id,draft_id,actor_id,intent_id,id FROM public.lms_accommodation_decisions
 )`;
+export const newestPublished = Prisma.sql`NOT EXISTS (
+  SELECT 1 FROM public.lms_access_drafts newer JOIN ${decisions} issued
+    ON issued.tenant_id=newer.tenant_id AND issued.organization_id=newer.organization_id AND issued.draft_id=newer.id
+  ${laterVersion})`;
 export function draftInput(a: AccessActor, p: AccessProposal) {
   return Prisma.sql`SELECT ${a.tenantId}::uuid AS tenant_id, ${a.schoolId}::uuid AS organization_id,
     'lms.access.draft' AS operation_id, ${p.intentId}::text AS intent_id, ${a.userId}::uuid AS drafter_id,

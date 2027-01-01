@@ -5,7 +5,7 @@ import type {
   AccessPageDto,
   AccessItemDto,
 } from './lms-access.dto';
-import { decisions, newest, scoped } from './access-store';
+import { decisions, newest, newestPublished, scoped } from './access-store';
 
 function source(a: AccessActor, q: AccessPageQuery) {
   const tenant = a.tenantId;
@@ -53,7 +53,7 @@ function source(a: AccessActor, q: AccessPageQuery) {
       d.effective_from AS "from",d.effective_until AS "until",d.student_id AS "studentId",d.guardian_user_id AS "guardianUserId",
       d.material_id AS "materialId",d.policy_id AS "policyId",d.projection,d.publication_version AS "publicationVersion",
       d.release_profile_version AS "releaseProfileVersion",pub.id IS NOT NULL AS published,
-      (${newest}) AS current, (${newest} AND pub.id IS NULL AND d.drafter_id<>${a.userId}::uuid
+      (CASE WHEN pub.id IS NULL THEN ${newest} ELSE ${newestPublished} END) AS current, (${newest} AND pub.id IS NULL AND d.drafter_id<>${a.userId}::uuid
         AND d.effective_until>statement_timestamp()) AS reviewable
       FROM public.lms_access_drafts d LEFT JOIN ${decisions} pub ON pub.tenant_id=d.tenant_id AND pub.organization_id=d.organization_id AND pub.draft_id=d.id
       LEFT JOIN public.students s ON s.tenant_id=d.tenant_id AND s.organization_id=d.organization_id AND s.id=d.student_id

@@ -108,6 +108,7 @@ describe('BPB-LMS-CONTENT D4 joined journey', () => {
     };
     const links: Array<{ student_id: string }> = [{ student_id: 'stu1' }];
     const prisma: any = {
+      $transaction: (fn: (tx: object) => Promise<unknown>) => fn(prisma),
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
       },
@@ -123,6 +124,7 @@ describe('BPB-LMS-CONTENT D4 joined journey', () => {
           id: 'grant-1',
           projection: 'content',
           state: 'approved',
+          publication_version: 1,
           in_window: true,
           verified: true,
           held: false,

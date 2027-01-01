@@ -75,6 +75,52 @@ it.each(['guardian_access', 'accommodations'] as const)(
   }
 );
 
+it('explains the profile publication prerequisite and keeps withdrawal beside a refused draft', async () => {
+  const current = {
+    id: 'current',
+    label: 'Current approval',
+    target: 'guardian',
+    version: 1,
+    state: 'approved',
+    current: true,
+    published: true,
+  };
+  state.request.mockImplementation(({ url, params }) =>
+    Promise.resolve({
+      data: {
+        data:
+          params?.view === 'history' ||
+          (!params?.view && !url.includes('view=')) ||
+          url.includes('view=history')
+            ? [
+                current,
+                {
+                  ...current,
+                  id: 'later',
+                  version: 2,
+                  label: 'Expired',
+                  published: false,
+                  reviewable: false,
+                },
+              ]
+            : [],
+        nextCursor: null,
+      },
+    })
+  );
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <LearningAccessPage />
+    </QueryClientProvider>
+  );
+  await screen.findByText('Current approval');
+  expect(screen.getAllByRole('button', { name: copy.withdraw })).toHaveLength(1);
+  expect(screen.queryByRole('button', { name: copy.publish })).toBeNull();
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: copy.target }));
+  fireEvent.click(await screen.findByRole('option', { name: copy.guardian }));
+  await screen.findByText(/publish the LMS capability profile/i);
+});
+
 it('discards an earlier acting school response that arrives last', async () => {
   let finish: (value: object) => void = () => undefined;
   state.request

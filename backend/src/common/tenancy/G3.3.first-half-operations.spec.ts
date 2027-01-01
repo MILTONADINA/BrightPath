@@ -586,7 +586,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'institution.milestone_definition.version.list',
   ],
   // J145/J146: exercise both nominees through every mounted operation.
-  // merge-receipts/verifier-access-a9a6d453e8.json
+  // merge-receipts/verifier-codex-old-access-round2-1231.json
   // supervisor ruling 2026-12-23, owner confirms before main
   LMS_ACCESS: ['lms.access.list', 'lms.access.draft', 'lms.access.publish'],
   LEARNER_RECORD: [

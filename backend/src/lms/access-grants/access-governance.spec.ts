@@ -14,7 +14,12 @@ describe.each(['lms.guardian_access', 'lms.accommodations'] as const)(
     function setup() {
       let granted = true;
       const lock = jest.fn().mockResolvedValue(1);
-      const tx = asTx({ $executeRaw: lock });
+      const tx = asTx({
+        $executeRaw: lock,
+        $queryRaw: jest
+          .fn()
+          .mockResolvedValue([{ has_verified_factor: false }]),
+      });
       const approver = {
         isNamedApprover: jest.fn(() => Promise.resolve(granted)),
       };

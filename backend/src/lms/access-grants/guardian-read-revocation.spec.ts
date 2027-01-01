@@ -17,6 +17,7 @@ const decision = {
   id: grant.id,
   projection: 'summary',
   state: 'approved',
+  publication_version: 1,
   in_window: true,
   verified: true,
   held: false,
@@ -27,6 +28,8 @@ const rows = (row: object) => ({
 function world() {
   const query = jest.fn().mockResolvedValue([decision]);
   const prisma = asPrisma({
+    $transaction: (fn: (tx: object) => Promise<unknown>): Promise<unknown> =>
+      fn(prisma),
     $queryRaw: query,
     lms_capability_profile: rows({ organization_id: grant.organization_id }),
     student_guardians: rows({ student_id: grant.student_id }),

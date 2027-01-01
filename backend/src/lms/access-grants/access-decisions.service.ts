@@ -22,6 +22,36 @@ import {
 } from './access-store';
 import { checkTarget, issueRecord } from './access-target';
 
+import { requireReadableReceipt } from './access-replay';
+import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
+
+async function audit(
+  tx: Prisma.TransactionClient,
+  a: AccessActor,
+  id: string,
+  version: number,
+  action: string,
+) {
+  const school = await tx.schools.findFirst({
+    where: { tenant_id: a.tenantId, organization_id: a.schoolId },
+    select: { id: true },
+  });
+  if (!school) throw new Error('Missing audit school');
+  await writeAuditWithFact(tx, {
+    organizationId: a.schoolId,
+    data: {
+      tenant_id: a.tenantId,
+      school_id: school.id,
+      user_id: a.userId,
+      action,
+      resource_id: id,
+      resource_type: 'LmsAccess',
+      status: 'success',
+      changes: { authority: a.family, version_no: version },
+    },
+  });
+}
+
 type Receipt = { id: string };
 interface Review extends AccessDraft {
   published: string | null;
@@ -61,19 +91,23 @@ export class LmsAccessDecisions {
         if (!candidate) refuse('INVALID_DECISION');
         if (candidate.previous) {
           if (!candidate.matches) refuse('INTENT_CONFLICT');
+          await requireReadableReceipt(tx, a, 'draft', candidate.previous);
           return { id: candidate.previous };
         }
         await checkTarget(tx, a, candidate);
         start();
-        const [receipt] = await tx.$queryRaw<Receipt[]>(Prisma.sql`
+        const [receipt] = await tx.$queryRaw<
+          (Receipt & { version_no: number })[]
+        >(Prisma.sql`
         WITH proposed AS (${input})
         INSERT INTO public.lms_access_drafts (${draftFields},version_no)
         SELECT p.*,1+COALESCE((SELECT max(d.version_no) FROM public.lms_access_drafts d
           WHERE ${scoped(a)} AND d.target_kind=p.target_kind AND d.student_id IS NOT DISTINCT FROM p.student_id
             AND d.material_id IS NOT DISTINCT FROM p.material_id AND d.guardian_user_id IS NOT DISTINCT FROM p.guardian_user_id),0)
-        FROM proposed p RETURNING id`);
+        FROM proposed p RETURNING id,version_no`);
         if (!receipt) throw new Error('Missing access draft receipt');
-        return receipt;
+        await audit(tx, a, receipt.id, receipt.version_no, 'LMS_ACCESS_DRAFT');
+        return { id: receipt.id };
       }),
     );
   }
@@ -92,6 +126,7 @@ export class LmsAccessDecisions {
           refuse('SELF_APPROVAL_DENIED');
         if (draft.published) {
           if (!draft.replay) refuse('INTENT_CONFLICT');
+          await requireReadableReceipt(tx, a, 'publication', draft.published);
           return { id: draft.published };
         }
         if (!draft.latest || draft.expired) refuse('BASE_VERSION_STALE');
@@ -111,6 +146,15 @@ export class LmsAccessDecisions {
           publication(a, draft, p.intentId, record),
         );
         if (!receipt) throw new Error('Missing access decision receipt');
+        await audit(
+          tx,
+          a,
+          receipt.id,
+          draft.version_no,
+          draft.state === 'revoked'
+            ? 'LMS_ACCESS_WITHDRAW'
+            : 'LMS_ACCESS_PUBLISH',
+        );
         return receipt;
       }),
     );

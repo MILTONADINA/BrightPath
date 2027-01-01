@@ -1,3 +1,4 @@
+import { materialSnapshot } from './lms-material-snapshot.helper';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { externalResourceState } from './lms-content.helper';
 import type { AppRole } from '../auth/app-roles';
@@ -25,74 +26,73 @@ export class LmsMaterialContentService {
     materialId: string;
   }): Promise<LmsMaterialContentDto> {
     const { tenantId, userId, roles, materialId } = params;
-    const access = await materialAccessWhereForCaller(
-      this.prisma,
-      userId,
-      tenantId,
-      roles,
-      undefined,
-      'redacted-detail',
-    );
-    if (access.length === 0) throw new NotFoundException('Material not found');
-    const material = await this.prisma.course_materials.findFirst({
-      where: { id: materialId, tenant_id: tenantId, AND: [{ OR: access }] },
-    });
-    if (!material) throw new NotFoundException('Material not found');
-    let projection: 'summary' | 'content' = 'content';
-    if (roles.includes(APP_ROLES.PARENT)) {
-      const current = await guardianGrantedProjections(
-        this.prisma,
-        tenantId,
+    return materialSnapshot(this.prisma, roles, async (tx) => {
+      const access = await materialAccessWhereForCaller(
+        tx,
         userId,
+        tenantId,
+        roles,
+        undefined,
+        'redacted-detail',
       );
-      const guardian = current.get(material.id);
-      if (guardian) projection = guardian;
-      else {
-        // A lost grant cannot become full content. Mixed-role callers must
-        // independently qualify for this material without the guardian path.
-        const independent = await materialAccessWhereForCaller(
-          this.prisma,
-          userId,
-          tenantId,
-          roles.filter((role) => role !== APP_ROLES.PARENT),
-        );
-        if (
-          !independent.length ||
-          !(await this.prisma.course_materials.findFirst({
-            where: {
-              id: materialId,
-              tenant_id: tenantId,
-              AND: [{ OR: independent }],
-            },
-            select: { id: true },
-          }))
-        )
-          throw new NotFoundException('Material not found');
-      }
-    }
-    const external = material.external_url;
-    const label =
-      external && projection === 'content'
-        ? externalResourceState(
-            external,
-            await loadExternalRegistry(
-              this.prisma,
-              tenantId,
-              material.organization_id,
-            ),
+      if (access.length === 0)
+        throw new NotFoundException('Material not found');
+      const material = await tx.course_materials.findFirst({
+        where: { id: materialId, tenant_id: tenantId, AND: [{ OR: access }] },
+      });
+      if (!material) throw new NotFoundException('Material not found');
+      let projection: 'summary' | 'content' = 'content';
+      if (roles.includes(APP_ROLES.PARENT)) {
+        const current = await guardianGrantedProjections(tx, tenantId, userId);
+        const guardian = current.get(material.id);
+        if (guardian) projection = guardian;
+        else {
+          // A lost grant cannot become full content. Mixed-role callers must
+          // independently qualify for this material without the guardian path.
+          const independent = await materialAccessWhereForCaller(
+            tx,
+            userId,
+            tenantId,
+            roles.filter((role) => role !== APP_ROLES.PARENT),
+          );
+          if (
+            !independent.length ||
+            !(await tx.course_materials.findFirst({
+              where: {
+                id: materialId,
+                tenant_id: tenantId,
+                AND: [{ OR: independent }],
+              },
+              select: { id: true },
+            }))
           )
-        : null;
-    return {
-      id: material.id,
-      title: material.title,
-      description: material.description,
-      category: material.category,
-      material_type: material.material_type,
-      publication_state: material.publication_state,
-      projection,
-      external_url: label && label.state === 'available' ? external : null,
-      external_resource_state: label ? label.state : 'none',
-      alternative_url: label?.alternative_url ?? null,
-    };
+            throw new NotFoundException('Material not found');
+        }
+      }
+      const external = material.external_url;
+      const label =
+        external && projection === 'content'
+          ? externalResourceState(
+              external,
+              await loadExternalRegistry(
+                tx,
+                tenantId,
+                material.organization_id,
+              ),
+            )
+          : null;
+      return {
+        id: material.id,
+        title: material.title,
+        description: material.description,
+        category: material.category,
+        material_type: material.material_type,
+        publication_state: material.publication_state,
+        projection,
+        external_url: label && label.state === 'available' ? external : null,
+        external_resource_state: label ? label.state : 'none',
+        alternative_url: label?.alternative_url ?? null,
+      };
+    });
   }
 }

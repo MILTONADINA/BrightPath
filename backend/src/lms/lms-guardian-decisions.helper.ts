@@ -1,4 +1,4 @@
-import type { PrismaService } from '../prisma/prisma.service';
+import type { Prisma } from '@prisma/client';
 
 interface Grant {
   id: string;
@@ -6,6 +6,7 @@ interface Grant {
   projection: string;
 }
 interface Decision {
+  publication_version: number;
   id: string;
   projection: string;
   state: string;
@@ -18,14 +19,14 @@ interface Decision {
  * Otherwise an expired or withdrawn replacement could revive its predecessor.
  * The bounded candidate set comes from the guardian's own grants. */
 export async function latestDecisionsOnGrants<T extends Grant>(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   tenantId: string,
   guardianId: string,
   grants: T[],
-): Promise<T[]> {
+): Promise<(T & { publication_version: number })[]> {
   if (!grants.length) return [];
   const rows = await prisma.$queryRaw<Decision[]>`
-    SELECT g.id, d.projection, d.state, r.verified, r.held,
+    SELECT g.id, d.publication_version, d.projection, d.state, r.verified, r.held,
       (d.effective_from <= statement_timestamp() AND
        statement_timestamp() < d.effective_until) AS in_window
     FROM public.lms_material_guardian_grants g
@@ -82,8 +83,12 @@ export async function latestDecisionsOnGrants<T extends Grant>(
       head.state !== 'approved'
     )
       return [];
+    const approved = {
+      ...grant,
+      publication_version: head.publication_version,
+    };
     if (head.projection === 'summary')
-      return [{ ...grant, projection: 'summary' }];
-    return head.projection === 'content' ? [grant] : [];
+      return [{ ...approved, projection: 'summary' }];
+    return head.projection === 'content' ? [approved] : [];
   });
 }

@@ -1,8 +1,9 @@
+import type { Prisma } from '@prisma/client';
 import {
   LMS_GUARDIAN_PURPOSE,
   guardianAccessVerdict,
 } from './lms-content.helper';
-import { PrismaService } from '../prisma/prisma.service';
+
 import { enrolledAudience } from './lms-material-audience.helper';
 import { latestDecisionsOnGrants } from './lms-guardian-decisions.helper';
 
@@ -18,12 +19,17 @@ const GRANT_LIMIT = 1000;
  * material's audience. Every failed check yields nothing, so a removed
  * relationship, wrong school, wrong purpose or revoked grant all deny the same way.
  */
-export async function guardianGrantedProjections(
-  prisma: PrismaService,
+interface Approval {
+  projection: 'summary' | 'content';
+  organization_id: string;
+  publication_version_no: number;
+}
+export async function guardianApprovals(
+  prisma: Prisma.TransactionClient,
   tenantId: string,
   guardianUserId: string,
-): Promise<Map<string, 'summary' | 'content'>> {
-  const allowed = new Map<string, 'summary' | 'content'>();
+): Promise<Map<string, Approval>> {
+  const allowed = new Map<string, Approval>();
   const enabledSchools = await prisma.lms_capability_profile.findMany({
     where: {
       tenant_id: tenantId,
@@ -106,16 +112,29 @@ export async function guardianGrantedProjections(
       (material.class_id === null &&
         material.course_id !== null &&
         audience.courseIds.includes(material.course_id));
-    if (inAudience && allowed.get(material.id) !== 'summary') {
-      allowed.set(material.id, verdict.value.projection);
+    if (inAudience && allowed.get(material.id)?.projection !== 'summary') {
+      allowed.set(material.id, {
+        projection: verdict.value.projection,
+        organization_id: grant.organization_id,
+        publication_version_no: grant.publication_version,
+      });
     }
   }
   return allowed;
 }
 
+export async function guardianGrantedProjections(
+  prisma: Prisma.TransactionClient,
+  tenantId: string,
+  guardianUserId: string,
+) {
+  const approved = await guardianApprovals(prisma, tenantId, guardianUserId);
+  return new Map([...approved].map(([id, grant]) => [id, grant.projection]));
+}
+
 /** Ids of the materials a guardian may read (see guardianGrantedProjections). */
 export async function guardianGrantedMaterialIds(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   tenantId: string,
   guardianUserId: string,
   includeSummary = false,

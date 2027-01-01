@@ -375,7 +375,7 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: ['src/students/learner-records/learner-record-achievement.spec.ts'],
   },
   // J145/J146: only a second nominee can publish the draft.
-  // merge-receipts/verifier-access-a9a6d453e8.json
+  // merge-receipts/verifier-codex-old-access-round2-1231.json
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     id: 'lms.access.publish',
@@ -869,7 +869,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'learner.team_membership_record.version.draft',
   'learner.record.version.list',
   // J145/J146: neither drafts nor reads confer access; publication does.
-  // merge-receipts/verifier-access-a9a6d453e8.json
+  // merge-receipts/verifier-codex-old-access-round2-1231.json
   // supervisor ruling 2026-12-23, owner confirms before main
   'lms.access.draft',
   'lms.access.list',

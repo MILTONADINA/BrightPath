@@ -36,6 +36,7 @@ import { AlumniDirectoryDisclosurePolicyController } from '../../alumni/governed
 import { AlumniCostApprovalController } from '../../alumni/governed-policies/cost-approval.controller';
 import { AlumniWirePrerequisitesController } from '../../alumni-outcomes/alumni-wire-prerequisites.controller';
 import { ProgressionPoliciesController } from '../../learner-membership/progression-policies.controller';
+import { ProgressionPolicyReferencesController } from '../../learner-membership/progression-policy-references.controller';
 import { BoardingPlacementAssignmentsController } from '../../boarding/boarding-placement-assignments.controller';
 import { BoardingWelfareAssignmentsController } from '../../boarding/boarding-welfare-assignments.controller';
 import { HrStaffAssignmentsController } from '../../staff/hr-staff-assignments.controller';
@@ -267,7 +268,10 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'NamedApproverOnWrite';
   if (r.controller === ParticipationDefinitionController)
     return 'ParticipationDefinitionApprover';
-  if (r.controller === ProgressionPoliciesController)
+  if (
+    r.controller === ProgressionPoliciesController ||
+    r.controller === ProgressionPolicyReferencesController
+  )
     return 'ProgressionPolicyHandlerAdmission';
   if (SCHOOL_RECORD_CONTROLLERS.includes(r.controller))
     return 'SchoolRecordPortAuthority';

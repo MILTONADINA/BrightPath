@@ -1,0 +1,68 @@
+done | VERDICT: FIX
+Two HIGH findings: grant-only bulk accepts a sibling-school calendar and an absent required term; revoked school grants still produce committed fee effects. P1-5 FINAL NO; P1-6 FINAL NO; P1-9 FINAL NO. The original mixed-choice, unrelated-period, invalid-addition-evidence and publisher-read findings are closed. Published-lineage recovery, prewrite intent release, multi-school review disambiguation, the legacy picker and guard-test regressions remain. Read-only verification at 76b682626d.
+- fact The requested detached HEAD is clean; origin/dev was identified locally.
+- fact The finish commit changes 23 files, adds the bulk grant guard and changes the addition helper, with no migration change.
+- pass The in-process migration replay completed without failures.
+- fact The independent HTTP harness overrides only the session guard, uses the request snapshot and real named global guards/interceptors, and has a single database connection.
+- fact Admitting principals had zero role labels; the route guard chains distinguish grant routes from the legacy label picker.
+- finding HIGH: A-only issuer billed the same learner and published fee against B's hidden term and A's term, creating two 39.91 KES bills. bulk-invoice-preflight.helper.ts:66–75.
+- finding A per-term bulk fee accepted no term and created a pending bill.
+- finding A termless bulk bill prevented the subsequent correct-term batch from issuing.
+- finding The existing batch writer also persisted an A batch referencing B's term.
+- finding The existing fee-item writer persisted an A item referencing B's term.
+- fact The publisher service, item rules and batch writer are not new source changes relative to the previous verdict.
+- finding HIGH: after the exact school grant was revoked, approval, publication and bulk creation still committed. The next requests were denied.
+- fact The revocation probe confirmed the live issuing grant was absent before entering the handler.
+- finding A replacement link persisted after revocation of the drafting grant.
+- finding Batch issuance similarly wrote a bill after revocation.
+- finding MEDIUM AC3: the identical previously refused fee-addition request remained indeterminate after becoming valid; a fresh key succeeded.
+- finding MEDIUM P1-6: two learners can hold separate annual bills from successive policy versions, while neither ordinary holder can link the two published fees.
+- finding A fresh F3 connected to F1 cannot also connect to F2; one learner remains unresolved.
+- finding Connecting fresh F4 to F2 instead leaves the opposite learner unresolved.
+- finding MEDIUM: a two-school publisher received two indistinguishable additions apart from their opaque IDs.
+- pass The single-school publisher control correctly restricted approval to its own school.
+- finding MEDIUM: the legacy bulk picker remains label-only although the writer now requires the stored grant.
+- finding LOW: the legacy bulk endpoint distinguishes a nonexistent student from a sibling-school student.
+- pass AC1: publication, replacement, recording, approval, batch creation, resume, bulk and withdrawal refused the tested grant, scope, impersonation and proof controls.
+- pass Grant-only readers and valid resume were admitted except for the legacy picker.
+- pass Earlier H1 closed: mixed A-publish/B-draft authority returned B-only drafting choices; dual drafting returned both schools.
+- fact Earlier H2 is the same comment-only migration difference, not a new SQL change in the finish delta.
+- pass Earlier M1 closed in term-first order.
+- pass Earlier M1 closed in year-first order.
+- pass Earlier M1 closed for overlapping HTTP submissions in the single-connection harness.
+- pass Earlier M2 closed for issued evidence, wrong academic year and unrelated new and old fee identities.
+- pass Earlier M3 ordinary provisional workflow succeeds with separate preparer and publisher and preserves one existing bill.
+- pass Earlier M4 closed for publisher review without issuer authority.
+- pass AC2: the same preparer was denied self-publication and self-approval across two separate sessions.
+- pass A stale unpublished draft revision was refused and the newest revision published.
+- pass AC3: missing and expired proof left the batch intent unused; overlapping submissions and replay produced one batch and one bill.
+- pass Concurrent addition recording and repeated withdrawal left one withdrawn row, and later approval was refused.
+- pass Approval replay rechecked expired proof and authorized once-only additional billing at the original minor units and currency.
+- pass H-BULK valid-period control: bulk first left one line.
+- pass H-BULK valid-period control: batch first left one line.
+- pass Overlapping batch and bulk HTTP requests left one line.
+- pass Repeated bulk requests resolved to one persisted charge.
+- fact AC4: Fee Items, Fee Drafts and Issue Fees are menu entries; Fee Drafts renders the additional-fee review.
+- fact The manual invoice screen now discloses the duplicate-check exclusion.
+- fact The obligation issue screen also discloses the manual-invoice exclusion.
+- fail AC6: any-of guard spec has two failing positive cases.
+- fail AC6: FR-005 guard spec has three failing positive cases.
+- fact The two affected guard spec files are identical on origin/dev and HEAD.
+- finding Named fixture comparisons against the origin/dev guard differed on all five cases. The additions controller is absent there.
+- finding The publish-only named positive fixture admitted on origin/dev but raised TypeError on HEAD.
+- finding The scope union named positive fixture admitted on origin/dev but raised TypeError on HEAD.
+- finding The FR-005 named granted-scope fixture admitted on origin/dev but raised TypeError on HEAD.
+- finding The named reversal approval-duty fixture admitted on origin/dev but raised TypeError on HEAD.
+- finding The named reversal record-duty fixture admitted on origin/dev but raised TypeError on HEAD.
+- fail AC6: the G3.3 held-capability positive matrix fails on the fresh-factor requirement.
+- fact The same named G3.3 case on origin/dev has neither the additions controller nor the new guard factor check; the exact additions failure cannot occur there.
+- pass Fee-addition helper spec passed.
+- pass Obligation billed helper spec passed.
+- pass Finance invoice operations controller delegation spec passed.
+- pass Fee Drafts page spec passed.
+- pass Additional fee portal spec passed.
+- pass Replacement portal spec passed.
+- pass Obligation issue page spec passed.
+- pass Published-version issue picker spec passed.
+- fact The full route-contract fixture requires a socket database server, excluded by the job; the independent alternative used the in-process whole-chain replay.
+OPEN: []

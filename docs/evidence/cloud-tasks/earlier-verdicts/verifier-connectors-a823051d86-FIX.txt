@@ -1,0 +1,69 @@
+partial | VERDICT: FIX
+One new HIGH: the repaired decision projection rolls back authorized revocation of historical date-version decisions, leaving payout authority active. Previous J201 intent race closed. Previous M1 partially closed; M2 and M3 closed. J196 FINAL no, J197 FINAL no, J201 FINAL no because historical values can break product lists. Independent HTTP admission matrix passed all 18 routes. Read-only checkout clean. Verification limits and the G3.3 socket-fixture exception are disclosed.
+- finding HIGH J196: an existing sandbox decision remains authorized after an otherwise valid revocation request.
+- finding A synthetic existing LIVE decision also retains payout authority and has no revocation audit after the failed request.
+- pass The earlier implementation revoked the corresponding existing LIVE fixture.
+- pass Clean current-head decision publication and revocation both succeeded.
+- fact The previous-head HTTP implementation accepted the historical date-version and connector fixtures.
+- finding Historical data breaks the three product lists even after fresh valid creates.
+- finding A completed historical HTTP replay returns the unmasked account reference.
+- pass All tested unsafe fresh connector text requests were refused with no account sample found in captured responses, logs or inspected tables.
+- pass Six-digit provider reference accepted and masked.
+- finding The blanket digit threshold refuses a structured invoice reference.
+- pass The independent route matrix found no unexpected admission or refusal result.
+- fact The admitting principals had stored grants without role-label rows.
+- fact The application guard ordering was exercised.
+- fact The tested controllers used their declared route guards.
+- pass Actual SQL assurance distinguishes current and second sessions from expired and missing proof.
+- pass All three connector entries are present in the appropriate clean-data capability projections.
+- pass Ungrant, label and support controls did not receive connector entries; an unrostered operator did not receive J201.
+- pass J196 denies self-publication in both sessions and conceals foreign drafts.
+- pass J196 sibling lists and school choices did not disclose the requested school.
+- pass J196 other-tenant lists and school choices did not disclose the requested school.
+- pass J196 publisher revocation between guard admission and the transaction stops publication.
+- pass J197 requires independent review and refuses publication without review.
+- fact J197 publishes through the original drafter, not an independent publisher.
+- pass J197 withdrawal self-confirmation is refused in both sessions.
+- pass J197 withdrawal confirmation remains single-effect on repeat.
+- pass J197 rechecks the confirmer's live grant and refuses replay after revocation.
+- pass J201 self-publication is refused in both sessions.
+- pass J201 loss of roster authority at the write produces no draft or fact and permits a subsequent authorized intent.
+- pass J201 default-first sequential requests create one draft and one fact.
+- pass J201 school-first sequential requests create one draft and one fact.
+- pass J201 forced default-school race closes the previous HIGH.
+- pass J201 forced school-default race closes the previous HIGH in the opposite order.
+- pass J201 same-default race returns the same stored result.
+- pass J201 same-school race returns the same stored result.
+- pass Both halves of a pre-fence collision are refused publication.
+- pass J196 forced duplicate race retains one draft and one fact with the application exception filter installed.
+- pass J201 current purpose proof admits the same intent after refusal and cached responses do not bypass expired proof.
+- finding J201 cached answers can survive roster unavailability.
+- fact The roster replay behavior also occurs with the previous implementation.
+- finding A pre-write roster refusal leaves the header idempotency claim indeterminate.
+- fact The same indeterminate-key behavior occurs on the previous implementation.
+- pass In-process migration replay completed with a single connection.
+- fact All migration differences versus dev are additions.
+- pass J196 HTTP suite.
+- pass The previously failing school catalogue suite is green.
+- fact The catalogue assertions were not weakened relative to origin/dev.
+- pass Webhook catalogue suite.
+- pass Finance gateway settings suite.
+- pass Authority source capabilities suite.
+- pass Operator roster installation suite.
+- pass Staging operator projection suite.
+- pass Subscription catalogue entries suite.
+- pass Release operation disabled census G5.5 suite.
+- pass Release list registered rows repo-contract.
+- pass Platform-default draft split repo-contract.
+- pass Connector portal tests.
+- pass Subscription policy portal tests, including step-up retry.
+- pass Selected connector navigation tests.
+- pass J196 DOM double-submit and digest transport check.
+- pass J196 DOM blocked grouped account numbers before transport.
+- fail Named G3.3 enumeration is red at HEAD.
+- fact The same named enumeration condition is red on origin/dev, using in-memory source comparison.
+- fact No missing enumeration ID was unique to HEAD or a connector.
+- fact The G3.3 scheduler fixture's unexpected database socket activity was observed during its run.
+- fact No checkout PGlite fixture server remained.
+- fact The reviewed detached checkout remains clean.
+OPEN: ['Repair the historical decision revocation rollback before merging.', 'Redact historical connector data in list projections and completed idempotency responses without repeating effects.', 'Resolve the ordinary numeric-reference rule against the provisional eight-digit restriction.', "J197's existing feature specification requires the drafter to publish after independent review, contrary to Q4's literal publisher rule.", 'The independent race probes used forced interleaving over one in-process PGlite connection, not independent PostgreSQL sessions.', 'The G3.3 scheduler fixture unexpectedly launched a local socket-backed PGlite child despite the no-database-server limit. No such checkout process remained.', 'The separate socket-backed subscription-policy route repo-contract was not run.', 'The inherited J201 roster replay and indeterminate-key behaviors remain for separate follow-up.', 'No external provider effects, full backend suite, coverage, release admission or live readiness were verified.']

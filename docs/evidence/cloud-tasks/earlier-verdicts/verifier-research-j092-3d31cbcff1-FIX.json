@@ -1,0 +1,75 @@
+{
+  "verdict": "FIX",
+  "head": "3d31cbcff10c5f67db3f455619a29027d3f9a53e",
+  "judged": "Hand-written lines on top of the lift and first generator commit (e4720632ec..3d31cbcff1) and the new HTTP proofs. origin/dev was e8dfb020fb, 94 commits past this head by git rev-list; not merged.",
+  "why_fix": "No HIGH or CRITICAL defect, and the three brief items hold. The CTO two-person rule is not met for research policy draft and publish: the approver's summary omits valid_to, which the publication applies (point 2), and a stale request answers 422, not 409 (point 1, literal wording). Both lines come from the lift rather than the delta; the rule asks every verifier to check them.",
+  "required_for_accept": [
+    "R1 (two-person point 2): apps/portal/src/pages/university/governance/research/DraftsList.tsx:57 shows valid_from only and :59 the values; :98 publishes chosen.valid_to. An approver publishes an expiry they never saw, and after it every gate answers as for no policy. Show valid_to, including 'no end date' when empty.",
+    "R2 (two-person point 1): backend/src/university/examination-policies/policy-lifecycle.helper.ts:38 refuses a moved head as 422 RESEARCH.POLICY.VERSION_CONFLICT (policy-values.helper.ts:14 throws UnprocessableEntityException for every policy refusal; :70 DRAFT_REQUIRED likewise). The rule says 409. The refusal itself is correct and writes nothing."
+  ],
+  "criteria": [
+    "HELD item 1, HTTP proofs: university-research-governance.grant.route.spec.ts admits a stored holder and refuses no grant, administrator without the named grant, sibling school, other tenant, ended, revoked and support session on the 4 policy reads and 6 decision routes. Real UniversityModule and RolesGuard; only SupabaseGuard stubbed among guards (named-grant-route.spec-helper.ts moduleOver); database and provider services are fakes. Holders are access_grants rows, including the 'school role' row of the second person; no user_roles row. 87 passed.",
+    "HELD item 2, another school: publish and withdraw refused over HTTP for a sibling school and another tenant, with the event count unchanged; same file.",
+    "HELD item 3, supersede: policy-lifecycle.helper.ts:43-49 lifts the head-date floor only for a draft or publish over a publication head; validFrom >= now still applies, and publish still needs the exact draft (:69), another person (:74) and the programme row lock (examination-policies.service.ts:56). published-policy.helper.ts picks the highest revision whose date has arrived, so the superseded row never takes force when the later one is earlier; nothing is deleted. The event trigger in 20261222152000 has no date-ordering check (read, not executed). FR-029 spec 13 passed. See follow-up F1 for a chain it does not cover.",
+    "HELD tenant and school boundary: the delta changes no scope predicate. policy-lifecycle.helper.ts assertPolicyScope and the programme lock query carry tenant and school.",
+    "HELD no check weaker than dev in the delta: the controller change removes one unused import; the catalogue change edits spec line numbers only; the three doors with no second factor (policy draft, policy read, decision read) are written out in G3.3.grant-door-rows.spec-helper.ts and match the catalogue.",
+    "HELD money: none read or written.",
+    "HELD portal dialog: FieldsDialog.tsx now sends the write and adds one intent_id per open dialog, as before. governed-fields-dialog.g52 5 passed; FR-010.prototypeModulesAbsent 7 passed; portal typecheck 0 errors.",
+    "HELD migrations: the diff of df4e8c8304..HEAD shows three new files and comment lines in dev's migrations. No gate, workflow, release profile, register or receipt changed. Migration numbers are not a finding."
+  ],
+  "two_person": {
+    "research_policy_draft_and_publish": {
+      "1_reviewed_version": "MISS by the letter (R2). The request carries draft_id and expected_head_id (DraftsList.tsx publications body), compared under FOR UPDATE (examination-policies.service.ts:56). Drafts are append-only, so the reviewed content cannot change; a newer draft on the same head does not block publishing the older reviewed one.",
+      "2_summary_same_predicate": "MISS (R1). Values come from policyValues, the same function that applies them, false and zero included; valid_to is not shown.",
+      "3_every_editor_is_author": "MET. Every edit is a new draft row with its own actor_id; policy-lifecycle.helper.ts:74 and migration 20261222152000:92 refuse the author.",
+      "4_existing_drafts_have_author": "MET. New table, actor_id uuid NOT NULL (20261222152000:17)."
+    },
+    "not_two_person": "Withdrawal (one publisher who is not the publisher of that publication) and the four governance decision writes are single recorded acts, not draft and approve pairs."
+  },
+  "doors": {
+    "empty_grant_map": "None of the 13 routes depends on a map in backend/src/common/capabilities (no research id there).",
+    "admitting": "backend/src/auth/roles.guard.ts:163 admitBySchoolGrant (school-grant-door.helper.ts); university-research-policies.controller.ts:39,55,71; university-research-policy-reads.controller.ts:36,53,72,94; university-research-decisions.controller.ts:49,62,72,82,92,111.",
+    "mfa_required": "publish, withdraw and the four decision writes. The proven factor is passed at roles.guard.ts:169. Without factor: G3.3 SCHOOL_GRANT_DOOR rows refuse SECURITY.STEP_UP.REQUIRED (passing). With factor: admitted over HTTP (research-policy-world.spec-helper.ts answers mfa_factors).",
+    "named_approver": "requireResearchApprover counts only mfa_condition NONE, which is what the product naming route writes (approver-grants-lifecycle.helper.ts:153,167).",
+    "step_up_and_idempotency": "The step-up refusal is thrown by the guard, before interceptors and handler, so nothing is written. The portal dialog: waits for the second-factor lane, counted apart. The step-up then retry screen test is not present and waits with it."
+  },
+  "six_points": {
+    "item_1_proofs": "Test-only item; 1 and 2 hold on the 10 routes. Governance decisions still have no screen, so point 5 does not hold for them.",
+    "item_2_other_school": "Test-only item; 1 and 2 hold.",
+    "item_3_supersede": "1 and 2 hold; 3 holds by source read (named school grant ids); 4 and 6 hold through product routes; 5 holds by source read (menu entry to /university/governance/research). A user can draft on screen; publishing on screen waits for the second-factor lane."
+  },
+  "who_writes_the_lists": {
+    "programmes": "academic_programs, written at institution-rules/academic-programme-publish.helper.ts:100 by POST university/programmes/drafts/:draftId/publish (school-named approver). API only: no portal caller found beyond the generated operation list, so a school without programmes set up through the API sees an empty picker.",
+    "drafts_and_current": "research_policy_events, written by this screen's draft, publish and withdraw acts.",
+    "grants_and_approvers": "Portal screens exist on this head (pages/admin/role-grants: ApproversPanel and named permissions), so the earlier report's 'API only' for these is out of date (source read)."
+  },
+  "can_a_user_do_it": "Items 1 and 2 are proofs, nothing to do on screen. Item 3: draft yes; publish through the API, and on screen once the second-factor lane lands. Governance decisions: API only.",
+  "findings": [],
+  "follow_ups": [
+    "F1 MEDIUM (source read, not run): an ahead-dated withdrawal W can be cancelled after all. Publish P dated on or after W (head is now a publication), then draft and publish L over head P dated before W: policy-lifecycle.helper.ts:43-49 compares only with the immediate head, L has the highest revision, and W never takes force. It needs the same two grants and crosses no boundary, but contradicts the recorded default 'not superseded'; the spec covers only head = W. Owner question or compare with the latest ahead-dated withdrawal.",
+    "F2 MEDIUM: the screen never shows an ahead-dated publication that is head. PolicyFamilyPanel.tsx:26,68 sends head_id to Withdraw while the panel shows the publication in force, so Withdraw can target a different publication than the one displayed; publishing over that head also cancels the scheduled one without saying so (DraftsList.tsx).",
+    "F3 LOW: FR-029 says the superseded publication never takes force. A later publication dated AFTER the ahead-dated one leaves the earlier one in force in between. Word the sentence for the earlier-dated case.",
+    "F4 LOW carried: LifecyclePanel.tsx shows 404, 409 and 422 as nothing in force."
+  ],
+  "tests": {
+    "university-research-governance.grant.route.spec.ts": "87 passed",
+    "research-policy-withdrawal.FR-029.spec.ts": "13 passed",
+    "examination-policies/policy-validation.spec.ts": "8 passed",
+    "university-research-policies.grant.route.spec.ts": "18 passed",
+    "G3.3.first-half-operations.spec.ts": "1 failed, 356 passed; the failure is the enumeration case, and no university.research_policy or research_decision id is in its list",
+    "governed-fields-dialog.g52.test.tsx": "5 passed",
+    "FR-010.prototypeModulesAbsent.test.ts": "7 passed",
+    "backend_tsc": "exit 0",
+    "portal_typecheck": "0 errors",
+    "shared_tsc": "exit 0",
+    "unbounded_queries": "PASS: 9139 backend files, 1934 findMany calls, zero unbounded",
+    "god_files": "PASS: 8565 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "G3.3 failure not compared with a base run here (the builder reports it on dev)",
+    "No database, browser or real identity provider",
+    "Whole folders, repo-contract tests, ratchets [36], [43], [44] and gate checks not run (verifier runs spec tests only)",
+    "gitleaks is not installed here; not run",
+    "The lift outside the hand-written lines was not re-judged, except where the two-person rule required it"
+  ]
+}

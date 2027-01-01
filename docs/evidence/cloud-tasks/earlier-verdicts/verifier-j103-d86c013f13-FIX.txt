@@ -1,0 +1,70 @@
+done | VERDICT: FIX
+J103 FINAL: NO. Previous discard-resurrection and moved-draft-retirement HIGH findings closed. Previous empty-structure MEDIUM closed for the named manager. Five HIGH findings remain: changed-content replay, cross-school department creation, staff disclosure, stale cross-school replay, and writes after withdrawal. Programme authoring remains incomplete. Read-only verification finished at d86c013f13353c1a7e926647d89a3afb3834935e.
+- fact Exact candidate and clean final worktree.
+- fact Both branch SQL migrations are additions; no existing SQL migration changed.
+- pass Whole migration chain in isolated PGlite.
+- fact AppModule global guard order recorded in the HTTP probe.
+- fact The independent HTTP harness substituted the session guard only.
+- fact Single-connection proof, not multi-connection concurrency.
+- pass AC1/Q2: named structure grant ACTIVE with MFA required; no role labels; self-issue and dual course duties refused.
+- fact No first-school role automatically carries the structure duty.
+- pass AC1/Q2: real school administrator catalogue and people choices supplied all three named grants; excluded self and sibling.
+- fact Grant mutation route guard chain.
+- fact Structure guard chain on every named operation.
+- fact Department creation previously required ADMIN.
+- fact Faculty creation previously required ADMIN.
+- pass Structure DTOs refused chair assignment and unit movement; faculty deletion was not granted.
+- pass AC1: faculty POST/PATCH, department POST/PATCH/DELETE, school/faculty/department lists refused missing elevation.
+- pass AC1: all five structure writes and three picker calls refused expired elevation.
+- pass AC1: structure support session refused.
+- pass AC1: structure without grant refused.
+- pass AC1: administrator label alone refused.
+- pass AC1: sibling and foreign structure attempts refused; their own lists contained no target units.
+- pass AC1: full course HTTP denial matrix.
+- pass AC2: author and editor refused after changing sessions; stale approval refused; distinct publisher and replay produced one publication.
+- finding HIGH 1: changed destination acknowledged as old course; second body intent under one header created a second course and audit.
+- fact HIGH 1 control: only substituting the 2f032ce610 controller restored both refusals.
+- finding HIGH 2: real department insertion after the faculty moved persisted an A-only manager's department in B.
+- finding HIGH 3: both rename responses exposed A-only staff identity to B.
+- finding HIGH 4: fresh B rename was refused after moving back to A; old keyed answer still disclosed the chair.
+- finding HIGH 5: faculty creation committed after the structure grant had been withdrawn.
+- finding AC2: publication also committed after the publisher grant had been withdrawn.
+- pass Q1/Q3: previous resurrection HIGH closed; initiating author only; one terminal receipt and one discard audit.
+- pass Q1/Q4: previous moved-department retirement HIGH closed; no wrong publication, no leaked draft text, no retirement, one open A version.
+- pass Q4 course-only move refused publication from both schools and preserved the draft.
+- pass Q4 faculty-only move refused publication from both schools and preserved the draft.
+- pass AC3 identical draft submissions after denial created one row and audit.
+- pass AC3 ordered interleavings of publication and discard each left one terminal effect.
+- pass AC3 initial guard refusal allowed exact-key retry once.
+- finding MEDIUM: chair-protected department deletion consumed the key despite no deletion; a new key succeeded.
+- finding Same refusal reproduced through the actual portal structureWriter adapter and HTTP.
+- finding MEDIUM: the actual expired-factor HTTP refusal did not produce a portal step-up signal.
+- finding LOW: the portal discard adapter did not carry an explicit request key and repeat returned 409.
+- finding LOW: simultaneous structureWriter invocations sent twice under one key with one persisted result.
+- pass Q1 previous MEDIUM closed for the named manager: create, replay and rename from an empty school.
+- pass AC4/Q5: product choices to course publication by another person without role labels.
+- pass Structure, draft and publishing grants projected separately.
+- pass Department with an academic programme could not be deleted.
+- finding Q5/Q6: department-backed programme draft refused after curriculum grant issuance.
+- fact The runtime institution-rules capability provider lookup failed.
+- fact Missing institution-rules binding already documented on origin/dev.
+- fact The separate tertiary programme writer persists a different model.
+- pass Course-chain FR-025 repo contract passed; Jest subsequently warned of delayed exit.
+- pass Course-writer FR-025 repo contract.
+- pass Department deletion race spec.
+- pass Course release spec, not evidence of grant admission.
+- pass University coverage contracts.
+- pass University controller spec.
+- pass University service spec.
+- pass Release catalogue FR-007.
+- pass Release registration repo contract.
+- pass Portal catalogue, menu and author-only discard spec.
+- pass Portal draft receipt spec.
+- pass Portal bound-screen navigation spec.
+- fail AC6 HEAD navigation snapshot red.
+- fail AC6 INHERITED: identical named navigation failure on origin/dev inputs.
+- fail AC6 INHERITED: identical named navigation failure on immediate parent inputs.
+- fact The independent J103 failure names were not present on origin/dev.
+- fact G3.3 practice fixture writes files and was excluded under the read-only limit.
+- fact Final independent HTTP probe completed database and application teardown.
+OPEN: []

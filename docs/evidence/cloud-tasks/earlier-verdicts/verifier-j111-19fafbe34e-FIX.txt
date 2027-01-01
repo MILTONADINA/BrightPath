@@ -1,0 +1,66 @@
+done | VERDICT: FIX
+J111 FINAL: NO. Three HIGH findings: weakened catalogue read refusal, incorrect cross-currency calculation, and stranded no-effect intents. Additional gaps in replay eligibility, contract completeness and staging projection. Read-only verification completed.
+- fact Reviewed the requested candidate HEAD.
+- finding HIGH: The existing no-duty refusal assertion was weakened.
+- finding HIGH: A never-rostered operator can read catalogue reasons and authors.
+- finding Revoking signed duty does not prevent catalogue reads.
+- finding Roster rollback protection remains effective for writes, not reads.
+- finding HIGH: Published feature currencies are absent from the billing catalogue projection; a mixed template persisted.
+- finding HIGH: Actual builder and summary calculation treats KES as USD and adds incompatible currencies.
+- finding The builder catalogue still returns an amount without currency.
+- finding HIGH: Transaction authorization refusal strands a draft intent with zero effects.
+- finding HIGH: The same defect affects publication.
+- finding A missing-price plan draft refusal strands the original intent after restoration.
+- finding A refused pending plan publication requires a different key after restoration.
+- finding MEDIUM: Keyed replay returns success after price withdrawal despite fresh and unkeyed refusal.
+- finding MEDIUM: Owner contract silently truncates accepted true switches.
+- finding An accepted explicit true legacy switch is omitted.
+- fact Independent HTTP probe used persisted grants without user_roles.
+- fact Real global guards were registered in request order.
+- pass AC1: Catalogue HTTP routes refuse missing grants, role labels, support and school grants.
+- pass AC1: All five plan routes refused the negative principal cases.
+- pass AC1/AC3: Feature draft reauthorization and initial elevation retries work.
+- pass AC1/AC3: Feature publication reauthorization and initial elevation retries work.
+- pass Real stored MFA lookup refuses absent and expired plan draft assurance.
+- pass Real stored MFA lookup refuses absent and expired plan publication assurance.
+- pass AC2/AC3: Same-person publication including a second session refused; concurrent requests produced one draft and one publication.
+- pass AC3: Portal draft double press and broker retry use one intent.
+- pass AC3: Portal publication double press and broker retry use one intent.
+- pass AC5: Unpriced publication and new plan selection refused.
+- pass AC5: Newest feature draft only; explicit zero is offered.
+- pass AC5: Missing amount is refused by both catalogue paths and template insertion.
+- pass AC5: Explicit zero with currency works in both catalogues and template persistence.
+- pass AC5: Retirement prevents pending plan publication and requires another operator.
+- pass AC2: Owner contract projected explicit true switches separately for two schools.
+- pass AC2: Later plan publication did not alter the accepted contract.
+- pass AC1/AC2: Owner route refused cross-tenant, former owner, operator, support and stale assurance.
+- finding AC4: Staging projects the catalogue without a duty and omits plan list.
+- pass AC4: Owner billing navigation operation is owner-specific.
+- pass AC4: Grant-only plan list and product-supplied choices work through HTTP.
+- finding AC4: Legacy owner builder catalogue routes remain role-gated.
+- fact Existing plan-entitlement newest-only gap; not scored as a J111 regression.
+- fact Plan publication SQL and legacy billing controller match dev.
+- fact All three feature operations remain release denied and declare the signed-roster gate.
+- pass In-process migration replay completed successfully.
+- fact Feature creation no longer requires typing a key.
+- fail AC6: New staging catalogue publication red.
+- fail AC6: Seven new staging operator projection reds.
+- fact AC6: Origin/dev committed helper outputs match the eight corresponding expectations.
+- fact AC6: The unexpected operation in all eight candidate checks is the catalogue list.
+- fail AC6: Separation-of-duty census remains red.
+- fact Inherited census mismatch on origin/dev.
+- fact Identical census mismatch on HEAD.
+- pass Feature catalogue service spec.
+- pass Billing catalogue service spec.
+- pass Authority capability spec.
+- pass Platform operator operations helper spec.
+- pass Platform route operations spec.
+- pass Release registration repository contract.
+- pass Previous portal operator vocabulary red is closed.
+- pass Targeted catalogue, plan-feature and owner billing menu tests.
+- pass Owner plan configuration panel spec.
+- pass Custom plan builder spec.
+- pass Owner organization billing spec.
+- pass Catalogue client request and retry spec.
+- fact Final worktree is clean.
+OPEN: []

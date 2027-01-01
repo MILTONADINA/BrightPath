@@ -1,0 +1,54 @@
+{
+ "verdict": "ACCEPT",
+ "head": "192eb4545547c9cda82b28e8adf440c3a8dcd411",
+ "branch": "feature/q-integration-operator-release-20261229",
+ "checked": [
+  "VQ-1 fixed: operator-roster.source.ts:71-82 reads revokedKeyIds for deploymentTargetKey(context.target), the key commitRevocation writes (release-authority-revocation.helper.ts:98); authority-operator-roster.helper.ts:103-108 drops revoked ids before quorumFindings",
+  "Read is inside the same authority decision (authority-source.operator.helper.ts:57-60, q.tx); nothing cached; unreadable or >256 rows throws into the catch (source.ts:83-85; revocation.helper.ts:86-88) and yields OPERATOR_ROSTER_UNVERIFIED. It is not the effect's transaction: routes pass no tx, so a revocation committed between check and effect is seen at the next request, as for other grants",
+  "One key cannot count twice: threshold 1, SIGNER_DUPLICATE by id and material (manifest-admission.helper.ts:561), boot policy refuses KEY_MATERIAL_DUPLICATE (boot-policy-verifier.helper.ts:186), so a revoked key cannot return under another id",
+  "Cast (source.ts:79) hides no wrong type: a client without the table throws inside the try (refusal). tsc --noEmit -p tsconfig.json exit 0",
+  "Mutation in own worktree: removing the revoked filter fails 1 of 4 revocation specs; file restored",
+  "Delta loosens no refusal; merge d3687f5a33 hand lines keep both dev and piece rows and pins",
+  "Operator routes: live roster plus live profile, step-up on every write (session-elevation-step-up.adapter.ts TENANCY_LIFECYCLE_ELEVATION_PURPOSES; platform purpose also needs a live platform role grant, purpose-elevation.helper.ts:63-66), impersonated session refused by requestGrantPrincipalId (common/request-identity.ts:35-42), approver differs from drafter (cohort-profiles-access.service.ts requireApproval; manifest-transition-authority.ts; commercial-offer.service.ts:124-131)",
+  "All 12 new rows and profile.claims.tenant_read are deny_only; the new BP ids appear only in the catalogue and its tests; no release list or profile file in the diff",
+  "Jest: release-catalogue, roster, revocation, authority-source, release-authority revocation, census: 1339 of 1341 passed; src/auth/role-grants 1169 of 1172; repo-contract (authority-source, release-list-cites, release-root-selected) 88 of 88. Census specs passed (VQ-2 closed). VQ-4 fixed",
+  "Reds not from this piece (files outside its diff): role-grant.resolver.BP-REVOCATION-001 gate [37] on guardian-route.ts; role-grant-rebinding 2 tests (departments, messages, platform-pricing, notifications)"
+ ],
+ "findings": [
+  {
+   "id": "VO-1",
+   "severity": "LOW",
+   "title": "Offer draft and approve rows state atomic-operator-effect-and-control-audit; neither route writes a control or audit fact",
+   "file": "backend/src/release-catalogue/release-catalogue.entries.ts (saas.catalog.offer_draft, offer_approve ~7040-7110); backend/src/tenancy-lifecycle/commercial-offer.service.ts:104-140",
+   "why": "No audit writer in the service, no elevation interceptor mapping, no trigger found for this path. Author, approver and time stay on the immutable offer row, and the rows are deny_only. Fix the row or add the audit before enabling."
+  },
+  {
+   "id": "VO-2",
+   "severity": "LOW",
+   "title": "VQ-3 residue is wording, not a missing effect guarantee",
+   "file": "release-catalogue.entries.ts:7087,7099-7100; commercial-offer.controller.ts approve (@Body _dto); commercial-offer.service.ts:121-131",
+   "why": "The DTO requires intent_id but it is discarded. Effect is at most once by draft-state compare-and-set and the same approver's retry replays (service:121-123). INTENT_ID overstates it and recovery_path 'a second approval conflicts' is wrong for the same approver."
+  },
+  {
+   "id": "VO-3",
+   "severity": "LOW",
+   "title": "Draft mounting spec failed once under parallel load, passed 2/2 alone; it still stubs the access service (VQ-5)",
+   "file": "backend/src/cohort-profiles/operator-drafts.controller.mounting.spec.ts",
+   "why": "'is in the compiled routes' loads the whole AppModule; likely a timeout (failure text not captured). No HTTP test admits through an installed roster."
+  },
+  {
+   "id": "VO-4",
+   "severity": "LOW",
+   "title": "Pre-existing: portal offer, trial and suspension dialogs run no step-up, and LIFECYCLE.STEP_UP.REQUIRED does not open the step-up prompt",
+   "file": "apps/portal/src/pages/tenancy-lifecycle/platform/{OfferCreateDialog,OfferApprovalDialog,TrialStartDialog,EntitlementSuspensionDialog}.tsx; apps/portal/src/lib/api/step-up-signal.ts:17-20",
+   "why": "Writes succeed from these screens only if the session already holds a fresh PLATFORM_TENANT_LIFECYCLE elevation from another screen."
+  }
+ ],
+ "not_checked": [
+  "No browser or live-stack run",
+  "Dart SDK freshness, OpenAPI freshness, semgrep and ci-local-gates",
+  "GET /me/capabilities emission of roster capabilities (builder report statement, not re-checked)",
+  "Reds outside the piece were not reproduced on a dev checkout",
+  "Full backend suite and portal tests"
+ ]
+}

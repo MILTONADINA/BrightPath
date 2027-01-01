@@ -1,0 +1,109 @@
+{
+ "verdict": "FIX",
+ "head": "ee0e7c47665d707ca3b5bd337946f7abf54f7029",
+ "parent": "192eb4545547c9cda82b28e8adf440c3a8dcd411",
+ "method": "Diff review; own HTTP probes over the real guard chain (builder harness plus PlatformTenants/Subscriptions controllers, in-memory prisma, SupabaseGuard stubbed); backend tsc; portal typecheck; vitest and jest of changed folders, jest failures compared with the parent; full repo-contract run compared with dev e2c85bb443 and the parent; gitleaks.",
+ "items": {
+  "J028": "DONE (suite failures in F1 apply to the whole commit)",
+  "J029": "DONE",
+  "J030": "DONE",
+  "J031": "DONE",
+  "J032": "MISSING: (1) catalogue rows and a real-chain admit/refuse test for the two reads its picker and dialog call (GET /platform/tenants, GET /platform/tenants/:tenantId/subscription); (2) the offer picker needs saas.catalog.manage, so a trial-only operator cannot choose an offer",
+  "J034": "MISSING: (1) the same two read rows and test; (2) a list of recorded suspensions to lift: the screen only lifts a suspension created in the same visit"
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "HIGH",
+   "file": "backend (9 suites)",
+   "text": "32 tests that pass at the parent fail at head (8 newly failing suites, plus one new case in role-grant-rebinding). Causes seen: test modules lack PrismaService for PlatformOperatorGrantGuard (operator-drafts mounting, platform-subscriptions.controller, others); AS-AC5/AS-R3 expect PROFILE.CAPABILITY.NOT_GRANTED and now get the roster-unverified refusal; commercial-offers refusal (b),(b2) expect OPERATION.NOT_PERMITTED and get FORBIDDEN; the label-gated controller ratchet needs shrinking; 6 staging-projection tests (see F2). Suites: authority-source.capabilities, .no-drafter, .transition-route, role-grant-rebinding (one new case), operator-drafts.controller.mounting, platform-subscriptions.controller, commercial-offer.BP-SAAS-CATALOG-001.refusal, staging-operator-projection.INV-AUTHZ-045, staging-release-catalogue.adapter",
+   "shown": "jest at head 37 failed; the same files at 192eb45455: 6 failed"
+  },
+  {
+   "id": "F2",
+   "severity": "MEDIUM",
+   "file": "backend/src/ux-journeys/staging-operator-publication.helper.ts (routeGateAdmits)",
+   "text": "release.* and saas.* ids are published to a platform operator by grant alone while the route also asks for the signed roster, breaking 'an id is published exactly when its guard admits it'. Menus lead to refused screens; server enforcement holds",
+   "shown": "staging-operator-projection.INV-AUTHZ-045 failures; own probe of stagingOperatorPublication"
+  },
+  {
+   "id": "F3",
+   "severity": "MEDIUM",
+   "file": "backend/release-catalogue-unmapped.baseline:1082,1088",
+   "text": "GET /platform/tenants and GET /platform/tenants/:tenantId/subscription are called by the new screens and have no catalogue row; operator-release.http.spec.ts mounts neither controller",
+   "shown": "grep; baseline lines"
+  },
+  {
+   "id": "F4",
+   "severity": "MEDIUM",
+   "file": "apps/portal/src/pages/tenancy-lifecycle/platform/OfferChoiceField.tsx:46",
+   "text": "trial dialog reads the operator catalogue (saas.catalog.manage, commercial-offer.controller GET); saas.trial.start alone is not enough. An approve-only operator cannot list offers either",
+   "shown": "code; roster capability is per name"
+  },
+  {
+   "id": "F5",
+   "severity": "MEDIUM",
+   "file": "apps/portal/src/pages/tenancy-lifecycle/platform/OperatorTerms.tsx:44,70-95",
+   "text": "lift is offered only for the receipt held in component state; after reload or tenant change nothing can be chosen",
+   "shown": "code"
+  },
+  {
+   "id": "F6",
+   "severity": "LOW",
+   "file": "apps/portal/src/pages/platform/cohort-profiles/US-08.5.ReleaseControlPage.test.tsx:92",
+   "text": "changed tests only add mocks, assertions unchanged. US-08.5 now proves 'no write control for a read-only operator' (mock admits .read only), not 'the page has none'; the other two still assert the same server refusal behaviour (mock admits all). US-36.3 refusal case: line 81, neutral denied state when the timeline grant is missing",
+   "shown": "diff against parent"
+  },
+  {
+   "id": "F7",
+   "severity": "LOW",
+   "file": "backend/src/platform (OperatorPicker)",
+   "text": "the two picker reads need the live grant only, no roster entry; refused without grant, in support and tenant-bound sessions",
+   "shown": "probe"
+  },
+  {
+   "id": "F8",
+   "severity": "LOW",
+   "file": "release control reads",
+   "text": "after a roster is installed the screen's reads are refused until one write records the roster order (pre-existing design)",
+   "shown": "probe: GET manifests/cohorts/offers 403 before any write"
+  }
+ ],
+ "checked_ok": "Every probed route is 403 without grant, in a support session and when tenant-bound; off-roster operator 403 on reads and writes of offers, trials, suspensions and release control; writes without step-up refused; offer draft/approve audit written inside the transaction, approval compare-and-set; amounts stay decimal strings; no role-label door left on these routes; unmapped baseline: only 3 lines removed. src/release-catalogue and production-mode-admission-census specs passed at head. J028/J029 admit and refuse on the real route: operator-release.http.spec.ts (admission 201, transition 201, each refused without grant, in support, tenant-bound and without step-up).",
+ "builder_34_repo_contract": "I get 33 failed in 6 suites at head. The parent 192eb45455 has the same 33. dev e2c85bb443 has 32 of them; the one dev lacks is staff-grant-admission FR-003 'refuses once the staff grant has ended' (429 for 403). This commit adds none.",
+ "not_checked": "preflight pins 245->248 (scripts/run-preflight-g3-4-postgres.mjs, preflight-g3-4.helper.mjs) not run: needs PostgreSQL",
+ "commands": [
+  {
+   "cmd": "npx tsc --noEmit -p tsconfig.json",
+   "last": "exit 0"
+  },
+  {
+   "cmd": "pnpm --filter @brightpath/portal typecheck",
+   "last": "0 errors, PASS"
+  },
+  {
+   "cmd": "vitest platform, tenancy-lifecycle, navigation, useRoleNavigation, FR-010",
+   "last": "Test Files 32 passed; Tests 191 passed"
+  },
+  {
+   "cmd": "jest role-grants cohort-profiles platform tenancy-lifecycle release-catalogue censuses ux-journeys",
+   "last": "Test Suites: 11 failed, 318 passed; Tests: 37 failed, 3449 passed"
+  },
+  {
+   "cmd": "same failing files at 192eb45455",
+   "last": "Test Suites: 3 failed, 8 passed; Tests: 6 failed, 272 passed"
+  },
+  {
+   "cmd": "jest -c jest.repo-contract.config.js (head)",
+   "last": "Test Suites: 6 failed, 145 passed; Tests: 33 failed, 1223 passed"
+  },
+  {
+   "cmd": "same 6 suites at dev / parent",
+   "last": "dev 32 failed, 176 passed; parent 33 failed, 175 passed"
+  },
+  {
+   "cmd": "gitleaks git --redact ee0e7c4766~1..ee0e7c4766",
+   "last": "no leaks found"
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+done | VERDICT: FIX
+One HIGH in the repair: J156 automatically resolves a prerequisite rule outside the selected programme and changes an unmet prerequisite to waived. One inherited HIGH reproduced: keyed replay returns decisions after nomination loss and movement to another school. Three MEDIUM findings. All three earlier HIGH findings are closed. J150 FINAL no; J151 FINAL no; J155 FINAL no; J156 FINAL no. Read-only verification completed; clean detached tree.
+- fact The requested detached candidate and comparison base were verified; the final working tree is clean.
+- finding HIGH H1: the new resolver supplied a rule version for a course belonging only to another programme; the previous implementation refused the same no-version request.
+- finding HIGH H1: the HTTP waiver for SCI changed the decision for course B, which belongs to OTHER, from unmet to waived. Real decision helper, in-memory dependencies.
+- finding Inherited HIGH H2: fresh proof does not protect a completed keyed replay from nomination withdrawal or movement to a sibling school; cached facts return their original ID and reason.
+- fact The b6fe755450 qualification implementations reproduced the keyed-replay exposure. Unlike HEAD, those implementations also returned cached success without proof.
+- finding MEDIUM M1: after an ambiguous-rule refusal with no persisted waiver, identical keyed retry remained indeterminate while the same domain intent without the header succeeded once.
+- finding MEDIUM M2: both records screens with accepted history and no current evidence expose zero actions. The shared dialog also generated two mock transport calls for two immediate clicks, but one intent.
+- pass The backend supports achievement and waiver withdrawal without replacement evidence, unlike the exercised portal state.
+- finding MEDIUM M3: the four stored school capabilities were held, but the connected picker, programme draft, offering publication and evaluation HTTP routes refused the grant-only principal.
+- finding The additional institution.programme nomination exposed the offered-programme choice but still did not admit programme creation.
+- fact The downstream role-gated controllers, generic idempotency interceptor and governed qualification reader are unchanged from the requested comparison base.
+- fact J150 offering publication still asks the user to enter staff identifiers.
+- fact J151 offering publication still asks for the delivery-provider code.
+- pass AC1 independent BFF HTTP negative matrix: all eight fresh routes refused every listed unauthorized actor state across all four families without qualification writes.
+- pass AC1 and previous HIGHs 1 and 2: grant-only holders admitted on five reads and three writes; missing and expired proof refused; loss or unreadability of nomination at transaction time caused no effect; the sibling name was masked.
+- pass AC2: same-person second-session publication, superseded draft, self-decision, changed request and author replay refused. Distinct publisher succeeded and domain replay returned the same record.
+- pass AC3 simultaneous requests against one in-process PGlite session left one achievement fact and one audit each for draft, publication and decision.
+- pass Question 3: missing or unavailable achievement provenance, wrong version, school, tenant, learner and unpublished source refused with zero facts.
+- pass Single-family achievement and waiver choices came from HTTP; the waiver choice was the preceding accepted achievement. Wrong school, tenant, programme and learner were refused.
+- pass Ambiguous published prerequisite rules were refused without a waiver effect.
+- fact Question 5: the persistence probe used selected in-process migrations and Prisma transactions, not a complete deployment or an unmocked identity and grant system.
+- pass Question 5: the portal API, purpose broker, local HTTP and SQL-backed qualification flows linked all four families, including the actual achievement-to-waiver handoff. Session and second-factor fixtures were used.
+- pass Qualification HTTP regression suite passed.
+- pass Qualification refusal rules passed.
+- pass The repaired catalogue-read regression suite passed, including the competing achievement versions and exact waiver pagination assertion.
+- pass Programme draft validation and persistence tests passed; these are not grant-only admission proof.
+- fact The programme-draft admitting test overrides RolesGuard, so its successful write does not establish real-route access.
+- fact The repaired programme service persists the validated academic programme ID.
+- pass G3.3 catalogue scope census passed.
+- pass G5.5 release-disable census passed.
+- pass The release-list registration repository contract passed.
+- pass Portal qualification journey suite passed with its mocked transport.
+- pass Portal qualification menu, unchanged-intent step-up retry, evidence selection and pagination suite passed.
+- fail G3.3 first-half qualification and enumeration selection had one inherited enumeration failure.
+- fact The base was missing eight qualification rows in addition to the inherited G3.3 omissions.
+- fact The candidate's remaining missing-operation list equals origin/dev exactly and contains no qualification operation.
+- fail Portal FR-009 passed-through accounting is the single red in the capability census.
+- fact The same four missing passed-through expressions were independently reproduced from origin/dev sources.
+- fact The census source and implicated callers were unchanged in the reviewed delta.
+- fact The previously changed historical session-elevation migration was not changed in the repair delta.
+OPEN: ['Independent PostgreSQL-session concurrency was not tested. The simultaneous-request proof used one in-process PGlite session.', 'Persistence verification used selected migration-backed tables with parent, grant, session and audit fixtures, not a full migration-chain replay.', 'No live identity-provider ceremony, browser end-to-end run, Docker or hosted-service verification was performed.', 'The full connected grant-only journey cannot be certified while the downstream routes return 403.', 'An additional full-file G3.3 first-half run timed out at 155 seconds; targeted enumeration and qualification verification completed.']

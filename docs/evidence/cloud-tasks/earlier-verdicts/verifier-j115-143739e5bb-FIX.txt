@@ -1,0 +1,453 @@
+VERDICT: FIX
+
+2 HIGH findings block merging 143739e5bb. J115 FINAL yes under the AC4 menu-and-grant definition, but its replay defect blocks merging. J165 FINAL no.
+
+HIGH
+
+1. J115 — a previously answered intent can create another draft.
+
+backend/src/billing/subject-catalogue.service.ts:63–91
+
+A fresh intent for identical content returns the existing draft without recording that intent. After another author corrects the designation, replaying the unrecorded intent through an equivalent route spelling creates another draft and makes the old decision newest again. The identical request also created another draft after simulated completed-cache cleanup. Neither happened at 2ad4150bc5.
+
+Smallest repair: durably bind every accepted intent to the original draft inside the subject lock, including the return-newest branch. Verify replay after an intervening correction and after cache cleanup.
+
+2. J165 — a school change can carry a selection into the wrong school.
+
+apps/portal/src/lib/api/learner-membership/progression-policies.ts:39–49,61–73
+apps/portal/src/pages/admin/academic-catalogues/ReferenceList.tsx:2–6
+backend/src/learner-membership/progression-policy-versions.service.ts:117–145
+apps/portal/src/pages/admin/academic-catalogues/ProgressionPolicyPage.test.tsx:41–45
+
+I changed the same person's school between list pages. The real portal pagination function combined 50 A records and one B record, marked the result complete, and offered both schools' references. The real HTTP writer accepted A's selection in B.
+
+I independently reproduced this through the portal's second-factor resend: A refused the initial write, the session moved to B, and the automatic resend created a B draft using A's rule. B previously had no versions.
+
+The changed exclusion test also replaces an actual other-school input with an empty result while retaining the assertion that “Other” is absent. That is weaker evidence.
+
+Smallest repair: bind pagination, selection and resend to one server-resolved school context. Reject a changed context before writing; verify reference membership transactionally. Restore an actual school-change negative test.
+
+MEDIUM
+
+J165 has no first-reference journey.
+
+apps/portal/src/pages/admin/academic-catalogues/ProgressionPolicyPage.tsx:58,90,96,113,123
+
+The picker derives references exclusively from existing policy versions. An empty school gets zero choices and a disabled Save draft button, alongside an instruction to save a draft. Neither dev nor this head provides a separate reference-creation menu and product route. A direct API caller can nevertheless submit unlisted references.
+
+Provide an authorized school-reference creation and listing journey independent of existing policy versions. Do not seed invented references or require typed identifiers.
+
+LOW
+
+No additional low-severity finding.
+
+AC1 — PASS at the HTTP feature-module boundary.
+
+Admitting cases: real route, access_grants only: yes. The session was supplied through SupabaseGuard; J165's enabled-operation set was supplied only to the test module. No role guard was overridden.
+
+J115: SupabaseGuard → SchoolDutyFactorGuard → SubjectCatalogueDraftGuard or SubjectCataloguePublishGuard. The list uses SubjectCatalogueReadGuard. These check the current session proof, stored school capability or school nomination.
+
+J165: SupabaseGuard → LearnerMembershipOperationGuard → LearnerMembershipIdempotencyKeyGuard → SchoolDutyFactorGuard → ProgressionPolicyWriteGuard. Reads use the operation guard and server-resolved school authorization.
+
+Both HTTP matrices admitted list/draft/publication with 200/201/201 and refused missing authority, label-only, support, missing and expired proof, and same-person approval from another session. Sibling and foreign publication requests were refused.
+
+AC2 — FAIL.
+
+J115's subject choices are now shared-or-own-school. Both publication paths reject self-approval across sessions. J165 fails school continuity as described above.
+
+A separate J165 cached-answer problem also reproduces on origin/dev: after moving from A to B, an authorized B caller can receive A's previously cached draft answer although B cannot read that version. This is inherited, not a new merge blocker attributed to this delta. Bind the resolved leaf to replay identity or revalidate the stored answer against it.
+
+AC3 — FAIL for J115's unrecorded intent.
+
+Both routes refused authority withdrawn at the writing lock and accepted the same intent after restoration. Both rejected expired-proof and revoked-grant cached replays.
+
+With contenders queued on the actual advisory-lock identity, each journey produced one draft for a same-author retry, one effect for two authors using the same intent, and one publication for two competing publishers. Different authors using distinct intents produced two drafts, not one; the current specifications deduplicate identical retries by the same author.
+
+AC4 — FINAL
+
+J115 FINAL yes for the specified menu-and-grant journey. Core Subjects is reachable, subjects and drafts come from the scoped product route, and the operator selects rather than types an identifier. The HIGH replay defect remains a separate merge blocker.
+
+J165 FINAL no. Progression Policy is reachable, but an empty school cannot create its first reference through the product. School continuity and server-side reference validation are also missing.
+
+AC5 — Previous findings and requested questions
+
+1. Earlier HIGH sibling subject disclosure: CLOSED. Shared MATH and own ENG were returned; sibling ART was refused.
+2. Earlier HIGH lost-response duplication: CLOSED for the original unchanged-content retry on both pages. J115 still has the separate durable-intent regression above.
+3. Earlier MEDIUM poisoned J115 refusal: CLOSED. The 422 reservation was released; the same key subsequently succeeded once.
+4. Earlier MEDIUM 100-choice ceiling: CLOSED. The server refused 101 choices before drafting.
+5. Earlier MEDIUM file-supplied J165 references: PARTIAL. The file input is gone; the first-reference product journey is missing.
+6. Earlier MEDIUM registration and navigation discrepancies: CLOSED for these operations. The three J115 entries are classified and pending registration, both list IDs are generated, and the navigation and registration tests pass. This is not release admission.
+
+Core enrolment: YES. The unchanged dev functions BillingSubjectEnrollmentService.autoEnrollCore and loadAllCoreSubjectCodes consumed the publication in A only. Before publication: zero; after: A one, sibling B zero.
+
+AC6 — Reds
+
+INHERITED by named assertion, compared with origin/dev:
+
+- G1.6 “classifies every catalogue entry exactly once”: school.record_choices.read missing on both.
+- G3.3 “every catalogue entry has a row, named here when it has none”: identical 55 missing operations, none academic or progression.
+- FR-009 “every ask is read, and every passed-in id is accounted for”: identical four unlisted expressions on the failing paths, concerning tenant cancellation, tenant domain claims, enrolment admission and committed attendance.
+
+None of these inherited discrepancies determines FIX. The missing-operation names and command results are recorded below.
+
+Verification limits: route-module HTTP with in-memory persistence, real guards and selected application interceptors; not a full deployed session chain. Concurrency was checked through the captured transaction-lock identities, not simultaneous PostgreSQL connections. No Docker, database server or hosted system was used. The checkout remains clean.
+
+```json
+{
+  "status": "done",
+  "summary": "VERDICT: FIX\nJ115 FINAL yes under AC4, but an unrecorded retry intent can append another draft. J165 FINAL no: school context can change across pagination or second-factor resend, the other-school negative test was weakened, and no first-reference product journey exists. The named census reds are inherited. Read-only verification; no release admission.",
+  "claims": [
+    {
+      "kind": "fact",
+      "claim": "Reviewed the specified head and previous verdict base; the final commit changes no migration and the checkout is clean.",
+      "evidence_command": "nice -n 10 node -e Git revision, HEAD^..HEAD migration and git status --porcelain comparison",
+      "evidence_log_line": "Review base=2ad4150bc5 HEAD=143739e5bb265a75bb3fcaa7b210bac48660a98b origin/dev=7e919396be HEAD^..HEAD migration files=0 git status --porcelain=\"\""
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH J115: subject-catalogue.service.ts:63–91 does not durably bind the intent returned from the newest-draft branch. An intervening correction followed by the same intent through the trailing-slash route appended a draft.",
+      "evidence_command": "NODE_ENV=test REVIEW_REF=HEAD nice -n 10 node_modules/.bin/ts-node --transpile-only -r ./test/support/api-replay-env.setup.ts -e J115_alias_replay",
+      "evidence_log_line": "HEAD J115 HTTP alias same as original=true alias stored in drafts=false intervening B correction=201 hot replay stable=true slash retry=201 same alias result=false added drafts=1 newest core=true"
+    },
+    {
+      "kind": "finding",
+      "claim": "The identical J115 POST also repeated the effect when the completed interceptor entry was removed in the in-memory retention simulation.",
+      "evidence_command": "NODE_ENV=test REVIEW_REF=HEAD nice -n 10 node_modules/.bin/ts-node --transpile-only -r ./test/support/api-replay-env.setup.ts -e J115_alias_replay",
+      "evidence_log_line": "HEAD J115 identical POST after simulated completed-cache cleanup: alias reused prior=true HTTP=201 same result=false added drafts=1 newest core=false"
+    },
+    {
+      "kind": "fact",
+      "claim": "The equivalent-route replay regression was absent at the preceding reviewed implementation.",
+      "evidence_command": "NODE_ENV=test REVIEW_REF=2ad4150bc5 nice -n 10 node_modules/.bin/ts-node --transpile-only -r ./test/support/api-replay-env.setup.ts -e J115_alias_replay",
+      "evidence_log_line": "2ad4150bc5 J115 HTTP alias same as original=false alias stored in drafts=true intervening B correction=201 hot replay stable=true slash retry=201 same alias result=true added drafts=0 newest core=false"
+    },
+    {
+      "kind": "fact",
+      "claim": "The preceding implementation also retained the first draft answer after simulated completed-cache cleanup.",
+      "evidence_command": "NODE_ENV=test REVIEW_REF=2ad4150bc5 nice -n 10 node_modules/.bin/ts-node --transpile-only -r ./test/support/api-replay-env.setup.ts -e J115_alias_replay",
+      "evidence_log_line": "2ad4150bc5 J115 identical POST after simulated completed-cache cleanup: alias reused prior=false HTTP=201 same result=true added drafts=0 newest core=true"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH J165: progression-policies.ts:61–73 and ReferenceList.tsx:2–6 combined pages across school changes; progression-policy-versions.service.ts:117–145 accepted the A-only reference in B.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node_modules/.bin/ts-node --transpile-only -r ./test/support/api-replay-env.setup.ts -e J165_paged_school",
+      "evidence_log_line": "J165 moved between GETs: pages=A:50,B:1 complete=true picker=A-only,B-only A grants left=0 B previously had A-only=0 POST 201 school=B rule=A-only"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH J165: the real portal hook, shared transport, step-up broker and HTTP writer with a test session adapter resent an A selection into B after confirmation.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node_modules/.bin/ts-node --transpile-only -r ./test/support/api-replay-env.setup.ts -e AC1_AC3_portal_resend",
+      "evidence_log_line": "J165-move useCatalogueIntent double press -> shared client -> Nest HTTP: A:403,B:201 confirms=SCHOOL_DUTY same intent/body=true added=1 destination=B prior B versions=0 selected A rule persisted in B=true"
+    },
+    {
+      "kind": "finding",
+      "claim": "The negative test at ProgressionPolicyPage.test.tsx:41–45 now supplies an empty result instead of an other-school record.",
+      "evidence_command": "nice -n 10 node -e Git comparison of ProgressionPolicyPage.test.tsx at 2ad4150bc5 and HEAD",
+      "evidence_log_line": "ProgressionPolicyPage.test.tsx excludes other schools: 2ad4150bc5 other-school input=true negative assertion=true empty show=false; HEAD other-school input=false negative assertion=true empty show=true"
+    },
+    {
+      "kind": "finding",
+      "claim": "MEDIUM J165: an empty school has no selectable references, although a direct API request with an unlisted reference can create a version.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node_modules/.bin/ts-node --transpile-only -r ./test/support/api-replay-env.setup.ts -e J165_paged_school",
+      "evidence_log_line": "J165 real fetchPolicyVersions + storedReferences empty school: complete=true choices=0 direct draftPolicyVersion with unlisted references wrote=1"
+    },
+    {
+      "kind": "fact",
+      "claim": "The picker derives its values from policy versions; the empty-state warning and disabled save conflict with the invitation to save a first draft.",
+      "evidence_command": "nice -n 10 node -e Git source extraction for ReferenceList.tsx, ProgressionPolicyPage.tsx and progression-policies.ts",
+      "evidence_log_line": "J165 ReferenceList.tsx:3 derived fields=[row.rule_ref, row.notice_ref, row.appeal_ref, ...row.required_evidence]; ProgressionPolicyPage.tsx storedReferences=58 ready=90 empty warning=96 disabled=113 empty hint=123; progression-policies.ts cursor append=68"
+    },
+    {
+      "kind": "fact",
+      "claim": "The dev baseline has the policy writer but no matching portal policy journey.",
+      "evidence_command": "nice -n 10 node -e Git comparison of policy controllers, version writers, portal callers and navigation at origin/dev and HEAD",
+      "evidence_log_line": "origin/dev policy controller=[\"progression-policies.controller.ts\"] writer=[\"progression-policy-versions.service.ts\"] portal callers=[] nav/routes=[]"
+    },
+    {
+      "kind": "fact",
+      "claim": "HEAD adds the policy page but no separate progression reference API caller.",
+      "evidence_command": "nice -n 10 node -e Git non-test policy version and reference API caller comparison",
+      "evidence_log_line": "HEAD policy version API callers=[\"progression-policies.ts\",\"ProgressionPolicyPage.tsx\"] separate progression reference API callers=[]"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1 J115 real route admission and denials; AC2 same-person and second-session publication denied.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node_modules/.bin/ts-node --transpile-only -r ./test/support/api-replay-env.setup.ts -e AC1_AC3_guard_matrix",
+      "evidence_log_line": "J115 AC1 HTTP access_grants only; list/draft/publish=200/201/201 list none/label/support=403/403/403 draft none/label/support/missing/old=403/403/403/403/403 publish none/label/support/sibling/foreign/self/session2/missing/old=403/403/403/403/404/403/403/403/403 factor=SECURITY.STEP_UP.REQUIRED"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1 J165 real route admission and denials; AC2 same-person and second-session approval denied.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node_modules/.bin/ts-node --transpile-only -r ./test/support/api-replay-env.setup.ts -e AC1_AC3_guard_matrix",
+      "evidence_log_line": "J165 AC1 HTTP access_grants only; list/draft/publish=200/201/201 list none/label/support=403/403/403 draft none/label/support/missing/old=403/403/403/403/403 publish none/label/support/sibling/foreign/self/session2/missing/old=403/403/403/404/404/403/403/403/403 factor=SECURITY.STEP_UP.REQUIRED"
+    },
+    {
+      "kind": "fact",
+      "claim": "Compiled J115 guard order.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node_modules/.bin/ts-node --transpile-only -e GUARDS_METADATA reflection",
+      "evidence_log_line": "SubjectCatalogueController draft:SupabaseGuard>SchoolDutyFactorGuard>SubjectCatalogueDraftGuard publish:SupabaseGuard>SchoolDutyFactorGuard>SubjectCataloguePublishGuard list:SupabaseGuard>SubjectCatalogueReadGuard"
+    },
+    {
+      "kind": "fact",
+      "claim": "Compiled J165 guard order.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node_modules/.bin/ts-node --transpile-only -e GUARDS_METADATA reflection",
+      "evidence_log_line": "ProgressionPoliciesController draft:SupabaseGuard>LearnerMembershipOperationGuard>LearnerMembershipIdempotencyKeyGuard>SchoolDutyFactorGuard>ProgressionPolicyWriteGuard approve:SupabaseGuard>LearnerMembershipOperationGuard>LearnerMembershipIdempotencyKeyGuard>SchoolDutyFactorGuard>ProgressionPolicyWriteGuard list:SupabaseGuard>LearnerMembershipOperationGuard read:SupabaseGuard>LearnerMembershipOperationGuard"
+    },
+    {
+      "kind": "pass",
+      "claim": "J115 authority is checked again at the writing lock. Refused intents can subsequently succeed, while subsequently expired or revoked callers cannot replay.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node_modules/.bin/ts-node --transpile-only -r ./test/support/api-replay-env.setup.ts -e AC1_AC3_guard_matrix",
+      "evidence_log_line": "J115 AC3 HTTP revoke at write lock draft/publish=403/403 no writes before retry; same intents restored=201/201 hot=201/201 expired=403/403 revoked=403/403 drafts=1 publications=1"
+    },
+    {
+      "kind": "pass",
+      "claim": "J165 authority is checked again at the writing lock. Refused intents can subsequently succeed, while subsequently expired or revoked callers cannot replay.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node_modules/.bin/ts-node --transpile-only -r ./test/support/api-replay-env.setup.ts -e AC1_AC3_guard_matrix",
+      "evidence_log_line": "J165 AC3 HTTP revoke at write lock draft/publish=403/403 no writes before retry; same intents restored=201/201 hot=201/201 expired=403/403 revoked=403/403 drafts=1 publications=1"
+    },
+    {
+      "kind": "pass",
+      "claim": "Earlier findings 1, 3 and 4 closed: sibling subject excluded, scoped overflow refused, refusal reservation released and ordinary retry deduplicated.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node_modules/.bin/ts-node --transpile-only -r ./test/support/api-replay-env.setup.ts -e J115 BillingModule HTTP and IdempotencyInterceptor probe",
+      "evidence_log_line": "J115 HTTP + IdempotencyInterceptor choices=ENG,MATH sibling ART=422 retained=0 101 overflow=true draft=422 retained=0 same-key/replay/fresh=201,201,201 drafts=1"
+    },
+    {
+      "kind": "pass",
+      "claim": "Earlier finding 2 closed for the tested J165 ordinary retry and fresh identical draft.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node_modules/.bin/ts-node --transpile-only -r ./test/support/api-replay-env.setup.ts -e J165 ProgressionPolicyModule HTTP and IdempotencyInterceptor probe",
+      "evidence_log_line": "J165 HTTP + IdempotencyInterceptor no-grant/retry/replay/fresh=403,201,201,201 versions=1 approve/replay/self=201,201,403 audit=1 school-lock calls/distinct=4/1"
+    },
+    {
+      "kind": "pass",
+      "claim": "J115 double press and second-factor confirmation issue one initial request and one same-intent resend in the unchanged school.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node_modules/.bin/ts-node --transpile-only -r ./test/support/api-replay-env.setup.ts -e AC1_AC3_portal_resend",
+      "evidence_log_line": "J115 useCatalogueIntent double press -> shared client -> Nest HTTP: A:403,A:201 confirms=SCHOOL_DUTY same intent/body=true added=1 destination=A"
+    },
+    {
+      "kind": "pass",
+      "claim": "J165 double press and second-factor confirmation issue one initial request and one same-intent resend in the unchanged school.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node_modules/.bin/ts-node --transpile-only -r ./test/support/api-replay-env.setup.ts -e AC1_AC3_portal_resend",
+      "evidence_log_line": "J165 useCatalogueIntent double press -> shared client -> Nest HTTP: A:403,A:201 confirms=SCHOOL_DUTY same intent/body=true added=1 destination=A"
+    },
+    {
+      "kind": "finding",
+      "claim": "Inherited J165 replay-scope fault: after a school move the completed interceptor can answer A's version in B despite the ordinary B read refusing it.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node_modules/.bin/ts-node --transpile-only -r ./test/support/api-replay-env.setup.ts -e J165 same actor school move probe",
+      "evidence_log_line": "J165 same actor A grants left=0 revoked replay=403 B list=200/0 B GET A-id=404 B POST same intent=201 returned A-id=true B versions=0"
+    },
+    {
+      "kind": "fact",
+      "claim": "The same school-move replay discrepancy reproduces with the origin/dev policy modules, so it is not counted as a new delta blocker.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node_modules/.bin/ts-node --transpile-only -r ./test/support/api-replay-env.setup.ts -e AC2_dev",
+      "evidence_log_line": "origin/dev J165 HTTP policy modules first=201 revoked replay=201 B list=200/0 B GET A-id=404 B POST same intent=201 returned A-id=true B versions=0"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC5 question 3: real core enrolment consumed only the school's published designation.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node_modules/.bin/ts-node --transpile-only -r ./test/support/api-replay-env.setup.ts -e J115 BillingModule HTTP and BillingSubjectEnrollmentService.autoEnrollCore probe",
+      "evidence_log_line": "J115 BillingSubjectEnrollmentService.autoEnrollCore before=0 after A=1 sibling B=0 writes=A:ART"
+    },
+    {
+      "kind": "fact",
+      "claim": "The tested core enrolment functions and shared replay and policy-actor helpers match dev.",
+      "evidence_command": "nice -n 10 node -e Git source comparison against origin/dev",
+      "evidence_log_line": "origin/dev == HEAD: autoEnrollCore=true loadAllCoreSubjectCodes=true IdempotencyInterceptor=true policyActor=true"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC5 question 4: J115 queued requests on the captured advisory-lock identity produced one publication and one same-author draft.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node_modules/.bin/ts-node --transpile-only -r ./test/support/api-replay-env.setup.ts -e AC3_lock_order",
+      "evidence_log_line": "J115 HTTP queued on captured pg_advisory_xact_lock: same author/fresh intents=201/201 drafts=1 second-session/label/support/missing/old=403,403,403,403,403 two publishers=201/409 effects=1 distinct natural locks=1 waits=2"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC5 question 4: J165 queued requests on the captured advisory-lock identity produced one publication and one same-author draft.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node_modules/.bin/ts-node --transpile-only -r ./test/support/api-replay-env.setup.ts -e AC3_lock_order",
+      "evidence_log_line": "J165 HTTP queued on captured pg_advisory_xact_lock: same author/fresh intents=201/201 drafts=1 second-session/label/support/missing/old=403,403,403,403,403 two publishers=201/422 effects=1 distinct natural locks=1 waits=2"
+    },
+    {
+      "kind": "fact",
+      "claim": "J115 competing authors share one effect for one intent, but independent intents from distinct authors remain separate drafts.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node_modules/.bin/ts-node --transpile-only -r ./test/support/api-replay-env.setup.ts -e AC3_lock_order",
+      "evidence_log_line": "J115 HTTP two authors same intent=201/409 added=1 distinct intents, matching content=201/201 added=2 distinct natural locks=1 waits=3"
+    },
+    {
+      "kind": "fact",
+      "claim": "J165 competing authors share one effect for one intent, but independent intents from distinct authors remain separate drafts.",
+      "evidence_command": "NODE_ENV=test nice -n 10 node_modules/.bin/ts-node --transpile-only -r ./test/support/api-replay-env.setup.ts -e AC3_lock_order",
+      "evidence_log_line": "J165 HTTP two authors same intent=201/409 added=1 distinct intents, matching content=201/201 added=2 distinct natural locks=1 waits=3"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC4 J115 has a menu route and product-sourced subject picker without typed identifiers.",
+      "evidence_command": "nice -n 10 node -e Git menu, route, picker and API source extraction",
+      "evidence_log_line": "SubjectDesignationPage /admin/core-subjects menu=38 route=156 picker=61 text fields=[\"Subject\",\"Reason\"] source=/subject-catalogue/drafts file input=false"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC4 J165 has a menu entry and version-fed picker, not a file input.",
+      "evidence_command": "nice -n 10 node -e Git menu, route, picker and API source extraction",
+      "evidence_log_line": "ProgressionPolicyPage /admin/progression-policy menu=39 route=157 picker=108 text fields=[\"Effective from\",\"Effective to (optional)\"] source=/progression/policy-versions file input=false"
+    },
+    {
+      "kind": "fact",
+      "claim": "Earlier finding 6: the academic registration, duty, scope and generated vocabulary omissions are reconciled as pending operations, not activated operations.",
+      "evidence_command": "nice -n 10 node -e Git registration, classification, generated capability and binding-pin comparison",
+      "evidence_log_line": "HEAD J115 pending registration=3 duty=3 scope=3 generated list ids=[\"academic.subject_catalogue.draft_list\",\"progression.policy.versions.list\"] compiled/typed pins=3452/416"
+    },
+    {
+      "kind": "pass",
+      "claim": "J115 HTTP spec passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/billing/subject-catalogue.http.spec.ts",
+      "evidence_log_line": "Tests:       1 passed, 1 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "J115 service spec passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/billing/subject-catalogue.service.spec.ts",
+      "evidence_log_line": "Tests:       23 passed, 23 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "J115 wiring spec passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/billing/subject-catalogue.wiring.spec.ts",
+      "evidence_log_line": "Tests:       2 passed, 2 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "J165 HTTP spec passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/learner-membership/progression-policies.http.spec.ts --verbose",
+      "evidence_log_line": "Tests:       17 passed, 17 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "J165 publication spec passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/learner-membership/progression-policy-publication.spec.ts",
+      "evidence_log_line": "Tests:       23 passed, 23 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "J165 service tenancy spec passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/learner-membership/progression-policy-tenancy.spec.ts",
+      "evidence_log_line": "Tests:       28 passed, 28 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "J165 DTO spec passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/learner-membership/progression-policies.dto.spec.ts",
+      "evidence_log_line": "Tests:       3 passed, 3 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "J165 release-gate spec passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/learner-membership/progression-policies.release-gate.spec.ts --silent",
+      "evidence_log_line": "Tests:       17 passed, 17 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Learner membership controller guard spec passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/learner-membership/learner-membership-controller-guards.spec.ts",
+      "evidence_log_line": "Tests:       5 passed, 5 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Progression policy catalogue entry spec passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/release-catalogue/fragments/progression-policy.entries.spec.ts --silent",
+      "evidence_log_line": "Tests:       5 passed, 5 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Record-screen approver publication spec passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/ux-journeys/record-screen-publication.approvers.spec.ts --silent",
+      "evidence_log_line": "Tests:       29 passed, 29 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "FR-007 operation catalogue spec passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/release-catalogue/release-catalogue-fr-007.spec.ts --silent",
+      "evidence_log_line": "Tests:       6 passed, 6 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Release registration repo-contract spec passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest -c jest.repo-contract.config.js --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts",
+      "evidence_log_line": "Tests:       127 passed, 127 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "G5.5 release-disabled census passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --silent --runTestsByPath src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
+      "evidence_log_line": "Tests:       6 passed, 6 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "J115 portal navigation, publication and retry tests passed.",
+      "evidence_command": "cd apps/portal && nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache src/pages/admin/academic-catalogues/SubjectDesignationPage.test.tsx --reporter=verbose",
+      "evidence_log_line": "      Tests  2 passed (2)"
+    },
+    {
+      "kind": "pass",
+      "claim": "J165 existing portal tests passed, including the now-weakened exclusion case.",
+      "evidence_command": "cd apps/portal && nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache src/pages/admin/academic-catalogues/ProgressionPolicyPage.test.tsx --reporter=verbose",
+      "evidence_log_line": "      Tests  3 passed (3)"
+    },
+    {
+      "kind": "pass",
+      "claim": "FR-010 bound-screen navigation spec passed.",
+      "evidence_command": "cd apps/portal && nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache src/tests/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx",
+      "evidence_log_line": "      Tests  113 passed (113)"
+    },
+    {
+      "kind": "fail",
+      "claim": "G1.6 separation-of-duty census is red.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/common/separation-of-duty.census.spec.ts",
+      "evidence_log_line": "Tests:       1 failed, 5 passed, 6 total"
+    },
+    {
+      "kind": "fact",
+      "claim": "G1.6 named assertion discrepancy is inherited.",
+      "evidence_command": "nice -n 10 node -e AC6_named_deltas using Git source at origin/dev and HEAD",
+      "evidence_log_line": "AC6 origin/dev vs HEAD G1.6 classifies every catalogue entry exactly once: identical=true missing=school.record_choices.read extra=0 duplicates=0"
+    },
+    {
+      "kind": "fail",
+      "claim": "G3.3 first-half operation census is red.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/common/tenancy/G3.3.first-half-operations.spec.ts --silent",
+      "evidence_log_line": "Tests:       1 failed, 372 passed, 373 total"
+    },
+    {
+      "kind": "fact",
+      "claim": "G3.3 named assertion has the identical missing-operation list on dev; none is academic or progression.",
+      "evidence_command": "nice -n 10 node -e AC6_named_deltas using Git source at origin/dev and HEAD",
+      "evidence_log_line": "AC6 origin/dev vs HEAD G3.3 every catalogue entry has a row, named here when it has none: identical=true missing=55 academic/progression=0"
+    },
+    {
+      "kind": "fact",
+      "claim": "The inherited G3.3 missing row names are recorded here for landing reconciliation.",
+      "evidence_command": "nice -n 10 node -e AC6_named_deltas using Git source at origin/dev and HEAD",
+      "evidence_log_line": "G3.3 row names: access.duty_rules.platform.draft_list,access.duty_rules.platform.draft,access.duty_rules.platform.approve,access.duty_rules.platform.publish,access.duty_rules.school.draft_list,access.duty_rules.school.draft,access.duty_rules.school.approve,access.duty_rules.school.publish,security.release_evidence.record,profile.cells.draft,profile.cells.publish,profile.cells.draft_list,profile.cells.publication_list,release.cohort_membership.draft,release.cohort_membership.publish,release.cohort_membership.draft_list,release.cohort_membership.version_list,communication.audience.draft,communication.audience.publish,communication.audience.draft_list,communication.audience.draft_member_list,communication.audience.list,communication.quiet_hours.draft,communication.quiet_hours.sign,communication.quiet_hours.draft_list,communication.quiet_hours.list,saas.cancellation_terms.organizations,saas.cancellation_terms.list,saas.cancellation_terms.draft,saas.cancellation_terms.publish,saas.catalog.offer_list,saas.catalog.offer_draft,saas.catalog.offer_approve,profile.claims.check,profile.budget.record,profile.locale.admit,ops.signal_inventory.approve,ops.signal_inventory.draft,release.manifest.admit,release.manifest.transition,release.manifest.read,release.cohort.read,tenant.cancellation.read,tenant.slug.read,tenant.domain.read,tenant.slug.confirm,tenant.slug.release,tenant.domain.verify,tenant.domain.rotate,tenant.domain.remove,platform.tenant.cancel,tenant.lifecycle.read,tenant.slug.claim,tenant.domain.claim,platform.tenant.delete"
+    },
+    {
+      "kind": "fail",
+      "claim": "FR-009 portal capability census is red.",
+      "evidence_command": "cd apps/portal && nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache src/tests/capability-ids/portal-capability-id-census.test.ts",
+      "evidence_log_line": "      Tests  1 failed | 6 passed (7)"
+    },
+    {
+      "kind": "fact",
+      "claim": "The four FR-009 passed-expression discrepancies are inherited on the failing paths.",
+      "evidence_command": "nice -n 10 node -e AC6_named_deltas using Git source at origin/dev and HEAD",
+      "evidence_log_line": "AC6 origin/dev vs HEAD FR-009 every ask is read, and every passed-in id is accounted for: identical unlisted on failing paths=true extra=navOperationBindings.ts TENANT_OWNER_OPERATIONS['tenant.cancel']; navOperationBindings.ts TENANT_OWNER_OPERATIONS['tenant.domain.claim']; useListAdmission.ts capability; CommittedRegister.tsx capability"
+    }
+  ],
+  "changed_files": [],
+  "commits": [],
+  "open_questions": [
+    "J115 needs durable alias-to-draft binding and a regression test covering intervening corrections.",
+    "J165 needs school-bound reference pagination and writes, including automatic resend after step-up, and a real other-school negative test.",
+    "J165 needs a school-authorized first-reference creation and listing route with a menu entry.",
+    "The inherited J165 completed-response replay after a school move needs separate ownership.",
+    "The HTTP proofs use feature modules, a supplied authenticated session and in-memory persistence. Full deployed middleware and simultaneous PostgreSQL connections were not exercised."
+  ]
+}
+```

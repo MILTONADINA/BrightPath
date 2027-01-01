@@ -46,6 +46,7 @@ export const proveDietLimit: Prover = async (route) => {
     route,
     BoardingDietLimitsController,
     'declare',
+    'learners',
     'list',
     'withdraw',
   );
@@ -65,9 +66,24 @@ export const proveDietLimit: Prover = async (route) => {
       diet_limit: 'no peanuts',
     });
     const actor = attempt.actor ?? MOTHER;
+    // The picker's one query, answered from the guardian links.
+    if (method === 'learners')
+      Object.assign(db.prisma.students, {
+        findMany: () =>
+          Promise.resolve(
+            db.students.filter((student) =>
+              db.links.some(
+                (link) =>
+                  link.student_id === student.id &&
+                  link.tenant_id === student.tenant_id &&
+                  (link.guardians as { user_id: string }).user_id === actor,
+              ),
+            ),
+          ),
+      });
     // The read and the withdrawal act on a declaration the mother made first.
     const made =
-      method === 'declare'
+      method === 'declare' || method === 'learners'
         ? null
         : await controller.declare(declaration(), as(MOTHER));
     if (attempt.moved)
@@ -88,7 +104,10 @@ export const proveDietLimit: Prover = async (route) => {
       async () => {
         if (method === 'declare')
           await controller.declare(declaration(), request);
-        else if (method === 'list') {
+        else if (method === 'learners') {
+          const page = await controller.learners({}, request);
+          seen = ` seen=${page.data.filter((row) => row.id === LEARNER).length}`;
+        } else if (method === 'list') {
           const page = await controller.list({ learner_id: LEARNER }, request);
           seen = ` seen=${page.total}`;
         } else
@@ -100,7 +119,7 @@ export const proveDietLimit: Prover = async (route) => {
       },
       () => `ADMIT${seen}`,
     );
-    if (method === 'list') return answer;
+    if (method === 'list' || method === 'learners') return answer;
     if (method === 'withdraw')
       return `${answer} withdrawn=${db.limits.filter((row) => row.withdrawn_at).length}`;
     const at = db.limits.map((row) =>
@@ -128,7 +147,7 @@ export const proveDietLimit: Prover = async (route) => {
     list: '404',
     withdraw: '404 withdrawn=0',
   }[method as 'declare' | 'list' | 'withdraw'];
-  const expected: Record<string, string> = {
+  let expected: Record<string, string> = {
     positive: {
       declare: 'ADMIT written=own',
       list: 'ADMIT seen=1',
@@ -148,6 +167,17 @@ export const proveDietLimit: Prover = async (route) => {
     afterRevocation: nothing,
     ...(method === 'withdraw' ? { otherGuardian: '403 withdrawn=0' } : {}),
   };
+
+  // The picker answers a page, never a refusal: the learner is on it or not.
+  if (method === 'learners')
+    expected = Object.fromEntries(
+      Object.keys(cases).map((name) => [
+        name,
+        ['positive', 'siblingSchool'].includes(name)
+          ? 'ADMIT seen=1'
+          : 'ADMIT seen=0',
+      ]),
+    );
 
   const session = await controlAuthorityMatrix(route, 'SESSION');
   for (const [name, answer] of Object.entries(session))

@@ -115,14 +115,20 @@ const PINNED: Record<string, string> = {
   // Wave c2 boarding and staff assignments; listing is not enabling.
   'boarding.welfare_assignments.decide':
     'POST /api/v1/boarding/schools/:schoolId/welfare-assignments/decisions',
+  'boarding.welfare_assignments.options':
+    'GET /api/v1/boarding/schools/:schoolId/welfare-assignments/options',
   'boarding.welfare_assignments.history':
     'GET /api/v1/boarding/schools/:schoolId/welfare-assignments',
   'boarding.placement_assignments.decide':
     'POST /api/v1/boarding/schools/:schoolId/placement-assignments/decisions',
+  'boarding.placement_assignments.options':
+    'GET /api/v1/boarding/schools/:schoolId/placement-assignments/options',
   'boarding.placement_assignments.history':
     'GET /api/v1/boarding/schools/:schoolId/placement-assignments',
   'staff.hr_assignments.decide':
     'POST /api/v1/staff/schools/:schoolId/hr-assignments/decisions',
+  'staff.hr_assignments.options':
+    'GET /api/v1/staff/schools/:schoolId/hr-assignments/options',
   'staff.hr_assignments.history':
     'GET /api/v1/staff/schools/:schoolId/hr-assignments',
   'platform.tenant.subscription_activate':
@@ -193,6 +199,7 @@ const PINNED: Record<string, string> = {
   'auth.bff.web_session_logout': 'POST /api/v1/auth/web-session/logout',
   'auth.oauth.provider_callback': 'POST /api/v1/auth/oauth/callback',
   'boarding.diet_limit.declare': 'POST /api/v1/boarding/diet-limits',
+  'boarding.diet_limit.learners': 'GET /api/v1/boarding/diet-limits/learners',
   'boarding.diet_limit.list': 'GET /api/v1/boarding/diet-limits',
   'boarding.diet_limit.withdraw':
     'POST /api/v1/boarding/diet-limits/:id/withdraw',

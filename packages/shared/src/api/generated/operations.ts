@@ -3105,6 +3105,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/boarding/allocations/{id}',
     tags: ['Boarding'],
   },
+  BoardingAssignmentOptionsController_placement: {
+    method: 'GET',
+    path: '/api/v1/boarding/schools/{schoolId}/placement-assignments/options',
+    tags: ['Boarding'],
+  },
+  BoardingAssignmentOptionsController_welfare: {
+    method: 'GET',
+    path: '/api/v1/boarding/schools/{schoolId}/welfare-assignments/options',
+    tags: ['Boarding'],
+  },
   BoardingCateringController_createMealPlan: {
     method: 'POST',
     path: '/api/v1/boarding/catering/meal-plans',
@@ -3163,6 +3173,11 @@ export const API_OPERATIONS = {
   BoardingDietLimitsController_declare: {
     method: 'POST',
     path: '/api/v1/boarding/diet-limits',
+    tags: ['Boarding'],
+  },
+  BoardingDietLimitsController_learners: {
+    method: 'GET',
+    path: '/api/v1/boarding/diet-limits/learners',
     tags: ['Boarding'],
   },
   BoardingDietLimitsController_list: {
@@ -7454,6 +7469,11 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/hod/grades/verify',
     tags: ['HOD'],
+  },
+  HrAssignmentOptionsController_options: {
+    method: 'GET',
+    path: '/api/v1/staff/schools/{schoolId}/hr-assignments/options',
+    tags: ['Boarding'],
   },
   HrStaffAssignmentsController_decide: {
     method: 'POST',

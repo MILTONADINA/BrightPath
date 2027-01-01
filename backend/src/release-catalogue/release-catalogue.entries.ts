@@ -775,6 +775,7 @@ const WAVE_C2_AREAS: Record<
     requirement: string;
     acceptance: string;
     subject: string;
+    options: string;
   }
 > = {
   welfare_assignments: {
@@ -783,6 +784,7 @@ const WAVE_C2_AREAS: Record<
     requirement: 'BP-BOARDING-WELFARE-001',
     acceptance: 'BP-BOARDING-WELFARE-AC-001',
     subject: 'boarding welfare assignment',
+    options: 'BP-BOARDING-WELFARE-OPTIONS',
   },
   placement_assignments: {
     domain: 'boarding',
@@ -790,6 +792,7 @@ const WAVE_C2_AREAS: Record<
     requirement: 'BP-BOARDING-PLACE-001',
     acceptance: 'BP-BOARDING-PLACE-AC-001',
     subject: 'boarding placement assignment',
+    options: 'BP-BOARDING-PLACE-OPTIONS',
   },
   hr_assignments: {
     domain: 'staff',
@@ -797,16 +800,18 @@ const WAVE_C2_AREAS: Record<
     requirement: 'BP-EMPLOYMENT-TERMS-001',
     acceptance: 'BP-EMPLOYMENT-TERMS-AC-001',
     subject: 'staff assignment',
+    options: 'BP-EMPLOYMENT-ASSIGNMENT-OPTIONS',
   },
 };
 
-/** Both routes of an area ask the school-named approver. */
+/** Every route of an area asks the school-named approver. */
 function waveC2Entries(): CatalogueEntry[] {
   return (Object.keys(WAVE_C2_AREAS) as WaveC2Area[]).flatMap((area) => {
     const spec = WAVE_C2_AREAS[area];
     return [
       ['decide', 'POST', '/decisions'],
       ['history', 'GET', ''],
+      ['options', 'GET', '/options'],
     ].map(([name, method, suffix]): CatalogueEntry => {
       const write = method === 'POST';
       const id = `${spec.domain}.${area}.${name}`;
@@ -816,8 +821,11 @@ function waveC2Entries(): CatalogueEntry[] {
         artifact_member: 'backend',
         binding: `${method} ${spec.root}${suffix}`,
         client_versions: [],
-        requirement_id: spec.requirement,
-        acceptance_ids: [spec.acceptance],
+        requirement_id:
+          name === 'options' ? `${spec.options}-001` : spec.requirement,
+        acceptance_ids: [
+          name === 'options' ? `${spec.options}-AC-001` : spec.acceptance,
+        ],
         scope_kind: 'TENANT_SCHOOL_RESOURCE',
         authentication_class: 'USER',
         dependencies: [],
@@ -9221,6 +9229,37 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'keyset page of declarations, without guardian or principal ids',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:boarding.diet_limit.list',
+  },
+  // Feature 06 FR-014: listed, admitted by no manifest (boarding family).
+  {
+    catalogue_operation_id: 'boarding.diet_limit.learners',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/boarding/diet-limits/learners',
+    client_versions: [],
+    requirement_id: 'BP-BOARDING-DIET-LEARNERS-001',
+    acceptance_ids: ['BP-BOARDING-DIET-LEARNERS-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_LEARNER_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'current-relationship-resource-purpose',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read',
+    purpose: 'list the learners the caller may declare a diet limit for',
+    resource_scope:
+      'the caller guardian link to one live learner, at the learner current school',
+    duty_separation: 'guardian only; a role name grants nothing',
+    projection: 'keyset page of learner ids and names',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:boarding.diet_limit.learners',
   },
   // Feature 06 FR-014: listed, admitted by no manifest (boarding family).
   {

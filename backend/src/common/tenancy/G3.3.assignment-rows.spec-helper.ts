@@ -1,4 +1,7 @@
 /** INV-TENANCY-099: the assignment rows, decided by the school-named approver. */
+import { BoardingAssignmentOptionsController } from '../../boarding/boarding-assignment-options.controller';
+import { assignmentHttpContext } from '../../boarding/assignment-http.helper';
+import { HrAssignmentOptionsController } from '../../staff/hr-assignment-options.controller';
 import { randomUUID } from 'node:crypto';
 import {
   ADMIN,
@@ -55,6 +58,7 @@ interface Attempt {
   impersonated?: boolean;
   revoked?: boolean;
   own?: boolean;
+  withoutStepUp?: boolean;
 }
 
 const AREAS = [
@@ -62,18 +66,21 @@ const AREAS = [
     controller: BoardingWelfareAssignmentsController,
     service: BoardingWelfareAssignmentsService,
     family: 'boarding.welfare_assignments',
+    options: 'boarding.welfare.assignments',
     capability: 'WELFARE_READ',
   },
   {
     controller: BoardingPlacementAssignmentsController,
     service: BoardingPlacementAssignmentsService,
     family: 'boarding.placement_assignments',
+    options: 'boarding.placement.assignments',
     capability: 'BOARDING_PLACE',
   },
   {
     controller: HrStaffAssignmentsController,
     service: HrStaffAssignmentsService,
     family: 'employment.assignments',
+    options: 'employment.assignments',
     capability: '',
   },
 ] as const;
@@ -81,14 +88,29 @@ const AREAS = [
 export const proveAssignmentApprover: Prover = async (route) => {
   requireGuard(route, SupabaseGuard);
   requireGuard(route, RolesGuard);
-  const area = AREAS.find((a) => a.controller === route.controller);
+  const handler = route.handler.name;
+  // A picker is served beside the decisions, by its area's handler name.
+  const picker =
+    route.controller === BoardingAssignmentOptionsController
+      ? AREAS[handler === 'welfare' ? 0 : 1]
+      : route.controller === HrAssignmentOptionsController
+        ? AREAS[2]
+        : undefined;
+  const area = picker ?? AREAS.find((a) => a.controller === route.controller);
   if (!area) throw new Error(`${route.binding}: not an assignment controller`);
-  if (!['decide', 'list'].includes(route.handler.name))
+  const served = picker
+    ? ['welfare', 'placement', 'options']
+    : ['decide', 'list'];
+  if (!served.includes(handler))
     throw new Error(`${route.binding}: the proven handler no longer serves it`);
-  return proveArea(area, route.handler.name === 'decide');
+  return proveArea(area, handler === 'decide', picker ? handler : undefined);
 };
 
-async function proveArea(area: (typeof AREAS)[number], writes: boolean) {
+async function proveArea(
+  area: (typeof AREAS)[number],
+  writes: boolean,
+  picker?: string,
+) {
   const decide = async (attempt: Attempt = {}) => {
     const w = world();
     const school = attempt.school ?? SCHOOL;
@@ -149,6 +171,23 @@ async function proveArea(area: (typeof AREAS)[number], writes: boolean) {
     const clock = w.db.$queryRaw.getMockImplementation();
     // The row lock on the resource answers only for this tenant and school.
     w.db.$queryRaw.mockImplementation((query) => {
+      // The session's second factor, unless the attempt is without it.
+      if (
+        query &&
+        'text' in query &&
+        query.text.includes('auth_mfa_elevations')
+      )
+        return Promise.resolve(
+          (attempt.withoutStepUp
+            ? []
+            : [
+                {
+                  factor_id: 'factor',
+                  elevated_at: new Date(),
+                  principal_epoch: 0,
+                },
+              ]) as never,
+        );
       if (!query || !('text' in query) || !query.text.includes('FOR UPDATE'))
         return clock!(query);
       const [id, tenant, organization] = query.values;
@@ -158,6 +197,7 @@ async function proveArea(area: (typeof AREAS)[number], writes: boolean) {
     const req = {
       user: {
         sub: PERSON,
+        sessionId: 'assignment-session',
         tenant_id: attempt.tenant ?? TENANT,
         ...(attempt.impersonated ? { actorSub: ADMIN } : {}),
       },
@@ -172,9 +212,10 @@ async function proveArea(area: (typeof AREAS)[number], writes: boolean) {
       prisma,
       req,
     );
+    const history = new AssignmentHistoryService(prisma, approvers);
     const controller = new area.controller(
       new area.service(prisma, approvers) as never,
-      new AssignmentHistoryService(prisma, approvers),
+      history,
     );
     const answer = await outcome(() =>
       writes
@@ -201,7 +242,12 @@ async function proveArea(area: (typeof AREAS)[number], writes: boolean) {
             } as never,
             req,
           )
-        : controller.list(school, { limit: 25 }, req),
+        : picker
+          ? history.options(assignmentHttpContext(req, school), area.options, {
+              kind: area.capability ? 'dormitory' : 'employment',
+              limit: 25,
+            })
+          : controller.list(school, { limit: 25 }, req),
     );
     const effects = Object.values(assignments).reduce(
       (sum, t) => sum + t.rows.length,
@@ -216,6 +262,7 @@ async function proveArea(area: (typeof AREAS)[number], writes: boolean) {
     impersonated: { impersonated: true },
     afterRevocation: { revoked: true },
     ...(writes ? { ownAssignment: { own: true } } : {}),
+    ...(writes ? { withoutStepUp: { withoutStepUp: true } } : {}),
   };
   const actual: Record<string, string> = {};
   for (const [name, attempt] of Object.entries(cases))
@@ -231,6 +278,9 @@ async function proveArea(area: (typeof AREAS)[number], writes: boolean) {
       impersonated: '403 effects=0',
       afterRevocation: '403 effects=0',
       ...(writes ? { ownAssignment: '403 effects=0' } : {}),
+      ...(writes
+        ? { withoutStepUp: '403 SECURITY.STEP_UP.REQUIRED effects=0' }
+        : {}),
     },
   };
 }

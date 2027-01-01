@@ -581,6 +581,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'admissions.capacity.record.create',
   // FR-014: one guardian acts on their own learner; no second actor is required.
   'boarding.diet_limit.declare',
+  'boarding.diet_limit.learners',
   'boarding.diet_limit.list',
   'boarding.diet_limit.withdraw',
   // Amendment 6: these ten exact machine triggers involve no human requesting actor.
@@ -880,6 +881,12 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'boarding.welfare_assignments.history',
   'boarding.placement_assignments.history',
   'staff.hr_assignments.history',
+  // b0101: the pickers of those decisions; reads by the same approver.
+  // Review file: merge-receipts/verifier-b0101-boarding-hr.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'boarding.welfare_assignments.options',
+  'boarding.placement_assignments.options',
+  'staff.hr_assignments.options',
   // Wiring wave b: reads, one appointed publication and the two refusal-only routes.
   'security.entry_procedure.draft.read',
   'security.entry_procedure.version.read',

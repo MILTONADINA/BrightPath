@@ -33,6 +33,37 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // J090/J122/J123/J164 BM-242: the pickers of the duty and diet screens have
+  // no registered row; each is on no release list.
+  // Review: merge-receipts/verifier-b0101-boarding-hr.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  ...[
+    [
+      'boarding.welfare_assignments.options',
+      'BP-BOARDING-WELFARE-OPTIONS-001',
+      'boarding/schools/:schoolId/welfare-assignments/options',
+    ],
+    [
+      'boarding.placement_assignments.options',
+      'BP-BOARDING-PLACE-OPTIONS-001',
+      'boarding/schools/:schoolId/placement-assignments/options',
+    ],
+    [
+      'staff.hr_assignments.options',
+      'BP-EMPLOYMENT-ASSIGNMENT-OPTIONS-001',
+      'staff/schools/:schoolId/hr-assignments/options',
+    ],
+    [
+      'boarding.diet_limit.learners',
+      'BP-BOARDING-DIET-LEARNERS-001',
+      'boarding/diet-limits/learners',
+    ],
+  ].map(([operation, requirement, path]) => ({
+    operation,
+    requirement,
+    binding: `GET /api/v1/${path}`,
+    ledger: 'BM-242',
+  })),
   // J143/J144/J190 BM-242: school review has no registered requirement; disabled.
   // Review: merge-receipts/verifier-codex-old-governance-a9a6d453e8.json
   // supervisor ruling 2026-12-23, owner confirms before main

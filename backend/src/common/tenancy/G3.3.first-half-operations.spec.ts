@@ -601,6 +601,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'boarding.placement_assignments.history',
     'staff.hr_assignments.decide',
     'staff.hr_assignments.history',
+    // b0101 pickers. Review file: merge-receipts/verifier-b0101-boarding-hr.json
+    // supervisor ruling 2026-12-23, owner confirms before main
+    'boarding.welfare_assignments.options',
+    'boarding.placement_assignments.options',
+    'staff.hr_assignments.options',
   ],
   // Reason: the two hire routes, proven by G3.3.hire-rows.spec-helper.ts.
   // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
@@ -763,6 +768,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   GUARDIAN_DIET_LIMIT: [
     'boarding.diet_limit.declare',
+    'boarding.diet_limit.learners',
     'boarding.diet_limit.list',
     'boarding.diet_limit.withdraw',
   ],

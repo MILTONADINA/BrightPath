@@ -40,6 +40,8 @@ import { ProgressionPolicyReferencesController } from '../../learner-membership/
 import { BoardingPlacementAssignmentsController } from '../../boarding/boarding-placement-assignments.controller';
 import { BoardingWelfareAssignmentsController } from '../../boarding/boarding-welfare-assignments.controller';
 import { HrStaffAssignmentsController } from '../../staff/hr-staff-assignments.controller';
+import { BoardingAssignmentOptionsController } from '../../boarding/boarding-assignment-options.controller';
+import { HrAssignmentOptionsController } from '../../staff/hr-assignment-options.controller';
 import {
   routeGuards,
   type CompiledRoute,
@@ -143,6 +145,11 @@ const ASSIGNMENT_CONTROLLERS: readonly unknown[] = [
   BoardingWelfareAssignmentsController,
   BoardingPlacementAssignmentsController,
   HrStaffAssignmentsController,
+  // b0101 pickers, same service check. Ledger BM-242. Review file:
+  // merge-receipts/verifier-b0101-boarding-hr.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  BoardingAssignmentOptionsController,
+  HrAssignmentOptionsController,
 ];
 
 const ADMISSIONS_POLICY_CONTROLLERS: readonly unknown[] = [

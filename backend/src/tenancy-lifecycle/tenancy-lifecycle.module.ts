@@ -144,6 +144,7 @@ import { StaffTransferService } from './staff-transfer.service';
     CUSTODY_EXCEPTION_GRANTS,
     RevocationCustodyService,
     LifecycleBoundaryGuard,
+    TenancyLifecycleAuthority,
   ],
 })
 export class TenancyLifecycleModule {}

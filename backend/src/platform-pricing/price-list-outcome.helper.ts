@@ -3,6 +3,8 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { PrismaService } from '../prisma/prisma.service';
 
+type PricingConnection = Pick<Prisma.TransactionClient, '$queryRaw'>;
+
 /** The closed set of refusal reasons the pricing functions return. */
 const REFUSALS: Readonly<Record<string, ErrorCode>> = Object.freeze({
   intent_conflict: ErrorCode.LIFECYCLE_INTENT_CONFLICT,
@@ -10,6 +12,7 @@ const REFUSALS: Readonly<Record<string, ErrorCode>> = Object.freeze({
   same_person: ErrorCode.OFFER_APPROVAL_CONFLICT,
   already_approved: ErrorCode.OFFER_APPROVAL_CONFLICT,
   not_draft: ErrorCode.OFFER_APPROVAL_CONFLICT,
+  not_newest_draft: ErrorCode.OFFER_APPROVAL_CONFLICT,
   effective_not_later: ErrorCode.OFFER_APPROVAL_CONFLICT,
   price_superseded: ErrorCode.OFFER_APPROVAL_CONFLICT,
   supersedes_not_stated: ErrorCode.OFFER_APPROVAL_CONFLICT,
@@ -33,7 +36,7 @@ export type PricingOutcome<T> =
 
 /** Runs one statement that selects exactly one `document` column and row. */
 export async function pricingDocument<T>(
-  prisma: PrismaService,
+  prisma: PricingConnection,
   statement: Prisma.Sql,
 ): Promise<T> {
   const rows = await prisma.$queryRaw<Array<{ document: T }>>(statement);
@@ -44,18 +47,46 @@ export async function pricingDocument<T>(
 }
 
 /** A refused outcome becomes a stable code; an unknown reason is an error. */
-export async function pricingWrite<T>(
-  prisma: PrismaService,
+async function pricingWrite<T>(
+  connection: PricingConnection,
   statement: Prisma.Sql,
 ): Promise<T> {
-  const outcome = await pricingDocument<PricingOutcome<T>>(prisma, statement);
+  const outcome = await pricingDocument<PricingOutcome<T>>(
+    connection,
+    statement,
+  );
   if (outcome.ok) return outcome.document;
   const code = REFUSALS[outcome.reason];
   if (!code) throw new Error('Pricing database returned an unknown refusal');
-  throw new DomainException(code, 'The price list operation was refused', {
-    reason: outcome.reason,
-    ...(outcome.would_supersede && {
-      would_supersede: outcome.would_supersede,
-    }),
+  const refusal = new DomainException(
+    code,
+    'The price list operation was refused',
+    {
+      reason: outcome.reason,
+      ...(outcome.would_supersede && {
+        would_supersede: outcome.would_supersede,
+      }),
+    },
+  );
+  // A refused outcome wrote nothing, so the intent is free to be sent again.
+  throw Object.assign(refusal, { provenNoEffect: true });
+}
+
+/**
+ * FR-032: one writing transaction. The lock first, then the authority read
+ * again, so a grant or step-up that ended while waiting writes nothing.
+ */
+export function pricingWriteUnderLock<T>(
+  prisma: PrismaService,
+  lock: 'versions' | 'offers',
+  authorize: (tx: Prisma.TransactionClient) => Promise<void>,
+  statement: Prisma.Sql,
+): Promise<T> {
+  return prisma.$transaction(async (tx) => {
+    if (lock === 'versions')
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(223211, 1)`;
+    else await tx.$executeRaw`SELECT pg_advisory_xact_lock(223211, 2)`;
+    await authorize(tx);
+    return pricingWrite<T>(tx, statement);
   });
 }

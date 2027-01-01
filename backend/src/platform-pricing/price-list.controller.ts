@@ -21,6 +21,7 @@ import {
 import type { Request } from 'express';
 import { RequireMfaProof } from '../auth/mfa-proof.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { SkipIdempotency } from '../common/skip-idempotency.decorator';
 import { requestGrantPrincipalId } from '../common/request-identity';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
@@ -41,6 +42,9 @@ import { PriceListService } from './price-list.service';
 @ApiForbiddenResponse({ description: 'LIFECYCLE.OPERATION.NOT_GRANTED' })
 @Controller('platform/pricing/versions')
 @UseGuards(SupabaseGuard, PlatformOperatorGrantGuard)
+// FR-032: a replay reaches the service, which reads the authority again; the
+// database applies each intent_id once. A stored response would skip that read.
+@SkipIdempotency()
 export class PriceListController {
   constructor(private readonly lists: PriceListService) {}
 
@@ -64,7 +68,7 @@ export class PriceListController {
   @ProjectedResponse(PriceListVersionDto, { created: true })
   @ApiConflictResponse({ description: 'LIFECYCLE.INTENT.CONFLICT' })
   draft(@Body() dto: PriceListDraftDto, @Req() req: Request) {
-    return this.lists.draft(requestGrantPrincipalId(req), dto);
+    return this.lists.draft(requestGrantPrincipalId(req), dto, req);
   }
 
   @Post(':draftId/approve')
@@ -83,6 +87,7 @@ export class PriceListController {
       draftId,
       dto.intent_id,
       dto.supersedes_version_ids,
+      req,
     );
   }
 }

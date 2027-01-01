@@ -2,7 +2,10 @@ import { Injectable, Optional } from '@nestjs/common';
 import type { Request } from 'express';
 import type { TenancyLifecycleCapability } from '../../common/capabilities/tenancy-lifecycle.capabilities';
 import type { CohortProfileCapability } from '../../common/capabilities/cohort-profiles.capabilities';
-import type { TenancyLifecycleGrantPort } from '../../tenancy-lifecycle/tenancy-lifecycle-authority.port';
+import type {
+  LifecycleActing,
+  TenancyLifecycleGrantPort,
+} from '../../tenancy-lifecycle/tenancy-lifecycle-authority.port';
 import type { CohortProfilesCapabilityGrantPort } from '../../cohort-profiles/cohort-profiles-capability.port';
 import type { AcademicPublicationOperation } from '../../common/capabilities/academic-publication.capabilities';
 import type { FinanceCollectionCapabilityId } from '../../common/capabilities/finance-collection.capabilities';
@@ -189,7 +192,7 @@ export class RoleGrantTenancyLifecycleGrants implements TenancyLifecycleGrantPor
   isGranted(
     actorUserId: string,
     capability: TenancyLifecycleCapability,
-    acting?: { request?: Request; tenantId?: string; records?: boolean },
+    acting?: LifecycleActing,
   ): Promise<boolean> {
     const operation = TENANCY_LIFECYCLE_LIST_A[capability];
     if (operation) return this.resolver.holdsOnPlatform(actorUserId, operation);

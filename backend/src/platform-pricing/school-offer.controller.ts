@@ -19,6 +19,7 @@ import {
 import type { Request } from 'express';
 import { RequireMfaProof } from '../auth/mfa-proof.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { SkipIdempotency } from '../common/skip-idempotency.decorator';
 import { requestGrantPrincipalId } from '../common/request-identity';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
@@ -36,6 +37,9 @@ import { SchoolOfferService } from './school-offer.service';
 @ApiForbiddenResponse({ description: 'LIFECYCLE.OPERATION.NOT_GRANTED' })
 @Controller('platform/pricing')
 @UseGuards(SupabaseGuard, PlatformOperatorGrantGuard)
+// FR-032: a replay reaches the service, which reads the authority again; the
+// database applies each intent_id once. A stored response would skip that read.
+@SkipIdempotency()
 export class SchoolOfferController {
   constructor(private readonly offers: SchoolOfferService) {}
 
@@ -50,7 +54,7 @@ export class SchoolOfferController {
     @Body() dto: SchoolOfferDraftDto,
     @Req() req: Request,
   ) {
-    return this.offers.draft(requestGrantPrincipalId(req), schoolId, dto);
+    return this.offers.draft(requestGrantPrincipalId(req), schoolId, dto, req);
   }
 
   @Post('school-offers/:offerId/approve')
@@ -68,6 +72,7 @@ export class SchoolOfferController {
       requestGrantPrincipalId(req),
       offerId,
       dto.intent_id,
+      req,
     );
   }
 }

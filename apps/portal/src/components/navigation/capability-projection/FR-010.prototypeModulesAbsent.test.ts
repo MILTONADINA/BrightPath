@@ -223,6 +223,10 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
       ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
       ['/platform-admin/cohort-members', 'release.cohort_membership.draft_list'],
+      // Reviewed (feature 36 FR-032): PriceListPage calls only the
+      // /platform/pricing/versions routes; the id is answered per person by the
+      // signed roster and the live grant.
+      ['/platform-admin/price-list', 'platform.pricing.version.list'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

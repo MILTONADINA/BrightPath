@@ -130,7 +130,10 @@ export class PriceListDraftDto {
   intent_id!: string;
 
   @ApiPropertyOptional({ type: PriceListRegionsDto })
-  @ValidateIf((dto: PriceListDraftDto) => dto.kind === 'price_list')
+  @ValidateIf(
+    (dto: PriceListDraftDto) =>
+      dto.kind === 'price_list' || dto.prices !== undefined,
+  )
   @IsDefined()
   @ValidateNested()
   @Type(() => PriceListRegionsDto)
@@ -140,13 +143,19 @@ export class PriceListDraftDto {
     type: Object,
     description: 'Country code to KENYA, AFRICA or WORLD',
   })
-  @ValidateIf((dto: PriceListDraftDto) => dto.kind === 'region_map')
+  @ValidateIf(
+    (dto: PriceListDraftDto) =>
+      dto.kind === 'region_map' || dto.countries !== undefined,
+  )
   @IsDefined()
   @IsCountryRegionMap()
   countries?: Record<string, string>;
 
   @ApiPropertyOptional({ type: PriceListTrialTermsDto })
-  @ValidateIf((dto: PriceListDraftDto) => dto.kind === 'trial_terms')
+  @ValidateIf(
+    (dto: PriceListDraftDto) =>
+      dto.kind === 'trial_terms' || dto.terms !== undefined,
+  )
   @IsDefined()
   @ValidateNested()
   @Type(() => PriceListTrialTermsDto)

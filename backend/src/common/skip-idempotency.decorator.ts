@@ -23,5 +23,7 @@ export const SKIP_IDEMPOTENCY_KEY = 'skipIdempotency';
  *   lesson scheduling (replays current state from lms_lessons.intent_id plus
  *   request_digest, which binds the required header) and the join handoff
  *   (a one-time capability must never be cached in plain text).
+ * - feature 36 price list and school offer routes (FR-032): the database
+ *   applies each body intent_id once and a replay reads the live authority.
  */
 export const SkipIdempotency = () => SetMetadata(SKIP_IDEMPOTENCY_KEY, true);

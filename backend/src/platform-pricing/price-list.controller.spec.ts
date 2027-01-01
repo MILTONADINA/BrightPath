@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { SKIP_IDEMPOTENCY_KEY } from '../common/skip-idempotency.decorator';
 import {
   ExecutionContext,
   INestApplication,
@@ -153,7 +154,11 @@ describe('price list routes (FR-031, FR-032)', () => {
       .post('/platform/pricing/versions')
       .send(priceDraft)
       .expect(201);
-    expect(lists.draft).toHaveBeenCalledWith(ACTOR, priceDraft);
+    expect(lists.draft).toHaveBeenCalledWith(
+      ACTOR,
+      priceDraft,
+      expect.anything(),
+    );
     await http()
       .post(`/platform/pricing/versions/${ID}/approve`)
       .send({ intent_id: 'intent-3' })
@@ -163,6 +168,7 @@ describe('price list routes (FR-031, FR-032)', () => {
       ID,
       'intent-3',
       undefined,
+      expect.anything(),
     );
     await http()
       .get(`/platform/pricing/versions?kind=region_map&limit=100&cursor=${ID}`)
@@ -178,12 +184,22 @@ describe('price list routes (FR-031, FR-032)', () => {
       .post(`/platform/pricing/schools/${ID}/offers`)
       .send(offerDraft)
       .expect(201);
-    expect(offers.draft).toHaveBeenCalledWith(ACTOR, ID, offerDraft);
+    expect(offers.draft).toHaveBeenCalledWith(
+      ACTOR,
+      ID,
+      offerDraft,
+      expect.anything(),
+    );
     await http()
       .post(`/platform/pricing/school-offers/${ID}/approve`)
       .send({ intent_id: 'intent-4' })
       .expect(201);
-    expect(offers.approve).toHaveBeenCalledWith(ACTOR, ID, 'intent-4');
+    expect(offers.approve).toHaveBeenCalledWith(
+      ACTOR,
+      ID,
+      'intent-4',
+      expect.anything(),
+    );
   });
 
   it('passes the scheduled versions an approver names, as ids only (FR-031)', async () => {
@@ -192,7 +208,13 @@ describe('price list routes (FR-031, FR-032)', () => {
       .post(path)
       .send({ intent_id: 'intent-5', supersedes_version_ids: [ID] })
       .expect(201);
-    expect(lists.approve).toHaveBeenCalledWith(ACTOR, ID, 'intent-5', [ID]);
+    expect(lists.approve).toHaveBeenCalledWith(
+      ACTOR,
+      ID,
+      'intent-5',
+      [ID],
+      expect.anything(),
+    );
     lists.approve.mockClear();
     for (const supersedes_version_ids of [
       'all',
@@ -398,6 +420,13 @@ describe('price list routes (FR-031, FR-032)', () => {
       'SchoolOfferViewDto',
       'SchoolOfferViewDto',
     ]);
+  });
+
+  // The stored-response cache cannot read the authority again, so these routes
+  // stay outside it: a replay reaches the service, which reads it.
+  it('no stored response answers for any route', () => {
+    for (const controller of [PriceListController, SchoolOfferController])
+      expect(Reflect.getMetadata(SKIP_IDEMPOTENCY_KEY, controller)).toBe(true);
   });
 
   it('documents every route', () => {

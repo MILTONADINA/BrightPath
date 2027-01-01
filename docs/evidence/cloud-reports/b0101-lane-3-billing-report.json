@@ -6,7 +6,7 @@
     "1 cancellation authority": {
       "final": "yes (PROVISIONAL authority rule, see below)",
       "code": [
-        "supabase/migrations/20261230031200_cancellation_authority_every_subscription.sql",
+        "supabase/migrations/20261230031253_cancellation_authority_every_subscription.sql",
         "backend/src/subscriptions/lifecycle/saas-cancellation-authority.helper.ts",
         "backend/src/subscriptions/lifecycle/saas-cancellation.service.ts",
         "backend/src/subscriptions/lifecycle/saas-cancellation.controller.ts"
@@ -94,6 +94,6 @@
     "browser",
     "Dart clients (not regenerated, per the rules)"
   ],
-  "migration_numbers": "20261230031200 and 20261230031301-031304 are provisional and move at landing.",
+  "migration_numbers": "20261230031253 and 20261230031254-031304 are provisional and move at landing.",
   "hand_written_lines": "about 1280 (approximate); about 7270 more copied from the earlier lane; generated files not counted"
 }

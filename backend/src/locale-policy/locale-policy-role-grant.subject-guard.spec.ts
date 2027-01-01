@@ -92,7 +92,10 @@ async function ask(
       LocalePolicyCapabilityGuard,
       LocalePolicyCapabilityService,
       LocalePolicySubjectService,
-      { provide: LocalePolicySubjectWriteCheck, useValue: { hold: jest.fn() } },
+      {
+        provide: LocalePolicySubjectWriteCheck,
+        useValue: { forRequest: () => jest.fn() },
+      },
       Reflector,
       {
         provide: PrismaService,

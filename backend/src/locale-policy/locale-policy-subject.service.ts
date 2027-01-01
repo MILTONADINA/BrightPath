@@ -17,6 +17,7 @@ import type {
 import {
   localePolicyDigest,
   runWithLocalePolicyIntent,
+  type LocalePolicyIntentScope,
 } from './locale-policy-intent.helper';
 import {
   archiveEndDate,
@@ -32,12 +33,15 @@ import {
   archiveSubjectEffect,
   createSubjectEffect,
   supersedeSubjectEffect,
+  type SubjectScope,
 } from './locale-policy-subject-effects.helper';
 import {
   duplicateAsRefusal,
   listSubjects,
   toSubjectDto,
 } from './locale-policy-subject.helper';
+
+type Recheck = (tx: Prisma.TransactionClient) => Promise<void>;
 
 /**
  * BP-ACADEMIC-SUBJECT-001 (US-24.2, FR-013). School-scoped, versioned subjects. Supersede writes version N+1
@@ -48,9 +52,28 @@ import {
 export class LocalePolicySubjectService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** One transaction: the route's check (LC-009a), then the intent and effect. */
+  private write<T extends object>(
+    scope: SubjectScope,
+    operation: LocalePolicyIntentScope['operation'],
+    intentId: string,
+    digest: string,
+    effect: (tx: Prisma.TransactionClient) => Promise<T>,
+    recheck?: Recheck,
+  ): Promise<T> {
+    return duplicateAsRefusal(() =>
+      this.prisma.$transaction(async (tx) => {
+        await recheck?.(tx);
+        const intent = { ...scope, operation, intentId, digest };
+        return runWithLocalePolicyIntent(tx, intent, () => effect(tx));
+      }),
+    );
+  }
+
   async create(
     actor: LocalePolicyActor,
     dto: LocalePolicyCreateSubjectDto,
+    recheck?: Recheck,
   ): Promise<LocalePolicySubjectDto> {
     assertSchoolInScope(actor.scope, dto.organization_id);
     const codeNormalized = throwIfRefused(normaliseSubjectCode(dto.code));
@@ -60,24 +83,15 @@ export class LocalePolicySubjectService {
       organizationId: dto.organization_id,
       actorId: actor.actorId,
     };
-    const digest = localePolicyDigest(
+    return this.write(
+      scope,
       'LOCALE_SUBJECT_CREATE',
-      dto.organization_id,
-      { ...dto },
-    );
-    return duplicateAsRefusal(() =>
-      this.prisma.$transaction((tx) =>
-        runWithLocalePolicyIntent(
-          tx,
-          {
-            ...scope,
-            operation: 'LOCALE_SUBJECT_CREATE',
-            intentId: dto.intent_id,
-            digest,
-          },
-          () => createSubjectEffect(tx, scope, dto, codeNormalized),
-        ),
-      ),
+      dto.intent_id,
+      localePolicyDigest('LOCALE_SUBJECT_CREATE', dto.organization_id, {
+        ...dto,
+      }),
+      (tx) => createSubjectEffect(tx, scope, dto, codeNormalized),
+      recheck,
     );
   }
 
@@ -86,8 +100,7 @@ export class LocalePolicySubjectService {
     id: string,
     organizationId: string,
     dto: LocalePolicySupersedeSubjectDto,
-    /** LC-009: the route's check, run first in the writing transaction. */
-    recheck?: (tx: Prisma.TransactionClient) => Promise<void>,
+    recheck?: Recheck,
   ): Promise<LocalePolicySubjectDto> {
     assertSchoolInScope(actor.scope, organizationId);
     throwIfRefused(parseEffectiveDate(dto.effective_from));
@@ -96,23 +109,13 @@ export class LocalePolicySubjectService {
       organizationId,
       actorId: actor.actorId,
     };
-    const digest = localePolicyDigest('LOCALE_SUBJECT_SUPERSEDE', id, {
-      ...dto,
-    });
-    return duplicateAsRefusal(() =>
-      this.prisma.$transaction(async (tx) => {
-        await recheck?.(tx);
-        return runWithLocalePolicyIntent(
-          tx,
-          {
-            ...scope,
-            operation: 'LOCALE_SUBJECT_SUPERSEDE',
-            intentId: dto.intent_id,
-            digest,
-          },
-          () => supersedeSubjectEffect(tx, scope, id, dto),
-        );
-      }),
+    return this.write(
+      scope,
+      'LOCALE_SUBJECT_SUPERSEDE',
+      dto.intent_id,
+      localePolicyDigest('LOCALE_SUBJECT_SUPERSEDE', id, { ...dto }),
+      (tx) => supersedeSubjectEffect(tx, scope, id, dto),
+      recheck,
     );
   }
 
@@ -122,6 +125,7 @@ export class LocalePolicySubjectService {
     id: string,
     organizationId: string,
     dto: LocalePolicyArchiveSubjectDto,
+    recheck?: Recheck,
   ): Promise<LocalePolicySubjectDto> {
     assertSchoolInScope(actor.scope, organizationId);
     const effectiveTo = await archiveEndDate(
@@ -135,27 +139,14 @@ export class LocalePolicySubjectService {
       organizationId,
       actorId: actor.actorId,
     };
-    const digest = localePolicyDigest('LOCALE_SUBJECT_ARCHIVE', id, { ...dto });
-    return duplicateAsRefusal(() =>
-      this.prisma.$transaction((tx) =>
-        runWithLocalePolicyIntent(
-          tx,
-          {
-            ...scope,
-            operation: 'LOCALE_SUBJECT_ARCHIVE',
-            intentId: dto.intent_id,
-            digest,
-          },
-          () =>
-            archiveSubjectEffect(
-              tx,
-              scope,
-              id,
-              dto.base_version_no,
-              effectiveTo,
-            ),
-        ),
-      ),
+    return this.write(
+      scope,
+      'LOCALE_SUBJECT_ARCHIVE',
+      dto.intent_id,
+      localePolicyDigest('LOCALE_SUBJECT_ARCHIVE', id, { ...dto }),
+      (tx) =>
+        archiveSubjectEffect(tx, scope, id, dto.base_version_no, effectiveTo),
+      recheck,
     );
   }
 

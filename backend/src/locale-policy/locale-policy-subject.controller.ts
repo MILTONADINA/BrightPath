@@ -38,12 +38,7 @@ import { LocalePolicySubjectWriteCheck } from './locale-policy-subject-write-che
 import { LocalePolicySubjectService } from './locale-policy-subject.service';
 import { ProjectedResponse } from '../common/validation/response-projection';
 
-/**
- * BP-ACADEMIC-SUBJECT-001 routes (US-24.2, FR-013), relative to /api/v1. The
- * spec's proposed `/academic/subjects` path is held by the legacy tenant-scoped
- * subject CRUD, so the versioned model is served at `/academic/subject-versions`
- * until the legacy routes are contracted (recorded as an open question).
- */
+/** BP-ACADEMIC-SUBJECT-001 routes (FR-013); `/academic/subjects` is legacy. */
 @Controller('academic/subject-versions')
 @LocalePolicySchoolRoutes()
 export class LocalePolicySubjectController {
@@ -70,7 +65,8 @@ export class LocalePolicySubjectController {
     @Headers('idempotency-key') key?: string,
   ): Promise<LocalePolicySubjectDto> {
     requireIntentId(key, dto.intent_id);
-    return this.subjects.create(localePolicyActor(req), dto);
+    const recheck = this.writeCheck.forRequest(req, dto.organization_id);
+    return this.subjects.create(localePolicyActor(req), dto, recheck);
   }
 
   @Post(':id/supersede')
@@ -90,16 +86,10 @@ export class LocalePolicySubjectController {
     @Headers('idempotency-key') key?: string,
   ): Promise<LocalePolicySubjectDto> {
     requireIntentId(key, dto.intent_id);
+    const recheck = this.writeCheck.forRequest(req, school.organization_id);
     const actor = localePolicyActor(req);
-    const scope = { ...actor, organizationId: school.organization_id };
-    const session = req.user?.sessionId ?? null;
-    return this.subjects.supersede(
-      actor,
-      id,
-      school.organization_id,
-      dto,
-      (tx) => this.writeCheck.hold(tx, scope, session),
-    );
+    const org = school.organization_id;
+    return this.subjects.supersede(actor, id, org, dto, recheck);
   }
 
   @Post(':id/archive')
@@ -116,8 +106,10 @@ export class LocalePolicySubjectController {
     @Headers('idempotency-key') key?: string,
   ): Promise<LocalePolicySubjectDto> {
     requireIntentId(key, dto.intent_id);
+    const recheck = this.writeCheck.forRequest(req, school.organization_id);
     const actor = localePolicyActor(req);
-    return this.subjects.archive(actor, id, school.organization_id, dto);
+    const org = school.organization_id;
+    return this.subjects.archive(actor, id, org, dto, recheck);
   }
 
   @Get()

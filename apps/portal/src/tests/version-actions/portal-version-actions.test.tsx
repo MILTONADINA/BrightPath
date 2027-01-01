@@ -172,3 +172,34 @@ for (const scenario of scenarios) describe(scenario.id, () => {
     fireEvent(window, new Event('online'));
   });
 });
+
+describe('J050 subject supersede intent (feature 24 LC-009a)', () => {
+  it('keeps one intent id for one content through a step-up, a lost answer and an undone edit', async () => {
+    const subject = scenarios.find((s) => s.id === 'J050') as Scenario;
+    admission.operations.add(subject.operation);
+    mount(subject);
+    const form = await openDraft(subject);
+    const name = () => within(form).getByLabelText('New subject name');
+    const refuse = () => transport.request.mockRejectedValueOnce({ response: { status: 403, data: { error: {
+      code: 'SECURITY.STEP_UP.REQUIRED', message: 'Confirm your identity again.',
+    } } } });
+    const send = async (count: number) => {
+      fireEvent.submit(form);
+      await waitFor(() => expect(transport.request).toHaveBeenCalledTimes(count));
+      await waitFor(() => expect(within(form).getByRole('button', { name: /^(Confirm|Check) / })).toBeEnabled());
+      return transport.request.mock.calls[count - 1][0].data.intent_id as string;
+    };
+    refuse();
+    const first = await send(1);
+    fireEvent.change(name(), { target: { value: 'Another name' } });
+    refuse();
+    expect(await send(2)).not.toBe(first);
+    fireEvent.change(name(), { target: { value: 'New subject' } });
+    transport.request.mockRejectedValueOnce(new Error('lost'));
+    expect(await send(3)).toBe(first);
+    transport.request.mockResolvedValueOnce(success(subject));
+    fireEvent.submit(form);
+    await waitFor(() => expect(transport.request).toHaveBeenCalledTimes(4));
+    expect(transport.request.mock.calls[3][0].data.intent_id).toBe(first);
+  });
+});

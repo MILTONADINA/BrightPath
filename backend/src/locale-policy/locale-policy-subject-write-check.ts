@@ -1,10 +1,14 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { LocalePolicyCapabilityService } from './locale-policy-capability.service';
+import {
+  localePolicyActor,
+  type LocalePolicyRequest,
+} from './locale-policy-request';
 import { LocalePolicyWriteFence } from './locale-policy-write-fence';
 
 /**
- * Feature 24 LG-5, LC-009 (J050, PROVISIONAL): what a subject supersede reads
+ * Feature 24 LG-5, LC-009 (J050, PROVISIONAL): what a subject write reads
  * again in its own transaction: the session's second factor under the school's
  * subject lock, then the live role grant at that school.
  */
@@ -14,6 +18,14 @@ export class LocalePolicySubjectWriteCheck {
     private readonly fence: LocalePolicyWriteFence,
     private readonly capability: LocalePolicyCapabilityService,
   ) {}
+
+  /** The route's check, which the service runs first in its transaction. */
+  forRequest(req: LocalePolicyRequest, organizationId: string) {
+    const actor = localePolicyActor(req);
+    const session = req.user?.sessionId ?? null;
+    return (tx: Prisma.TransactionClient) =>
+      this.hold(tx, { ...actor, organizationId }, session);
+  }
 
   async hold(
     tx: Prisma.TransactionClient,

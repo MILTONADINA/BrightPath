@@ -5,6 +5,7 @@ const school = { organization_id: 'org-test-1' };
 const dto = { intent_id: 'idem-test-1' };
 
 describe('LocalePolicySubjectController methods', () => {
+  const recheck = jest.fn();
   const subjects = {
     create: jest.fn().mockResolvedValue({ id: 's1' }),
     supersede: jest.fn().mockResolvedValue({ id: 's2' }),
@@ -14,7 +15,7 @@ describe('LocalePolicySubjectController methods', () => {
   };
   const controller = new LocalePolicySubjectController(
     subjects as never,
-    {} as never,
+    { forRequest: () => recheck } as never,
   );
 
   it('forwards create, supersede and archive with the session actor', async () => {
@@ -27,6 +28,7 @@ describe('LocalePolicySubjectController methods', () => {
         actorId: 'actor-test-1',
       }),
       dto,
+      recheck,
     );
     await controller.supersede(req, 's1', school as never, dto as never);
     expect(subjects.supersede).toHaveBeenCalledWith(
@@ -34,7 +36,7 @@ describe('LocalePolicySubjectController methods', () => {
       's1',
       'org-test-1',
       dto,
-      expect.any(Function),
+      recheck,
     );
     await controller.archive(
       req,
@@ -48,6 +50,7 @@ describe('LocalePolicySubjectController methods', () => {
       's1',
       'org-test-1',
       dto,
+      recheck,
     );
   });
 

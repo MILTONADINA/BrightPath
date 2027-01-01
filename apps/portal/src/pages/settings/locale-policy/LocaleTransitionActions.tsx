@@ -1,4 +1,5 @@
 import { writeOutcomeUnknown } from './degradedRules';
+import { useContentIntent } from './useContentIntent';
 import {
   localePolicyErrorKind, newLocalePolicyIntentId,
   supersedeLevelStructure, supersedeSubject,
@@ -59,6 +60,8 @@ export function LevelSupersedeAction({ row, organizationId, online, variants, on
 
 export function SubjectSupersedeAction({ row, organizationId, online, variants, onUnknown, onConfirmed }:
   CommonProps & { row: LocalePolicySubject }) {
+  // One intent id for one content and school (LC-009a), not one per keystroke.
+  const intentFor = useContentIntent();
   return <VersionTransitionAction operation="BP-ACADEMIC-SUBJECT-001" label={`Supersede subject ${row.code}`}
     online={online} baseVersion={row.version_no} newIntent={newLocalePolicyIntentId} failure={reportingUnknown(onUnknown)} onConfirmed={onConfirmed}
     fields={[
@@ -67,9 +70,12 @@ export function SubjectSupersedeAction({ row, organizationId, online, variants, 
       variantField(row.schema_variant_id, variants),
       { name: 'effective_from', label: 'New effective from (YYYY-MM-DD)', value: '' },
     ]}
-    save={(values, intent) => withLocalValidation(() => ({
-      intent_id: intent, base_version_no: row.version_no, name: requiredValue(values, 'name'),
-      curriculum_version: requiredValue(values, 'curriculum_version', 50),
-      schema_variant_id: uuidValue(values, 'schema_variant_id'), effective_from: dateValue(values, 'effective_from'),
-    }), (body) => supersedeSubject(organizationId, row.id, body))} />;
+    save={(values) => withLocalValidation(() => {
+      const content = {
+        base_version_no: row.version_no, name: requiredValue(values, 'name'),
+        curriculum_version: requiredValue(values, 'curriculum_version', 50),
+        schema_variant_id: uuidValue(values, 'schema_variant_id'), effective_from: dateValue(values, 'effective_from'),
+      };
+      return { intent_id: intentFor([organizationId, row.id, content]), ...content };
+    }, (body) => supersedeSubject(organizationId, row.id, body))} />;
 }

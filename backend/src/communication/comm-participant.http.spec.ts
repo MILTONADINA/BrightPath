@@ -19,6 +19,7 @@ import {
   PERSON,
   refusals,
   SCHOOL,
+  SIBLING,
   TENANT,
   type GrantWorld,
   type Row,
@@ -209,6 +210,14 @@ describe('FR-024.e participant writes under the stored message grant (J063)', ()
     },
   );
 
+  it('refuses a holder of staff roles at two schools, who acts in none', async () => {
+    const { w } = await granted();
+    w.grant({ role: 'teacher', organization_id: SIBLING });
+    w.named(SEND, { organization_id: SIBLING });
+    for (const res of await all(w)) expect(res.status).toBe(403);
+    expect(writes(w)).toEqual([]);
+  });
+
   it('refuses a support session that holds the grant', async () => {
     const { w } = await granted();
     for (const res of await all(w, {
@@ -293,8 +302,10 @@ describe('FR-024.e participant writes under the stored message grant (J063)', ()
       expect((await send(await over(w), sent)).status).toBeLessThan(300);
       const after = JSON.stringify(writes(w));
       const res = await send(await over(w, { sub: OTHER_PERSON }), sent);
-      // Another's block is not found; a guardian record is the caller's own.
-      expect([403, 404, 409]).toContain(res.status);
+      // A used intent conflicts; another's block is not found; a guardian
+      // record is the caller's own.
+      const refused = { block: 409, lift: 404, report: 409, preference: 403 };
+      expect(res.status).toBe(refused[name as keyof typeof refused]);
       expect(JSON.stringify(writes(w))).toBe(after);
     },
   );

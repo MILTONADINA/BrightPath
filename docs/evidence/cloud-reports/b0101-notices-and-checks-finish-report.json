@@ -3,22 +3,25 @@
  "brief": "lead-b0101-notices-and-checks-finish",
  "branch": "feature/cloud-b0101-notices-and-checks-finish",
  "base": "5bc53dcc90 (origin/feature/ready-group3-20270101, contains origin/dev) with feature/cloud-b0101-unavailable-reads 10289c7d21 merged",
- "head": "371cb13b0c (code); the commit that adds this report follows it",
+ "head": "the code head is the test commit before this report",
  "items": [
   {
    "item": "J062",
-   "final": "yes",
-   "done": "the class indicator read admits the stored analytics.participation.indicators.read (stored-support-cue-grant.source.ts); the HTTP test grants through the grant door, computes by the class read, then views."
+   "final": "no",
+   "done": "the class indicator read admits the stored analytics.participation.indicators.read (stored-support-cue-grant.source.ts); the HTTP test grants through the grant door, computes by the class read, then views. Screen test: apps/portal/src/pages/analytics/LearnerIndicatorView.test.tsx.",
+   "missing": [
+    "The class indicator read stores values, and it has no test for a grant ended while waiting for a lock or for the same intent from another person (AC2); it was not checked to take a lock or re-read the grant in its writing transaction (backend/src/analytics/stored-support-cue-grant.source.ts admits it)."
+   ]
   },
   {
    "item": "J074",
    "final": "yes",
-   "done": "a consent counts only when a live, unbarred guardian link of that learner recorded it (consents/consent-guardian-links.helper.ts); grant through the grant door in consent-class-check.http.spec.ts."
+   "done": "a consent counts only when a live, unbarred guardian link of that learner recorded it (consents/consent-guardian-links.helper.ts); grant through the grant door in consent-class-check.http.spec.ts. The item is a read, so AC2's write cases do not apply. Proof: backend/src/consents/consent-class-check.http.spec.ts and apps/portal/src/pages/consents/ClassConsentCheck.test.tsx."
   },
   {
    "item": "J063",
    "final": "no",
-   "done": "block, lift, report, own preference and the FR-027 projection ask the stored communication.message.send at the session's acting school (comm-participant.helper.ts), again in the writing transaction under a per-person lock and before a stored-key replay; moderation was already school-scoped (FR-024.b). HTTP test comm-participant.http.spec.ts from the grant door.",
+   "done": "block, lift, report, own preference and the FR-027 projection ask the stored communication.message.send at the session's acting school (comm-participant.helper.ts), again in the writing transaction under a per-person lock and before a stored-key replay; moderation was already school-scoped (FR-024.b). HTTP test comm-participant.http.spec.ts from the grant door. Refusals include a holder of staff roles at two schools.",
    "missing": [
     "A guardian or learner with no staff role can hold no school grant, so a guardian still cannot set their own preference (backend/src/auth/role-grants/school-capability-holding.helper.ts isStaffMemberOfSchool; comm-preference.service.ts assertOwnPerson).",
     "No menu entry for /communication/preferences: the page needs a guardian id in its address and has no picker (apps/portal/src/routes/shared.routes.tsx:184).",
@@ -29,8 +32,9 @@
   {
    "item": "J064",
    "final": "no",
-   "done": "nothing new built. Already on the base: draft by the stored communication.dispatch grant, publish by a second person (comm-audience-publish.service.ts:87), accept with one effect per request id and consent read again (comm-dispatch-accept.helper.ts, comm-dispatch-audience.helper.ts), external sending off.",
+   "done": "nothing new built. Already on the base: draft by the stored communication.dispatch grant, publish by a second person (comm-audience-publish.service.ts:87), accept with one effect per request id and consent read again (comm-dispatch-accept.helper.ts, comm-dispatch-audience.helper.ts), external sending off. Shown by the base's service-level tests, not by a walk: jest src/communication/audiences, outbox/comm-dispatch*, outbox/fr-023* passed with consents and analytics (178 suites, 1640 tests).",
    "missing": [
+    "No spec clause or pending operation id was written for the notice stepping and screen.",
     "No whole-way HTTP test from an empty school, so AC1 and AC2 are not shown for this item.",
     "A grant-only person cannot write the message a dispatch carries: conversation sending asks communication.message.send with no school (backend/src/messages/conversation-send-policy.service.ts:183) and messages.module.ts:61 binds the stored grants, which refuse that.",
     "No stepping and no stored cursor. An audience is capped at 500 at the draft DTO (audiences/dto/comm-audience.dto.ts:50), at publish (audiences/comm-audience-publish.service.ts:123) and at resolve (outbox/comm-dispatch-audience.helper.ts:90), so one accept covers it and a larger notice is refused.",
@@ -47,7 +51,7 @@
  ],
  "tests": [
   "jest src/communication: 2724/2731, the 7 failures are the base reds (approvals controller 6, sec019-future-clock)",
-  "comm-participant.http.spec.ts 19/19; removing the in-transaction question or the replay view failed 2 tests",
+  "comm-participant.http.spec.ts 20/20; removing the in-transaction question or the replay view failed 2 tests",
   "jest src/common src/release-catalogue src/auth/role-grants: 30 suites red, failing test names identical to the base after one fix (grant-door.spec-helper pipe, FR-005)",
   "jest src/analytics src/consents: 1467/1468 before the last fix, then the two J specs pass",
   "backend tsc and portal typecheck: 0 errors; eslint clean on changed files",
@@ -79,7 +83,7 @@
   "other": [
    "check-openapi-freshness.mjs: app-module-routes.spec-helper.ts 'jest' not found"
   ],
-  "note": "names compared; census bodies read for separation-of-duty, catalogue scope and G5.5, no line names a route of this brief's J063"
+  "note": "every red suite's failure output was compared with the base run. After the FR-005 fix, the differences are line numbers, timing, console text, and counts or names from the entries the unavailable-reads merge added; no line comes from this brief's J063 code."
  },
  "census_pins": "not written; stale at least compiledBindings 3553->3636, typedCatalogueBindings 538->719, cataloguedTenantRoutes 319->447 and several deciderCounts; 0 REFUSED lines",
  "process_notes": [
@@ -87,5 +91,6 @@
  ],
  "hand_written": "backend/src/communication (participant helper, services, controllers, projection, specs), backend/src/consents, backend/src/analytics, backend/src/auth/role-grants/grant-door.spec-helper.ts, features 09, 63 and 83, portal merge resolutions in communication",
  "changed_assertions": "fr-024-capability-gate, fr-016-report-rows, FR-027 parity, service and controller specs now expect communication.message.send at the acting school for block, report and preference (FR-024.e).",
- "pin_notes": "the merged unavailable-reads entries move counts (SchoolGrantDoor deciders 34 to 41, compiledBindings 3629 to 3636, typedCatalogueBindings 712 to 719 against base measured values); J063 added no catalogue entry. The duplicate in separation-of-duty.census (sync.retained_report.create) is on the base."
+ "pin_notes": "the merged unavailable-reads entries move counts (SchoolGrantDoor deciders 34 to 41, compiledBindings 3629 to 3636, typedCatalogueBindings 712 to 719 against base measured values); J063 added no catalogue entry. The duplicate in separation-of-duty.census (sync.retained_report.create) is on the base.",
+ "merge_findings": "G3.3.first-half-operations.spec.ts (red on base) also lacks rows for the seven merged entries (analytics.learner_indicators.*, consent.class_status.*)."
 }

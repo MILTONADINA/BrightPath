@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { Request } from 'express';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -20,8 +21,6 @@ import {
   keysetArgs,
   keysetPage,
   keysetTake,
-  requireApprover,
-  requireDrafter,
   requireReader,
   tenantNotFound,
 } from './cohort-profile-lifecycle.helper';
@@ -29,6 +28,9 @@ import {
   COHORT_PROFILE_LIFECYCLE_AUTHORITY,
   type CohortProfileLifecycleAuthorityPort,
 } from './cohort-profile-lifecycle.port';
+import { membershipCheck } from './cohort-membership-preflight.helper';
+import { COHORT_PROFILE_STEP_UP } from './cohort-profiles-capability.port';
+import type { DutyStepUp } from './cohort-membership-step-up.helper';
 import { writeControlAudit } from './control-plane-audit.helper';
 import type {
   CohortProfilesMembershipDraftDto,
@@ -38,7 +40,6 @@ import type {
 
 export const COHORT_MEMBERSHIP_LIFECYCLE_MIGRATION =
   '20261230012900_08_cohort_membership_lifecycle.sql';
-const FEATURE = 'Cohort membership lifecycle';
 const FAMILY = 'release.cohort_membership';
 
 /**
@@ -52,10 +53,23 @@ export class CohortMembershipLifecycleService {
     private readonly prisma: PrismaService,
     @Inject(COHORT_PROFILE_LIFECYCLE_AUTHORITY)
     private readonly authority: CohortProfileLifecycleAuthorityPort,
+    @Inject(COHORT_PROFILE_STEP_UP)
+    private readonly stepUp: DutyStepUp,
   ) {}
 
-  async draft(actorId: string, dto: CohortProfilesMembershipDraftDto) {
-    await requireDrafter(this.authority, FAMILY, actorId);
+  async draft(
+    actorId: string,
+    dto: CohortProfilesMembershipDraftDto,
+    request?: Request,
+  ) {
+    const check = membershipCheck(
+      this.authority,
+      this.stepUp,
+      actorId,
+      request,
+      'draft',
+    );
+    await check();
     return this.applied(async () => {
       const digest = requestDigest('cohort.membership.draft', {
         ...dto,
@@ -69,34 +83,38 @@ export class CohortMembershipLifecycleService {
       const replay = replayOrConflict(await find(), digest);
       if (replay) return replay;
       try {
-        return await this.prisma.$transaction(async (tx) => {
-          const row = await tx.cohort_membership_drafts.create({
-            data: {
-              tenant_id: dto.tenant_id,
-              cohort_key: dto.cohort_key,
-              status: dto.status,
-              base_version: await latestMembershipVersion(
-                tx,
-                dto.tenant_id,
-                dto.cohort_key,
-              ),
-              reason: dto.reason,
-              intent_id: dto.intent_id,
-              request_digest: digest,
-              drafted_by: actorId,
-            },
-            select: MEMBERSHIP_DRAFT_SELECT,
-          });
-          await writeControlAudit(tx, {
-            action: 'cohort.membership.drafted',
-            resource_type: 'cohort_membership_draft',
-            resource_id: row.id,
-            outcome_code: 'DRAFTED',
-            actor_id: actorId,
-            details: { status: dto.status },
-          });
-          return row;
-        });
+        return await this.prisma.$transaction(
+          async (tx) => {
+            await check(tx);
+            const row = await tx.cohort_membership_drafts.create({
+              data: {
+                tenant_id: dto.tenant_id,
+                cohort_key: dto.cohort_key,
+                status: dto.status,
+                base_version: await latestMembershipVersion(
+                  tx,
+                  dto.tenant_id,
+                  dto.cohort_key,
+                ),
+                reason: dto.reason,
+                intent_id: dto.intent_id,
+                request_digest: digest,
+                drafted_by: actorId,
+              },
+              select: MEMBERSHIP_DRAFT_SELECT,
+            });
+            await writeControlAudit(tx, {
+              action: 'cohort.membership.drafted',
+              resource_type: 'cohort_membership_draft',
+              resource_id: row.id,
+              outcome_code: 'DRAFTED',
+              actor_id: actorId,
+              details: { status: dto.status },
+            });
+            return row;
+          },
+          { isolationLevel: 'Serializable' },
+        );
       } catch (error) {
         // The only foreign key of a draft is its tenant.
         if (isForeignKeyViolation(error)) throw tenantNotFound();
@@ -113,8 +131,16 @@ export class CohortMembershipLifecycleService {
     actorId: string,
     draftId: string,
     dto: CohortProfilesMembershipPublishDto,
+    request?: Request,
   ) {
-    await requireApprover(this.authority, FAMILY, actorId);
+    const check = membershipCheck(
+      this.authority,
+      this.stepUp,
+      actorId,
+      request,
+      'publish',
+    );
+    await check();
     return this.applied(() =>
       publishMembershipDraft(
         this.prisma,
@@ -122,6 +148,7 @@ export class CohortMembershipLifecycleService {
         actorId,
         draftId,
         dto,
+        check,
       ),
     );
   }
@@ -164,7 +191,7 @@ export class CohortMembershipLifecycleService {
 
   private applied<T>(run: () => Promise<T>): Promise<T> {
     return requireAppliedSchema(
-      FEATURE,
+      'Cohort membership lifecycle',
       COHORT_MEMBERSHIP_LIFECYCLE_MIGRATION,
       run,
     );

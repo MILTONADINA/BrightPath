@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { OptionsController } from './options.controller';
+import { OptionsService } from './options.service';
 import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { PrismaModule } from '../prisma/prisma.module';
@@ -20,6 +22,7 @@ import { BillingSubjectEnrollmentController } from './billing-subject-enrollment
 import { BillingSubjectEnrollmentService } from './billing-subject-enrollment.service';
 import { SUBJECT_CATALOGUE_APPROVERS } from './subject-catalogue.ports';
 import { SubjectCatalogueService } from './subject-catalogue.service';
+import { SubjectCatalogueController } from './subject-catalogue.controller';
 
 /**
  * Billing subsystem: plan-builder catalogs, plan-upgrade requests, usage
@@ -30,6 +33,7 @@ import { SubjectCatalogueService } from './subject-catalogue.service';
 @Module({
   imports: [PrismaModule, ApproverGrantsModule],
   controllers: [
+    OptionsController,
     BillingCatalogController,
     BillingUpgradeRequestsController,
     BillingOwnerController,
@@ -37,8 +41,10 @@ import { SubjectCatalogueService } from './subject-catalogue.service';
     BillingBankTransfersController,
     BillingCurrencyRatesController,
     BillingSubjectEnrollmentController,
+    SubjectCatalogueController,
   ],
   providers: [
+    OptionsService,
     BillingCatalogService,
     BillingUpgradeRequestsService,
     BillingUsageHistoryService,

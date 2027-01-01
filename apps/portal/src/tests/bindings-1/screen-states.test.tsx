@@ -42,6 +42,8 @@ import { CompetencyAssessmentDialog } from '@/pages/tvet/CompetencyAssessmentDia
 import CompetencyAwardsPage from '@/pages/tvet/competency-awards/CompetencyAwardsPage';
 import { UNIT_VERSION } from '@/pages/tvet/competency-attempts/competency-test-fixtures';
 
+const refusedRead = () => Promise.reject(Object.assign(new Error('Not found'), { response: { status: 404 } }));
+
 const clients: QueryClient[] = [];
 function mount(ui: ReactNode, entry = '/') {
   const client = new QueryClient({
@@ -98,9 +100,13 @@ describe('PB-10 release control flag screen states', () => {
 });
 
 describe('competency screens keep an unread record unknown', () => {
-  it('PB-02 the assessment dialog says the rule is not available and reads no rule or accommodation', async () => {
+  it('PB-02 the assessment dialog says a refused rule is not available and reads no accommodation', async () => {
     const user = userEvent.setup();
-    api.get.mockResolvedValue({ data: { data: [UNIT_VERSION] } });
+    api.get.mockImplementation((url: string) =>
+      url === '/tvet/competency-unit-versions'
+        ? Promise.resolve({ data: { data: [UNIT_VERSION] } })
+        : refusedRead()
+    );
     mount(<CompetencyAssessmentDialog open onOpenChange={vi.fn()} />);
     await user.type(screen.getByLabelText('Learner ID'), '11111111-1111-4111-8111-111111111111');
     await user.click(await screen.findByRole('combobox', { name: /Competency unit version/ }));
@@ -109,13 +115,14 @@ describe('competency screens keep an unread record unknown', () => {
       await screen.findByText(/rule details for this unit are not available/i)
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Record component outcome' })).toBeDisabled();
-    expect(api.get.mock.calls.map(([url]) => String(url).split('?')[0])).toEqual(
-      api.get.mock.calls.map(() => '/tvet/competency-unit-versions')
-    );
+    const read = api.get.mock.calls.map(([url]) => String(url));
+    expect(read).toContain(`/tvet/competency-rule-versions/${UNIT_VERSION.rule_version_id}`);
+    expect(read.some((url) => url.includes('accommodations'))).toBe(false);
   });
 
   it('PB-03 recording a decision with unread history shows the base as unknown, not as the first decision', async () => {
     const user = userEvent.setup();
+    api.get.mockImplementation(refusedRead);
     mount(
       <CompetencyAwardsPage />,
       '/?studentId=11111111-1111-4111-8111-111111111111&programId=22222222-2222-4222-8222-222222222222'
@@ -124,6 +131,6 @@ describe('competency screens keep an unread record unknown', () => {
     await user.click(screen.getByRole('button', { name: 'Record decision' }));
     expect(await screen.findByText('Base decision: unknown')).toBeInTheDocument();
     expect(screen.queryByText(/first decision/i)).not.toBeInTheDocument();
-    expect(api.get).not.toHaveBeenCalled();
+    expect(api.get.mock.calls.every(([url]) => String(url).endsWith('/awards/decisions'))).toBe(true);
   });
 });

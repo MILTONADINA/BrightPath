@@ -33,6 +33,24 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // J081 BM-242: no registered subject option operations. Do not extend a release list.
+  // Review:
+  // supervisor ruling 2026-12-23, owner confirms before main
+  ...[
+    'list',
+    'draft',
+    'publish',
+    'select',
+    'confirm',
+    'withdraw',
+    'mine',
+    'propose',
+  ].map((act) => ({
+    operation: `academic.options.${act}`,
+    requirement: `BP-SUBJECT-OPTIONS-${act.toUpperCase()}-001`,
+    binding: `${act === 'list' || act === 'mine' ? 'GET' : 'POST'} /api/v1/subject-options${act === 'list' ? '' : `/${act}`}`,
+    ledger: 'BM-242',
+  })),
   // PENDING REGISTRATION: plan features (feature 36 J091) and the owner's
   // contracted plan (J108). Ledger BM-041. Reason: no registered row names
   // these operations; each is on no release list.
@@ -490,6 +508,27 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/learner-records/sports-team-membership/versions',
     ledger: 'BM-236',
   },
+  // J115 / BM-242: no registered subject designation requirement yet; disabled.
+  // merge-receipts/verifier-j115-1fa4b67a9b.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'academic.subject_catalogue.draft',
+    requirement: 'BP-SUBJECT-DESIGNATION-001',
+    binding: 'POST /api/v1/subject-catalogue/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.subject_catalogue.publish',
+    requirement: 'BP-SUBJECT-DESIGNATION-001',
+    binding: 'POST /api/v1/subject-catalogue/drafts/:draftId/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.subject_catalogue.draft_list',
+    requirement: 'BP-SUBJECT-DESIGNATION-001',
+    binding: 'GET /api/v1/subject-catalogue/drafts',
+    ledger: 'BM-242',
+  },
   {
     operation: 'school.record_choices.read',
     requirement: 'school.record_choices.read',
@@ -688,9 +727,87 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/transport/handover-authorities',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the learner list of the handover-authority page
+  // (feature 38 FR-015.a). Reason: no register row names this read.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'transport.handover_authority.learner.list',
+    requirement: 'transport.handover_authority.learner.list',
+    binding: 'GET /api/v1/transport/handover-authorities/learners',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: the feature-91 portal reads (J057, J058, J060).
+  // Ledger BM-242. Reason: the registered competency rows cover the acts, not
+  // these reads; no registered id is borrowed and the routes stay disabled.
+  // Review: none yet (builder report
+  // docs/evidence/cloud-reports/b1229-item-portal-tvet-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'tvet.competency.rule_version.read',
+    requirement: 'BP-TVET-COMPETENCY-RULE-READ-001',
+    binding: 'GET /api/v1/tvet/competency-rule-versions/:ruleVersionId',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.competency.attempt.list',
+    requirement: 'BP-TVET-ATTEMPT-LIST-001',
+    binding: 'GET /api/v1/tvet/students/:studentId/units/:unitKey/attempts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.competency.award.decision.list',
+    requirement: 'BP-TVET-AWARD-DECISION-LIST-001',
+    binding: 'GET /api/v1/tvet/students/:studentId/awards/decisions',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
   // no id of its own is registered, and citing the duty's list-A row would put
   // the read in a release root that only the owner's signed profile may widen.
+  {
+    operation: 'academic.cohort.list',
+    requirement: 'BP-ACADEMIC-COHORT-LIST-001',
+    binding: 'GET /api/v1/academic/cohorts',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION, PROVISIONAL: calls of the academic set-up and
+  // role-grant screens. Ledger BM-296. Reason: no registered id of their own,
+  // and a list A id would enable them with no one choosing them.
+  {
+    operation: 'publication.policy.template.read',
+    requirement: 'publication.policy.template.read',
+    binding: 'GET /api/v1/academic-publication/policy/template',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'publication.policy.draft.read',
+    requirement: 'publication.policy.draft.read',
+    binding: 'GET /api/v1/academic-publication/policy/drafts/open',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'publication.policy.draft.create',
+    requirement: 'publication.policy.draft.create',
+    binding: 'POST /api/v1/academic-publication/policy/drafts',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'publication.policy.sign',
+    requirement: 'publication.policy.sign',
+    binding: 'POST /api/v1/academic-publication/policy/drafts/:id/sign',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'classes.class.read',
+    requirement: 'classes.class.read',
+    binding: 'GET /api/v1/classes/:id',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'identity.session.principal.revoke_all',
+    requirement: 'identity.session.principal.revoke_all',
+    binding: 'POST /api/v1/security/sessions/:userId/revoke-all',
+    ledger: 'BM-296',
+  },
   {
     operation: 'students.picker.list',
     requirement: 'BP-STUDENT-PICKER-LIST-001',
@@ -807,6 +924,34 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/platform/pricing/school-offers/:offerId/approve',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the owner picks the institution type (feature 24
+  // SV-8, SV-10). No register row names it. Ledger BM-242; no verifier report
+  // yet (this cloud build:
+  // docs/evidence/cloud-reports/b1231-j049-type-pick-report.json);
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'school.institution_type.list',
+    requirement: 'BP-SCHOOL-TYPE-LIST-001',
+    binding: 'GET /api/v1/organization/school-institution-types',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'school.institution_type.pick',
+    requirement: 'BP-SCHOOL-TYPE-PICK-001',
+    binding: 'POST /api/v1/organization/school-institution-types/:id',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: the school list of published schema choices (feature
+  // 24 SV-5). No register row names it. Ledger BM-242; no verifier report yet
+  // (this cloud build:
+  // docs/evidence/cloud-reports/b1229-schema-variant-screens-report.json);
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'locale.schema_variant.in_force_list',
+    requirement: 'BP-SCHEMA-VARIANT-LIST-001',
+    binding: 'GET /api/v1/academic/institution-schema-variants/in-force',
+    ledger: 'BM-242',
+  },
   // Supervisor ruling 2026-12-23, owner confirms before main. Built
   // 2026-12-29, not yet verified: no verifier report exists.
   {
@@ -894,6 +1039,33 @@ const PENDING_REGISTRATION = [
     operation: 'classes.class_form.grade_level_list',
     requirement: 'BP-SCHOOL-CLASS-FORM-GRADE-LEVEL-LIST-001',
     binding: 'GET /api/v1/classes/form/grade-levels',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // the operator screens' own lists (feature 08 FR-013); no id is registered.
+  {
+    operation: 'profile.operator_choices.schools',
+    requirement: 'profile.operator_choices.schools',
+    binding: 'GET /api/v1/profile/operator-choices/schools',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'profile.operator_choices.profiles',
+    requirement: 'profile.operator_choices.profiles',
+    binding: 'GET /api/v1/profile/operator-choices/profiles',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'profile.operator_choices.cohorts',
+    requirement: 'profile.operator_choices.cohorts',
+    binding: 'GET /api/v1/profile/operator-choices/cohorts',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'release.cohort_membership.signed_change_list',
+    requirement: 'release.cohort_membership.signed_change_list',
+    binding:
+      'GET /api/v1/control/cohort-memberships/drafts/:draftId/signed-changes',
     ledger: 'BM-296',
   },
 ] as const;
@@ -1000,6 +1172,20 @@ describe('INV-AUTHZ-566 release list and catalogue cite registered rows', () => 
           row.requirement,
           row.binding,
         ]);
+  });
+
+  it('BM-296 names the pending cohort read exactly once', () => {
+    const pendingReads = PENDING_REGISTRATION.filter(
+      (row) => row.binding === 'GET /api/v1/academic/cohorts',
+    );
+    expect(pendingReads).toHaveLength(1);
+    const [cohortRead] = pendingReads;
+    expect(registered.has(cohortRead.requirement)).toBe(false);
+    expect(
+      RELEASE_CATALOGUE_ENTRIES.filter(
+        (entry) => entry.catalogue_operation_id === cohortRead.operation,
+      ).map((entry) => [entry.requirement_id, entry.binding]),
+    ).toEqual([[cohortRead.requirement, cohortRead.binding]]);
   });
 
   it.each(PENDING_REGISTRATION)(

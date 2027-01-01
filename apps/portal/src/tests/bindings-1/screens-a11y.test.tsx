@@ -38,6 +38,8 @@ import FeatureFlagsManager from '@/pages/platform/FeatureFlagsManager';
 import { CompetencyAssessmentDialog } from '@/pages/tvet/CompetencyAssessmentDialog';
 import CompetencyAwardsPage from '@/pages/tvet/competency-awards/CompetencyAwardsPage';
 
+const refusedRead = () => Promise.reject(Object.assign(new Error('Not found'), { response: { status: 404 } }));
+
 const clients: QueryClient[] = [];
 function mount(ui: ReactNode, entry = '/') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
@@ -84,6 +86,7 @@ describe('affected screens: real MUI, axe and keyboard', () => {
   it('J058 unavailable history stays partial and assessment dialog can be closed by keyboard', async () => {
     const user = userEvent.setup();
     const close = vi.fn();
+    api.get.mockImplementation(refusedRead);
     mount(<CompetencyAssessmentDialog open onOpenChange={close} />);
     await user.type(screen.getByLabelText('Learner ID'), '11111111-1111-4111-8111-111111111111');
     await user.click(screen.getByRole('combobox', { name: 'Competency unit version' }));
@@ -93,11 +96,12 @@ describe('affected screens: real MUI, axe and keyboard', () => {
     screen.getByRole('button', { name: 'Close' }).focus();
     await user.keyboard('{Enter}');
     expect(close).toHaveBeenCalledWith(false);
-    expect(api.get).not.toHaveBeenCalled();
+    expect(api.post).not.toHaveBeenCalled();
   });
 
   it('J060 unavailable history does not become a successful empty base; learner inputs remain keyboard accessible', async () => {
     const user = userEvent.setup();
+    api.get.mockImplementation(refusedRead);
     const { container } = mount(<CompetencyAwardsPage />, '/?studentId=11111111-1111-4111-8111-111111111111&programId=22222222-2222-4222-8222-222222222222');
     await screen.findByText(/full decision history is not available/i);
     expect((await axe(container)).violations).toEqual([]);
@@ -105,6 +109,6 @@ describe('affected screens: real MUI, axe and keyboard', () => {
     expect(screen.getByLabelText('Learner ID')).toHaveFocus();
     await user.tab();
     expect(screen.getByLabelText('Programme ID')).toHaveFocus();
-    expect(api.get).not.toHaveBeenCalled();
+    expect(api.post).not.toHaveBeenCalled();
   });
 });

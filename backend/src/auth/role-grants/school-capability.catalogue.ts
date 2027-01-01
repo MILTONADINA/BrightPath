@@ -86,6 +86,8 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'academic.assessment_policy.supersede': { spec: '02:18', mfa: 'REQUIRED' },
   'academic.level.read': { spec: '24:170', mfa: 'NONE' },
   'academic.level.write': { spec: '24:169', mfa: 'NONE' },
+  'academic.programme.draft': { spec: '02:682', mfa: 'REQUIRED' },
+  'academic.programme.publish': { spec: '02:682', mfa: 'REQUIRED' },
   'academic.subject.read': { spec: '24:171', mfa: 'NONE' },
   'academic.subject.write': { spec: '24:171', mfa: 'NONE' },
   'academic_structure.definition.change': { spec: '02:27', mfa: 'NONE' },

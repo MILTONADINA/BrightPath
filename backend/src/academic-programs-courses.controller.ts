@@ -1,3 +1,4 @@
+import { ClosedProgrammeListGuard } from './academic/closed-programme-list.guard';
 import {
   Controller,
   Get,
@@ -37,7 +38,7 @@ import {
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('academic')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, ClosedProgrammeListGuard)
 export class AcademicProgramsCoursesController {
   constructor(private readonly programsService: ProgramsService) {}
   @Post('programs')

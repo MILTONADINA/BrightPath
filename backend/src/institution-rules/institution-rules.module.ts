@@ -2,6 +2,7 @@ import { Module, Scope } from '@nestjs/common';
 import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { AcademicProgrammeChoicesController } from './academic-programme-choices.controller';
 import { AcademicProgrammeController } from './academic-programme.controller';
 import {
   ACADEMIC_PROGRAMME_APPROVERS,
@@ -33,6 +34,7 @@ import { TvetCertificationDecisionService } from '../tvet/tvet-certification-dec
 @Module({
   imports: [PrismaModule, ApproverGrantsModule],
   controllers: [
+    AcademicProgrammeChoicesController,
     AcademicProgrammeController,
     InstitutionRulesAccreditorsController,
     InstitutionRulesProgrammesController,

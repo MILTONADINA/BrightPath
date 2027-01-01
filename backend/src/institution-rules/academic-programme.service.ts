@@ -20,6 +20,7 @@ import {
   type ProgrammeScope,
 } from './academic-programme.helper';
 import { publishProgrammeInTransaction } from './academic-programme-publish.helper';
+import type { LiveProgrammeAuthority } from './academic-programme-authority.helper';
 import { rulesIntentDigest } from './institution-rules-scope.helper';
 
 export interface ProgrammeActor {
@@ -40,6 +41,7 @@ export class AcademicProgrammeService {
     { userId, tenantId }: ProgrammeActor,
     dto: DraftAcademicProgrammeDto,
     key: string,
+    live: LiveProgrammeAuthority,
   ) {
     const { organization_id, programme_id, effective_from, ...content } = dto;
     const scope = { tenantId, organizationId: organization_id };
@@ -51,11 +53,13 @@ export class AcademicProgrammeService {
       if (prior.intent_digest !== digest || prior.drafted_by !== userId) {
         throw programmeRefusals.keyReused();
       }
+      await live(this.prisma);
       return prior;
     }
     await this.assertDraftable(scope, dto);
     return appendProgrammeOnce(() =>
       this.prisma.$transaction(async (tx) => {
+        await live(tx);
         const row = await tx.academic_programme_drafts.create({
           data: {
             ...content,
@@ -116,6 +120,7 @@ export class AcademicProgrammeService {
     draftId: string,
     { organization_id }: AcademicProgrammeSchoolDto,
     key: string,
+    live: LiveProgrammeAuthority,
   ) {
     const draft = await this.prisma.academic_programme_drafts.findFirst({
       where: { id: draftId, tenant_id: tenantId, organization_id },
@@ -132,6 +137,8 @@ export class AcademicProgrammeService {
           tx,
         );
         if (!named) throw programmeRefusals.approverRequired();
+        // After the approver check took its locks.
+        await live(tx);
         return publishProgrammeInTransaction(tx, scope, draft, userId, key);
       }),
     );

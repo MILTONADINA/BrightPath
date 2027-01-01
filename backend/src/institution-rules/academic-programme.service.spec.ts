@@ -47,8 +47,11 @@ async function setup() {
 
 type Setup = Awaited<ReturnType<typeof setup>>;
 
+/** The live grant read has its own route tests (J084). */
+const granted = () => Promise.resolve();
+
 const draft = (s: Setup, over: object = {}, key = 'd-1') =>
-  s.service.draft(drafter, draftDto(over), key);
+  s.service.draft(drafter, draftDto(over), key, granted);
 
 const publish = (
   s: Setup,
@@ -56,7 +59,7 @@ const publish = (
   key = 'p-1',
   actor = approver,
   organization_id = SCHOOL_A,
-) => s.service.publish(actor, draftId, { organization_id }, key);
+) => s.service.publish(actor, draftId, { organization_id }, key, granted);
 
 beforeEach(() => audit.mockClear());
 
@@ -82,9 +85,9 @@ describe('STRUCT-PROG-001 draft', () => {
     expect(await refusalOf(draft(s, { name: 'Other' }))).toBe(
       '409 ACADEMIC_PROGRAMME_KEY_REUSED',
     );
-    expect(await refusalOf(s.service.draft(approver, draftDto(), 'd-1'))).toBe(
-      '409 ACADEMIC_PROGRAMME_KEY_REUSED',
-    );
+    expect(
+      await refusalOf(s.service.draft(approver, draftDto(), 'd-1', granted)),
+    ).toBe('409 ACADEMIC_PROGRAMME_KEY_REUSED');
   });
 
   it.each([DEPT_B, DEPT_C])(
@@ -120,6 +123,7 @@ describe('STRUCT-PROG-001 draft', () => {
             code: 'BSC-LEG',
           }),
           'd-2',
+          granted,
         ),
       ),
     ).toBe('404 ACADEMIC_PROGRAMME_NOT_FOUND');
@@ -205,6 +209,7 @@ describe('STRUCT-PROG-002 publish and supersede', () => {
           made.id,
           { organization_id: SCHOOL_A },
           'p-1',
+          granted,
         ),
       ),
     ).toBe('403 ACADEMIC_PROGRAMME_APPROVER_REQUIRED');

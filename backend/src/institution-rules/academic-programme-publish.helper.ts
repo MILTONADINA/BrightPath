@@ -40,6 +40,20 @@ export async function publishProgrammeInTransaction(
   if ((latest?.version_no ?? 0) !== draft.base_version) {
     throw programmeRefusals.staleBase();
   }
+  // Only the newest draft is published, and no author of a draft on this base.
+  const onBase = {
+    ...where,
+    programme_id: draft.programme_id,
+    base_version: draft.base_version,
+  };
+  const newer = await tx.academic_programme_drafts.findFirst({
+    where: { ...onBase, created_at: { gt: draft.created_at } },
+  });
+  if (newer) throw programmeRefusals.staleBase();
+  const own = await tx.academic_programme_drafts.findFirst({
+    where: { ...onBase, drafted_by: userId },
+  });
+  if (own) throw programmeRefusals.selfPublish();
   await ensureProgrammeRecord(tx, scope, draft, latest === null);
   const row = await tx.academic_programme_versions.create({
     data: {

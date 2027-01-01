@@ -52,6 +52,21 @@ export class AcademicProgrammeItemDto extends AcademicProgrammeContentDto {
   effective_from!: string | null;
 }
 
+export class AcademicProgrammeDepartmentDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty() code!: string;
+}
+
+export class AcademicProgrammeDepartmentPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+
+  @ApiProperty({ type: [AcademicProgrammeDepartmentDto] })
+  items!: AcademicProgrammeDepartmentDto[];
+
+  @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
+}
+
 export class AcademicProgrammePageDto {
   @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
 

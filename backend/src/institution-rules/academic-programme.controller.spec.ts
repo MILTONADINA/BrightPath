@@ -24,6 +24,33 @@ jest.mock('../audit/integrity/audit-legacy-with-fact.helper', () => ({
   writeAuditWithFact: jest.fn(),
 }));
 
+/** What the stored grants answer; the real reads are in the J084 route spec. */
+const mockHeld: Record<string, string> = {};
+
+jest.mock('./academic-programme-authority.helper', () => {
+  const real = jest.requireActual<
+    typeof import('./academic-programme-authority.helper')
+  >('./academic-programme-authority.helper');
+  const common =
+    jest.requireActual<typeof import('@nestjs/common')>('@nestjs/common');
+  return {
+    ...real,
+    runProgrammeWrite: async (
+      _prisma: unknown,
+      request: { user: { sub: string; tenant_id: string } },
+      school: string,
+      capability: string,
+      write: (actor: object, live: () => Promise<void>) => Promise<unknown>,
+    ) => {
+      if (school !== mockHeld.school) throw new common.NotFoundException();
+      if (mockHeld[capability] !== request.user.sub)
+        throw new common.ForbiddenException();
+      const { sub: userId, tenant_id: tenantId } = request.user;
+      return write({ userId, tenantId }, () => Promise.resolve());
+    },
+  };
+});
+
 const BASE = '/university/programmes';
 
 describe('STRUCT-PROG-001/002 routes', () => {
@@ -35,10 +62,12 @@ describe('STRUCT-PROG-001/002 routes', () => {
   beforeEach(async () => {
     db = await programmeDb();
     actor = DRAFTER;
-    capabilities = [
-      'university.curriculum_rule.version',
-      'university.curriculum_rule.read',
-    ];
+    capabilities = ['university.curriculum_rule.read'];
+    Object.assign(mockHeld, {
+      school: SCHOOL_A,
+      'academic.programme.draft': DRAFTER,
+      'academic.programme.publish': APPROVER,
+    });
     const moduleRef = await Test.createTestingModule({
       controllers: [AcademicProgrammeController],
       providers: [
@@ -129,12 +158,13 @@ describe('STRUCT-PROG-001/002 routes', () => {
 
   it('refuses drafting and listing without the capability at that school', async () => {
     capabilities = [];
+    mockHeld['academic.programme.draft'] = '';
     await post(`${BASE}/drafts`, draftDto(), 'k-1').expect(403);
     await get(`${BASE}?organization_id=${SCHOOL_A}`).expect(403);
     await get(`${BASE}/drafts?organization_id=${SCHOOL_A}`).expect(403);
-    capabilities = ['university.curriculum_rule.read'];
-    await post(`${BASE}/drafts`, draftDto(), 'k-1').expect(403);
+    // The old institution-rules capability no longer admits a drafter.
     capabilities = ['university.curriculum_rule.version'];
+    await post(`${BASE}/drafts`, draftDto(), 'k-1').expect(403);
     await get(`${BASE}?organization_id=${SCHOOL_A}`).expect(403);
   });
 

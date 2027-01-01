@@ -75,6 +75,9 @@ async function setup() {
   return { ...wiring, locksTakenInside };
 }
 
+/** The live grant read has its own route tests (J084). */
+const granted = () => Promise.resolve();
+
 describe('STRUCT-PROG-002 institution-rules wiring', () => {
   it('registers the programme controller and every route refuses in a release runtime', async () => {
     const { resolve, app } = await setup();
@@ -95,13 +98,19 @@ describe('STRUCT-PROG-002 institution-rules wiring', () => {
       resolve(AcademicProgrammeService, user(sub));
     const draft = await (
       await service(ADMIN)
-    ).draft(publisher(ADMIN), draftDto({ organization_id: SCHOOL }), 'd-1');
+    ).draft(
+      publisher(ADMIN),
+      draftDto({ organization_id: SCHOOL }),
+      'd-1',
+      granted,
+    );
     const publish = async (sub: string, key: string) =>
       (await service(sub)).publish(
         publisher(sub),
         draft.id,
         { organization_id: SCHOOL },
         key,
+        granted,
       );
     expect(await refusalOf(publish(ADMIN, 'p-self'))).toBe(
       '403 ACADEMIC_PROGRAMME_SELF_PUBLISH_REFUSED',

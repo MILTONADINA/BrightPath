@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Get,
@@ -21,10 +20,14 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { SkipRoles } from '../auth/skip-roles.decorator';
-import { requireActorId } from '../common/require-actor-id';
-import { requireTenantId } from '../common/require-tenant-id';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import {
+  idempotencyKey,
+  programmeReplayView,
+  runProgrammeWrite,
+} from './academic-programme-authority.helper';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -51,17 +54,8 @@ import {
 } from './institution-rules-capability.guard';
 import {
   InstitutionRulesRequest,
-  requireIdempotencyKey,
   rulesContextOf,
 } from './institution-rules-scope.helper';
-
-function idempotencyKey(req: InstitutionRulesRequest): string {
-  const key = requireIdempotencyKey(req);
-  if (key.length > 128) {
-    throw new BadRequestException('Idempotency-Key is at most 128 characters');
-  }
-  return key;
-}
 
 /** STRUCT-PROG-001..003: the lifecycle of the academic_programs record. */
 @ApiTags('Academic programmes')
@@ -75,27 +69,31 @@ export class AcademicProgrammeController {
   ) {}
 
   @Post('drafts')
-  @UseGuards(InstitutionRulesCapabilityGuard)
-  @RequireInstitutionRulesCapability('university.curriculum_rule.version')
+  @UseGuards(RolesGuard)
+  @AdmitsSchoolGrant('academic.programme.draft')
+  @ReplayedThrough(programmeReplayView('academic.programme.draft'))
   @ApiOperation({ summary: 'Draft a version of an academic programme' })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ProjectedResponse(AcademicProgrammeDraftResponseDto, { created: true })
   @ApiNotFoundResponse(docs.DRAFT_NOT_FOUND)
   @ApiConflictResponse(docs.DRAFT_CONFLICT)
-  draft(
-    @Req() req: InstitutionRulesRequest,
-    @Body() dto: DraftAcademicProgrammeDto,
-  ) {
+  draft(@Req() req: RoleScopedRequest, @Body() dto: DraftAcademicProgrammeDto) {
     const key = idempotencyKey(req);
-    const actor = rulesContextOf(req, dto.organization_id);
-    return this.svc.draft(actor, dto, key);
+    return runProgrammeWrite(
+      this.prisma,
+      req,
+      dto.organization_id,
+      'academic.programme.draft',
+      (actor, live) => this.svc.draft(actor, dto, key, live),
+    );
   }
 
-  // Authority is the school's named approver, checked in the service; a role
-  // or capability neither grants nor is required (STRUCT-PROG-002).
+  // STRUCT-PROG-006: the stored grant admits; the school's named approver,
+  // checked in the service, is also required.
   @Post('drafts/:draftId/publish')
   @UseGuards(RolesGuard)
-  @SkipRoles()
+  @AdmitsSchoolGrant('academic.programme.publish')
+  @ReplayedThrough(programmeReplayView('academic.programme.publish'))
   @ApiOperation({ summary: 'Publish a draft as the school-named approver' })
   @ApiParam({ name: 'draftId', format: 'uuid' })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
@@ -103,16 +101,18 @@ export class AcademicProgrammeController {
   @ApiForbiddenResponse(docs.PUBLISH_FORBIDDEN)
   @ApiConflictResponse(docs.PUBLISH_CONFLICT)
   publish(
-    @Req() req: InstitutionRulesRequest,
+    @Req() req: RoleScopedRequest,
     @Param('draftId', ParseUUIDPipe) draftId: string,
     @Body() dto: AcademicProgrammeSchoolDto,
   ) {
     const key = idempotencyKey(req);
-    const actor = {
-      userId: requireActorId(req.user?.sub),
-      tenantId: requireTenantId(req.user?.tenant_id),
-    };
-    return this.svc.publish(actor, draftId, dto, key);
+    return runProgrammeWrite(
+      this.prisma,
+      req,
+      dto.organization_id,
+      'academic.programme.publish',
+      (actor, live) => this.svc.publish(actor, draftId, dto, key, live),
+    );
   }
 
   @Get('drafts')

@@ -70,6 +70,8 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'academic.assessment_policy.supersede': 'Replace assessment policies',
     'academic.level.read': 'View class levels',
     'academic.level.write': 'Set up class levels',
+    'academic.programme.draft': 'Draft academic programmes',
+    'academic.programme.publish': 'Publish academic programmes',
     'academic.subject.read': 'View subjects',
     'academic.subject.write': 'Set up subjects',
     'academic_structure.definition.change': 'Change academic structure',

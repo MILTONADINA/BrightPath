@@ -1,0 +1,219 @@
+{
+  "verdict": "FIX",
+  "brief": "lead-b0101-verify-grades",
+  "head_judged": "75770f44464009eb5c0b3d96342caac9c04e5c67",
+  "base": "origin/dev 487a9945984df6a7a52b5b3b8aa426e5036eac67 (equals the merge base)",
+  "summary": "One HIGH: the head breaks the replay of a committed policy draft or signature (403 instead of the stored answer), and turns an existing test red that origin/dev passes. Two MEDIUM and five LOW are listed and do not stop the merge.",
+  "findings": [
+    {
+      "severity": "HIGH",
+      "file": "backend/src/academic-publication/academic-replay.helper.ts:31-44",
+      "failing_scenario": "The idempotency store holds the response envelope {data,meta,message,success}, not the row. AcademicReplay('policy') looks for cached.id, finds none and throws 403 FORBIDDEN. So every repeat of a committed POST policy/drafts or drafts/:id/sign with the same key is refused, though the write happened. A client that takes 403 as a refusal can write again under a new intent. The portal screen blocks a retry only after an unknown outcome.",
+      "red_by_name": "academic-publication-policy.p1-58.repo-contract.test.ts > BP-ASSESSMENT-POLICY-001: the administrator signs the server's draft id and it becomes current (expected 201, received 403 FORBIDDEN, line 736). Passes 4/4 on origin/dev.",
+      "cause_proof": "a temporary log in the replay view printed: PROBEKEYS policy data,meta,message,success",
+      "smallest_repair": "In the policy branch read the id from the envelope (const row = 'data' in cached ? cached.data : cached) and still return cached. Tried temporarily: the same file answered 'Tests: 4 passed, 4 total'; the file was restored.",
+      "why_the_builder_missed_it": "grade-write-authority.http.spec.ts and the other mocked HTTP specs install no response envelope, and the repo-contract file needs -c jest.repo-contract.config.js. A probe of this check without the envelope also passed."
+    },
+    {
+      "severity": "MEDIUM",
+      "file": "backend/src/academic-publication/grade-publication.service.ts:120-129; backend/src/academic-publication/grade-correction.service.ts:37-40",
+      "failing_scenario": "Withdraw or correct while no policy is signed: 409 ACADEMIC.POLICY.NOT_SIGNED with no write. Sign the policy and send the same request and key again: 409 IDEMPOTENCY_OUTCOME_INDETERMINATE. The key is burned by a refusal before any write (AC3). The portal takes a new intent after a 4xx, so a person on the screen can still finish. The service lines are unchanged from dev.",
+      "also_by_reading_code": "The same missing mark applies to other refusals before a write: requiredText, notCurrentPublication, the checks in draft and submit, and policy sign.",
+      "smallest_repair": "Wrap the reads and checks that precede the first write in beforeWrite, as publish and decide already do."
+    },
+    {
+      "severity": "MEDIUM",
+      "file": "backend/src/academic-publication/grade-write-authority.http.spec.ts:191",
+      "failing_scenario": "The builder's lock, replay and step-up cases drive only decision and publication. Removing the authority re-read for withdrawal, correction, draft or submit alone has no named HTTP case in this spec. A temporary probe showed withdrawal and correction behave correctly; draft and submit were not driven for revocation or replay over HTTP by this check.",
+      "smallest_repair": "Add withdrawal and corrections to the describe.each, and one draft and one submit case."
+    },
+    {
+      "severity": "LOW",
+      "file": "backend/src/auth/mfa-policy.guard.ts:196-205",
+      "failing_scenario": "Every route of the grade and policy controllers, reads included, now answers SECURITY.STEP_UP.REQUIRED instead of MFA_REQUIRED. A person with no enrolled factor gets no enrolment redirect from these routes. Admission is unchanged. The dialog for an unenrolled person was not run.",
+      "smallest_repair": "Answer step-up only when the session's principal has a verified factor."
+    },
+    {
+      "severity": "LOW",
+      "file": "backend/src/assessments/assessments-list-read.guard.ts:54",
+      "failing_scenario": "The publication query parameter is checked in the guard but is absent from the OpenAPI contract of GET /assessments.",
+      "smallest_repair": "Declare it with ApiQuery and an enum, then regenerate."
+    },
+    {
+      "severity": "LOW",
+      "file": "apps/portal/src/pages/grades/GradesManager.tsx:94; apps/portal/src/components/assessments/GradesTable.tsx:131",
+      "failing_scenario": "A staff member with a role label and no publish or approve grant who opens these pickers is now refused the list. Published rows already needed the grant, so no data is newly exposed or newly hidden on the published read.",
+      "smallest_repair": "Send the publication view only when the capability projection admits the duty, or accept as intended."
+    },
+    {
+      "severity": "LOW",
+      "file": "apps/portal/src/components/assessments/GradesTable.tsx:99; apps/portal/src/components/grades/lifecycle-publication/PublishedGradesTable.tsx:78",
+      "failing_scenario": "Published grade rows show the learner's raw uuid where no label is passed. Display only, not changed by this head.",
+      "smallest_repair": "Answer a learner name or admission number with the published row."
+    },
+    {
+      "severity": "LOW",
+      "file": "backend/src/academic-publication/academic-write-authority.helper.ts:33",
+      "failing_scenario": "Every grade write of one school now waits on the school grant lock inside an interactive transaction. A large cohort submission could make others reach the transaction timeout. Not load tested.",
+      "smallest_repair": "Measure with a real database; raise the timeout or narrow the lock if it shows."
+    }
+  ],
+  "acceptance": {
+    "AC1": {
+      "result": "pass",
+      "evidence": {
+        "grant_alone_admitted": "grade-chain-route-admission.spec.ts 'admits a grant-only holder on every route'; grade-write-authority.http.spec.ts 201 cases",
+        "no_grant_label_other_school_other_tenant_support": "grade-write-authority.http.spec.ts 'AC1 refuses support, foreign, sibling and label-only callers' (decision, publication); temporary probe: withdrawal and corrections each 403 for support, other tenant, sibling school, teacher grant only, label only",
+        "missing_or_expired_step_up": "'AC1 asks for step-up before the write and replay'; probe: withdrawal and corrections 403 SECURITY.STEP_UP.REQUIRED, also on replay",
+        "revoked_at_the_lock_and_on_replay": "builder cases for decision and publication; probe for withdrawal and corrections: 403, same key then 201, one new version, revoked replay 403",
+        "policy": "J004.academic-screen-route-admission.http.spec.ts passed. Replay of a policy write over the whole application FAILS: see the HIGH."
+      },
+      "probe_lines_verbatim": [
+        "PROBE withdrawal {\"support\":\"403 \",\"tenant\":\"403 \",\"sibling\":\"403 \",\"teacherGrant\":\"403 \",\"labelOnly\":\"403 \",\"noProof\":\"403 SECURITY.STEP_UP.REQUIRED\",\"revokedAtLock\":\"403 ACADEMIC.CAPABILITY.NOT_GRANTED\",\"sameKeyAfter\":\"201 \",\"replay\":\"201 \",\"revokedReplayAtLock\":\"403 ACADEMIC.CAPABILITY.NOT_GRANTED\",\"replayNoProof\":\"403 SECURITY.STEP_UP.REQUIRED\",\"rows\":\"1\"}",
+        "PROBE corrections {\"support\":\"403 \",\"tenant\":\"403 \",\"sibling\":\"403 \",\"teacherGrant\":\"403 \",\"labelOnly\":\"403 \",\"noProof\":\"403 SECURITY.STEP_UP.REQUIRED\",\"revokedAtLock\":\"403 ACADEMIC.CAPABILITY.NOT_GRANTED\",\"sameKeyAfter\":\"201 \",\"replay\":\"201 \",\"revokedReplayAtLock\":\"403 ACADEMIC.CAPABILITY.NOT_GRANTED\",\"replayNoProof\":\"403 SECURITY.STEP_UP.REQUIRED\",\"rows\":\"1\"}",
+        "PROBE withdrawal unsigned-policy first=409 ACADEMIC.POLICY.NOT_SIGNED second=409 IDEMPOTENCY_OUTCOME_INDETERMINATE",
+        "PROBE corrections unsigned-policy first=409 ACADEMIC.POLICY.NOT_SIGNED second=409 IDEMPOTENCY_OUTCOME_INDETERMINATE",
+        "PROBE preparer 403 GRADE.APPROVAL.SELF_FORBIDDEN | 403 GRADE.APPROVAL.SELF_FORBIDDEN"
+      ],
+      "session_id": "The elevation read uses the same session id as the request snapshot: auth/supabase.strategy.ts:72-78,149,294 all take sessionIdFromPayload. The whole-application p1-58 test signs a policy with a real elevation over PGlite (first answer 201)."
+    },
+    "AC2": {
+      "result": "pass",
+      "evidence": "Queries added by the diff carry tenant_id and organization_id (academic-replay.helper.ts policyScope). The preparer is refused by person, so a second session changes nothing: probe 403 GRADE.APPROVAL.SELF_FORBIDDEN twice for publication; g16-grade-decision-self.row-proof.spec.ts for decision. Policy self-sign refused in service and PolicySignatureGuard."
+    },
+    "AC3": {
+      "result": "FAIL for a repeated policy write (HIGH); gap for withdrawal and correction (MEDIUM); pass for decision and publication",
+      "evidence": "One effect on repeat: probe rows=1. Racing writers are arbitrated by the school lock and by unique keys (migration 20261110124413: intents, grade_versions chain, grade_reviews one decision, grade_publications version, policy version). Not raced on a real database."
+    },
+    "AC4": "see items",
+    "AC5": "see answers",
+    "AC6": {
+      "result": "one red that dev lacks, named in the HIGH",
+      "evidence": "see commands"
+    },
+    "mutation_proofs": [
+      "remove the authority re-read in runAcademicIntentOnce: 4 failed, 9 passed",
+      "remove the second-factor re-read: 2 failed, 11 passed",
+      "remove the live read on replay: 2 failed, 11 passed",
+      "remove the grades step-up mapping: 2 failed, 11 passed",
+      "disable the publication view: 3 failed, 10 passed"
+    ],
+    "changed_expectations": [
+      "academic-publication-policy-signing.spec.ts:101-103 Serializable to ReadCommitted: databaseNow (approver-grants-clock.helper.ts) refuses any level above read committed; the school grant lock plus the unique policy version key replace it. Not a weakened refusal.",
+      "academic-publication.spec-helper.ts:250 actorFor stubs requireWriteGrant: service-level state-machine cases no longer exercise authority; the HTTP spec does, and mutation proofs fail without it.",
+      "GradesTable.test.tsx:360 FR-019-AC-003 expects publication=publish: matches features/feature-01-academic-publication.md:220 (student or guardian refused the list).",
+      "J004, g16, grade-chain specs: add sessionId and a database-clock stub; no expectation loosened."
+    ]
+  },
+  "answers": {
+    "earlier_verdicts": "codex-grades-finish-1231.md is on the owner's machine: its findings are NOT judged closed or open here. Earlier verdicts found on branches: feature/cloud-verify-auto-item-j006-20261222 (FIX at 18cdd3049e): HIGH empty state on a paused read, closed (GradesTable.tsx:134-141; GradesTable.test.tsx:277,290); HIGH stale release-call inventory, closed (node --test scripts/check-portal-release-calls.test.mjs: # pass 21, # fail 0); MEDIUM FR-019-AC-003 not proven, a student and guardian block now exists (GradesTable.test.tsx:343). b1229 grade-first-publish d2b25a, grades-menu and grade-entry-list: ACCEPT. grade-first-publish 1d74ed: FIX for a stale head only.",
+    "1": "/grades/manager is bound to BP-GRADE-PUBLISH-001 (components/navigation/capability-projection/navOperationBindings.ts:31), held by school_administrator with approve, correct and withdraw (first-school-role.catalogue.ts:218-221). Tabs: pages/grades/GradesManager.tsx Submitted, Awaiting, Published; Manage opens GradeLifecycleWorkspace; learner chosen with LearnerPicker.tsx (GET /students, BP-LEARNER-ONBOARD-BATCH-001, students-list-read.decorator.ts:14). No id typed. Code and tests only, no browser.",
+    "2": "No effect found to depend on Serializable. Callers: grade-draft, grade-bulk-draft (profile denied), grade-submission, grade-review, grade-publication (two), grade-correction, grade-appeal (two; no list A mapping, role-grant-module-adapters.ts:56-79, so denied); also the policy draft at academic-publication-policy.service.ts:74. The lock is taken first in the effect transaction (academic-publication-intent.helper.ts:94,146; academic-write-authority.helper.ts:25). Unique keys: supabase/migrations/20261110124413_01_academic_publication.sql:44,59,89,110,136. grade-target-lock.helper.ts takes the school row lock after the grant lock; no opposite order found. From code and migrations; no concurrent race was run.",
+    "3": "auth/mfa-policy.guard.ts:196-204. Changes only the refusal code, for academic-publication/grades and /policy controllers and for controllers at path assessments with a publication parameter. assessments-list-read.guard.ts:54-69: the parameter refuses or narrows, never widens.",
+    "4": "assessments-list-read.guard.ts:54-69. approve needs the APPROVE grant, publish the PUBLISH grant, both with the second factor, never in support; schools = the actor's one profile school (line 66). userRoles and authorizedRoles are set only by roles.guard.ts:320-329, guardian-route.ts and named-grant-admits.helper.ts, none on this path. Probe: 'publication=', 'x', trailing space and repeated value 403; publication[]= and publication[a]= take the ordinary path; where clause {\"tenant_id\":T,\"OR\":[{classes: organization_id in [the one school]}]} also with a tenant-wide admin label (status 500 in that probe only because the test double lacks assessment_definitions.count); 'PROBE q4 noproof 403 SECURITY.STEP_UP.REQUIRED'.",
+    "5": "Yes to both, by code. grade-draft.service.ts, grade-submission.service.ts and grade-correction.service.ts record grade_conflicts in the guard passed to runAcademicIntentOnce and throw an unmarked DomainException, so the key stays used (idempotency.interceptor.ts settleHandlerError). recordGradeConflict (grade-version-store.helper.ts:159-181) re-reads authority in its own transaction, marked beforeWrite. grade-review.service.ts no longer has a guard. Not run over HTTP.",
+    "6": "INV-AUTHZ-610 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:21046) asks each write reader for this session's own proof for a capability that needs it; feature 30 FR-072 'Second factor' the same; features/feature-01-academic-publication.md:249 asks SECURITY.STEP_UP.REQUIRED. academic-write-authority.helper.ts:38-49 asks whenever any held grant is school_administrator, so a second grant cannot remove it. Teacher-only grants need none unless the tenant requires MFA.",
+    "7": "J006 yes, J051 yes, J052 yes (journeys); the head itself is FIX."
+  },
+  "items": [
+    {
+      "id": "J006",
+      "FINAL": "yes",
+      "missing": null,
+      "note": "FINAL applies once the HIGH (policy replay, not part of this journey's own writes) is repaired and the head is on dev."
+    },
+    {
+      "id": "J051",
+      "FINAL": "yes",
+      "missing": null,
+      "note": "FINAL applies once the HIGH (policy replay, not part of this journey's own writes) is repaired and the head is on dev."
+    },
+    {
+      "id": "J052",
+      "FINAL": "yes",
+      "missing": null,
+      "note": "Raw learner uuid in published rows and the MEDIUM on the key do not break the journey. FINAL applies once the HIGH (policy replay, not part of this journey's own writes) is repaired and the head is on dev."
+    }
+  ],
+  "commands": [
+    {
+      "cmd": "backend: tsc --noEmit -p tsconfig.json (NODE_OPTIONS=--max-old-space-size=8960)",
+      "last": "exit 0"
+    },
+    {
+      "cmd": "pnpm --filter @brightpath/portal typecheck",
+      "last": "portal typecheck: 0 errors (baseline 0, syntax-class 0) ... PASS"
+    },
+    {
+      "cmd": "jest src/academic-publication src/assessments src/auth/mfa-policy src/common/interceptors src/release-catalogue",
+      "last": "Test Suites: 224 passed, 224 total; Tests: 1910 passed, 1910 total"
+    },
+    {
+      "cmd": "node scripts/census-pins.mjs --check",
+      "last": "PASS: census pins compiledBindings=3472 typedCatalogueBindings=441 cataloguedTenantRoutes=243 mode=--check"
+    },
+    {
+      "cmd": "vitest run src/tests src/lib/api src/components/grades src/components/assessments src/pages/grades (head)",
+      "last": "Test Files 11 failed | 2976 passed (2987); Tests 37 failed | 27770 passed (27807)"
+    },
+    {
+      "cmd": "the same 11 files on origin/dev",
+      "last": "Test Files 11 failed (11); Tests 37 failed | 106 passed (143); no failing name at head is absent on dev"
+    },
+    {
+      "cmd": "eslint on changed backend and portal source files",
+      "last": "no finding"
+    },
+    {
+      "cmd": "git status --porcelain in the judged worktree after restoring every file",
+      "last": "empty"
+    },
+    {
+      "cmd": "head: jest -c jest.repo-contract.config.js src/academic-publication src/common/interceptors src/assessments",
+      "last": "Test Suites: 1 failed, 1 passed, 2 total; Tests: 1 failed, 8 passed, 9 total"
+    },
+    {
+      "cmd": "origin/dev: jest -c jest.repo-contract.config.js src/academic-publication/academic-publication-policy.p1-58",
+      "last": "Tests: 4 passed, 4 total"
+    },
+    {
+      "cmd": "head: the same file",
+      "last": "Tests: 1 failed, 3 passed, 4 total"
+    },
+    {
+      "cmd": "node --test scripts/check-portal-release-calls.test.mjs",
+      "last": "# pass 21 / # fail 0"
+    }
+  ],
+  "reds_shared_with_dev": [
+    "no-api-service-worker-cache",
+    "g52-receipt-census",
+    "portal-version-actions",
+    "portal-capability-id-census",
+    "screens-a11y",
+    "screen-states",
+    "attendance-wrappers.openapi",
+    "operations-census",
+    "env-projection",
+    "teacherEntries.declarations",
+    "portal-csv-guard"
+  ],
+  "diff_checks": "No change under supabase, .github, .claude, no baseline, allowlist or enabled-screens file.",
+  "could_not_check": [
+    "codex-grades-finish-1231.md",
+    "a concurrent race on a real PostgreSQL server (PGlite contract tests were run; no race was written)",
+    "a browser run from the menu",
+    "the step-up dialog for a person with no factor",
+    "the native app's handling of the new code on grade reads",
+    "draft and submit revocation and replay over HTTP",
+    "whole backend suite (forbidden by the brief)"
+  ],
+  "provisional": [
+    "This check pushes its report on the session's designated branch claude/brightpath-cloud-verify-50h9kp, cut from origin/dev; no pull request."
+  ],
+  "not_re_derived": [
+    "docs/security/inventories/crypto-inventory.json",
+    "scripts/masterpiece/reachable_files.json",
+    "wire inventory"
+  ]
+}

@@ -585,3 +585,4 @@ Detection: `authenticated_cacheable_response_total` and `service_worker_registra
 ## PROVISIONAL 2026-12-29: offline boundary writer (J166)
 
 - **FR-012** (PROVISIONAL): A platform operator holding a live grant, with second factor, MAY add a `surface_offline_boundary` row, list rows (100 at most) and end an open row once; a changed rule is a new row. The compiled release profile still bounds every read.
+  - **Screen (J166, PROVISIONAL)**: the portal screen `/platform-admin/offline-boundaries` lists, adds and ends rows. Its menu entry is offered to a live platform operator. A failed read is never shown as an empty list.

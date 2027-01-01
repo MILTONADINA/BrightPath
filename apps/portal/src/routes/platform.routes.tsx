@@ -92,6 +92,7 @@ const OperationEvidence = lazyWithRetry(() => import("@/pages/platform/operation
 
 export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/country-profiles", CountryProfileCatalogue),
+  rbacRoute("/platform-admin/offline-boundaries", lazyWithRetry(() => import("@/pages/platform/offline-boundaries/OfflineBoundariesPage"), "OfflineBoundaries")),
   // operator claims and signals
   rbacRoute("/platform-admin/tenant-claims", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "TenantClaims")),
   rbacRoute("/platform-admin/check-claims", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "CheckClaims")),

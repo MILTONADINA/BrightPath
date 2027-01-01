@@ -323,6 +323,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // J174 (b0101 nw-12): calls only /alumni/cost-owner-approvals; not a
       // prototype module and no release list changes.
       ['/records/alumni-cost-approvals', 'alumni.cost_owner.request'],
+      // J166 (b0101 nw-12): calls only /platform/offline-boundaries; live
+      // operator only, no release list changes.
+      ['/platform-admin/offline-boundaries', 'BP-TENANT-PROVISION-001'],
       // Reviewed (b0101): PaymentsReceipts reads only GET /finance/payments,
       // admitted by the named school grant finance.report.view.
       ['/finance/payments', 'finance.report.view'],

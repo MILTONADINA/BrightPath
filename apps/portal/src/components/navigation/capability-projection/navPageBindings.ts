@@ -276,4 +276,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/communication/emergency': 'communication.emergency.initiate',
   // J174: the cost-owner approval screen. Appended last: no grant home moves.
   '/records/alumni-cost-approvals': 'alumni.cost_owner.request',
+  // J166: the route asks only a live platform-operator grant; this id is held
+  // by exactly those holders. Appended last.
+  '/platform-admin/offline-boundaries': 'BP-TENANT-PROVISION-001',
 });

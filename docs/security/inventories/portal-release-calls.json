@@ -61148,7 +61148,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:77",
         "apps/portal/src/pages/grades/AssessmentDetail.tsx:28",
-        "apps/portal/src/components/grades/lifecycle-review/GradeLifecycleReviewPanel.tsx:31",
+        "apps/portal/src/components/grades/lifecycle-review/GradeLifecycleReviewPanel.tsx:32",
         "apps/portal/src/components/grades/lifecycle-review/GradeVersionReviewRow.tsx:31",
         "apps/portal/src/components/grades/lifecycle-review/ModerationForm.tsx:34",
         "apps/portal/src/lib/api/academic-publication/grade-reviews.ts:225",
@@ -61172,7 +61172,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:77",
         "apps/portal/src/pages/grades/AssessmentDetail.tsx:28",
-        "apps/portal/src/components/grades/lifecycle-review/GradeLifecycleReviewPanel.tsx:31",
+        "apps/portal/src/components/grades/lifecycle-review/GradeLifecycleReviewPanel.tsx:32",
         "apps/portal/src/components/grades/lifecycle-review/GradeVersionReviewRow.tsx:31",
         "apps/portal/src/components/grades/lifecycle-review/ModerationForm.tsx:34",
         "apps/portal/src/lib/api/academic-publication/grade-reviews.ts:225",
@@ -61196,7 +61196,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:77",
         "apps/portal/src/pages/grades/AssessmentDetail.tsx:28",
-        "apps/portal/src/components/grades/lifecycle-review/GradeLifecycleReviewPanel.tsx:31",
+        "apps/portal/src/components/grades/lifecycle-review/GradeLifecycleReviewPanel.tsx:32",
         "apps/portal/src/lib/api/academic-publication/grade-reviews.ts:255"
       ],
       "allowlist_reason": null
@@ -61478,14 +61478,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:147",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:148",
       "column": 26,
       "source_path": "/grades/assessments/{*}/detail",
       "expression": "backendApi.get<AssessmentDetailWithStats | null>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:77",
         "apps/portal/src/pages/grades/AssessmentDetail.tsx:28",
-        "apps/portal/src/lib/api/grades/assessments.ts:144"
+        "apps/portal/src/lib/api/grades/assessments.ts:145"
       ],
       "allowlist_reason": null
     },
@@ -63706,7 +63706,7 @@
       "expression": "backendApi.get('/academic/assessments', {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
         "apps/portal/src/components/grades/lifecycle-review/SubmittedGradesPanel.tsx:16",
         "apps/portal/src/components/grades/lifecycle-review/submitted-grade-choices.ts:28",
         "apps/portal/src/components/grades/lifecycle-review/submitted-grade-choices.ts:15"
@@ -63728,7 +63728,7 @@
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
@@ -63750,7 +63750,7 @@
       "expression": "fetcher()",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
@@ -63772,7 +63772,7 @@
       "expression": "backendApi.get(url, config)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
@@ -63794,8 +63794,8 @@
       "expression": "backendApi.post<GradeAppealView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
-        "apps/portal/src/pages/grades/GradesManager.tsx:87",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
+        "apps/portal/src/pages/grades/GradesManager.tsx:88",
         "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:33",
         "apps/portal/src/components/grades/lifecycle-publication/AppealsPanel.tsx:29",
         "apps/portal/src/components/grades/lifecycle-publication/ResolveAppealForm.tsx:48",
@@ -63818,8 +63818,8 @@
       "expression": "backendApi.post<GradeAppealView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
-        "apps/portal/src/pages/grades/GradesManager.tsx:87",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
+        "apps/portal/src/pages/grades/GradesManager.tsx:88",
         "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:33",
         "apps/portal/src/components/grades/lifecycle-publication/AppealsPanel.tsx:29",
         "apps/portal/src/components/grades/lifecycle-publication/FileAppealForm.tsx:63",
@@ -63842,8 +63842,8 @@
       "expression": "backendApi.get<AwaitingPublicationPage>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
-        "apps/portal/src/components/grades/lifecycle-publication/AwaitingPublicationPanel.tsx:28",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
+        "apps/portal/src/components/grades/lifecycle-publication/AwaitingPublicationPanel.tsx:29",
         "apps/portal/src/lib/api/academic-publication/grade-awaiting-publication.ts:23"
       ],
       "allowlist_reason": null
@@ -63863,10 +63863,10 @@
       "expression": "backendApi.post<GradeVersionView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
-        "apps/portal/src/pages/grades/GradesManager.tsx:87",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
+        "apps/portal/src/pages/grades/GradesManager.tsx:88",
         "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:33",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:68",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:69",
         "apps/portal/src/components/grades/lifecycle-publication/PublishGradeDialog.tsx:32",
         "apps/portal/src/lib/api/academic-publication/grade-publication.ts:137"
       ],
@@ -63887,10 +63887,10 @@
       "expression": "backendApi.post<GradeVersionView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
-        "apps/portal/src/pages/grades/GradesManager.tsx:87",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
+        "apps/portal/src/pages/grades/GradesManager.tsx:88",
         "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:33",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:68",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:69",
         "apps/portal/src/components/grades/lifecycle-publication/CorrectGradeDialog.tsx:43",
         "apps/portal/src/lib/api/academic-publication/grade-publication.ts:150"
       ],
@@ -63911,10 +63911,10 @@
       "expression": "backendApi.post<GradeVersionView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
-        "apps/portal/src/pages/grades/GradesManager.tsx:87",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
+        "apps/portal/src/pages/grades/GradesManager.tsx:88",
         "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:33",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:68",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:69",
         "apps/portal/src/components/grades/lifecycle-publication/WithdrawGradeDialog.tsx:42",
         "apps/portal/src/lib/api/academic-publication/grade-publication.ts:163"
       ],
@@ -63935,8 +63935,8 @@
       "expression": "backendApi.get<PublishedGradePage>(`${BASE}/published`, {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
-        "apps/portal/src/pages/grades/GradesManager.tsx:87",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
+        "apps/portal/src/pages/grades/GradesManager.tsx:88",
         "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:33",
         "apps/portal/src/components/grades/lifecycle-publication/PublishedGradesTable.tsx:36",
         "apps/portal/src/lib/api/academic-publication/grade-publication.ts:176"
@@ -63958,10 +63958,10 @@
       "expression": "backendApi.get<GradeHistoryPage>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
-        "apps/portal/src/pages/grades/GradesManager.tsx:87",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
+        "apps/portal/src/pages/grades/GradesManager.tsx:88",
         "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:33",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:68",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:69",
         "apps/portal/src/lib/api/academic-publication/grade-publication.ts:196"
       ],
       "allowlist_reason": null
@@ -63981,9 +63981,9 @@
       "expression": "backendApi.post<GradeVersionView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
         "apps/portal/src/components/grades/lifecycle-review/SubmittedGradesPanel.tsx:16",
-        "apps/portal/src/components/grades/lifecycle-review/GradeLifecycleReviewPanel.tsx:31",
+        "apps/portal/src/components/grades/lifecycle-review/GradeLifecycleReviewPanel.tsx:32",
         "apps/portal/src/components/grades/lifecycle-review/GradeVersionReviewRow.tsx:31",
         "apps/portal/src/components/grades/lifecycle-review/ModerationForm.tsx:34",
         "apps/portal/src/lib/api/academic-publication/grade-reviews.ts:225",
@@ -64006,9 +64006,9 @@
       "expression": "backendApi.post<GradeVersionView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
         "apps/portal/src/components/grades/lifecycle-review/SubmittedGradesPanel.tsx:16",
-        "apps/portal/src/components/grades/lifecycle-review/GradeLifecycleReviewPanel.tsx:31",
+        "apps/portal/src/components/grades/lifecycle-review/GradeLifecycleReviewPanel.tsx:32",
         "apps/portal/src/components/grades/lifecycle-review/GradeVersionReviewRow.tsx:31",
         "apps/portal/src/components/grades/lifecycle-review/ModerationForm.tsx:34",
         "apps/portal/src/lib/api/academic-publication/grade-reviews.ts:225",
@@ -64031,9 +64031,9 @@
       "expression": "backendApi.get<GradeReviewQueuePage>(`${BASE}/review-queue`, {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
         "apps/portal/src/components/grades/lifecycle-review/SubmittedGradesPanel.tsx:16",
-        "apps/portal/src/components/grades/lifecycle-review/GradeLifecycleReviewPanel.tsx:31",
+        "apps/portal/src/components/grades/lifecycle-review/GradeLifecycleReviewPanel.tsx:32",
         "apps/portal/src/lib/api/academic-publication/grade-reviews.ts:255"
       ],
       "allowlist_reason": null
@@ -64125,8 +64125,8 @@
       "expression": "backendApi.get('/assessments', {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
-        "apps/portal/src/pages/grades/GradesManager.tsx:87",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
+        "apps/portal/src/pages/grades/GradesManager.tsx:88",
         "apps/portal/src/hooks/queries/useGrades/assessment-queries.ts:22",
         "apps/portal/src/hooks/queries/useGrades/assessment-queries.ts:14",
         "apps/portal/src/lib/api/grades/assessments.ts:25"
@@ -64148,8 +64148,8 @@
       "expression": "backendApi.get<Student[]>('/students', {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
-        "apps/portal/src/pages/grades/GradesManager.tsx:87",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
+        "apps/portal/src/pages/grades/GradesManager.tsx:88",
         "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:33",
         "apps/portal/src/components/grades/lifecycle-publication/LearnerPicker.tsx:17",
         "apps/portal/src/lib/api/students/list.ts:54",
@@ -64172,7 +64172,7 @@
       "expression": "backendApi.get<GradingScaleVersion>('/grades/scale-versions/current')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
         "apps/portal/src/pages/grades/scale/GradingScaleEditor.tsx:51",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:37",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:118"
@@ -64194,7 +64194,7 @@
       "expression": "backendApi.post<GradingScaleVersion>('/grades/scale-versions', input, idempotent(input.intent_id))",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
         "apps/portal/src/pages/grades/scale/GradingScaleEditor.tsx:51",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:46",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:123"
@@ -64216,7 +64216,7 @@
       "expression": "backendApi.get<GpaRuleVersion>('/grades/gpa-rules/current')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
         "apps/portal/src/pages/grades/gpa/GpaRuleEditor.tsx:43",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:57",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:133"
@@ -64238,7 +64238,7 @@
       "expression": "backendApi.post<GpaRuleVersion>('/grades/gpa-rules', input, idempotent(input.intent_id))",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
         "apps/portal/src/pages/grades/gpa/GpaRuleEditor.tsx:43",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:65",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:138"
@@ -64260,7 +64260,7 @@
       "expression": "backendApi.get<GpaProjection>(`/grades/gpa-projections/students/${encodeURIComponent(studentId)}/current`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
         "apps/portal/src/pages/grades/gpa/GpaProjectionViewer.tsx:70",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:76",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:143"
@@ -64282,7 +64282,7 @@
       "expression": "backendApi.post<GpaProjection>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
         "apps/portal/src/pages/grades/gpa/GpaProjectionViewer.tsx:70",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:85",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:148"
@@ -64304,7 +64304,7 @@
       "expression": "backendApi.get<TranscriptReadiness>(`/grades/transcript-readiness/${operation}`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
         "apps/portal/src/pages/grades/gpa/GpaProjectionViewer.tsx:70",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:98",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:157"
@@ -64646,7 +64646,7 @@
       "expression": "backendApi.get<KeysetPage<AssessmentAssignment>>(path, {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
         "apps/portal/src/components/grades/lifecycle-review/SubmittedGradesPanel.tsx:16",
         "apps/portal/src/components/grades/lifecycle-review/submitted-grade-choices.ts:28",
         "apps/portal/src/pages/academic/assessment-definition-queries.ts:42"
@@ -64668,7 +64668,7 @@
       "expression": "backendApi.get<KeysetPage<AssessmentAssignment>>(path, {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:47",
+        "apps/portal/src/pages/grades/GradesManager.tsx:48",
         "apps/portal/src/components/grades/lifecycle-review/SubmittedGradesPanel.tsx:16",
         "apps/portal/src/components/grades/lifecycle-review/submitted-grade-choices.ts:28",
         "apps/portal/src/pages/academic/assessment-definition-queries.ts:42"
@@ -64903,7 +64903,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:102",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:103",
       "column": 26,
       "source_path": "/grades/assessments/{*}/detail",
       "expression": "backendApi.get<AssessmentDetailWithStats | null>(",
@@ -64911,7 +64911,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:81",
         "apps/portal/src/pages/grading/GradeScaleSnapshotPage.tsx:21",
         "apps/portal/src/hooks/useGradeScaleSnapshot.ts:11",
-        "apps/portal/src/lib/api/grades/assessments.ts:99"
+        "apps/portal/src/lib/api/grades/assessments.ts:100"
       ],
       "allowlist_reason": null
     },
@@ -64924,7 +64924,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:123",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:124",
       "column": 26,
       "source_path": "/grades/assessments/{*}/statistics",
       "expression": "backendApi.get<AssessmentGradeStats>(",
@@ -64932,7 +64932,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:81",
         "apps/portal/src/pages/grading/GradeScaleSnapshotPage.tsx:21",
         "apps/portal/src/hooks/useGradeScaleSnapshot.ts:11",
-        "apps/portal/src/lib/api/grades/assessments.ts:119"
+        "apps/portal/src/lib/api/grades/assessments.ts:120"
       ],
       "allowlist_reason": null
     },
@@ -64945,7 +64945,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:138",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:139",
       "column": 26,
       "source_path": "/grades/assessments/workflow-stats",
       "expression": "backendApi.get<AssessmentWorkflowStats>(",
@@ -64953,7 +64953,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:81",
         "apps/portal/src/pages/grading/GradeScaleSnapshotPage.tsx:21",
         "apps/portal/src/hooks/useGradeScaleSnapshot.ts:11",
-        "apps/portal/src/lib/api/grades/assessments.ts:137"
+        "apps/portal/src/lib/api/grades/assessments.ts:138"
       ],
       "allowlist_reason": null
     },
@@ -64966,7 +64966,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:147",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:148",
       "column": 26,
       "source_path": "/grades/assessments/{*}/detail",
       "expression": "backendApi.get<AssessmentDetailWithStats | null>(",
@@ -64974,7 +64974,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:81",
         "apps/portal/src/pages/grading/GradeScaleSnapshotPage.tsx:21",
         "apps/portal/src/hooks/useGradeScaleSnapshot.ts:11",
-        "apps/portal/src/lib/api/grades/assessments.ts:144"
+        "apps/portal/src/lib/api/grades/assessments.ts:145"
       ],
       "allowlist_reason": null
     },
@@ -64987,7 +64987,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:156",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:157",
       "column": 26,
       "source_path": "/grades/assessments/{*}/scores",
       "expression": "backendApi.get<{ score: number }[]>(",
@@ -64995,7 +64995,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:81",
         "apps/portal/src/pages/grading/GradeScaleSnapshotPage.tsx:21",
         "apps/portal/src/hooks/useGradeScaleSnapshot.ts:11",
-        "apps/portal/src/lib/api/grades/assessments.ts:153"
+        "apps/portal/src/lib/api/grades/assessments.ts:154"
       ],
       "allowlist_reason": null
     },
@@ -65008,7 +65008,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:184",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:185",
       "column": 28,
       "source_path": "/grades/assessments/list",
       "expression": "backendApi.get<AssessmentListRow[] | Page>(",
@@ -65016,7 +65016,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:81",
         "apps/portal/src/pages/grading/GradeScaleSnapshotPage.tsx:21",
         "apps/portal/src/hooks/useGradeScaleSnapshot.ts:11",
-        "apps/portal/src/lib/api/grades/assessments.ts:176"
+        "apps/portal/src/lib/api/grades/assessments.ts:177"
       ],
       "allowlist_reason": null
     },
@@ -65029,7 +65029,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:202",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:203",
       "column": 9,
       "source_path": "/grades/assessments/{*}/status",
       "expression": "backendApi.patch(",
@@ -65037,7 +65037,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:81",
         "apps/portal/src/pages/grading/GradeScaleSnapshotPage.tsx:21",
         "apps/portal/src/hooks/useGradeScaleSnapshot.ts:11",
-        "apps/portal/src/lib/api/grades/assessments.ts:198"
+        "apps/portal/src/lib/api/grades/assessments.ts:199"
       ],
       "allowlist_reason": null
     },
@@ -65071,7 +65071,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:217",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:218",
       "column": 9,
       "source_path": "/grades/assessments/{*}/verify-hod",
       "expression": "backendApi.post(`/grades/assessments/${assessmentId}/verify-hod`, {",
@@ -65079,7 +65079,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:81",
         "apps/portal/src/pages/grading/GradeScaleSnapshotPage.tsx:21",
         "apps/portal/src/hooks/useGradeScaleSnapshot.ts:11",
-        "apps/portal/src/lib/api/grades/assessments.ts:212"
+        "apps/portal/src/lib/api/grades/assessments.ts:213"
       ],
       "allowlist_reason": null
     },
@@ -65092,7 +65092,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:228",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:229",
       "column": 9,
       "source_path": "/grades/assessments/{*}/verify-exam-officer",
       "expression": "backendApi.post(`/grades/assessments/${assessmentId}/verify-exam-officer`, {",
@@ -65100,7 +65100,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:81",
         "apps/portal/src/pages/grading/GradeScaleSnapshotPage.tsx:21",
         "apps/portal/src/hooks/useGradeScaleSnapshot.ts:11",
-        "apps/portal/src/lib/api/grades/assessments.ts:223"
+        "apps/portal/src/lib/api/grades/assessments.ts:224"
       ],
       "allowlist_reason": null
     },
@@ -65113,7 +65113,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:237",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:238",
       "column": 9,
       "source_path": "/grades/assessments/{*}/release",
       "expression": "backendApi.post(`/grades/assessments/${assessmentId}/release`)",
@@ -65121,7 +65121,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:81",
         "apps/portal/src/pages/grading/GradeScaleSnapshotPage.tsx:21",
         "apps/portal/src/hooks/useGradeScaleSnapshot.ts:11",
-        "apps/portal/src/lib/api/grades/assessments.ts:234"
+        "apps/portal/src/lib/api/grades/assessments.ts:235"
       ],
       "allowlist_reason": null
     },
@@ -65134,7 +65134,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:244",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:245",
       "column": 9,
       "source_path": "/grades/assessments/{*}/reject",
       "expression": "backendApi.post(`/grades/assessments/${assessmentId}/reject`, { reason })",
@@ -65142,7 +65142,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:81",
         "apps/portal/src/pages/grading/GradeScaleSnapshotPage.tsx:21",
         "apps/portal/src/hooks/useGradeScaleSnapshot.ts:11",
-        "apps/portal/src/lib/api/grades/assessments.ts:240"
+        "apps/portal/src/lib/api/grades/assessments.ts:241"
       ],
       "allowlist_reason": null
     },
@@ -65155,7 +65155,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:254",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:255",
       "column": 9,
       "source_path": "/grades/assessments/{*}/reject",
       "expression": "backendApi.post(`/grades/assessments/${assessmentId}/reject`, {",
@@ -65163,7 +65163,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:81",
         "apps/portal/src/pages/grading/GradeScaleSnapshotPage.tsx:21",
         "apps/portal/src/hooks/useGradeScaleSnapshot.ts:11",
-        "apps/portal/src/lib/api/grades/assessments.ts:247"
+        "apps/portal/src/lib/api/grades/assessments.ts:248"
       ],
       "allowlist_reason": null
     },
@@ -65197,7 +65197,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:274",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:275",
       "column": 26,
       "source_path": "/grades/assessments/{*}/import",
       "expression": "backendApi.post<GradeImportResult>(",
@@ -65205,7 +65205,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:81",
         "apps/portal/src/pages/grading/GradeScaleSnapshotPage.tsx:21",
         "apps/portal/src/hooks/useGradeScaleSnapshot.ts:11",
-        "apps/portal/src/lib/api/grades/assessments.ts:270"
+        "apps/portal/src/lib/api/grades/assessments.ts:271"
       ],
       "allowlist_reason": null
     },
@@ -65218,7 +65218,7 @@
       "requirement_id": "BP-ASSESSMENT-READ-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:39",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:40",
       "column": 26,
       "source_path": "/assessments/{*}",
       "expression": "backendApi.get<Assessment>(`/assessments/${id}`)",
@@ -65226,7 +65226,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:81",
         "apps/portal/src/pages/grading/GradeScaleSnapshotPage.tsx:21",
         "apps/portal/src/hooks/useGradeScaleSnapshot.ts:11",
-        "apps/portal/src/lib/api/grades/assessments.ts:38"
+        "apps/portal/src/lib/api/grades/assessments.ts:39"
       ],
       "allowlist_reason": null
     },
@@ -65239,7 +65239,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:47",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:48",
       "column": 26,
       "source_path": "/assessments/{*}",
       "expression": "backendApi.patch<Assessment>(",
@@ -65247,7 +65247,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:81",
         "apps/portal/src/pages/grading/GradeScaleSnapshotPage.tsx:21",
         "apps/portal/src/hooks/useGradeScaleSnapshot.ts:11",
-        "apps/portal/src/lib/api/grades/assessments.ts:43"
+        "apps/portal/src/lib/api/grades/assessments.ts:44"
       ],
       "allowlist_reason": null
     },
@@ -65260,7 +65260,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:58",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:59",
       "column": 26,
       "source_path": "/assessments/{*}/status",
       "expression": "backendApi.patch<Assessment>(",
@@ -65268,7 +65268,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:81",
         "apps/portal/src/pages/grading/GradeScaleSnapshotPage.tsx:21",
         "apps/portal/src/hooks/useGradeScaleSnapshot.ts:11",
-        "apps/portal/src/lib/api/grades/assessments.ts:54"
+        "apps/portal/src/lib/api/grades/assessments.ts:55"
       ],
       "allowlist_reason": null
     },
@@ -65281,7 +65281,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:66",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:67",
       "column": 9,
       "source_path": "/assessments/{*}",
       "expression": "backendApi.delete(`/assessments/${id}`)",
@@ -65289,7 +65289,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:81",
         "apps/portal/src/pages/grading/GradeScaleSnapshotPage.tsx:21",
         "apps/portal/src/hooks/useGradeScaleSnapshot.ts:11",
-        "apps/portal/src/lib/api/grades/assessments.ts:65"
+        "apps/portal/src/lib/api/grades/assessments.ts:66"
       ],
       "allowlist_reason": null
     },
@@ -65302,7 +65302,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:72",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:73",
       "column": 26,
       "source_path": "/assessments/{*}/statistics",
       "expression": "backendApi.get<AssessmentGradeStatistics>(",
@@ -65310,7 +65310,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:81",
         "apps/portal/src/pages/grading/GradeScaleSnapshotPage.tsx:21",
         "apps/portal/src/hooks/useGradeScaleSnapshot.ts:11",
-        "apps/portal/src/lib/api/grades/assessments.ts:69"
+        "apps/portal/src/lib/api/grades/assessments.ts:70"
       ],
       "allowlist_reason": null
     },
@@ -66393,7 +66393,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:102",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:103",
       "column": 26,
       "source_path": "/grades/assessments/{*}/detail",
       "expression": "backendApi.get<AssessmentDetailWithStats | null>(",
@@ -66401,7 +66401,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:80",
         "apps/portal/src/pages/grading/GradeVerificationPage.tsx:24",
         "apps/portal/src/hooks/useGradeVerification.ts:8",
-        "apps/portal/src/lib/api/grades/assessments.ts:99"
+        "apps/portal/src/lib/api/grades/assessments.ts:100"
       ],
       "allowlist_reason": null
     },
@@ -66414,7 +66414,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:123",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:124",
       "column": 26,
       "source_path": "/grades/assessments/{*}/statistics",
       "expression": "backendApi.get<AssessmentGradeStats>(",
@@ -66422,7 +66422,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:80",
         "apps/portal/src/pages/grading/GradeVerificationPage.tsx:24",
         "apps/portal/src/hooks/useGradeVerification.ts:8",
-        "apps/portal/src/lib/api/grades/assessments.ts:119"
+        "apps/portal/src/lib/api/grades/assessments.ts:120"
       ],
       "allowlist_reason": null
     },
@@ -66435,7 +66435,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:138",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:139",
       "column": 26,
       "source_path": "/grades/assessments/workflow-stats",
       "expression": "backendApi.get<AssessmentWorkflowStats>(",
@@ -66443,7 +66443,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:80",
         "apps/portal/src/pages/grading/GradeVerificationPage.tsx:24",
         "apps/portal/src/hooks/useGradeVerification.ts:8",
-        "apps/portal/src/lib/api/grades/assessments.ts:137"
+        "apps/portal/src/lib/api/grades/assessments.ts:138"
       ],
       "allowlist_reason": null
     },
@@ -66456,7 +66456,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:147",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:148",
       "column": 26,
       "source_path": "/grades/assessments/{*}/detail",
       "expression": "backendApi.get<AssessmentDetailWithStats | null>(",
@@ -66464,7 +66464,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:80",
         "apps/portal/src/pages/grading/GradeVerificationPage.tsx:24",
         "apps/portal/src/hooks/useGradeVerification.ts:8",
-        "apps/portal/src/lib/api/grades/assessments.ts:144"
+        "apps/portal/src/lib/api/grades/assessments.ts:145"
       ],
       "allowlist_reason": null
     },
@@ -66477,7 +66477,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:156",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:157",
       "column": 26,
       "source_path": "/grades/assessments/{*}/scores",
       "expression": "backendApi.get<{ score: number }[]>(",
@@ -66485,7 +66485,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:80",
         "apps/portal/src/pages/grading/GradeVerificationPage.tsx:24",
         "apps/portal/src/hooks/useGradeVerification.ts:8",
-        "apps/portal/src/lib/api/grades/assessments.ts:153"
+        "apps/portal/src/lib/api/grades/assessments.ts:154"
       ],
       "allowlist_reason": null
     },
@@ -66498,7 +66498,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:184",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:185",
       "column": 28,
       "source_path": "/grades/assessments/list",
       "expression": "backendApi.get<AssessmentListRow[] | Page>(",
@@ -66506,7 +66506,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:80",
         "apps/portal/src/pages/grading/GradeVerificationPage.tsx:24",
         "apps/portal/src/hooks/useGradeVerification.ts:8",
-        "apps/portal/src/lib/api/grades/assessments.ts:176"
+        "apps/portal/src/lib/api/grades/assessments.ts:177"
       ],
       "allowlist_reason": null
     },
@@ -66519,7 +66519,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:202",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:203",
       "column": 9,
       "source_path": "/grades/assessments/{*}/status",
       "expression": "backendApi.patch(",
@@ -66527,7 +66527,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:80",
         "apps/portal/src/pages/grading/GradeVerificationPage.tsx:24",
         "apps/portal/src/hooks/useGradeVerification.ts:8",
-        "apps/portal/src/lib/api/grades/assessments.ts:198"
+        "apps/portal/src/lib/api/grades/assessments.ts:199"
       ],
       "allowlist_reason": null
     },
@@ -66561,7 +66561,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:217",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:218",
       "column": 9,
       "source_path": "/grades/assessments/{*}/verify-hod",
       "expression": "backendApi.post(`/grades/assessments/${assessmentId}/verify-hod`, {",
@@ -66569,7 +66569,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:80",
         "apps/portal/src/pages/grading/GradeVerificationPage.tsx:24",
         "apps/portal/src/hooks/useGradeVerification.ts:8",
-        "apps/portal/src/lib/api/grades/assessments.ts:212"
+        "apps/portal/src/lib/api/grades/assessments.ts:213"
       ],
       "allowlist_reason": null
     },
@@ -66582,7 +66582,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:228",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:229",
       "column": 9,
       "source_path": "/grades/assessments/{*}/verify-exam-officer",
       "expression": "backendApi.post(`/grades/assessments/${assessmentId}/verify-exam-officer`, {",
@@ -66590,7 +66590,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:80",
         "apps/portal/src/pages/grading/GradeVerificationPage.tsx:24",
         "apps/portal/src/hooks/useGradeVerification.ts:8",
-        "apps/portal/src/lib/api/grades/assessments.ts:223"
+        "apps/portal/src/lib/api/grades/assessments.ts:224"
       ],
       "allowlist_reason": null
     },
@@ -66603,7 +66603,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:237",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:238",
       "column": 9,
       "source_path": "/grades/assessments/{*}/release",
       "expression": "backendApi.post(`/grades/assessments/${assessmentId}/release`)",
@@ -66611,7 +66611,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:80",
         "apps/portal/src/pages/grading/GradeVerificationPage.tsx:24",
         "apps/portal/src/hooks/useGradeVerification.ts:8",
-        "apps/portal/src/lib/api/grades/assessments.ts:234"
+        "apps/portal/src/lib/api/grades/assessments.ts:235"
       ],
       "allowlist_reason": null
     },
@@ -66624,7 +66624,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:244",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:245",
       "column": 9,
       "source_path": "/grades/assessments/{*}/reject",
       "expression": "backendApi.post(`/grades/assessments/${assessmentId}/reject`, { reason })",
@@ -66632,7 +66632,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:80",
         "apps/portal/src/pages/grading/GradeVerificationPage.tsx:24",
         "apps/portal/src/hooks/useGradeVerification.ts:8",
-        "apps/portal/src/lib/api/grades/assessments.ts:240"
+        "apps/portal/src/lib/api/grades/assessments.ts:241"
       ],
       "allowlist_reason": null
     },
@@ -66645,7 +66645,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:254",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:255",
       "column": 9,
       "source_path": "/grades/assessments/{*}/reject",
       "expression": "backendApi.post(`/grades/assessments/${assessmentId}/reject`, {",
@@ -66653,7 +66653,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:80",
         "apps/portal/src/pages/grading/GradeVerificationPage.tsx:24",
         "apps/portal/src/hooks/useGradeVerification.ts:8",
-        "apps/portal/src/lib/api/grades/assessments.ts:247"
+        "apps/portal/src/lib/api/grades/assessments.ts:248"
       ],
       "allowlist_reason": null
     },
@@ -66687,7 +66687,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:274",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:275",
       "column": 26,
       "source_path": "/grades/assessments/{*}/import",
       "expression": "backendApi.post<GradeImportResult>(",
@@ -66695,7 +66695,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:80",
         "apps/portal/src/pages/grading/GradeVerificationPage.tsx:24",
         "apps/portal/src/hooks/useGradeVerification.ts:8",
-        "apps/portal/src/lib/api/grades/assessments.ts:270"
+        "apps/portal/src/lib/api/grades/assessments.ts:271"
       ],
       "allowlist_reason": null
     },
@@ -66708,7 +66708,7 @@
       "requirement_id": "BP-ASSESSMENT-READ-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:39",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:40",
       "column": 26,
       "source_path": "/assessments/{*}",
       "expression": "backendApi.get<Assessment>(`/assessments/${id}`)",
@@ -66716,7 +66716,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:80",
         "apps/portal/src/pages/grading/GradeVerificationPage.tsx:24",
         "apps/portal/src/hooks/useGradeVerification.ts:8",
-        "apps/portal/src/lib/api/grades/assessments.ts:38"
+        "apps/portal/src/lib/api/grades/assessments.ts:39"
       ],
       "allowlist_reason": null
     },
@@ -66729,7 +66729,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:47",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:48",
       "column": 26,
       "source_path": "/assessments/{*}",
       "expression": "backendApi.patch<Assessment>(",
@@ -66737,7 +66737,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:80",
         "apps/portal/src/pages/grading/GradeVerificationPage.tsx:24",
         "apps/portal/src/hooks/useGradeVerification.ts:8",
-        "apps/portal/src/lib/api/grades/assessments.ts:43"
+        "apps/portal/src/lib/api/grades/assessments.ts:44"
       ],
       "allowlist_reason": null
     },
@@ -66750,7 +66750,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:58",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:59",
       "column": 26,
       "source_path": "/assessments/{*}/status",
       "expression": "backendApi.patch<Assessment>(",
@@ -66758,7 +66758,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:80",
         "apps/portal/src/pages/grading/GradeVerificationPage.tsx:24",
         "apps/portal/src/hooks/useGradeVerification.ts:8",
-        "apps/portal/src/lib/api/grades/assessments.ts:54"
+        "apps/portal/src/lib/api/grades/assessments.ts:55"
       ],
       "allowlist_reason": null
     },
@@ -66771,7 +66771,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:66",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:67",
       "column": 9,
       "source_path": "/assessments/{*}",
       "expression": "backendApi.delete(`/assessments/${id}`)",
@@ -66779,7 +66779,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:80",
         "apps/portal/src/pages/grading/GradeVerificationPage.tsx:24",
         "apps/portal/src/hooks/useGradeVerification.ts:8",
-        "apps/portal/src/lib/api/grades/assessments.ts:65"
+        "apps/portal/src/lib/api/grades/assessments.ts:66"
       ],
       "allowlist_reason": null
     },
@@ -66792,7 +66792,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:72",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:73",
       "column": 26,
       "source_path": "/assessments/{*}/statistics",
       "expression": "backendApi.get<AssessmentGradeStatistics>(",
@@ -66800,7 +66800,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:80",
         "apps/portal/src/pages/grading/GradeVerificationPage.tsx:24",
         "apps/portal/src/hooks/useGradeVerification.ts:8",
-        "apps/portal/src/lib/api/grades/assessments.ts:69"
+        "apps/portal/src/lib/api/grades/assessments.ts:70"
       ],
       "allowlist_reason": null
     },
@@ -111720,14 +111720,14 @@
       "requirement_id": "BP-ASSESSMENT-READ-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/grades/assessments.ts:39",
+      "location": "apps/portal/src/lib/api/grades/assessments.ts:40",
       "column": 26,
       "source_path": "/assessments/{*}",
       "expression": "backendApi.get<Assessment>(`/assessments/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/teacher.routes.tsx:21",
         "apps/portal/src/pages/teacher/GradeEntryDetail.tsx:33",
-        "apps/portal/src/lib/api/grades/assessments.ts:38"
+        "apps/portal/src/lib/api/grades/assessments.ts:39"
       ],
       "allowlist_reason": null
     },

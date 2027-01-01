@@ -99,6 +99,9 @@ const GRANT_ONLY_ROUTES: readonly string[] = [
   '/settings/locale-policy/schema-variants',
   // J081 AC1: the linked learner record opens it, never a label.
   '/student/subject-options',
+  // operator release control
+  '/platform-admin/release-control',
+  '/platform-admin/operator-terms',
 ];
 
 export function isGrantOnlyRoute(path: string): boolean {

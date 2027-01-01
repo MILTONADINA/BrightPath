@@ -737,6 +737,11 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'saas.catalog.offer_approve',
     proofs: ['src/tenancy-lifecycle/commercial-offer.FR-008.spec.ts'],
   },
+  // b0101: a suspension is lifted by another operator.
+  {
+    id: 'saas.suspend.lift',
+    proofs: ['src/auth/role-grants/operator-release.http.spec.ts'],
+  },
   {
     id: 'profile.locale.admit',
     proofs: [
@@ -1479,6 +1484,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'provider.callback.reconcile',
   'api.replay.status.read',
   'api.replay.effect.reconcile',
+  // b0101 operator actions: pending, deny-only. no accepted review on file; ledger BM-402.
+  // One rostered operator acts; no text names a second actor.
+  'saas.trial.start',
+  'saas.suspend.apply',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

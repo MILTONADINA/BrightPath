@@ -152,6 +152,9 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Hiring Decisions", href: "/portal/staff/recruitment/decisions", icon: FactCheckIcon },
   { label: "Job Offers", href: "/portal/staff/recruitment/offers", icon: ForwardToInboxIcon },
   { label: "Hiring Conversion", href: "/portal/staff/recruitment/conversion", icon: PersonAddIcon },
+  // operator release control
+  { label: "Release control", href: "/platform-admin/release-control", icon: FactCheckIcon },
+  { label: "Trials and entitlements", href: "/platform-admin/operator-terms", icon: RuleIcon },
 ];
 
 export function addBoundScreenNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {

@@ -26,8 +26,7 @@ import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RecentReauthGuard } from '../auth/recent-reauth.guard';
 import { RequireMfaProof } from '../auth/mfa-proof.decorator';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   TenancyLifecycleActivateDto,
@@ -123,8 +122,7 @@ export class TenantSubscriptionTermsController {
   }
 
   @Post('trials')
-  @UseGuards(RolesGuard)
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @UseGuards(PlatformOperatorGrantGuard)
   @ApiOperation({
     summary:
       "Start a trial from an approved offer's trial terms (SAAS_TRIAL_START)",

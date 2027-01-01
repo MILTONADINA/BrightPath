@@ -332,6 +332,11 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/organization/institutions', 'institution_model.policy_version.read'],
       ['/settings/country', 'settings.country_profile.select'],
       ['/settings/locale', 'settings.labels.manage'],
+      // operator release control: BM-242 J028–J034, distinct pending bindings, no List C admission.
+      // merge-receipts/verifier-operator-release-192eb45455.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/platform-admin/release-control', 'release.manifest.read'],
+      ['/platform-admin/operator-terms', 'saas.trial.start'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

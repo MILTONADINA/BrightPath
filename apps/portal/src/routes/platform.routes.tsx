@@ -90,6 +90,9 @@ const CancellationTerms = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/
 const CountryProfileCatalogue = lazyWithRetry(() => import("@/pages/platform/country-profiles/CountryProfileCataloguePage"), "CountryProfileCatalogue");
 const OperationEvidence = lazyWithRetry(() => import("@/pages/platform/operation-evidence/OperationEvidence"), "OperationEvidence");
 
+// operator release control
+const OperatorTerms = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/platform/OperatorTerms"), "OperatorTerms");
+
 export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/country-profiles", CountryProfileCatalogue),
   // operator claims and signals
@@ -195,4 +198,6 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform/saas-lifecycle/subscriptions", SaasSubscriptionConsole),
   rbacRoute("/platform/saas-lifecycle/release-operations", ReleaseOperationsViewer),
   rbacRoute("/platform/job-schedules", JobSchedulesPage),
+  // operator release control
+  rbacRoute("/platform-admin/operator-terms", OperatorTerms),
 ];

@@ -506,6 +506,10 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/platform/tenants/:tenantId/slug-claims',
   'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm',
   'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release',
+  // b0101 operator actions: pending, deny-only. no accepted review on file; ledger BM-402.
+  'POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions',
+  'POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions/:suspensionId/lift',
+  'POST /api/v1/platform/tenants/:tenantId/trials',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/profile/budgets',

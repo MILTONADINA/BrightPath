@@ -147,6 +147,15 @@ export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'platform.feature_catalogue.list',
   // P5-44: the country profile catalogue screen.
   'platform.country_profile.publish',
+  // b0101 operator actions: menu vocabulary, answered by roster and grant.
+  'release.manifest.read',
+  'release.cohort.read',
+  'release.manifest.draft',
+  'release.manifest.admit',
+  'release.manifest.transition',
+  'saas.trial.start',
+  'saas.suspend.apply',
+  'saas.suspend.lift',
 ]);
 
 /**

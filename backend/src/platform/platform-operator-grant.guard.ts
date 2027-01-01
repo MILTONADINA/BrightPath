@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
+import { isImpersonatedRequest } from '../common/request-identity';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { holdsLivePlatformOperator } from '../auth/role-grants/role-grant.resolver';
 import { PrismaService } from '../prisma/prisma.service';

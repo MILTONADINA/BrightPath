@@ -2803,6 +2803,29 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
     ledger: 'BM-242',
   },
+  // operator release control: BM-242 J032/J034, distinct pending bindings, no List C admission.
+  // merge-receipts/verifier-operator-release-192eb45455.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'saas.trial.start',
+    requirement: 'BP-OPERATOR-START-TRIAL-001',
+    binding: 'POST /api/v1/platform/tenants/:tenantId/trials',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'saas.suspend.apply',
+    requirement: 'BP-OPERATOR-SUSPEND-TERMS-001',
+    binding:
+      'POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'saas.suspend.lift',
+    requirement: 'BP-OPERATOR-LIFT-TERMS-001',
+    binding:
+      'POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions/:suspensionId/lift',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

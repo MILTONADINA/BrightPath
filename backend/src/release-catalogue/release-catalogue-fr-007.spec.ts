@@ -1293,6 +1293,12 @@ const PINNED: Record<string, string> = {
   'recruitment.staff.candidate.list':
     'GET /api/v1/recruitment/staff-candidates',
   'recruitment.staff.offer.list': 'GET /api/v1/recruitment/offers',
+  // b0101 operator actions: pending, deny-only. no accepted review on file; ledger BM-402.
+  'saas.trial.start': 'POST /api/v1/platform/tenants/:tenantId/trials',
+  'saas.suspend.apply':
+    'POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions',
+  'saas.suspend.lift':
+    'POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions/:suspensionId/lift',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

@@ -2513,9 +2513,6 @@ POST /api/v1/platform/tenants/:id/archive
 POST /api/v1/platform/tenants/:id/restore
 POST /api/v1/platform/tenants/:tenantId/deletion-plans/:planId/execute
 POST /api/v1/platform/tenants/:tenantId/subscription
-POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions
-POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions/:suspensionId/lift
-POST /api/v1/platform/tenants/:tenantId/trials
 POST /api/v1/platform/transfer-requests/:id/review
 POST /api/v1/platform/webhooks/:id/test
 POST /api/v1/preprimary/students/:studentId/daily-report

@@ -26,6 +26,8 @@ export type OperatorScreenCapability =
   | 'saas.feature_catalog.draft'
   | 'saas.feature_catalog.publish'
   | 'platform.country_profile.publish'
+  | 'saas.trial.start'
+  | 'saas.suspend'
   | PlatformOperationsCapability;
 
 /** Each operator screen's operation id and the capability its route asks for. */
@@ -49,6 +51,15 @@ export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   'platform.feature_catalogue.list': 'saas.feature_catalog.draft',
   // P5-44: the country profile catalogue screen.
   'platform.country_profile.publish': 'platform.country_profile.publish',
+  // b0101 operator actions: each id asks what its route asks.
+  'release.manifest.read': 'release.manifest.read',
+  'release.cohort.read': 'release.cohort.read',
+  'release.manifest.draft': 'release.manifest.draft',
+  'release.manifest.admit': 'release.manifest.admit',
+  'release.manifest.transition': 'release.manifest.transition',
+  'saas.trial.start': 'saas.trial.start',
+  'saas.suspend.apply': 'saas.suspend',
+  'saas.suspend.lift': 'saas.suspend',
 });
 
 /** A second duty that works on the same screen. */

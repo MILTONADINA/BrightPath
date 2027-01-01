@@ -356,6 +356,10 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'tvet.regulator_authority_draft.publish',
       'tvet.regulator_authority_version.list',
       'university.curriculum_rule_version.list',
+      // b0101 operator actions: pending, deny-only. no accepted review on file; ledger BM-402.
+      'saas.suspend.apply',
+      'saas.suspend.lift',
+      'saas.trial.start',
     ]);
     for (const entry of retained) {
       expect(

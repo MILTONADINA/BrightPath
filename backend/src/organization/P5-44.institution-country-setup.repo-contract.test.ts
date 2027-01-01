@@ -687,24 +687,31 @@ describe('institution set-up by stored school grants', () => {
   });
 
   it('lets only the recorded tenant owner create an institution, and two people classify it', async () => {
+    const schools = 'organization/schools';
+    const group = { name: 'Two Campuses', intent_id: randomUUID() };
+    await send(holder, 'post', `${schools}/groups`, group).expect(403);
+    await elevate(owner);
+    const root = await send(
+      owner,
+      'post',
+      `${schools}/groups`,
+      group,
+      group.intent_id,
+    ).expect(201);
     const body = {
       intent_id: randomUUID(),
-      name: 'Second Campus',
-      institution_type: 'SECONDARY',
+      group_root_id: root.body.data.id as string,
+      display_name: 'Second Campus',
+      school_type: 'secondary',
       institution_level: 'secondary',
     };
-    const key = randomUUID();
-    await send(holder, 'post', 'organization/institutions', body).expect(403);
-    await send(owner, 'post', 'organization/institutions', body, key).expect(
-      403,
-    );
-    await elevate(owner);
+    await send(holder, 'post', schools, body, body.intent_id).expect(403);
     const made = await send(
       owner,
       'post',
-      'organization/institutions',
+      schools,
       body,
-      key,
+      body.intent_id,
     ).expect(201);
 
     // The new campus: its administrator, two hires, and duties given there.
@@ -727,7 +734,7 @@ describe('institution set-up by stored school grants', () => {
     const publications = institution(campus, 'taxonomy-publications');
     const draft = {
       intent_id: randomUUID(),
-      base_version_no: 1,
+      base_version_no: 0,
       institution_type: 'SECONDARY',
     };
     await send(holder, 'post', drafts, draft).expect(403);
@@ -754,7 +761,7 @@ describe('institution set-up by stored school grants', () => {
     // A tier the profile has not admitted stays refused (FR-003).
     await send(holder, 'post', drafts, {
       intent_id: randomUUID(),
-      base_version_no: 2,
+      base_version_no: 1,
       institution_type: 'UNIVERSITY',
     }).expect(404);
     const listed = await send(
@@ -762,7 +769,7 @@ describe('institution set-up by stored school grants', () => {
       'get',
       institution(campus, 'taxonomy-versions'),
     ).expect(200);
-    expect(listed.body.data.items).toHaveLength(2);
+    expect(listed.body.data.items).toHaveLength(1);
     expect(listed.body.data.pagination).toBe('LIVE_KEYSET');
     await send(nobody, 'get', institution(campus, 'taxonomy-versions')).expect(
       403,

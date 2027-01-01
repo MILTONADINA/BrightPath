@@ -68,6 +68,7 @@ CREATE TABLE public.lms_governed_record_items (
   tenant_id uuid NOT NULL,
   organization_id uuid NOT NULL,
   record_id uuid NOT NULL,
+  version_no integer NOT NULL CHECK (version_no > 0),
   item_kind varchar(30) NOT NULL CHECK (item_kind IN ('contribution', 'safeguarding_evidence')),
   contribution_id uuid NOT NULL,
   CONSTRAINT lms_governed_record_items_key UNIQUE (tenant_id, organization_id, record_id, item_kind, contribution_id),

@@ -139,16 +139,20 @@ export async function grantSchoolAdministrator(
   });
 }
 
-export function classifySchool(
+/** The next version of the school's classification; sign-up writes the first. */
+export async function classifySchool(
   prisma: PrismaService,
   tenantId: string,
   schoolId: string,
 ) {
+  const earlier = await prisma.institution_taxonomy_versions.count({
+    where: { tenant_id: tenantId, organization_id: schoolId },
+  });
   return prisma.institution_taxonomy_versions.create({
     data: {
       tenant_id: tenantId,
       organization_id: schoolId,
-      version_no: 1,
+      version_no: earlier + 1,
       institution_type: 'PRIMARY',
       operation_id: 'fixture',
       intent_id: randomUUID(),

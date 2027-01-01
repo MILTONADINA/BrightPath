@@ -119,7 +119,12 @@ export async function appendRecord(
   }));
   if (items.length)
     await tx.lms_governed_record_items.createMany({
-      data: items.map((item) => ({ ...scope, record_id: row.id, ...item })),
+      data: items.map((item) => ({
+        ...scope,
+        record_id: row.id,
+        version_no: row.version_no,
+        ...item,
+      })),
     });
   await writeAuditWithFact(tx, {
     data: {

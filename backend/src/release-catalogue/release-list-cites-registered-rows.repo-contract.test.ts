@@ -2598,6 +2598,211 @@ const PENDING_REGISTRATION = [
   // (BP-ATTENDANCE-CORRECT-001, list A), so citing it would let a release root
   // admit them. Each cites its own id and is on no release list.
   // Ledger BM-224. CTO ruling 2026-12-29, owner confirms before main
+  // Landing of 2027-01-01: each operation cites its own pending id, is on no release
+  // list and is refused until the owner registers the row. Ledger BM-242.
+  // no accepted review on file
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'alumni.contribution.linkable_payment.list',
+    requirement: 'alumni.contribution.linkable_payment.list',
+    binding: 'GET /api/v1/alumni/contributions/finance-links/payments',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.contribution.link-finance',
+    requirement: 'alumni.contribution.link-finance',
+    binding: 'POST /api/v1/alumni/contributions/finance-links',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'file.evidence_hold.manage',
+    requirement: 'PENDING-J163',
+    binding: 'GET /api/v1/governed/evidence-holds',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'file.evidence_hold.draft',
+    requirement: 'PENDING-J163',
+    binding: 'POST /api/v1/governed/evidence-holds/draft',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'file.evidence_hold.publish',
+    requirement: 'PENDING-J163',
+    binding: 'POST /api/v1/governed/evidence-holds/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'file.evidence_hold.withdraw',
+    requirement: 'PENDING-J163',
+    binding: 'POST /api/v1/governed/evidence-holds/withdraw',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'ops.webhook_retention.manage',
+    requirement: 'PENDING-J198',
+    binding: 'GET /api/v1/governed/webhook-retention',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'ops.webhook_retention.draft',
+    requirement: 'PENDING-J198',
+    binding: 'POST /api/v1/governed/webhook-retention/draft',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'ops.webhook_retention.publish',
+    requirement: 'PENDING-J198',
+    binding: 'POST /api/v1/governed/webhook-retention/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'ops.webhook_retention.withdraw',
+    requirement: 'PENDING-J198',
+    binding: 'POST /api/v1/governed/webhook-retention/withdraw',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'ops.job_retention.manage',
+    requirement: 'PENDING-J202',
+    binding: 'GET /api/v1/governed/job-retention',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'ops.job_retention.draft',
+    requirement: 'PENDING-J202',
+    binding: 'POST /api/v1/governed/job-retention/draft',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'ops.job_retention.publish',
+    requirement: 'PENDING-J202',
+    binding: 'POST /api/v1/governed/job-retention/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'ops.job_retention.withdraw',
+    requirement: 'PENDING-J202',
+    binding: 'POST /api/v1/governed/job-retention/withdraw',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.regulator_authority_draft.create',
+    requirement: 'BP-TVET-AUTHORITY-DATA-001',
+    binding: 'POST /api/v1/tvet/regulators/:id/authority-drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.accreditor_vocabulary_draft.create',
+    requirement: 'BP-TVET-AUTHORITY-DATA-001',
+    binding: 'POST /api/v1/tvet/accreditors/:id/vocabulary-drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.certification_rule_draft.create',
+    requirement: 'BP-TVET-AUTHORITY-DATA-001',
+    binding: 'POST /api/v1/tvet/programmes/:id/certification-rule-drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.regulator_authority_draft.publish',
+    requirement: 'BP-TVET-AUTHORITY-DATA-001',
+    binding:
+      'POST /api/v1/tvet/regulator-authority-drafts/:draftId/publications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.regulator_authority_draft.end',
+    requirement: 'BP-TVET-AUTHORITY-DATA-001',
+    binding: 'POST /api/v1/tvet/regulator-authority-drafts/:draftId/endings',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.accreditor_vocabulary_draft.publish',
+    requirement: 'BP-TVET-AUTHORITY-DATA-001',
+    binding:
+      'POST /api/v1/tvet/accreditor-vocabulary-drafts/:draftId/publications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.accreditor_vocabulary_draft.end',
+    requirement: 'BP-TVET-AUTHORITY-DATA-001',
+    binding: 'POST /api/v1/tvet/accreditor-vocabulary-drafts/:draftId/endings',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.certification_rule_draft.publish',
+    requirement: 'BP-TVET-AUTHORITY-DATA-001',
+    binding:
+      'POST /api/v1/tvet/certification-rule-drafts/:draftId/publications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.certification_rule_draft.end',
+    requirement: 'BP-TVET-AUTHORITY-DATA-001',
+    binding: 'POST /api/v1/tvet/certification-rule-drafts/:draftId/endings',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.regulator_authority_draft.list',
+    requirement: 'BP-TVET-AUTHORITY-DATA-001',
+    binding: 'GET /api/v1/tvet/regulator-authority-drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.accreditor_vocabulary_draft.list',
+    requirement: 'BP-TVET-AUTHORITY-DATA-001',
+    binding: 'GET /api/v1/tvet/accreditor-vocabulary-drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.certification_rule_draft.list',
+    requirement: 'BP-TVET-AUTHORITY-DATA-001',
+    binding: 'GET /api/v1/tvet/certification-rule-drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.certification_rule_programme.list',
+    requirement: 'BP-TVET-AUTHORITY-DATA-001',
+    binding: 'GET /api/v1/tvet/certification-rule-programmes',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.regulator_authority_version.list',
+    requirement: 'BP-TVET-AUTHORITY-DATA-001',
+    binding: 'GET /api/v1/tvet/regulator-authority-versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.accreditor_vocabulary_version.list',
+    requirement: 'BP-TVET-AUTHORITY-DATA-001',
+    binding: 'GET /api/v1/tvet/accreditor-vocabulary-versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.certification_rule_version.list',
+    requirement: 'BP-TVET-AUTHORITY-DATA-001',
+    binding: 'GET /api/v1/tvet/programmes/:id/certification-rule-versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.curriculum_rule_version.list',
+    requirement: 'BP-CURRICULUM-RULE-READ-001',
+    binding: 'GET /api/v1/university/programmes/:id/curriculum-rule-versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'enrolment.prerequisite.list',
+    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
+    binding: 'GET /api/v1/enrolment-prerequisites',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'enrolment.prerequisite-policy.published-kinds',
+    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
+    binding: 'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

@@ -1031,9 +1031,10 @@ describe('FR-025 round 3: the live duty decides inside the write', () => {
       return {
         m,
         capability: certification,
-        path: `/tvet/programmes/${program.id}/certification-rule-versions`,
-        payload: { ...common, ...rule },
-        count: () => prisma.certification_rule_versions.count({ where: scope }),
+        // One person drafts; the version itself needs a second person.
+        path: `/tvet/programmes/${program.id}/certification-rule-drafts`,
+        payload: { ...common, ...rule, source_document_date: '2025-11-30' },
+        count: () => prisma.tvet_rule_drafts.count({ where: scope }),
       };
     const selected = await prisma.certification_rule_versions.create({
       data: { ...version, ...rule, programme_id: program.id },

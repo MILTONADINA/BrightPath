@@ -53,8 +53,13 @@ describe('feature 33 governed records on the whole migration chain', () => {
   let stop: () => Promise<void>;
   const tenants = [randomUUID(), randomUUID()];
   const schools = [randomUUID(), randomUUID(), randomUUID()];
+  // One provider session per person and tenant; each proved its second factor.
+  const sessions = new Map<string, string>();
+  const sessionOf = (userId: string, school: number) =>
+    sessions.get(`${userId}:${school === 2 ? 1 : 0}`);
   const actor = (userId: string, school = 0) => ({
     userId,
+    sessionId: sessionOf(userId, school),
     tenantId: tenants[school === 2 ? 1 : 0],
     schoolId: schools[school],
   });
@@ -88,6 +93,18 @@ describe('feature 33 governed records on the whole migration chain', () => {
         prisma.$executeRaw`INSERT INTO public.organizations (id,tenant_id,name,type,is_active) VALUES (${school}::uuid,${tenant}::uuid,'fixture','school',true)`,
         prisma.$executeRaw`INSERT INTO public.schools (tenant_id,organization_id,name,type,level) VALUES (${tenant}::uuid,${school}::uuid,'fixture','k12','secondary')`,
       ]);
+    }
+    for (const person of [drafterId, approverId]) {
+      await prisma.$executeRaw`INSERT INTO public.bff_session_principals (user_id) VALUES (${person}::uuid) ON CONFLICT (user_id) DO NOTHING`;
+      for (const index of tenants.keys()) {
+        const session = randomUUID();
+        sessions.set(`${person}:${index}`, session);
+        await prisma.$executeRaw`
+          INSERT INTO public.auth_mfa_elevations
+            (subject_user_id, provider_session_id, factor_id, principal_epoch, elevated_at)
+          SELECT ${person}::uuid, ${session}, ${randomUUID()}, epoch, clock_timestamp()
+            FROM public.bff_session_principals WHERE user_id = ${person}::uuid`;
+      }
     }
   }, 600000);
 

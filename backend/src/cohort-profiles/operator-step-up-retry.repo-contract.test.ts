@@ -232,7 +232,12 @@ const WRITES: [string, string, () => object, () => Promise<number>][] = [
       intent_id: randomUUID(),
       base_version: 0,
       reason: 'separate preparing from approving',
-      pairs: [{ operation_a: 'a.prepare', operation_b: 'a.approve' }],
+      pairs: [
+        {
+          operation_a: 'institution_model.taxonomy_version.append',
+          operation_b: 'tvet.certification_rule.version',
+        },
+      ],
     }),
     () => db.prisma.access_duty_platform_rule_drafts.count(),
   ],

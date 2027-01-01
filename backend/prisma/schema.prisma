@@ -32196,6 +32196,7 @@ model lms_governed_record_items {
   tenant_id       String               @db.Uuid
   organization_id String               @db.Uuid
   record_id       String               @db.Uuid
+  version_no      Int
   item_kind       String               @db.VarChar(30)
   contribution_id String               @db.Uuid
   record          lms_governed_records @relation(fields: [record_id], references: [id], onDelete: Cascade, onUpdate: NoAction)

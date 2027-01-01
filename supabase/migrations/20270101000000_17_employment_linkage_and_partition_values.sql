@@ -53,7 +53,7 @@ ALTER TABLE public.hr_partition_performance
 ALTER TABLE public.hr_partition_compensation
   ALTER COLUMN payload_ciphertext DROP NOT NULL,
   ADD COLUMN IF NOT EXISTS currency char(3) CHECK (currency ~ '^[A-Z]{3}$'),
-  ADD COLUMN IF NOT EXISTS amount_minor bigint CHECK (amount_minor >= 0),
+  ADD COLUMN IF NOT EXISTS pay_amount_minor bigint CHECK (pay_amount_minor >= 0),
   ADD COLUMN IF NOT EXISTS pay_period varchar(10)
     CHECK (pay_period IN ('month', 'week', 'day', 'hour')),
   ADD COLUMN IF NOT EXISTS actor_id uuid,

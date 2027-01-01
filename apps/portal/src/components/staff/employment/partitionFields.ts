@@ -42,7 +42,7 @@ export const PARTITION_FIELDS: Record<StaffDataPartition, readonly PartitionFiel
   ],
   compensation: [
     { name: 'currency', label: 'Currency code (three letters)', maxLength: 3 },
-    { name: 'amount_minor', label: 'Amount in minor units (for example cents)', type: 'minor' },
+    { name: 'pay_amount_minor', label: 'Amount in minor units (for example cents)', type: 'minor' },
     { name: 'pay_period', label: 'Paid per', options: ['month', 'week', 'day', 'hour'] },
   ],
   bank_tax: [

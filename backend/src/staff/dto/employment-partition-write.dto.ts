@@ -109,7 +109,7 @@ export class EmploymentPartitionWriteDto {
   @IsInt()
   @Min(0)
   @Max(Number.MAX_SAFE_INTEGER)
-  amount_minor?: number;
+  pay_amount_minor?: number;
 
   @ApiPropertyOptional({ enum: ['month', 'week', 'day', 'hour'] })
   @IsOptional()

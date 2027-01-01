@@ -21120,7 +21120,7 @@ model hr_partition_compensation {
   classification     String   @db.VarChar(40)
   payload_ciphertext String?
   currency           String?  @db.Char(3)
-  amount_minor       BigInt?
+  pay_amount_minor   BigInt?
   pay_period         String?  @db.VarChar(10)
   actor_id           String?  @db.Uuid
   intent_id          String?  @db.Uuid

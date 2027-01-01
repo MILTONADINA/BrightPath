@@ -24,7 +24,7 @@ export const PARTITION_FIELDS: Record<
   health: { accommodation: 'secret', review_on: 'date' },
   conduct: { record_kind: 'text', occurred_on: 'date' },
   performance: { rating: 'text', reviewed_on: 'date' },
-  compensation: { currency: 'text', amount_minor: 'minor', pay_period: 'text' },
+  compensation: { currency: 'text', pay_amount_minor: 'minor', pay_period: 'text' },
   bank_tax: {
     bank_name: 'text',
     account_number: 'secret',

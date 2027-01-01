@@ -241771,7 +241771,7 @@
             "description": "ISO 4217 code",
             "example": "KES"
           },
-          "amount_minor": {
+          "pay_amount_minor": {
             "type": "number",
             "description": "Whole minor currency units"
           },

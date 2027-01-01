@@ -1740,7 +1740,7 @@
       "classification": "non-additive",
       "lines": [
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
-        "Revert first the later migrations that mention these objects (20261110124338_lms_assignment_model, 20261110124456_66_lms_content_policy_intent, 20261118180010_lms_provenance_lms_content_publication_capability, 20261118180110_lms_accommodation_refs_partition_pointer, 20261126235000_scoped_access_path_indexes).",
+        "Revert first the later migrations that mention these objects (20261110124338_lms_assignment_model, 20261110124456_66_lms_content_policy_intent, 20261118180010_lms_provenance_lms_content_publication_capability, 20261118180110_lms_accommodation_refs_partition_pointer, 20261126235000_scoped_access_path_indexes, 20261230031153_lms_governance_versions).",
         "Reversal is a new migration that runs these steps in this order, so that each object goes only after everything that depends on it.",
         "First it undoes the changes to earlier objects: remove trigger course_materials_source_guard from course_materials, remove constraint course_materials_publication_state_chk from course_materials, remove constraint course_materials_anchor_exactly_one_chk from course_materials, remove constraint course_materials_source_exactly_one_chk from course_materials, remove constraint course_materials_type_source_chk from course_materials, remove constraint course_materials_class_scope_fk from course_materials, remove constraint course_materials_scope_key from course_materials, remove column course_materials.source_kind (its values are lost), remove column course_materials.category (its values are lost), remove column course_materials.description_locale (its values are lost), remove column course_materials.uploader_assignment_version (its values are lost), remove column course_materials.publication_state (its values are lost), remove column course_materials.publication_version_no (its values are lost).",
         "Then it removes the tables lms_moderation_partitions, lms_research_partitions, lms_accommodation_partitions, lms_answer_key_partitions, lms_material_guardian_grants, lms_material_publication_versions, lms_external_resource_registry, lms_capability_profile, lms_content_policies, then the functions bp_lms_material_source_guard(), bp_lms_append_only_guard().",
@@ -2269,7 +2269,7 @@
       "classification": "non-additive",
       "lines": [
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
-        "Revert first the later migrations that mention these objects (20261118160000_op_rls_close_classification, 20261118180080_lms_provenance_69_lms_offline_experience).",
+        "Revert first the later migrations that mention these objects (20261118160000_op_rls_close_classification, 20261118180080_lms_provenance_69_lms_offline_experience, 20261230031153_lms_governance_versions).",
         "Reversal is a new migration that runs these steps in this order, so that each object goes only after everything that depends on it.",
         "First it undoes the changes to earlier objects: remove index idx_offline_packs_authorization_id, remove column offline_packs.authorization_id (its values are lost).",
         "Then it removes the tables lms_channel_authorizations, lms_transfer_limits, lms_media_representations, lms_measurement_evidence, lms_offline_quiz_proofs, lms_offline_leases, lms_offline_authorizations, then the functions bpb_lms_offline_reject_change(), bpb_lms_offline_lease_guard().",
@@ -2570,7 +2570,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables transfer_in_records, handover_packets, transfer_stages, transfer_sagas, progression_batch_items, progression_batches, progression_reentries, progression_decision_corrections, progression_decisions, learner_memberships, progression_policy_versions, then the functions bp_learner_membership_append_only(), progression_policy_versions_guard(), learner_memberships_close_only(), progression_decisions_guard(), progression_batch_items_outcome_once(), transfer_sagas_state_only().",
-        "Revert first, newest first, the later migrations that depend on these objects (20261229204200_progression_policy_intent_typed_answer, 20261229204100_progression_policy_drafter, 20261229204000_progression_policy_publication, 20261126235000_scoped_access_path_indexes).",
+        "Revert first, newest first, the later migrations that depend on these objects (20261230031207_progression_policy_references, 20261229204200_progression_policy_intent_typed_answer, 20261229204100_progression_policy_drafter, 20261229204000_progression_policy_publication, 20261126235000_scoped_access_path_indexes).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },

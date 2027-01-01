@@ -21,6 +21,12 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { outcomeReplayView } from './alumni-outcome-act.helper';
+import {
+  killSwitchRunner,
+  withdrawRunner,
+} from './alumni-metric-runners.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { StoredSchoolCapabilityGuard } from '../auth/role-grants/stored-school-capability.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
@@ -96,6 +102,7 @@ export class AlumniMetricsController {
   }
 
   @Post(':metricId/withdraw')
+  @ReplayedThrough(outcomeReplayView('METRIC_WITHDRAW', CAP.METRIC_WITHDRAW))
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.METRIC_WITHDRAW })
   @ApiOperation({
     summary:
@@ -109,10 +116,18 @@ export class AlumniMetricsController {
     @Req() req: RoleScopedRequest,
   ): Promise<AlumniOutcomesMetricWithdrawnDto> {
     const ctx = resolveAlumniOutcomesContext(req, dto.organization_id);
-    return this.metrics.withdraw(ctx, metricId, dto);
+    return this.metrics.withdraw(
+      ctx,
+      metricId,
+      dto,
+      withdrawRunner(req, ctx, metricId, dto),
+    );
   }
 
   @Post(':metricId/kill-switch')
+  @ReplayedThrough(
+    outcomeReplayView('METRIC_KILL_SWITCH', CAP.METRIC_KILL_SWITCH),
+  )
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.METRIC_KILL_SWITCH })
   @ApiOperation({ summary: 'Engage the metric kill switch (containment)' })
   @ApiParam({ name: 'metricId', format: 'uuid' })
@@ -123,6 +138,11 @@ export class AlumniMetricsController {
     @Req() req: RoleScopedRequest,
   ): Promise<AlumniOutcomesMetricKillSwitchDto> {
     const ctx = resolveAlumniOutcomesContext(req, dto.organization_id);
-    return this.metrics.engageKillSwitch(ctx, metricId, dto.expected_version);
+    return this.metrics.engageKillSwitch(
+      ctx,
+      metricId,
+      dto.expected_version,
+      killSwitchRunner(req, ctx, metricId, dto),
+    );
   }
 }

@@ -3,8 +3,7 @@
  * dashboards. Administrative counts elsewhere on the dashboard are Records,
  * not Outcomes. Measures the backend used to answer with zero placeholders
  * (`mentors: 0`, `publicProfiles: 0`) have no approved definition and read
- * "Not measured" here. There is no metric-definition list endpoint, so only
- * metrics activated in this session are read back (nothing is stored locally).
+ * "Not measured" here. Activated measures come from the school's paged list.
  */
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
@@ -13,8 +12,9 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
-import { useQuery } from '@tanstack/react-query';
-import { getAlumniMetric, type MetricActivation } from '@/lib/api/alumni-outcomes';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { getAlumniMetric } from '@/lib/api/alumni-outcomes';
+import { listAlumniMetrics } from '@/lib/api/alumni-outcome-lists';
 import { MetricTile } from './MetricTile';
 import { MetricAdminActions } from './MetricAdminActions';
 import { MetricActivationForm } from './MetricActivationForm';
@@ -74,16 +74,31 @@ function ActiveMetricTile({
 
 export function AlumniOutcomeTilesSection() {
   const { orgId, isAdmin, isOnline } = useOutcomeScope();
-  const [sessionMetrics, setSessionMetrics] = useState<SessionMetric[]>([]);
+  const [overrides, setOverrides] = useState<Record<string, SessionMetric>>({});
+  const listed = useInfiniteQuery({
+    queryKey: ['alumni-outcomes', 'metrics', orgId],
+    queryFn: ({ pageParam }) => listAlumniMetrics(orgId as string, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+    enabled: !!orgId && isOnline,
+    retry: false,
+  });
+  const metrics: SessionMetric[] = (listed.data?.pages ?? [])
+    .flatMap((page) => page.data ?? [])
+    .map((row) => {
+      const local = overrides[`${orgId}:${row.id}`];
+      return local && local.version > row.version
+        ? local
+        : { id: row.id, name: row.name, version: row.version, withdrawn: row.state === 'WITHDRAWN' };
+    });
   const [showForm, setShowForm] = useState(false);
 
-  const onActivated = (res: MetricActivation, name: string) => {
-    setSessionMetrics((list) =>
-      list.some((m) => m.id === res.id) ? list : [...list, { id: res.id, name, version: res.version, withdrawn: false }]);
+  const onActivated = () => {
     setShowForm(false);
+    void listed.refetch();
   };
   const replace = (next: SessionMetric) =>
-    setSessionMetrics((list) => list.map((m) => (m.id === next.id ? next : m)));
+    setOverrides((all) => ({ ...all, [`${orgId}:${next.id}`]: next }));
 
   return (
     <Box component="section" aria-labelledby="alumni-outcomes-heading" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -95,6 +110,9 @@ export function AlumniOutcomeTilesSection() {
           </Link>
           <Link component={RouterLink} to="/alumni/outcomes/geography" sx={{ minHeight: 24, display: 'inline-flex', alignItems: 'center' }}>
             Alumni geography
+          </Link>
+          <Link component={RouterLink} to="/alumni/journeys" sx={{ minHeight: 24, display: 'inline-flex', alignItems: 'center' }}>
+            Alumni journeys
           </Link>
           <Link component={RouterLink} to="/alumni/outcomes/receipts/enter" sx={{ minHeight: 24, display: 'inline-flex', alignItems: 'center' }}>
             Enter outcome receipts
@@ -112,10 +130,18 @@ export function AlumniOutcomeTilesSection() {
         {UNDEFINED_OUTCOME_MEASURES.map((title) => (
           <MetricTile key={title} title={title} metric={null} isAdmin={isAdmin} />
         ))}
-        {orgId && sessionMetrics.map((m) => (
+        {orgId && metrics.map((m) => (
           <ActiveMetricTile key={m.id} orgId={orgId} metric={m} isAdmin={isAdmin} isOnline={isOnline} onChange={replace} />
         ))}
       </Box>
+      {listed.isError && (
+        <OutcomeErrorNotice error={listed.error} label="the measures" onRetry={() => void listed.refetch()} />
+      )}
+      {listed.hasNextPage && (
+        <Box>
+          <Button onClick={() => void listed.fetchNextPage()}>More measures</Button>
+        </Box>
+      )}
       {isAdmin && !orgId && <OutcomeStateNotice state="no-scope" label="alumni outcomes" />}
       {isAdmin && orgId && (
         <Box>

@@ -21,6 +21,8 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { outcomeReplayView, outcomeRunner } from './alumni-outcome-act.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { StoredSchoolCapabilityGuard } from '../auth/role-grants/stored-school-capability.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
@@ -77,6 +79,7 @@ export class AlumniChaptersController {
   }
 
   @Post(':chapterId/approve')
+  @ReplayedThrough(outcomeReplayView('CHAPTER_APPROVE', CAP.CHAPTER_APPROVE))
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.CHAPTER_APPROVE })
   @ApiOperation({
     summary: 'Approve a chapter (approver must differ from creator)',
@@ -89,7 +92,21 @@ export class AlumniChaptersController {
     @Req() req: RoleScopedRequest,
   ): Promise<AlumniOutcomesChapterViewDto> {
     const ctx = resolveAlumniOutcomesContext(req, dto.organization_id);
-    return this.chapters.approve(ctx, chapterId, dto);
+    return this.chapters.approve(
+      ctx,
+      chapterId,
+      dto,
+      outcomeRunner(req, ctx, {
+        act: 'CHAPTER_APPROVE',
+        capability: CAP.CHAPTER_APPROVE,
+        intentId: dto.intent_id,
+        content: {
+          chapterId,
+          approval_ref: dto.approval_ref,
+          reviewed_digest: dto.reviewed_digest,
+        },
+      }),
+    );
   }
 
   @Get()

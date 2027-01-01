@@ -30,6 +30,8 @@ const definition = {
 };
 const digest = requestDigest(definition);
 
+import { directRun } from './alumni-outcomes.spec-helper';
+
 describe('AlumniMetricsService edges', () => {
   it('denies an incomplete activation and replays or races a complete one', async () => {
     const findFirst = jest
@@ -186,20 +188,28 @@ describe('AlumniMetricsService edges', () => {
       unboundEvidence(),
     );
     await expect(
-      service.withdraw(ctx, 'm1', {
-        organization_id: 'school-1',
-        expected_version: 1,
-        reason_code: 'CORRECTION_ISSUED',
-        correction_ref: 'c1',
-      }),
+      service.withdraw(
+        ctx,
+        'm1',
+        {
+          organization_id: 'school-1',
+          expected_version: 1,
+          reason_code: 'CORRECTION_ISSUED',
+          correction_ref: 'c1',
+          intent_id: 'intent-1',
+        },
+        directRun,
+      ),
     ).resolves.toEqual({ id: 'm1', state: 'WITHDRAWN', version: 2 });
     await expect(
-      service.engageKillSwitch(ctx, 'missing', 1),
+      service.engageKillSwitch(ctx, 'missing', 1, directRun),
     ).rejects.toBeInstanceOf(DomainException);
-    await expect(service.engageKillSwitch(ctx, 'm1', 1)).rejects.toBeInstanceOf(
-      DomainException,
-    );
-    await expect(service.engageKillSwitch(ctx, 'm1', 3)).resolves.toEqual({
+    await expect(
+      service.engageKillSwitch(ctx, 'm1', 1, directRun),
+    ).rejects.toBeInstanceOf(DomainException);
+    await expect(
+      service.engageKillSwitch(ctx, 'm1', 3, directRun),
+    ).resolves.toEqual({
       id: 'm1',
       kill_switch_engaged: true,
       version: 4,

@@ -32158,6 +32158,21 @@ model alumni_evidence_act_intents {
   @@schema("public")
 }
 
+model alumni_outcome_act_intents {
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String   @db.Uuid
+  actor_id        String   @db.Uuid
+  act             String   @db.VarChar(40)
+  request_digest  String   @db.VarChar(64)
+  result_id       String   @db.Uuid
+  result_version  Int      @default(0)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, intent_id])
+  @@schema("public")
+}
+
 model lms_governed_records {
   operation_id    String
   id              String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

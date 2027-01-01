@@ -769,3 +769,10 @@ The employment report, the geography report and reads, and regulator submit and 
   4. **Use.** Submission and publication read only a verified receipt whose data still matches its digest. The publisher is neither the enterer nor the definition's author. A snapshot older than 90 days is stale.
   5. **Acts.** Each entry, verification, submission and publication stores one intent with the person, school, act and content in the writing transaction. The live grant and second factor are read again there, and on a replayed answer.
   6. **Not built.** Journey evidence (FR-007) has no recorded source for its consent, privacy and recovery evidence, so no journey receipt is written and journey publication stays refused. Wire prerequisites (FR-018) and settlement are unchanged.
+
+## Screens, picked lists and containment acts (FR-020, PROVISIONAL)
+
+- **FR-020** (BP-BLUEPRINT-0726-001 .. 0728-001): Chapter approval, metric withdrawal and the metric kill switch MUST each carry one intent id, store it with person, school, act and content in the writing transaction, and read the live grant and second factor again there and on a replayed answer. The same intent with other content MUST be refused. Chapter approval MUST carry the digest of the version the approver reviewed and MUST refuse a changed one.
+- Metric definitions and frozen cohorts are picked from paged lists (at most 100) under `alumni.outcomes.metric.read` and `alumni.outcomes.cohort.freeze`. The cohort list carries no cohort size. The employment report, whose id is retired, stays refused.
+- The chapter, metric, cohort and journey screens open from the alumni outcomes section. No role label decides what they offer.
+- Not yet met: chapter creation, metric activation and cohort freeze keep one intent per content but do not re-read the grant and second factor inside the writing transaction.

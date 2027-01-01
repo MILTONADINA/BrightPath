@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { OutcomeRunner } from './alumni-outcome-act.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -117,6 +118,7 @@ export class AlumniMetricsService {
     ctx: AlumniOutcomesContext,
     metricId: string,
     dto: AlumniOutcomesWithdrawMetricDto,
+    run: OutcomeRunner,
   ): Promise<{ id: string; state: 'WITHDRAWN'; version: number }> {
     return transitionAlumniMetric(
       this.prisma,
@@ -131,6 +133,7 @@ export class AlumniMetricsService {
       },
       'alumni.metric.withdrawn',
       { reason_code: dto.reason_code },
+      run,
     ).then((version) => ({
       id: metricId,
       state: 'WITHDRAWN' as const,
@@ -143,6 +146,7 @@ export class AlumniMetricsService {
     ctx: AlumniOutcomesContext,
     metricId: string,
     expectedVersion: number,
+    run: OutcomeRunner,
   ): Promise<{ id: string; kill_switch_engaged: true; version: number }> {
     const version = await transitionAlumniMetric(
       this.prisma,
@@ -154,6 +158,7 @@ export class AlumniMetricsService {
       },
       'alumni.metric.kill_switch_engaged',
       {},
+      run,
     );
     return { id: metricId, kill_switch_engaged: true, version };
   }

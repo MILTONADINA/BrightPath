@@ -125,6 +125,10 @@ export class AlumniOutcomesWithdrawMetricDto {
   @IsUUID()
   organization_id!: string;
 
+  @ApiProperty({ format: 'uuid', description: 'One intent per act' })
+  @IsUUID()
+  intent_id!: string;
+
   @ApiProperty({
     maximum: 2147483647,
     minimum: 1,
@@ -149,6 +153,10 @@ export class AlumniOutcomesKillSwitchDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   organization_id!: string;
+
+  @ApiProperty({ format: 'uuid', description: 'One intent per act' })
+  @IsUUID()
+  intent_id!: string;
 
   @ApiProperty({ maximum: 2147483647, minimum: 1 })
   @Transform(({ value }) => Number(value))

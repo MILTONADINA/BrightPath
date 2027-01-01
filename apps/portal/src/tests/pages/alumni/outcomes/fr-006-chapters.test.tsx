@@ -9,7 +9,7 @@ import { ChapterPanel } from '@/pages/alumni/outcomes/ChapterPanel';
 import type { AlumniChapter } from '@/lib/api/alumni-outcomes';
 import { envelopeError, ORG, renderWithProviders } from './outcome-test-utils';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ getCurrentOrganizationId: () => null, hasAnyRole: () => false }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'person' }, getCurrentOrganizationId: () => null, hasAnyRole: () => false }) }));
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: vi.fn(), post: vi.fn() } }));
 import { backendApi } from '@/lib/api/backendApi';
@@ -21,7 +21,7 @@ function chapter(overrides: Partial<AlumniChapter> = {}): AlumniChapter {
   return {
     id: CHAPTER_ID, name: 'Mombasa alumni', region_level: 'REGION', region_code: 'KE-28',
     international: false, state: 'PENDING_APPROVAL', implementation: 'NOT_ACTIVE',
-    inferred_members: 0, wire_authority: false, ...overrides,
+    inferred_members: 0, wire_authority: false, reviewed_digest: 'a'.repeat(64), ...overrides,
   };
 }
 
@@ -65,7 +65,12 @@ describe('FR-006 regional chapters', () => {
     await waitFor(() => expect(post).toHaveBeenCalled());
     const [url, body, config] = post.mock.calls[0];
     expect(url).toBe(`/alumni/chapters/${CHAPTER_ID}/approve`);
-    expect(body).toEqual({ organization_id: ORG, approval_ref: 'BOARD-2026-11' });
+    expect(body).toEqual({
+      organization_id: ORG,
+      approval_ref: 'BOARD-2026-11',
+      reviewed_digest: 'a'.repeat(64),
+      intent_id: config.headers['Idempotency-Key'],
+    });
     expect(typeof config.headers['Idempotency-Key']).toBe('string');
   });
 

@@ -1,19 +1,17 @@
 /**
  * Employment outcomes report (staff only; FR-003 / FR-004 / US-49.2).
- * Route: /alumni/outcomes/employment. The report is read for one frozen
- * cohort id (there is no cohort-list endpoint yet; the id may arrive as
- * ?cohort=<uuid>). Online only: nothing is cached or saved locally.
+ * Route: /alumni/outcomes/employment. Cohorts are frozen here and picked from
+ * the school's paged list; one may also arrive as ?cohort=<uuid>. Online only.
  */
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useQuery } from '@tanstack/react-query';
 import { classifyAlumniOutcomesError, getAlumniEmploymentReport } from '@/lib/api/alumni-outcomes';
+import { CohortWorkspace } from './CohortWorkspace';
 import { EmploymentReportBody } from './EmploymentReportBody';
 import { PLATFORM_MIN_COHORT } from './CountTable.helpers';
 import { OutcomeStateNotice } from './OutcomeStates';
@@ -25,7 +23,6 @@ export default function EmploymentOutcomesReport() {
   const { orgId, isOnline } = useOutcomeScope();
   const [params, setParams] = useSearchParams();
   const initial = params.get('cohort') ?? '';
-  const [draft, setDraft] = useState(initial);
   const [cohortId, setCohortId] = useState(UUID.test(initial) ? initial : '');
 
   const query = useQuery({
@@ -34,13 +31,6 @@ export default function EmploymentOutcomesReport() {
     enabled: !!orgId && !!cohortId && isOnline,
     retry: false,
   });
-
-  const submit = () => {
-    const id = draft.trim();
-    if (!UUID.test(id)) return;
-    setCohortId(id);
-    setParams({ cohort: id }, { replace: true });
-  };
 
   let body: JSX.Element;
   if (!orgId) body = <OutcomeStateNotice state="no-scope" label="the report" />;
@@ -76,18 +66,17 @@ export default function EmploymentOutcomesReport() {
           One approved research or regulatory cohort. Nonrespondents stay in the denominator and are shown separately.
         </Typography>
       </Box>
-      <Paper variant="outlined" sx={{ p: 2 }}>
-        <Box component="form" aria-label="Choose a cohort" sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'flex-start' }}
-          onSubmit={(e) => { e.preventDefault(); submit(); }}>
-          <TextField size="small" label="Frozen cohort id" value={draft} onChange={(e) => setDraft(e.target.value)}
-            error={draft.trim() !== '' && !UUID.test(draft.trim())}
-            helperText={draft.trim() !== '' && !UUID.test(draft.trim()) ? 'Enter the cohort id (a UUID).' : ' '}
-            sx={{ minWidth: 320 }} />
-          <Button type="submit" variant="contained" disabled={!UUID.test(draft.trim())} sx={{ minHeight: 40 }}>
-            Show report
-          </Button>
-        </Box>
-      </Paper>
+      {orgId && isOnline && (
+        <CohortWorkspace
+          key={orgId}
+          orgId={orgId}
+          cohortId={cohortId}
+          onPick={(id) => {
+            setCohortId(id);
+            setParams({ cohort: id }, { replace: true });
+          }}
+        />
+      )}
       <Paper variant="outlined" sx={{ p: 2 }} aria-live="polite">{body}</Paper>
     </Box>
   );

@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import type { OutcomeRunner } from './alumni-outcome-act.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -13,51 +15,17 @@ import {
   isUniqueViolation,
   requestDigest,
 } from './alumni-outcomes-intent.helper';
-import { chapterImplementationClaim } from './alumni-geography.helper';
+import {
+  approveChapter,
+  findChapter,
+  view,
+  VIEW,
+} from './alumni-chapter-approval.helper';
 import type {
   AlumniOutcomesApproveChapterDto,
   AlumniOutcomesChapterListQueryDto,
   AlumniOutcomesCreateChapterDto,
 } from './dto/alumni-outcomes-geography.dto';
-
-const VIEW = {
-  id: true,
-  name: true,
-  region_level: true,
-  region_code: true,
-  international: true,
-  state: true,
-  approval_ref: true,
-  request_digest: true,
-} as const;
-
-type ChapterRow = {
-  id: string;
-  name: string;
-  region_level: string;
-  region_code: string;
-  international: boolean;
-  state: string;
-  approval_ref: string | null;
-};
-
-/**
- * Members are never inferred: no projection, setting or location writes a
- * member, so the view carries no member list and no implementation claim.
- */
-function view(row: ChapterRow) {
-  return {
-    id: row.id,
-    name: row.name,
-    region_level: row.region_level,
-    region_code: row.region_code,
-    international: row.international,
-    state: row.state,
-    implementation: chapterImplementationClaim(row),
-    inferred_members: 0 as const,
-    wire_authority: false as const,
-  };
-}
 
 /** FR-006 / FR-008: separately approved chapters with purpose grants. */
 @Injectable()
@@ -118,51 +86,18 @@ export class AlumniChaptersService {
     ctx: AlumniOutcomesContext,
     chapterId: string,
     dto: AlumniOutcomesApproveChapterDto,
+    run: OutcomeRunner,
   ) {
-    return this.prisma.$transaction(async (tx) => {
-      const current = await tx.alumni_chapters.findFirst({
-        where: { ...leafWhere(ctx), id: chapterId },
-        select: { ...VIEW, created_by: true },
-      });
-      if (!current) {
-        throw new DomainException(
-          ErrorCode.RESOURCE_NOT_FOUND,
-          'Chapter not found.',
-        );
-      }
-      if (current.created_by === ctx.actorId) {
-        throw new DomainException(
-          ErrorCode.ALUMNI_CHAPTER_APPROVAL_REQUIRED,
-          'A chapter needs approval by someone other than its creator.',
-        );
-      }
-      if (current.state === 'APPROVED') return view(current);
-      const updated = await tx.alumni_chapters.updateMany({
-        where: { ...leafWhere(ctx), id: chapterId, state: 'PENDING_APPROVAL' },
-        data: {
-          state: 'APPROVED',
-          approval_ref: dto.approval_ref,
-          approved_by: ctx.actorId,
-          approved_at: new Date(),
-          updated_at: new Date(),
-        },
-      });
-      if (updated.count !== 1) {
-        throw new DomainException(
-          ErrorCode.ALUMNI_OUTCOMES_VERSION_CONFLICT,
-          'The chapter changed; reload and retry.',
-        );
-      }
-      await auditAlumniOutcomes(tx, ctx, 'alumni.chapter.approved', {
-        type: 'alumni_chapter',
-        id: chapterId,
-      });
-      return view({
-        ...current,
-        state: 'APPROVED',
-        approval_ref: dto.approval_ref,
-      });
-    });
+    return this.prisma.$transaction((tx) =>
+      run(
+        tx,
+        async () => ({
+          resultId: chapterId,
+          value: await approveChapter(tx, ctx, chapterId, dto),
+        }),
+        async () => view(await findChapter(tx, ctx, chapterId)),
+      ),
+    );
   }
 
   async list(

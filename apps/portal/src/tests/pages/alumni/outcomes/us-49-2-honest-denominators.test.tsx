@@ -25,21 +25,30 @@ beforeEach(() => {
 
 describe('US-49.2 employment and salary outcomes use honest denominators', () => {
   it('a staff member chooses a cohort and reads an honest, suppressed, bounded report', async () => {
-    get.mockResolvedValueOnce({ data: employmentFixture() });
+    const cohort = {
+      id: COHORT, purpose: 'RESEARCH', period_start: '2025-01-01', period_end: '2025-12-31',
+      graduation_year_from: 2020, graduation_year_to: 2024,
+    };
+    get.mockImplementation(async (url: string) =>
+      url === '/alumni/outcomes/cohorts'
+        ? { data: { data: [cohort], next_cursor: null } }
+        : { data: employmentFixture() },
+    );
     renderWithProviders(<EmploymentOutcomesReport />, '/alumni/outcomes/employment');
 
     // Given no cohort chosen: no request and an explicit empty state.
     expect(screen.getByText('Nothing to show yet')).toBeInTheDocument();
-    expect(get).not.toHaveBeenCalled();
+    const reportReads = () => get.mock.calls.filter(([url]) => url === '/alumni/outcomes/employment');
+    expect(reportReads()).toHaveLength(0);
 
     // When I choose the frozen cohort that includes nonrespondents.
-    fireEvent.change(screen.getByLabelText(/Frozen cohort id/), { target: { value: COHORT } });
-    fireEvent.click(screen.getByRole('button', { name: 'Show report' }));
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Frozen cohort' }));
+    fireEvent.click(await screen.findByRole('option', { name: /graduates 2020 to 2024/ }));
 
     // Then the report binds cohort, period, provenance and selection-bias limits.
     expect(await screen.findByText(/Graduate tracer survey 2025 v2/)).toBeInTheDocument();
     expect(screen.getByText(/Respondents skew toward alumni living in Nairobi/)).toBeInTheDocument();
-    expect(get.mock.calls[0][1].params).toEqual({ organization_id: ORG, cohort_id: COHORT });
+    expect(reportReads()[0][1].params).toEqual({ organization_id: ORG, cohort_id: COHORT });
 
     // And nonresponse is reported distinctly within the approved denominator.
     const status = screen.getByRole('table', { name: 'Employment status (approved denominator)' });

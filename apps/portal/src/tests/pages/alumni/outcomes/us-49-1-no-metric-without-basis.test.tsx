@@ -26,6 +26,14 @@ beforeEach(() => {
 
 describe('US-49.1 no metric is collected or called complete without its basis', () => {
   it('denies a partial definition, never labels an unevidenced value complete, and withdraws on correction', async () => {
+    // The school's paged list holds a measure only once it is activated.
+    const listed: object[] = [];
+    let detail: object = {};
+    get.mockImplementation(async (url: string) =>
+      url === '/alumni/outcomes/metrics'
+        ? { data: { data: [...listed], next_cursor: null } }
+        : { data: detail },
+    );
     renderWithProviders(<AlumniOutcomeTilesSection />);
 
     // Given a dashboard with no approved definition: Not measured, no zero.
@@ -42,10 +50,11 @@ describe('US-49.1 no metric is collected or called complete without its basis', 
     expect(screen.getAllByTestId('alumni-metric-tile')).toHaveLength(initial.length);
 
     // And a completed definition whose value lacks nonresponse evidence is Incomplete, not Complete.
-    post.mockResolvedValueOnce({ data: { id: METRIC, state: 'ACTIVE', version: 1 } });
-    get.mockResolvedValueOnce({
-      data: metricFixture({ name: 'Further study rate', completeness: 'INCOMPLETE', nonresponse_count: null, version: 1 }),
+    post.mockImplementationOnce(async () => {
+      listed.push({ id: METRIC, name: 'Further study rate', state: 'ACTIVE', version: 1, kill_switch_engaged: false });
+      return { data: { id: METRIC, state: 'ACTIVE', version: 1 } };
     });
+    detail = metricFixture({ name: 'Further study rate', completeness: 'INCOMPLETE', nonresponse_count: null, version: 1 });
     fireEvent.change(screen.getByLabelText(/nonresponse rule/), { target: { value: 'Nonrespondents stay in the denominator' } });
     fireEvent.click(screen.getByRole('button', { name: 'Activate metric' }));
     expect(await screen.findByLabelText('Further study rate: Incomplete')).toBeInTheDocument();
@@ -53,7 +62,7 @@ describe('US-49.1 no metric is collected or called complete without its basis', 
 
     // And the correction withdraws the unsupported claim (revocation, not edit).
     post.mockResolvedValueOnce({ data: { id: METRIC, state: 'WITHDRAWN', version: 2 } });
-    get.mockResolvedValueOnce({ data: metricFixture({ completeness: 'NOT_MEASURED', numerator: null, denominator: null, nonresponse_count: null, state: 'WITHDRAWN', version: 2 }) });
+    detail = metricFixture({ completeness: 'NOT_MEASURED', numerator: null, denominator: null, nonresponse_count: null, state: 'WITHDRAWN', version: 2 });
     fireEvent.change(screen.getByLabelText(/Correction record reference/), { target: { value: 'CR-9' } });
     fireEvent.click(screen.getByRole('button', { name: 'Withdraw claim' }));
     await waitFor(() => expect(screen.getByLabelText('Further study rate: Withdrawn')).toBeInTheDocument());

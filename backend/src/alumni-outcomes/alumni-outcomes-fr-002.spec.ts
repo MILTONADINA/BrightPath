@@ -14,7 +14,11 @@ import {
   MetricValueView,
   projectMetricRead,
 } from './alumni-metric-definition.helper';
-import { COMPLETE_DEFINITION, CTX } from './alumni-outcomes.spec-helper';
+import {
+  COMPLETE_DEFINITION,
+  CTX,
+  directRun,
+} from './alumni-outcomes.spec-helper';
 const DEF: MetricDefinitionView = {
   ...COMPLETE_DEFINITION,
   state: 'ACTIVE',
@@ -79,12 +83,18 @@ describe('FR-002 completeness labels and claim withdrawal', () => {
       prismaClientDouble(prisma),
       unboundEvidence(),
     );
-    const res = await service.withdraw(CTX, 'm-1', {
-      organization_id: 'o-1',
-      expected_version: 1,
-      reason_code: 'SOURCE_EVIDENCE_MISSING',
-      correction_ref: 'COR-1',
-    });
+    const res = await service.withdraw(
+      CTX,
+      'm-1',
+      {
+        organization_id: 'o-1',
+        expected_version: 1,
+        reason_code: 'SOURCE_EVIDENCE_MISSING',
+        correction_ref: 'COR-1',
+        intent_id: 'intent-1',
+      },
+      directRun,
+    );
     expect(res).toEqual({ id: 'm-1', state: 'WITHDRAWN', version: 2 });
     const call = tx.alumni_metric_definitions.updateMany.mock.calls[0][0];
     expect(call.where).toEqual({
@@ -118,11 +128,11 @@ describe('FR-002 completeness labels and claim withdrawal', () => {
       prismaClientDouble(prisma),
       unboundEvidence(),
     );
-    await expect(service.engageKillSwitch(CTX, 'm-1', 3)).rejects.toMatchObject(
-      {
-        code: ErrorCode.ALUMNI_OUTCOMES_VERSION_CONFLICT,
-      },
-    );
+    await expect(
+      service.engageKillSwitch(CTX, 'm-1', 3, directRun),
+    ).rejects.toMatchObject({
+      code: ErrorCode.ALUMNI_OUTCOMES_VERSION_CONFLICT,
+    });
   });
 
   it('administrative statistics carry no mentors/publicProfiles zeros', async () => {

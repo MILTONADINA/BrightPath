@@ -382,6 +382,9 @@ async function issue(w: World, capability: string, personId: string) {
   });
 }
 
+const intents = (tenantId: string) =>
+  prisma.alumni_outcome_act_intents.count({ where: { tenant_id: tenantId } });
+
 const chapter = (organizationId: string) => ({
   organization_id: organizationId,
   intent_id: randomUUID(),
@@ -392,14 +395,21 @@ const chapter = (organizationId: string) => ({
   purpose_grant_ref: 'purpose-grant-1',
   cohort_grant_ref: 'cohort-grant-1',
 });
-const approval = (organizationId: string) => ({
+const approval = (
+  organizationId: string,
+  reviewed: string = reviewedDigest,
+  intent: string = randomUUID(),
+) => ({
   organization_id: organizationId,
+  intent_id: intent,
   approval_ref: 'board-minute-4',
+  reviewed_digest: reviewed,
 });
 
 let w: World;
 let approver: string;
 let chapterId: string;
+let reviewedDigest: string;
 
 beforeAll(async () => {
   w = await world();
@@ -431,6 +441,7 @@ describe('stored holders of the alumni outcome operations, from an empty school'
     as(w, w.staff);
     const made = await post('/alumni/chapters', chapter(w.a)).expect(201);
     chapterId = String(made.body.id);
+    reviewedDigest = String(made.body.reviewed_digest);
     expect(made.body.state).toBe('PENDING_APPROVAL');
     await post(`/alumni/chapters/${chapterId}/approve`, approval(w.a)).expect(
       403,
@@ -453,20 +464,41 @@ describe('stored holders of the alumni outcome operations, from an empty school'
       201,
     );
     as(w, approver);
-    const key = randomUUID();
-    const stepUp = await post(
-      `/alumni/chapters/${chapterId}/approve`,
-      approval(w.a),
-      key,
-    ).expect(403);
+    const path = `/alumni/chapters/${chapterId}/approve`;
+    const body = approval(w.a);
+    const key = body.intent_id;
+    const stepUp = await post(path, body, key).expect(403);
     expect(JSON.stringify(stepUp.body)).toContain('STEP_UP');
+    // The proof runs out between the guard and the write: no row, free key.
     as(w, approver, true);
-    const approved = await post(
-      `/alumni/chapters/${chapterId}/approve`,
-      approval(w.a),
-      key,
-    ).expect(201);
+    acting.lapses = true;
+    await post(path, body, key).expect(403);
+    // The grant is read again on the writing transaction.
+    const real = holding.holdsCapability;
+    const spy = jest
+      .spyOn(holding, 'holdsCapability')
+      .mockImplementation((...args) =>
+        args[5] === prisma ? real(...args) : Promise.resolve(false),
+      );
+    as(w, approver, true);
+    await post(path, body, key).expect(403);
+    spy.mockRestore();
+    as(w, approver, true);
+    const stale = await post(path, approval(w.a, 'f'.repeat(64))).expect(409);
+    expect(stale.body.code).toBe('ALUMNI.OUTCOMES.VERSION_CONFLICT');
+    expect(await intents(w.tenantId)).toBe(0);
+    as(w, approver, true);
+    const approved = await post(path, body, key).expect(201);
     expect(approved.body.state).toBe('APPROVED');
+    // Same intent with other content is refused, also without the header.
+    as(w, approver, true);
+    await request(app.getHttpServer())
+      .post(path)
+      .send({ ...body, approval_ref: 'another-minute' })
+      .expect(409);
+    as(w, approver, true);
+    await request(app.getHttpServer()).post(path).send(body).expect(201);
+    expect(await intents(w.tenantId)).toBe(1);
   });
 
   it('lists the chapter to the named reader and to no other school or support session', async () => {
@@ -843,5 +875,165 @@ describe('FR-019 receipts: one holder enters, another verifies, over HTTP', () =
     ).expect(200);
     expect(measures.body.data).toHaveLength(1);
     await get(`${base}?organization_id=${r.b}`).expect(403);
+  });
+});
+
+describe('metric withdrawal and kill switch: one intent, authority read again', () => {
+  let m: World;
+  let author: string;
+  let holder: string;
+  let metricId: string;
+
+  const path = (act: 'withdraw' | 'kill-switch') =>
+    `/alumni/outcomes/metrics/${metricId}/${act}`;
+  const withdrawal = (organizationId: string, version = 2) => ({
+    organization_id: organizationId,
+    intent_id: randomUUID(),
+    expected_version: version,
+    reason_code: 'CORRECTION_ISSUED',
+    correction_ref: 'COR-1',
+  });
+  const kill = () => ({
+    organization_id: m.a,
+    intent_id: randomUUID(),
+    expected_version: 1,
+  });
+
+  beforeAll(async () => {
+    m = await world();
+    author = await person(m.tenantId, [m.a]);
+    holder = await person(m.tenantId, [m.a]);
+    for (const [capability, who] of [
+      ['alumni.outcomes.metric.activate', author],
+      ['alumni.outcomes.metric.withdraw', holder],
+      ['alumni.outcomes.metric.kill_switch', holder],
+      ['alumni.outcomes.metric.read', holder],
+    ]) {
+      expect((await issue(m, capability, who)).status).toBe(201);
+    }
+    as(m, author, true);
+    const made = await post('/alumni/outcomes/metrics', {
+      organization_id: m.a,
+      intent_id: randomUUID(),
+      name: 'Further study',
+      event_inventory_ref: 'inventory',
+      purpose: 'RESEARCH',
+      legal_basis_ref: 'basis',
+      population: 'alumni',
+      denominator_rule: 'consented',
+      nonresponse_rule: 'separate',
+      window: 'current',
+      retention: 'one year',
+      min_cohort: 10,
+      access_rule: 'staff',
+      correction_route: 'office',
+      kill_switch_owner_ref: 'head',
+    }).expect(201);
+    metricId = String(made.body.id);
+  });
+
+  it('lists the metric to the reader only, and never another school', async () => {
+    as(m, holder, true);
+    const listed = await get(
+      `/alumni/outcomes/metrics?organization_id=${m.a}`,
+    ).expect(200);
+    expect(listed.body.data).toEqual([
+      {
+        id: metricId,
+        name: 'Further study',
+        state: 'ACTIVE',
+        version: 1,
+        kill_switch_engaged: false,
+      },
+    ]);
+    await get(`/alumni/outcomes/metrics?organization_id=${m.b}`).expect(403);
+    as(m, author, true);
+    await get(`/alumni/outcomes/metrics?organization_id=${m.a}`).expect(403);
+    await get(`/alumni/outcomes/cohorts?organization_id=${m.a}`).expect(403);
+  });
+
+  it('refuses no grant, label, other school, other tenant and support', async () => {
+    const labelled = await person(m.tenantId, [m.a]);
+    await prisma.user_roles.create({
+      data: {
+        user_id: labelled,
+        tenant_id: m.tenantId,
+        organization_id: m.a,
+        role: 'admin',
+      },
+    });
+    for (const who of [m.staff, labelled, author]) {
+      as(m, who, true);
+      await post(path('kill-switch'), kill()).expect(403);
+    }
+    as(m, holder, true);
+    await post(path('kill-switch'), {
+      ...kill(),
+      organization_id: m.b,
+    }).expect(403);
+    acting.actorSub = randomUUID();
+    await post(path('kill-switch'), kill()).expect(403);
+    const outsider = await person(w.tenantId, [w.a]);
+    expect(
+      (await issue(w, 'alumni.outcomes.metric.kill_switch', outsider)).status,
+    ).toBe(201);
+    as(w, outsider, true);
+    await post(path('kill-switch'), { ...kill(), organization_id: w.a }).expect(
+      404,
+    );
+    expect(await intents(m.tenantId)).toBe(0);
+  });
+
+  it.each(['kill-switch', 'withdraw'] as const)(
+    '%s: second factor, live grant, one intent, guarded replay',
+    async (act) => {
+      const body = act === 'kill-switch' ? kill() : withdrawal(m.a);
+      const key = body.intent_id;
+      as(m, holder);
+      const unproven = await post(path(act), body, key).expect(403);
+      expect(JSON.stringify(unproven.body)).toContain('STEP_UP');
+      as(m, holder, true);
+      acting.lapses = true;
+      await post(path(act), body, key).expect(403);
+      const real = holding.holdsCapability;
+      const spy = jest
+        .spyOn(holding, 'holdsCapability')
+        .mockImplementation((...args) =>
+          args[5] === prisma ? real(...args) : Promise.resolve(false),
+        );
+      as(m, holder, true);
+      await post(path(act), body, key).expect(403);
+      spy.mockRestore();
+      const before = await intents(m.tenantId);
+      as(m, holder, true);
+      const done = await post(path(act), body, key).expect(201);
+      as(m, holder, true);
+      await request(app.getHttpServer())
+        .post(path(act))
+        .send({ ...body, expected_version: 9 })
+        .expect(409);
+      as(m, holder, true);
+      const again = await request(app.getHttpServer())
+        .post(path(act))
+        .send(body)
+        .expect(201);
+      expect(again.body).toEqual(done.body);
+      expect(await intents(m.tenantId)).toBe(before + 1);
+    },
+  );
+
+  it('gives no stored answer once the grant is withdrawn', async () => {
+    const body = withdrawal(m.a, 3);
+    as(m, holder, true);
+    await post(path('withdraw'), body, body.intent_id).expect(201);
+    await prisma.access_grants.updateMany({
+      where: { tenant_id: m.tenantId, principal_id: holder, role: null },
+      data: {
+        effective_from: new Date(Date.now() - 2 * DAY),
+        effective_to: new Date(Date.now() - DAY),
+      },
+    });
+    as(m, holder, true);
+    await post(path('withdraw'), body, body.intent_id).expect(403);
   });
 });

@@ -54,7 +54,7 @@ describe('FR-002 completeness, withdrawal and zero placeholders', () => {
     expect(screen.getByTestId('alumni-metric-tile')).toHaveAttribute('data-label', 'Withdrawn');
   });
 
-  it('withdraw posts a revocation with an Idempotency-Key and no undeclared intent_id field', async () => {
+  it('withdraw posts a revocation with an Idempotency-Key and the same intent_id', async () => {
     post.mockResolvedValueOnce({ data: { id: METRIC, state: 'WITHDRAWN', version: 2 } });
     const onWithdrawn = vi.fn();
     renderWithProviders(
@@ -65,7 +65,13 @@ describe('FR-002 completeness, withdrawal and zero placeholders', () => {
     await waitFor(() => expect(onWithdrawn).toHaveBeenCalledWith(2));
     const [url, body, config] = post.mock.calls[0];
     expect(url).toBe(`/alumni/outcomes/metrics/${METRIC}/withdraw`);
-    expect(body).toEqual({ organization_id: ORG, expected_version: 1, reason_code: 'CORRECTION_ISSUED', correction_ref: 'CR-2026-07' });
+    expect(body).toEqual({
+      organization_id: ORG,
+      intent_id: config.headers['Idempotency-Key'],
+      expected_version: 1,
+      reason_code: 'CORRECTION_ISSUED',
+      correction_ref: 'CR-2026-07',
+    });
     expect(typeof config.headers['Idempotency-Key']).toBe('string');
   });
 

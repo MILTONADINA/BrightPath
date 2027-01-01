@@ -3,13 +3,12 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { type AlumniOutcomesError, type MetricDefinitionElement } from '@/lib/api/alumni-outcomes';
 import type { OutcomeScope, OutcomeViewState } from './OutcomeStates';
 
-const ADMIN_ROLES = ['admin', 'principal'];
-
 export function useOutcomeScope(): OutcomeScope {
   const auth = useAuth();
   const isOnline = useOnlineStatus();
   const orgId = auth.getCurrentOrganizationId?.() ?? null;
-  const isAdmin = auth.hasAnyRole?.(ADMIN_ROLES) ?? false;
+  // No role label decides what is offered: the server admits a stored grant or refuses.
+  const isAdmin = true;
   return { orgId, isAdmin, isOnline };
 }
 

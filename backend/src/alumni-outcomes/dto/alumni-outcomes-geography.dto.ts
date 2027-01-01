@@ -89,6 +89,17 @@ export class AlumniOutcomesApproveChapterDto {
   @IsUUID()
   organization_id!: string;
 
+  @ApiProperty({ format: 'uuid', description: 'One intent per approval' })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiProperty({
+    maxLength: 64,
+    description: 'Digest of the chapter version the approver reviewed',
+  })
+  @Matches(/^[0-9a-f]{64}$/)
+  reviewed_digest!: string;
+
   @ApiProperty({
     maxLength: 200,
     description: 'Separate approval record reference',

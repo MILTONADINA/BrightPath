@@ -46,6 +46,8 @@ describe('alumni geography dtos', () => {
     const approval = plainToInstance(AlumniOutcomesApproveChapterDto, {
       organization_id: UUID,
       approval_ref: 'approval-1',
+      intent_id: UUID,
+      reviewed_digest: 'a'.repeat(64),
     });
     expect(await validate(approval)).toHaveLength(0);
   });

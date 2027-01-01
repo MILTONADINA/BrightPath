@@ -1,3 +1,4 @@
+import type { OutcomeRunner } from './alumni-outcome-act.helper';
 import type { MetricDefinitionInput } from './alumni-metric-definition.helper';
 
 /** A definition binding every FR-001 element (test fixture). */
@@ -17,3 +18,7 @@ export const COMPLETE_DEFINITION: MetricDefinitionInput = {
 };
 
 export const CTX = { tenantId: 't-1', organizationId: 'o-1', actorId: 'u-1' };
+
+/** Runs the write directly; the stored-holder suite proves the real runner. */
+export const directRun: OutcomeRunner = async (_tx, write) =>
+  (await write()).value;

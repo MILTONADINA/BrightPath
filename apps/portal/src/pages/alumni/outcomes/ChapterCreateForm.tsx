@@ -4,7 +4,7 @@
  * grant reference are accepted; the chapter is created "Not active" pending
  * separate approval and never receives inferred members.
  */
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -12,9 +12,9 @@ import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useContentIntent } from '@/pages/alumni/outcomes-receipts/useContentIntent';
 import {
-  classifyAlumniOutcomesError, createAlumniChapter, newIntentId,
+  classifyAlumniOutcomesError, createAlumniChapter,
   type AlumniCreateChapterInput,
 } from '@/lib/api/alumni-outcomes';
 
@@ -25,23 +25,17 @@ const EMPTY: AlumniCreateChapterInput = {
 };
 
 export function ChapterCreateForm({ orgId, onCreated }: { orgId: string; onCreated: () => void }) {
-  const qc = useQueryClient();
   const [form, setForm] = useState<AlumniCreateChapterInput>(EMPTY);
-  const intent = useRef<string | null>(null);
-  const create = useMutation({
-    mutationFn: (input: AlumniCreateChapterInput) => {
-      intent.current ??= newIntentId();
-      return createAlumniChapter(orgId, intent.current, input);
-    },
-    onSuccess: () => {
-      intent.current = null;
+  const create = useContentIntent<{ org: string; input: AlumniCreateChapterInput }>(
+    'chapter-create',
+    async (v, intent) => {
+      await createAlumniChapter(v.org, intent, v.input);
       setForm(EMPTY);
-      void qc.invalidateQueries({ queryKey: ['alumni-outcomes', 'chapters', orgId] });
       onCreated();
     },
-  });
+    ['alumni-outcomes', 'chapters', orgId],
+  );
   const set = <K extends keyof AlumniCreateChapterInput>(k: K, v: AlumniCreateChapterInput[K]) => {
-    intent.current = null;
     setForm((f) => ({ ...f, [k]: v }));
   };
   const code = form.region_code.trim().toUpperCase();
@@ -55,8 +49,11 @@ export function ChapterCreateForm({ orgId, onCreated }: { orgId: string; onCreat
         e.preventDefault();
         if (!valid) return;
         create.mutate({
-          ...form, name: form.name.trim(), region_code: code,
-          purpose_grant_ref: form.purpose_grant_ref.trim(), cohort_grant_ref: form.cohort_grant_ref.trim(),
+          org: orgId,
+          input: {
+            ...form, name: form.name.trim(), region_code: code,
+            purpose_grant_ref: form.purpose_grant_ref.trim(), cohort_grant_ref: form.cohort_grant_ref.trim(),
+          },
         });
       }}
       sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
@@ -88,7 +85,7 @@ export function ChapterCreateForm({ orgId, onCreated }: { orgId: string; onCreat
           {failure === 'OFFLINE'
             ? 'You are offline. Nothing was sent and nothing is saved locally.'
             : failure === 'DENIED'
-              ? 'Your role cannot create chapters.'
+              ? 'You do not hold the grant to create chapters.'
               : failure === 'DISABLED'
                 ? 'Chapter creation is not available in this release.'
                 : 'The chapter was not confirmed. Retry; the same request will be replayed.'}

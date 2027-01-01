@@ -25,6 +25,8 @@ const row = {
   request_digest: digest,
 };
 
+import { directRun } from './alumni-outcomes.spec-helper';
+
 describe('AlumniChaptersService edges', () => {
   it('replays a faithful create and recovers a unique race', async () => {
     const findFirst = jest
@@ -109,33 +111,46 @@ describe('AlumniChaptersService edges', () => {
       $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
     };
     const service = new AlumniChaptersService(prisma as never);
-    const dto = { organization_id: 'school-1', approval_ref: 'appr-1' };
-    await expect(service.approve(ctx, 'chap-1', dto)).resolves.toMatchObject({
+    const dto = {
+      organization_id: 'school-1',
+      approval_ref: 'appr-1',
+      intent_id: 'intent-1',
+      reviewed_digest: digest,
+    };
+    await expect(
+      service.approve(ctx, 'chap-1', dto, directRun),
+    ).resolves.toMatchObject({
       state: 'APPROVED',
       implementation: 'APPROVED_NO_IMPLEMENTATION_CLAIM',
     });
 
     findFirst.mockResolvedValue(null);
-    await expect(service.approve(ctx, 'missing', dto)).rejects.toBeInstanceOf(
-      DomainException,
-    );
+    await expect(
+      service.approve(ctx, 'missing', dto, directRun),
+    ).rejects.toBeInstanceOf(DomainException);
     findFirst.mockResolvedValue({ ...current, created_by: ctx.actorId });
-    await expect(service.approve(ctx, 'chap-1', dto)).rejects.toBeInstanceOf(
-      DomainException,
-    );
+    await expect(
+      service.approve(ctx, 'chap-1', dto, directRun),
+    ).rejects.toBeInstanceOf(DomainException);
     findFirst.mockResolvedValue({
       ...current,
       state: 'APPROVED',
       approval_ref: 'appr-1',
     });
-    await expect(service.approve(ctx, 'chap-1', dto)).resolves.toMatchObject({
+    await expect(
+      service.approve(ctx, 'chap-1', dto, directRun),
+    ).resolves.toMatchObject({
       state: 'APPROVED',
     });
+    findFirst.mockResolvedValue({ ...current, request_digest: 'other' });
+    await expect(
+      service.approve(ctx, 'chap-1', dto, directRun),
+    ).rejects.toMatchObject({ code: 'ALUMNI.OUTCOMES.VERSION_CONFLICT' });
     findFirst.mockResolvedValue(current);
     updateMany.mockResolvedValue({ count: 0 });
-    await expect(service.approve(ctx, 'chap-1', dto)).rejects.toBeInstanceOf(
-      DomainException,
-    );
+    await expect(
+      service.approve(ctx, 'chap-1', dto, directRun),
+    ).rejects.toBeInstanceOf(DomainException);
   });
 
   it('pages chapters and discloses the next cursor', async () => {

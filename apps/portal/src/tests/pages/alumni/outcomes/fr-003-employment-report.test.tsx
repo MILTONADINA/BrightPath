@@ -15,6 +15,9 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => auth.current }));
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => online.value }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: vi.fn(), post: vi.fn() } }));
 
+// The cohort picker has its own test; here only the report reads are served.
+vi.mock('@/pages/alumni/outcomes/CohortWorkspace', () => ({ CohortWorkspace: () => null }));
+
 import { backendApi } from '@/lib/api/backendApi';
 const get = backendApi.get as unknown as ReturnType<typeof vi.fn>;
 const PATH = `/alumni/outcomes/employment?cohort=${COHORT}`;

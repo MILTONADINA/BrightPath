@@ -1,3 +1,4 @@
+import type { OutcomeRunner } from './alumni-outcome-act.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -73,37 +74,53 @@ export async function transitionAlumniMetric(
   data: Record<string, unknown>,
   action: string,
   changes: Record<string, unknown>,
+  run: OutcomeRunner,
 ): Promise<number> {
-  return prisma.$transaction(async (tx) => {
-    const result = await tx.alumni_metric_definitions.updateMany({
-      where: { ...leafWhere(ctx), id: metricId, version: expectedVersion },
-      data: { ...data, version: expectedVersion + 1, updated_at: new Date() },
-    });
-    if (result.count !== 1) {
-      const exists = await tx.alumni_metric_definitions.count({
-        where: { ...leafWhere(ctx), id: metricId },
-      });
-      if (exists === 0) {
-        throw new DomainException(
-          ErrorCode.RESOURCE_NOT_FOUND,
-          NOT_FOUND_MESSAGE,
-        );
-      }
-      throw new DomainException(
-        ErrorCode.ALUMNI_OUTCOMES_VERSION_CONFLICT,
-        'The metric changed; reload and retry.',
-      );
-    }
-    await auditAlumniOutcomes(
+  return prisma.$transaction((tx) =>
+    run(
       tx,
-      ctx,
-      action,
-      {
-        type: 'alumni_metric_definition',
-        id: metricId,
+      async () => {
+        const result = await tx.alumni_metric_definitions.updateMany({
+          where: {
+            ...leafWhere(ctx),
+            id: metricId,
+            version: expectedVersion,
+          },
+          data: {
+            ...data,
+            version: expectedVersion + 1,
+            updated_at: new Date(),
+          },
+        });
+        if (result.count !== 1) {
+          const exists = await tx.alumni_metric_definitions.count({
+            where: { ...leafWhere(ctx), id: metricId },
+          });
+          if (exists === 0) {
+            throw new DomainException(
+              ErrorCode.RESOURCE_NOT_FOUND,
+              NOT_FOUND_MESSAGE,
+            );
+          }
+          throw new DomainException(
+            ErrorCode.ALUMNI_OUTCOMES_VERSION_CONFLICT,
+            'The metric changed; reload and retry.',
+          );
+        }
+        await auditAlumniOutcomes(
+          tx,
+          ctx,
+          action,
+          { type: 'alumni_metric_definition', id: metricId },
+          { ...changes, version: expectedVersion + 1 },
+        );
+        return {
+          resultId: metricId,
+          resultVersion: expectedVersion + 1,
+          value: expectedVersion + 1,
+        };
       },
-      { ...changes, version: expectedVersion + 1 },
-    );
-    return expectedVersion + 1;
-  });
+      (_resultId, version) => Promise.resolve(version),
+    ),
+  );
 }

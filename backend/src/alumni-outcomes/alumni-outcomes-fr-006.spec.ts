@@ -6,7 +6,7 @@
 import { ErrorCode } from '../common/errors/error-codes';
 import { AlumniChaptersService } from './alumni-chapters.service';
 import { chapterImplementationClaim } from './alumni-geography.helper';
-import { CTX } from './alumni-outcomes.spec-helper';
+import { CTX, directRun } from './alumni-outcomes.spec-helper';
 
 const ROW = {
   id: 'ch-1',
@@ -66,10 +66,17 @@ describe('FR-006 chapters need separate approval and infer no members', () => {
     };
     const service = new AlumniChaptersService(prisma as never);
     await expect(
-      service.approve(CTX, 'ch-1', {
-        organization_id: 'o-1',
-        approval_ref: 'AP-1',
-      }),
+      service.approve(
+        CTX,
+        'ch-1',
+        {
+          organization_id: 'o-1',
+          approval_ref: 'AP-1',
+          intent_id: 'intent-1',
+          reviewed_digest: 'digest',
+        },
+        directRun,
+      ),
     ).rejects.toMatchObject({
       code: ErrorCode.ALUMNI_CHAPTER_APPROVAL_REQUIRED,
     });

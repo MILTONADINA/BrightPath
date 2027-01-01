@@ -32,11 +32,13 @@ describe('alumni metric dtos', () => {
       expected_version: 2,
       reason_code: 'CORRECTION_ISSUED',
       correction_ref: 'corr-1',
+      intent_id: UUID,
     });
     expect(await validate(withdraw)).toHaveLength(0);
     const kill = plainToInstance(AlumniOutcomesKillSwitchDto, {
       organization_id: UUID,
       expected_version: '3',
+      intent_id: UUID,
     });
     expect(await validate(kill)).toHaveLength(0);
     expect(kill.expected_version).toBe(3);

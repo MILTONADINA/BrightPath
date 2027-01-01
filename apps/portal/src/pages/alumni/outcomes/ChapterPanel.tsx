@@ -5,7 +5,7 @@
  * and approve forms are offered to administrators only (presentation; the
  * backend enforces the capability). Keyset list, at most 100 per page.
  */
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -14,11 +14,12 @@ import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import {
-  approveAlumniChapter, classifyAlumniOutcomesError, listAlumniChapters, newIntentId,
+  approveAlumniChapter, classifyAlumniOutcomesError, listAlumniChapters,
   type AlumniChapter,
 } from '@/lib/api/alumni-outcomes';
+import { useContentIntent } from '@/pages/alumni/outcomes-receipts/useContentIntent';
 import { ChapterCreateForm } from './ChapterCreateForm';
 import { OutcomeErrorNotice, OutcomeStateNotice } from './OutcomeStates';
 
@@ -31,19 +32,12 @@ const APPROVE_FAILURE: Record<string, string> = {
 };
 
 function ChapterCard({ orgId, chapter, isAdmin }: { orgId: string; chapter: AlumniChapter; isAdmin: boolean }) {
-  const qc = useQueryClient();
   const [approvalRef, setApprovalRef] = useState('');
-  const key = useRef<string | null>(null);
-  const approve = useMutation({
-    mutationFn: () => {
-      key.current ??= newIntentId();
-      return approveAlumniChapter(orgId, chapter.id, key.current, approvalRef.trim());
-    },
-    onSuccess: () => {
-      key.current = null;
-      void qc.invalidateQueries({ queryKey: ['alumni-outcomes', 'chapters', orgId] });
-    },
-  });
+  const approve = useContentIntent<{ org: string; id: string; ref: string; digest: string }>(
+    'chapter-approve',
+    (v, intent) => approveAlumniChapter(v.org, v.id, intent, v.ref, v.digest),
+    ['alumni-outcomes', 'chapters', orgId],
+  );
   const approved = chapter.state === 'APPROVED' && chapter.implementation === 'APPROVED_NO_IMPLEMENTATION_CLAIM';
   const failure = approve.error ? classifyAlumniOutcomesError(approve.error).kind : null;
   return (
@@ -64,10 +58,12 @@ function ChapterCard({ orgId, chapter, isAdmin }: { orgId: string; chapter: Alum
         </Typography>
         {isAdmin && !approved && (
           <Box component="form" aria-label={`Approve ${chapter.name}`} sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}
-            onSubmit={(e) => { e.preventDefault(); if (approvalRef.trim()) approve.mutate(); }}>
+            onSubmit={(e) => { e.preventDefault(); if (approvalRef.trim()) {
+              approve.mutate({ org: orgId, id: chapter.id, ref: approvalRef.trim(), digest: chapter.reviewed_digest });
+            } }}>
             <TextField size="small" label="Approval record reference" required value={approvalRef}
               inputProps={{ maxLength: 200 }}
-              onChange={(e) => { setApprovalRef(e.target.value); key.current = null; }} />
+              onChange={(e) => setApprovalRef(e.target.value)} />
             <Button type="submit" variant="outlined" disabled={approve.isPending || !approvalRef.trim()} sx={{ minHeight: 40 }}>
               {approve.isPending ? 'Approving…' : 'Approve chapter'}
             </Button>

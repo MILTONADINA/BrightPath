@@ -4,6 +4,7 @@ import { AlumniOutcomesActivationGuard } from './alumni-outcomes-activation.guar
 import { AlumniMetricsController } from './alumni-metrics.controller';
 import { AlumniMetricsService } from './alumni-metrics.service';
 import { AlumniOutcomeReportsController } from './alumni-outcome-reports.controller';
+import { AlumniOutcomeListsController } from './alumni-outcome-lists.controller';
 import { AlumniEmploymentOutcomesService } from './alumni-employment-outcomes.service';
 import { AlumniGeographyService } from './alumni-geography.service';
 import { AlumniChaptersController } from './alumni-chapters.controller';
@@ -51,6 +52,7 @@ import { StoredEvidenceReceiptReader } from './receipts/stored-evidence-receipt.
   imports: [PrismaModule, ApproverGrantsModule],
   controllers: [
     AlumniMetricsController,
+    AlumniOutcomeListsController,
     AlumniOutcomeReportsController,
     AlumniRegulatorSubmissionsController,
     AlumniChaptersController,

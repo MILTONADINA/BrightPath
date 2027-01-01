@@ -96,6 +96,7 @@ export interface AlumniChapter {
   implementation: 'NOT_ACTIVE' | 'APPROVED_NO_IMPLEMENTATION_CLAIM';
   inferred_members: 0;
   wire_authority: false;
+  reviewed_digest: string;
 }
 
 export interface AlumniChapterPage {
@@ -221,7 +222,7 @@ export async function withdrawAlumniMetric(
 ): Promise<MetricWithdrawal> {
   const { data } = await backendApi.post<MetricWithdrawal>(
     `/alumni/outcomes/metrics/${enc(metricId)}/withdraw`,
-    { ...input, organization_id: orgId },
+    { ...input, organization_id: orgId, intent_id: idempotencyKey },
     idem(idempotencyKey),
   );
   return data;
@@ -234,7 +235,7 @@ export async function engageAlumniMetricKillSwitch(
 ): Promise<MetricKillSwitch> {
   const { data } = await backendApi.post<MetricKillSwitch>(
     `/alumni/outcomes/metrics/${enc(metricId)}/kill-switch`,
-    { organization_id: orgId, expected_version: expectedVersion },
+    { organization_id: orgId, intent_id: idempotencyKey, expected_version: expectedVersion },
     idem(idempotencyKey),
   );
   return data;
@@ -284,11 +285,11 @@ export async function createAlumniChapter(
 }
 
 export async function approveAlumniChapter(
-  orgId: string, chapterId: string, idempotencyKey: string, approvalRef: string,
+  orgId: string, chapterId: string, idempotencyKey: string, approvalRef: string, reviewedDigest: string,
 ): Promise<AlumniChapter> {
   const { data } = await backendApi.post<AlumniChapter>(
     `/alumni/chapters/${enc(chapterId)}/approve`,
-    { organization_id: orgId, approval_ref: approvalRef },
+    { organization_id: orgId, intent_id: idempotencyKey, approval_ref: approvalRef, reviewed_digest: reviewedDigest },
     idem(idempotencyKey),
   );
   return data;

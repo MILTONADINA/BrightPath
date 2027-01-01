@@ -43,6 +43,9 @@ export class AlumniOutcomesChapterViewDto {
   @ApiProperty()
   international!: boolean;
 
+  @ApiProperty({ description: 'Digest of this version; approval returns it' })
+  reviewed_digest!: string;
+
   @ApiProperty({ description: 'PENDING_APPROVAL or APPROVED' })
   state!: string;
 

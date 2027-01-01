@@ -203,7 +203,7 @@ export function world(elevated = false) {
     academic_programme_versions: {
       ...programmeVersions,
       groupBy: jest.fn(({ where }: { where: Row }) =>
-        programmeVersions.findMany({ where }).then((rows) =>
+        programmeVersions.findMany({ where, take: 100 }).then((rows) =>
           rows.map((row) => ({
             programme_id: row.programme_id,
             _max: { version_no: row.version_no },

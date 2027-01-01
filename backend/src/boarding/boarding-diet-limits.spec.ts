@@ -354,6 +354,10 @@ describe('FR-014 a stored answer and the learner picker pass the guardian link',
     await expect(
       dietLimitReplayView(db.prisma, TENANT, view, request),
     ).resolves.toEqual(view);
+    const envelope = { success: true, data: view };
+    await expect(
+      dietLimitReplayView(db.prisma, TENANT, envelope, request),
+    ).resolves.toEqual(envelope);
     db.links.splice(0);
     await expect(
       dietLimitReplayView(db.prisma, TENANT, view, request),

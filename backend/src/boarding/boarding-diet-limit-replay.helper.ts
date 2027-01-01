@@ -14,7 +14,10 @@ export const dietLimitReplayView: ReplayView = async (
   request,
 ) => {
   const userId = (request as Request & { user?: { sub?: string } }).user?.sub;
-  const learnerId = (cached as { learner_id?: unknown } | null)?.learner_id;
+  // The stored body is the response envelope, or the bare view.
+  const body = cached as { data?: unknown } | null;
+  const learnerId = ((body?.data ?? body) as { learner_id?: unknown } | null)
+    ?.learner_id;
   if (
     !tenantId ||
     !userId ||

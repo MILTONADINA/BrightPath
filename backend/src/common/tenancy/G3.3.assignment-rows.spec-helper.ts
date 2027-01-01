@@ -59,6 +59,8 @@ interface Attempt {
   revoked?: boolean;
   own?: boolean;
   withoutStepUp?: boolean;
+  /** The proof is live until the row lock is held, then gone. */
+  expiresOnLock?: boolean;
 }
 
 const AREAS = [
@@ -169,6 +171,7 @@ async function proveArea(
       ]),
     });
     const clock = w.db.$queryRaw.getMockImplementation();
+    let rowLocked = false;
     // The row lock on the resource answers only for this tenant and school.
     w.db.$queryRaw.mockImplementation((query) => {
       // The session's second factor, unless the attempt is without it.
@@ -178,7 +181,7 @@ async function proveArea(
         query.text.includes('auth_mfa_elevations')
       )
         return Promise.resolve(
-          (attempt.withoutStepUp
+          (attempt.withoutStepUp || (attempt.expiresOnLock && rowLocked)
             ? []
             : [
                 {
@@ -190,6 +193,7 @@ async function proveArea(
         );
       if (!query || !('text' in query) || !query.text.includes('FOR UPDATE'))
         return clock!(query);
+      rowLocked = true;
       const [id, tenant, organization] = query.values;
       const locked = tenant === TENANT && organization === school;
       return Promise.resolve((locked ? [{ id }] : []) as never);
@@ -263,6 +267,7 @@ async function proveArea(
     afterRevocation: { revoked: true },
     ...(writes ? { ownAssignment: { own: true } } : {}),
     ...(writes ? { withoutStepUp: { withoutStepUp: true } } : {}),
+    ...(writes ? { expiredInTheWait: { expiresOnLock: true } } : {}),
   };
   const actual: Record<string, string> = {};
   for (const [name, attempt] of Object.entries(cases))
@@ -280,6 +285,9 @@ async function proveArea(
       ...(writes ? { ownAssignment: '403 effects=0' } : {}),
       ...(writes
         ? { withoutStepUp: '403 SECURITY.STEP_UP.REQUIRED effects=0' }
+        : {}),
+      ...(writes
+        ? { expiredInTheWait: '403 SECURITY.STEP_UP.REQUIRED effects=0' }
         : {}),
     },
   };

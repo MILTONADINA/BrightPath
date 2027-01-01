@@ -76,6 +76,12 @@ export class HrStaffAssignmentsService {
           AND tenant_id = ${context.tenantId}::uuid
           AND organization_id = ${context.schoolId}::uuid FOR UPDATE
       `);
+        // Read again: a proof can run out while the row lock is awaited.
+        await requireAssignmentSecondFactor(
+          tx,
+          context.actorId,
+          context.sessionId,
+        );
         const employment = await tx.hr_employments.findFirst({
           where: { ...where, id: input.employment_id },
         });

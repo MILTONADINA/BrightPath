@@ -77,6 +77,12 @@ export class BoardingPlacementAssignmentsService {
           AND tenant_id = ${context.tenantId}::uuid
           AND organization_id = ${context.schoolId}::uuid FOR UPDATE
       `);
+        // Read again: a proof can run out while the row lock is awaited.
+        await requireAssignmentSecondFactor(
+          tx,
+          context.actorId,
+          context.sessionId,
+        );
         const subject = await boardingAssignee(tx, where, input);
         if (locked.length !== 1 || !subject) {
           throw new NotFoundException('Assignment target not found');

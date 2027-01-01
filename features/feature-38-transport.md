@@ -98,6 +98,8 @@
 - **FR-013** (BP-TRANSPORT-VEHICLE-001): A vehicle record MUST carry capacity and the school-required safety evidence (insurance expiry, service due, inspection as configured); a vehicle with stale capacity or missing required evidence MUST NOT receive new assignments.
 - **FR-014** (BP-TRANSPORT-VEHICLE-001): The software MUST NOT certify physical fitness or replace manual safety checks; status text says "records complete" or "records incomplete", never "safe".
 - **FR-015** (BP-TRANSPORT-HANDOVER-AUTHORITY-001, PROVISIONAL): A handover authority MUST be issued, listed and revoked only by a school staff member holding the named grant `transport.handover_authority.manage` at the learner's school with a proven second factor; no role label admits it. An authority names one learner of that school and one recipient reference, MUST end (at most 366 days after it starts), MUST NOT be backdated more than five minutes, and MUST NOT overlap an unrevoked authority of the same learner and recipient. It is never edited: a change is a revocation and a new authority. Issue is applied once per `intent_id`; a repeated revocation answers the revoked record; each effect writes its audit row, with the reason and the verification reference, in the same transaction. Who may lawfully be a recipient (guardian custody and consent, open question 1, LB-08) is decided by the school and is not certified by the software.
+- **FR-015.a** (BP-TRANSPORT-HANDOVER-AUTHORITY-001, PROVISIONAL): The holder of the FR-015 grant MUST be able to choose the learner from a server list of the learners of the schools the grant covers, searchable by name or admission number, at most 100 per page. The read MUST answer only the learner id, name and admission number (no contact, guardian or health data) and MUST refuse everyone FR-015 refuses, including a support session.
+- **FR-015.b** (BP-TRANSPORT-HANDOVER-AUTHORITY-001, PROVISIONAL): The portal MUST offer a Transport page at `/transport/handover-authorities`, in the menu only for a caller the server answers the FR-015 grant for, where a learner is chosen from the FR-015.a list, their authorities are listed, one is issued, and one is revoked with a reason. No record id is typed or pasted; the recipient reference is the value presented at handover (FR-015). The page shows loading, empty, error and refused states, and keeps the same `intent_id` when an issue whose outcome is unknown is sent again.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -181,6 +183,7 @@ Existing prototype routes under `/transport` (vehicles, drivers, routes, stops, 
 | `POST` | `/transport/handover-authorities` | `transport.handover_authority.manage` | Issue one dated authority for a learner and recipient (FR-015) |
 | `POST` | `/transport/handover-authorities/:id/revocation` | `transport.handover_authority.manage` | End it; history is kept (FR-015) |
 | `GET` | `/transport/handover-authorities?student_id=` | `transport.handover_authority.manage` | One learner's authorities, newest first, at most 100 (FR-015) |
+| `GET` | `/transport/handover-authorities/learners?q=` | `transport.handover_authority.manage` | The learners of the covered schools: id, name and admission number only, at most 100 (FR-015.a) |
 | `POST` | `/transport/trips/:tripId/alightings` | `transport.trip.alight` | Record release with recipient verification |
 | `GET` | `/transport/trips/:tripId/manifest` | operator on that trip | Minimum manifest; never other trips |
 | `POST` | `/transport/incidents` | `transport.incident.record` | Record a report; no external effect |
@@ -503,6 +506,15 @@ BLUEPRINT.md spans: section 5 table row `BP-DEPT-TRANSPORT-001` (line 1423), sec
 *   **Then** only the current authority can create a custody change and a duplicate creates no second change
 *   **And** the stale permission is refused
 *   **And** during the outage the approved manual procedure is shown
+
+---
+
+#### Scenario: FR-015.a and FR-015.b — the grant holder manages a learner's handover authorities from the portal (PROVISIONAL)
+*   **Given** a staff member holding `transport.handover_authority.manage` at one school with a proven second factor
+*   **When** they open the Handover Authorities page from the menu, choose a learner from the list, issue an authority and revoke it with a reason
+*   **Then** the list offers only learners of the covered schools, with id, name and admission number and nothing else
+*   **And** the authority is listed as issued and then as revoked
+*   **And** without the grant, at another school, or in a support session the server refuses the list and the menu offers no entry
 
 ---
 

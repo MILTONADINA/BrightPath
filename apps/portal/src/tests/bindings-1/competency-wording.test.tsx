@@ -53,7 +53,11 @@ async function chooseLearnerAndUnit() {
 beforeEach(() => {
   vi.resetAllMocks();
   served.accommodations = undefined;
-  api.get.mockResolvedValue({ data: { data: [UNIT_VERSION] } });
+  api.get.mockImplementation((url: string) =>
+    url === '/tvet/competency-unit-versions'
+      ? Promise.resolve({ data: { data: [UNIT_VERSION] } })
+      : Promise.reject(Object.assign(new Error('Not found'), { response: { status: 404 } }))
+  );
 });
 afterEach(() => {
   cleanup();
@@ -98,7 +102,7 @@ describe('AC2 accommodation notice in the assessment dialog', () => {
     expect(
       await screen.findByText(/previously approved accommodations is not available/i)
     ).toBeVisible();
-    expect(api.get.mock.calls.every(([url]) => url === '/tvet/competency-unit-versions')).toBe(true);
+    expect(api.get.mock.calls.some(([url]) => String(url).includes('accommodations'))).toBe(false);
     expect((await axe(screen.getByRole('dialog'))).violations).toEqual([]);
     screen.getByRole('button', { name: 'Close' }).focus();
     await user.keyboard('{Enter}');

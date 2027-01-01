@@ -4,8 +4,12 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
 import { addBoundScreenNavItems } from '@/hooks/useRoleNavigation/nav-bound-screens';
 import OperatorEvidence from './OperatorEvidence';
+import { evidenceFailure } from './operator-evidence-form';
 
-const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), requestStepUp: vi.fn() }));
+const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), requestStepUp: vi.fn(), admitted: new Set<string>() }));
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useCapabilityProjection: () => ({ status: 'ready', admitted: api.admitted, fetchedAtMs: 0 }),
+}));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: api }));
 vi.mock('@/components/web-session/useStepUp', () => ({ useStepUp: () => api }));
 const tenant = '11111111-1111-4111-8111-111111111111';
@@ -14,7 +18,8 @@ beforeEach(() => {
   vi.resetAllMocks();
   api.requestStepUp.mockResolvedValue(true);
   api.post.mockResolvedValue({ data: { checked_blocks: 1 } });
-  api.get.mockResolvedValue({ data: { items: [{ tenant_id: tenant, cohort_key: 'pilot', profile_key: 'pilot', profile_version: 2, state: 'ACTIVE', status: 'ACTIVE' }], next_cursor: null } });
+  api.admitted = new Set(Object.values(NAV_OPERATION_BINDINGS));
+  api.get.mockResolvedValue({ data: { items: [{ id: tenant, name: 'Hill School', cohort_key: 'pilot', profile_key: 'pilot', profile_version: 2 }], next_cursor: null } });
 });
 
 it.each([
@@ -35,10 +40,10 @@ it.each([
 });
 
 it('AC1 reads the selected tenant, not the session tenant', async () => {
-  api.get.mockResolvedValueOnce({ data: { items: [{ tenant_id: tenant, cohort_key: 'pilot', status: 'ACTIVE' }], next_cursor: null } })
+  api.get.mockResolvedValueOnce({ data: { items: [{ id: tenant, name: 'Hill School', cohort_key: 'pilot' }], next_cursor: null } })
     .mockResolvedValueOnce({ data: { profile: null, cells: [{ dimension: 'country', label: 'Kenya', subject: 'KE', status: 'UNAVAILABLE' }] } });
   page('tenant-claims');
-  fireEvent.click(await screen.findByRole('button', { name: /pilot/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /Hill School · pilot/ }));
   expect(await screen.findByText(/Kenya/)).toBeInTheDocument();
   expect(api.get).toHaveBeenLastCalledWith('/profile/claims/tenants/' + tenant);
 });
@@ -133,4 +138,32 @@ it('J024 shows which claims the server does not support, with the server reason'
   const alert = await screen.findByText(/no evidenced profile cell supports/i);
   expect(alert).toHaveTextContent('Kenya (country)');
   expect(alert).toHaveTextContent('Swahili (language)');
+});
+
+it('AC2 a school without a release profile is answered a sentence, not a claims read', async () => {
+  api.get.mockResolvedValue({ data: { items: [{ id: tenant, name: 'Hill School', cohort_key: null }], next_cursor: null } });
+  page('tenant-claims');
+  fireEvent.click(await screen.findByRole('button', { name: /Hill School · no release profile yet/ }));
+  expect(screen.getByText('This school has no release profile yet.')).toBeInTheDocument();
+  expect(api.get).toHaveBeenCalledTimes(1);
+});
+
+it('AC3 says that no release profile has been admitted and what is missing', async () => {
+  api.get.mockResolvedValue({ data: { items: []  } });
+  page('record-budget');
+  expect(await screen.findByText(/No release profile has been admitted yet.*ancestry source/)).toBeInTheDocument();
+});
+
+it('AC4 an account the server would refuse sees no form and reads nothing', () => {
+  api.admitted = new Set();
+  page('check-claims');
+  expect(screen.getByText(/not available to your account/)).toBeInTheDocument();
+  expect(api.get).not.toHaveBeenCalled();
+});
+
+it('AC4 shows the server reason and the missing fields of a refused budget or locale', () => {
+  expect(evidenceFailure({ response: { data: { error: {
+    code: 'PROFILE.BUDGET.METHODOLOGY_MISSING', message: 'A performance budget needs its full measurement methodology.',
+    details: { missing: ['device.model'] },
+  } } } })).toBe('A performance budget needs its full measurement methodology. Missing: device.model.');
 });
